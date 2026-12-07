@@ -5,6 +5,7 @@ import { save } from './save.js';
 export const shell = {
   title: 'Редактор карт',
   noFreeId: 'Номера этого вида на карте закончились: ничего нового добавить нельзя.',
+  rulesFull: 'На карте уже столько правил, сколько возможно: новое правило добавить нельзя.',
   seat: 'игрок {seat} ({name})',
   seatOblique: 'игрока {seat} ({name})',
   seatStart: 'Игрок {seat} ({name})',

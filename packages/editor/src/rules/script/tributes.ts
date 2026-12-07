@@ -1,11 +1,10 @@
 import type { Seat } from '@open-northland/data';
 import { type Language, MISSION_TRIBUTE_GOODS } from '@open-northland/data';
 import type { RuleId, ScriptDocument, TextsDocument, TributeId } from '@open-northland/map-format';
-import type { IdRefusal } from '../../model/index.js';
 import { writtenText } from '../../texts/records.js';
 import { ruleStep, type TextScriptEdit } from './edit.js';
 import { addLine } from './lines.js';
-import { addRule, type RulePlace, setRule } from './rules.js';
+import { addRule, type RulePlace, type RuleRefusal, setRule } from './rules.js';
 
 /** A good a tribute asks for, and how many of it. */
 interface TributeGood {
@@ -40,7 +39,7 @@ export function addTributeOpening(
   opening: TributeOpening,
   place: RulePlace,
   label: string | undefined,
-): TextScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
+): TextScriptEdit & { readonly rule: RuleId | null; readonly refused: RuleRefusal | null } {
   const { tribute, goods } = opening;
   if (!script.tributes.some((each) => each.id === tribute))
     throw new Error(`rules: the script has no tribute ${tribute}`);

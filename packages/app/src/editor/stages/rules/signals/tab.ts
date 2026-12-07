@@ -44,6 +44,7 @@ import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
+import { ruleRefusalText } from '../refusal.js';
 import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
 import { createCounterForm } from './counter-form.js';
 import { createSignalForm } from './signal-form.js';
@@ -281,7 +282,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       const place = { folder, at: holder?.rules.length ?? 0 };
       const edit = addTributeOpening(current, scope.texts, model.meta.language, opening, place, named);
       if (edit.rule === null) {
-        deps.toast(words.shell.noFreeId);
+        deps.toast(ruleRefusalText(words, edit.refused ?? 'noFreeId'));
         return null;
       }
       deps.commitText(edit);
@@ -300,7 +301,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       const named = Label.safeParse(label).success ? label : undefined;
       const edit = addRuleWith(current, { folder: folder.id, at: folder.rules.length }, named, line, step);
       if (edit.rule === null) {
-        deps.toast(words.shell.noFreeId);
+        deps.toast(ruleRefusalText(words, edit.refused ?? 'noFreeId'));
         return;
       }
       deps.commit(edit);

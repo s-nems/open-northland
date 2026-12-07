@@ -1,4 +1,4 @@
-import { MAX_LIST_ENTRIES, type Rule, type RuleId, type ScriptDocument } from '@open-northland/map-format';
+import { MAX_RULE_LINES, type Rule, type RuleId, type ScriptDocument } from '@open-northland/map-format';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { type ListedLine, moveAction, withAdded, withoutLine } from './lines.js';
 import { ownGroups } from './people.js';
@@ -92,7 +92,7 @@ function transferred(
   const target = ruleOf(script, to);
   if (list === 'actions') {
     const { count } = actionRowAt(source.actions, index, ownGroups(script));
-    if (target.actions.length + count > MAX_LIST_ENTRIES) return 'listFull';
+    if (target.actions.length + count > MAX_RULE_LINES) return 'listFull';
     const moved = source.actions.slice(index, index + count);
     const left = withoutLine(script, source, list, index).rule;
     return {
@@ -102,7 +102,7 @@ function transferred(
   }
   const line = source.conditions[index];
   if (line === undefined) throw new RangeError(`rules: no condition ${index} in ${from}`);
-  if (target.conditions.length >= MAX_LIST_ENTRIES) return 'listFull';
+  if (target.conditions.length >= MAX_RULE_LINES) return 'listFull';
   if (line.kind === 'timePassed' && takesNoSecondTime(target)) return 'pace';
   const left = withoutLine(script, source, list, index);
   const added = withAdded(target, { list, line });

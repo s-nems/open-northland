@@ -5,6 +5,8 @@ import { save } from './save.js';
 export const shell = {
   title: 'Karteneditor',
   noFreeId: 'Die Nummern dieser Art sind auf der Karte aufgebraucht: Neues lässt sich nicht hinzufügen.',
+  rulesFull:
+    'Die Karte hat bereits so viele Regeln, wie sie haben kann: Eine neue Regel lässt sich nicht hinzufügen.',
   seat: 'Spieler {seat} ({name})',
   seatOblique: 'Spieler {seat} ({name})',
   seatStart: 'Spieler {seat} ({name})',

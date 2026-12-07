@@ -5,7 +5,6 @@ import {
   GOAL_FIELDS,
   type GroupId,
   type LineField,
-  MAX_LONG_LIST_ENTRIES,
   type Place,
   RESULT_FIELDS,
   type Rule,
@@ -41,9 +40,6 @@ export function moveRules(
     const kept = holder.rules.filter((rule) => !chosen.has(rule.id));
     const into = at === target ? keptBefore(holder.rules, chosen, before) : -1;
     const rules = into < 0 ? kept : [...kept.slice(0, into), ...moved, ...kept.slice(into)];
-    if (rules.length > MAX_LONG_LIST_ENTRIES) {
-      throw new RangeError(`rules: a folder holds at most ${MAX_LONG_LIST_ENTRIES} rules`);
-    }
     const same =
       rules.length === holder.rules.length && rules.every((rule, index) => rule === holder.rules[index]);
     return same ? holder : { ...holder, rules };

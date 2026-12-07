@@ -8,7 +8,6 @@ import {
   type ScriptDocument,
   type TributeId,
 } from '@open-northland/map-format';
-import type { IdRefusal } from '../../model/index.js';
 import { type CatalogueEntry, familyOf, SHORTCUT_ROWS, type Shortcut } from '../catalogue.js';
 import { startedSlot } from '../slots.js';
 import { blankGoal, blankResult } from './blank.js';
@@ -29,6 +28,7 @@ import {
   addRule,
   inserted,
   type RulePlace,
+  type RuleRefusal,
   removedAt,
   ruleEdit,
   ruleOf,
@@ -286,7 +286,7 @@ export function addRuleWith(
   label: string | undefined,
   added: ListedLine,
   step: LinedRuleStep,
-): ScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
+): ScriptEdit & { readonly rule: RuleId | null; readonly refused: RuleRefusal | null } {
   const made = addRule(script, place);
   if (made.rule === null)
     return { ...ruleEdit(script, script, ruleStep(step)), rule: null, refused: made.refused };

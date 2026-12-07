@@ -5,6 +5,7 @@ import {
   type ScriptDocument,
 } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { duplicateRules } from '../../../src/rules/script/duplicate.js';
 import { readEnding, setEnding } from '../../../src/rules/script/ending.js';
 import { addLine } from '../../../src/rules/script/lines.js';
 import {
@@ -97,8 +98,11 @@ describe('rule edits', () => {
       Array.from({ length }, (_, n) => ({ ...model, id: `r${n + 9}` as const }));
     const spare = MAX_SCRIPT_RULES - start.rules.length;
     const full = { ...script, folders: [start, { ...end, rules: rules(spare) }] };
-    // The other folder is full only together with this one.
-    expect(() => addRule(full, { folder: 'f1', at: 0 })).toThrow(RangeError);
+    // The other folder is full only together with this one; the script stays as it was.
+    const refused = addRule(full, { folder: 'f1', at: 0 });
+    expect([refused.rule, refused.refused, refused.script]).toEqual([null, 'listFull', full]);
+    const copied = duplicateRules(full, ['r1']);
+    expect([copied.copies, copied.refused, copied.script]).toEqual([[], 'listFull', full]);
     const roomy = { ...script, folders: [start, { ...end, rules: rules(spare - 1) }] };
     expect(addRule(roomy, { folder: 'f1', at: 0 }).rule).toBe(`r${spare + 8}`);
   });

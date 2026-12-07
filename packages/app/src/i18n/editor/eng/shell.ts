@@ -5,6 +5,7 @@ export const shell = {
   title: 'Map editor',
   /** A new thing found no id of its kind left, as a hostile map can leave none. */
   noFreeId: "The map's numbers for this kind ran out: nothing new can be added.",
+  rulesFull: 'The map holds as many rules as it can: no new rule can be added.',
   seat: 'player {seat} ({name})',
   seatOblique: 'player {seat} ({name})',
   seatStart: 'Player {seat} ({name})',

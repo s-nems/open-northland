@@ -5,14 +5,21 @@ import {
   type RuleId,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import type { IdRefusal } from '../../model/index.js';
 import { isDivider } from '../script/divider.js';
 import { ruleStep, type ScriptEdit } from '../script/edit.js';
 import { addLine, type ListedLine, withoutLine } from '../script/lines.js';
 import { replaceReferents } from '../script/references.js';
 import { type Paced, type PacedEdit, pacedEdit } from '../script/repeat.js';
 import { LINK_KINDS, type LinkKind, linkKindOf } from '../script/rule-links.js';
-import { addRule, type RulePlace, ruleEdit, ruleOf, setRule, withRule } from '../script/rules.js';
+import {
+  addRule,
+  type RulePlace,
+  type RuleRefusal,
+  ruleEdit,
+  ruleOf,
+  setRule,
+  withRule,
+} from '../script/rules.js';
 import type { ScriptIndex } from '../script/used-by.js';
 import type { FlowCard, FlowLink } from './flow.js';
 
@@ -197,7 +204,7 @@ export function addFollowing(
   script: ScriptDocument,
   index: ScriptIndex,
   from: RuleId,
-): ScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
+): ScriptEdit & { readonly rule: RuleId | null; readonly refused: RuleRefusal | null } {
   const step = ruleStep('newRule');
   const folder = script.folders.find((each) => each.rules.some((rule) => rule.id === from));
   if (folder === undefined || !inFlow(index, from)) throw new Error(`rules: the flow has no rule ${from}`);

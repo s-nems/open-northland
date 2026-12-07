@@ -9,7 +9,7 @@ import {
   type ActionLine,
   type ConditionLine,
   type GroupId,
-  MAX_LIST_ENTRIES,
+  MAX_RULE_LINES,
   type MetaDocument,
   type Rule,
   type RuleId,
@@ -305,7 +305,7 @@ function withEquipment(
     ...given,
     ...rule.actions.slice(index + 1 + equips),
   ];
-  if (actions.length > MAX_LIST_ENTRIES) return refusedEdit(base, 'listFull');
+  if (actions.length > MAX_RULE_LINES) return refusedEdit(base, 'listFull');
   const next = withRule(script, id, () => ({ ...rule, actions }));
   return { ...ruleEdit(base, next, ruleStep(STEP)), refused: null };
 }

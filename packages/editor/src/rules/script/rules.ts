@@ -145,10 +145,13 @@ export function withRules(
   return folders.every((folder, at) => folder === script.folders[at]) ? script : { ...script, folders };
 }
 
-/** Throws unless `script` has room for `count` more rules, all its folders together. */
-export function assertRoomForRules(script: ScriptDocument, count: number): void {
-  if (scriptRuleCount(script) + count > MAX_SCRIPT_RULES)
-    throw new RangeError(`rules: a script holds at most ${MAX_SCRIPT_RULES} rules`);
+/** Why a new rule is not written: no rule id is left, or the script holds as many rules as the format
+ *  takes, all its folders together. */
+export type RuleRefusal = IdRefusal | 'listFull';
+
+/** Whether `script` has room for `count` more rules, all its folders together. */
+export function roomForRules(script: ScriptDocument, count: number): boolean {
+  return scriptRuleCount(script) + count <= MAX_SCRIPT_RULES;
 }
 
 /** A new rule at `place`, with the next free rule id; refused, the script as it was, once the rule ids
@@ -156,8 +159,9 @@ export function assertRoomForRules(script: ScriptDocument, count: number): void 
 export function addRule(
   script: ScriptDocument,
   place: RulePlace,
-): ScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
-  assertRoomForRules(script, 1);
+): ScriptEdit & { readonly rule: RuleId | null; readonly refused: RuleRefusal | null } {
+  if (!roomForRules(script, 1))
+    return { ...ruleEdit(script, script, ruleStep('newRule')), rule: null, refused: 'listFull' };
   const rule = freeId('r', ruleIds(script));
   if (rule === null) return { ...ruleEdit(script, script, ruleStep('newRule')), rule, refused: 'noFreeId' };
   const next = withFolder(script, folderAt(script, place.folder), (folder) => ({

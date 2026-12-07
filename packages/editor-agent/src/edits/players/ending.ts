@@ -246,6 +246,17 @@ const replace: OpHandler<'replace'> = {
     const label = batch.ports.words.text({ key: choiceKey(setting.choice, editor.kind), params: {} });
     try {
       const tried = setEnding(editor, script, setting, label, edited);
+      if (tried.refused === 'listFull')
+        return {
+          ok: false,
+          problems: [
+            problem(
+              path,
+              'listFull',
+              "The script holds as many rules as the format takes; the ending's rule finds no room.",
+            ),
+          ],
+        };
       if (tried.refused !== null)
         return {
           ok: false,

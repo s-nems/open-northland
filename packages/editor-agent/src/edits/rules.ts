@@ -1,6 +1,13 @@
 import { jsonFingerprint } from '@open-northland/data';
 import type { ModelPart, ScopeDocuments } from '@open-northland/editor/model';
-import { addRule, deleteRules, moveEdit, ownGroups, withRule } from '@open-northland/editor/rules';
+import {
+  addRule,
+  deleteRules,
+  moveEdit,
+  ownGroups,
+  roomForRules,
+  withRule,
+} from '@open-northland/editor/rules';
 import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import { etagOf, foldRule } from '../script/index.js';
 import { type Batch, storedRules } from './batch.js';
@@ -72,6 +79,9 @@ const create: OpHandler<'create'> = {
     }
     // A rule id carries the rule prefix it was allocated with.
     const ruleId = id as RuleId;
+    // Every rule the batch placed before this one counts, so the room is never overstated.
+    if (!roomForRules(batch.documents.script, batch.placed.size + 1))
+      return refused(problem(path, 'listFull', 'The script holds as many rules as the format takes.'));
     const base: RuleBase = { mode: 'create', folder: folder ?? ('' as FolderId) };
     const check = writtenRule(value, ruleId, base, path, batch);
     if (!check.ok) return check;

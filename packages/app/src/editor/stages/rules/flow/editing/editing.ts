@@ -1,3 +1,4 @@
+import type { RuleRefusal } from '@open-northland/editor/rules';
 import { addFollowing, type RuleFlow, type ScriptEdit, type ScriptIndex } from '@open-northland/editor/rules';
 import type { RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -15,7 +16,7 @@ export interface FlowEdits {
   script(): ScriptDocument;
   commit(edit: ScriptEdit): void;
   /** A new rule was refused: the rule ids ran out. */
-  refused(): void;
+  refused(why: RuleRefusal): void;
 }
 
 export interface FlowEditingDeps {
@@ -75,7 +76,7 @@ export function createFlowEditing(deps: FlowEditingDeps): FlowEditing {
     follow(id) {
       const made = addFollowing(edits.script(), edits.index, id);
       if (made.rule === null) {
-        edits.refused();
+        edits.refused(made.refused ?? 'noFreeId');
         return;
       }
       edits.commit(made);

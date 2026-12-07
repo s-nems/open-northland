@@ -28,6 +28,7 @@ import { folderName } from '../../../reading/names.js';
 import { paintMark } from '../../../shell/marks.js';
 import { selectControl } from '../form/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../list/delete-dialog.js';
+import { ruleRefusalText } from '../refusal.js';
 import {
   type EndingEntry,
   endingName,
@@ -212,7 +213,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     const goneName = folderLabel(gone);
     const edit = setEnding(editor, script, setting, choiceName(setting.choice), edited);
     if (edit.refused !== null) {
-      choiceNote.say(words.shell.noFreeId);
+      choiceNote.say(ruleRefusalText(words, edit.refused));
       draw(true);
       return;
     }
@@ -276,7 +277,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     if (detailOpen) detail.show(reading, noWin);
   }
 
-  /** The word beside the select: what the map waits for, or what the game does on a map with a lobby
+  /** The word beside the select: what the map waits for, or what the game does on a map listed for multiplayer
    *  where it differs from what the choice's name says. */
   function stateWord(reading: EndingReading): string {
     if (reading.waiting) return own.waiting;

@@ -11,11 +11,11 @@ import {
   type RuleId,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import { type EditorDocument, freeId, type IdRefusal, type ModelPart } from '../../model/index.js';
+import { type EditorDocument, freeId, type ModelPart } from '../../model/index.js';
 import { deleteFolder } from './delete.js';
 import { type EditorScriptEdit, ruleStep } from './edit.js';
 import { sameLine } from './references.js';
-import { inserted, ruleIds, storedLabel } from './rules.js';
+import { inserted, type RuleRefusal, roomForRules, ruleIds, storedLabel } from './rules.js';
 import { endingRows, endsMatch, rowsSetting, withRows, withVictory } from './victory-rows.js';
 
 /** A choice of „Jak kończy się gra”, which the editor's document keeps. */
@@ -61,8 +61,9 @@ export type EndingEdit = EditorScriptEdit & {
   readonly removed: { readonly folder: FolderId | null; readonly rows: number };
   /** The choice waits for players, so the edit wrote no rule for it. */
   readonly waiting: boolean;
-  /** The rule a choice writes found no folder or rule id left, so the edit changed nothing. */
-  readonly refused: IdRefusal | null;
+  /** The rule a choice writes found no folder or rule id left, or no room in the script, so the edit
+   *  changed nothing. */
+  readonly refused: RuleRefusal | null;
 };
 
 /** What the author decides about ending rules or victory table rows they changed: they stay, the rules
@@ -345,9 +346,12 @@ export function setEnding(
         script.folders.map((one) => one.id),
       );
       const ruleId = freeId('r', ruleIds(script));
-      if (fresh === null || ruleId === null) {
+      // The folder that goes frees its rules first.
+      const freed = removes ? folder.rules.length : 0;
+      if (fresh === null || ruleId === null || !roomForRules(script, 1 - freed)) {
         const removed = { folder: null, rows: 0 };
-        return { ...unchanged(editor, script), removed, waiting, refused: 'noFreeId' };
+        const why = fresh === null || ruleId === null ? 'noFreeId' : 'listFull';
+        return { ...unchanged(editor, script), removed, waiting, refused: why };
       }
       id = fresh;
       const rule = endingRule(ruleId, setting, players);

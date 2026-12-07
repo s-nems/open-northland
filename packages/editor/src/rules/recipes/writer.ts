@@ -11,6 +11,7 @@ import {
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
+  MAX_SCRIPT_RULES,
   type PageId,
   type Place,
   type PointId,
@@ -18,6 +19,7 @@ import {
   type RuleId,
   type ScriptDocument,
   type SquareId,
+  scriptRuleCount,
   type TextId,
   type TextsDocument,
   type TributeId,
@@ -330,6 +332,7 @@ export function writeRecipe(
   if (placed === null || 'refused' in placed) {
     return unchanged(main, name, placed === null ? (refused ?? 'noFreeId') : placed.refused);
   }
+  if (scriptRuleCount(placed.script) > MAX_SCRIPT_RULES) return unchanged(main, name, 'listFull');
   return {
     edit: {
       stage: 'rules',

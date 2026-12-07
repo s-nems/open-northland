@@ -8,11 +8,11 @@ import {
   type RuleId,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import { freeId, type IdRefusal } from '../../model/index.js';
+import { freeId } from '../../model/index.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { ownGroups, regroupedPeopleRow } from './people.js';
 import { type Referent, replaceReferents } from './references.js';
-import { assertRoomForRules, inserted, ruleEdit, ruleIds, ruleOf, withRule } from './rules.js';
+import { inserted, type RuleRefusal, roomForRules, ruleEdit, ruleIds, ruleOf, withRule } from './rules.js';
 import { actionRowAt } from './shortcuts.js';
 import { addGroup, type ThingRefusal } from './things.js';
 
@@ -71,7 +71,7 @@ export function duplicateRules(
   script: ScriptDocument,
   ids: readonly RuleId[],
   name?: CopyName,
-): ScriptEdit & { readonly copies: readonly RuleCopy[]; readonly refused: IdRefusal | null } {
+): ScriptEdit & { readonly copies: readonly RuleCopy[]; readonly refused: RuleRefusal | null } {
   const wanted = new Set(ids);
   const sources = script.folders.flatMap((folder) => folder.rules.filter((rule) => wanted.has(rule.id)));
   if (sources.length !== wanted.size) throw new Error('rules: the script lacks a rule to copy');
@@ -86,7 +86,8 @@ export function duplicateRules(
     const copy = copies[at];
     return copy === undefined ? [] : [{ source: rule.id, copy }];
   });
-  assertRoomForRules(script, pairs.length);
+  if (!roomForRules(script, pairs.length))
+    return { ...ruleEdit(script, script, step), copies: [], refused: 'listFull' };
   const copyOf = new Map(pairs.map(({ source, copy }) => [source, copy]));
   const folders = script.folders.map((folder) => {
     const made = folder.rules.flatMap((rule) => copyOf.get(rule.id) ?? []);

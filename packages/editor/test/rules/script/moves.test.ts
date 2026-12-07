@@ -1,7 +1,7 @@
 import {
   ActionLine,
   type ConditionLine,
-  MAX_LIST_ENTRIES,
+  MAX_RULE_LINES,
   type Rule,
   ScriptDocument,
 } from '@open-northland/map-format';
@@ -166,9 +166,11 @@ describe('moving a line to another rule', () => {
     expect(lineTransferRefused(timed, 'r4', 'conditions', 0, 'r1')).toBe(null);
     const full = withRule(script, 'r1', (rule) => ({
       ...rule,
-      actions: Array.from({ length: MAX_LIST_ENTRIES }, () => won),
+      conditions: Array.from({ length: MAX_RULE_LINES }, () => ({ kind: 'always' as const })),
+      actions: Array.from({ length: MAX_RULE_LINES }, () => won),
     }));
     expect(lineTransferRefused(full, 'r4', 'actions', 0, 'r1')).toBe('listFull');
+    expect(lineTransferRefused(full, 'r4', 'conditions', 0, 'r1')).toBe('listFull');
     const refused = moveLineToRule(full, 'r4', 'actions', 0, 'r1');
     expect(refused.script).toBe(full);
   });

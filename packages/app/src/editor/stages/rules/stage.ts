@@ -73,6 +73,7 @@ import { createRuleColumn } from './opened/column.js';
 import { changedByStep, changedFolder } from './opened/travel.js';
 import { createRecipePanel, madeText } from './recipes/panel.js';
 import type { RecipeId } from './recipes/view.js';
+import { ruleRefusalText } from './refusal.js';
 import { createThingTabs, RULES_TABS, type RulesTab } from './thing-tabs.js';
 import './rules.css';
 import type { HousePicture } from '../objects/picker/kind-picker.js';
@@ -524,7 +525,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         marks.hoverRule(target?.kind === 'rule' ? target.rule : null);
         map.previewPlan(target?.kind === 'plan' ? { seat: target.seat, only: target.ref } : null);
       },
-      edits: { index, script, commit, refused: () => deps.toast(words.shell.noFreeId) },
+      edits: { index, script, commit, refused: (why) => deps.toast(ruleRefusalText(words, why)) },
     }),
     read: () => ({
       flow: ruleFlow(index),

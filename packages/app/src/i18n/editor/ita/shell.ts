@@ -5,6 +5,7 @@ import { save } from './save.js';
 export const shell = {
   title: 'Editor di mappe',
   noFreeId: 'I numeri di questo tipo della mappa sono esauriti: non si può aggiungere nulla di nuovo.',
+  rulesFull: 'La mappa ha già tutte le regole che può avere: non si può aggiungere una nuova regola.',
   seat: 'giocatore {seat} ({name})',
   seatOblique: 'il giocatore {seat} ({name})',
   seatStart: 'Giocatore {seat} ({name})',

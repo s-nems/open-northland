@@ -5,6 +5,7 @@ import { save } from './save.js';
 export const shell = {
   title: '地图编辑器',
   noFreeId: '地图上这类编号已用完：无法再添加新的。',
+  rulesFull: '地图的规则已达上限：无法再添加新规则。',
   seat: '玩家 {seat}（{name}）',
   seatOblique: '玩家 {seat}（{name}）',
   seatStart: '玩家 {seat}（{name}）',

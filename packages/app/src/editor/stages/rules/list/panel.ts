@@ -30,6 +30,7 @@ import { letterOf } from '../../../shell/keys.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import type { CarriedLine } from '../opened/editor.js';
 import { createBulkSteps } from '../opened/travel.js';
+import { ruleRefusalText } from '../refusal.js';
 import type { RulesStageDeps } from '../stage.js';
 import { createBulkBar } from './bulk.js';
 import { copyName } from './copy-name.js';
@@ -395,7 +396,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     const at = after < 0 ? folder.rules.length : after + 1;
     const edit = addRule(current, { folder: folder.id, at });
     if (edit.rule === null) {
-      deps.toast(words.shell.noFreeId);
+      deps.toast(ruleRefusalText(words, edit.refused ?? 'noFreeId'));
       return;
     }
     // What a search or a filter would hide shows.
@@ -422,7 +423,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     const edit = duplicateRules(script(), ids, copyName(words.rules.opened));
     const [first] = edit.copies;
     if (edit.refused !== null || first === undefined) {
-      deps.toast(words.shell.noFreeId);
+      deps.toast(ruleRefusalText(words, edit.refused ?? 'noFreeId'));
       return;
     }
     for (const folder of script().folders)

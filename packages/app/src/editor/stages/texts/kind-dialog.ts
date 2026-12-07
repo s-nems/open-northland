@@ -12,6 +12,7 @@ import { folderName } from '../../reading/names.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { controlName } from '../../units/names.js';
 import { endingName } from '../rules/ending/choices.js';
+import { ruleRefusalText } from '../rules/refusal.js';
 
 /** Design px, an editor design value. */
 const DIALOG_WIDTH = 600;
@@ -174,7 +175,7 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
   };
   if (change.refused !== null) {
     setDisabled(dialog.primary, true);
-    dialog.body.append(noteLine(words.shell.noFreeId));
+    dialog.body.append(noteLine(ruleRefusalText(words, change.refused)));
     return dialog;
   }
   const lines = kindChangeLines(change, model, words);

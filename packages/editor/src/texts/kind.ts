@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data';
 import type { FolderId, ScriptDocument } from '@open-northland/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { listingOfKind } from '../io/copy.js';
-import type { EditableMeta, EditorDocument, IdRefusal, MapModel, ModelPart } from '../model/index.js';
+import type { EditableMeta, EditorDocument, MapModel, ModelPart } from '../model/index.js';
 import {
   EMPTY_LOBBY,
   type MapKind,
@@ -26,6 +26,7 @@ import {
   readEnding,
   setEnding,
 } from '../rules/script/ending.js';
+import type { RuleRefusal } from '../rules/script/rules.js';
 import { textStep } from './edit.js';
 
 /** A seat whose control reads otherwise once the kind changed. */
@@ -66,7 +67,7 @@ export interface KindChange {
     readonly numbersLost: boolean;
   };
   /** A rule the new ending writes found no folder or rule id left: the change writes nothing. */
-  readonly refused: IdRefusal | null;
+  readonly refused: RuleRefusal | null;
 }
 
 /** The parts of the model a change of kind touches: the controls, the lobby and the stances, and the
