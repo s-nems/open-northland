@@ -193,7 +193,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'modules.deathDrops': 'standard',
   ...ownPeople('start.bans', ['profession', 'houseType', 'good']),
   ...absent('start.bans', ['profession'], ...IDENTITY_FIELDS),
-  ...identityAt('start.papers[kind=learnPermit]'),
+  ...absent('start.papers', ['learnPermit'], ...IDENTITY_FIELDS),
   ...absent('units', UNIT_KINDS, 'label'),
   ...absent('units', ['building', 'person', 'monster', 'animal', 'vehicle'], 'group'),
   ...absent('units', ['building', 'vehicle'], 'stock'),

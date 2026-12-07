@@ -29,6 +29,25 @@ describe('shape stage', () => {
     expect(refusalsOf(draft({ script: tooTall }))).toEqual(['shape.invalid @ script units.0.seat']);
   });
 
+  it('refuses a weapon on a line that permits, discovers or asks of a profession, and on a permit', () => {
+    const armed = { profession: 'soldier', weapon: 'pike' };
+    const allow = rule('r0', [], [{ kind: 'allowProfession', seat: 0, figure: armed }]);
+    expect(refusalsOf(draft({ script: scriptWithRules([allow]) }))).toEqual([
+      'shape.invalid @ script folders.0.rules.0.actions.0.figure.weapon',
+    ]);
+    const spawn = rule(
+      'r0',
+      [],
+      [{ kind: 'spawnPeople', seat: 0, figure: armed, count: 1, point: 'p1', into: 'none' }],
+    );
+    expect(refusalsOf(draft({ script: scriptWithRules([spawn]) }))).not.toContain(
+      'shape.invalid @ script folders.0.rules.0.actions.0.figure.weapon',
+    );
+    const permit = { seat: 0, kind: 'learnPermit', ...armed };
+    const papers = script({ start: { papers: [permit], bans: [], weather: [] } });
+    expect(refusalsOf(draft({ script: papers }))).toEqual(['shape.invalid @ script start.papers.0']);
+  });
+
   it("refuses a person's equipment that holds nothing or more carried goods than a person carries", () => {
     const holding = (equipment: object) => draft({ script: script({ units: [{ ...PERSON, equipment }] }) });
     expect(refusalsOf(holding({}))).toEqual(['shape.invalid @ script units.0.equipment']);

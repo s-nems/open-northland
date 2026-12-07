@@ -68,6 +68,16 @@ export const Figure = z.union([
 ]);
 export type Figure = z.infer<typeof Figure>;
 
+/** The lines that permit, discover or ask of a profession: a soldier's is one job whatever he carries,
+ *  so their figure names no weapon. */
+export const UNARMED_FIGURE_LINES: ReadonlySet<string> = new Set([
+  'allowProfession',
+  'discoverProfession',
+  'professionDiscovered',
+]);
+export const PROFESSION_LINE_ARMED =
+  'names a weapon on a line that permits, discovers or asks of a profession';
+
 /** What a placed person holds from the start: the pack's slots, and a soldier's weapon good. */
 export const PersonKit = z
   .strictObject({ weapon: ContentName.optional(), ...PersonEquipment.shape })

@@ -290,9 +290,10 @@ function liftPaper(
       if (job === undefined) return 'nameWithoutRecord';
       // A paper names a person of whatever people, so its job is one every people names alike.
       const identity = names.people.identityOf(job);
-      return identity === undefined || names.people.jobOf(identity) !== job
-        ? 'figureNotPlayed'
-        : { seat, kind, ...identity };
+      if (identity === undefined || names.people.jobOf(identity) !== job) return 'figureNotPlayed';
+      // A soldier's paper permits the soldier's one job whatever weapon his class fights with.
+      const { weapon: _class, ...profession } = identity;
+      return { seat, kind, ...profession };
     }
     case 'producePermit': {
       const good = slug(names.good);

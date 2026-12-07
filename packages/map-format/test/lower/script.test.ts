@@ -477,7 +477,7 @@ describe('lowerScript, roster', () => {
         papers: [
           { seat: 0, kind: 'placeHouse', houseType: 'tower' },
           { seat: 0, kind: 'indulgence' },
-          { seat: 2, kind: 'learnPermit', profession: 'soldier', weapon: 'sword_short' },
+          { seat: 2, kind: 'learnPermit', profession: 'soldier' },
           { seat: 2, kind: 'producePermit', good: 'wood' },
         ],
         bans: [

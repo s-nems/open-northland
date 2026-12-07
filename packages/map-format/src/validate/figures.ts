@@ -99,8 +99,8 @@ export function banFigure(ban: Ban, path: FindingPath): ScriptFigure | undefined
 /** The person a paper to learn a profession names. */
 export function paperFigure(paper: Paper, path: FindingPath): ScriptFigure | undefined {
   if (!('profession' in paper)) return undefined;
-  const { profession, hero, stage, sex, weapon } = paper;
-  return figureAt({ profession, hero, stage, sex, weapon }, path, ANY_PEOPLE, false);
+  const { profession, hero, stage, sex } = paper;
+  return figureAt({ profession, hero, stage, sex }, path, ANY_PEOPLE, false);
 }
 
 /** The soldiers a siege makes, each of the siege's people. */

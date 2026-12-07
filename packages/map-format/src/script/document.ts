@@ -402,10 +402,9 @@ export const Paper = z.discriminatedUnion('kind', [
   z.strictObject({ ...paper('placeStockedHouse'), houseType: ContentName }),
   z.strictObject({ ...paper('buildPermit'), houseType: ContentName }),
   z
-    .strictObject({ ...paper('learnPermit'), ...identityFields, weapon: ContentName.optional() })
+    .strictObject({ ...paper('learnPermit'), ...identityFields })
     .refine(heroIsNamed, HERO_NAMED)
-    .refine(onlyCivilianGrows, ONLY_CIVILIAN_GROWS)
-    .refine(({ profession, weapon }) => onlySoldierIsArmed(profession, weapon), ONLY_SOLDIER_ARMED),
+    .refine(onlyCivilianGrows, ONLY_CIVILIAN_GROWS),
   z.strictObject({ ...paper('producePermit'), good: ContentName }),
 ]);
 export type Paper = z.infer<typeof Paper>;

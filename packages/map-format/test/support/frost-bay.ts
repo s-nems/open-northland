@@ -226,7 +226,7 @@ const mainScript = {
       { seat: 0, kind: 'placeHouse', houseType: 'hall' },
       { seat: 0, kind: 'indulgence' },
       { seat: 1, kind: 'learnPermit', profession: 'warden' },
-      { seat: 0, kind: 'learnPermit', profession: 'soldier', weapon: 'pike' },
+      { seat: 0, kind: 'learnPermit', profession: 'soldier' },
       { seat: 0, kind: 'learnPermit', profession: 'hero', hero: 'unarmed' },
       { seat: 0, kind: 'learnPermit', profession: 'civilian', stage: 'baby', sex: 'female' },
       { seat: 1, kind: 'producePermit', good: 'axe' },

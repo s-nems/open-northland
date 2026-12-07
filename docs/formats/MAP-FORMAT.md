@@ -597,7 +597,7 @@ the original's bits.
   | `indulgence` | | 1 |
   | `placeAny` | | 2 |
   | `placeHouse`, `placeStockedHouse`, `buildPermit` | `houseType` | 3, 4, 5 |
-  | `learnPermit` | an identity: `profession`, `hero`, `stage`, `sex`, `weapon` ("Content names"); a soldier's permits the soldier's one job | 6 |
+  | `learnPermit` | a profession: `profession`, `hero`, `stage`, `sex` ("Content names"), never a weapon; a soldier's permits the soldier's one job | 6 |
   | `producePermit` | `good` | 7 |
 
 - `bans`: `{ seat, tribe?, kind }`, `kind` `profession`, `houseType` or `good`. A house type or a good
@@ -761,7 +761,7 @@ Fields with a meaning their name does not give:
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
-| `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, whatever weapon the figure names; a hero his own job; a woman or a child the job of the stage and sex |
+| `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, and a figure here naming a weapon refuses the map (`shape.invalid`); a hero his own job; a woman or a child the job of the stage and sex |
 | `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier with a weapon is the soldiers played as its class, one without a weapon the unarmed soldier alone; a monster counts as the job its species is played as |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
 | `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |

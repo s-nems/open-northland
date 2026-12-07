@@ -332,17 +332,13 @@
                   "sex": {
                     "type": "string",
                     "const": "female"
-                  },
-                  "weapon": {
-                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "kind", "profession"],
                 "additionalProperties": false,
                 "x-checks": [
                   "names a hero exactly when its profession is hero",
-                  "gives a stage or a sex to another profession than civilian",
-                  "gives a weapon to another profession than soldier"
+                  "gives a stage or a sex to another profession than civilian"
                 ]
               },
               {

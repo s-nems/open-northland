@@ -15,6 +15,13 @@ import { liftIni, ruleOf } from '../support/script.js';
 const rulesOf = (ini: string) => liftIni(ini).document.folders.flatMap((folder) => folder.rules);
 
 describe('typed lines', () => {
+  it('stores a profession line of a soldier class as the soldier, without his weapon', () => {
+    const [rule] = rulesOf(ruleOf('goal "TimeGone" 1', 'result "AllowJob" 0 "viking" "soldier_sword_short"'));
+    expect(rule?.actions).toEqual([
+      { kind: 'allowProfession', seat: 0, figure: { tribe: 'viking', profession: 'soldier' } },
+    ]);
+  });
+
   it('stores a line as the fields of its opcode, naming places and groups by id', () => {
     const { document } = liftIni(
       ruleOf(

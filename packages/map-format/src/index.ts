@@ -212,7 +212,7 @@ export {
   VICTORY_ROW_KINDS,
   type VictoryRow,
 } from './script/document.js';
-export { Figure, Identity, PersonKit } from './script/identity.js';
+export { Figure, Identity, PersonKit, UNARMED_FIGURE_LINES } from './script/identity.js';
 export {
   ActionLine,
   CASUALTY_TALLIES,

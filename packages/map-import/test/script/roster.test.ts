@@ -163,10 +163,8 @@ describe('roster', () => {
       { seat: 0, kind: 'good', good: 'stone' },
       { seat: 1, tribe: 'viking', kind: 'profession', profession: 'hero', hero: 'bjarni' },
     ]);
-    // A paper names a soldier's class by his weapon.
-    expect(document.start.papers).toEqual([
-      { seat: 0, kind: 'learnPermit', profession: 'soldier', weapon: 'sword_short' },
-    ]);
+    // A paper of a soldier's class permits the soldier, whatever his weapon.
+    expect(document.start.papers).toEqual([{ seat: 0, kind: 'learnPermit', profession: 'soldier' }]);
     // Two of the frank's three soldier jobs, and a ban and a paper of a cart's crew, which is no person.
     expect(report.lost).toEqual({ partialSoldierBan: 2, figureNotPlayed: 2 });
   });

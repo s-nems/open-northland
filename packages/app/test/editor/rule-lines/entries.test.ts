@@ -286,4 +286,17 @@ describe('the entries of a slot list', () => {
     expect(named?.map((entry) => entry.detail)).toEqual(['dziewczynka', 'chłopiec']);
     expect(entries?.find((entry) => entry.label === 'woman')).not.toHaveProperty('detail');
   });
+
+  it('offers no armed soldier on a line that permits a profession, where the weapon means nothing', async () => {
+    const from = await source(rulesScript());
+    const offersOf = (tribe: string) => identityOffers(PEOPLE_TABLE, STORED_NAMES.people, tribe, []);
+    const choices = { ...from, choices: { ...from.choices, offersOf } };
+    const armed = (kind: string) =>
+      slotChoices({ kind: 'figure' }, choices, {
+        list: 'actions',
+        line: { kind, seat: 0 } as ActionLine,
+      })?.filter(({ value }) => typeof value === 'object' && value !== null && 'weapon' in value);
+    expect(armed('spawnPeople')?.length).toBeGreaterThan(0);
+    expect(armed('allowProfession')).toEqual([]);
+  });
 });

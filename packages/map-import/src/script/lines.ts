@@ -39,6 +39,7 @@ import {
   type SeatTribe,
   TextId,
   tintColour,
+  UNARMED_FIGURE_LINES,
   UNTAGGED_GROUPS,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
@@ -223,6 +224,13 @@ const READS_GROUP: ReadonlySet<LineValue> = new Set([
   'animals',
   'buildingsOrNone',
 ]);
+
+/** `figure` without its weapon. */
+function unarmedFigure(figure: unknown): unknown {
+  if (typeof figure !== 'object' || figure === null || !('weapon' in figure)) return figure;
+  const { weapon: _class, ...profession } = figure;
+  return profession;
+}
 
 /** What `field` stores for a line's decoded parameters. Throws {@link Unstorable} for a value the field
  *  cannot hold. */
@@ -539,10 +547,13 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   draft.ownTribe = typeof player === 'number' && isSeat(player) ? context.seatTribe(player) : undefined;
   const read = ringStored(draft, pick, decoded);
   const stored: Record<string, unknown> = { kind: kinds[opcode], ...pick.values };
+  const unarmed = UNARMED_FIGURE_LINES.has(String(stored.kind));
   for (const field of pick.fields) {
     const value = storedValue(context, draft, field, read);
     // An optional field that holds nothing is left out.
-    if (value !== undefined) stored[field.name] = value;
+    if (value === undefined) continue;
+    // A profession line permits the soldier's one job whatever weapon his class fights with.
+    stored[field.name] = unarmed && field.value === 'figure' ? unarmedFigure(value) : value;
   }
   const parsed = (goal ? ConditionLine : ActionLine).safeParse(
     filmlessEnd(draft, chestPlaced(context, stored)),

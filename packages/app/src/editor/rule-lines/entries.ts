@@ -37,6 +37,7 @@ import {
   type Place,
   type ScriptDocument,
   storedIn,
+  UNARMED_FIGURE_LINES,
   UNTAGGED_GROUPS,
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
@@ -189,6 +190,9 @@ export function figureChoices(source: ChoiceSource, own: string | undefined): Sl
   }));
   return [...ofOwn, ...others, ...monsters];
 }
+
+const unarmed = ({ value }: SlotChoice): boolean =>
+  typeof value !== 'object' || value === null || !('weapon' in value) || value.weapon === undefined;
 
 /** `identity` of people `tribe` as a figure of a seat of people `own` writes it. */
 function figureOf(identity: PersonIdentity, tribe: string, own: string | undefined): Figure {
@@ -385,7 +389,9 @@ export function slotChoices(
     case 'figure':
     case 'identity': {
       const own = slot === null ? undefined : lineSeatTribe(slot.line, reading.names);
-      return pick.kind === 'figure' ? figureChoices(source, own) : identities(source, own);
+      if (pick.kind === 'identity') return identities(source, own);
+      const figures = figureChoices(source, own);
+      return slot !== null && UNARMED_FIGURE_LINES.has(slot.line.kind) ? figures.filter(unarmed) : figures;
     }
     case 'content': {
       const lists = {

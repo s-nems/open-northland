@@ -352,7 +352,6 @@
       "start.papers[kind=learnPermit].hero": "none",
       "start.papers[kind=learnPermit].sex": "none",
       "start.papers[kind=learnPermit].stage": "none",
-      "start.papers[kind=learnPermit].weapon": "none",
       "tributes.label": "none",
       "units[kind=animal].behavior": "none",
       "units[kind=animal].group": "none",
