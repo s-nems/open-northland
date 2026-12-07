@@ -17,8 +17,8 @@ import './form.css';
  */
 export interface Control<Value> {
   readonly element: HTMLElement;
-  /** Show what `value`, the module or the part of the map the form edits, holds, and whether the author
-   *  may change it now. */
+  /** Show what `value`, the part of the map the form edits, holds, and whether the author may change it
+   *  now. */
   show(value: Value, enabled: boolean): void;
 }
 

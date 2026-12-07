@@ -5,6 +5,7 @@ import {
   Equipment,
   ensureEquipment,
   Health,
+  Hero,
   JobAssignment,
   MISC_EQUIP_SLOTS,
   Owner,
@@ -52,6 +53,8 @@ const SETUP_TICKS = 1;
 /** Members a share line runs over, enough that a share of half reaches some and misses some. */
 const SHARED_GROUP = 12;
 const HALF_PCT = 50;
+/** Any named hero; the swap reads only that he is one. */
+const HERO = 1;
 
 /** The fixture with the two bowmen armed by their bows and the tower, which the shared one lists none
  *  of. */
@@ -285,6 +288,13 @@ describe('ReplaceHumansWeapon', () => {
     expect(replace(sim, BOW, LONG_BOW)).toEqual([]);
     expect(weaponOf(sim, bowman)).toBe(BOW);
     expect(sim.world.get(bowman, JobAssignment).workplace).toBe(tower);
+  });
+
+  it('leaves the weapon of a hero, whose class keeps its arms', () => {
+    const { sim, bowman } = bowAndBare();
+    sim.world.add(bowman, Hero, { hero: HERO });
+    expect(replace(sim, BOW, LONG_BOW)).toEqual([]);
+    expect(weaponOf(sim, bowman)).toBe(BOW);
   });
 
   it('acts on nobody and says so for a good that is no weapon', () => {

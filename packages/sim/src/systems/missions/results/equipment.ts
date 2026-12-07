@@ -24,6 +24,9 @@ import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { missionHumans } from '../targets.js';
 
+/** The slot a weapon swap writes, which a hero's class keeps fixed. */
+const WEAPON_SLOT: EquipCategory = 'weapon';
+
 /** The first misc place of a person who wears nothing yet. */
 const FIRST_MISC_PLACE = 0;
 
@@ -78,7 +81,8 @@ export function replaceScriptedWeapon(
     return;
   }
   for (const e of missionHumans(world, op.humanId))
-    if (isLiving(world, e) && !glows(world, e)) replaceWeapon(world, ctx, e, op.weapon, op.newWeapon);
+    if (isLiving(world, e) && !glows(world, e) && mayChangeEquipSlot(world, e, WEAPON_SLOT))
+      replaceWeapon(world, ctx, e, op.weapon, op.newWeapon);
 }
 
 /**
