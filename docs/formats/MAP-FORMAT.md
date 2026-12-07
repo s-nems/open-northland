@@ -347,7 +347,7 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 | `shade` | required | `{ cells: set, values }`: cells whose slope shade differs from the computed one |
 | `roughness` | required | `{ nodes: set, values }`: nodes whose walking roughness differs from the computed one |
 | `roads` | required | `{ nodes: set, kinds? }`: the road; a stored node no walker can stand on stays and is not laid |
-| `roads.kinds` | none: every road stone | `{ names, nodes: set, values }`: the road kind of each road node not of the game's own stone road, by ground pattern (`overlay road earth`); a node off the road refuses the map. Only the ground draws it, and every kind walks as the stone road. The kind belongs to the node: a road the game lays again there shows it, one laid elsewhere is stone |
+| `roads.kinds` | none: every road stone | `{ names, nodes: set, values }`: the road kind of each road node not of the game's own stone road, by ground pattern (`overlay road earth`); a node off the road refuses the map. Only the ground draws it; how fast a kind walks is the game's to change, today every kind as the stone road. The kind belongs to the node: a road the game lays again there shows it, one laid elsewhere is stone |
 | `objects` | required | `{ names, nodes: set, types, levels, owners: { nodes: set, seats }, tints?, chests }`: one landscape object per node; `chests` is `{ hx, hy, contents }[]`, a set by node ("Chests") |
 | `objects.tints` | none: no object tinted | `{ nodes: set, values }`: the colour each tinted object's picture is multiplied by, as the same colour multiplies the ground ("Tints"). Only the renderer reads it |
 | `fish` | required | `{ hx, hy, count }[]`, at most 500, on the lattice, 1..30 fish; a swarm belongs to the water of the computed continent at its node |
@@ -1151,9 +1151,10 @@ too. A page with no language stands for one a converted script names and its fol
 | `lookAtGroup` | `group` | view moves to the mean place of a `people`, `vehicles` or `buildings` group |
 | `views` | `views`, `align?` | views side by side, at least one; `{ kind: 'empty' }` leaves a place empty where the original draws nothing |
 
-- Converted words are parsed: a line framed in tildes or starting `by ` or `made by ` is a signature;
-  `Name: words` is a speaker's line. A paragraph with empty `words` is skipped, except a page's first
-  `title`.
+- Converted words are stored as written. The game sets some lines apart as it draws the page, today a
+  line framed in tildes or starting `by ` or `made by ` as a signature and `Name: words` as a speaker's
+  line; which lines it sets apart is free to change. A paragraph with empty `words` is skipped, except a
+  page's first `title`.
 - View and `lookAt` nodes are 32-bit integer pairs and may lie off the map; nothing refuses them.
 - Deleting a group deletes its person views and moves to it.
 
