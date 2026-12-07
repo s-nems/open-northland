@@ -19,40 +19,35 @@ import {
 } from '@open-northland/lockstep';
 import type { Command } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
+import { choiceParam } from '../../view/address/params.js';
 import { fogModeParam } from '../fog.js';
 import type { WorldSetup } from '../world/index.js';
 
 /** Parse an `on`/`off` rule URL flag; null for absent or unrecognized, which keeps the world's rule. */
 export function onOffParam(params: URLSearchParams, name: string): boolean | null {
-  const value = params.get(name);
-  if (value === 'on') return true;
-  if (value === 'off') return false;
-  return null;
+  const value = choiceParam(params, name, ['on', 'off']);
+  return value === null ? null : value === 'on';
 }
 
 /** `?weathermode=<map|variable|winter|off>`; null for absent or unrecognized, which plays the default. */
 export function weatherModeParam(params: URLSearchParams): WeatherMode | null {
-  const value = params.get('weathermode');
-  return WEATHER_MODES.find((mode) => mode === value) ?? null;
+  return choiceParam(params, 'weathermode', WEATHER_MODES);
 }
 
 /** `?daynight=<map|on|off>`; null for absent or unrecognized, which plays the default. */
 export function dayNightModeParam(params: URLSearchParams): DayNightMode | null {
-  const value = params.get('daynight');
-  return DAY_NIGHT_MODES.find((mode) => mode === value) ?? null;
+  return choiceParam(params, 'daynight', DAY_NIGHT_MODES);
 }
 
 /** `?peace=<minutes>`, one of `PEACE_MINUTES`; null for absent or unrecognized, which opens no peace. */
 export function peaceParam(params: URLSearchParams): PeaceMinutes | null {
-  const value = params.get('peace');
-  return PEACE_MINUTES.find((minutes) => String(minutes) === value) ?? null;
+  return choiceParam(params, 'peace', PEACE_MINUTES);
 }
 
 /** `?storage=<factor>`, one of `STORAGE_CAPACITY_FACTORS`; null for absent or unrecognized, which keeps the
  *  content's storage sizes. */
 export function storageCapacityParam(params: URLSearchParams): StorageCapacityFactor | null {
-  const value = params.get('storage');
-  return STORAGE_CAPACITY_FACTORS.find((factor) => String(factor) === value) ?? null;
+  return choiceParam(params, 'storage', STORAGE_CAPACITY_FACTORS);
 }
 
 export type ResourceYieldRule = 'basicYield' | 'oreYield';
@@ -69,8 +64,7 @@ export function resourceYieldParam(
   params: URLSearchParams,
   rule: ResourceYieldRule,
 ): ResourceYieldFactor | null {
-  const value = params.get(RESOURCE_YIELD_PARAMS[rule]);
-  return RESOURCE_YIELD_FACTORS.find((factor) => String(factor) === value) ?? null;
+  return choiceParam(params, RESOURCE_YIELD_PARAMS[rule], RESOURCE_YIELD_FACTORS);
 }
 
 /** Owner ruling: the campaigns play with doubled iron and gold deposits until the person picks otherwise. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { entrySearch, menuSearch } from '../../../src/view/address/params.js';
+import { diag } from '../../../src/diag/log.js';
+import { entrySearch, menuSearch, weatherParam } from '../../../src/view/address/params.js';
 
 describe('entrySearch', () => {
   it('records only the world and seat selection, dropping settings and diagnostic pins', () => {
@@ -40,5 +41,30 @@ describe('menuSearch', () => {
     expect(
       menuSearch(new URLSearchParams('map=twierdza&api=http://127.0.0.1:8790&site=http://127.0.0.1:4321')),
     ).toBe('?api=http%3A%2F%2F127.0.0.1%3A8790&site=http%3A%2F%2F127.0.0.1%3A4321');
+  });
+});
+
+describe('weatherParam', () => {
+  diag.setConsoleLevel('silent', 'url');
+  const read = (search: string) => {
+    const before = diag.entries().length;
+    const weather = weatherParam(new URLSearchParams(search));
+    return {
+      weather,
+      warnings: diag
+        .entries()
+        .slice(before)
+        .filter((entry) => entry.channel === 'url').length,
+    };
+  };
+
+  it('reads a kind with an optional percent, warning about nothing', () => {
+    expect(read('weather=snow:50')).toEqual({ weather: { kind: 'snow', percent: 50 }, warnings: 0 });
+    expect(read('')).toEqual({ weather: null, warnings: 0 });
+  });
+
+  it('keeps the map weather and warns once for an unknown kind or an unreadable percent', () => {
+    expect(read('weather=hail')).toEqual({ weather: null, warnings: 1 });
+    expect(read('weather=rain:lots')).toEqual({ weather: null, warnings: 1 });
   });
 });

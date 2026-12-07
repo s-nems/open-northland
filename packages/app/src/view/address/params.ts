@@ -3,6 +3,7 @@
  * launch, so no entry re-declares its own parser.
  */
 import { VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
+import { diag } from '../../diag/log.js';
 
 /** The player-facing settings that survive a menu/game switch; every other param is dropped. The
  *  `?uiscale` diagnostic pin is deliberately not carried: sticky, it would mask the scale setting. */
@@ -71,6 +72,24 @@ export function entrySearch(current = new URLSearchParams(window.location.search
   }
   const search = formatSearch(target);
   return search === '' ? null : search;
+}
+
+/** `?<name>=` as one of `accepted`, matched as spelled; null when absent, and when unrecognized after a
+ *  warning naming the accepted values, so a mistyped flag does not silently keep the default. */
+export function choiceParam<Choice extends string | number>(
+  params: URLSearchParams,
+  name: string,
+  accepted: readonly Choice[],
+): Choice | null {
+  const raw = params.get(name);
+  if (raw === null) return null;
+  const choice = accepted.find((value) => String(value) === raw);
+  if (choice === undefined) warnUnrecognized(name, raw, accepted);
+  return choice ?? null;
+}
+
+function warnUnrecognized(name: string, raw: string, accepted: readonly (string | number)[]): void {
+  diag.warn('url', `?${name}=${raw} is not one of ${accepted.join(', ')}; the default stays`);
 }
 
 /** Parse a positive-float URL param, falling back when it is absent or invalid. */
@@ -146,10 +165,16 @@ export function weatherParam(params: URLSearchParams): WeatherParam | null {
   if (raw === null) return null;
   const [name, amount] = raw.split(':');
   const kind = WEATHER_PARAM_KINDS.find((k) => k === name);
-  if (kind === undefined) return null;
   const bare = kind === 'ambient' ? WEATHER_PARAM_AMBIENT_PERCENT : WEATHER_PARAM_DEFAULT_PERCENT;
   const parsed = amount === undefined ? bare : Number.parseFloat(amount);
-  if (!Number.isFinite(parsed)) return null;
+  if (kind === undefined || !Number.isFinite(parsed)) {
+    warnUnrecognized(
+      'weather',
+      raw,
+      WEATHER_PARAM_KINDS.map((k) => `${k}[:percent]`),
+    );
+    return null;
+  }
   const max = kind === 'ambient' ? WEATHER_PARAM_AMBIENT_MAX_PERCENT : PERCENT_FULL;
   return { kind, percent: Math.min(max, Math.max(0, parsed)) };
 }

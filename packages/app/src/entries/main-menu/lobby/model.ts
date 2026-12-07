@@ -38,7 +38,7 @@ import {
   sessionSearch,
 } from '../../../game/match/session-url.js';
 import { type EditorReturn, withEditorReturn } from '../../../view/address/editor-address.js';
-import { formatSearch } from '../../../view/address/params.js';
+import { choiceParam, formatSearch } from '../../../view/address/params.js';
 import type { MapSelectItem } from '../map-select/model.js';
 import {
   absentSeats,
@@ -79,9 +79,8 @@ export interface LobbyOptions {
  *  is not carried between menu visits: the caller picks it for the kind of game. Every lobby starts
  *  without a peace. A custom rule the URL does not name plays the standard game. */
 export function initialLobbyOptions(params: URLSearchParams, alliedVision: boolean): LobbyOptions {
-  const fog = params.get('fog');
   return {
-    fog: LOBBY_FOG_MODES.find((mode) => mode === fog) ?? DEFAULT_FOG_MODE,
+    fog: choiceParam(params, 'fog', LOBBY_FOG_MODES) ?? DEFAULT_FOG_MODE,
     professionProgression: onOffParam(params, 'progression') !== false,
     settlerNeeds: onOffParam(params, 'needs') !== false,
     weather: weatherModeParam(params) ?? DEFAULT_WEATHER_MODE,
