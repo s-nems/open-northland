@@ -128,14 +128,7 @@ function deriveSettlementDefence(
     ready: without(census.ready, claimed),
     awaitingWeapon: without(census.awaitingWeapon, claimed),
   };
-  // The marching wave's men and those of the seat's other operations (a raid) stay theirs.
-  const marching = autonomous ? operationMembersOf(world, player) : new Set<Entity>();
-  if (autonomous) {
-    for (const carrier of world.query(WaveMarch, Owner)) {
-      if (world.get(carrier, Owner).player !== player) continue;
-      for (const e of world.get(carrier, WaveMarch).men) marching.add(e);
-    }
-  }
+  const marching = marchingMen(world, player, autonomous);
   const home = without(army.ready, marching);
   const raiders = seatRaiders(world, ctx, terrain, player);
   const posts = towerPostOrders(
@@ -325,6 +318,18 @@ function coveredCore(world: World, ctx: SystemContext, owned: readonly Entity[])
 /** `men` less those in `taken`, in order; `men` itself when nothing is taken. */
 function without(men: readonly Entity[], taken: ReadonlySet<Entity>): readonly Entity[] {
   return taken.size === 0 ? men : men.filter((e) => !taken.has(e));
+}
+
+/** The men a seat's own military planning keeps out of home defence: its marching wave's and those of
+ *  its other operations (a raid); none while that planning does not run. */
+export function marchingMen(world: World, player: number, autonomous: boolean): Set<Entity> {
+  const marching = autonomous ? operationMembersOf(world, player) : new Set<Entity>();
+  if (!autonomous) return marching;
+  for (const carrier of world.query(WaveMarch, Owner)) {
+    if (world.get(carrier, Owner).player !== player) continue;
+    for (const e of world.get(carrier, WaveMarch).men) marching.add(e);
+  }
+  return marching;
 }
 
 /** Local protection remains active for map AI even when autonomous military planning is disabled. */

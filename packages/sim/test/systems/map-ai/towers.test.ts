@@ -1,13 +1,22 @@
 import { type ContentSet, MAP_AI_NO_CAP, type MapAiTask, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { JobAssignment, Settler } from '../../../src/components/index.js';
+import {
+  JobAssignment,
+  MapAiState,
+  mapAiEntity,
+  Owner,
+  Settler,
+  WaveMarch,
+} from '../../../src/components/index.js';
 import type { Command } from '../../../src/core/commands/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import type { Simulation } from '../../../src/index.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
+import type { TowerCrewRule } from '../../../src/systems/ai-shared/military/defence/index.js';
 import { threatWatchNodes } from '../../../src/systems/ai-shared/military/defence/threat.js';
 import { planSettlementDefence } from '../../../src/systems/ai-shared/military/settlement-defence.js';
 import type { SystemContext } from '../../../src/systems/index.js';
+import { plannedArchers } from '../../../src/systems/map-ai/towers.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
@@ -90,12 +99,12 @@ const manTowers = (archers: number, condition = CONDITION_ALWAYS): MapAiTask => 
 function towerSim(
   tasks: readonly MapAiTask[],
   rows: Parameters<typeof seatRow>[1] = {},
-): { sim: Simulation; towers: Entity[] } {
+): { sim: Simulation; towers: Entity[]; shortBows: Entity[] } {
   const sim = planSim(grassNodeMap(MAP, MAP), seatRow(tasks, rows), towerContent());
   const towers = TOWERS.map((at) => placeBuilt(sim, TOWER_TYPE, at, SEAT));
-  spawnMen(sim, ARCHERS_PER_CLASS, SHORT_BOWS_AT, SEAT, SHORT_BOW);
+  const shortBows = spawnMen(sim, ARCHERS_PER_CLASS, SHORT_BOWS_AT, SEAT, SHORT_BOW);
   spawnMen(sim, ARCHERS_PER_CLASS, LONG_BOWS_AT, SEAT, LONG_BOW);
-  return { sim, towers };
+  return { sim, towers, shortBows };
 }
 
 /** The men posted on `tower`: short bows, long bows. */
@@ -111,12 +120,14 @@ function crewOf(sim: Simulation, tower: Entity): number[] {
 const crewsOf = (sim: Simulation, towers: readonly Entity[]): number[][] =>
   towers.map((tower) => crewOf(sim, tower));
 
+/** The system context with the seat's plan, which the tower crew reads. */
+function planCtx(sim: Simulation): SystemContext {
+  return { ...ctxOf(sim), ...(sim.mapAiScript !== undefined ? { mapAiScript: sim.mapAiScript } : {}) };
+}
+
 /** The settlement defence's orders for the seat this tick, as the plan's crew reads them. */
 function defenceOrders(sim: Simulation): Command[] {
-  const ctx: SystemContext = {
-    ...ctxOf(sim),
-    ...(sim.mapAiScript !== undefined ? { mapAiScript: sim.mapAiScript } : {}),
-  };
+  const ctx = planCtx(sim);
   if (ctx.terrain === undefined) throw new Error('setup: the fixture map builds no terrain graph');
   return [...planSettlementDefence(sim.world, ctx, ctx.terrain, SEAT, false).commands];
 }
@@ -172,6 +183,38 @@ describe('ai program - manning the towers', () => {
     sim.run(SETTLE_TICKS);
     expect(crewsOf(sim, towers)).toEqual([FIVE_DEALT, FIVE_DEALT]);
     expect(bandOf(sim)).toBe(2 * ARCHERS_PER_CLASS - 2 * FIVE);
+  });
+
+  it("leaves the men the computer player's own wave marches with to it, where the plan alone claims them", () => {
+    const { sim, towers, shortBows } = towerSim([manTowers(FIVE)]);
+    const [first] = towers;
+    if (first === undefined) throw new Error('setup: no tower');
+    sim.run(SETTLE_TICKS);
+    // The first tower loses its short bows; the ones still free march with a wave.
+    for (const e of shortBows)
+      if (sim.world.tryGet(e, JobAssignment)?.workplace === first) sim.world.destroy(e);
+    const free = shortBows.filter((e) => sim.world.isAlive(e) && !sim.world.has(e, JobAssignment));
+    const wave = sim.world.create();
+    sim.world.add(wave, Owner, { player: SEAT });
+    sim.world.add(wave, WaveMarch, {
+      target: first,
+      gatherAt: null,
+      since: sim.tick,
+      firstArrival: null,
+      men: free,
+      catapults: [],
+    });
+    const ctx = planCtx(sim);
+    const carrier = mapAiEntity(sim.world, SEAT);
+    if (ctx.terrain === undefined || carrier === null) throw new Error('setup: no terrain or program');
+    const terrain = ctx.terrain;
+    const claims = (rule: TowerCrewRule) =>
+      plannedArchers(sim.world, ctx, terrain, SEAT, sim.world.mut(carrier, MapAiState), rule, () => []) ??
+      new Set();
+    const marching = (claimed: ReadonlySet<Entity>) => free.filter((e) => claimed.has(e));
+    expect(free.length).toBeGreaterThan(0);
+    expect(marching(claims('map-ai'))).not.toEqual([]);
+    expect(marching(claims('computer-player'))).toEqual([]);
   });
 
   it('fills every post while a raider is near and keeps its crew once he is gone', () => {
