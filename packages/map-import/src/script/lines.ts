@@ -290,7 +290,8 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     }
     case 'point':
     case 'pointOrClear':
-    case 'pointOrAnywhere': {
+    case 'pointOrAnywhere':
+    case 'pointOrEverywhere': {
       if (field.value === 'pointOrClear' && decoded[CLEAR_PARAM] === true) {
         draft.changes.push('namedForm');
         return 'clear';
@@ -452,8 +453,8 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     }
     case 'overlay':
     // Only lines of our own hold a person's body or fight experience, a counter, a chance, a list of
-    // rules, a health share, an optional text, fish, an interface control or a recording or music of
-    // the map, which no original script spells.
+    // rules, a health share, an optional text, fish, an interface control or music of the map, which no
+    // original script spells.
     case 'personHitpoints':
     case 'uiControl':
     case 'healthShare':
@@ -466,9 +467,7 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'counterComparison':
     case 'chance':
     case 'rules':
-    case 'recording':
     case 'music':
-    case 'pointOrEverywhere':
       if (!LINE_VALUES[field.value].safeParse(value).success) throw new Unstorable('valueOutOfRange');
       return value;
     case 'sound': {
@@ -554,6 +553,8 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   const stored: Record<string, unknown> = { kind: kinds[opcode], ...pick.values };
   const unarmed = UNARMED_FIGURE_LINES.has(String(stored.kind));
   for (const field of pick.fields) {
+    // A field of ours added to the original's line, which the original never holds, reads as its default.
+    if (field.added === true && field.into.every((name) => read[name] === undefined)) continue;
     const value = storedValue(context, draft, field, read);
     // An optional field that holds nothing is left out.
     if (value === undefined) continue;

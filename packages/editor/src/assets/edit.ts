@@ -271,8 +271,8 @@ function metaWith(
   return next;
 }
 
-/** The recording a stored music choice names, else null. */
-function musicRecording(value: unknown): unknown {
+/** The recording a stored music or sound choice names, else null. */
+function recordingOf(value: unknown): unknown {
   return typeof value === 'object' && value !== null && 'recording' in value ? value.recording : null;
 }
 
@@ -296,13 +296,9 @@ function scriptWith(script: ScriptDocument, from: AssetId, to: AssetId | null): 
         let next = stored;
         for (const field of RESULT_FIELDS[line.kind]) {
           const value = stored[field.name];
-          const played =
-            field.value === 'music' ? musicRecording(value) : field.value === 'recording' ? value : null;
+          const played = field.value === 'music' || field.value === 'sound' ? recordingOf(value) : null;
           if (played !== from) continue;
-          next = {
-            ...next,
-            [field.name]: to === null ? null : field.value === 'music' ? { recording: to } : to,
-          };
+          next = { ...next, [field.name]: to === null ? null : { recording: to } };
         }
         // A field keeps the kind of value its line's schema gives it, a recording or none.
         return next === stored ? line : (next as typeof line);

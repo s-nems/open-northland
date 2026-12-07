@@ -480,8 +480,8 @@ export function slotChoices(
     case 'map':
       return pick.separate ? null : subMaps(source);
     case 'sound': {
-      // The map's recordings first, whose pick turns the line into one that plays a recording; then the
-      // game's sounds, the sound bank's name beside the one the script stores.
+      // The map's recordings first, then the game's sounds, the sound bank's name beside the one the
+      // script stores.
       const recorded = recordingChoices(source).map((choice) => ({
         ...choice,
         section: slots.recordings,
@@ -497,8 +497,6 @@ export function slotChoices(
     }
     case 'uiControl':
       return UI_CONTROLS.map((control) => ({ label: words.vocabulary.controls[control], value: control }));
-    case 'recording':
-      return recordingChoices(source);
     case 'music':
       // The map's own music first, then its recordings, then the original's pieces by name.
       return [

@@ -654,8 +654,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
-  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playRecording` and
-  `playMusic` stands for an original goal or result (`groupPeopleInArea` for two).
+  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea` and `playMusic`
+  stands for an original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -727,9 +727,8 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `tint` | a colour as `'#rrggbb'`, lowercase ("Tints"); `'#808080'` takes the tint off | its `0xRRGGBB` value |
 | `film` | 0..15 (`CAMPAIGN_FILM_SLOTS - 1`) | |
 | `overlay` | 0..9 (`HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1`): the slot number of the house graphic's `gfxoverlaylandscape` lines in the pack, a key the pack owns as it owns a slug | |
-| `sound` | a name of `LOGIC_SOUND_NAMES` (`packages/data/src/missions/sounds.ts`): the tail of a `logicdefines.inc` sound define in camelCase, `'horn'` for `..._HORN` | its code, 1..119 |
-| `recording` | an asset id of an `audio/ogg` asset of the map ("Assets") | its place, from 0, among the map's recordings in `meta.assets` order (`recordingIds`) |
-| `music` | a name of `MAP_MUSIC_NAMES`, as `listing.music`; `{ recording }`, an `audio/ogg` asset of the map; or `'mapMusic'`, the music the map or sub-map lists | `{ kind: 'piece', music }`, `{ kind: 'recording', recording }` by its place as `recording`, or `{ kind: 'listed' }` |
+| `sound` | a name of `LOGIC_SOUND_NAMES` (`packages/data/src/missions/sounds.ts`): the tail of a `logicdefines.inc` sound define in camelCase, `'horn'` for `..._HORN`; or `{ recording }`, an asset id of an `audio/ogg` asset of the map ("Assets") | its code, 1..119; a recording its place, from 0, among the map's recordings in `meta.assets` order (`recordingIds`), as the parameter `recording` in place of the code |
+| `music` | a name of `MAP_MUSIC_NAMES`, as `listing.music`; `{ recording }`, an `audio/ogg` asset of the map; or `'mapMusic'`, the music the map or sub-map lists | `{ kind: 'piece', music }`, `{ kind: 'recording', recording }` by its place as a sound's, or `{ kind: 'listed' }` |
 | `uiControl` | a name of `UI_CONTROLS` (`packages/data/src/missions/ui-controls.ts`): a button of the beam, a tool of the construction window, the orders medallion of the settler or group panel or an order of the ring | the name |
 | `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |
 | `chestType` | a name of the chest table (`CHEST_TYPES`), as a terrain chest's `contents` | its number |
@@ -771,14 +770,15 @@ Fields with a meaning their name does not give:
 | `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |
 | `tintArea` | `landOnly` | tint the land cells alone |
 | `endMapWithFilm` | `film` | number of the campaign's film it ends with |
-| `playSound` | `sound` | the logic sound the pack's sound bank plays a group of clips for |
+| `playSound` | `sound`, `seat`, `point` | the logic sound the pack's sound bank plays a group of clips for, or a recording of the map; who hears it, absent `'every'`; `'everywhere'` plays it with no place ("Rule semantics" 29) |
 | `playMusic` | `play` | the music plays from then on, or one pass before the music heard before plays on; absent is `'loop'` ("Rule semantics" 29) |
 | `setBuildingOverlay` | `overlay` | the house's overlay slot |
 | info line actions | `secondNumber` | what the text's second `%d` prints ("Rule semantics" 16) |
 
 **Adding to a kind.** A field a later version adds is optional, with a default reproducing the old
 behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
-`'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`). The writer omits it at its default; `null` still means unfilled. An older line is byte for
+`'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`; `playSound`'s `seat`, default
+`'every'`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
 byte a line of the later version.
 
 ### Rule semantics
@@ -900,9 +900,9 @@ MISSIONS.md's goal and result tables give.
 28. **A computer plan's `switchOnRule`** switches its rule on outside a pass, on the tick the plan acts:
     its activation (clause 7) is the clock of that tick, a since-activation tally counts from then
     (clause 20), and the first pass after that tick judges it. A rule already on restarts nothing.
-29. **Map audio.** `playRecording` plays its recording once for its seat or every seat: from its point,
-    heard as the world's sounds are while the point is on screen, or alike everywhere. A viewer of no
-    seat hears every seat's. `playMusic` sets the music its seat, or every seat, hears from then on,
+29. **Map audio.** `playSound` plays its game sound or recording once for its seat or every seat: from
+    its point, heard as the world's sounds are while the point is on screen, or alike everywhere. A
+    viewer of no seat hears every seat's. `playMusic` sets the music its seat, or every seat, hears from then on,
     whatever music the player picked in the settings; a choice for every seat takes the seats' own
     away, and a seat without a choice hears the one for every seat, else what the map or sub-map
     lists. `mapMusic` plays that listed music again under the player's choice. A save keeps the
@@ -1186,7 +1186,7 @@ exactly on pictures. Equal bytes are one asset.
 | per map | | 512 assets, 24 MiB; the largest corpus map needs 18.98 MiB |
 
 - `meta.picture`, `listing.music`, a sub-map's `music`, a page's `picture` and `voice` blocks and the
-  `recording` and `music` fields of rule lines reference assets. An unreferenced asset
+  `sound` and `music` fields of rule lines reference assets. An unreferenced asset
   warns (`meta.unreferencedAsset`); the editor drops it on save. "Validation" stage 9 checks the files.
 - A room sends a joiner the main map's five documents and assets in one gzip envelope within the
   32 MiB relay limit ([NETWORK.md](../NETWORK.md#maps)); a 1000 x 1000 map with 24 MiB of assets

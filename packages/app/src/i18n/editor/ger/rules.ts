@@ -439,7 +439,6 @@ export const rules = {
       grouping: 'wer beitritt',
       infoLine: 'was die Zeile zeigt',
       counter: 'was mit dem Zähler geschieht',
-      sound: 'welches Geräusch',
     },
     slotName: '{noun}: {value}',
     objectives: 'Missionsziele',
@@ -589,7 +588,6 @@ export const rules = {
       b: 'zweiter Spieler',
       seer: 'Spieler',
       seen: 'zweiter Spieler',
-      recording: 'Aufnahme',
       music: 'Musik',
     },
   },
@@ -888,7 +886,10 @@ export const rules = {
         vehicles: 'schicke die Fahrzeuge aus Gruppe {group} zum Punkt {point}',
       },
       dockVehicles: 'die Schiffe aus Gruppe {vehicles} legen am Ufer beim Punkt {point} an',
-      playSound: 'spiele Geräusch {sound} am Punkt {point} ab',
+      playSound: {
+        seat: 'Spieler {seat} hört {sound}[ vom Punkt {point}]',
+        every: 'jeder Spieler hört {sound}[ vom Punkt {point}]',
+      },
       openTribute: 'fordere Tribut {tribute} von Spieler {from} für Spieler {to}, Beschreibung: {text}',
       addTributeGoods: 'füge dem Tribut {tribute} hinzu: {amount} × {good}',
       allowProfession: 'hebe für Spieler {seat} das Kartenverbot auf, Beruf: {figure}',
@@ -990,10 +991,6 @@ export const rules = {
       clearHighlights: {
         seat: 'schalte die für Spieler {seat} gesetzten Hervorhebungen aus',
         every: 'schalte alle Hervorhebungen aus',
-      },
-      playRecording: {
-        seat: 'Spieler {seat} hört {recording}[ vom Punkt {point}]',
-        every: 'jeder Spieler hört {recording}[ vom Punkt {point}]',
       },
       playMusic: {
         seat: 'Spieler {seat} hört ab jetzt in Dauerschleife die Musik {music}',
@@ -1409,8 +1406,7 @@ export const rules = {
         setStance: 'Bündnis Krieg Frieden Diplomatie Feind feindlich Freund',
         spawnAnimal: 'Tier Tiere Wolf wild',
         setRuleVisible: 'zeigen verbergen Ziel',
-        playSound: 'Geräusch Klang Ton',
-        playRecording: 'Geräusch Ton Aufnahme Stimme Datei Horn',
+        playSound: 'Geräusch Klang Ton Aufnahme Stimme Datei Horn',
         playMusic: 'Musik Lied Soundtrack Stück einmal Schleife',
         removeObject: 'Weg öffnen Felsen Durchgang entfernen',
         transferGroup: 'übernehmen Verrat',

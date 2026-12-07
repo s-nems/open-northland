@@ -28,7 +28,7 @@ const SAMPLE_SECONDS = 30;
 const SAMPLE_RANGE = 3;
 
 const picture = storedAsset(MAP, 'fc25a5eaae747296', 'image/webp');
-/** The recording the map's music and its recording lines play. */
+/** The recording the map's music and its sound and music lines play. */
 const recording = storedAsset(MAP, '9f6a6127fd36cf91', 'audio/ogg');
 
 const { everyKind } = corpusLines();

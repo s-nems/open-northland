@@ -200,7 +200,6 @@ export const ACTION_KINDS = {
   HighlightBuilding: 'highlightBuilding',
   ClearHighlights: 'clearHighlights',
   HighlightHumans: 'highlightPeople',
-  PlayRecording: 'playRecording',
   PlayMusic: 'playMusic',
   InfoCountGoodsInArea: 'showInfoGoodsAmountInArea',
   InfoCountHousesInArea: 'showInfoBuildingCountInArea',

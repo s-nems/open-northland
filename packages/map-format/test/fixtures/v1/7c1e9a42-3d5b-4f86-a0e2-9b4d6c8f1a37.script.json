@@ -1448,6 +1448,19 @@
               "kind": "playSound",
               "sound": "hammerWood",
               "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": {
+                "recording": "9f6a6127fd36cf91"
+              },
+              "point": "p1",
+              "seat": 0
+            },
+            {
+              "kind": "playSound",
+              "sound": "hammerWood",
+              "point": "everywhere"
             }
           ]
         },
@@ -3482,30 +3495,6 @@
         },
         {
           "id": "r192",
-          "label": "playRecording",
-          "require": "all",
-          "conditions": [
-            {
-              "kind": "always"
-            }
-          ],
-          "actions": [
-            {
-              "kind": "playRecording",
-              "seat": 0,
-              "recording": "9f6a6127fd36cf91",
-              "point": "p1"
-            },
-            {
-              "kind": "playRecording",
-              "seat": "every",
-              "recording": "9f6a6127fd36cf91",
-              "point": "everywhere"
-            }
-          ]
-        },
-        {
-          "id": "r193",
           "label": "playMusic",
           "require": "all",
           "conditions": [
@@ -5569,10 +5558,6 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
-            },
-            {
-              "kind": "always",
-              "not": true
             },
             {
               "kind": "always",

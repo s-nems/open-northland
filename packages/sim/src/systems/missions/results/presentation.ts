@@ -11,7 +11,7 @@ import {
   retainMissionPresentation,
 } from '../../../components/missions/presentation.js';
 import { contentIndex } from '../../../core/content-index.js';
-import type { SimEvent } from '../../../core/events.js';
+import type { ScriptSound, SimEvent } from '../../../core/events.js';
 import { type HalfCellNode, hexagonRing, hexagonRingOnLattice } from '../../../nav/halfcell.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
@@ -29,27 +29,28 @@ export function playScriptedCutscene(
   pass.halted = true;
 }
 
+/** A game sound or a recording of the map, for one seat or every seat (the original's line names none:
+ *  every seat), at a point or alike everywhere. A seat outside the table is the map's data being wrong. */
 export function playScriptedSound(
   pass: MissionPass,
+  mission: number,
   op: Extract<MissionResultOp, { opcode: 'PlaySound' }>,
 ): void {
-  pass.ctx.events.emit({ kind: 'missionSound', soundType: op.sound, at: { ...op.point } });
-}
-
-/** Our line: play a recording of the map for one seat or every seat, at a point or alike everywhere.
- *  A seat outside the table is the map's data being wrong. */
-export function playScriptedRecording(
-  pass: MissionPass,
-  mission: number,
-  op: Extract<MissionResultOp, { opcode: 'PlayRecording' }>,
-): void {
-  const seat = scriptedSeat(op.player);
-  if (seat === undefined) {
+  const seat = op.player === undefined ? null : scriptedSeat(op.player);
+  const sound = scriptSound(op);
+  if (seat === undefined || sound === null) {
     pass.reportFailed(mission, op.opcode);
     return;
   }
   const at = op.point === undefined ? null : { ...op.point };
-  pass.ctx.events.emit({ kind: 'missionRecording', seat, recording: op.recording, at });
+  pass.ctx.events.emit({ kind: 'missionSound', sound, seat, at });
+}
+
+/** The sound a line names: a recording of the map where it names one, else the game's sound; neither is
+ *  the map's data being wrong. */
+function scriptSound(op: { readonly sound?: number; readonly recording?: number }): ScriptSound | null {
+  if (op.recording !== undefined) return { kind: 'recording', recording: op.recording };
+  return op.sound === undefined ? null : { kind: 'bank', soundType: op.sound };
 }
 
 /** Our line: change the music one seat or every seat hears, kept until another line changes it, or

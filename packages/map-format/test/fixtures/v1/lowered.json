@@ -4189,10 +4189,25 @@
               "results": [
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
                   },
+                  "sound": 1
+                },
+                {
+                  "opcode": "PlaySound",
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "recording": 0
+                },
+                {
+                  "opcode": "PlaySound",
+                  "player": 20,
                   "sound": 1
                 }
               ],
@@ -6596,35 +6611,6 @@
             },
             {
               "active": false,
-              "debugName": "playRecording",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "opcode": "PlayRecording",
-                  "player": 0,
-                  "point": {
-                    "hx": 4,
-                    "hy": 4
-                  },
-                  "recording": 0
-                },
-                {
-                  "opcode": "PlayRecording",
-                  "player": 20,
-                  "recording": 0
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
               "debugName": "playMusic",
               "descriptionStringId": -1,
               "goals": [
@@ -6674,6 +6660,7 @@
               "results": [
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6682,6 +6669,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6690,6 +6678,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6698,6 +6687,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6706,6 +6696,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6714,6 +6705,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6722,6 +6714,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6730,6 +6723,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6738,6 +6732,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6746,6 +6741,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6754,6 +6750,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6762,6 +6759,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6770,6 +6768,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6778,6 +6777,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6786,6 +6786,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6794,6 +6795,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6802,6 +6804,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6810,6 +6813,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6818,6 +6822,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6826,6 +6831,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6834,6 +6840,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6842,6 +6849,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6850,6 +6858,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6858,6 +6867,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6866,6 +6876,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6874,6 +6885,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6882,6 +6894,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6890,6 +6903,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6898,6 +6912,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6906,6 +6921,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6914,6 +6930,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6922,6 +6939,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6930,6 +6948,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6938,6 +6957,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6946,6 +6966,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6954,6 +6975,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6962,6 +6984,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6970,6 +6993,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6978,6 +7002,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6986,6 +7011,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -6994,6 +7020,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7002,6 +7029,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7010,6 +7038,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7018,6 +7047,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7026,6 +7056,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7034,6 +7065,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7042,6 +7074,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7050,6 +7083,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7058,6 +7092,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7066,6 +7101,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7074,6 +7110,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7082,6 +7119,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7090,6 +7128,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7098,6 +7137,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7106,6 +7146,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7114,6 +7155,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7122,6 +7164,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7130,6 +7173,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7138,6 +7182,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7146,6 +7191,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7154,6 +7200,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7162,6 +7209,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7170,6 +7218,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7178,6 +7227,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7186,6 +7236,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7194,6 +7245,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7202,6 +7254,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7210,6 +7263,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7218,6 +7272,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7226,6 +7281,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7234,6 +7290,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7242,6 +7299,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7250,6 +7308,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7258,6 +7317,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7266,6 +7326,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7274,6 +7335,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7282,6 +7344,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7290,6 +7353,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7298,6 +7362,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7306,6 +7371,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7314,6 +7380,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7322,6 +7389,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7330,6 +7398,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7338,6 +7407,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7346,6 +7416,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7354,6 +7425,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7362,6 +7434,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7370,6 +7443,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7378,6 +7452,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7386,6 +7461,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7394,6 +7470,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7402,6 +7479,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7410,6 +7488,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7418,6 +7497,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7426,6 +7506,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7434,6 +7515,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7442,6 +7524,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7450,6 +7533,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7458,6 +7542,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7466,6 +7551,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7474,6 +7560,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7482,6 +7569,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7490,6 +7578,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7498,6 +7587,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7506,6 +7596,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7514,6 +7605,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7522,6 +7614,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7530,6 +7623,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7538,6 +7632,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7546,6 +7641,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7554,6 +7650,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7562,6 +7659,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7570,6 +7668,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7578,6 +7677,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7586,6 +7686,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7594,6 +7695,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7602,6 +7704,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7610,6 +7713,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -7618,6 +7722,7 @@
                 },
                 {
                   "opcode": "PlaySound",
+                  "player": 20,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -9429,10 +9534,6 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
-                },
-                {
-                  "negated": true,
-                  "opcode": "True"
                 },
                 {
                   "negated": true,

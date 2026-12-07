@@ -112,7 +112,6 @@ const EXAMPLE_VALUES = {
   marker: 3,
   infoLine: 0,
   sound: 'horn',
-  recording: '0123456789abcdef',
   music: 'cultureViking',
   uiControl: 'buildMenu',
   film: 0,

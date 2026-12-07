@@ -279,13 +279,13 @@ type AssetScope = {
   readonly documents: Pick<ValidatedScope['documents'], 'briefing' | 'script'>;
 };
 
-/** The recording a music choice names, if any. */
-function musicRecording(music: unknown): string | null {
-  return typeof music === 'object' &&
-    music !== null &&
-    'recording' in music &&
-    typeof music.recording === 'string'
-    ? music.recording
+/** The recording a music or sound choice names, if any. */
+function recordingOf(choice: unknown): string | null {
+  return typeof choice === 'object' &&
+    choice !== null &&
+    'recording' in choice &&
+    typeof choice.recording === 'string'
+    ? choice.recording
     : null;
 }
 
@@ -297,10 +297,10 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
   if (map.meta.picture !== undefined) {
     references.push({ at: meta, path: ['picture'], id: map.meta.picture, kind: PICTURE });
   }
-  const listed = musicRecording(map.meta.listing?.music);
+  const listed = recordingOf(map.meta.listing?.music);
   if (listed !== null) references.push({ at: meta, path: ['listing', 'music'], id: listed, kind: RECORDING });
   for (const [at, subMap] of (map.meta.subMaps ?? []).entries()) {
-    const id = musicRecording(subMap.music);
+    const id = recordingOf(subMap.music);
     if (id !== null) references.push({ at: meta, path: ['subMaps', at, 'music'], id, kind: RECORDING });
   }
   for (const { subMap, documents } of scopes) {
@@ -346,8 +346,7 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
     forEachRuleLine(documents.script, ({ path, line, fields }) => {
       for (const field of fields) {
         const value = storedIn(line, field);
-        const id =
-          field.value === 'recording' ? value : field.value === 'music' ? musicRecording(value) : null;
+        const id = field.value === 'sound' || field.value === 'music' ? recordingOf(value) : null;
         if (typeof id !== 'string') continue;
         references.push({ at: script, path: [...path, field.name], id, kind: RECORDING });
       }

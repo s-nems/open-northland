@@ -155,8 +155,6 @@ const SECOND_GROUPS: Readonly<Record<Group['kind'], string>> = {
 };
 /** The second group a line of two groups names. */
 const OTHER_GROUP = 'otherGroup';
-/** A recording's asset id, which an example names whatever files the map holds. */
-const EXAMPLE_RECORDING = '0123456789abcdef';
 /** The line that lays a closed chest. */
 const CHEST_LINE = 'placeChest';
 
@@ -259,7 +257,6 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     marker: EXAMPLE_MARKER,
     infoLine: EXAMPLE_INFO_LINE,
     sound: LOGIC_SOUND_NAMES[0],
-    recording: EXAMPLE_RECORDING,
     music: MAP_MUSIC_NAMES[0],
     uiControl: UI_CONTROLS[0],
     film: EXAMPLE_FILM,

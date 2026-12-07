@@ -339,7 +339,7 @@ export interface SlotBeside {
 }
 /** How a filled field reads in a sentence. */
 export function slotText(
-  { name, value: kind }: LineField,
+  { value: kind }: LineField,
   value: string | number | boolean | object,
   { object }: SlotBeside,
   style: SlotStyle,
@@ -383,7 +383,7 @@ export function slotText(
   }
   if (typeof value !== 'string') {
     if (
-      kind === 'music' &&
+      (kind === 'music' || kind === 'sound') &&
       typeof value === 'object' &&
       'recording' in value &&
       typeof value.recording === 'string'
@@ -455,8 +455,6 @@ export function slotText(
       return mapText(value, context);
     case 'sound':
       return soundText(value as LogicSound, context);
-    case 'recording':
-      return recordingText(value, context);
     case 'music':
       return musicText(value, context);
     case 'pointOrEverywhere':

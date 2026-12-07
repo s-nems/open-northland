@@ -132,8 +132,8 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   landscapeSize: `0..${LANDSCAPE_SIZE_MAX}; 0 clears the point`,
   marker: `a screen marker slot 0..${MISSION_GUI_MARKERS - 1}`,
   infoLine: `an info line 0..${MISSION_INFO_LINES - 1}, from the top; a sentence counts it from 1, so 0 reads "info line 1"`,
-  sound: 'a sound name (search in "sound")',
-  recording: 'a recording of the map: the 16-hex-digit asset id of one of its "audio/ogg" files',
+  sound:
+    'a sound name (search in "sound"), or {"recording": "<asset id>"}: a recording of the map, the 16-hex-digit asset id of one of its "audio/ogg" files',
   music: `${choices(MAP_MUSIC_NAMES)}: a piece of the original's music; {"recording": "<asset id>"}: a recording of the map, which loops; or "mapMusic": the music the map or sub-map lists`,
   uiControl: `${choices(UI_CONTROLS)}: a control of the game's interface, highlighted while it is on screen`,
   film: `a film of the map's campaign 0..${CAMPAIGN_FILM_SLOTS - 1}`,

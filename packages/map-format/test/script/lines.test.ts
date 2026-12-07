@@ -9,6 +9,7 @@ import {
   logicSoundName,
   MISSION_GOALS,
   MISSION_RESULTS,
+  NAMED_SEAT_PLAYER,
   RESULTS_NOT_RUN,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
@@ -22,6 +23,7 @@ import {
   GOAL_KINDS,
   HEALTH_SHARE_MAX_PCT,
   HITPOINT_QUANTITIES,
+  type LineField,
   type LinePick,
   type LineTableParts,
   linePick,
@@ -756,6 +758,7 @@ describe('lowering a typed line', () => {
     buildingVariant: TOKEN,
     landscape: TOKEN,
     point: 'p1',
+    pointOrEverywhere: 'p1',
     pointOrClear: 'p1',
     pointOrAnywhere: 'p1',
     area: 'a1',
@@ -794,8 +797,14 @@ describe('lowering a typed line', () => {
     tint: tintColour(NUMBER),
   };
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */
-  const lineOf = (kind: string, fields: readonly { readonly name: string; readonly value: string }[]) =>
-    Object.fromEntries([['kind', kind], ...fields.map(({ name, value }) => [name, VALUES[value] ?? NUMBER])]);
+  const lineOf = (kind: string, fields: readonly LineField[]) =>
+    Object.fromEntries([
+      ['kind', kind],
+      // A field of ours added to an original's line is left out, as the original never holds it.
+      ...fields
+        .filter((field) => field.added !== true)
+        .map(({ name, value }) => [name, VALUES[value] ?? NUMBER]),
+    ]);
   /** The line of kind `kind` a line of sevens is imported as by `pick`: the fields it reads as
    *  {@link lineOf} fills them, the fields that pick its opcode holding their values. */
   const importedOf = (kind: string, pick: LinePick) => ({ ...lineOf(kind, pick.fields), ...pick.values });
@@ -850,6 +859,8 @@ describe('lowering a typed line', () => {
         ...decodedOf(decoded, pick),
         opcode: LOWERED_AS[row[0]] ?? row[0],
         ...(MAKES_PEOPLE.has(row[0]) ? { pinned: true } : {}),
+        // A sound line names no seat, which our seat field lowers as every seat.
+        ...(row[0] === 'PlaySound' ? { player: NAMED_SEAT_PLAYER } : {}),
       });
       expect(lowered, row[0]).toEqual('houseName' in expected ? { ...expected, houseName: LOOK } : expected);
     }

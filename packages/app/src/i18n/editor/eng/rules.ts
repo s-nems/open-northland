@@ -437,7 +437,6 @@ export const rules = {
       grouping: 'who joins',
       infoLine: 'what the line shows',
       counter: 'what is done to the counter',
-      sound: 'which sound',
     } satisfies { readonly [F in Family]: string },
     slotName: '{noun}: {value}',
     objectives: 'Mission objectives',
@@ -586,7 +585,6 @@ export const rules = {
       b: 'second player',
       seer: 'player',
       seen: 'second player',
-      recording: 'recording',
       music: 'music',
     } satisfies { readonly [S in SlotName]: string },
   },
@@ -872,7 +870,10 @@ export const rules = {
         vehicles: 'send the vehicles of group {group} to point {point}',
       },
       dockVehicles: 'the ships of group {vehicles} moor at the shore at point {point}',
-      playSound: 'play sound {sound} at point {point}',
+      playSound: {
+        seat: 'player {seat} hears {sound}[ from point {point}]',
+        every: 'every player hears {sound}[ from point {point}]',
+      },
       openTribute: 'open tribute {tribute} from player {from} to player {to}, description: {text}',
       addTributeGoods: 'add to tribute {tribute}: {amount} × {good}',
       allowProfession: 'lift the map ban for player {seat}, profession: {figure}',
@@ -969,10 +970,6 @@ export const rules = {
       clearHighlights: {
         seat: 'turn off the highlights set for player {seat}',
         every: 'turn off every highlight',
-      },
-      playRecording: {
-        seat: 'player {seat} hears {recording}[ from point {point}]',
-        every: 'every player hears {recording}[ from point {point}]',
       },
       playMusic: {
         seat: 'player {seat} hears the music {music} on loop from now on',
@@ -1389,8 +1386,7 @@ export const rules = {
         setStance: 'alliance war peace diplomacy enemy hostile friend',
         spawnAnimal: 'animal animals wolf wild',
         setRuleVisible: 'show hide objective',
-        playSound: 'sound',
-        playRecording: 'sound audio recording voice file horn',
+        playSound: 'sound audio recording voice file horn',
         playMusic: 'music song soundtrack track once loop',
         removeObject: 'open path boulder remove',
         transferGroup: 'take over betrayal defect',

@@ -48,7 +48,6 @@ import {
   nameScriptedHuman,
   playScriptedCutscene,
   playScriptedMusic,
-  playScriptedRecording,
   playScriptedSound,
   selectScriptedHuman,
   setScriptedAreaMarkers,
@@ -304,9 +303,6 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
     case 'ClearHighlights':
       clearScriptedHighlights(pass, index, result);
       return;
-    case 'PlayRecording':
-      playScriptedRecording(pass, index, result);
-      return;
     case 'PlayMusic':
       playScriptedMusic(pass, index, result);
       return;
@@ -374,7 +370,7 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       playScriptedCutscene(pass, index, result);
       return;
     case 'PlaySound':
-      playScriptedSound(pass, result);
+      playScriptedSound(pass, index, result);
       return;
     case 'SetCameraPosition':
       moveScriptedCamera(pass, result);

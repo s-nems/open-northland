@@ -590,9 +590,9 @@ describe('SoundDriver map recordings', () => {
     const { driver, ctx, read } = recordedDriver();
     await driver.resume();
     const recorded = (seat: number | null, at: { hx: number; hy: number } | null): SimEvent => ({
-      kind: 'missionRecording',
+      kind: 'missionSound',
+      sound: { kind: 'recording', recording: 0 },
       seat,
-      recording: 0,
       at,
     });
     const before = ctx.sources.length;

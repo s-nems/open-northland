@@ -100,6 +100,8 @@ const STAGE_PARAM = 'stage';
 const FEMALE_PARAM = 'female';
 const HERO_PARAM = 'hero';
 const SPECIES_PARAM = 'species';
+/** The parameter a sound line names a recording of the map in, by its place among the recordings. */
+const RECORDING_PARAM = 'recording';
 /** The original's parameter a line names a person's job by. */
 const JOB_PARAM = 'job';
 /** The opcodes that make people, of which a monster is made of its species alone. */
@@ -345,12 +347,13 @@ function lowerField(
     case 'buildingTrait':
       params[first] = bitOfName(BUILDING_TRAITS, String(value));
       return;
-    case 'sound':
-      params[first] = logicSoundCode(value as LogicSound);
+    case 'sound': {
+      // A recording of the map plays by its place among the map's recordings, in place of a sound id.
+      const sound = value as LogicSound | { readonly recording: string };
+      if (typeof sound === 'string') params[first] = logicSoundCode(sound);
+      else params[RECORDING_PARAM] = recordingPlace(scope, sound.recording, where);
       return;
-    case 'recording':
-      params[first] = recordingPlace(scope, String(value), where);
-      return;
+    }
     case 'music':
       params[first] = scriptMusic(scope, value as ScriptMusicValue, where);
       return;

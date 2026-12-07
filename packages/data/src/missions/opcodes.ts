@@ -293,13 +293,6 @@ export interface OwnResultArgs {
     readonly humanId: number;
     readonly stringId?: number;
   };
-  /** Play the map's recording `recording`, by its place among the map's recordings, for `player`: at
-   *  `point`, or alike wherever the view stands without one. */
-  readonly PlayRecording: {
-    readonly player: number;
-    readonly recording: number;
-    readonly point?: MissionPoint;
-  };
   /** Change the music `player` hears, until another line changes it again; with `once`, play it one
    *  pass instead, and the music the seat heard before plays on. */
   readonly PlayMusic: { readonly player: number; readonly music: ScriptMusic; readonly once?: true };
@@ -340,7 +333,6 @@ export const OWN_RESULT_NAMES = [
   'HighlightBuilding',
   'ClearHighlights',
   'HighlightHumans',
-  'PlayRecording',
   'PlayMusic',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
@@ -372,10 +364,18 @@ export interface OwnResultParams {
 }
 
 /** Parameters of our own on the original's results that no original line holds: with `percent` a house
- *  damage line takes that share of each house's full hit points. */
+ *  damage line takes that share of each house's full hit points. A sound plays for `player` alone where
+ *  it names one, alike everywhere without `point`, and the map's recording `recording`, by its place
+ *  among the map's recordings, in place of the game's sound `sound`. */
 interface AddedResultParams {
   readonly RemoveHPsOfHousesInArea: InPercent;
   readonly RemoveHPsOfHousesInAreaX: InPercent;
+  readonly PlaySound: {
+    readonly player?: number;
+    readonly point?: MissionPoint;
+    readonly sound?: number;
+    readonly recording?: number;
+  };
 }
 
 /** What a lowered line names beside a person's job, which then is his profession's: a soldier's weapon

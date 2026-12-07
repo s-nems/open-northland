@@ -280,7 +280,7 @@ describe('a map’s own audio', () => {
       require: 'all',
       conditions: [],
       actions: [
-        { kind: 'playRecording', seat: 'every', recording: VOICE_PL, point: 'everywhere' },
+        { kind: 'playSound', seat: 'every', sound: { recording: VOICE_PL }, point: 'everywhere' },
         { kind: 'playMusic', seat: 0, music: { recording: VOICE_PL } },
       ],
     };
@@ -322,9 +322,12 @@ describe('a map’s own audio', () => {
     );
     const voice = stored(model, new Uint8Array([6]), 'audio/ogg');
     commitDocumentEdit(model, history, accepted(replaceAsset(model, VOICE_PL, voice, 'stary')));
-    expect(audioLines(model)).toMatchObject([{ recording: voice.id }, { music: { recording: voice.id } }]);
+    expect(audioLines(model)).toMatchObject([
+      { sound: { recording: voice.id } },
+      { music: { recording: voice.id } },
+    ]);
 
     commitDocumentEdit(model, history, removeAsset(model, voice.id, 'plik'));
-    expect(audioLines(model)).toMatchObject([{ recording: null }, { music: null }]);
+    expect(audioLines(model)).toMatchObject([{ sound: null }, { music: null }]);
   });
 });

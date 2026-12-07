@@ -268,10 +268,9 @@ export const LINE_VALUES = {
     .int()
     .min(0)
     .max(MISSION_INFO_LINES - 1),
-  /** A logic sound of the data pack's sound bank, by name. */
-  sound: z.enum(LOGIC_SOUND_NAMES),
-  /** A recording of the map's assets. */
-  recording: AssetId,
+  /** A logic sound of the data pack's sound bank, by name, or `{ recording }`: an `audio/ogg` asset of
+   *  the map, as music names one. */
+  sound: z.union([z.enum(LOGIC_SOUND_NAMES), z.strictObject({ recording: AssetId })]),
   /** Music as the map's listing names it, or `mapMusic`: the music the map or sub-map lists again. */
   music: z.union([MapMusicChoice, z.literal('mapMusic')]),
   musicPlay: z.enum(MUSIC_PLAYS),
@@ -678,6 +677,8 @@ const LINE_OVERRIDES = {
   SetRandomChestOnPosition: { amount: CHEST_FIELD, point: { field: 'point', value: 'pointOrAnywhere' } },
   SetMapAreaMarker: { flag: PLACED, index: STEP },
   SetMapAreaMarkerMagic: { flag: PLACED, index: STEP },
+  /** `everywhere` plays the sound with no place, alike wherever the view stands. */
+  PlaySound: { point: { field: 'point', value: 'pointOrEverywhere' } },
 } as const satisfies Overrides;
 
 /** The kind the document names each goal and result by, named by the format's own scheme. */
@@ -791,11 +792,6 @@ const OWN_RESULT_FIELDS = {
   ],
   ClearHighlights: [OWN_EVERY_SEAT],
   HighlightHumans: [OWN_EVERY_SEAT, { field: 'people', value: 'people', into: 'humanId' }, HIGHLIGHT_TEXT],
-  PlayRecording: [
-    OWN_EVERY_SEAT,
-    { field: 'recording', value: 'recording', into: 'recording' },
-    { field: 'point', value: 'pointOrEverywhere', into: 'point' },
-  ],
   PlayMusic: [
     OWN_EVERY_SEAT,
     { field: 'music', value: 'music', into: 'music' },
@@ -832,6 +828,8 @@ const SHARED_RESULT_KINDS = {
  * optional with a default: a document written before the field is one written with the default.
  */
 const ADDED_FIELDS = {
+  /** Every seat: the sound as the original plays it, for everyone near its point. */
+  playSound: [{ ...OWN_EVERY_SEAT, default: 'every' }],
   /** From the start: the tally as the original keeps it. */
   casualtyCount: [{ field: 'since', value: 'casualtySince', into: 'sinceActivation', default: 'start' }],
   /** In points: the hit points as the original takes them. */
@@ -974,6 +972,9 @@ export interface LineField {
   readonly groups?: readonly GroupKind[];
   /** The line may leave the field out, which then holds nothing; such a field is never null. */
   readonly optional?: true;
+  /** A field of ours on a kind of the original's, which an original line never holds: one imported from
+   *  it reads as the default. */
+  readonly added?: true;
 }
 
 /** An opcode a kind runs as, or is imported from. */
@@ -1313,7 +1314,7 @@ export function lineTable<Name extends string, Opcode extends string>(
   const kinds: Record<string, string> = {};
   const imports: Record<string, LinePick> = {};
   for (const [name, ops] of byKind) {
-    const added = (parts.added[name] ?? []).map(ownField);
+    const added = (parts.added[name] ?? []).map((spec): LineField => ({ ...ownField(spec), added: true }));
     const built = kindTable(name, ops, (op) => opcodeFields.get(op) ?? [], parts.picks[name], added);
     fields[name] = built.stored;
     picks[name] = built.picks.map(withUnread);

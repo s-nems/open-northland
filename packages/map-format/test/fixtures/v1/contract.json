@@ -208,6 +208,9 @@
       "folders.rules.actions[kind=playMusic].play": {
         "value": "loop"
       },
+      "folders.rules.actions[kind=playSound].seat": {
+        "value": "every"
+      },
       "folders.rules.actions[kind=spawnBuilding].stage": {
         "value": 0
       },
@@ -571,8 +574,7 @@
       "placeChest": ["point: point", "object: landscape", "contents: chestType", "force: flag"],
       "placeObject": ["point: point", "object: landscape", "size: landscapeSize", "force: flag"],
       "playMusic": ["seat: everySeat", "music: music", "play: musicPlay = \"loop\""],
-      "playRecording": ["seat: everySeat", "recording: recording", "point: pointOrEverywhere"],
-      "playSound": ["sound: sound", "point: point"],
+      "playSound": ["sound: sound", "point: pointOrEverywhere", "seat: everySeat = \"every\""],
       "regroupVehicles": ["vehicles: vehicles", "into: newVehicles"],
       "removeFishInArea": ["area: area"],
       "removeGoodsInArea": ["good: good", "amount: count", "area: area", "housesFirst: flag", "seat: seat"],

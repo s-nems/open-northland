@@ -708,7 +708,15 @@ export const RESULT_ROWS = {
     readings: byFlag('visible'),
     aliases: ['visible', 'goal', 'objective'],
   },
-  playSound: { category: 'messages', aliases: ['sound', 'audio'] },
+  playSound: {
+    category: 'messages',
+    // A line that names no seat, as the original's do, plays for every seat.
+    readings: reads(['seat', 'every'] as const, (line: ResultOf<'playSound'>) =>
+      line.seat === undefined || line.seat === 'every' ? 'every' : 'seat',
+    ),
+    optional: { point: EVERYWHERE },
+    aliases: ['sound', 'audio', 'recording', 'voice', 'file'],
+  },
   moveCamera: { category: 'messages', aliases: ['camera', 'view'] },
   selectPerson: {
     category: 'messages',
@@ -812,12 +820,6 @@ export const RESULT_ROWS = {
     category: 'messages',
     readings: bySeat('seat', 'every'),
     aliases: [...HIGHLIGHT, 'clear', 'remove'],
-  },
-  playRecording: {
-    category: 'messages',
-    readings: bySeat('seat', 'every'),
-    optional: { point: EVERYWHERE },
-    aliases: ['sound', 'audio', 'recording', 'voice', 'file'],
   },
   playMusic: {
     category: 'messages',
@@ -965,7 +967,6 @@ export const RESULT_FAMILIES = {
     'clearInfoLine',
   ],
   counter: ['addToCounter', 'setCounter'],
-  sound: ['playSound', 'playRecording'],
 } as const satisfies Readonly<Record<string, readonly ActionKind[]>>;
 export type Family = keyof typeof GOAL_FAMILIES | keyof typeof RESULT_FAMILIES;
 

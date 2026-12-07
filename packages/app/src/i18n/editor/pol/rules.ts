@@ -468,7 +468,6 @@ export const rules = {
       grouping: 'kto dołącza',
       infoLine: 'co pokazuje wiersz',
       counter: 'co robi z licznikiem',
-      sound: 'jaki dźwięk',
     },
     slotName: '{noun}: {value}',
     objectives: 'Cele misji',
@@ -616,7 +615,6 @@ export const rules = {
       b: 'drugi gracz',
       seer: 'gracz',
       seen: 'drugi gracz',
-      recording: 'nagranie',
       music: 'muzyka',
     },
   },
@@ -912,7 +910,10 @@ export const rules = {
         vehicles: 'wyślij wehikuły z grupy {group} do punktu {point}',
       },
       dockVehicles: 'statki z grupy {vehicles} przybijają do brzegu w punkcie {point}',
-      playSound: 'odtwórz dźwięk {sound} w punkcie {point}',
+      playSound: {
+        seat: 'gracz {seat} słyszy {sound}[ z punktu {point}]',
+        every: 'każdy gracz słyszy {sound}[ z punktu {point}]',
+      },
       openTribute: 'otwórz trybut {tribute} od gracza {from} dla gracza {to}, opis: {text}',
       addTributeGoods: 'dodaj do trybutu {tribute}: {amount} × {good}',
       allowProfession: 'zdejmij graczowi {seat} zakaz mapy, zawód: {figure}',
@@ -1000,10 +1001,6 @@ export const rules = {
       clearHighlights: {
         seat: 'wyłącz podświetlenia ustawione dla gracza {seat}',
         every: 'wyłącz wszystkie podświetlenia',
-      },
-      playRecording: {
-        seat: 'gracz {seat} słyszy {recording}[ z punktu {point}]',
-        every: 'każdy gracz słyszy {recording}[ z punktu {point}]',
       },
       playMusic: {
         seat: 'gracz {seat} od teraz słyszy w kółko muzykę: {music}',
@@ -1425,8 +1422,7 @@ export const rules = {
         setStance: 'sojusz wojna pokój dyplomacja wróg wrogi przyjaciel',
         spawnAnimal: 'zwierzę zwierzęta wilk dzikie pojaw',
         setRuleVisible: 'pokaż ukryj cel',
-        playSound: 'dźwięk odgłos',
-        playRecording: 'dźwięk nagranie głos plik róg',
+        playSound: 'dźwięk odgłos nagranie głos plik róg',
         playMusic: 'muzyka utwór piosenka ścieżka raz pętla jednorazowo',
         removeObject: 'otwórz przejście głaz usuń',
         transferGroup: 'przejmij przejęcie zdrada',

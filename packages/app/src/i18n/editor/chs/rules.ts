@@ -383,7 +383,6 @@ export const rules = {
       grouping: '谁加入编组',
       infoLine: '该行显示什么',
       counter: '对计数器做什么',
-      sound: '什么声音',
     },
     slotName: '{noun}：{value}',
     objectives: '任务目标',
@@ -523,7 +522,6 @@ export const rules = {
       b: '第二个玩家',
       seer: '玩家',
       seen: '第二个玩家',
-      recording: '录音',
       music: '音乐',
     },
   },
@@ -729,7 +727,10 @@ export const rules = {
         vehicles: '派群组 {group}的载具前往点 {point}',
       },
       dockVehicles: '群组 {vehicles}的船只在点 {point} 靠岸',
-      playSound: '在点 {point} 播放音效 {sound}',
+      playSound: {
+        seat: '玩家 {seat} 听到{sound}[，来自点 {point}]',
+        every: '每位玩家听到{sound}[，来自点 {point}]',
+      },
       openTribute: '开设贡品 {tribute}，由玩家 {from} 向玩家 {to} 缴纳，说明：{text}',
       addTributeGoods: '向贡品 {tribute}加入：{amount} × {good}',
       allowProfession: '为玩家 {seat} 解除地图禁令，职业：{figure}',
@@ -816,10 +817,6 @@ export const rules = {
       clearHighlights: {
         seat: '关闭为玩家 {seat} 设置的高亮',
         every: '关闭所有高亮',
-      },
-      playRecording: {
-        seat: '玩家 {seat} 听到{recording}[，来自点 {point}]',
-        every: '每位玩家听到{recording}[，来自点 {point}]',
       },
       playMusic: {
         seat: '玩家 {seat} 从现在起循环听到音乐{music}',
@@ -1215,8 +1212,7 @@ export const rules = {
         setStance: '联盟 结盟 战争 和平 外交 敌人 朋友',
         spawnAnimal: '动物 狼 野生',
         setRuleVisible: '显示 隐藏 目标',
-        playSound: '声音',
-        playRecording: '声音 音频 录音 语音 文件 号角',
+        playSound: '声音 音频 录音 语音 文件 号角',
         playMusic: '音乐 歌曲 配乐 曲目 一遍 循环',
         removeObject: '打开 通道 巨石 移除',
         transferGroup: '投靠 背叛',

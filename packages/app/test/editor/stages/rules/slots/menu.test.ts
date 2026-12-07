@@ -580,7 +580,7 @@ describe('a slot of the opened rule', () => {
     ]);
   });
 
-  it('turns a sound line into one that plays a map recording picked in its list, from the same point', async () => {
+  it('lists the map recordings first in the sound list, and keeps the line and its point when one is picked', async () => {
     const { model } = await openRulesStage(
       withActions({ kind: 'playSound', sound: 'openWoodenChest', point: 'p1' }),
     );
@@ -589,9 +589,8 @@ describe('a slot of the opened rule', () => {
     click(control('actions:3:slot:sound'));
     click(entry('nagranie nr 1'));
     expect(rulesOf(model)[0]?.actions[3]).toEqual({
-      kind: 'playRecording',
-      seat: 'every',
-      recording: '1111111111111111',
+      kind: 'playSound',
+      sound: { recording: '1111111111111111' },
       point: 'p1',
     });
   });

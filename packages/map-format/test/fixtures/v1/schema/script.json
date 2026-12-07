@@ -3539,7 +3539,17 @@
                           "point": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/PointId"
+                                "$ref": "#/$defs/line.pointOrEverywhere"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
                               },
                               {
                                 "type": "null"
@@ -6512,47 +6522,6 @@
                           }
                         },
                         "required": ["kind", "seat", "people", "text"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "playRecording"
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.everySeat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "recording": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/AssetId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "point": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.pointOrEverywhere"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "recording", "point"],
                         "additionalProperties": false
                       },
                       {
@@ -9715,32 +9684,47 @@
       "maxItems": 4096
     },
     "line.sound": {
-      "type": "string",
-      "enum": [
-        "hammerWood", "hammerWoodSign", "hammerStone", "hammerIron", "pickGold", "pickIron",
-        "shovelClay", "shovelClay2", "woodcutterAxe", "woodcutterTreefalling", "buildStreet",
-        "farmerScythe", "farmerWateringcan", "bakerShovelLong", "bakerShovelShort", "smithCoolwater",
-        "smithMeltiron", "fishermanIn", "fishermanOut1", "fishermanOut2", "fishermanOut2a",
-        "fishermanHumming", "carpenterHammer", "carpenterPlane", "carpenterSaw", "wellLever",
-        "hammerMarble", "masonThinking", "masonHammer", "sheep", "cattle", "eat", "sleepMan",
-        "sleepManShort", "yawnMan", "sleepWoman", "sleepWomanShort", "yawnWoman", "butcher", "potter",
-        "fireLoop", "houseCrash", "genericMale", "genericFemale", "genericChildren", "makeLove",
-        "kiss", "laughMan", "laughWoman", "laughChild", "ship1", "ship2", "ship3", "ship4",
-        "genericSnake", "openWoodenChest", "openMagicalChest", "switch", "switch2", "horn",
-        "socialtalkMale", "socialtalkFemale", "genericWerewolf", "weresnakeAttack1",
-        "weresnakeAttack2", "weresnakeAttack3", "weaponSpear", "weaponSpearHit",
-        "weaponSpearHitWater", "weaponSpearHitWood", "weaponSpearHitDirt", "weaponSpearHitStone",
-        "weaponBowShort", "weaponBowShortArrow", "weaponBowLong", "weaponBowLongArrow",
-        "weaponBowHit", "weaponBowHitWater", "weaponBowHitDirt", "weaponBowHitWood",
-        "weaponSwordShort", "weaponSwordShortHit", "weaponSwordShortHitWood",
-        "weaponSwordShortHitHouse", "weaponSwordLong", "weaponSwordLongHit", "weaponSwordLongHitWood",
-        "weaponSwordLongHitHouse", "weaponCatapult", "weaponCatapultHit", "weaponCatapultHitWater",
-        "weaponFist", "weaponFistManHit", "weaponFistManHitWood", "weaponFistWomanHit",
-        "weaponFistWomanHitWood", "womanGetHit", "manGetHit", "snakeGetHit", "snakeHit", "bearAttack",
-        "bearHit", "bearGetHit", "wolveAttack", "wolveHit", "wolveGetHit", "lionAttack", "lionHit",
-        "lionGetHit", "evilrabbitAttack", "evilrabbitHit", "evilrabbitGetHit", "talkVikingMale",
-        "talkVikingFemale", "talkFranksMale", "talkByzanzMale", "talkByzanzFemale", "talkArabsMale",
-        "werewolfAttack"
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "hammerWood", "hammerWoodSign", "hammerStone", "hammerIron", "pickGold", "pickIron",
+            "shovelClay", "shovelClay2", "woodcutterAxe", "woodcutterTreefalling", "buildStreet",
+            "farmerScythe", "farmerWateringcan", "bakerShovelLong", "bakerShovelShort",
+            "smithCoolwater", "smithMeltiron", "fishermanIn", "fishermanOut1", "fishermanOut2",
+            "fishermanOut2a", "fishermanHumming", "carpenterHammer", "carpenterPlane", "carpenterSaw",
+            "wellLever", "hammerMarble", "masonThinking", "masonHammer", "sheep", "cattle", "eat",
+            "sleepMan", "sleepManShort", "yawnMan", "sleepWoman", "sleepWomanShort", "yawnWoman",
+            "butcher", "potter", "fireLoop", "houseCrash", "genericMale", "genericFemale",
+            "genericChildren", "makeLove", "kiss", "laughMan", "laughWoman", "laughChild", "ship1",
+            "ship2", "ship3", "ship4", "genericSnake", "openWoodenChest", "openMagicalChest",
+            "switch", "switch2", "horn", "socialtalkMale", "socialtalkFemale", "genericWerewolf",
+            "weresnakeAttack1", "weresnakeAttack2", "weresnakeAttack3", "weaponSpear",
+            "weaponSpearHit", "weaponSpearHitWater", "weaponSpearHitWood", "weaponSpearHitDirt",
+            "weaponSpearHitStone", "weaponBowShort", "weaponBowShortArrow", "weaponBowLong",
+            "weaponBowLongArrow", "weaponBowHit", "weaponBowHitWater", "weaponBowHitDirt",
+            "weaponBowHitWood", "weaponSwordShort", "weaponSwordShortHit", "weaponSwordShortHitWood",
+            "weaponSwordShortHitHouse", "weaponSwordLong", "weaponSwordLongHit",
+            "weaponSwordLongHitWood", "weaponSwordLongHitHouse", "weaponCatapult",
+            "weaponCatapultHit", "weaponCatapultHitWater", "weaponFist", "weaponFistManHit",
+            "weaponFistManHitWood", "weaponFistWomanHit", "weaponFistWomanHitWood", "womanGetHit",
+            "manGetHit", "snakeGetHit", "snakeHit", "bearAttack", "bearHit", "bearGetHit",
+            "wolveAttack", "wolveHit", "wolveGetHit", "lionAttack", "lionHit", "lionGetHit",
+            "evilrabbitAttack", "evilrabbitHit", "evilrabbitGetHit", "talkVikingMale",
+            "talkVikingFemale", "talkFranksMale", "talkByzanzMale", "talkByzanzFemale",
+            "talkArabsMale", "werewolfAttack"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "recording": {
+              "$ref": "#/$defs/AssetId"
+            }
+          },
+          "required": ["recording"],
+          "additionalProperties": false
+        }
       ]
     },
     "line.textOrNone": {

@@ -59,6 +59,16 @@ function eventEntity(ev: SimEvent): number | undefined {
   return 'entity' in ev ? (ev.entity as number) : undefined;
 }
 
+/** A script's sound with no place: full gain in the middle wherever the view stands, faded only by the
+ *  zoom of its layer like a placed one. */
+const UNPLACED: Spatial = { gain: 1, pan: 0 };
+
+/** Whether a script's sound for `seat` (null for every seat) reaches the viewer: a spectator, with no
+ *  seat of his own, hears every seat's. */
+export function heardBy(seat: number | null, localPlayer: number | undefined): boolean {
+  return seat === null || localPlayer === undefined || seat === localPlayer;
+}
+
 /**
  * A stable per-emitter key so the engine can debounce a burst of identical events. A positioned event keys
  * on its node, so two emitters at one spot collapse and two spots stay distinct; everything else keys on its
@@ -70,7 +80,12 @@ function eventEntity(ev: SimEvent): number | undefined {
  */
 function eventKey(ev: SimEvent): string {
   const node = eventNode(ev);
-  if (ev.kind === 'missionSound') return `${ev.kind}:${ev.soundType}:${ev.at.hx},${ev.at.hy}`;
+  if (ev.kind === 'missionSound') {
+    const where = ev.at === null ? 'everywhere' : `${ev.at.hx},${ev.at.hy}`;
+    return ev.sound.kind === 'bank'
+      ? `${ev.kind}:${ev.sound.soundType}:${where}`
+      : `${ev.kind}:recording:${where}`;
+  }
   if (node !== null) return `${ev.kind}:${node.hx},${node.hy}`;
   const emitter = eventEntity(ev) ?? '?';
   if (ev.kind === 'atomicSound') return `${ev.kind}:${ev.soundType}:${emitter}`;
@@ -397,13 +412,23 @@ export function eventOneShots(input: DirectorInput): OneShot[] {
       }
       continue;
     }
-    // A map script's `PlaySound` names its group the same way, at a point of its own.
+    // A map script's `PlaySound` names its group the same way, at a point of its own or alike everywhere,
+    // for one seat or every seat; a recording of the map it names plays through `recordingShots`.
     if (ev.kind === 'missionSound') {
-      const files = index.groupsByLogicSoundType.get(ev.soundType);
-      if (files !== undefined && files.length > 0 && spatial !== null) {
-        // A script's sound is a story beat, so it carries from far out like a fight does.
-        pending.push({ kind: 'sfx', files, key: eventKey(ev), spatial, entity: undefined, layer: 'impact' });
-      }
+      if (ev.sound.kind !== 'bank' || !heardBy(ev.seat, localPlayer)) continue;
+      const files = index.groupsByLogicSoundType.get(ev.sound.soundType);
+      if (files === undefined || files.length === 0) continue;
+      const placed = ev.at === null ? UNPLACED : spatial;
+      // A script's sound is a story beat, so it carries from far out like a fight does.
+      if (placed !== null)
+        pending.push({
+          kind: 'sfx',
+          files,
+          key: eventKey(ev),
+          spatial: placed,
+          entity: undefined,
+          layer: 'impact',
+        });
       continue;
     }
     for (const sound of resolveBindings(ev, bindings)) {

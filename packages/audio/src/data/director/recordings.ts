@@ -1,6 +1,7 @@
 import type { Camera } from '@open-northland/render/data';
 import type { SimEvent } from '@open-northland/sim';
 import { computeSpatialAtNode } from '../spatial.js';
+import { heardBy } from './events.js';
 
 /** A map recording a rule plays this frame, placed for the viewer. */
 export interface RecordingShot {
@@ -22,7 +23,7 @@ export interface RecordingListener {
 }
 
 /**
- * The recordings this frame's `missionRecording` events play for the viewer: those for every seat or
+ * The map recordings this frame's `missionSound` events play for the viewer: those for every seat or
  * for his own, the map's recording at its place in `recordings`. One placed off screen is not heard,
  * as a script's bank sound is not; one without a place sounds alike wherever the view stands.
  */
@@ -33,10 +34,9 @@ export function recordingShots(
 ): RecordingShot[] {
   const shots: RecordingShot[] = [];
   for (const event of events) {
-    if (event.kind !== 'missionRecording') continue;
-    const { localPlayer } = listener;
-    if (event.seat !== null && localPlayer !== undefined && event.seat !== localPlayer) continue;
-    const asset = recordings[event.recording];
+    if (event.kind !== 'missionSound' || event.sound.kind !== 'recording') continue;
+    if (!heardBy(event.seat, listener.localPlayer)) continue;
+    const asset = recordings[event.sound.recording];
     if (asset === undefined) continue;
     if (event.at === null) {
       shots.push({ asset, gain: 1, pan: 0, positional: false });

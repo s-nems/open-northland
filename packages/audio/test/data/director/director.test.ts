@@ -287,16 +287,22 @@ describe('directAudio one-shots', () => {
   });
 
   it("positions a map script's sound at its own point, resolved by the same logicSoundType id", () => {
-    const frame = direct([{ kind: 'missionSound', soundType: SOUND_AXE, at: { hx: 11, hy: 10 } }]);
+    const scripted = (soundType: number, at: { hx: number; hy: number } | null, seat: number | null = null) =>
+      ({ kind: 'missionSound', sound: { kind: 'bank', soundType }, seat, at }) as const;
+    const frame = direct([scripted(SOUND_AXE, { hx: 11, hy: 10 })]);
     expect(frame.oneShots).toHaveLength(1);
     expect(frame.oneShots[0]?.files).toEqual(['static/axe01.wav']);
     expect(frame.oneShots[0]?.pan).toBeCloseTo(0, 5);
     expect(frame.oneShots[0]?.key).toBe(`missionSound:${SOUND_AXE}:11,10`);
     // Off screen, or an id the bank does not carry: silent.
-    expect(
-      direct([{ kind: 'missionSound', soundType: SOUND_AXE, at: { hx: 200, hy: 200 } }]).oneShots,
-    ).toEqual([]);
-    expect(direct([{ kind: 'missionSound', soundType: 999, at: { hx: 11, hy: 10 } }]).oneShots).toEqual([]);
+    expect(direct([scripted(SOUND_AXE, { hx: 200, hy: 200 })]).oneShots).toEqual([]);
+    expect(direct([scripted(999, { hx: 11, hy: 10 })]).oneShots).toEqual([]);
+    // Without a place it sounds in the middle at full gain; another seat's is not the viewer's.
+    const everywhere = direct([scripted(SOUND_AXE, null, 0)], { localPlayer: 0 }).oneShots;
+    expect(everywhere.map((shot) => [shot.gain > 0, shot.pan, shot.key])).toEqual([
+      [true, 0, `missionSound:${SOUND_AXE}:everywhere`],
+    ]);
+    expect(direct([scripted(SOUND_AXE, null, 1)], { localPlayer: 0 }).oneShots).toEqual([]);
   });
 
   it("keys a cue by sound as well as emitter, so one clip's two cues never debounce each other", () => {

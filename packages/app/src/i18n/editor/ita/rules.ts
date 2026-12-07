@@ -441,7 +441,6 @@ export const rules = {
       grouping: 'chi entra nel gruppo',
       infoLine: 'cosa mostra la riga',
       counter: 'cosa fa al contatore',
-      sound: 'quale suono',
     },
     slotName: '{noun}: {value}',
     objectives: 'Obiettivi della missione',
@@ -594,7 +593,6 @@ export const rules = {
       b: 'secondo giocatore',
       seer: 'giocatore',
       seen: 'secondo giocatore',
-      recording: 'registrazione',
       music: 'musica',
     },
   },
@@ -894,7 +892,10 @@ export const rules = {
         vehicles: 'manda i veicoli del gruppo {group} al punto {point}',
       },
       dockVehicles: 'le navi del gruppo {vehicles} attraccano alla riva nel punto {point}',
-      playSound: 'riproduci il suono {sound} nel punto {point}',
+      playSound: {
+        seat: 'il giocatore {seat} sente {sound}[ dal punto {point}]',
+        every: 'ogni giocatore sente {sound}[ dal punto {point}]',
+      },
       openTribute: 'apri il tributo {tribute} dal giocatore {from} al giocatore {to}, descrizione: {text}',
       addTributeGoods: 'aggiungi al tributo {tribute}: {amount} × {good}',
       allowProfession: 'togli al giocatore {seat} il divieto della mappa, professione: {figure}',
@@ -1001,10 +1002,6 @@ export const rules = {
       clearHighlights: {
         seat: 'spegni le evidenziazioni impostate per il giocatore {seat}',
         every: 'spegni tutte le evidenziazioni',
-      },
-      playRecording: {
-        seat: 'il giocatore {seat} sente {recording}[ dal punto {point}]',
-        every: 'ogni giocatore sente {recording}[ dal punto {point}]',
       },
       playMusic: {
         seat: 'il giocatore {seat} da ora sente a ripetizione la musica {music}',
@@ -1423,8 +1420,7 @@ export const rules = {
         setStance: 'alleanza guerra pace diplomazia nemico ostile amico',
         spawnAnimal: 'animale animali lupo selvatico',
         setRuleVisible: 'mostra nascondi obiettivo',
-        playSound: 'suono',
-        playRecording: 'suono audio registrazione voce file corno',
+        playSound: 'suono audio registrazione voce file corno',
         playMusic: 'musica canzone colonna sonora brano una volta ripetizione',
         removeObject: 'apri passaggio masso rimuovi',
         transferGroup: 'passa tradimento',

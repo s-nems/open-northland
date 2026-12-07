@@ -481,7 +481,8 @@
             {
               "kind": "playSound",
               "sound": null,
-              "point": null
+              "point": null,
+              "seat": null
             },
             {
               "kind": "openTribute",
@@ -948,12 +949,6 @@
               "seat": null,
               "people": null,
               "text": null
-            },
-            {
-              "kind": "playRecording",
-              "seat": null,
-              "recording": null,
-              "point": null
             },
             {
               "kind": "playMusic",

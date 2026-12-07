@@ -473,7 +473,6 @@ export const rules = {
       grouping: 'кто входит в группу',
       infoLine: 'что показывает строка',
       counter: 'что делается со счётчиком',
-      sound: 'какой звук',
     },
     slotName: '{noun}: {value}',
     objectives: 'Цели миссии',
@@ -620,7 +619,6 @@ export const rules = {
       b: 'второй игрок',
       seer: 'игрок',
       seen: 'второй игрок',
-      recording: 'запись',
       music: 'музыка',
     },
   },
@@ -932,7 +930,10 @@ export const rules = {
         vehicles: 'отправь машины из группы {group} в точку {point}',
       },
       dockVehicles: 'корабли из группы {vehicles} причаливают к берегу в точке {point}',
-      playSound: 'воспроизведи звук {sound} в точке {point}',
+      playSound: {
+        seat: 'игрок {seat} слышит {sound}[ из точки {point}]',
+        every: 'каждый игрок слышит {sound}[ из точки {point}]',
+      },
       openTribute: 'назначь игроку {from} дань {tribute} в пользу игрока {to}, описание: {text}',
       addTributeGoods: 'добавь в дань {tribute}: {amount} × {good}',
       allowProfession: 'сними для игрока {seat} запрет карты, профессия: {figure}',
@@ -1033,10 +1034,6 @@ export const rules = {
       clearHighlights: {
         seat: 'выключи подсветку, заданную для игрока {seat}',
         every: 'выключи всю подсветку',
-      },
-      playRecording: {
-        seat: 'игрок {seat} слышит {recording}[ из точки {point}]',
-        every: 'каждый игрок слышит {recording}[ из точки {point}]',
       },
       playMusic: {
         seat: 'игрок {seat} с этого момента слышит по кругу музыку {music}',
@@ -1456,8 +1453,7 @@ export const rules = {
         setStance: 'союз война мир дипломатия враг друг',
         spawnAnimal: 'животное животные волк дикие',
         setRuleVisible: 'показать скрыть цель',
-        playSound: 'звук',
-        playRecording: 'звук аудио запись голос файл рог',
+        playSound: 'звук аудио запись голос файл рог',
         playMusic: 'музыка песня саундтрек трек раз круг',
         removeObject: 'открыть проход валун камень убрать',
         transferGroup: 'переход измена',

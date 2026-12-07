@@ -104,7 +104,7 @@ describe('the one-shot display results', () => {
         { opcode: 'SetImportLandscapeMarker', point: POINT, flag: true },
       ]),
     ).toEqual([
-      { kind: 'missionSound', soundType: 56, at: POINT },
+      { kind: 'missionSound', sound: { kind: 'bank', soundType: 56 }, seat: null, at: POINT },
       { kind: 'missionCamera', point: FAR },
       { kind: 'missionEarthquake', seconds: 3 },
       { kind: 'missionImportMarker', point: POINT, placed: true },
@@ -299,21 +299,25 @@ describe('the highlights', () => {
 
 describe('the map recordings and music', () => {
   const RECORDING = 2;
+  const SOUND = 56;
   const OUTSIDE_SEAT = 17;
   const LATER_SECONDS = 3;
 
-  it('play a recording at a point or everywhere for a seat, and refuse a seat past the table', () => {
+  it('play a recording or a game sound at a point or everywhere for a seat, and refuse a seat past the table', () => {
     const sim = firingSim([
-      { opcode: 'PlayRecording', player: OWNER, recording: RECORDING, point: POINT },
-      { opcode: 'PlayRecording', player: NAMED_SEAT_PLAYER, recording: RECORDING },
-      { opcode: 'PlayRecording', player: OUTSIDE_SEAT, recording: RECORDING },
+      { opcode: 'PlaySound', player: OWNER, recording: RECORDING, point: POINT },
+      { opcode: 'PlaySound', player: NAMED_SEAT_PLAYER, recording: RECORDING },
+      { opcode: 'PlaySound', player: OWNER, sound: SOUND },
+      { opcode: 'PlaySound', player: OUTSIDE_SEAT, recording: RECORDING },
     ]);
     sim.run(LOAD_PASS);
+    const recording = { kind: 'recording', recording: RECORDING } as const;
     expect(sim.events.current().filter((event) => event.kind.startsWith('mission'))).toEqual(
       expect.arrayContaining([
-        { kind: 'missionRecording', seat: OWNER, recording: RECORDING, at: POINT },
-        { kind: 'missionRecording', seat: null, recording: RECORDING, at: null },
-        { kind: 'missionResultFailed', mission: 0, opcode: 'PlayRecording' },
+        { kind: 'missionSound', sound: recording, seat: OWNER, at: POINT },
+        { kind: 'missionSound', sound: recording, seat: null, at: null },
+        { kind: 'missionSound', sound: { kind: 'bank', soundType: SOUND }, seat: OWNER, at: null },
+        { kind: 'missionResultFailed', mission: 0, opcode: 'PlaySound' },
       ]),
     );
   });

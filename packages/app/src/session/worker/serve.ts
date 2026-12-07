@@ -140,7 +140,6 @@ const MIN_STOPPED_AFTER_MS = 500;
 const MOMENTARY_EVENTS: ReadonlySet<SimEvent['kind']> = new Set([
   'atomicSound',
   'missionSound',
-  'missionRecording',
   'missionMusicOnce',
   'combatSwing',
   'projectileLaunched',

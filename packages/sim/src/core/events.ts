@@ -600,17 +600,11 @@ export type SimEvent =
       readonly replay: boolean;
     }
   | {
-      /** A `PlaySound` result: the sound bank group with this `logicSoundType` id plays at `at`. */
+      /** A `PlaySound` result: `sound` plays for `seat` (null for every seat) at `at`, or alike
+       *  everywhere for null. */
       readonly kind: 'missionSound';
-      readonly soundType: number;
-      readonly at: HalfCellNode;
-    }
-  | {
-      /** A `PlayRecording` result: the map's recording `recording`, by its place among the map's
-       *  recordings, plays for `seat` (null for every seat) at `at`, or alike everywhere for null. */
-      readonly kind: 'missionRecording';
+      readonly sound: ScriptSound;
       readonly seat: number | null;
-      readonly recording: number;
       readonly at: HalfCellNode | null;
     }
   | {
@@ -755,6 +749,12 @@ export function eventAt(x: Fixed, y: Fixed): HalfCellNode {
 export function eventNode(ev: SimEvent): HalfCellNode | null {
   return 'at' in ev && ev.at !== undefined ? ev.at : null;
 }
+
+/** What a script's sound line plays: the sound bank group with this `logicSoundType` id, or the map's
+ *  recording by its place among the map's recordings. */
+export type ScriptSound =
+  | { readonly kind: 'bank'; readonly soundType: number }
+  | { readonly kind: 'recording'; readonly recording: number };
 
 /** A deterministic per-tick event buffer, cleared at tick start. */
 export class EventBuffer {
