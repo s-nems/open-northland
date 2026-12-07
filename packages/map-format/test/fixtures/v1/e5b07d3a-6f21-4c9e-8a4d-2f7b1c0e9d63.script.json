@@ -948,6 +948,17 @@
               "seat": null,
               "people": null,
               "text": null
+            },
+            {
+              "kind": "playRecording",
+              "seat": null,
+              "recording": null,
+              "point": null
+            },
+            {
+              "kind": "playMusic",
+              "seat": null,
+              "music": null
             }
           ]
         }

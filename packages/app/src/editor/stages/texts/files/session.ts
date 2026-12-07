@@ -16,10 +16,11 @@ import {
   assetIdOf,
   type MapAssetFile,
   type PageId,
+  type RecordingProfile,
 } from '@open-northland/map-format';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
+import { kindOf, type UploadConverter, type UploadOutcome } from '../../../uploads/convert.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
 import { convertedText, type FileWordsContext, refusalText } from './words.js';
 
@@ -54,9 +55,18 @@ export type RefusalAnchor =
   | { readonly kind: 'slot'; readonly place: SlotPlace }
   | { readonly kind: 'row'; readonly asset: AssetId };
 
-/** Whether two places are one: the same kind, and for a page the same block of the same page, both
- *  adding one or neither, and the same language. */
+/** The profile a recording uploaded into `place` is encoded in: music for a map's music, a voice for a
+ *  page; none for the list, where its source picks. */
+function placeProfile(place: AssetPlace): RecordingProfile | undefined {
+  if (place.kind === 'music') return 'music';
+  return place.kind === 'page' ? 'voice' : undefined;
+}
+
+/** Whether two places are one: the same kind, for a map's music the same map, and for a page the same
+ *  block of the same page, both adding one or neither, and the same language. */
 export function samePlace(a: AssetPlace, b: AssetPlace): boolean {
+  if (a.kind === 'music' || b.kind === 'music')
+    return a.kind === 'music' && b.kind === 'music' && a.subMap === b.subMap;
   if (a.kind !== 'page' || b.kind !== 'page') return a.kind === b.kind;
   return (
     a.subMap === b.subMap &&
@@ -120,6 +130,8 @@ export interface FileSessionDeps {
   readonly landed: (id: AssetId, how: 'added' | 'replaced') => void;
   /** File `id` left the place it held, or the map, for a file that took its place. */
   readonly left: (id: AssetId) => void;
+  /** Asks the author whether they may share the recordings they add; true once they confirm. */
+  readonly confirmRights: () => Promise<boolean>;
 }
 
 /** What a file that entered says: `stored` names what it was converted and stored as, absent for
@@ -128,6 +140,21 @@ type Entered = { readonly text: string; readonly stored?: string } | { readonly 
 
 export function createFileSession(deps: FileSessionDeps): FileSession {
   const { model } = deps;
+  /** The author confirmed this session that they may share the recordings they add. */
+  let rightsConfirmed = false;
+  /** Runs `go` once the author may add `files`: at once for pictures alone, or once they confirmed
+   *  they may share a recording, which they are asked the first time one comes. */
+  const withRights = (files: readonly File[], go: () => void): void => {
+    if (rightsConfirmed || files.every((file) => kindOf(file) === 'picture')) {
+      go();
+      return;
+    }
+    void deps.confirmRights().then((confirmed) => {
+      if (!confirmed) return;
+      rightsConfirmed = true;
+      go();
+    });
+  };
   const sources = new Map<AssetId, FileSource>();
   let pending: PendingUpload[] = [];
   let refusals: RefusalNote[] = [];
@@ -209,6 +236,119 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     return only === undefined || others.length > 0 ? null : { ...place, at: only };
   };
 
+  /** Converts `files` and enters them, as `upload` does once the author may add them. */
+  function startUploads(files: readonly File[], place: AssetPlace): void {
+    forget(place.kind === 'list' ? null : place);
+    const jobs = files.map((file) => ({
+      file,
+      entry: start(file, place, null),
+      outcome: deps.converter.convert(file, placeProfile(place)),
+    }));
+    // A page's slot is the block that held this file's place when the upload began, wherever the
+    // page's other blocks move it meanwhile.
+    const aim = place.kind === 'page' ? { page: pageOf(place), held: assetAt(model, place) } : null;
+    deps.changed();
+    void (async () => {
+      const anchor: RefusalAnchor = place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place };
+      let added = 0;
+      let last = '';
+      let landed: AssetId | null = null;
+      try {
+        // Each file enters in the order it was picked, whichever converted first.
+        for (const { file, entry, outcome } of jobs) {
+          const converted = await outcome;
+          const aimed = place.kind === 'page' && aim !== null ? reaimed(place, aim) : place;
+          // The block went while the file converted: the file waits among the map's files.
+          const target: AssetPlace = aimed ?? { kind: 'list' };
+          const before = assetAt(model, target);
+          const entered = take(file, converted, placeKind(target), (asset) =>
+            addAsset(model, asset, target, file.name),
+          );
+          settle(entry);
+          if ('refusal' in entered) refuse(entered.refusal, anchor);
+          else {
+            added++;
+            last =
+              aimed === null
+                ? formatMessage(deps.words().words.toasts.blockGone, { name: file.name })
+                : landedText(entered.text, target, before, entered.asset);
+            landed = entered.asset?.id ?? landed;
+            if (before !== null && assetAt(model, target) !== before) deps.left(before);
+          }
+          deps.changed();
+        }
+      } finally {
+        for (const { entry } of jobs) settle(entry);
+        deps.changed();
+      }
+      const { toasts } = deps.words().words;
+      const [only] = jobs;
+      if (jobs.length > 1) deps.toast(formatMessage(toasts.batch, { added, count: jobs.length }));
+      else if (added === 1) deps.toast(last);
+      else if (only !== undefined) deps.toast(formatMessage(toasts.refused, { name: only.file.name }));
+      if (refusals.length > 0) deps.refused(anchor);
+      else if (place.kind === 'list' && landed !== null) deps.landed(landed, 'added');
+    })();
+  }
+
+  /** Converts `file` and puts it in place of file `id`, as `replace` does once the author may. */
+  function startReplace(id: AssetId, file: File): void {
+    forget(null);
+    const old = model.meta.assets.find((each) => each.id === id);
+    if (old === undefined) return;
+    const oldName = nameOf(old);
+    const entry = start(file, { kind: 'list' }, id);
+    deps.changed();
+    void (async () => {
+      let refusedAt: RefusalAnchor | null = null;
+      let landed: AssetId | null = null;
+      try {
+        // A file the map plays as music is replaced by music, any other as its source picks.
+        const music =
+          assetUses(model)
+            .get(id)
+            ?.some((use) => use.kind === 'music') === true;
+        const outcome = await deps.converter.convert(file, music ? 'music' : undefined);
+        // The file may have gone while its replacement converted: the new one then enters as a file
+        // of its own.
+        const still = model.meta.assets.some((each) => each.id === id);
+        const entered = take(file, outcome, null, (asset) =>
+          still
+            ? replaceAsset(model, id, asset, oldName)
+            : addAsset(model, asset, { kind: 'list' }, file.name),
+        );
+        settle(entry);
+        if ('refusal' in entered) {
+          refusedAt = still ? { kind: 'row', asset: id } : { kind: 'list' };
+          refuse(entered.refusal, refusedAt);
+          const { toasts } = deps.words().words;
+          deps.toast(
+            still
+              ? formatMessage(toasts.notReplaced, { name: oldName })
+              : formatMessage(toasts.refused, { name: file.name }),
+          );
+        } else {
+          const replaced = formatMessage(deps.words().words.toasts.replaced, {
+            old: oldName,
+            // A file the map held already is known by the name it first came under.
+            name: sources.get(entered.asset?.id ?? '')?.name ?? file.name,
+          });
+          // A new file also says what it was stored as.
+          const said = [replaced, ...(entered.stored === undefined ? [] : [entered.stored])];
+          deps.toast(still ? joinSentences(deps.shell, said) : entered.text);
+          if (still) deps.left(id);
+          landed = entered.asset?.id ?? null;
+        }
+      } finally {
+        settle(entry);
+        deps.changed();
+      }
+      // After the list is drawn, so the keyboard lands on what it shows now.
+      if (refusedAt !== null) deps.refused(refusedAt);
+      else if (landed !== null) deps.landed(landed, 'replaced');
+    })();
+  }
+
   return {
     get pending() {
       return pending;
@@ -219,108 +359,10 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     source: (id) => sources.get(id),
     upload(files, place) {
       if (files.length === 0) return;
-      forget(place.kind === 'list' ? null : place);
-      const jobs = files.map((file) => ({
-        file,
-        entry: start(file, place, null),
-        outcome: deps.converter.convert(file),
-      }));
-      // A page's slot is the block that held this file's place when the upload began, wherever the
-      // page's other blocks move it meanwhile.
-      const aim = place.kind === 'page' ? { page: pageOf(place), held: assetAt(model, place) } : null;
-      deps.changed();
-      void (async () => {
-        const anchor: RefusalAnchor = place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place };
-        let added = 0;
-        let last = '';
-        let landed: AssetId | null = null;
-        try {
-          // Each file enters in the order it was picked, whichever converted first.
-          for (const { file, entry, outcome } of jobs) {
-            const converted = await outcome;
-            const aimed = place.kind === 'page' && aim !== null ? reaimed(place, aim) : place;
-            // The block went while the file converted: the file waits among the map's files.
-            const target: AssetPlace = aimed ?? { kind: 'list' };
-            const before = assetAt(model, target);
-            const entered = take(file, converted, placeKind(target), (asset) =>
-              addAsset(model, asset, target, file.name),
-            );
-            settle(entry);
-            if ('refusal' in entered) refuse(entered.refusal, anchor);
-            else {
-              added++;
-              last =
-                aimed === null
-                  ? formatMessage(deps.words().words.toasts.blockGone, { name: file.name })
-                  : landedText(entered.text, target, before, entered.asset);
-              landed = entered.asset?.id ?? landed;
-              if (before !== null && assetAt(model, target) !== before) deps.left(before);
-            }
-            deps.changed();
-          }
-        } finally {
-          for (const { entry } of jobs) settle(entry);
-          deps.changed();
-        }
-        const { toasts } = deps.words().words;
-        const [only] = jobs;
-        if (jobs.length > 1) deps.toast(formatMessage(toasts.batch, { added, count: jobs.length }));
-        else if (added === 1) deps.toast(last);
-        else if (only !== undefined) deps.toast(formatMessage(toasts.refused, { name: only.file.name }));
-        if (refusals.length > 0) deps.refused(anchor);
-        else if (place.kind === 'list' && landed !== null) deps.landed(landed, 'added');
-      })();
+      withRights(files, () => startUploads(files, place));
     },
     replace(id, file) {
-      forget(null);
-      const old = model.meta.assets.find((each) => each.id === id);
-      if (old === undefined) return;
-      const oldName = nameOf(old);
-      const entry = start(file, { kind: 'list' }, id);
-      deps.changed();
-      void (async () => {
-        let refusedAt: RefusalAnchor | null = null;
-        let landed: AssetId | null = null;
-        try {
-          const outcome = await deps.converter.convert(file);
-          // The file may have gone while its replacement converted: the new one then enters as a file
-          // of its own.
-          const still = model.meta.assets.some((each) => each.id === id);
-          const entered = take(file, outcome, null, (asset) =>
-            still
-              ? replaceAsset(model, id, asset, oldName)
-              : addAsset(model, asset, { kind: 'list' }, file.name),
-          );
-          settle(entry);
-          if ('refusal' in entered) {
-            refusedAt = still ? { kind: 'row', asset: id } : { kind: 'list' };
-            refuse(entered.refusal, refusedAt);
-            const { toasts } = deps.words().words;
-            deps.toast(
-              still
-                ? formatMessage(toasts.notReplaced, { name: oldName })
-                : formatMessage(toasts.refused, { name: file.name }),
-            );
-          } else {
-            const replaced = formatMessage(deps.words().words.toasts.replaced, {
-              old: oldName,
-              // A file the map held already is known by the name it first came under.
-              name: sources.get(entered.asset?.id ?? '')?.name ?? file.name,
-            });
-            // A new file also says what it was stored as.
-            const said = [replaced, ...(entered.stored === undefined ? [] : [entered.stored])];
-            deps.toast(still ? joinSentences(deps.shell, said) : entered.text);
-            if (still) deps.left(id);
-            landed = entered.asset?.id ?? null;
-          }
-        } finally {
-          settle(entry);
-          deps.changed();
-        }
-        // After the list is drawn, so the keyboard lands on what it shows now.
-        if (refusedAt !== null) deps.refused(refusedAt);
-        else if (landed !== null) deps.landed(landed, 'replaced');
-      })();
+      withRights([file], () => startReplace(id, file));
     },
     dismiss(place) {
       forget(place);

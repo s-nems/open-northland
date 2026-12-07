@@ -1,10 +1,11 @@
-import { type Language, MAX_AUTHOR_CHARS, type MapMusic, type SubMapId } from '@open-northland/data';
+import { type Language, MAX_AUTHOR_CHARS, type SubMapId } from '@open-northland/data';
 import {
   type BriefingDocument,
   clipText,
   MAX_DESCRIPTION_CHARS,
   MAX_TEXT_CHARS,
   MAX_TITLE_CHARS,
+  type MapMusicChoice,
   type Page,
   type PageBlock,
   type TextId,
@@ -339,12 +340,12 @@ export function setAuthor(map: MapContent, name: string): TextEdit {
   };
 }
 
-/** The map with music piece `piece`, or none, on the main map (null) or sub-map `subMap`; a sub-map the
- *  map does not list throws. */
-export function setMusic(map: MapContent, subMap: SubMapId | null, piece: MapMusic | null): TextEdit {
+/** The map with music `piece`, a piece of the original's or one of the map's recordings, or none, on
+ *  the main map (null) or sub-map `subMap`; a sub-map the map does not list throws. */
+export function setMusic(map: MapContent, subMap: SubMapId | null, piece: MapMusicChoice | null): TextEdit {
   const base = map.meta;
-  const held = (holder: { readonly music?: MapMusic | undefined }): boolean =>
-    (holder.music ?? null) === piece;
+  const held = (holder: { readonly music?: MapMusicChoice | undefined }): boolean =>
+    sameMusic(holder.music ?? null, piece);
   let next: EditableMeta = base;
   if (subMap === null) {
     const { music: _, ...listing } = base.listing;
@@ -364,6 +365,11 @@ export function setMusic(map: MapContent, subMap: SubMapId | null, piece: MapMus
     swaps: [{ document: 'meta', base, next, parts: TEXT_PARTS }],
     clipped: false,
   };
+}
+
+function sameMusic(a: MapMusicChoice | null, b: MapMusicChoice | null): boolean {
+  if (a === null || b === null || typeof a === 'string' || typeof b === 'string') return a === b;
+  return a.recording === b.recording;
 }
 
 /** Puts the documents of `edit` in place as one undo step of the Texts stage; refuses an edit made

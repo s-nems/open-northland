@@ -1,6 +1,7 @@
 import {
   Amount,
   ANIMAL_AGES,
+  AssetId,
   CAMPAIGN_FILM_SLOTS,
   ChestType,
   COUNTER_COMPARISONS,
@@ -49,6 +50,7 @@ import {
   TextId,
   TributeId,
 } from '../ids.js';
+import { MapMusicChoice } from '../meta.js';
 import { TintColour } from '../tint.js';
 import { BuildingStage, FIRST_BUILDING_STAGE } from './building.js';
 import type { Group } from './document.js';
@@ -183,6 +185,8 @@ export const LINE_VALUES = {
   pointOrClear: z.union([PointId, z.literal('clear')]),
   /** Where a chest drops, or `anywhere`: on a free node the game draws over the whole map. */
   pointOrAnywhere: z.union([PointId, z.literal('anywhere')]),
+  /** Where a sound comes from, or `everywhere`: it sounds alike wherever the view stands. */
+  pointOrEverywhere: z.union([PointId, z.literal('everywhere')]),
   area: AreaId,
   /** An area, or `wholeMap`: the one way to reveal everything. */
   areaOrWholeMap: z.union([AreaId, z.literal('wholeMap')]),
@@ -263,6 +267,10 @@ export const LINE_VALUES = {
     .max(MISSION_INFO_LINES - 1),
   /** A logic sound of the data pack's sound bank, by name. */
   sound: z.enum(LOGIC_SOUND_NAMES),
+  /** A recording of the map's assets. */
+  recording: AssetId,
+  /** Music as the map's listing names it, or `mapMusic`: the music the map or sub-map lists again. */
+  music: z.union([MapMusicChoice, z.literal('mapMusic')]),
   /** A control of the game's interface, by name. */
   uiControl: z.enum(UI_CONTROLS),
   /** A film of the map's campaign, by its number. */
@@ -331,6 +339,7 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   point: 'place',
   pointOrClear: 'place',
   pointOrAnywhere: 'place',
+  pointOrEverywhere: 'place',
   area: 'place',
   areaOrWholeMap: 'place',
   square: 'place',
@@ -365,6 +374,7 @@ export const NAMED_FORMS: ReadonlySet<unknown> = new Set([
   'wholeMap',
   'clear',
   'anywhere',
+  'everywhere',
 ]);
 /** The line values that hold a seat. */
 export const SEAT_VALUES: ReadonlySet<LineValue> = new Set(['seat', 'wildSeat', 'everySeat']);
@@ -776,6 +786,12 @@ const OWN_RESULT_FIELDS = {
   ],
   ClearHighlights: [OWN_EVERY_SEAT],
   HighlightHumans: [OWN_EVERY_SEAT, { field: 'people', value: 'people', into: 'humanId' }, HIGHLIGHT_TEXT],
+  PlayRecording: [
+    OWN_EVERY_SEAT,
+    { field: 'recording', value: 'recording', into: 'recording' },
+    { field: 'point', value: 'pointOrEverywhere', into: 'point' },
+  ],
+  PlayMusic: [OWN_EVERY_SEAT, { field: 'music', value: 'music', into: 'music' }],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;

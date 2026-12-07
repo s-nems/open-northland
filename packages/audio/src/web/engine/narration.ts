@@ -1,8 +1,7 @@
-import type { DecodedOggOpus, OggOpusDecoder } from '@open-northland/formats/audio/opus';
 import { VOICE_MUSIC_DUCK_DB } from '../../data/mixer.js';
 import type { BusDuck, DuckHold } from './bus-duck.js';
-import type { OpusProbe } from './opus-probe.js';
 import { CLICK_FREE_RAMP_S, rampParam } from './ramps.js';
+import type { RecordingDecoder } from './recording-decoder.js';
 import { stretchChannels } from './time-stretch.js';
 
 interface Speaking {
@@ -75,42 +74,13 @@ export class Narration {
     private readonly ctx: BaseAudioContext,
     private readonly out: AudioNode,
     private readonly musicDuck: BusDuck | null,
-    private readonly decodesOpus: OpusProbe,
-    /** The JavaScript decoder of a context without Ogg Opus, or null to leave such a clip silent. */
-    private readonly oggOpus: (() => Promise<OggOpusDecoder>) | null,
+    private readonly decoder: RecordingDecoder,
   ) {}
 
   /** `clip` decoded for speaking, or null when no decoder takes it or the context cannot hold it. */
   decode(clip: Uint8Array): Promise<AudioBuffer | null> {
-    if (this.decoded?.clip !== clip) this.decoded = { clip, buffer: this.decodeClip(clip) };
+    if (this.decoded?.clip !== clip) this.decoded = { clip, buffer: this.decoder.decode(clip) };
     return this.decoded.buffer;
-  }
-
-  private async decodeClip(clip: Uint8Array): Promise<AudioBuffer | null> {
-    try {
-      // The context takes the bytes it decodes, so it gets a copy and the loader keeps the clip.
-      const decoded = await this.ctx.decodeAudioData(clip.slice().buffer);
-      if (decoded.duration > 0) return decoded;
-    } catch {
-      // Answered below: a context with Ogg Opus refused this clip itself.
-    }
-    if (this.oggOpus === null || (await this.decodesOpus())) return null;
-    try {
-      const pcm = (await this.oggOpus())(clip);
-      return pcm === null ? null : this.bufferOf(pcm);
-    } catch {
-      return null;
-    }
-  }
-
-  private bufferOf({ channels, sampleRate }: DecodedOggOpus): AudioBuffer | null {
-    const length = channels[0]?.length ?? 0;
-    if (length === 0) return null;
-    const buffer = this.ctx.createBuffer(channels.length, length, sampleRate);
-    channels.forEach((samples, channel) => {
-      buffer.getChannelData(channel).set(samples);
-    });
-    return buffer;
   }
 
   /** Start a decoded clip, cutting the line still speaking. */

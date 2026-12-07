@@ -1,4 +1,4 @@
-import { MAP_WEATHER_DENSITY_FULL, type UiControl } from '@open-northland/data';
+import { MAP_WEATHER_DENSITY_FULL, type ScriptMusic, type UiControl } from '@open-northland/data';
 import type { SimEvent } from '../../core/events.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
@@ -27,12 +27,20 @@ export interface ScriptHighlight {
   /** The map string its bubble shows; absent for none. */
   readonly text?: number;
 }
+/** The music a script chose for one seat, or for every seat that has no choice of its own. */
+export interface ScriptMusicChoice {
+  /** The seat that hears it; null for every seat. */
+  readonly seat: number | null;
+  readonly music: ScriptMusic;
+}
 export interface MissionPresentationView {
   readonly guiMarkers: readonly { readonly marker: number; readonly point: HalfCellNode }[];
   readonly groundMarkers: readonly GroundMissionMarker[];
   readonly weather: readonly MissionWeatherRegion[];
   /** In the order they were set. */
   readonly highlights: readonly ScriptHighlight[];
+  /** At most one choice for every seat and one per seat. */
+  readonly music: readonly ScriptMusicChoice[];
 }
 
 const presentation = defineWorldSingleton<{
@@ -40,11 +48,13 @@ const presentation = defineWorldSingleton<{
   ground: Map<string, GroundMissionMarker>;
   weather: MissionWeatherRegion[];
   highlights: ScriptHighlight[];
+  music: ScriptMusicChoice[];
 }>('MissionPresentation', 'players', () => ({
   gui: new Map(),
   ground: new Map(),
   weather: [],
   highlights: [],
+  music: [],
 }));
 
 export const MissionPresentation = presentation.component;
@@ -58,7 +68,8 @@ type PersistentEvent = Extract<
       | 'missionImportMarker'
       | 'missionWeather'
       | 'missionHighlight'
-      | 'missionHighlightsCleared';
+      | 'missionHighlightsCleared'
+      | 'missionMusic';
   }
 >;
 
@@ -120,6 +131,11 @@ export function retainMissionPresentation(world: World, event: PersistentEvent):
         state.highlights =
           event.seat === null ? [] : state.highlights.filter((each) => each.seat !== event.seat);
         break;
+      case 'missionMusic':
+        // A choice for every seat takes each seat's own away.
+        state.music = event.seat === null ? [] : state.music.filter((each) => each.seat !== event.seat);
+        state.music.push({ seat: event.seat, music: { ...event.music } });
+        break;
       case 'missionWeather': {
         // A repeated extent moves to the end: overlap follows write order, including zero-density clears.
         state.weather = state.weather.filter(
@@ -175,5 +191,6 @@ export function missionPresentation(world: World): MissionPresentationView {
       target: copyTarget(target),
       ...(text === undefined ? {} : { text }),
     })),
+    music: state.music.map(({ seat, music }) => ({ seat, music: { ...music } })),
   };
 }

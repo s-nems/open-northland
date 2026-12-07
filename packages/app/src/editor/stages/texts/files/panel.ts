@@ -19,13 +19,16 @@ import {
   MAX_PICTURE_SIDE,
   type MetaDocument,
   type PageId,
+  type RuleId,
+  type ScriptDocument,
 } from '@open-northland/map-format';
 import { type EnvelopeWriter, MAX_MAP_TRANSFER_BYTES } from '../../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
-import { openFileDialog, openPicturePreview } from './dialogs.js';
+import { placeText } from '../row-words.js';
+import { openFileDialog, openPicturePreview, openRightsDialog } from './dialogs.js';
 import { createFileMedia, type FileMedia } from './media.js';
 import { createRoomSize } from './room-size.js';
 import {
@@ -61,8 +64,12 @@ export interface FilesPanelDeps {
   readonly slotsChanged: () => void;
   /** An upload into a page's slot was refused: the keyboard goes to the refusal while it shows. */
   readonly pageRefused: (place: PageSlotPlace) => void;
+  /** An upload into a map's music was refused: the tab „Mapa” shows the refusal. */
+  readonly musicRefused: () => void;
   /** Opens the page a file is used on, the keyboard on the block that holds it. */
   readonly openPage: (use: PageFileUse) => void;
+  /** Opens a rule that plays a recording. */
+  readonly openRule: (subMap: SubMapId | null, rule: RuleId) => void;
   /** How a page of scope `subMap` is named where the author reads it. */
   readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
 }
@@ -121,6 +128,23 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     names: deps.names,
     localeTag: deps.localeTag,
     pageName: deps.pageName,
+    placeName: (use) =>
+      use.kind === 'rule'
+        ? placeText(
+            { kind: 'rule', rule: use.rule, number: use.number, label: use.label },
+            use.subMap,
+            model,
+            {
+              texts: words,
+              shell: deps.shell,
+            },
+          )
+        : use.subMap === null
+          ? words.files.uses.mapMusic
+          : placeText({ kind: 'subMap', subMap: use.subMap }, null, model, {
+              texts: words,
+              shell: deps.shell,
+            }),
   });
   let dialog: EditorDialog | null = null;
   const closed = (): void => {
@@ -142,6 +166,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     shell: deps.shell,
     nameOf,
     toast: deps.toast,
+    confirmRights: () =>
+      new Promise<boolean>((answer) => {
+        dialog = openRightsDialog({ words: own.rights, scale: deps.scale(), answer, closed });
+      }),
     changed: () => {
       show();
       showSlot();
@@ -154,7 +182,8 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       } else if (anchor.place.kind === 'mapPicture') {
         showSlot();
         slot.focusRefusal();
-      } else deps.pageRefused(anchor.place);
+      } else if (anchor.place.kind === 'music') deps.musicRefused();
+      else deps.pageRefused(anchor.place);
     },
     left(id) {
       if (media.current === id) media.stop();
@@ -204,8 +233,9 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       if (use.kind === 'mapPicture') {
         deps.open('map');
         slot.land();
-      } else
-        deps.openPage({ subMap: use.subMap, page: use.page, asset: row.asset.id, language: use.language });
+      } else if (use.kind === 'music') deps.open('map');
+      else if (use.kind === 'rule') deps.openRule(use.subMap, use.rule);
+      else deps.openPage({ subMap: use.subMap, page: use.page, asset: row.asset.id, language: use.language });
     },
   });
   const slot = createFileSlot(context, { kind: 'picture' }, words.map.picture, {
@@ -224,12 +254,16 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
    *  another: each file's uses, and its number among the map's files. */
   let read: {
     readonly meta: MetaDocument;
-    readonly briefings: readonly BriefingDocument[];
+    readonly briefings: readonly (BriefingDocument | ScriptDocument)[];
     readonly uses: ReturnType<typeof assetUses>;
     readonly numbers: ReadonlyMap<AssetId, number>;
   } | null = null;
   function namers(): NonNullable<typeof read> {
-    const briefings = [model.main, ...model.subMaps.values()].map((scope) => scope.briefing);
+    // A script names recordings too, so each scope's briefing and script are read again once another.
+    const briefings = [model.main, ...model.subMaps.values()].flatMap((scope) => [
+      scope.briefing,
+      scope.script,
+    ]);
     const same =
       read?.meta === model.meta &&
       read.briefings.length === briefings.length &&

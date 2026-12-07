@@ -5,6 +5,7 @@ import {
   type MusicSequence,
   type MusicTiming,
   passBoundaryAfter,
+  recordingOfFile,
 } from '../../data/music/index.js';
 import type { FetchBytes } from '../platform.js';
 import { CLICK_FREE_RAMP_S } from './ramps.js';
@@ -119,6 +120,8 @@ export class MusicPlayer {
     /** Wakes the standby prefetch; the audio clock has no timer of its own. A suspended context only
      *  makes the prefetch early. */
     private readonly schedule: MusicScheduler = wallClockScheduler,
+    /** Decodes a recording of the map a track names (`recordingOfFile`); null for one that fails. */
+    private readonly recording: (asset: string) => Promise<AudioBuffer | null> = async () => null,
   ) {}
 
   /** Play `sequence` from its next cue, fading out whatever else plays, its first cue opening under
@@ -273,9 +276,7 @@ export class MusicPlayer {
   private async fetchAndDecode(file: string): Promise<AudioBuffer | null> {
     let buffer: AudioBuffer;
     try {
-      // A file naming an absolute path is an app asset rather than a rendered track under the base.
-      const url = file.startsWith('/') ? file : this.baseUrl + file;
-      buffer = await this.ctx.decodeAudioData(await this.fetchBytes(url));
+      buffer = await this.decodeTrack(file);
     } catch (err) {
       this.failed.add(file); // remember the failure - a re-play must not re-fetch
       // Silence is what a missing track sounds like either way, so say which file went missing.
@@ -285,6 +286,18 @@ export class MusicPlayer {
     this.buffers.set(file, buffer);
     this.trimBuffers(file);
     return buffer;
+  }
+
+  private async decodeTrack(file: string): Promise<AudioBuffer> {
+    const asset = recordingOfFile(file);
+    if (asset !== null) {
+      const recorded = await this.recording(asset);
+      if (recorded === null) throw new Error('the map holds no such recording');
+      return recorded;
+    }
+    // A file naming an absolute path is an app asset rather than a rendered track under the base.
+    const url = file.startsWith('/') ? file : this.baseUrl + file;
+    return this.ctx.decodeAudioData(await this.fetchBytes(url));
   }
 
   /** Forget decoded tracks, oldest first, down to the ones in use and {@link SPARE_DECODED_TRACKS}

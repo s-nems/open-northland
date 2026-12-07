@@ -47,7 +47,13 @@ function snapshotAt(tick: number): WorldSnapshot {
 
 function harness(
   lines: InfoLineView[] = [],
-  saved: MissionPresentationView = { guiMarkers: [], groundMarkers: [], weather: [], highlights: [] },
+  saved: MissionPresentationView = {
+    guiMarkers: [],
+    groundMarkers: [],
+    weather: [],
+    highlights: [],
+    music: [],
+  },
   seat: () => number | null = () => 0,
   showBriefings = true,
   keepPlayingAfterResult = () => false,
@@ -116,6 +122,8 @@ function harness(
     host,
     seat,
     highlights,
+    music: (choices, viewer) =>
+      calls.push(`music:${viewer}:${choices.map((each) => `${each.seat}=${each.music.kind}`).join()}`),
     showBriefings,
     keepPlayingAfterResult,
     toolPanel,
@@ -168,6 +176,7 @@ describe('createScriptPresentation', () => {
         { weather: 'snow', min: HERO_NODE, max: HERO_NODE, density: 0 },
       ],
       highlights: [],
+      music: [],
     });
     await landed();
     expect(calls).toEqual([
@@ -176,9 +185,10 @@ describe('createScriptPresentation', () => {
       'weather:rain',
       'weather:snow',
       'highlights:',
+      'music:0:',
     ]);
     presentation.frame(snapshotAt(0), CAMERA, 0);
-    expect(calls).toHaveLength(5);
+    expect(calls).toHaveLength(6);
   });
 
   it("shows the watched seat's highlights beside every seat's, again for another seat and after a highlight result", async () => {
@@ -193,6 +203,7 @@ describe('createScriptPresentation', () => {
         { seat: null, target: { kind: 'building', houseType: 3 } },
         { seat: 1, target: { kind: 'people', humanId: 4, entities: [HERO as Entity] } },
       ],
+      music: [],
     };
     const { calls, followed, presentation, savedNext } = harness([], saved, () => seat);
     const shown = () => calls.filter((call) => call.startsWith('highlights:'));
@@ -218,6 +229,32 @@ describe('createScriptPresentation', () => {
     seat = null;
     presentation.frame(snapshotAt(0), CAMERA, 0);
     expect(shown().at(-1)).toBe('highlights:buildMenu=Held: %d of %d,3=null');
+  });
+
+  it("hands over the script's music on restore, after a music result and for another seat", async () => {
+    let seat: number | null = 0;
+    const { calls, presentation, savedNext } = harness([], undefined, () => seat);
+    const heard = () => calls.filter((call) => call.startsWith('music:'));
+    await landed();
+    expect(heard()).toEqual(['music:0:']);
+
+    const piece = { kind: 'piece', music: 'cultureViking' } as const;
+    savedNext({
+      guiMarkers: [],
+      groundMarkers: [],
+      weather: [],
+      highlights: [],
+      music: [{ seat: 1, music: piece }],
+    });
+    presentation.onEvents([{ kind: 'missionMusic', seat: 1, music: piece }]);
+    await landed();
+    expect(heard().at(-1)).toBe('music:0:1=piece');
+
+    seat = 1;
+    presentation.frame(snapshotAt(0), CAMERA, 0);
+    expect(heard().at(-1)).toBe('music:1:1=piece');
+    presentation.frame(snapshotAt(0), CAMERA, 0);
+    expect(heard()).toHaveLength(3);
   });
 
   it('routes each display event to its surface', () => {

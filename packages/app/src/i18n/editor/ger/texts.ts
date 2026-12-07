@@ -336,6 +336,9 @@ export const texts = {
     authorPlaceholder: 'zum Beispiel dein Nickname',
     music: 'Musik',
     musicNone: 'nicht gesetzt',
+    musicOwn: 'Eigene Aufnahme',
+    musicOwnNote:
+      'Die Aufnahme läuft in Schleife, solange die Karte gespielt wird, gleich welche Musik der Spieler in den Einstellungen gewählt hat. Der Editor speichert sie in Stereo und gleicht ihre Lautstärke an die Musik des Spiels an.',
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -389,10 +392,19 @@ export const texts = {
       'So viel sendet ein Raum einem Spieler, der die Karte nicht hat; über dem Limit sendet er nur die Dokumente, ohne Bilder und Aufnahmen.',
     drop: 'Dateien hierher ziehen oder',
     add: 'Datei hinzufügen',
+    rights: {
+      title: 'Darfst du diese Aufnahmen teilen?',
+      body: 'Eine Aufnahme reist mit der Karte: zu den anderen Spielern eines Netzwerkspiels und in den Kartenkatalog, aus dem jeder sie herunterladen kann.',
+      licences:
+        'Füge nur eigene Aufnahmen hinzu oder solche unter einer freien Lizenz, die das Teilen erlaubt (zum Beispiel CC0 oder CC BY), niemals Musik oder Geräusche, an denen jemand anderes die Rechte hält.',
+      check: 'Ich bestätige, dass ich die hinzugefügten Aufnahmen teilen darf',
+      confirm: 'Hinzufügen',
+      cancel: 'Abbrechen',
+    },
     caps: {
       picture: 'Ein Bild: höchstens {size} MiB und {side} px je Seite; ein größeres wird verkleinert.',
       recording:
-        'Eine Sprecheraufnahme: höchstens {size} MiB nach der Umwandlung in Ogg Opus (etwa {minutes} Minuten).',
+        'Eine Aufnahme: Sprache höchstens etwa {minutes} Minuten, Musik etwa {musicMinutes} Minuten, nach der Umwandlung in Ogg Opus höchstens {size} MiB. Der Editor gleicht ihre Lautstärke an.',
       minimap: 'Die Minikarte lädst du nie hoch: Der Editor macht sie aus dem Gelände.',
     },
     supported:
@@ -408,6 +420,9 @@ export const texts = {
     kinds: { picture: 'Bild', recording: 'Aufnahme' },
     unnamed: { picture: 'Bild Nr. {number}', recording: 'Aufnahme Nr. {number}' },
     named: {
+      mapMusic: 'Kartenmusik',
+      subMapMusic: '{where}: Musik',
+      ruleRecording: '{where}: Aufnahme',
       mapPicture: 'Kartenbild',
       picture: '{page}: Bild',
       pictureOf: '{page}: Bild {at} von {of}',
@@ -436,6 +451,8 @@ export const texts = {
     replaceTip: 'Wähle eine Datei, die diese überall ersetzt, wo sie verwendet wird',
     remove: 'Entfernen',
     uses: {
+      mapMusic: 'Kartenmusik',
+      subMapMusic: 'Musik: {where}',
       mapPicture: 'Kartenbild',
       page: 'Einleitung „{label}“',
       pageVoice: 'Einleitung „{label}“ ({language})',

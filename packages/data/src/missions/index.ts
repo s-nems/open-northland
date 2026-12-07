@@ -31,6 +31,7 @@ export {
   RESULTS_NOT_RUN,
   type ResultNotRun,
   type RowOf,
+  type ScriptMusic,
 } from './opcodes.js';
 export {
   ANIMAL_AGE_JOBS,

@@ -1,4 +1,5 @@
 import {
+  type AssetId,
   type Language,
   MAP_MUSIC_NAMES,
   MAX_AUTHOR_CHARS,
@@ -12,6 +13,7 @@ import {
   OFFERED_NAME_CHARS,
   type TextWords,
 } from '@open-northland/editor/texts';
+import type { MapMusicChoice } from '@open-northland/map-format';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import {
   type DropdownChoice,
@@ -26,21 +28,26 @@ import { showStored } from '../../controls/stored-text.js';
 import { createPreviewButtons, type GameSoundPlayer, type PreviewButton } from '../../shell/game-sound.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { createFieldPair, textField } from './field-pair.js';
+import { createFileSlot, type FileSlot, type FileSlotView } from './files/slot.js';
+import type { FileWordsContext } from './files/words.js';
 import { musicLabel } from './music.js';
 import type { RowContext } from './row-words.js';
 
 const DESCRIPTION_ROWS = 5;
-/** The music select's choice of no piece. */
+/** The music select's choice of no piece, and of a recording of the map. */
 const NO_MUSIC = 'none';
+const OWN_MUSIC = 'own';
 
 /** A text of the tab that has translations. */
 export type MapTabText = 'title' | 'description';
 
-/** The music piece of the main map (null) or of sub-map `subMap`, named by its title. */
+/** The music of the main map (null) or of sub-map `subMap`, named by its title: a piece, a recording
+ *  of the map, or none; and the slot its recording is chosen or uploaded in. */
 export interface MusicLineView {
   readonly subMap: SubMapId | null;
   readonly name: string;
-  readonly piece: MapMusic | null;
+  readonly piece: MapMusicChoice | null;
+  readonly slot: FileSlotView;
 }
 
 export interface MapTabView {
@@ -71,7 +78,12 @@ export interface MapTabEvents {
   kind(kind: EditorDocument['kind']): void;
   text(field: MapTabText, language: Language, value: string): void;
   author(value: string): void;
-  music(subMap: SubMapId | null, piece: MapMusic | null): void;
+  music(subMap: SubMapId | null, piece: MapMusicChoice | null): void;
+  /** A recording uploaded to be the music of the main map (null) or a sub-map. */
+  musicUpload(subMap: SubMapId | null, file: File): void;
+  musicDismiss(subMap: SubMapId | null): void;
+  /** Plays or stops the map's recording `id`. */
+  musicToggle(id: AssetId): void;
 }
 
 export interface MapTab {
@@ -97,6 +109,7 @@ export function createMapTab(
   events: MapTabEvents,
   pictureSlot: HTMLElement,
   sounds: MapTabSounds,
+  files: () => FileWordsContext,
 ): MapTab {
   const map = words.map;
   const root = element('div', 'editor-texts__scrollbox editor-texts__map');
@@ -168,9 +181,10 @@ export function createMapTab(
   write(authorCaption, map.author);
   authorField.append(authorCaption, author, authorCounter);
 
-  type MusicChoice = typeof NO_MUSIC | MapMusic;
+  type MusicChoice = typeof NO_MUSIC | typeof OWN_MUSIC | MapMusic;
   const musicEntries: DropdownChoice<MusicChoice>[] = [
     { id: NO_MUSIC, label: map.musicNone },
+    { id: OWN_MUSIC, label: map.musicOwn },
     // The piece's name in words beside the name the map stores.
     ...MAP_MUSIC_NAMES.map((piece) => ({
       id: piece,
@@ -186,6 +200,12 @@ export function createMapTab(
     readonly name: HTMLElement;
     readonly select: DropdownHandle<MusicChoice>;
     readonly listen: PreviewButton;
+    /** The recording's slot and the note on what a recording takes, shown while the line plays one or
+     *  the author chose to give it one. */
+    readonly own: HTMLElement;
+    readonly slot: FileSlot;
+    /** The author chose „Własne nagranie” before the line held one. */
+    chosenOwn: boolean;
   }
   const musicLineOf = (subMap: SubMapId | null): MusicLine => {
     const select = dropdownControl<MusicChoice>({
@@ -193,16 +213,33 @@ export function createMapTab(
       className: 'on-res-select',
       entries: musicEntries,
       active: NO_MUSIC,
-      onPick: (id) => events.music(subMap, id === NO_MUSIC ? null : id),
+      onPick: (id) => {
+        const line = musicLines.get(subMap);
+        if (line !== undefined) line.chosenOwn = id === OWN_MUSIC;
+        if (id === OWN_MUSIC) {
+          // The line keeps what it plays until a recording is picked or uploaded in its slot.
+          if (shownView !== null) showMusic(shownView.music);
+          line?.slot.focus();
+          return;
+        }
+        events.music(subMap, id === NO_MUSIC ? null : id);
+      },
     });
     select.root.classList.add('on-res-field');
     const listen = previews.button();
     const name = element('span', 'editor-texts__musicname editor-maptext');
     const line = element('span', 'editor-texts__musicline');
     line.append(select.root, listen.element);
+    const slot = createFileSlot(files, { kind: 'recording', toggle: events.musicToggle }, map.musicOwn, {
+      pick: (id) => events.music(subMap, id === null ? null : { recording: id }),
+      upload: (file) => events.musicUpload(subMap, file),
+      dismiss: () => events.musicDismiss(subMap),
+    });
+    const own = element('div', 'editor-texts__musicown');
+    own.append(slot.element, noteLine(map.musicOwnNote));
     const row = element('div', 'editor-texts__musicrow');
-    row.append(name, line);
-    return { row, name, select, listen };
+    row.append(name, line, own);
+    return { row, name, select, listen, own, slot, chosenOwn: false };
   };
   /** Kept per map while the tab lives, so a sub-map an undo brings back gets its line again. */
   const musicLines = new Map<SubMapId | null, MusicLine>();
@@ -262,9 +299,14 @@ export function createMapTab(
 
   const showMusic = (music: readonly MusicLineView[]): void => {
     const several = music.length > 1;
-    const rows = music.map(({ subMap, name: mapName, piece }) => {
+    const rows = music.map(({ subMap, name: mapName, piece, slot }) => {
       const line = musicLines.get(subMap) ?? musicLineOf(subMap);
       musicLines.set(subMap, line);
+      const recorded = piece !== null && typeof piece === 'object';
+      if (recorded) line.chosenOwn = false;
+      const own = recorded || line.chosenOwn;
+      setHidden(line.own, !own);
+      line.slot.show(slot);
       write(line.name, mapName);
       setTip(line.name, mapName);
       setHidden(line.name, !several);
@@ -273,10 +315,12 @@ export function createMapTab(
         'aria-label',
         several ? formatMessage(map.musicOf, { map: mapName }) : map.music,
       );
-      line.select.setActive(piece ?? NO_MUSIC);
-      // Every piece has segments, so a chosen piece's button never waits silent.
+      line.select.setActive(own ? OWN_MUSIC : (piece ?? NO_MUSIC));
+      // Every piece has segments, so a chosen piece's button never waits silent; a recording plays in
+      // its slot.
+      setHidden(line.listen.element, own);
       line.listen.show(
-        piece === null
+        piece === null || typeof piece === 'object'
           ? { sound: null, name: map.musicNone, silent: map.musicNoPiece }
           : { sound: { kind: 'music', piece }, name: musicLabel(piece, map.musicPieces), silent: '' },
       );
@@ -291,7 +335,9 @@ export function createMapTab(
     if (!same) musicRows.replaceChildren(...rows);
     musicRows.dataset.several = String(several);
     setHidden(musicNote, !several);
-    const heard = music.map(({ subMap, piece }) => `${subMap ?? ''}:${piece ?? ''}`).join(' ');
+    const heard = music
+      .map(({ subMap, piece }) => `${subMap ?? ''}:${typeof piece === 'object' ? piece?.recording : piece}`)
+      .join(' ');
     if (heard !== listened) sounds.player.stop();
     listened = heard;
   };
@@ -328,12 +374,19 @@ export function createMapTab(
   };
 }
 
+/** The recording a music choice plays, else null. */
+function recordingOf(music: MapMusicChoice | undefined): AssetId | null {
+  return music !== undefined && typeof music === 'object' ? music.recording : null;
+}
+
 /** The tab's view of the map as it stands: its texts, the session's second language with the marks
  *  „do sprawdzenia” of its translations, and the card with the menu picture at `picture`. */
 export function mapTabView(
   model: MapModel,
   context: Omit<RowContext, 'unused'>,
   picture: string | null,
+  /** The recording slot of the music of the main map (null) or a sub-map, holding `chosen`. */
+  musicSlot: (subMap: SubMapId | null, chosen: AssetId | null) => FileSlotView,
 ): MapTabView {
   const { words, names, required, beside, stale, localeTag } = context;
   const { map, table } = words;
@@ -366,7 +419,12 @@ export function mapTabView(
     hidden: { title: holdsHidden(title), description: holdsHidden(description) },
     author: meta.author?.name ?? '',
     music: [
-      { subMap: null, name: map.musicMain, piece: meta.listing.music ?? null },
+      {
+        subMap: null,
+        name: map.musicMain,
+        piece: meta.listing.music ?? null,
+        slot: musicSlot(null, recordingOf(meta.listing.music)),
+      },
       // A hostile meta document may list one sub-map twice; it is one line.
       ...meta.subMaps
         .filter((subMap, at) => meta.subMaps.findIndex((each) => each.id === subMap.id) === at)
@@ -374,6 +432,7 @@ export function mapTabView(
           subMap: subMap.id,
           name: shownMapText(subMap.title[required] ?? Object.values(subMap.title)[0] ?? ''),
           piece: subMap.music ?? null,
+          slot: musicSlot(subMap.id, recordingOf(subMap.music)),
         })),
     ],
     card: {

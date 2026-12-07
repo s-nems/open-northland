@@ -1,4 +1,4 @@
-import type { AssetId, Language } from '@open-northland/data';
+import type { AssetId, Language, SubMapId } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
   type Asset,
@@ -9,9 +9,12 @@ import {
   isPictureAsset,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
+  type MapMusicChoice,
   type MetaDocument,
   type Page,
   type PageBlock,
+  RESULT_FIELDS,
+  type ScriptDocument,
 } from '@open-northland/map-format';
 import type { DocumentEdit, DocumentSwap } from '../history/index.js';
 import type { CatalogueText, EditableMeta, MapContent } from '../model/index.js';
@@ -20,7 +23,7 @@ import type { TextEdit } from '../texts/edit.js';
 import { assetUses } from './uses.js';
 
 /** The undo steps of the map's files, each a key under `texts.steps` of the editor catalogue. */
-export type AssetStep = 'newFile' | 'removeFile' | 'removeUnused' | 'replaceFile' | 'mapPicture';
+export type AssetStep = 'newFile' | 'removeFile' | 'removeUnused' | 'replaceFile' | 'mapPicture' | 'music';
 
 /** A step naming the file it is about by `name`, or how many files it removed by `count`. */
 function assetStep(step: AssetStep, params: CatalogueText['params']): CatalogueText {
@@ -47,6 +50,8 @@ export type AssetEditResult = { readonly edit: DocumentEdit } | { readonly refus
 export type AssetPlace =
   | { readonly kind: 'list' }
   | { readonly kind: 'mapPicture' }
+  /** The music of the main map (`subMap` null) or a sub-map, which loops the recording. */
+  | { readonly kind: 'music'; readonly subMap: SubMapId | null }
   | (BlockAt & {
       readonly kind: 'page';
       /** A new block takes the file before the block at `at`, or at the page's end for its length. */
@@ -62,6 +67,8 @@ export function placeKind(place: AssetPlace): AssetKind | null {
       return null;
     case 'mapPicture':
       return 'picture';
+    case 'music':
+      return 'recording';
     case 'page':
       return place.language === null ? 'picture' : 'recording';
   }
@@ -75,6 +82,10 @@ export function assetAt(map: MapContent, place: AssetPlace): AssetId | null {
       return null;
     case 'mapPicture':
       return map.meta.picture ?? null;
+    case 'music': {
+      const music = musicOf(map.meta, place.subMap);
+      return music !== null && typeof music === 'object' ? music.recording : null;
+    }
     case 'page':
       return place.adds ? null : blockFile(map, place, place.language);
   }
@@ -118,10 +129,12 @@ export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name:
   }
   const assets = listed ? base.assets : [...base.assets, asset];
   const menu = place.kind === 'mapPicture' && base.picture !== asset.id;
-  const meta = metaSwap(
-    base,
-    menu ? { ...base, assets, picture: asset.id } : listed ? base : { ...base, assets },
-  );
+  const added = menu ? { ...base, assets, picture: asset.id } : listed ? base : { ...base, assets };
+  if (place.kind === 'music') {
+    const next = withMusic(added, place.subMap, { recording: asset.id });
+    return { edit: assetEdit(assetStep('music', { name }), [metaSwap(base, next)]) };
+  }
+  const meta = metaSwap(base, added);
   const page = place.kind === 'page' ? pageEdit(map, place, asset, name) : null;
   if (page !== null) {
     return { edit: { stage: 'texts', subMap: page.subMap, step: page.step, swaps: [meta, ...page.swaps] } };
@@ -164,10 +177,28 @@ export function setMapPicture(map: MapContent, picture: AssetId | null, name: st
   return assetEdit(assetStep('mapPicture', { name }), [metaSwap(base, next)]);
 }
 
+/** The music the main map (null) or sub-map `subMap` lists. */
+function musicOf(meta: EditableMeta, subMap: SubMapId | null): MapMusicChoice | null {
+  const holder = subMap === null ? meta.listing : meta.subMaps.find((each) => each.id === subMap);
+  return holder?.music ?? null;
+}
+
+/** `meta` with the main map's (null) or sub-map `subMap`'s music `music`, or none; the same meta when
+ *  it lists that already, or lists no such sub-map. */
+function withMusic(meta: EditableMeta, subMap: SubMapId | null, music: MapMusicChoice | null): EditableMeta {
+  const write = <Holder extends { readonly music?: MapMusicChoice | undefined }>(holder: Holder): Holder => {
+    const { music: _, ...without } = holder;
+    return music === null ? (without as Holder) : { ...holder, music };
+  };
+  if (subMap === null) return { ...meta, listing: write(meta.listing) };
+  if (!meta.subMaps.some((each) => each.id === subMap)) return meta;
+  return { ...meta, subMaps: meta.subMaps.map((each) => (each.id === subMap ? write(each) : each)) };
+}
+
 /** The map without its file `id`, named `name`: every place that used it is left empty. */
 export function removeAsset(map: MapContent, id: AssetId, name: string): DocumentEdit {
   const meta = metaWith(map.meta, id, null);
-  const swaps = [metaSwap(map.meta, meta), ...briefingSwaps(map, id, null)];
+  const swaps = [metaSwap(map.meta, meta), ...briefingSwaps(map, id, null), ...scriptSwaps(map, id, null)];
   return assetEdit(assetStep('removeFile', { name }), swaps);
 }
 
@@ -203,9 +234,14 @@ export function replaceAsset(map: MapContent, old: AssetId, asset: Asset, name: 
   if (!listed && used + asset.bytes > budget.maxBytes) {
     return { refused: { kind: 'budget', used, bytes: asset.bytes, max: budget.maxBytes } };
   }
-  const meta = metaWith(base, old, listed ? null : asset);
+  const meta = metaWith(base, old, listed ? null : asset, asset.id);
   const renamed = base.picture === old ? { ...meta, picture: asset.id } : meta;
-  return { edit: assetEdit(step, [metaSwap(base, renamed), ...briefingSwaps(map, old, asset)]) };
+  const swaps = [
+    metaSwap(base, renamed),
+    ...briefingSwaps(map, old, asset),
+    ...scriptSwaps(map, old, asset.id),
+  ];
+  return { edit: assetEdit(step, swaps) };
 }
 
 function assetEdit(step: CatalogueText, swaps: readonly DocumentSwap[]): DocumentEdit {
@@ -216,12 +252,68 @@ function metaSwap(base: EditableMeta, next: EditableMeta): DocumentSwap {
   return { document: 'meta', base, next, parts: ASSET_PARTS };
 }
 
-/** `meta` with its file `id` taken out of the list, or put back as `asset` in its place, and gone
- *  from the menu picture. */
-function metaWith(meta: EditableMeta, id: AssetId, asset: Asset | null): EditableMeta {
+/** `meta` with its file `id` taken out of the list, or put back as `asset` in its place, gone from
+ *  the menu picture, and from the music it played, which plays `music` instead, else the standard. */
+function metaWith(
+  meta: EditableMeta,
+  id: AssetId,
+  asset: Asset | null,
+  music: AssetId | null = null,
+): EditableMeta {
   const assets = meta.assets.flatMap((each) => (each.id !== id ? [each] : asset === null ? [] : [asset]));
   const { picture: _, ...rest } = meta;
-  return meta.picture === id ? { ...rest, assets } : { ...meta, assets };
+  let next: EditableMeta = meta.picture === id ? { ...rest, assets } : { ...meta, assets };
+  const played = music === null ? null : { recording: music };
+  for (const subMap of [null, ...meta.subMaps.map((each) => each.id)]) {
+    const held = musicOf(meta, subMap);
+    if (typeof held === 'object' && held?.recording === id) next = withMusic(next, subMap, played);
+  }
+  return next;
+}
+
+/** The recording a stored music choice names, else null. */
+function musicRecording(value: unknown): unknown {
+  return typeof value === 'object' && value !== null && 'recording' in value ? value.recording : null;
+}
+
+/** The swaps of every script whose rule lines play recording `from`, playing `to` there instead or
+ *  left unfilled. */
+function scriptSwaps(map: MapContent, from: AssetId, to: AssetId | null): DocumentSwap[] {
+  const swaps: DocumentSwap[] = [];
+  for (const { subMap, script } of [map.main, ...map.subMaps.values()]) {
+    const next = scriptWith(script, from, to);
+    if (next !== script) swaps.push({ document: 'script', subMap, base: script, next, parts: ASSET_PARTS });
+  }
+  return swaps;
+}
+
+function scriptWith(script: ScriptDocument, from: AssetId, to: AssetId | null): ScriptDocument {
+  let changed = false;
+  const folders = script.folders.map((folder) => {
+    const rules = folder.rules.map((rule) => {
+      const actions = rule.actions.map((line) => {
+        const stored: Readonly<Record<string, unknown>> = line;
+        let next = stored;
+        for (const field of RESULT_FIELDS[line.kind]) {
+          const value = stored[field.name];
+          const played =
+            field.value === 'music' ? musicRecording(value) : field.value === 'recording' ? value : null;
+          if (played !== from) continue;
+          next = {
+            ...next,
+            [field.name]: to === null ? null : field.value === 'music' ? { recording: to } : to,
+          };
+        }
+        // A field keeps the kind of value its line's schema gives it, a recording or none.
+        return next === stored ? line : (next as typeof line);
+      });
+      if (actions.every((line, at) => line === rule.actions[at])) return rule;
+      changed = true;
+      return { ...rule, actions };
+    });
+    return rules.every((rule, at) => rule === folder.rules[at]) ? folder : { ...folder, rules };
+  });
+  return changed ? { ...script, folders } : script;
 }
 
 /** The swaps of every briefing that names `from`, naming `to` there instead or nothing. */

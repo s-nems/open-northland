@@ -14,6 +14,7 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { type SeatCase, type SeatChip, seatChipOf, seatColourName, seatText } from '../shell/seat-ink.js';
+import { musicLabel } from '../stages/texts/music.js';
 import { subMapName } from '../sub-maps/name.js';
 import type { ContentNames } from './content-names.js';
 
@@ -120,6 +121,12 @@ export function mapNames(
       const entry = seat(number);
       return entry === undefined ? undefined : seatChipOf(entry.color);
     },
+    // A recording reads by its place among the map's files, as „Pliki” names a file nothing else names.
+    recording(id) {
+      const at = meta().assets.findIndex((asset) => asset.id === id);
+      return at < 0 ? undefined : formatMessage(words.texts.files.unnamed.recording, { number: at + 1 });
+    },
+    music: (piece) => musicLabel(piece, words.texts.map.musicPieces),
     place: (id) => places(scope.script.places).get(id),
     group: (id) => groups(scope.script.groups).get(id),
     rule(id) {

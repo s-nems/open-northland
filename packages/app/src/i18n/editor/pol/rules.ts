@@ -614,6 +614,8 @@ export const rules = {
       b: 'drugi gracz',
       seer: 'gracz',
       seen: 'drugi gracz',
+      recording: 'nagranie',
+      music: 'muzyka',
     },
   },
   picker: {
@@ -997,6 +999,14 @@ export const rules = {
         seat: 'wyłącz podświetlenia ustawione dla gracza {seat}',
         every: 'wyłącz wszystkie podświetlenia',
       },
+      playRecording: {
+        seat: 'gracz {seat} słyszy {recording}[ z punktu {point}]',
+        every: 'każdy gracz słyszy {recording}[ z punktu {point}]',
+      },
+      playMusic: {
+        seat: 'muzyka gracza {seat} od teraz: {music}',
+        every: 'muzyka każdego gracza od teraz: {music}',
+      },
       spawnFish: plural(
         'dodaj {amount} rybę do wody w obszarze {area}',
         'dodaj {amount} ryby do wody w obszarze {area}',
@@ -1239,6 +1249,8 @@ export const rules = {
       tint: '{colour}',
       noTint: 'brak, własny kolor ziemi',
       emptyChest: 'nic (pusta skrzynia)',
+      everywhere: 'wszędzie',
+      mapMusic: 'muzyka mapy',
       campaignMap: '{mission} z kampanii {campaign}',
       noText: '(bez tekstu)',
       list: ', ',
@@ -1323,6 +1335,7 @@ export const rules = {
       messages: 'Komunikaty, kamera i odprawy',
     },
     examples: {
+      recording: 'Sygnał rogu',
       point: 'Plaża',
       area: 'Dolina',
       square: 'Śnieżne pole',
@@ -1409,6 +1422,8 @@ export const rules = {
         spawnAnimal: 'zwierzę zwierzęta wilk dzikie pojaw',
         setRuleVisible: 'pokaż ukryj cel',
         playSound: 'dźwięk muzyka odgłos',
+        playRecording: 'dźwięk nagranie głos plik róg',
+        playMusic: 'muzyka utwór piosenka ścieżka',
         removeObject: 'otwórz przejście głaz usuń',
         transferGroup: 'przejmij przejęcie zdrada',
         setWeather: 'pogoda deszcz śnieg',

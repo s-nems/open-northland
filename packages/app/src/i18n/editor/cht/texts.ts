@@ -310,6 +310,9 @@ export const texts = {
     authorPlaceholder: '例如你的暱稱',
     music: '音樂',
     musicNone: '未設定',
+    musicOwn: '自有錄音',
+    musicOwnNote:
+      '無論玩家在設定中選擇了什麼音樂，錄音都會在整局遊戲中循環播放。編輯器以立體聲儲存它，並把響度調整到與遊戲音樂一致。',
     musicPieces: {
       piece: '{subject}：{kind}',
       numbered: '{subject}：{kind} {number}',
@@ -359,9 +362,19 @@ export const texts = {
     roomNote: '房間會把這麼多內容傳送給沒有這張地圖的玩家；超出上限時只發送文件，不含圖片和錄音。',
     drop: '把檔案拖到這裡，或',
     add: '新增檔案',
+    rights: {
+      title: '你可以分享這些錄音嗎？',
+      body: '錄音會隨地圖一起傳送：傳給網路遊戲中的其他玩家，並進入地圖目錄，任何人都可以下載。',
+      licences:
+        '只加入你自己錄製的錄音，或採用允許分享的自由授權（例如 CC0 或 CC BY）的錄音，絕不加入他人擁有版權的音樂或音效。',
+      check: '我確認可以分享我加入的錄音',
+      confirm: '加入',
+      cancel: '取消',
+    },
     caps: {
       picture: '圖片：最大 {size} MiB，每邊最多 {side} px；更大的會被縮小。',
-      recording: '旁白錄音：轉換為 Ogg Opus 後最大 {size} MiB（約 {minutes} 分鐘）。',
+      recording:
+        '錄音：旁白最長約 {minutes} 分鐘，音樂約 {musicMinutes} 分鐘，轉換為 Ogg Opus 後最大 {size} MiB。編輯器會統一其響度。',
       minimap: '小地圖無需上傳：編輯器根據地形產生。',
     },
     supported: '支援的檔案：圖片 PNG、JPG、GIF、BMP、WEBP；錄音 WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM。',
@@ -375,6 +388,9 @@ export const texts = {
     kinds: { picture: '圖片', recording: '錄音' },
     unnamed: { picture: '{number} 號圖片', recording: '{number} 號錄音' },
     named: {
+      mapMusic: '地圖音樂',
+      subMapMusic: '{where}：音樂',
+      ruleRecording: '{where}：錄音',
       mapPicture: '地圖圖片',
       picture: '{page}：圖片',
       pictureOf: '{page}：圖片 {at}/{of}',
@@ -399,7 +415,13 @@ export const texts = {
     replace: '替換',
     replaceTip: '選擇一個檔案，在所有使用此檔案的地方替換它',
     remove: '刪除',
-    uses: { mapPicture: '地圖圖片', page: '簡報「{label}」', pageVoice: '簡報「{label}」（{language}）' },
+    uses: {
+      mapMusic: '地圖音樂',
+      subMapMusic: '音樂：{where}',
+      mapPicture: '地圖圖片',
+      page: '簡報「{label}」',
+      pageVoice: '簡報「{label}」（{language}）',
+    },
     removeDialog: {
       title: '刪除檔案「{name}」？',
       body: '用於：{uses}。這些位置將留空。',

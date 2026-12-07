@@ -8,14 +8,28 @@ const MIB = 1024 * 1024;
 const MAX_PICTURE_BYTES = 2 * MIB;
 /** The longest side of a picture, in px. */
 export const MAX_PICTURE_SIDE = 1024;
-const MAX_RECORDING_BYTES = MIB + MIB / 2;
-/** Every recording is mono (MAP-FORMAT.md "Assets"). */
-export const RECORDING_CHANNELS = 1;
-/** Every recording's bit rate (MAP-FORMAT.md "Recording conversion"). */
-export const RECORDING_BITRATE = 32_000;
+/** How a recording is encoded: speech and sound effects mono at a low rate, music stereo at a rate
+ *  that keeps it clean (MAP-FORMAT.md "Recording conversion"). `maxBytes` is what the cap on one file
+ *  of the profile is; the longest recording of it is that many bytes at its rate. */
+export const RECORDING_PROFILES = {
+  voice: { channels: 1, bitrate: 32_000, maxBytes: MIB + MIB / 2 },
+  music: { channels: 2, bitrate: 96_000, maxBytes: 6 * MIB },
+} as const;
+export type RecordingProfile = keyof typeof RECORDING_PROFILES;
 const BITS_PER_BYTE = 8;
-/** The longest recording the cap holds at that rate, about 393 s. */
-export const MAX_RECORDING_SECONDS = (MAX_RECORDING_BYTES * BITS_PER_BYTE) / RECORDING_BITRATE;
+/** The longest recording of `profile`: about 393 s of voice, 524 s of music. */
+export function maxRecordingSeconds(profile: RecordingProfile): number {
+  const { maxBytes, bitrate } = RECORDING_PROFILES[profile];
+  return (maxBytes * BITS_PER_BYTE) / bitrate;
+}
+/** The profile a stored recording of `channels` channels is held to, or null for a count none takes. */
+export function recordingProfileOf(channels: number): RecordingProfile | null {
+  if (channels === RECORDING_PROFILES.voice.channels) return 'voice';
+  if (channels === RECORDING_PROFILES.music.channels) return 'music';
+  return null;
+}
+/** The cap on one recording file of either profile. */
+const MAX_RECORDING_BYTES = Math.max(RECORDING_PROFILES.voice.maxBytes, RECORDING_PROFILES.music.maxBytes);
 /** The most assets one map lists. */
 export const MAX_MAP_ASSETS = 512;
 /** The most bytes the assets of one map hold together. */
@@ -38,7 +52,7 @@ export const Asset = z.discriminatedUnion('type', [
   picture('image/png'),
   /** A still WebP, lossy or lossless (RFC 9649). */
   picture('image/webp'),
-  /** Ogg Opus, mono, 48 kHz. */
+  /** Ogg Opus, 48 kHz, mono or stereo (`RECORDING_PROFILES`). */
   z.strictObject({
     id: AssetId,
     type: z.literal('audio/ogg'),
@@ -68,6 +82,12 @@ export const ASSET_EXTENSIONS = {
   'image/webp': '.webp',
   'audio/ogg': '.ogg',
 } as const satisfies Record<Asset['type'], string>;
+
+/** The map's recordings in the order `meta.assets` lists them: a rule line's recording lowers to its
+ *  place here, which the game reads back to play it. */
+export function recordingIds(assets: readonly Asset[]): AssetId[] {
+  return assets.filter((asset) => !isPictureAsset(asset)).map((asset) => asset.id);
+}
 
 /** What a place that names an asset takes: a picture of either type, or a recording. */
 export type AssetKind = 'picture' | 'recording';

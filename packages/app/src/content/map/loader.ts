@@ -9,6 +9,7 @@ import {
   type MetaDocument,
   placedDocument,
   placedTextDocument,
+  recordingIds,
   ScriptDocument,
   ScriptNotLowered,
   type SubMapDocumentKind,
@@ -201,7 +202,9 @@ export function lowerMapScript(
   try {
     return lowerScript(document, ir, {
       ...(texts == null ? {} : { texts: texts.texts }),
-      ...(meta == null ? {} : { subMaps: meta.subMaps.map((subMap) => subMap.id) }),
+      ...(meta == null
+        ? {}
+        : { subMaps: meta.subMaps.map((subMap) => subMap.id), recordings: recordingIds(meta.assets) }),
       multiplayer: document.header.subMap === undefined && listed,
     });
   } catch (err) {

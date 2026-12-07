@@ -2,8 +2,15 @@ import { fitPicture, type PictureEncoder, type PictureSides } from '@open-northl
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import { decodeWav, inspectWav, type WavPcm } from '@open-northland/formats/audio/wav';
 import { pictureHeader } from '@open-northland/formats/picture-header';
+import type { RecordingProfile } from '@open-northland/map-format';
 import { encodeRecording, recordingRefusal } from '@open-northland/map-import/recording';
-import type { ConvertedUpload, UploadRefusal, UploadRequest, UploadResponse } from './protocol.js';
+import {
+  type ConvertedUpload,
+  sourceProfile,
+  type UploadRefusal,
+  type UploadRequest,
+  type UploadResponse,
+} from './protocol.js';
 
 /** The most pixels a picture upload decodes to, read from its header first: above a 48-megapixel
  *  phone photograph, and 256 MB as RGBA. An editor design value. */
@@ -37,17 +44,24 @@ export async function convertUpload(request: UploadRequest, codecs: UploadCodecs
       return convertPicture(request.bytes, codecs);
     case 'wav': {
       let pcm: WavPcm;
+      let profile: RecordingProfile;
       try {
-        const refusal = recordingRefusal(inspectWav(request.bytes));
+        const shape = inspectWav(request.bytes);
+        profile = request.profile ?? sourceProfile(shape.channelCount);
+        const refusal = recordingRefusal(shape, profile);
         if (refusal !== null) return { refusal: { kind: 'recording', refusal } };
         pcm = decodeWav(request.bytes);
       } catch {
         return unreadable('recording');
       }
-      return convertRecording(pcm, codecs);
+      return convertRecording(pcm, profile, codecs);
     }
     case 'samples':
-      return convertRecording({ channels: request.channels, sampleRate: request.sampleRate }, codecs);
+      return convertRecording(
+        { channels: request.channels, sampleRate: request.sampleRate },
+        request.profile ?? sourceProfile(request.channels.length),
+        codecs,
+      );
   }
 }
 
@@ -70,12 +84,17 @@ async function convertPicture(bytes: Uint8Array<ArrayBuffer>, codecs: UploadCode
   }
 }
 
-/** A source the encoder refuses, such as one at a rate it cannot resample from, reads as one no
- *  decoder reads: saved again in a common format it converts. */
-async function convertRecording(pcm: WavPcm, codecs: UploadCodecs): Promise<Outcome> {
+/** An author's recording in `profile`, its loudness levelled. A source the encoder refuses, such as one
+ *  at a rate it cannot resample from, reads as one no decoder reads: saved again in a common format
+ *  it converts. */
+async function convertRecording(
+  pcm: WavPcm,
+  profile: RecordingProfile,
+  codecs: UploadCodecs,
+): Promise<Outcome> {
   const encode = await codecs.opus();
   try {
-    return { upload: { kind: 'recording', ogg: encodeRecording(pcm, encode) } };
+    return { upload: { kind: 'recording', ogg: encodeRecording(pcm, encode, { profile, levelled: true }) } };
   } catch {
     return unreadable('recording');
   }

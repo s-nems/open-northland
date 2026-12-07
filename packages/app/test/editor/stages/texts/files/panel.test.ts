@@ -14,6 +14,7 @@ import { testSoundPlayer } from '../../../support/game-sounds.js';
 import { buttonNamed, click, stubRulesLayout } from '../../../support/rules-stage.js';
 import {
   choose as chooseFile,
+  confirmRights,
   fakeUploads,
   later,
   picture,
@@ -82,6 +83,7 @@ function drop(...files: File[]): void {
   const event = new Event('drop', { bubbles: true, cancelable: true });
   Object.defineProperty(event, 'dataTransfer', { value: { files } });
   area.dispatchEvent(event);
+  confirmRights();
 }
 const names = () =>
   [...document.querySelectorAll('.editor-files__row')].map((row) => row.querySelector('b')?.textContent);
@@ -116,6 +118,41 @@ afterEach(() => {
 });
 
 describe('the „Pliki” tab', () => {
+  it('asks once a session whether the author may share a recording, and adds nothing until they confirm', async () => {
+    const { answers } = await open();
+    click(tabNamed('Pliki'));
+    answers.set('fanfara.wav', Promise.resolve(recording(40)));
+    answers.set('herb.png', Promise.resolve(picture(64, 64, { width: 64, height: 64 })));
+    const area = document.querySelector('.editor-files__drop');
+    const dropUnconfirmed = (file: File) => {
+      const event = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
+      area?.dispatchEvent(event);
+    };
+    const asked = () => document.querySelector('.editor-files__rights');
+    // A picture never asks.
+    dropUnconfirmed(new File([new Uint8Array(4)], 'herb.png', { type: 'image/png' }));
+    expect(asked()).toBeNull();
+    await settled();
+    dropUnconfirmed(new File([new Uint8Array(4)], 'fanfara.wav', { type: 'audio/wav' }));
+    const add = asked()?.closest('dialog')?.querySelector<HTMLButtonElement>('.on-button--primary');
+    // „Dodaj” waits for the box; „Anuluj” adds nothing.
+    expect(add?.getAttribute('aria-disabled')).toBe('true');
+    click(buttonNamed('Anuluj'));
+    await settled();
+    expect(names()).not.toContain('fanfara.wav');
+    dropUnconfirmed(new File([new Uint8Array(4)], 'fanfara.wav', { type: 'audio/wav' }));
+    confirmRights();
+    await settled();
+    expect(names()).toContain('fanfara.wav');
+    // Confirmed once, the session asks no more.
+    answers.set('rog.wav', Promise.resolve(recording(30)));
+    dropUnconfirmed(new File([new Uint8Array(8)], 'rog.wav', { type: 'audio/wav' }));
+    expect(asked()).toBeNull();
+    await settled();
+    expect(names()).toContain('rog.wav');
+  });
+
   it('enters a batch in the order it was picked, lists each refusal by name and ends with one toast', async () => {
     const { model, history, toasts, answers } = await open();
     click(tabNamed('Pliki'));
@@ -288,6 +325,8 @@ describe('the „Pliki” tab', () => {
       '.editor-files__drop input:not([multiple])',
       new File([new Uint8Array(4)], 'nowy.wav', { type: 'audio/wav' }),
     );
+    // The replacement converts once the author confirmed they may share it.
+    await settled();
     model.setMeta(
       { ...model.meta, assets: model.meta.assets.filter((asset) => asset.id !== '1111111111111111') },
       [],

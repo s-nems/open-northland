@@ -3481,6 +3481,59 @@
           ]
         },
         {
+          "id": "r192",
+          "label": "playRecording",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "playRecording",
+              "seat": 0,
+              "recording": "9f6a6127fd36cf91",
+              "point": "p1"
+            },
+            {
+              "kind": "playRecording",
+              "seat": "every",
+              "recording": "9f6a6127fd36cf91",
+              "point": "everywhere"
+            }
+          ]
+        },
+        {
+          "id": "r193",
+          "label": "playMusic",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "playMusic",
+              "seat": 0,
+              "music": {
+                "recording": "9f6a6127fd36cf91"
+              }
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureViking"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "mapMusic"
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -4084,6 +4137,158 @@
               "kind": "playSound",
               "sound": "werewolfAttack",
               "point": "p1"
+            }
+          ]
+        },
+        {
+          "id": "r194",
+          "label": "playMusic every piece",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureViking"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureFranken"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureByzanz"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureArabs"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "attackViking"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "attackFranken"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "attackByzanz"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "attackArabs"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionViking1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionFranken1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionFranken2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionByzanz1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionByzanz2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionByzanz3"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionByzanz4"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionArabs1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionArabs2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionArabs3"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionMidgard1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionMidgard2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionArabs1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionArabs2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionFranken1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionFranken2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionFranken3"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionNordland"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionUnderworld"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionAsgard"
             }
           ]
         },
@@ -5363,6 +5568,14 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

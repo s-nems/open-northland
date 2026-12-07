@@ -24,7 +24,9 @@ export function presentCombatEffects(
     const events =
       visible === undefined
         ? frame.events
-        : frame.events.filter((event) => !('at' in event) || visible(event.at.hx, event.at.hy));
+        : frame.events.filter(
+            (event) => !('at' in event) || event.at === null || visible(event.at.hx, event.at.hy),
+          );
     presenter.ingestCombatEffects(events, frame.tick, snapshot);
     lastTick = frame.tick;
   }

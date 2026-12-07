@@ -308,6 +308,8 @@ export {
   LIMITER_RATIO,
   LIMITER_RELEASE_S,
   LIMITER_THRESHOLD_DB,
+  MAP_RECORDING_BUDGET_BYTES,
+  type MapRecordingLoader,
   MONO_SWAP_DELAY_S,
   MUFFLE_Q_DB,
   MUSIC_DUCK_GAIN,
@@ -339,6 +341,7 @@ export type { ContextFactory, FetchBytes, RandomFn, WallClock } from './web/plat
 export { webAudioContextFactory } from './web/platform.js';
 export {
   type MusicMap,
+  type RecordingMusic,
   SoundDriver,
   type SoundDriverOptions,
   type SoundFrameInput,

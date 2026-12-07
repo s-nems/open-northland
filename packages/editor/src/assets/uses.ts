@@ -1,11 +1,22 @@
 import { type AssetId, isLanguage, type Language, type SubMapId } from '@open-northland/data';
-import { assetReferences, type PageId } from '@open-northland/map-format';
+import { assetReferences, type PageId, type RuleId } from '@open-northland/map-format';
 import type { MapContent } from '../model/index.js';
 
-/** A place that shows or plays an asset: the map's menu picture, or a briefing page, a recording in
- *  the language it speaks. */
+/** A place that shows or plays an asset: the map's menu picture, the music of the main map (`subMap`
+ *  null) or a sub-map, a briefing page, a recording in the language it speaks, or a rule that plays a
+ *  recording. */
 export type AssetUse =
   | { readonly kind: 'mapPicture' }
+  | { readonly kind: 'music'; readonly subMap: SubMapId | null }
+  | {
+      readonly kind: 'rule';
+      readonly subMap: SubMapId | null;
+      readonly rule: RuleId;
+      /** The rule's place in run order, from 1. */
+      readonly number: number;
+      /** The rule's label; undefined for one without. */
+      readonly label: string | undefined;
+    }
   | {
       readonly kind: 'page';
       readonly subMap: SubMapId | null;
@@ -26,10 +37,16 @@ type PageUse = Extract<AssetUse, { readonly kind: 'page' }>;
 
 /** Where a reference into a briefing document finds its page: `['pages', <index>, ...]`. */
 const PAGE_INDEX_AT = 1;
+/** Where a reference into a script finds its rule: `['folders', <index>, 'rules', <index>, ...]`. */
+const FOLDER_INDEX_AT = 1;
+const RULE_INDEX_AT = 3;
+/** Where a sub-map's music finds its sub-map: `['subMaps', <index>, 'music']`. */
+const SUB_MAP_INDEX_AT = 1;
 
 /**
  * The places that use each asset the map names, in the order the format reads them: the menu
- * picture, then the pages of the main map and of each sub-map. A page that shows the same picture in
+ * picture and the music, then the pages of the main map and of each sub-map, then their rules; a rule
+ * that plays a recording several times uses it once. A page that shows the same picture in
  * several languages uses it once; a recording is a use per language. An asset nothing names has no
  * entry.
  */
@@ -37,20 +54,45 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
   const scopes = [map.main, ...map.subMaps.values()];
   const briefings = scopes.map((scope) => ({
     subMap: scope.subMap,
-    documents: { briefing: scope.briefing },
+    documents: { briefing: scope.briefing, script: scope.script },
   }));
   const uses = new Map<AssetId, AssetUse[]>();
   const seen = new Set<string>();
   /** The uses of each page's pictures and of its recordings in each language, in the page's order,
    *  which is the order the format reads them in. */
   const shown = new Map<string, Placed[]>();
+  const add = (id: AssetId, use: AssetUse) => {
+    const list = uses.get(id);
+    if (list === undefined) uses.set(id, [use]);
+    else list.push(use);
+  };
   for (const { at, path, id, kind } of assetReferences(map, briefings)) {
-    if (at.document !== 'briefing') {
-      // The menu picture is the first reference the format reads.
-      uses.set(id, [{ kind: 'mapPicture' }]);
+    const scope = scopes.find((each) => each.subMap === at.subMap);
+    if (at.document === 'meta') {
+      const [field] = path;
+      if (field === 'picture') add(id, { kind: 'mapPicture' });
+      else if (field === 'listing') add(id, { kind: 'music', subMap: null });
+      else {
+        const index = path[SUB_MAP_INDEX_AT];
+        const subMap = typeof index === 'number' ? map.meta.subMaps[index]?.id : undefined;
+        if (subMap !== undefined) add(id, { kind: 'music', subMap });
+      }
       continue;
     }
-    const scope = scopes.find((each) => each.subMap === at.subMap);
+    if (at.document === 'script') {
+      const folder = path[FOLDER_INDEX_AT];
+      const index = path[RULE_INDEX_AT];
+      if (scope === undefined || typeof folder !== 'number' || typeof index !== 'number') continue;
+      const { folders } = scope.script;
+      const rule = folders[folder]?.rules[index];
+      const place = `${id}/${scope.subMap ?? ''}/${rule?.id}`;
+      if (rule === undefined || seen.has(place)) continue;
+      seen.add(place);
+      const before = folders.slice(0, folder).reduce((sum, each) => sum + each.rules.length, 0);
+      const number = before + index + 1;
+      add(id, { kind: 'rule', subMap: scope.subMap, rule: rule.id, number, label: rule.label });
+      continue;
+    }
     const index = path[PAGE_INDEX_AT];
     const page = typeof index === 'number' ? scope?.briefing.pages[index] : undefined;
     if (scope === undefined || page === undefined) continue;
@@ -70,9 +112,7 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
       of: 0,
     };
     together.push(use);
-    const list = uses.get(id);
-    if (list === undefined) uses.set(id, [use]);
-    else list.push(use);
+    add(id, use);
   }
   for (const together of shown.values()) {
     for (const [at, use] of together.entries()) {

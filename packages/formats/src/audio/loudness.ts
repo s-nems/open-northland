@@ -130,7 +130,7 @@ export function samplePeakDb(channels: readonly Float32Array[], frames: number):
   return 20 * Math.log10(peak);
 }
 
-/** Integrated loudness every track is levelled toward. Approximation: the middle of the rendered set's
+/** Integrated loudness every music track is levelled toward. Approximation: the middle of the rendered set's
  *  measured spread (-14.9 to -28.7 LUFS), so the set moves about as far down as up. */
 export const MUSIC_LOUDNESS_TARGET_LUFS = -20;
 
@@ -142,14 +142,28 @@ export const MUSIC_LOUDNESS_TARGET_LUFS = -20;
  */
 export const MUSIC_BOOST_PEAK_CEILING_DBFS = -1;
 
+/** Integrated loudness an author's speech and sound effects are levelled toward. Observation: the
+ *  original maps' briefing recordings measure -17.7 to -14.7 LUFS, half of them within -16.0 to -15.4. */
+export const VOICE_LOUDNESS_TARGET_LUFS = -16;
+
 /**
- * Decibels that take a track toward {@link MUSIC_LOUDNESS_TARGET_LUFS}. A cut is never limited; a boost
- * stops where the peak reaches {@link MUSIC_BOOST_PEAK_CEILING_DBFS}, so a quiet track with loud peaks
- * stays a little under the target. An unmeasurable track keeps its level.
+ * Decibels that take a track toward `targetLufs`. A cut is never limited; a boost stops where the peak
+ * reaches {@link MUSIC_BOOST_PEAK_CEILING_DBFS}, so a quiet track with loud peaks stays a little under
+ * the target. An unmeasurable track keeps its level.
  */
-export function levellingGainDb(loudnessLufs: number, peakDb: number): number {
+export function levellingGainDb(
+  loudnessLufs: number,
+  peakDb: number,
+  targetLufs: number = MUSIC_LOUDNESS_TARGET_LUFS,
+): number {
   if (!Number.isFinite(loudnessLufs)) return 0;
-  const toTarget = MUSIC_LOUDNESS_TARGET_LUFS - loudnessLufs;
+  const toTarget = targetLufs - loudnessLufs;
   if (toTarget <= 0) return toTarget;
   return Math.min(toTarget, Math.max(0, MUSIC_BOOST_PEAK_CEILING_DBFS - peakDb));
+}
+
+/** `channels` scaled by `gainDb`, as new arrays. */
+export function withGainDb(channels: readonly Float32Array[], gainDb: number): Float32Array[] {
+  const factor = 10 ** (gainDb / 20);
+  return channels.map((channel) => channel.map((sample) => sample * factor));
 }

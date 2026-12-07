@@ -35,6 +35,7 @@ import {
   PERSON_TRAITS,
   RESULT_FIELDS,
   type RuleId,
+  recordingIds,
   storedIn,
   TextId,
   type TributeId,
@@ -360,6 +361,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
                   : formatMessage(words.subMaps.slot.loop, { title }),
             };
       }),
+      recordings: recordingIds(model.meta.assets),
       choices: deps.choices,
       reading,
       words: words.rules,

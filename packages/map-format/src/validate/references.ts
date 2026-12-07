@@ -270,23 +270,38 @@ export interface AssetReference {
   readonly kind: AssetKind;
 }
 
-/** The documents that name assets: the meta document, and each scope's briefing. */
-type AssetNamers = { readonly meta: Pick<MapDocuments['meta'], 'picture'> };
-type BriefingScope = {
+/** The documents that name assets: the meta document, and each scope's briefing and script. */
+type AssetNamers = {
+  readonly meta: Partial<Pick<MapDocuments['meta'], 'picture' | 'listing' | 'subMaps'>>;
+};
+type AssetScope = {
   readonly subMap: ValidatedScope['subMap'];
-  readonly documents: Pick<ValidatedScope['documents'], 'briefing'>;
+  readonly documents: Pick<ValidatedScope['documents'], 'briefing' | 'script'>;
 };
 
-/** Every asset the map names: its menu picture, and the pictures and recordings of its pages. */
-export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope[]): AssetReference[] {
+/** The recording a music choice names, if any. */
+function musicRecording(music: unknown): string | null {
+  return typeof music === 'object' &&
+    music !== null &&
+    'recording' in music &&
+    typeof music.recording === 'string'
+    ? music.recording
+    : null;
+}
+
+/** Every asset the map names: its menu picture and the recordings its music and its sub-maps' music
+ *  play, the pictures and recordings of its pages, and the recordings its rule lines play. */
+export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[]): AssetReference[] {
   const references: AssetReference[] = [];
+  const meta: FindingDocument = { document: 'meta', subMap: null };
   if (map.meta.picture !== undefined) {
-    references.push({
-      at: { document: 'meta', subMap: null },
-      path: ['picture'],
-      id: map.meta.picture,
-      kind: PICTURE,
-    });
+    references.push({ at: meta, path: ['picture'], id: map.meta.picture, kind: PICTURE });
+  }
+  const listed = musicRecording(map.meta.listing?.music);
+  if (listed !== null) references.push({ at: meta, path: ['listing', 'music'], id: listed, kind: RECORDING });
+  for (const [at, subMap] of (map.meta.subMaps ?? []).entries()) {
+    const id = musicRecording(subMap.music);
+    if (id !== null) references.push({ at: meta, path: ['subMaps', at, 'music'], id, kind: RECORDING });
   }
   for (const { subMap, documents } of scopes) {
     const at: FindingDocument = { document: 'briefing', subMap };
@@ -325,6 +340,18 @@ export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope
         }
       }
     }
+  }
+  for (const { subMap, documents } of scopes) {
+    const script: FindingDocument = { document: 'script', subMap };
+    forEachRuleLine(documents.script, ({ path, line, fields }) => {
+      for (const field of fields) {
+        const value = storedIn(line, field);
+        const id =
+          field.value === 'recording' ? value : field.value === 'music' ? musicRecording(value) : null;
+        if (typeof id !== 'string') continue;
+        references.push({ at: script, path: [...path, field.name], id, kind: RECORDING });
+      }
+    });
   }
   return references;
 }

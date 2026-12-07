@@ -36,6 +36,37 @@ export function playScriptedSound(
   pass.ctx.events.emit({ kind: 'missionSound', soundType: op.sound, at: { ...op.point } });
 }
 
+/** Our line: play a recording of the map for one seat or every seat, at a point or alike everywhere.
+ *  A seat outside the table is the map's data being wrong. */
+export function playScriptedRecording(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'PlayRecording' }>,
+): void {
+  const seat = scriptedSeat(op.player);
+  if (seat === undefined) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  const at = op.point === undefined ? null : { ...op.point };
+  pass.ctx.events.emit({ kind: 'missionRecording', seat, recording: op.recording, at });
+}
+
+/** Our line: change the music one seat or every seat hears, kept until another line changes it. A seat
+ *  outside the table is the map's data being wrong. */
+export function playScriptedMusic(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'PlayMusic' }>,
+): void {
+  const seat = scriptedSeat(op.player);
+  if (seat === undefined) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  emitPersistent(pass, { kind: 'missionMusic', seat, music: op.music });
+}
+
 export function moveScriptedCamera(
   pass: MissionPass,
   op: Extract<MissionResultOp, { opcode: 'SetCameraPosition' }>,
@@ -248,7 +279,8 @@ function emitPersistent(
         | 'missionAreaMarkers'
         | 'missionWeather'
         | 'missionHighlight'
-        | 'missionHighlightsCleared';
+        | 'missionHighlightsCleared'
+        | 'missionMusic';
     }
   >,
 ): void {

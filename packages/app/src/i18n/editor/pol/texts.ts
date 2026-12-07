@@ -338,6 +338,9 @@ export const texts = {
     authorPlaceholder: 'na przykład twój pseudonim',
     music: 'Muzyka',
     musicNone: 'nie ustawiono',
+    musicOwn: 'Własne nagranie',
+    musicOwnNote:
+      'Nagranie gra w kółko przez całą grę, bez względu na muzykę wybraną w ustawieniach. Edytor zapisuje je w stereo i wyrównuje jego głośność do muzyki gry.',
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -389,9 +392,19 @@ export const texts = {
       'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',
     drop: 'Przeciągnij tu pliki albo',
     add: 'Dodaj plik',
+    rights: {
+      title: 'Czy możesz udostępnić te nagrania?',
+      body: 'Nagranie jedzie razem z mapą: do innych graczy w grze sieciowej i do katalogu map, skąd każdy może je pobrać.',
+      licences:
+        'Dodawaj tylko nagrania własne albo na wolnej licencji, która pozwala je udostępniać (na przykład CC0 albo CC BY). Nigdy muzyki ani dźwięków, do których prawa ma ktoś inny.',
+      check: 'Potwierdzam, że mogę udostępnić dodawane nagrania',
+      confirm: 'Dodaj',
+      cancel: 'Anuluj',
+    },
     caps: {
       picture: 'Obraz: najwyżej {size} MiB i {side} px z każdej strony; większy edytor zmniejszy.',
-      recording: 'Nagranie lektora: najwyżej {size} MiB po konwersji do Ogg Opus (około {minutes} minuty).',
+      recording:
+        'Nagranie: lektor najwyżej około {minutes} minuty, muzyka około {musicMinutes} minuty, po konwersji do Ogg Opus najwyżej {size} MiB. Edytor wyrównuje jego głośność.',
       minimap: 'Minimapy nie dodajesz: edytor robi ją z terenu.',
     },
     supported:
@@ -407,6 +420,9 @@ export const texts = {
     kinds: { picture: 'obraz', recording: 'nagranie' },
     unnamed: { picture: 'obraz nr {number}', recording: 'nagranie nr {number}' },
     named: {
+      mapMusic: 'muzyka mapy',
+      subMapMusic: '{where}: muzyka',
+      ruleRecording: '{where}: nagranie',
       mapPicture: 'obraz mapy',
       picture: '{page}: obraz',
       pictureOf: '{page}: obraz {at} z {of}',
@@ -440,6 +456,8 @@ export const texts = {
     replaceTip: 'Wybierz plik, który zajmie miejsce tego wszędzie, gdzie jest używany',
     remove: 'Usuń',
     uses: {
+      mapMusic: 'muzyka mapy',
+      subMapMusic: 'muzyka: {where}',
       mapPicture: 'obraz mapy',
       page: 'odprawa „{label}”',
       pageVoice: 'odprawa „{label}” ({language})',

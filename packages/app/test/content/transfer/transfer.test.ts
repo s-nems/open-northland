@@ -311,7 +311,7 @@ describe("a room envelope's asset files", () => {
     await expect(
       decodeMapTransfer(withFiles([pictureAsset(unended)], [file(unended)]), expected()),
     ).rejects.toThrow(/whole PNG/);
-    for (const lying of [silentOggOpus(2 * 3600, 2), silentOggOpus(2, 2, 2)])
+    for (const lying of [silentOggOpus(2 * 3600, 2), silentOggOpus(2 * 3600, 2, 2)])
       await expect(
         decodeMapTransfer(withFiles([recordingAsset(lying)], [file(lying)]), expected()),
       ).rejects.toThrow(/bounded Ogg Opus/);

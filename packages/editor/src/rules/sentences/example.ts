@@ -55,6 +55,7 @@ const EXAMPLE_VALUES = {
   point: POINT,
   pointOrClear: POINT,
   pointOrAnywhere: POINT,
+  pointOrEverywhere: POINT,
   area: AREA,
   areaOrWholeMap: AREA,
   square: SQUARE,
@@ -110,6 +111,8 @@ const EXAMPLE_VALUES = {
   marker: 3,
   infoLine: 0,
   sound: 'horn',
+  recording: '0123456789abcdef',
+  music: 'cultureViking',
   uiControl: 'buildMenu',
   film: 0,
   overlay: 1,
@@ -172,11 +175,13 @@ function exampleNames(context: SentenceContext): SentenceNames {
       ? undefined
       : { ...numberedGroup(kind, idNumber(GROUPS[kind])), label: labels[kind] };
   };
-  const { content, stance, sound, chestType } = context.names;
+  const { content, stance, sound, music, chestType } = context.names;
   return {
     content,
     stance,
     sound,
+    music,
+    recording: () => labels.recording,
     chestType,
     seatName: () => undefined,
     seatTribe: () => EXAMPLE_VALUES.tribe,

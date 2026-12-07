@@ -42,6 +42,8 @@ export interface ScriptSurroundings {
   readonly texts?: TextsDocument['texts'];
   /** The ids of the map's sub-maps, in the order of its meta document. */
   readonly subMaps?: readonly string[];
+  /** The ids of the map's recordings (`recordingIds`); none when the script names none. */
+  readonly recordings?: readonly string[];
   /** The script is the main one of a map its meta document lists for multiplayer
    *  (`listedForMultiplayer`): it lowers a lobby table, the lobby document's or an empty one. */
   readonly multiplayer?: boolean;
@@ -267,6 +269,7 @@ export function lowerScript(
     signals: byId(document.signals, 'signals'),
     tributes: byId(document.tributes, 'tributes'),
     subMaps: surroundings.subMaps ?? [],
+    recordings: surroundings.recordings ?? [],
     building: names.building,
     figure: names.figure,
     identity: names.identity,

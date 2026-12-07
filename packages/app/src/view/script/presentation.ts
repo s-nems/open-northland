@@ -5,6 +5,7 @@ import type {
   InfoLineView,
   MissionPresentationView,
   ScriptHighlight,
+  ScriptMusicChoice,
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
@@ -71,6 +72,9 @@ export interface ScriptPresentationDeps {
   readonly weather: WeatherFeed;
   /** Where the script's highlights of the interface show. */
   readonly highlights: HighlightOverlay;
+  /** Hears the script's music choices for the viewer's seat, on restore, on a change and when the
+   *  viewer changes seat; absent in a world without music. */
+  readonly music?: (choices: readonly ScriptMusicChoice[], seat: number | null) => void;
   /** The map's own string by id, for the info lines. */
   readonly mapText: (stringId: number) => string | undefined;
   /** A good's display name, for the goal table's progress lines. */
@@ -161,13 +165,27 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     }
     return null;
   };
-  /** A highlight result changed the sim's list: it is read again, once per batch, since a clear and a
-   *  repeat follow the sim's own rules. */
-  const rereadHighlights = (): void => {
+  /** Every seat's music choices as the sim keeps them, and the seat they were last heard for. */
+  let scriptMusic: readonly ScriptMusicChoice[] = [];
+  let musicSeat: number | null | undefined;
+  const playMusic = (): void => {
+    const seat = deps.seat();
+    musicSeat = seat;
+    deps.music?.(scriptMusic, seat);
+  };
+  /** A highlight or music result changed the sim's lists: they are read again, once per batch, since a
+   *  clear and a repeat follow the sim's own rules. */
+  const reread = (changed: { readonly highlights: boolean; readonly music: boolean }): void => {
     void host.missionPresentation().then((saved) => {
       if (disposed) return;
-      scriptHighlights = saved.highlights;
-      showHighlights();
+      if (changed.highlights) {
+        scriptHighlights = saved.highlights;
+        showHighlights();
+      }
+      if (changed.music) {
+        scriptMusic = saved.music;
+        playMusic();
+      }
     });
   };
 
@@ -179,6 +197,8 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     weather.writeAll(saved.weather);
     scriptHighlights = saved.highlights;
     showHighlights();
+    scriptMusic = saved.music;
+    playMusic();
   };
   void host.missionPresentation().then((saved) => {
     if (!disposed) restore(saved);
@@ -193,6 +213,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
   return {
     onEvents(events) {
       let highlightsChanged = false;
+      let musicChanged = false;
       for (const event of events) {
         switch (event.kind) {
           case 'missionCutscene':
@@ -228,6 +249,9 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
           case 'missionHighlightsCleared':
             highlightsChanged = true;
             break;
+          case 'missionMusic':
+            musicChanged = true;
+            break;
           case 'missionEarthquake':
             effects.startEarthquake(event.seconds, deps.now());
             break;
@@ -254,7 +278,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
             break;
         }
       }
-      if (highlightsChanged) rereadHighlights();
+      if (highlightsChanged || musicChanged) reread({ highlights: highlightsChanged, music: musicChanged });
     },
     steerCamera: (snapshot, alpha, nowMs) => scriptCamera.frame(snapshot, alpha, nowMs),
     glideTo: (worldX, worldY) => scriptCamera.glideTo(worldX, worldY, deps.now()),
@@ -293,6 +317,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       const screen = deps.screen();
       markers.update(camera, screen, nowMs, (entity) => seenAnchor(snapshot, entity));
       if (seat !== highlightSeat) showHighlights();
+      if (seat !== musicSeat) playMusic();
       highlights.frame((target) => peopleBox(snapshot, camera, screen, target.entities));
     },
     dispose() {

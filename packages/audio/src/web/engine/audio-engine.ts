@@ -1,6 +1,7 @@
 import type { SoundQuality } from '@open-northland/data';
 import type { OggOpusDecoder } from '@open-northland/formats/audio/opus';
 import { JINGLE_DUCK_FULL_DB } from '../../data/bank/bindings.js';
+import type { RecordingShot } from '../../data/director/recordings.js';
 import {
   clampVolume,
   DEFAULT_VOLUMES,
@@ -36,6 +37,7 @@ import {
 } from '../platform.js';
 import { AmbientMixer } from './ambient-mixer.js';
 import { BusDuck, type DuckHold } from './bus-duck.js';
+import { type MapRecordingLoader, MapRecordings } from './map-recordings.js';
 import { MusicPlayer } from './music-player.js';
 import {
   NARRATION_IDLE,
@@ -46,6 +48,7 @@ import {
 } from './narration.js';
 import { opusProbe } from './opus-probe.js';
 import { CLICK_FREE_RAMP_S, rampParam } from './ramps.js';
+import { RecordingDecoder } from './recording-decoder.js';
 import {
   DEFAULT_SOUND_QUALITY,
   type PreloadSample,
@@ -248,6 +251,9 @@ export class WebAudioEngine {
   private music: MusicPlayer | null = null;
   private weather: WeatherSoundscape | null = null;
   private narration: Narration | null = null;
+  /** The map's recordings the rules play, once a context exists; the loader may come before it. */
+  private recordings: MapRecordings | null = null;
+  private recordingLoader: MapRecordingLoader | null = null;
   /** A narration asked for and not speaking yet: before a gesture started the context, or while its
    *  clip decodes. It starts once audio is live and the clip decoded, held paused if the player paused
    *  it meanwhile. */
@@ -679,7 +685,10 @@ export class WebAudioEngine {
     this.voiceDuck = voiceDuck;
     const decode = (bytes: ArrayBuffer): Promise<AudioBuffer> => ctx.decodeAudioData(bytes);
     const decodesOpus = opusProbe(decode);
-    this.narration = new Narration(ctx, buses.ui, voiceDuck, decodesOpus, this.oggOpusDecoder);
+    const recordingDecoder = new RecordingDecoder(ctx, decodesOpus, this.oggOpusDecoder);
+    this.narration = new Narration(ctx, buses.ui, voiceDuck, recordingDecoder);
+    this.recordings = new MapRecordings(recordingDecoder);
+    this.recordings.setLoader(this.recordingLoader);
     this.narration.setRate(this.narrationRate);
     for (const key of this.musicSilences.keys()) this.musicSilences.set(key, this.holdSilence());
     this.master = master;
@@ -692,7 +701,16 @@ export class WebAudioEngine {
     });
     this.settleSamples(this.samples);
     this.mixer = new AmbientMixer(ctx, layers.bed, this.samples, () => this.canPlay(), this.random);
-    this.music = new MusicPlayer(ctx, buses.music, this.musicBaseUrl, this.fetchBytes, () => this.canPlay());
+    const recordings = this.recordings;
+    this.music = new MusicPlayer(
+      ctx,
+      buses.music,
+      this.musicBaseUrl,
+      this.fetchBytes,
+      () => this.canPlay(),
+      undefined,
+      (asset) => recordings.decodeOnce(asset),
+    );
     // Weather rides the ambient bed layer beside the terrain beds, so the same slider and zoom set it.
     this.weather = new WeatherSoundscape(ctx, layers.bed);
     this.weather.setEnabled(this.weatherEnabled);
@@ -790,6 +808,33 @@ export class WebAudioEngine {
         source.onended = () => this.stoppable.delete(instance);
       }
       source.start(start);
+    });
+  }
+
+  /** Read the recordings of the map being played from `loader`, or of none. */
+  setMapRecordings(loader: MapRecordingLoader | null): void {
+    this.recordingLoader = loader;
+    this.recordings?.setLoader(loader);
+  }
+
+  /** Play a recording a rule chose: placed on the map through the world's zoom layer, or alike
+   *  everywhere straight into the world bus. Unrationed: a rule fires it once. */
+  playRecording(shot: RecordingShot): void {
+    const ctx = this.ctx;
+    const recordings = this.recordings;
+    if (ctx === null || recordings === null || !this.canPlay()) return;
+    void recordings.buffer(shot.asset).then((buffer) => {
+      const buses = this.buses;
+      if (buffer === null || buses === null || !this.canPlay()) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const gain = ctx.createGain();
+      gain.gain.value = shot.gain;
+      const head = this.pannerFor(ctx, shot.pan) ?? source;
+      if (head !== source) source.connect(head);
+      const input = shot.positional && this.layers !== null ? this.layers.shots.impact : buses.world;
+      head.connect(gain).connect(input);
+      source.start();
     });
   }
 

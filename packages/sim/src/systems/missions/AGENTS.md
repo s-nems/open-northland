@@ -86,10 +86,10 @@ hands `payTribute` to it. The window's read of the table is the `Simulation` pro
 One-shot presentation effects emit events: cutscenes, sound, camera, selection, earthquakes and
 centre-screen notices.
 The replayable briefing page, bounded delivered-page history, info lines, scripted human names, marker
-slots, weather regions and interface highlights are saved and hashed state.
-`Simulation.missionPresentation()` returns detached marker, weather and highlight snapshots for initial
-display and restore; live events still carry their deltas, except that a highlight event only tells the
-app to read the highlights again. Weather regions retain
+slots, weather regions, interface highlights and music choices are saved and hashed state.
+`Simulation.missionPresentation()` returns detached marker, weather, highlight and music snapshots for
+initial display and restore; live events still carry their deltas, except that a highlight or music
+event only tells the app to read its list again. Weather regions retain
 write order, including zero-density clears, so overlapping regions survive save/load identically.
 An info line stores what to tally, never the tally; its probe shares the area-goal counting helpers. A
 countdown, on an info line or a goal text, is the tick it runs out on, which the display counts down

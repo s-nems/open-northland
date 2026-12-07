@@ -1,5 +1,5 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
-import type { Campaign, MapMusic, MapText } from '@open-northland/data';
+import type { Campaign, MapText } from '@open-northland/data';
 import { BUILDING_KIND, jobCanPray, type MapRelationFlag } from '@open-northland/data';
 import {
   type DayNightMode,
@@ -32,6 +32,7 @@ import {
   type PlayerCommand,
   playerCommand,
   type SaveGame,
+  type ScriptMusicChoice,
   type SimEvent,
   systems,
   type WorldSnapshot,
@@ -166,6 +167,7 @@ import {
 import { createScriptEffects } from '../script/effects.js';
 import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
 import { createScriptMarkers } from '../script/markers.js';
+import { heardMusic, type MapSoundtrack } from '../script/music.js';
 import { createScriptPresentation } from '../script/presentation.js';
 import { mountScriptTints } from '../script/tints.js';
 import { patchStoredSettings, readStoredSettings } from '../settings/store.js';
@@ -378,9 +380,8 @@ export interface GameViewDeps {
   /** Open the mission book as the session starts, the original's mission briefing; the entry decides
    *  (a fresh world, and no `?intro=off`). */
   readonly introAtStart?: boolean;
-  /** The map's music, null for a map that names none (it plays the nation's music); omitted, the world
-   *  plays no music. */
-  readonly music?: MapMusic | null;
+  /** The map's music and recordings; omitted, the world plays no music. */
+  readonly soundtrack?: MapSoundtrack;
   /** The localized name of the mode the played map is; omitted or null for a map that is no mode. */
   readonly modeTitle?: string | null;
 }
@@ -598,7 +599,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       params,
       renderer,
       host.content.jobs,
-      deps.music,
+      deps.soundtrack,
       lifetime.signal,
       weatherAllowed,
     );
@@ -1488,6 +1489,15 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         : {}),
       effects: createScriptEffects(),
       highlights,
+      ...(soundDriver === null || deps.soundtrack === undefined
+        ? {}
+        : {
+            music: (choices: readonly ScriptMusicChoice[], seat: number | null) => {
+              if (deps.soundtrack === undefined) return;
+              const heard = heardMusic(deps.soundtrack, choices, seat);
+              soundDriver.setMapMusic(heard.music, heard.chosen);
+            },
+          }),
       weather: createWeatherFeed(
         deps.mapSize,
         (field) => renderer.setWeatherField(field),

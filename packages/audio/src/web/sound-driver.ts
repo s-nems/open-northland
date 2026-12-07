@@ -16,6 +16,7 @@ import {
   scenerySectors,
 } from '../data/director/landscape-sectors.js';
 import { LandscapeRollClock } from '../data/director/object-ambience.js';
+import { recordingShots } from '../data/director/recordings.js';
 import type { MixerVolumes, SoundBus } from '../data/mixer.js';
 import {
   CALM_MOOD,
@@ -35,6 +36,7 @@ import {
   musicIntensity,
   nextMusicMood,
   type PlaylistMood,
+  recordingLoop,
 } from '../data/music/index.js';
 import type {
   AmbientLoop,
@@ -48,6 +50,7 @@ import { DEFAULT_UNIT_RESPONSES, gateResponse, type UnitResponses } from '../dat
 import type { WeatherSoundInput } from '../data/weather/mix.js';
 import {
   type AudioEngineOptions,
+  type MapRecordingLoader,
   type NarrationCue,
   type NarrationRate,
   type NarrationState,
@@ -91,9 +94,17 @@ export interface SoundFrameInput {
   readonly drawnCreatures?: () => Iterable<number>;
 }
 
+/** A recording of the map played as its music, over and over. */
+export interface RecordingMusic {
+  /** The recording's asset id. */
+  readonly recording: string;
+}
+
 /** The music a map authored (null when it names none) and what the pipeline rendered. */
 export interface MusicMap {
-  readonly music: MapMusic | null;
+  readonly music: MapMusic | RecordingMusic | null;
+  /** A rule chose the music: it plays whichever source the player picked, as a recording always does. */
+  readonly chosen?: boolean;
   readonly manifest: MusicManifest;
 }
 
@@ -123,6 +134,10 @@ export class SoundDriver {
   private readonly random: RandomFn;
   private readonly arbiter: OneShotArbiter;
   private playlist: MusicPlaylist | null = null;
+  /** What the player plays besides an interlude: the {@link playlist}, or a recording's loop. */
+  private running: MusicSequence | null = null;
+  /** The asset ids of the map's recordings, in the order a rule names one by its place. */
+  private recordingIds: readonly string[] = [];
   /** A track played once in front of the {@link playlist}, which resumes after it. */
   private interlude: MusicInterlude | null = null;
   private mood: MusicMoodState = CALM_MOOD;
@@ -175,6 +190,7 @@ export class SoundDriver {
 
   close(): void {
     this.playlist = null;
+    this.running = null;
     this.interlude = null;
     this.musicMap = null;
     this.engine.close();
@@ -260,34 +276,59 @@ export class SoundDriver {
     this.refreshMusic();
   }
 
-  /** Rebuild the playlist for the map, source and nation as they stand, unless it already plays that. */
+  /** Play other music on the map handed over, as a rule chose it, keeping the mood the frames fed. */
+  setMapMusic(music: MusicMap['music'], chosen: boolean): void {
+    const map = this.musicMap;
+    if (map === null) return;
+    this.musicMap = { ...map, music, chosen };
+    this.refreshMusic();
+  }
+
+  /** Hand over the map's recordings: their asset ids in the order a rule names one by, and where their
+   *  bytes are read. Call once per map; none for a world without a map. */
+  setMapRecordings(ids: readonly string[], loader: MapRecordingLoader | null): void {
+    this.recordingIds = ids;
+    this.engine.setMapRecordings(loader);
+  }
+
+  /** Rebuild the music for the map, source and nation as they stand, unless it already plays that. */
   private refreshMusic(): void {
     const map = this.musicMap;
-    const culture = this.musicCulture;
-    const pools = map === null || culture === null ? null : (culturePools(map.manifest).get(culture) ?? null);
-    const music =
-      map === null
-        ? null
-        : choosePlaylistMusic(this.musicSource, mapVariantsFor(map.music, map.manifest), pools);
-    const key = music === null ? null : music.source === 'map' ? 'map' : `nation:${culture}`;
-    if (key === this.playlistKey && this.playlist !== null) return;
-    this.playlistKey = key;
-    this.playlist =
-      map === null || music === null ? null : new MusicPlaylist(music, map.manifest, this.random);
-    if (this.playlistMood !== null) this.playlist?.update(this.playlistMood);
+    const own = map?.music ?? null;
+    if (own !== null && typeof own === 'object') {
+      const key = `recording:${own.recording}`;
+      if (key === this.playlistKey && this.running !== null) return;
+      this.playlistKey = key;
+      this.playlist = null;
+      this.running = recordingLoop(own.recording);
+    } else {
+      const culture = this.musicCulture;
+      const pools =
+        map === null || culture === null ? null : (culturePools(map.manifest).get(culture) ?? null);
+      const source = map?.chosen === true ? 'map' : this.musicSource;
+      const music =
+        map === null ? null : choosePlaylistMusic(source, mapVariantsFor(own, map.manifest), pools);
+      const key = music === null ? null : music.source === 'map' ? `map:${own}` : `nation:${culture}`;
+      if (key === this.playlistKey && this.playlist !== null) return;
+      this.playlistKey = key;
+      this.playlist =
+        map === null || music === null ? null : new MusicPlaylist(music, map.manifest, this.random);
+      this.running = this.playlist;
+      if (this.playlistMood !== null) this.playlist?.update(this.playlistMood);
+    }
     if (this.interlude?.playing === true && map !== null) {
-      this.interlude.follow(this.playlist);
+      this.interlude.follow(this.running);
       return;
     }
     this.interlude = null;
-    this.engine.setMusic(this.playlist);
+    this.engine.setMusic(this.running);
   }
 
   /** Play `track` once, crossfading from the running music, which carries on after it. While sound is
    *  off nothing is queued, and a call while the last interlude still plays leaves it running. */
   playInterlude(track: MusicTrack): void {
     if (!this.engine.audible || this.interlude?.playing === true) return;
-    this.interlude = new MusicInterlude(track, this.playlist);
+    this.interlude = new MusicInterlude(track, this.running);
     this.engine.setMusic(this.interlude, true);
   }
 
@@ -309,6 +350,7 @@ export class SoundDriver {
     this.musicMap = null;
     this.interlude = null;
     this.playlist = null;
+    this.running = null;
     this.playlistKey = null;
     this.engine.setMusic(sequence);
   }
@@ -474,6 +516,8 @@ export class SoundDriver {
     const oneShots = alerts.length === 0 ? frame.oneShots : [...frame.oneShots, ...alerts];
     this.counts.frames++;
     this.engine.apply({ ...frame, oneShots: this.decide(oneShots, now) });
+    for (const shot of recordingShots(input.events, this.recordingIds, input))
+      this.engine.playRecording(shot);
     this.updateMusic(input);
   }
 

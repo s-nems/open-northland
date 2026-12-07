@@ -131,7 +131,7 @@ describe('meta document', () => {
   });
 
   it('caps each asset by its type, and the assets by count and by bytes together', () => {
-    const recording = { id: 'ff'.repeat(8), type: 'audio/ogg', bytes: 1.5 * MIB };
+    const recording = { id: 'ff'.repeat(8), type: 'audio/ogg', bytes: 6 * MIB };
     const accepts = (assets: readonly object[]) => MetaDocument.safeParse({ ...meta(), assets }).success;
     const fullPictures = Array.from({ length: 12 }, (_, index) => picture(index, 2 * MIB));
     expect(accepts(fullPictures)).toBe(true);
@@ -140,7 +140,7 @@ describe('meta document', () => {
     expect(accepts([picture(0, 0)])).toBe(false);
     expect(accepts([{ ...picture(0, 1), width: 1025 }])).toBe(false);
     expect(accepts([recording])).toBe(true);
-    expect(accepts([{ ...recording, bytes: 1.5 * MIB + 1 }])).toBe(false);
+    expect(accepts([{ ...recording, bytes: 6 * MIB + 1 }])).toBe(false);
     expect(accepts([{ ...recording, width: 1, height: 1 }])).toBe(false);
     expect(accepts(Array.from({ length: 512 }, (_, index) => picture(index, 1)))).toBe(true);
     expect(accepts(Array.from({ length: 513 }, (_, index) => picture(index, 1)))).toBe(false);

@@ -8,7 +8,12 @@ import {
   type SessionDriver,
   seatColourOf,
 } from '@open-northland/lockstep';
-import { briefingVoices, listedForMultiplayer, type PageSources } from '@open-northland/map-format';
+import {
+  briefingVoices,
+  listedForMultiplayer,
+  type PageSources,
+  recordingIds,
+} from '@open-northland/map-format';
 import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
@@ -18,6 +23,7 @@ import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minim
 import { loadScriptLandscapeSprites } from '../../content/map/script-landscape-sprites.js';
 import { mapBriefingPictures } from '../../content/map-source/briefing-pictures.js';
 import { mapBriefingVoices } from '../../content/map-source/briefing-voices.js';
+import { mapRecordingLoader } from '../../content/map-source/recordings.js';
 import { findMapSource, mapFileSource } from '../../content/map-source/sources.js';
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
 import { mapFootfallGround } from '../../content/object-gfx/footfall.js';
@@ -412,7 +418,11 @@ export async function presentMapWorld(
     // A sub-map plays its own music, and names itself by its title and description, not the map's
     // mode. The mode mark names the rules a siege plays by; another mode tells nothing the goal slip
     // does not.
-    music: (subMap === null ? meta?.listing.music : subMap.music) ?? null,
+    soundtrack: {
+      listed: (subMap === null ? meta?.listing.music : subMap.music) ?? null,
+      recordings: recordingIds(meta?.assets ?? []),
+      load: mapRecordingLoader(mapFiles),
+    },
     modeTitle:
       subMap !== null || script?.modules?.siege === undefined
         ? null

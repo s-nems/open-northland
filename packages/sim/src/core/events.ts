@@ -1,4 +1,4 @@
-import type { ChestKind, MapNotice } from '@open-northland/data';
+import type { ChestKind, MapNotice, ScriptMusic } from '@open-northland/data';
 import type { HighlightTarget } from '../components/missions/presentation.js';
 import type { Paper } from '../components/players/papers.js';
 import type { SettlerIdentity } from '../components/settler.js';
@@ -604,6 +604,20 @@ export type SimEvent =
       readonly kind: 'missionSound';
       readonly soundType: number;
       readonly at: HalfCellNode;
+    }
+  | {
+      /** A `PlayRecording` result: the map's recording `recording`, by its place among the map's
+       *  recordings, plays for `seat` (null for every seat) at `at`, or alike everywhere for null. */
+      readonly kind: 'missionRecording';
+      readonly seat: number | null;
+      readonly recording: number;
+      readonly at: HalfCellNode | null;
+    }
+  | {
+      /** A `PlayMusic` result: `seat` (null for every seat) hears `music` from now on. */
+      readonly kind: 'missionMusic';
+      readonly seat: number | null;
+      readonly music: ScriptMusic;
     }
   | {
       /** A `SetCameraPosition` result: the view moves to `point`. */

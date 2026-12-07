@@ -460,9 +460,20 @@
     "pageParagraphs": 4096,
     "pictureSide": 1024,
     "recordLanguages": 16,
-    "recordingBitrate": 32000,
-    "recordingChannels": 1,
-    "recordingSeconds": 393.216,
+    "recordingProfiles": {
+      "music": {
+        "bitrate": 96000,
+        "channels": 2,
+        "maxBytes": 6291456,
+        "seconds": 524.288
+      },
+      "voice": {
+        "bitrate": 32000,
+        "channels": 1,
+        "maxBytes": 1572864,
+        "seconds": 393.216
+      }
+    },
     "ruleLines": 512,
     "scriptRules": 8192,
     "siege": {
@@ -556,6 +567,8 @@
       "openTribute": ["tribute: tribute", "from: seat", "to: seat", "text: text"],
       "placeChest": ["point: point", "object: landscape", "contents: chestType", "force: flag"],
       "placeObject": ["point: point", "object: landscape", "size: landscapeSize", "force: flag"],
+      "playMusic": ["seat: everySeat", "music: music"],
+      "playRecording": ["seat: everySeat", "recording: recording", "point: pointOrEverywhere"],
       "playSound": ["sound: sound", "point: point"],
       "regroupVehicles": ["vehicles: vehicles", "into: newVehicles"],
       "removeFishInArea": ["area: area"],
@@ -704,8 +717,8 @@
       "workerCount": ["seat: seat", "identity: identity", "count: atLeastOne"]
     },
     "namedForms": [
-      "anywhere", "clear", "keep", "none", "untaggedAnimals", "untaggedBuildings", "untaggedPeople",
-      "untaggedVehicles", "wholeMap"
+      "anywhere", "clear", "everywhere", "keep", "none", "untaggedAnimals", "untaggedBuildings",
+      "untaggedPeople", "untaggedVehicles", "wholeMap"
     ]
   },
   "masks": {

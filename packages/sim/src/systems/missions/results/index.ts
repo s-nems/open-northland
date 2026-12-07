@@ -47,6 +47,8 @@ import {
   moveScriptedCamera,
   nameScriptedHuman,
   playScriptedCutscene,
+  playScriptedMusic,
+  playScriptedRecording,
   playScriptedSound,
   selectScriptedHuman,
   setScriptedAreaMarkers,
@@ -301,6 +303,12 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'ClearHighlights':
       clearScriptedHighlights(pass, index, result);
+      return;
+    case 'PlayRecording':
+      playScriptedRecording(pass, index, result);
+      return;
+    case 'PlayMusic':
+      playScriptedMusic(pass, index, result);
       return;
     case 'SetHumanBehaviourFlag':
       setHumansBehaviour(pass, result.humanId, result.amount, result.flag);

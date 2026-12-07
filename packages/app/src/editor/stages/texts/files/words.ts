@@ -4,9 +4,10 @@ import {
   type Asset,
   type AssetKind,
   isPictureAsset,
-  MAX_RECORDING_SECONDS,
+  maxRecordingSeconds,
   type PageId,
   type PictureType,
+  type RecordingProfile,
 } from '@open-northland/map-format';
 import { MAX_RECORDING_SAMPLE_RATE } from '@open-northland/map-import/recording';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -34,7 +35,12 @@ export interface FileWordsContext {
   readonly localeTag: string;
   /** How a page of scope `subMap` is named where the author reads it, a sub-map's after its title. */
   readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
+  /** How a sub-map's music or a rule that plays a recording is named, as the „Gdzie” column names it. */
+  readonly placeName: (use: PlaceUse) => string;
 }
+
+/** A use of a recording outside the briefing: a sub-map's music, or a rule. */
+export type PlaceUse = Extract<AssetUse, { readonly kind: 'music' | 'rule' }>;
 
 /** What names a file, which the map stores no name of. */
 export interface FileNaming {
@@ -73,9 +79,14 @@ export function fileSize(bytes: number, { words }: FileWordsContext): string {
   return formatMessage(words.size.mib, { size: mib(bytes) });
 }
 
-/** The most minutes a recording holds, cut to one decimal. */
-export function recordingMinutes(): string {
-  return decimal(Math.floor((MAX_RECORDING_SECONDS / SECONDS_PER_MINUTE) * 10) / 10, 1);
+/** `seconds` in minutes, cut to one decimal. */
+function minutesOf(seconds: number): string {
+  return decimal(Math.floor((seconds / SECONDS_PER_MINUTE) * 10) / 10, 1);
+}
+
+/** The most minutes a recording of `profile` holds, cut to one decimal. */
+export function recordingMinutes(profile: RecordingProfile): string {
+  return minutesOf(maxRecordingSeconds(profile));
 }
 
 /**
@@ -94,6 +105,11 @@ export function fileName(
   if (use === undefined)
     return uploaded ?? formatMessage(picture ? unnamed.picture : unnamed.recording, { number });
   if (use.kind === 'mapPicture') return named.mapPicture;
+  if (use.kind === 'music')
+    return use.subMap === null
+      ? named.mapMusic
+      : formatMessage(named.subMapMusic, { where: context.placeName(use) });
+  if (use.kind === 'rule') return formatMessage(named.ruleRecording, { where: context.placeName(use) });
   const several = use.of > 1;
   const place = {
     page: shownMapText(context.pageName(use.subMap, use.page)),
@@ -109,6 +125,11 @@ export function fileName(
 export function useText(use: AssetUse, context: FileWordsContext): string {
   const { words, names } = context;
   if (use.kind === 'mapPicture') return words.uses.mapPicture;
+  if (use.kind === 'music')
+    return use.subMap === null
+      ? words.uses.mapMusic
+      : formatMessage(words.uses.subMapMusic, { where: context.placeName(use) });
+  if (use.kind === 'rule') return context.placeName(use);
   const label = shownMapText(context.pageName(use.subMap, use.page));
   if (use.language === null) return formatMessage(words.uses.page, { label });
   return formatMessage(words.uses.pageVoice, { label, language: names[use.language] });
@@ -203,7 +224,7 @@ export function refusalText(
           name,
           size: fileSize(refusal.bytes, context),
           max: fileSize(refusal.max, context),
-          minutes: recordingMinutes(),
+          minutes: recordingMinutes('music'),
         },
       );
     case 'budget':
@@ -250,7 +271,7 @@ function recordingRefusalText(
         minutes: Math.floor(whole / SECONDS_PER_MINUTE),
         seconds: whole % SECONDS_PER_MINUTE,
       });
-      return formatMessage(refusals.long, { name, length, minutes: recordingMinutes() });
+      return formatMessage(refusals.long, { name, length, minutes: minutesOf(refusal.max) });
     }
   }
 }

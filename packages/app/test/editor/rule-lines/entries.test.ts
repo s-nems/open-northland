@@ -54,6 +54,7 @@ async function source(script = rulesScript(), names = STORED_NAMES) {
     index,
     pages: [],
     subMaps: [],
+    recordings: [],
     choices: { ...NO_CHOICES, houses: HOUSES },
     reading,
     words: words.rules,

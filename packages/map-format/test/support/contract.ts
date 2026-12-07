@@ -21,9 +21,8 @@ import {
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_PICTURE_SIDE,
-  MAX_RECORDING_SECONDS,
-  RECORDING_BITRATE,
-  RECORDING_CHANNELS,
+  maxRecordingSeconds,
+  RECORDING_PROFILES,
 } from '../../src/assets.js';
 import { listCapOf, MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from '../../src/bounded.js';
 import { LanguageCode, MAX_RECORD_LANGUAGES } from '../../src/canonical.js';
@@ -260,9 +259,12 @@ const contract = () => ({
     assets: MAX_MAP_ASSETS,
     assetBytes: MAX_MAP_ASSET_BYTES,
     pictureSide: MAX_PICTURE_SIDE,
-    recordingSeconds: MAX_RECORDING_SECONDS,
-    recordingBitrate: RECORDING_BITRATE,
-    recordingChannels: RECORDING_CHANNELS,
+    recordingProfiles: Object.fromEntries(
+      Object.entries(RECORDING_PROFILES).map(([profile, setting]) => [
+        profile,
+        { ...setting, seconds: maxRecordingSeconds(profile as keyof typeof RECORDING_PROFILES) },
+      ]),
+    ),
     subMaps: MAX_SUB_MAPS,
     files: MAX_MAP_FILES,
     storedFiles: MAX_STORED_MAP_FILES,

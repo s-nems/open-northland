@@ -618,6 +618,8 @@ export const rules = {
       b: 'второй игрок',
       seer: 'игрок',
       seen: 'второй игрок',
+      recording: 'запись',
+      music: 'музыка',
     },
   },
   picker: {
@@ -1030,6 +1032,14 @@ export const rules = {
         seat: 'выключи подсветку, заданную для игрока {seat}',
         every: 'выключи всю подсветку',
       },
+      playRecording: {
+        seat: 'игрок {seat} слышит {recording}[ из точки {point}]',
+        every: 'каждый игрок слышит {recording}[ из точки {point}]',
+      },
+      playMusic: {
+        seat: 'музыка игрока {seat} с этого момента: {music}',
+        every: 'музыка каждого игрока с этого момента: {music}',
+      },
       spawnFish: plural(
         'добавь {amount} рыбу в воду в области {area}',
         'добавь {amount} рыбы в воду в области {area}',
@@ -1272,6 +1282,8 @@ export const rules = {
       tint: '{colour}',
       noTint: 'нет, собственный цвет земли',
       emptyChest: 'ничего (пустой сундук)',
+      everywhere: 'везде',
+      mapMusic: 'собственная музыка карты',
       campaignMap: '{mission} из кампании {campaign}',
       noText: '(без текста)',
       list: ', ',
@@ -1356,6 +1368,7 @@ export const rules = {
       messages: 'Сообщения, камера и брифинги',
     },
     examples: {
+      recording: 'Зов рога',
       point: 'Пляж',
       area: 'Долина',
       square: 'Снежное поле',
@@ -1440,6 +1453,8 @@ export const rules = {
         spawnAnimal: 'животное животные волк дикие',
         setRuleVisible: 'показать скрыть цель',
         playSound: 'звук музыка',
+        playRecording: 'звук аудио запись голос файл рог',
+        playMusic: 'музыка песня саундтрек трек',
         removeObject: 'открыть проход валун камень убрать',
         transferGroup: 'переход измена',
         setWeather: 'погода дождь снег',

@@ -6,6 +6,7 @@ import {
   FEMALE_SEX,
   type Figure,
   type LogicSound,
+  type MapMusic,
   NAMED_SEAT_PLAYER,
   type PeopleIndex,
   type PersonIdentity,
@@ -80,6 +81,10 @@ export interface SentenceNames {
   stance(stance: 'friend' | 'neutral' | 'enemy'): string;
   /** The sound bank's own name of the group a script sound plays. */
   sound(sound: LogicSound): string | undefined;
+  /** The name a recording of the map reads under, as the map's files name it. */
+  recording(id: string): string | undefined;
+  /** A piece of the original's music, as the music picker names it. */
+  music(piece: MapMusic): string;
   /** What a chest of contents type `contents` hands out, the chest the graphic `object` is, a wooden
    *  one without it; undefined for one that hands out nothing. */
   chestType(contents: ChestTypeName, object: string | null): string | undefined;
@@ -315,6 +320,18 @@ function soundText(sound: LogicSound, context: SentenceContext): string {
   return name === undefined ? sound : quoted(name, context);
 }
 
+function recordingText(id: string, context: SentenceContext): string {
+  const name = context.names.recording(id);
+  return name === undefined ? id : quoted(name, context);
+}
+
+/** The music a line plays: a piece by its name, a recording by its file's, or the map's own again. */
+function musicText(music: string | { readonly recording: string }, context: SentenceContext): string {
+  if (typeof music !== 'string') return recordingText(music.recording, context);
+  if (music === 'mapMusic') return context.vocabulary.values.mapMusic;
+  return quoted(context.names.music(music as MapMusic), context);
+}
+
 /** The fields of its line a slot reads beside its own: the graphic of the chest whose contents it
  *  names. */
 export interface SlotBeside {
@@ -364,8 +381,16 @@ export function slotText(
         return String(value);
     }
   }
-  if (typeof value !== 'string')
+  if (typeof value !== 'string') {
+    if (
+      kind === 'music' &&
+      typeof value === 'object' &&
+      'recording' in value &&
+      typeof value.recording === 'string'
+    )
+      return recordingText(value.recording, context);
     return kind === 'map' || kind === 'separateMap' ? mapText(value, context) : '';
+  }
   switch (kind) {
     case 'seat':
     case 'wildSeat':
@@ -430,6 +455,12 @@ export function slotText(
       return mapText(value, context);
     case 'sound':
       return soundText(value as LogicSound, context);
+    case 'recording':
+      return recordingText(value, context);
+    case 'music':
+      return musicText(value, context);
+    case 'pointOrEverywhere':
+      return value === 'everywhere' ? context.vocabulary.values.everywhere : placeText(value, context);
     case 'uiControl':
       // The label quotes the word the control shows, in the language's own marks.
       return context.vocabulary.controls[value as UiControl] ?? String(value);

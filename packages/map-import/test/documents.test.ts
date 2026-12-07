@@ -1,4 +1,4 @@
-import { ASSET_MAX_BYTES, assetIdOf, MetaDocument } from '@open-northland/map-format';
+import { ASSET_MAX_BYTES, assetIdOf, MetaDocument, RECORDING_PROFILES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftMapDocuments, type MapDocumentSources } from '../src/documents.js';
 import { MapImportError } from '../src/errors.js';
@@ -60,7 +60,8 @@ describe('liftMapDocuments', () => {
   });
 
   it('leaves recordings out, the largest first and equal sizes by id, until the assets fit the map`s caps', () => {
-    const full = ASSET_MAX_BYTES['audio/ogg'];
+    // An original's recordings are voices, each within the voice profile's 1.5 MiB.
+    const full = RECORDING_PROFILES.voice.maxBytes;
     const smaller = full / 2;
     const FULL_RECORDINGS = 16;
     const SMALLER_RECORDINGS = 2;

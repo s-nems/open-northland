@@ -25,6 +25,9 @@ export const slots = {
   noGroup: 'bez grupy',
   clearMarker: 'nigdzie: zdejmij znacznik',
   anywhere: 'gdziekolwiek: losowe miejsce mapy',
+  everywhere: 'wszędzie: brzmi tak samo, gdziekolwiek patrzy kamera',
+  recordings: 'Nagrania mapy',
+  pieces: 'Muzyka gry',
   all: 'wszystkie',
   newGroup: 'Nowa grupa',
   newGroups: {

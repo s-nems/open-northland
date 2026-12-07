@@ -6519,6 +6519,78 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "playRecording"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "recording": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AssetId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "point": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.pointOrEverywhere"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "recording", "point"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "playMusic"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "music": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.music"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "music"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {
@@ -9105,6 +9177,10 @@
       "type": "string",
       "pattern": "^a(0|[1-9][0-9]{0,8})$"
     },
+    "AssetId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
     "BuildingGroupId": {
       "type": "string",
       "pattern": "^gb(?!12345$)[1-9][0-9]{0,8}$"
@@ -9475,6 +9551,40 @@
       "type": "string",
       "enum": ["plain", "magicCircle"]
     },
+    "line.music": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "cultureViking", "cultureFranken", "cultureByzanz", "cultureArabs", "attackViking",
+                "attackFranken", "attackByzanz", "attackArabs", "missionViking1", "missionFranken1",
+                "missionFranken2", "missionByzanz1", "missionByzanz2", "missionByzanz3",
+                "missionByzanz4", "missionArabs1", "missionArabs2", "missionArabs3",
+                "missionMidgard1", "missionMidgard2", "addonMissionArabs1", "addonMissionArabs2",
+                "addonMissionFranken1", "addonMissionFranken2", "addonMissionFranken3",
+                "addonMissionNordland", "addonMissionUnderworld", "addonMissionAsgard"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "recording": {
+                  "$ref": "#/$defs/AssetId"
+                }
+              },
+              "required": ["recording"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        {
+          "type": "string",
+          "const": "mapMusic"
+        }
+      ]
+    },
     "line.newPeople": {
       "anyOf": [
         {
@@ -9564,6 +9674,17 @@
         {
           "type": "string",
           "const": "clear"
+        }
+      ]
+    },
+    "line.pointOrEverywhere": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PointId"
+        },
+        {
+          "type": "string",
+          "const": "everywhere"
         }
       ]
     },

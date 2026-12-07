@@ -350,6 +350,9 @@ export const texts = {
     authorPlaceholder: 'per esempio il tuo pseudonimo',
     music: 'Musica',
     musicNone: 'non impostata',
+    musicOwn: 'Registrazione propria',
+    musicOwnNote:
+      "La registrazione suona in ciclo per tutta la partita, qualunque musica il giocatore abbia scelto nelle impostazioni. L'editor la salva in stereo e ne livella il volume a quello della musica del gioco.",
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -403,10 +406,19 @@ export const texts = {
       'Tanto invia la stanza a un giocatore che non ha la mappa; oltre il limite invia solo i documenti, senza immagini e registrazioni.',
     drop: 'Trascina qui i file oppure',
     add: 'Aggiungi file',
+    rights: {
+      title: 'Puoi condividere queste registrazioni?',
+      body: 'Una registrazione viaggia con la mappa: agli altri giocatori di una partita in rete e nel catalogo delle mappe, da cui chiunque può scaricarla.',
+      licences:
+        'Aggiungi solo registrazioni fatte da te o con una licenza libera che ne permetta la condivisione (per esempio CC0 o CC BY), mai musica o suoni i cui diritti sono di qualcun altro.',
+      check: 'Confermo di poter condividere le registrazioni che aggiungo',
+      confirm: 'Aggiungi',
+      cancel: 'Annulla',
+    },
     caps: {
       picture: "Un'immagine: al massimo {size} MiB e {side} px per lato; una più grande viene ridotta.",
       recording:
-        'Una registrazione del narratore: al massimo {size} MiB dopo la conversione in Ogg Opus (circa {minutes} minuti).',
+        "Una registrazione: una voce di circa {minutes} minuti al massimo, musica di circa {musicMinutes} minuti, al massimo {size} MiB dopo la conversione in Ogg Opus. L'editor ne livella il volume.",
       minimap: "La minimappa non si carica mai: l'editor la crea dal terreno.",
     },
     supported:
@@ -422,6 +434,9 @@ export const texts = {
     kinds: { picture: 'immagine', recording: 'registrazione' },
     unnamed: { picture: 'immagine n. {number}', recording: 'registrazione n. {number}' },
     named: {
+      mapMusic: 'musica della mappa',
+      subMapMusic: '{where}: musica',
+      ruleRecording: '{where}: registrazione',
       mapPicture: 'immagine della mappa',
       picture: '{page}: immagine',
       pictureOf: '{page}: immagine {at} di {of}',
@@ -450,6 +465,8 @@ export const texts = {
     replaceTip: 'Scegli un file che prenda il posto di questo ovunque sia usato',
     remove: 'Rimuovi',
     uses: {
+      mapMusic: 'musica della mappa',
+      subMapMusic: 'musica: {where}',
       mapPicture: 'immagine della mappa',
       page: 'briefing «{label}»',
       pageVoice: 'briefing «{label}» ({language})',

@@ -24,6 +24,9 @@ export const slots = {
   noGroup: 'no group',
   clearMarker: 'nowhere: take the marker away',
   anywhere: 'anywhere: a random place on the map',
+  everywhere: 'everywhere: it sounds alike wherever the view stands',
+  recordings: "The map's recordings",
+  pieces: 'Music of the game',
   all: 'all of them',
   newGroup: 'New group',
   /** A new group of a slot that takes several kinds of group, by the kind it makes. */

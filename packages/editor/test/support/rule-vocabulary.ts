@@ -220,6 +220,8 @@ export function testVocabulary(): RuleVocabulary {
       tint: '{colour}',
       noTint: 'no tint',
       emptyChest: 'an empty chest',
+      everywhere: 'everywhere',
+      mapMusic: 'the map music',
       campaignMap: '{mission} of {campaign}',
       noText: '(no text)',
       list: ', ',
@@ -246,6 +248,7 @@ export function testVocabulary(): RuleVocabulary {
       'page',
       'text',
       'subMap',
+      'recording',
     ]),
     plan: PLAN_WORDS,
     search: {
@@ -275,6 +278,8 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
     content: (kind, name) => `${kind}:${name}`,
     stance: (stance) => stance,
     sound: (sound) => (sound === 'openWoodenChest' ? 'Magic Horn' : undefined),
+    recording: (id) => (id === 'aaaaaaaaaaaaaaaa' ? 'Fanfare' : undefined),
+    music: (piece) => `music:${piece}`,
     chestType: (contents, object) =>
       contents === 'empty' ? undefined : `${contents} in ${object ?? 'a chest'}`,
     place: (id) =>

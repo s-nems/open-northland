@@ -1,4 +1,9 @@
-import { CHEST_TYPE_NAMES, LOGIC_SOUND_NAMES, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import {
+  CHEST_TYPE_NAMES,
+  LOGIC_SOUND_NAMES,
+  MAP_MUSIC_NAMES,
+  PLAYER_COLOR_NAMES,
+} from '@open-northland/data';
 import { WEATHER_DENSITY_STEP } from '../../src/script/lines.js';
 import { type CorpusMap, corpusLines, headerOf, storedAsset, terrainOf } from './corpus.js';
 
@@ -23,6 +28,8 @@ const SAMPLE_SECONDS = 30;
 const SAMPLE_RANGE = 3;
 
 const picture = storedAsset(MAP, 'fc25a5eaae747296', 'image/webp');
+/** The recording the map's music and its recording lines play. */
+const recording = storedAsset(MAP, '9f6a6127fd36cf91', 'audio/ogg');
 
 const { everyKind } = corpusLines();
 /** A rule that plays every sound a line can name, so each name stands in the corpus. */
@@ -32,6 +39,14 @@ const everySound = {
   require: 'all',
   conditions: [{ kind: 'always' }],
   actions: LOGIC_SOUND_NAMES.map((sound) => ({ kind: 'playSound', sound, point: 'p1' })),
+};
+/** A rule that plays every piece of music a line can name, so each name stands in the corpus. */
+const everyMusic = {
+  id: 'r194',
+  label: 'playMusic every piece',
+  require: 'all',
+  conditions: [{ kind: 'always' }],
+  actions: MAP_MUSIC_NAMES.map((music) => ({ kind: 'playMusic', seat: 'every', music })),
 };
 /** A rule that lays a chest of every contents type, every other one by force. */
 const everyChest = {
@@ -57,7 +72,7 @@ const everyNegated = {
   ),
   actions: [],
 };
-const rules = [...everyKind, everySound, everyChest, everyNegated];
+const rules = [...everyKind, everySound, everyMusic, everyChest, everyNegated];
 
 const script = {
   header: header('script'),
@@ -328,7 +343,11 @@ const meta = {
   language: 'eng',
   checkedAgainst: { pack: PACK },
   origin: { kind: 'generator' },
-  listing: { types: ['singlePlayer'], mode: { title: { eng: 'Every line' } } },
+  listing: {
+    types: ['singlePlayer'],
+    music: { recording: recording.id },
+    mode: { title: { eng: 'Every line' } },
+  },
   picture: picture.id,
   subMaps: [],
   assets: [
@@ -339,6 +358,7 @@ const meta = {
       width: PICTURE_SIDE,
       height: PICTURE_SIDE,
     },
+    { id: recording.id, type: 'audio/ogg', bytes: recording.bytes.length },
   ],
 };
 
@@ -376,5 +396,5 @@ export const EVERY_KIND: CorpusMap = {
     },
   },
   subMaps: new Map(),
-  assets: [picture],
+  assets: [picture, recording],
 };

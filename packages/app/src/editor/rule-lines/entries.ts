@@ -4,6 +4,7 @@ import {
   FEMALE_SEX,
   type Figure,
   HERO_PROFESSION,
+  MAP_MUSIC_NAMES,
   NAMED_SEAT_PLAYER,
   namesOwnAsHero,
   type PersonIdentity,
@@ -71,6 +72,8 @@ export interface ChoiceSource {
   readonly index: ScriptIndex;
   readonly pages: readonly { readonly id: string; readonly label: string }[];
   readonly subMaps: readonly { readonly id: string; readonly refused?: string }[];
+  /** The asset ids of the map's recordings, in the order of its files. */
+  readonly recordings: readonly string[];
   readonly choices: ContentChoices;
   readonly reading: RuleReading;
   readonly words: EditorMessages['rules'];
@@ -260,8 +263,18 @@ function places(source: ChoiceSource, kind: Place['kind'], named: PlacePick['nam
     });
   const { slots } = source.words;
   if (named === null) return listed;
-  const label = { wholeMap: slots.wholeMap, clear: slots.clearMarker, anywhere: slots.anywhere }[named];
+  const label = {
+    wholeMap: slots.wholeMap,
+    clear: slots.clearMarker,
+    anywhere: slots.anywhere,
+    everywhere: slots.everywhere,
+  }[named];
   return [...listed, { label, value: named }];
+}
+
+/** The map's recordings, each by the name a rule's sentence reads it by. */
+function recordingChoices(source: ChoiceSource): SlotChoice[] {
+  return source.recordings.map((id) => ({ label: source.reading.names.recording(id) ?? id, value: id }));
 }
 
 /** Each value of a closed choice as the sentence the line of `slot` reads with it in field `field`. */
@@ -471,6 +484,24 @@ export function slotChoices(
       return choices.sounds.map(({ sound, label }) => ({ label, detail: sound, value: sound }));
     case 'uiControl':
       return UI_CONTROLS.map((control) => ({ label: words.vocabulary.controls[control], value: control }));
+    case 'recording':
+      return recordingChoices(source);
+    case 'music':
+      // The map's own music first, then its recordings, then the original's pieces by name.
+      return [
+        { label: words.vocabulary.values.mapMusic, value: 'mapMusic' },
+        ...recordingChoices(source).map((choice) => ({
+          ...choice,
+          section: slots.recordings,
+          value: { recording: choice.value },
+        })),
+        ...MAP_MUSIC_NAMES.map((piece) => ({
+          label: reading.names.music(piece),
+          detail: piece,
+          section: slots.pieces,
+          value: piece,
+        })),
+      ];
     case 'size':
     case 'number':
     case 'density':

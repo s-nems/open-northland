@@ -1,4 +1,4 @@
-import { MAX_RECORDING_SECONDS } from '@open-northland/map-format';
+import { maxRecordingSeconds } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { RenderedPages } from '../src/briefing.js';
 import { convertBriefingVoices } from '../src/voices.js';
@@ -69,7 +69,10 @@ describe('convertBriefingVoices', () => {
 
   it('leaves out a clip longer than a recording holds before decoding it', async () => {
     const dir = testFolder();
-    dir.write('sfx/pol/0001.wav', silentWav(LOW_RATE, Math.ceil((MAX_RECORDING_SECONDS + 1) * LOW_RATE)));
+    dir.write(
+      'sfx/pol/0001.wav',
+      silentWav(LOW_RATE, Math.ceil((maxRecordingSeconds('voice') + 1) * LOW_RATE)),
+    );
     const recordings = await convertBriefingVoices(dir.folder, speaking(1), testOpus);
     expect(recordings.size).toBe(0);
     expect(dir.warnings).toEqual([expect.stringContaining('sfx/pol/0001.wav runs 394 s')]);

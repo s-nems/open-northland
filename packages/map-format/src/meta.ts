@@ -82,12 +82,17 @@ export const LISTING_TYPE_CODES: Readonly<Record<ListingType, number>> = {
 /** The lists of maps a network plays. */
 const MULTIPLAYER_LISTINGS: ReadonlySet<ListingType> = new Set(['multiplayer', 'userMultiplayer']);
 
+/** A map's or sub-map's music: a piece of the original's soundtrack, or a recording of the map, which
+ *  loops. */
+export const MapMusicChoice = z.union([MapMusic, z.strictObject({ recording: AssetId })]);
+export type MapMusicChoice = z.infer<typeof MapMusicChoice>;
+
 const Listing = z.strictObject({
   /** The menu lists that show the map. */
   types: setOf(z.enum(LISTING_TYPES), (type) => LISTING_TYPES.indexOf(type)),
   /** A multiplayer map kept out of the single-player list of free maps. */
   multiplayerOnly: z.literal(true).optional(),
-  music: MapMusic.optional(),
+  music: MapMusicChoice.optional(),
   /** A converted campaign map's place in its campaign: the pair sub-map starts and unlocks name it by. */
   campaignMission: CampaignPair.optional(),
   /** This map played by other rules: the map it is a mode of, the mode's title and description.
@@ -148,7 +153,7 @@ export const MetaShape = z
           id: SubMapId,
           title: Title,
           description: Description.optional(),
-          music: MapMusic.optional(),
+          music: MapMusicChoice.optional(),
         }),
       )
       .max(MAX_SUB_MAPS),

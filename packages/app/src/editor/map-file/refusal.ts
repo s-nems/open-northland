@@ -39,9 +39,11 @@ export function missingFileText(
         : missing.unusedRecording
       : use.kind === 'mapPicture'
         ? missing.mapPicture
-        : use.language === null
-          ? formatMessage(missing.picture, { page: use.label })
-          : formatMessage(missing.recording, { page: use.label, language: languageNames[use.language] });
+        : use.kind === 'music' || use.kind === 'rule'
+          ? missing.unusedRecording
+          : use.language === null
+            ? formatMessage(missing.picture, { page: use.label })
+            : formatMessage(missing.recording, { page: use.label, language: languageNames[use.language] });
   const fix = formatMessage(missing.fix, { stage: words.texts.name, tab: words.texts.tabs.files });
   return joinSentences(words.shell, [said, fix]);
 }

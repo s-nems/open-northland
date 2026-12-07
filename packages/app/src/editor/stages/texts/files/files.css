@@ -301,3 +301,11 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+/* The box the author ticks to say they may share the recordings they add. */
+.on-hud .editor-files__rights {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}

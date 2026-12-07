@@ -190,6 +190,8 @@ const ONE_RULE = 1;
 const IN_POINTS = 'points';
 /** A notice shows no second line at rest. */
 const NO_DESCRIPTION = 'none';
+/** A recording sounds alike wherever the view stands until a line gives it a place. */
+const EVERYWHERE = 'everywhere';
 
 /** A line of hit points reads by its unit; an unfilled or absent one reads in points. */
 const BY_UNIT = reads(
@@ -805,6 +807,17 @@ export const RESULT_ROWS = {
     readings: bySeat('seat', 'every'),
     aliases: [...HIGHLIGHT, 'clear', 'remove'],
   },
+  playRecording: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    optional: { point: EVERYWHERE },
+    aliases: ['sound', 'audio', 'recording', 'voice', 'file'],
+  },
+  playMusic: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    aliases: ['music', 'song', 'soundtrack', 'audio', 'recording'],
+  },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };
 
 /**
@@ -1017,6 +1030,7 @@ export const COMMON_RESULTS: readonly CatalogueEntry[] = (
     'sendGroup',
     'setRuleVisible',
     'playSound',
+    'playMusic',
     'addGoodsToGroup',
     'removeObject',
     'transferGroup',

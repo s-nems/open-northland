@@ -8,7 +8,8 @@ import { type AssetId, type BriefingVoice, briefingVoiceKey } from '@open-northl
 import { type BriefingDocument, briefingVoices } from '@open-northland/map-format';
 import { diag } from '../../diag/log.js';
 import type { ContentFetch } from '../url.js';
-import { assetFileSuffix, type MapFileSource, mapFilePath } from './files.js';
+import type { MapFileSource } from './files.js';
+import { loadRecording } from './recordings.js';
 
 /** A map's briefing recordings: which clips it holds, and each one's encoded bytes, or null when it
  *  holds none. */
@@ -55,24 +56,12 @@ function recordedVoices(
       if (asset === undefined) return Promise.resolve(null);
       let clip = clips.get(asset);
       if (clip === undefined) {
-        clip = loadClip(mapFilePath(mapId, assetFileSuffix({ id: asset, type: 'audio/ogg' })), files);
+        clip = loadRecording(mapId, asset, files, 'briefing voice');
         clips.set(asset, clip);
       }
       return clip;
     },
   };
-}
-
-async function loadClip(path: string, files: ContentFetch): Promise<Uint8Array | null> {
-  try {
-    const response = await files(path);
-    if (response.ok) return new Uint8Array(await response.arrayBuffer());
-    diag.warn('content', 'briefing voice missing', { path, status: response.status });
-    return null;
-  } catch (error) {
-    diag.warn('content', 'briefing voice unreadable', { path, error: String(error) });
-    return null;
-  }
 }
 
 const sameVoice = (a: BriefingVoice, b: BriefingVoice): boolean => a.lang === b.lang && a.id === b.id;

@@ -34,6 +34,9 @@
     "types": [
       "singlePlayer"
     ],
+    "music": {
+      "recording": "9f6a6127fd36cf91"
+    },
     "mode": {
       "title": {
         "eng": "Every line"
@@ -49,6 +52,11 @@
       "bytes": 72,
       "width": 2,
       "height": 2
+    },
+    {
+      "id": "9f6a6127fd36cf91",
+      "type": "audio/ogg",
+      "bytes": 621
     }
   ]
 }

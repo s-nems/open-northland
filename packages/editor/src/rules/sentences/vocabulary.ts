@@ -155,6 +155,10 @@ export interface RuleVocabulary {
     readonly noTint: string;
     /** A chest's contents type that hands out nothing. */
     readonly emptyChest: string;
+    /** A sound that has no place: it sounds alike wherever the view stands. */
+    readonly everywhere: string;
+    /** The music the map or sub-map lists, which a line plays again. */
+    readonly mapMusic: string;
     readonly campaignMap: string;
     readonly noText: string;
     /** Between the items of a list of traits or chest kinds. */
@@ -187,6 +191,7 @@ export interface RuleVocabulary {
     readonly page: string;
     readonly text: string;
     readonly subMap: string;
+    readonly recording: string;
   };
   readonly plan: PlanVocabulary;
   readonly search: {

@@ -46,6 +46,8 @@ export function agentNames(
     content: (_kind, name) => name,
     stance: (stance) => stance,
     sound: () => undefined,
+    recording: () => undefined,
+    music: (piece) => piece,
     chestType: (contents) => contents,
     people,
     place: (id) => places.get(id),

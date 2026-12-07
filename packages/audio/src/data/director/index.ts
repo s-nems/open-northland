@@ -61,4 +61,5 @@ export {
   landscapeDensity,
   MAX_LANDSCAPE_ROLLS_PER_FRAME,
 } from './object-ambience.js';
+export { type RecordingListener, type RecordingShot, recordingShots } from './recordings.js';
 export { ANIMAL_ROLL_RANGE, GENERIC_ROLL_RANGE, MAX_CHATTER_TICKS_PER_FRAME } from './voices.js';

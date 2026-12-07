@@ -56,6 +56,7 @@ const NOTHING: LineScope = {
   signals: new Map(),
   tributes: new Map(),
   subMaps: [],
+  recordings: [],
   building: () => {
     throw new Error('no line of this scope names a building');
   },
@@ -717,6 +718,7 @@ describe('lowering a typed line', () => {
     signals: new Map([['sg7', { id: 'sg7' }]]),
     tributes: new Map([['tr7', { id: 'tr7' }]]),
     subMaps: [],
+    recordings: [],
     building: () => ({
       look: 7,
       typeId: 7,

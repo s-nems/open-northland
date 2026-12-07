@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { lazyOggOpusEncoder, OGG_OPUS_WASM } from '@open-northland/formats/audio/opus';
-import { MAX_RECORDING_SECONDS } from '@open-northland/map-format';
+import { maxRecordingSeconds } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   convertUpload,
@@ -60,22 +60,30 @@ const noPictures: UploadCodecs = {
 };
 
 describe('converting an upload', () => {
-  it('converts a stereo WAV to one mono Ogg Opus recording', async () => {
-    const outcome = await convertUpload({ id: 1, kind: 'wav', bytes: wav(RATE, RATE, STEREO) }, noPictures);
-    if (!('upload' in outcome) || outcome.upload.kind !== 'recording') throw new Error('no recording');
-    const { ogg } = outcome.upload;
-    expect(new TextDecoder().decode(ogg.subarray(0, 4))).toBe('OggS');
-    expect(ogg[OPUS_HEAD_CHANNELS_AT]).toBe(1);
+  it('converts a stereo WAV for a voice to one mono Ogg Opus recording, and keeps it stereo as music', async () => {
+    const channelsOf = async (profile?: 'voice' | 'music') => {
+      const request = { id: 1, kind: 'wav', bytes: wav(RATE, RATE, STEREO) } as const;
+      const outcome = await convertUpload(
+        profile === undefined ? request : { ...request, profile },
+        noPictures,
+      );
+      if (!('upload' in outcome) || outcome.upload.kind !== 'recording') throw new Error('no recording');
+      const { ogg } = outcome.upload;
+      expect(new TextDecoder().decode(ogg.subarray(0, 4))).toBe('OggS');
+      return ogg[OPUS_HEAD_CHANNELS_AT];
+    };
+    expect(await channelsOf('voice')).toBe(1);
+    expect(await channelsOf('music')).toBe(STEREO);
+    // Uploaded for no place of its own, a stereo source keeps its stereo.
+    expect(await channelsOf()).toBe(STEREO);
   });
 
   it('refuses a WAV longer than a recording holds before its samples decode', async () => {
-    const frames = Math.ceil((MAX_RECORDING_SECONDS + 1) * LOW_RATE);
+    const max = maxRecordingSeconds('voice');
+    const frames = Math.ceil((max + 1) * LOW_RATE);
     const outcome = await convertUpload({ id: 1, kind: 'wav', bytes: wav(LOW_RATE, frames, 1) }, noPictures);
     expect(outcome).toEqual({
-      refusal: {
-        kind: 'recording',
-        refusal: { kind: 'long', seconds: frames / LOW_RATE, max: MAX_RECORDING_SECONDS },
-      },
+      refusal: { kind: 'recording', refusal: { kind: 'long', seconds: frames / LOW_RATE, max } },
     });
   });
 

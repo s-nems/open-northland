@@ -16,6 +16,7 @@ import {
   lowerScript,
   mapRulesFingerprint,
   mapVersion,
+  recordingIds,
   type ScriptDocument,
   ScriptNotLowered,
   type SubMapRules,
@@ -58,6 +59,7 @@ function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEn
   const { script } = lowerScript(map.script, map.content, {
     texts: texts.texts,
     subMaps: meta.subMaps.map((subMap) => subMap.id),
+    recordings: recordingIds(meta.assets),
     multiplayer: listedForMultiplayer(meta.listing.types),
   });
   return listedMap(map, fingerprint, script);

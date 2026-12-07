@@ -309,6 +309,9 @@ export const texts = {
     authorPlaceholder: '例如你的昵称',
     music: '音乐',
     musicNone: '未设置',
+    musicOwn: '自有录音',
+    musicOwnNote:
+      '无论玩家在设置中选择了什么音乐，录音都会在整局游戏中循环播放。编辑器以立体声保存它，并把响度调整到与游戏音乐一致。',
     musicPieces: {
       piece: '{subject}：{kind}',
       numbered: '{subject}：{kind} {number}',
@@ -358,9 +361,19 @@ export const texts = {
     roomNote: '房间会把这么多内容发送给没有这张地图的玩家；超出上限时只发送文档，不含图片和录音。',
     drop: '把文件拖到这里，或',
     add: '添加文件',
+    rights: {
+      title: '你可以分享这些录音吗？',
+      body: '录音会随地图一起传送：发给网络游戏中的其他玩家，并进入地图目录，任何人都可以下载。',
+      licences:
+        '只添加你自己录制的录音，或采用允许分享的自由许可（例如 CC0 或 CC BY）的录音，绝不添加他人拥有版权的音乐或音效。',
+      check: '我确认可以分享我添加的录音',
+      confirm: '添加',
+      cancel: '取消',
+    },
     caps: {
       picture: '图片：最大 {size} MiB，每边最多 {side} px；更大的会被缩小。',
-      recording: '旁白录音：转换为 Ogg Opus 后最大 {size} MiB（约 {minutes} 分钟）。',
+      recording:
+        '录音：旁白最长约 {minutes} 分钟，音乐约 {musicMinutes} 分钟，转换为 Ogg Opus 后最大 {size} MiB。编辑器会统一其响度。',
       minimap: '小地图无需上传：编辑器根据地形生成。',
     },
     supported: '支持的文件：图片 PNG、JPG、GIF、BMP、WEBP；录音 WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM。',
@@ -374,6 +387,9 @@ export const texts = {
     kinds: { picture: '图片', recording: '录音' },
     unnamed: { picture: '{number} 号图片', recording: '{number} 号录音' },
     named: {
+      mapMusic: '地图音乐',
+      subMapMusic: '{where}：音乐',
+      ruleRecording: '{where}：录音',
       mapPicture: '地图图片',
       picture: '{page}：图片',
       pictureOf: '{page}：图片 {at}/{of}',
@@ -398,7 +414,13 @@ export const texts = {
     replace: '替换',
     replaceTip: '选择一个文件，在所有使用此文件的地方替换它',
     remove: '删除',
-    uses: { mapPicture: '地图图片', page: '简报“{label}”', pageVoice: '简报“{label}”（{language}）' },
+    uses: {
+      mapMusic: '地图音乐',
+      subMapMusic: '音乐：{where}',
+      mapPicture: '地图图片',
+      page: '简报“{label}”',
+      pageVoice: '简报“{label}”（{language}）',
+    },
     removeDialog: {
       title: '删除文件“{name}”？',
       body: '用于：{uses}。这些位置将留空。',

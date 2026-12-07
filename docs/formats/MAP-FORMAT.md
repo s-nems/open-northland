@@ -654,8 +654,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
-  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish` and `removeFishInArea`
-  stands for an original goal or result (`groupPeopleInArea` for two).
+  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playRecording` and
+  `playMusic` stands for an original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -692,7 +692,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `identity` | an identity ("Content names"), a person of whatever people | the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it |
 | `building`, `buildingSet`, `buildingVariant`, `buildingStage` | a building's `houseType`, `set`, `variant` (the one field a line may leave out) and `stage` ("Content names") | the look's house type, the tribe of its record and the record level its stage stands at |
 | `landscape` | `[GfxLandscape]` EditName | |
-| `point`; `pointOrClear`; `pointOrAnywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place) | its node; `'anywhere'` picks the result that reads none |
+| `point`; `pointOrClear`; `pointOrAnywhere`; `pointOrEverywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place); or `'everywhere'` (a sound with no place) | its node; `'anywhere'` picks the result that reads none; `'everywhere'` leaves the point out |
 | `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the only way to reveal everything | node and range |
 | `square` | square id | node and range |
 | `people`, `vehicles`, `buildings`, `animals` | group id, or the untagged group of the kind: `'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'` ("Rule semantics" 12) | group number; 0 |
@@ -727,6 +727,8 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `film` | 0..15 (`CAMPAIGN_FILM_SLOTS - 1`) | |
 | `overlay` | 0..9 (`HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1`): the slot number of the house graphic's `gfxoverlaylandscape` lines in the pack, a key the pack owns as it owns a slug | |
 | `sound` | a name of `LOGIC_SOUND_NAMES` (`packages/data/src/missions/sounds.ts`): the tail of a `logicdefines.inc` sound define in camelCase, `'horn'` for `..._HORN` | its code, 1..119 |
+| `recording` | an asset id of an `audio/ogg` asset of the map ("Assets") | its place, from 0, among the map's recordings in `meta.assets` order (`recordingIds`) |
+| `music` | a name of `MAP_MUSIC_NAMES`, as `listing.music`; `{ recording }`, an `audio/ogg` asset of the map; or `'mapMusic'`, the music the map or sub-map lists | `{ kind: 'piece', music }`, `{ kind: 'recording', recording }` by its place as `recording`, or `{ kind: 'listed' }` |
 | `uiControl` | a name of `UI_CONTROLS` (`packages/data/src/missions/ui-controls.ts`): a button of the beam, a tool of the construction window, the orders medallion of the settler or group panel or an order of the ring | the name |
 | `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |
 | `chestType` | a name of the chest table (`CHEST_TYPES`), as a terrain chest's `contents` | its number |
@@ -893,6 +895,13 @@ MISSIONS.md's goal and result tables give.
     is on screen, and `highlightPeople` sets the screen marker's arrows over each human of the group as
     it stands when the line runs, at most 12, following them as they walk; `clearHighlights` takes the
     seat's own away (`every` takes all); a save keeps them.
+29. **Map audio.** `playRecording` plays its recording once for its seat or every seat: from its point,
+    heard as the world's sounds are while the point is on screen, or alike everywhere. A viewer of no
+    seat hears every seat's. `playMusic` sets the music its seat, or every seat, hears from then on,
+    whatever music the player picked in the settings; a choice for every seat takes the seats' own
+    away, and a seat without a choice hears the one for every seat, else what the map or sub-map
+    lists. `mapMusic` plays that listed music again under the player's choice. A save keeps the
+    choices; a recording loops with a short fade and a breath between its passes.
 28. **A computer plan's `switchOnRule`** switches its rule on outside a pass, on the tick the plan acts:
     its activation (clause 7) is the clock of that tick, a since-activation tally counts from then
     (clause 20), and the first pass after that tick judges it. A rule already on restarts nothing.
@@ -1085,7 +1094,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `listing.types` | required | set of `'campaign' \| 'singlePlayer' \| 'demo' \| 'multiplayer' \| 'userSinglePlayer' \| 'userMultiplayer'`; empty lists the map in no menu |
 | `listing.multiplayerOnly` | none | `true`, only with a multiplayer list in `types`: the map leaves the single-player list of free maps (`[misc_maptype]` `mapmultiplayeronly`) |
 | `listing.campaignMission` | none | `{ campaign, mission }`, only on a converted original with `campaign` in `types`: its place in its campaign, the pair a sub-map start and `AllowMap` name it by. An editor copy drops it |
-| `listing.music` | standard: the player's nation's music | a name of `MAP_MUSIC_NAMES` (`packages/data/src/schema/maps/meta.ts`): `cultureViking`, `attackFranken`, `missionByzanz1`, `addonMissionAsgard` and the other `DM_MUSIC_TYPE_*` pieces with segments of their own, by the define's tail in camelCase |
+| `listing.music` | standard: the player's nation's music | a name of `MAP_MUSIC_NAMES` (`packages/data/src/schema/maps/meta.ts`): `cultureViking`, `attackFranken`, `missionByzanz1`, `addonMissionAsgard` and the other `DM_MUSIC_TYPE_*` pieces with segments of their own, by the define's tail in camelCase; or `{ recording }`, an `audio/ogg` asset of the map, which loops whatever music the player picked in the settings ("Rule semantics" 29) |
 | `listing.mode` | none | `{ of?, title, description? }`: this map as another map under other rules; without `of`, the base of its modes. A dangling `of` only warns |
 | `listing.roomDefaults` | standard | `{ oreYield?: 1..10 }`: factor on map-placed ore, 1 as authored; the lobby starts at its nearest offer, smaller on a tie (`mapOreYield`); never refuses a map |
 | `subMaps` | required | `{ id, title, description?, music? }[]`, at most 256; lowered sub-map starts number them from 1 in this order; `music` as `listing.music`, never the main map's |
@@ -1168,10 +1177,11 @@ exactly on pictures. Equal bytes are one asset.
 | `type` | Format | Cap |
 | --- | --- | --- |
 | `image/png`, `image/webp` | PNG or still WebP (RFC 9649, lossy or lossless); every picture slot takes both | 2 MiB, 1024 px a side |
-| `audio/ogg` | Ogg Opus, mono (channel mapping family 0), 48 kHz | 1.5 MiB, about 393 s at 32 kbit/s |
+| `audio/ogg` | Ogg Opus, mono or stereo (channel mapping family 0), 48 kHz, in one of two profiles (`RECORDING_PROFILES`): a voice mono at 32 kbit/s, music stereo at 96 kbit/s | 6 MiB; a mono recording at most about 393 s, the voice profile's 1.5 MiB at its rate, a stereo one about 524 s |
 | per map | | 512 assets, 24 MiB; the largest corpus map needs 18.98 MiB |
 
-- `meta.picture` and a page's `picture` and `voice` blocks reference assets. An unreferenced asset
+- `meta.picture`, `listing.music`, a sub-map's `music`, a page's `picture` and `voice` blocks and the
+  `recording` and `music` fields of rule lines reference assets. An unreferenced asset
   warns (`meta.unreferencedAsset`); the editor drops it on save. "Validation" stage 9 checks the files.
 - A room sends a joiner the main map's five documents and assets in one gzip envelope within the
   32 MiB relay limit ([NETWORK.md](../NETWORK.md#maps)); a 1000 x 1000 map with 24 MiB of assets
@@ -1181,21 +1191,28 @@ exactly on pictures. Equal bytes are one asset.
 
 ### Recording conversion
 
-The editor and the importer encode every recording with one encoder and setting, so within one
-JavaScript engine family (V8: Node, Chromium, Electron) a source gives the same bytes and asset id
-either way. Nothing depends on equal ids across engines.
+The editor and the importer encode every recording with one encoder and the setting of its profile.
+Nothing depends on equal ids across engines or between the two.
 
 - **Encoder**: libopus as WebAssembly from `@evan/opus` (MIT; libopus BSD 3-clause), one `simd.wasm`,
   through `packages/formats/src/audio/opus.ts`. Its resampler's `Math.sin` limits equal ids to one
   engine family.
-- **Setting**: mono, 48 kHz, 20 ms packets, complexity 10, VBR 32 kbit/s, Ogg Opus
-  (`packages/formats/src/audio/ogg-opus.ts`). Ogg Opus input is re-encoded too.
-- **Refused input**: more than two channels, faster than 48 kHz, or longer than the cap holds, judged
+- **Setting**: 48 kHz, 20 ms packets, complexity 10, Ogg Opus (`packages/formats/src/audio/ogg-opus.ts`);
+  a voice mixed to mono at VBR 32 kbit/s, music stereo at VBR 96 kbit/s, a mono source on both sides.
+  Ogg Opus input is re-encoded too. A converted original's briefing recording is a voice. The editor
+  encodes a page's recording as a voice, a map's music as music, and a file added to the list alone
+  by its source: stereo as music, mono as a voice.
+- **Loudness**: the editor levels an author's recording before it encodes it, by its integrated
+  loudness after ITU-R BS.1770-4 (`packages/formats/src/audio/loudness.ts`): a voice toward -16 LUFS,
+  the measured middle of the original maps' briefing recordings, music toward the -20 LUFS of the
+  game's rendered music; a boost stops at a -1 dBFS sample peak. The importer keeps an original's level.
+- **Refused input**: more than two channels, faster than 48 kHz, or longer than its profile holds, judged
   from the header or declared length before decoding. The importer leaves such a clip out with a
   warning, and drops recordings largest first while a converted map exceeds the asset caps; it refuses
   the map only when its pictures alone do not fit.
-- An installed map's recordings are read before decoding. Refused: an OpusHead not mono of mapping
-  family 0, or packets (RFC 6716 TOC bytes) lasting longer than the cap holds plus one packet.
+- An installed map's recordings are read before decoding. Refused: an OpusHead of mapping family 0 with
+  neither one nor two channels, or packets (RFC 6716 TOC bytes) lasting longer than its channels'
+  profile holds plus one packet.
 
 ### Picture conversion
 

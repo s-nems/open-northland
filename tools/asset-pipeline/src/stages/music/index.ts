@@ -9,6 +9,7 @@ import {
   MusicManifestDocument,
   type MusicManifestTrack,
 } from '@open-northland/data';
+import { integratedLoudness, levellingGainDb, samplePeakDb } from '@open-northland/formats/audio/loudness';
 import {
   decodeSegmentAudiopath,
   decodeSegmentTiming,
@@ -19,7 +20,6 @@ import { statIfExists, writeFileWithParents } from '../../files.js';
 import { findPathCaseInsensitive, type SourceRoots } from '../../roots.js';
 import { writeJsonFile } from '../content-tree.js';
 import { interpretSegment } from './interpret.js';
-import { integratedLoudness, levellingGainDb, samplePeakDb } from './loudness.js';
 import { encodeOgg } from './ogg-encode.js';
 import { applyWavesReverb } from './reverb.js';
 import { type DlsBank, dlsFileNames, loadDlsBanks, synthesizeEvents } from './synthesize.js';

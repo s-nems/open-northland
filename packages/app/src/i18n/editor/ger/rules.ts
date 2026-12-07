@@ -587,6 +587,8 @@ export const rules = {
       b: 'zweiter Spieler',
       seer: 'Spieler',
       seen: 'zweiter Spieler',
+      recording: 'Aufnahme',
+      music: 'Musik',
     },
   },
   picker: {
@@ -987,6 +989,14 @@ export const rules = {
         seat: 'schalte die für Spieler {seat} gesetzten Hervorhebungen aus',
         every: 'schalte alle Hervorhebungen aus',
       },
+      playRecording: {
+        seat: 'Spieler {seat} hört {recording}[ vom Punkt {point}]',
+        every: 'jeder Spieler hört {recording}[ vom Punkt {point}]',
+      },
+      playMusic: {
+        seat: 'Musik von Spieler {seat} ab jetzt: {music}',
+        every: 'Musik jedes Spielers ab jetzt: {music}',
+      },
       spawnFish: plural(
         'setze {amount} Fisch ins Wasser im Gebiet {area}',
         'setze {amount} Fische ins Wasser im Gebiet {area}',
@@ -1225,6 +1235,8 @@ export const rules = {
       tint: '{colour}',
       noTint: 'keine, die eigene Farbe des Bodens',
       emptyChest: 'nichts (eine leere Kiste)',
+      everywhere: 'überall',
+      mapMusic: 'die eigene Musik der Karte',
       campaignMap: '{mission} aus Kampagne {campaign}',
       noText: '(kein Text)',
       list: ', ',
@@ -1309,6 +1321,7 @@ export const rules = {
       messages: 'Meldungen, Kamera und Einleitungen',
     },
     examples: {
+      recording: 'Hornruf',
       point: 'Strand',
       area: 'Tal',
       square: 'Schneefeld',
@@ -1393,6 +1406,8 @@ export const rules = {
         spawnAnimal: 'Tier Tiere Wolf wild',
         setRuleVisible: 'zeigen verbergen Ziel',
         playSound: 'Geräusch Klang Ton Musik',
+        playRecording: 'Geräusch Ton Aufnahme Stimme Datei Horn',
+        playMusic: 'Musik Lied Soundtrack Stück',
         removeObject: 'Weg öffnen Felsen Durchgang entfernen',
         transferGroup: 'übernehmen Verrat',
         setWeather: 'Wetter Regen Schnee',

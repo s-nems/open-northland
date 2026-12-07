@@ -25,6 +25,9 @@ export const slots = {
   noGroup: 'без группы',
   clearMarker: 'нигде: убрать метку',
   anywhere: 'где угодно: случайное место карты',
+  everywhere: 'везде: звучит одинаково, куда бы ни смотрела камера',
+  recordings: 'Записи карты',
+  pieces: 'Музыка игры',
   all: 'все',
   newGroup: 'Новая группа',
   newGroups: {

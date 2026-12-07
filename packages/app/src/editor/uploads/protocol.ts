@@ -1,4 +1,4 @@
-import type { PictureType } from '@open-northland/map-format';
+import type { PictureType, RecordingProfile } from '@open-northland/map-format';
 import type { RecordingRefusal } from '@open-northland/map-import/recording';
 
 /** An uploaded file as the map stores it: a picture of one of its types with its sides, or an Ogg
@@ -31,14 +31,26 @@ export type UploadRefusal =
   | { readonly kind: 'failed' };
 
 /** What the page asks the conversion worker: a picture or a WAV `decodeWav` reads, as their bytes,
- *  or a recording the page decoded, as its channels. */
+ *  or a recording the page decoded, as its channels; a recording in the profile it is encoded in,
+ *  absent for the profile its source's channels pick (`sourceProfile`). */
 export type UploadRequest = { readonly id: number } & (
   | { readonly kind: 'picture'; readonly bytes: Uint8Array<ArrayBuffer> }
-  | { readonly kind: 'wav'; readonly bytes: Uint8Array<ArrayBuffer> }
-  | { readonly kind: 'samples'; readonly channels: readonly Float32Array[]; readonly sampleRate: number }
+  | { readonly kind: 'wav'; readonly bytes: Uint8Array<ArrayBuffer>; readonly profile?: RecordingProfile }
+  | {
+      readonly kind: 'samples';
+      readonly channels: readonly Float32Array[];
+      readonly sampleRate: number;
+      readonly profile?: RecordingProfile;
+    }
 );
 
 export type UploadResponse = { readonly id: number } & (
   | { readonly kind: 'converted'; readonly upload: ConvertedUpload }
   | { readonly kind: 'refused'; readonly refusal: UploadRefusal }
 );
+
+/** The profile a recording uploaded for no place of its own takes: a stereo source keeps its stereo
+ *  as music does, a mono one is a voice. */
+export function sourceProfile(channels: number): RecordingProfile {
+  return channels > 1 ? 'music' : 'voice';
+}

@@ -340,6 +340,9 @@ export const texts = {
     authorPlaceholder: 'for example your nickname',
     music: 'Music',
     musicNone: 'not set',
+    musicOwn: 'Own recording',
+    musicOwnNote:
+      "The recording loops for as long as the map plays, whatever music the player chose in the settings. The editor stores it in stereo and levels its loudness to the game's music.",
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -392,10 +395,19 @@ export const texts = {
       'What a room sends a player who does not have the map; past the limit it sends the documents alone, without pictures and recordings.',
     drop: 'Drop files here or',
     add: 'Add file',
+    rights: {
+      title: 'Can you share these recordings?',
+      body: 'A recording travels with the map: to the other players of a network game and to the map catalogue, where anyone can download it.',
+      licences:
+        "Add only recordings you made yourself or ones under a free licence that allows sharing (for example CC0 or CC BY), never music or sounds under someone else's copyright.",
+      check: 'I confirm I may share the recordings I add',
+      confirm: 'Add',
+      cancel: 'Cancel',
+    },
     caps: {
       picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
       recording:
-        'A voice recording: at most {size} MiB after conversion to Ogg Opus (about {minutes} minutes).',
+        'A recording: a voice of about {minutes} minutes at most, music of about {musicMinutes} minutes, at most {size} MiB after conversion to Ogg Opus. The editor levels its loudness.',
       minimap: 'The minimap is never uploaded: the editor makes it from the terrain.',
     },
     supported:
@@ -412,6 +424,9 @@ export const texts = {
     /** A file nothing uses and no upload of this session named, by its place among the map's files. */
     unnamed: { picture: 'picture no. {number}', recording: 'recording no. {number}' },
     named: {
+      mapMusic: 'map music',
+      subMapMusic: '{where}: music',
+      ruleRecording: '{where}: recording',
       mapPicture: 'map picture',
       picture: '{page}: picture',
       pictureOf: '{page}: picture {at} of {of}',
@@ -437,6 +452,8 @@ export const texts = {
     replaceTip: 'Pick a file that takes the place of this one everywhere it is used',
     remove: 'Remove',
     uses: {
+      mapMusic: 'map music',
+      subMapMusic: 'music: {where}',
       mapPicture: 'map picture',
       page: 'briefing "{label}"',
       pageVoice: 'briefing "{label}" ({language})',

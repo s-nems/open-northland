@@ -12,11 +12,15 @@ const twoSubMaps = meta({
 });
 
 describe('size stage', () => {
-  it('caps a recording below a picture', () => {
-    const bytes = new Uint8Array(MIB + MIB / 2 + 1);
+  it('caps a picture below a music recording', () => {
+    const bytes = new Uint8Array(2 * MIB + 1);
     const assets = (type: 'image/png' | 'audio/ogg') => ({ '00000000000000aa': { type, bytes } });
-    expect(refusalsOf(draft({ assets: assets('audio/ogg') }))).toEqual(['size.assetTooLarge @ ']);
-    expect(refusalsOf(draft({ assets: assets('image/png') }))).toEqual([]);
+    expect(refusalsOf(draft({ assets: assets('image/png') }))).toEqual(['size.assetTooLarge @ ']);
+    expect(refusalsOf(draft({ assets: assets('audio/ogg') }))).toEqual([]);
+    const tooLong = {
+      '00000000000000aa': { type: 'audio/ogg', bytes: new Uint8Array(6 * MIB + 1) },
+    } as const;
+    expect(refusalsOf(draft({ assets: tooLong }))).toEqual(['size.assetTooLarge @ ']);
   });
 
   it('counts the documents of the map and its sub-maps together, in UTF-8 bytes', () => {

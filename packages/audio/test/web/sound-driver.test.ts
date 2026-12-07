@@ -513,3 +513,67 @@ describe('SoundDriver interlude', () => {
     ).toBe(false);
   });
 });
+
+describe('SoundDriver map recordings', () => {
+  const RECORDING = 'aa11bb22cc33dd44';
+  const OTHER_SEAT = 3;
+  const manifest = {
+    tracks: {
+      mission_arabs1_standard: musicTrack('mission_arabs1_standard'),
+      mission_midgard1_standard: musicTrack('mission_midgard1_standard'),
+    },
+  };
+  const viking = { ...baseInput, events: [], localPlayer: 0, localTribe: VIKING_TRIBE } as const;
+
+  function recordedDriver(): Harness & { readonly read: string[] } {
+    const harness = makeDriver();
+    const read: string[] = [];
+    harness.driver.setMapRecordings([RECORDING], async (asset) => {
+      read.push(asset);
+      return new Uint8Array(4);
+    });
+    return { ...harness, read };
+  }
+
+  it("loops the map's recording whatever source the player picked, and a rule's piece plays over the nation's", async () => {
+    const { driver, fetched, read } = recordedDriver();
+    await driver.resume();
+    driver.setMusicSource('nation');
+    driver.setMusicMap({ music: { recording: RECORDING }, manifest });
+    driver.update(viking);
+    await flush();
+    expect(read).toEqual([RECORDING]);
+    expect(fetched.filter((url) => url.startsWith('/music/'))).toEqual([]);
+
+    driver.setMapMusic('missionArabs1', true);
+    driver.update(viking);
+    await flush();
+    expect(fetched.at(-1)).toBe('/music/mission_arabs1_standard.ogg');
+    // Back to what the map lists: a piece of the map follows the player's source again.
+    driver.setMapMusic('missionArabs1', false);
+    driver.update(viking);
+    await flush();
+    expect(fetched.at(-1)).toBe('/music/mission_midgard1_standard.ogg');
+  });
+
+  it("plays a rule's recording for every seat and the viewer's own, everywhere or where it stands", async () => {
+    const { driver, ctx, read } = recordedDriver();
+    await driver.resume();
+    const recorded = (seat: number | null, at: { hx: number; hy: number } | null): SimEvent => ({
+      kind: 'missionRecording',
+      seat,
+      recording: 0,
+      at,
+    });
+    const before = ctx.sources.length;
+    driver.update({
+      ...viking,
+      events: [recorded(null, null), recorded(OTHER_SEAT, null), recorded(0, { hx: 5, hy: 5 })],
+    });
+    await flush();
+    await flush();
+    // Read once and kept: the second play reuses the decoded recording.
+    expect(read).toEqual([RECORDING]);
+    expect(ctx.sources.length - before).toBe(2);
+  });
+});

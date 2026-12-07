@@ -85,7 +85,9 @@ const DOCUMENT_SCHEMAS: Readonly<Record<MapDocumentKind, z.ZodType>> = {
 /** The values of a name table the format imports, by the part path its enum is first met at: one music
  *  to a map or sub-map, more names than the corpus has maps. A step lifts each name by the same table,
  *  so a corpus map holding one of them stands for all. */
-const NAME_TABLES: Readonly<Record<string, readonly string[]>> = { 'meta.listing.music': MAP_MUSIC_NAMES };
+const NAME_TABLES: Readonly<Record<string, readonly string[]>> = {
+  [`meta.listing.music = ${MAP_MUSIC_NAMES.join('|')}`]: MAP_MUSIC_NAMES,
+};
 
 /** Parts of the schemas no small canonical map can hold, each with the reason. */
 const OUT_OF_REACH: Readonly<Record<string, string>> = {

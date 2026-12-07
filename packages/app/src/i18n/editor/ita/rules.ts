@@ -592,6 +592,8 @@ export const rules = {
       b: 'secondo giocatore',
       seer: 'giocatore',
       seen: 'secondo giocatore',
+      recording: 'registrazione',
+      music: 'musica',
     },
   },
   picker: {
@@ -998,6 +1000,14 @@ export const rules = {
         seat: 'spegni le evidenziazioni impostate per il giocatore {seat}',
         every: 'spegni tutte le evidenziazioni',
       },
+      playRecording: {
+        seat: 'il giocatore {seat} sente {recording}[ dal punto {point}]',
+        every: 'ogni giocatore sente {recording}[ dal punto {point}]',
+      },
+      playMusic: {
+        seat: 'musica del giocatore {seat} da ora: {music}',
+        every: 'musica di ogni giocatore da ora: {music}',
+      },
       spawnFish: plural(
         "aggiungi {amount} pesce all'acqua nell'area {area}",
         "aggiungi {amount} pesci all'acqua nell'area {area}",
@@ -1238,6 +1248,8 @@ export const rules = {
       tint: '{colour}',
       noTint: 'nessuna, il colore proprio del suolo',
       emptyChest: 'niente (una cassa vuota)',
+      everywhere: 'ovunque',
+      mapMusic: 'la musica propria della mappa',
       campaignMap: '{mission} della campagna {campaign}',
       noText: '(nessun testo)',
       list: ', ',
@@ -1322,6 +1334,7 @@ export const rules = {
       messages: 'Messaggi, telecamera e briefing',
     },
     examples: {
+      recording: 'Squillo di corno',
       point: 'Spiaggia',
       area: 'Valle',
       square: 'Campo innevato',
@@ -1407,6 +1420,8 @@ export const rules = {
         spawnAnimal: 'animale animali lupo selvatico',
         setRuleVisible: 'mostra nascondi obiettivo',
         playSound: 'suono musica',
+        playRecording: 'suono audio registrazione voce file corno',
+        playMusic: 'musica canzone colonna sonora brano',
         removeObject: 'apri passaggio masso rimuovi',
         transferGroup: 'passa tradimento',
         setWeather: 'meteo pioggia neve',

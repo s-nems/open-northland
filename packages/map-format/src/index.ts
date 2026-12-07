@@ -10,12 +10,14 @@ export {
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_PICTURE_SIDE,
-  MAX_RECORDING_SECONDS,
   MapAssets,
+  maxRecordingSeconds,
   type PictureAsset,
   type PictureType,
-  RECORDING_BITRATE,
-  RECORDING_CHANNELS,
+  RECORDING_PROFILES,
+  type RecordingProfile,
+  recordingIds,
+  recordingProfileOf,
 } from './assets.js';
 export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 export { writeMapDocument } from './canonical.js';
@@ -139,6 +141,7 @@ export {
   MAX_TITLE_CHARS,
   MAX_VERSION_DESCRIPTION_CHARS,
   MAX_VERSION_LABEL_CHARS,
+  MapMusicChoice,
   type MapVersion,
   MetaDocument,
   mapVersion,

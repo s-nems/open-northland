@@ -112,6 +112,8 @@ export type SlotPick =
         | 'species'
         | 'age'
         | 'sound'
+        | 'recording'
+        | 'music'
         | 'uiControl'
         | 'house'
         | 'landscape'
@@ -132,7 +134,7 @@ export type SlotPick =
   | {
       readonly kind: 'place';
       readonly place: PlaceKind;
-      readonly named: 'wholeMap' | 'clear' | 'anywhere' | null;
+      readonly named: 'wholeMap' | 'clear' | 'anywhere' | 'everywhere' | null;
     }
   // A closed choice of more than two values in field `field`, each entry the sentence its value reads.
   | { readonly kind: 'reading'; readonly field: string; readonly values: readonly string[] }
@@ -233,9 +235,10 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'animalAge':
       return { kind: 'age' };
     case 'sound':
-      return { kind: 'sound' };
+    case 'recording':
+    case 'music':
     case 'uiControl':
-      return { kind: 'uiControl' };
+      return { kind: field.value };
     case 'figure':
     case 'identity':
       return { kind: field.value };
@@ -265,6 +268,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'place', place: 'point', named: 'clear' };
     case 'pointOrAnywhere':
       return { kind: 'place', place: 'point', named: 'anywhere' };
+    case 'pointOrEverywhere':
+      return { kind: 'place', place: 'point', named: 'everywhere' };
     case 'areaOrWholeMap':
       return { kind: 'place', place: 'area', named: 'wholeMap' };
     case 'range':

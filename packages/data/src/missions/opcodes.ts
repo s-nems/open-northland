@@ -1,4 +1,5 @@
 import type { PersonStage } from '../catalog/person-identities.js';
+import type { MapMusic } from '../schema/maps/meta.js';
 import type {
   CounterComparison,
   MissionArgs,
@@ -292,7 +293,23 @@ export interface OwnResultArgs {
     readonly humanId: number;
     readonly stringId?: number;
   };
+  /** Play the map's recording `recording`, by its place among the map's recordings, for `player`: at
+   *  `point`, or alike wherever the view stands without one. */
+  readonly PlayRecording: {
+    readonly player: number;
+    readonly recording: number;
+    readonly point?: MissionPoint;
+  };
+  /** Change the music `player` hears, until another line changes it again. */
+  readonly PlayMusic: { readonly player: number; readonly music: ScriptMusic };
 }
+
+/** The music a script plays: the music the map or sub-map lists again, a piece of the original's
+ *  soundtrack, or a recording of the map by its place among the map's recordings. */
+export type ScriptMusic =
+  | { readonly kind: 'listed' }
+  | { readonly kind: 'piece'; readonly music: MapMusic }
+  | { readonly kind: 'recording'; readonly recording: number };
 export const OWN_GOAL_NAMES = [
   'False',
   'CounterIs',
@@ -322,6 +339,8 @@ export const OWN_RESULT_NAMES = [
   'HighlightBuilding',
   'ClearHighlights',
   'HighlightHumans',
+  'PlayRecording',
+  'PlayMusic',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

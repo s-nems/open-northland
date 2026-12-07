@@ -423,7 +423,9 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     const presentEvents =
       fogView === null
         ? frameEvents
-        : frameEvents.filter((ev) => !('at' in ev) || fogGates.seesNode(ev.at.hx, ev.at.hy));
+        : frameEvents.filter(
+            (ev) => !('at' in ev) || ev.at === null || fogGates.seesNode(ev.at.hx, ev.at.hy),
+          );
     toolPanel.controller.update(hudModelFor(snap), peaceHoldsUntilTickOf(snap));
     // An open briefing's map pictures, painted over the window during `renderer.update`.
     renderer.setMapViews(toolPanel.controller.mapViews());

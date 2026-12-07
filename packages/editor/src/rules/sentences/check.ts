@@ -55,6 +55,8 @@ const EXPECTED: Expected = {
     tint: ['colour'],
     noTint: [],
     emptyChest: [],
+    everywhere: [],
+    mapMusic: [],
     point: ['x', 'y'],
     area: ['x', 'y', 'range'],
     square: ['x', 'y', 'range'],

@@ -436,7 +436,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         line(
           formatMessage(words.caps.recording, {
             size: mib(view.caps.recording),
-            minutes: recordingMinutes(),
+            minutes: recordingMinutes('voice'),
+            musicMinutes: recordingMinutes('music'),
           }),
         ),
         line(words.caps.minimap),

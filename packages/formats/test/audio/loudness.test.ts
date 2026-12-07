@@ -6,7 +6,7 @@ import {
   MUSIC_BOOST_PEAK_CEILING_DBFS,
   MUSIC_LOUDNESS_TARGET_LUFS,
   samplePeakDb,
-} from '../../../src/stages/music/loudness.js';
+} from '../../src/audio/loudness.js';
 
 /** Loudness measurement against the published BS.1770-4 coefficient table and the EBU Tech 3341
  *  reference signals, and the gain rule built on it. */

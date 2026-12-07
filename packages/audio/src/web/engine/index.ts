@@ -25,6 +25,7 @@ export {
   WebAudioEngine,
 } from './audio-engine.js';
 export { BUS_DUCK_RAMP_S } from './bus-duck.js';
+export { MAP_RECORDING_BUDGET_BYTES, type MapRecordingLoader } from './map-recordings.js';
 export { MUSIC_STOP_FADE_S, MUSIC_SWITCH_TIMING, SPARE_DECODED_TRACKS } from './music-player.js';
 export {
   isNarrationRate,

@@ -10,6 +10,7 @@ import type {
   MissionPoint,
   MissionResult,
   PersonIdentity,
+  ScriptMusic,
 } from '@open-northland/data';
 import {
   ANIMAL_AGE_JOBS,
@@ -26,6 +27,7 @@ import {
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
+import type { MapMusicChoice } from '../meta.js';
 import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import type { Group, Place, SeatTribe } from '../script/document.js';
 import {
@@ -71,6 +73,9 @@ export interface LineScope {
   readonly tributes: ReadonlyMap<string, { readonly id: string }>;
   /** The map's sub-maps, in the order the lowered pairs number them from 1. */
   readonly subMaps: readonly string[];
+  /** The map's recordings, in the order a line's recording lowers to its place among them
+   *  (`recordingIds`). */
+  readonly recordings: readonly string[];
   /** The look a line's building names in the content. */
   readonly building: LoweringNames['building'];
   /** The tribe and job a line's figure is played as, the job a person of an identity holds, and the job
@@ -123,6 +128,26 @@ function groupNumber(scope: LineScope, value: string, where: string): number {
   if (value === 'none' || untaggedKind(value) !== undefined) return UNTAGGED_GROUP_NUMBER;
   if (value === 'keep') return KEEP_GROUP_NUMBER;
   return idNumber(named(scope.groups, value, where).id);
+}
+
+function pointOf(scope: LineScope, id: string, where: string): MissionPoint {
+  const { hx, hy } = placeOf(scope, id, 'point', where);
+  return { hx, hy };
+}
+
+/** The place of recording `id` among the map's recordings. */
+function recordingPlace(scope: LineScope, id: string, where: string): number {
+  const at = scope.recordings.indexOf(id);
+  if (at < 0) throw new ScriptNotLowered('danglingReference', `${where} (${id})`);
+  return at;
+}
+
+type ScriptMusicValue = MapMusicChoice | 'mapMusic';
+
+function scriptMusic(scope: LineScope, value: ScriptMusicValue, where: string): ScriptMusic {
+  if (value === 'mapMusic') return { kind: 'listed' };
+  if (typeof value === 'string') return { kind: 'piece', music: value };
+  return { kind: 'recording', recording: recordingPlace(scope, value.recording, where) };
 }
 
 const nameRef = (name: unknown): MissionNameRef => ({ ref: 'name', name: String(name) });
@@ -200,6 +225,10 @@ function lowerField(
     case 'wildSeat':
     case 'everySeat':
       params[first] = typeof value === 'number' ? value : NAMED_SEAT_PLAYER;
+      return;
+    case 'pointOrEverywhere':
+      // `everywhere` leaves the point out: the sound has no place.
+      if (value !== 'everywhere') params[first] = pointOf(scope, String(value), where);
       return;
     case 'point':
     case 'pointOrClear':
@@ -315,6 +344,12 @@ function lowerField(
       return;
     case 'sound':
       params[first] = logicSoundCode(value as LogicSound);
+      return;
+    case 'recording':
+      params[first] = recordingPlace(scope, String(value), where);
+      return;
+    case 'music':
+      params[first] = scriptMusic(scope, value as ScriptMusicValue, where);
       return;
     case 'animalAge':
       params[first] = nameRef(ANIMAL_AGE_JOBS[value as AnimalAge]);

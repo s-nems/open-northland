@@ -59,6 +59,12 @@ export {
   mapVariantsFor,
 } from './pools.js';
 export {
+  RECORDING_LOOP_TIMING,
+  recordingLoop,
+  recordingOfFile,
+  recordingTrack,
+} from './recording.js';
+export {
   cueLoops,
   cuePlaySeconds,
   MENU_MUSIC_TIMING,

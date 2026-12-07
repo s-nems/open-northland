@@ -6596,6 +6596,73 @@
             },
             {
               "active": false,
+              "debugName": "playRecording",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "opcode": "PlayRecording",
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "recording": 0
+                },
+                {
+                  "opcode": "PlayRecording",
+                  "player": 20,
+                  "recording": 0
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "playMusic",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "music": {
+                    "kind": "recording",
+                    "recording": 0
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 0
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "cultureViking"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "listed"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -7556,6 +7623,245 @@
                     "hy": 4
                   },
                   "sound": 119
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "playMusic every piece",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "cultureViking"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "cultureFranken"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "cultureByzanz"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "cultureArabs"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "attackViking"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "attackFranken"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "attackByzanz"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "attackArabs"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionViking1"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionFranken1"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionFranken2"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionByzanz1"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionByzanz2"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionByzanz3"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionByzanz4"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionArabs1"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionArabs2"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionArabs3"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionMidgard1"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "missionMidgard2"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "addonMissionArabs1"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "addonMissionArabs2"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "addonMissionFranken1"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "addonMissionFranken2"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "addonMissionFranken3"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "addonMissionNordland"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "addonMissionUnderworld"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "addonMissionAsgard"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
                 }
               ],
               "successfullIf": 0,
@@ -9122,6 +9428,14 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

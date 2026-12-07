@@ -85,7 +85,9 @@ export function joinsSubMaps(map: ConvertedMap): boolean {
 /** The assets a sub-map's pages name, which the joined map lists; its menu picture goes with its menu. */
 function pageAssets(map: ConvertedMap): readonly Asset[] {
   const named = new Set(
-    assetReferences({ meta: {} }, [{ subMap: null, documents: map.documents }]).map(({ id }) => id),
+    assetReferences({ meta: {} }, [
+      { subMap: null, documents: { briefing: map.documents.briefing, script: map.scriptDocument } },
+    ]).map(({ id }) => id),
   );
   return map.documents.meta.assets.filter((asset) => named.has(asset.id));
 }

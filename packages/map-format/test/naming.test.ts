@@ -29,7 +29,7 @@ const ALLOWED = {
     // The flags of a pair of seats: locked, hidden, without details, met without a word.
     'script.relationFlags relationFlags',
     // Map music is named by the original's pieces, its `Mission_*` ones among them.
-    ...['meta.listing.music', 'meta.subMaps.music'].flatMap((path) =>
+    ...['meta.listing.music', 'meta.subMaps.music', 'script.folders.rules.actions.music'].flatMap((path) =>
       MAP_MUSIC_NAMES.filter((name) => name.includes('Mission') || name.startsWith('mission')).map(
         (name) => `${path} ${name}`,
       ),

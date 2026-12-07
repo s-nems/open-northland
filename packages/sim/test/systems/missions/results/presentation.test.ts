@@ -297,6 +297,54 @@ describe('the highlights', () => {
   });
 });
 
+describe('the map recordings and music', () => {
+  const RECORDING = 2;
+  const OUTSIDE_SEAT = 17;
+  const LATER_SECONDS = 3;
+
+  it('play a recording at a point or everywhere for a seat, and refuse a seat past the table', () => {
+    const sim = firingSim([
+      { opcode: 'PlayRecording', player: OWNER, recording: RECORDING, point: POINT },
+      { opcode: 'PlayRecording', player: NAMED_SEAT_PLAYER, recording: RECORDING },
+      { opcode: 'PlayRecording', player: OUTSIDE_SEAT, recording: RECORDING },
+    ]);
+    sim.run(LOAD_PASS);
+    expect(sim.events.current().filter((event) => event.kind.startsWith('mission'))).toEqual(
+      expect.arrayContaining([
+        { kind: 'missionRecording', seat: OWNER, recording: RECORDING, at: POINT },
+        { kind: 'missionRecording', seat: null, recording: RECORDING, at: null },
+        { kind: 'missionResultFailed', mission: 0, opcode: 'PlayRecording' },
+      ]),
+    );
+  });
+
+  it("keep one music per seat until a choice for every seat takes the seats' own away, through a save", () => {
+    const own = { kind: 'recording', recording: RECORDING } as const;
+    const piece = { kind: 'piece', music: 'cultureViking' } as const;
+    const sim = missionSim([
+      mission({
+        results: [
+          { opcode: 'PlayMusic', player: OWNER, music: own },
+          { opcode: 'PlayMusic', player: OTHER_PLAYER, music: piece },
+          // Set again: the seat's new choice replaces its old one.
+          { opcode: 'PlayMusic', player: OWNER, music: piece },
+        ],
+      }),
+      mission({
+        goals: [{ opcode: 'TimeGone', seconds: LATER_SECONDS }],
+        results: [{ opcode: 'PlayMusic', player: NAMED_SEAT_PLAYER, music: { kind: 'listed' } }],
+      }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(roundTrip(sim).missionPresentation().music).toEqual([
+      { seat: OTHER_PLAYER, music: piece },
+      { seat: OWNER, music: piece },
+    ]);
+    sim.run(LATER_SECONDS * TICKS_PER_SECOND + PASS_TICKS);
+    expect(sim.missionPresentation().music).toEqual([{ seat: null, music: { kind: 'listed' } }]);
+  });
+});
+
 describe('SelectHuman and SetHumanName', () => {
   function withHuman(results: readonly MissionResultOp[]): Simulation {
     const sim = firingSim(results);

@@ -207,10 +207,17 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     shown: () => tab === 'files',
     slotsChanged() {
       if (tab === 'pages') pages.showFiles();
+      // The music's slot shows its upload converting, its refusals and its recording playing.
+      if (tab === 'map') showMap();
+    },
+    musicRefused() {
+      tab = 'map';
+      render();
     },
     pageRefused(place) {
       if (tab === 'pages') pages.refused(place);
     },
+    openRule: (subMap, rule) => deps.openRuleIn(subMap, rule),
     openPage(use) {
       tab = 'pages';
       render();
@@ -255,9 +262,16 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         commit(setMusic(model, subMap, piece), null);
         showMap();
       },
+      musicUpload: (subMap, file) => files.pages.upload(file, { kind: 'music', subMap }),
+      musicDismiss(subMap) {
+        files.pages.dismiss({ kind: 'music', subMap });
+        showMap();
+      },
+      musicToggle: (id) => files.pages.media.toggle(id),
     },
     files.slot,
     { player: deps.sounds, words: words.shell.preview },
+    files.pages.context,
   );
   panels.map.append(mapTab.element);
 
@@ -438,7 +452,11 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   }
 
   function showMap(): void {
-    mapTab.show(mapTabView(model, rowContext(), files.showSlot()));
+    mapTab.show(
+      mapTabView(model, rowContext(), files.showSlot(), (subMap, chosen) =>
+        files.pages.view(chosen, { kind: 'music', subMap }),
+      ),
+    );
   }
 
   /** The count line, the language bar and the tabs: what a commit changes besides its own cells. */

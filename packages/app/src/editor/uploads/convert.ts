@@ -1,17 +1,19 @@
 import { isOggOpus, oggOpusLength } from '@open-northland/formats/audio/ogg-opus';
 import { inspectWav } from '@open-northland/formats/audio/wav';
 import { pictureHeader } from '@open-northland/formats/picture-header';
+import type { RecordingProfile } from '@open-northland/map-format';
 import { MAX_RECORDING_SAMPLE_RATE, recordingRefusal } from '@open-northland/map-import/recording';
-import type {
-  ConvertedUpload,
-  UploadKind,
-  UploadRefusal,
-  UploadRequest,
-  UploadResponse,
+import {
+  type ConvertedUpload,
+  sourceProfile,
+  type UploadKind,
+  type UploadRefusal,
+  type UploadRequest,
+  type UploadResponse,
 } from './protocol.js';
 
-/** The largest file an upload reads, checked before it is read: a 6.5-minute recording as 24-bit
- *  stereo WAV at 96 kHz is 226 MB. An editor design value. */
+/** The largest file an upload reads, checked before it is read: the longest music recording as 24-bit
+ *  stereo WAV at 48 kHz, the fastest rate a recording takes, is 151 MB. An editor design value. */
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
 /** How long the page waits for a recording's declared length before it decodes without one, an
  *  editor design value. */
@@ -23,7 +25,9 @@ export type UploadOutcome =
 
 /** Converts uploaded files as the map stores them, off the main thread. */
 export interface UploadConverter {
-  convert(file: File): Promise<UploadOutcome>;
+  /** A recording is encoded in `profile`, a voice mono, music stereo; without one, in the profile its
+   *  source's channels pick. */
+  convert(file: File, profile?: RecordingProfile): Promise<UploadOutcome>;
   dispose(): void;
 }
 
@@ -79,15 +83,16 @@ export function createUploadConverter(): UploadConverter {
     });
 
   return {
-    async convert(file) {
+    async convert(file, profile) {
       if (file.size === 0) return { kind: 'refused', refusal: { kind: 'empty' } };
       if (file.size > MAX_UPLOAD_BYTES) {
         return { kind: 'refused', refusal: { kind: 'tooBig', bytes: file.size, max: MAX_UPLOAD_BYTES } };
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (pictureHeader(bytes) !== null) return run({ kind: 'picture', bytes }, [bytes.buffer]);
-      if (readsAsWav(bytes)) return run({ kind: 'wav', bytes }, [bytes.buffer]);
-      const decoded = await decodedHere(bytes, file);
+      if (readsAsWav(bytes))
+        return run({ kind: 'wav', bytes, ...(profile === undefined ? {} : { profile }) }, [bytes.buffer]);
+      const decoded = await decodedHere(bytes, file, profile);
       if ('refusal' in decoded) return { kind: 'refused', refusal: decoded.refusal };
       return run(
         decoded,
@@ -119,8 +124,8 @@ const RECORDING_EXTENSIONS: ReadonlySet<string> = new Set([
   'webm',
 ]);
 
-/** What a file no decoder reads was meant to be, by its type and name. */
-function kindOf(file: File): UploadKind {
+/** What a file was meant to be, by its type and name. */
+export function kindOf(file: File): UploadKind {
   if (file.type.startsWith('image/')) return 'picture';
   const extension = file.name.split('.').at(-1)?.toLowerCase() ?? '';
   const sound = file.type.startsWith('audio/') || file.type.startsWith('video/');
@@ -135,6 +140,7 @@ function kindOf(file: File): UploadKind {
 async function decodedHere(
   bytes: Uint8Array<ArrayBuffer>,
   file: File,
+  chosen: RecordingProfile | undefined,
 ): Promise<SamplesJob | { readonly refusal: UploadRefusal }> {
   const unreadable = { refusal: { kind: 'unreadable', as: kindOf(file) } } as const;
   // Another container's channels are known once its samples are.
@@ -142,11 +148,15 @@ async function decodedHere(
     ? oggOpusLength(bytes)
     : { seconds: await declaredSeconds(bytes, file.type), channels: 1 };
   if (declared === null) return unreadable;
-  const early = recordingRefusal({
-    frames: Math.ceil(declared.seconds * MAX_RECORDING_SAMPLE_RATE),
-    sampleRate: MAX_RECORDING_SAMPLE_RATE,
-    channelCount: declared.channels,
-  });
+  const early = recordingRefusal(
+    {
+      frames: Math.ceil(declared.seconds * MAX_RECORDING_SAMPLE_RATE),
+      sampleRate: MAX_RECORDING_SAMPLE_RATE,
+      channelCount: declared.channels,
+    },
+    // Before its channels are known, a source the profile does not name is held to the longer one.
+    chosen ?? 'music',
+  );
   if (early?.kind === 'long' || early?.kind === 'channels') {
     return { refusal: { kind: 'recording', refusal: early } };
   }
@@ -161,15 +171,15 @@ async function decodedHere(
   } catch {
     return unreadable;
   }
-  const refusal = recordingRefusal({
-    frames: audio.length,
-    sampleRate: audio.sampleRate,
-    channelCount: audio.numberOfChannels,
-  });
+  const profile = chosen ?? sourceProfile(audio.numberOfChannels);
+  const refusal = recordingRefusal(
+    { frames: audio.length, sampleRate: audio.sampleRate, channelCount: audio.numberOfChannels },
+    profile,
+  );
   if (refusal !== null) return { refusal: { kind: 'recording', refusal } };
   // The channels move to the worker: the decoded buffer is not read again.
   const channels = Array.from({ length: audio.numberOfChannels }, (_, at) => audio.getChannelData(at));
-  return { kind: 'samples', channels, sampleRate: audio.sampleRate };
+  return { kind: 'samples', channels, sampleRate: audio.sampleRate, profile };
 }
 
 /** The seconds the media element reads from the file's container without decoding it, or 0 when it
