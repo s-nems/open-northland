@@ -191,13 +191,18 @@ describe('extractTribes', () => {
     ]);
   });
 
-  it('throws on a monster form without a job and a species, and on monster rules without a form', () => {
+  it('throws on a monster form without a job and a species, on monster rules without a form, and on a number that is none', () => {
     expect(() =>
       extractTribes(parseIniSections('[tribetype]\ntype 5\nmonsterForm "weresnake"\n'), { file: 'f.ini' }),
     ).toThrow(/`monsterForm` without a job and a species/);
     expect(() =>
       extractTribes(parseIniSections('[tribetype]\ntype 5\nmonsterHitpoints 9000\n'), { file: 'f.ini' }),
     ).toThrow(/`monsterHitpoints` on a tribe without a `monsterForm`/);
+    expect(() =>
+      extractTribes(parseIniSections('[tribetype]\ntype 5\nmonsterForm 31 "x"\nmonsterHitpoints 20k\n'), {
+        file: 'f.ini',
+      }),
+    ).toThrow(/`monsterHitpoints 20k` is no whole number/);
   });
   it('maps `setatomic` triples to (jobType, atomicId, animation) bindings in file order', () => {
     const tribes = extractTribes(parseIniSections(TRIBETYPES_INI), {

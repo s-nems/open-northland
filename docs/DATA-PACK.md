@@ -71,16 +71,18 @@ The pack's combat rules differ from the original data in these ways:
 A `[tribetype]` record in `rules/tribes/tribetypes.ini` is a monster tribe when it holds a
 `monsterForm` line; its people then build nothing, fight with the natural weapon at weapon type 1 and
 are placed by species. A new monster needs these keys, its records and its graphics, and no engine
-change. Every key below is the pack's; the original keeps these rules in its engine.
+change; its people get no personal names, which stay an engine table by tribe. Every key below is the
+pack's; the original keeps these rules in its engine.
 
 | Key | Holds |
 | --- | --- |
-| `monsterForm <job> "<species>"` | one per form, in species order: the job the tribe plays the form as, which an `allowjob` line permits, and the species name a map places it by ([MAP-FORMAT.md "Content names"](formats/MAP-FORMAT.md#content-names)). A species name is unique across all monster tribes |
+| `monsterForm <job> "<species>"` | one per form, in species order: the job the tribe plays the form as, which an `allowjob` line permits, and the species name a map places it by ([MAP-FORMAT.md "Content names"](formats/MAP-FORMAT.md#content-names)). A species name is unique across all monster tribes, and a tribe plays each job as one form. The form named as the tribe is its own form, which the editor offers first and as the seat's people; the others are listed with their job |
 | `monsterHideFlag 1` | a blow takes the weapons' monster column (column 9 above) |
 | `monsterAttackStanceFlag 1` | it starts in the ATTACK stance; without it, in DEFEND as a person |
 | `monsterHitpoints <n>` | its hitpoint pool; without it, a person's |
 
-The three rule keys on a record without a `monsterForm` fail the content build.
+The three rule keys on a record without a `monsterForm`, a number that is no whole number, and a
+monster tribe with an `allowhouse` line fail the content build.
 
 Any tribe may carry these looks:
 
@@ -95,8 +97,8 @@ The pack gives the weresnake (5) six forms (`weresnake_sheep`, `weresnake_chicke
 `weresnake_lion`, `weresnake_wolf`, `weresnake_bear`), a hide, the attack stance, its own skin,
 slate-blue blood and no footprints; the werewolf (6) one form, the hide, the attack stance, its own skin
 and dark red blood at 150 percent; the dragon (42) one form, 20000 hitpoints and burgundy blood at 250
-percent. The forms, hides, stances and the weresnake's missing footprints are the original's behavior;
-the dragon, the blood and the skins are ours.
+percent. The forms, hides, stances, the dragon's hitpoint pool and the weresnake's missing footprints
+are the original's behavior; the dragon's tribe record, the blood and the skins are ours.
 
 ## Map-facing names
 

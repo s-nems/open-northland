@@ -1,4 +1,4 @@
-import type { MonsterTribe, SpeciesType, TribeRecord } from '@open-northland/data';
+import type { MonsterTribe, SpeciesType } from '@open-northland/data';
 import {
   ANIMAL_TRIBE_BEARS,
   ANIMAL_TRIBE_LIONESSES,
@@ -27,27 +27,20 @@ export const NATURAL_WEAPON_TYPE = 1;
 
 /** The dragon's hitpoint pool, as the pack gives it. */
 const DRAGON_HITPOINTS = 20000;
-/** How much the werewolf and the dragon bleed, in percent of a person's, as the pack gives it. */
-const WEREWOLF_BLOOD_PCT = 150;
-const DRAGON_BLOOD_PCT = 250;
-
-type SandboxMonsterTribe = Pick<TribeRecord, 'ownSkin' | 'bloodColor' | 'bloodVolumePct' | 'noFootprints'> & {
+interface SandboxMonsterTribe {
   readonly typeId: number;
   readonly id: string;
   readonly naturalWeaponType?: number;
   readonly monster: MonsterTribe;
-};
+}
 
-/** The sandbox's monster tribes with the keys the pack gives theirs. The weresnake's forms follow the
+/** The sandbox's monster tribes with the forms and rules the pack gives theirs. The weresnake's forms follow the
  *  unarmed soldier's, so its species number from 1 as the sandbox's scenes name them. */
 export const SANDBOX_MONSTER_TRIBES: readonly SandboxMonsterTribe[] = [
   {
     typeId: MONSTER_TRIBE_WERESNAKE,
     id: 'weresnake',
     naturalWeaponType: NATURAL_WEAPON_TYPE,
-    ownSkin: true,
-    bloodColor: 'slateblue',
-    noFootprints: true,
     monster: {
       hide: true,
       startsInAttack: true,
@@ -65,9 +58,6 @@ export const SANDBOX_MONSTER_TRIBES: readonly SandboxMonsterTribe[] = [
     typeId: MONSTER_TRIBE_WEREWOLF,
     id: 'werewolf',
     naturalWeaponType: NATURAL_WEAPON_TYPE,
-    ownSkin: true,
-    bloodColor: 'darkred',
-    bloodVolumePct: WEREWOLF_BLOOD_PCT,
     monster: {
       hide: true,
       startsInAttack: true,
@@ -77,8 +67,6 @@ export const SANDBOX_MONSTER_TRIBES: readonly SandboxMonsterTribe[] = [
   {
     typeId: MONSTER_TRIBE_DRAGON,
     id: 'dragon',
-    bloodColor: 'burgundy',
-    bloodVolumePct: DRAGON_BLOOD_PCT,
     monster: { hitpoints: DRAGON_HITPOINTS, forms: [{ jobType: JOB_SOLDIER_UNARMED, species: 'dragon' }] },
   },
 ];

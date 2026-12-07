@@ -84,8 +84,7 @@ import { SANDBOX_JOB_ENABLES } from './tech-graph.js';
 /** `logicdefines.inc` MAKE_LOVE. The sim pins the same decoded define, so neither can drift alone. */
 const MAKE_LOVE_ATOMIC = 78;
 
-export interface SandboxTribe
-  extends Pick<TribeRecord, 'monster' | 'ownSkin' | 'bloodColor' | 'bloodVolumePct' | 'noFootprints'> {
+export interface SandboxTribe extends Pick<TribeRecord, 'monster'> {
   readonly typeId: number;
   readonly id: string;
   readonly kind: TribeKind;

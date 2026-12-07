@@ -132,11 +132,20 @@ function setFlag(sec: RuleSection, key: string): true | undefined {
   return getInt(sec, key) === 1 ? true : undefined;
 }
 
-/** A record's monster tribe from its `monsterForm <job> "<species>"` lines and `monster*` rules; undefined
- *  for a record without a form. A form line without a job number and a species name throws. */
 /** The keys that rule a monster tribe, which only a tribe with a form may carry. */
 const MONSTER_RULE_KEYS = ['monsterHitpoints', 'monsterAttackStanceFlag', 'monsterHideFlag'] as const;
 
+/** A record's `<key> <n>` number, undefined when absent; a value that is no integer throws. */
+function strictInt(sec: RuleSection, key: string, src: SourceRef): number | undefined {
+  const raw = findProps(sec, key)[0]?.values[0];
+  if (raw === undefined) return undefined;
+  if (!/^-?\d+$/.test(raw)) throw new Error(`ini: \`${key} ${raw}\` is no whole number in ${src.file}`);
+  return Number.parseInt(raw, 10);
+}
+
+/** A record's monster tribe from its `monsterForm <job> "<species>"` lines and `monster*` rules; undefined
+ *  for a record without a form. A form line without a job number and a species name throws, and so does
+ *  a rule on a record without a form. */
 function extractMonster(sec: RuleSection, src: SourceRef): MonsterTribe | undefined {
   const forms = findProps(sec, 'monsterForm').map((p) => {
     const jobType = Number.parseInt(p.values[0] ?? '', 10);
@@ -153,7 +162,7 @@ function extractMonster(sec: RuleSection, src: SourceRef): MonsterTribe | undefi
   }
   return MonsterTribe.parse({
     forms,
-    hitpoints: getInt(sec, 'monsterHitpoints'),
+    hitpoints: strictInt(sec, 'monsterHitpoints', src),
     startsInAttack: setFlag(sec, 'monsterAttackStanceFlag'),
     hide: setFlag(sec, 'monsterHideFlag'),
   });
@@ -184,7 +193,7 @@ export function extractTribes(sections: readonly RuleSection[], src: SourceRef):
         monster,
         ownSkin: setFlag(sec, 'ownSkinFlag'),
         bloodColor: getStr(sec, 'bloodColor'),
-        bloodVolumePct: getInt(sec, 'bloodVolume'),
+        bloodVolumePct: strictInt(sec, 'bloodVolume', src),
         noFootprints: setFlag(sec, 'noFootprintsFlag'),
         atomicBindings,
         permissions: {

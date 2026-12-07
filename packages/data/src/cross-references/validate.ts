@@ -6,6 +6,8 @@ import {
   type JobEnablesKind,
   type JobRequirementTarget,
   LOGIC_TYPE_NONE,
+  type MonsterTribe,
+  type SpeciesType,
 } from '../schema/index.js';
 import { checkHumanPalettes } from './human-palettes.js';
 
@@ -166,7 +168,13 @@ function checkTribes(set: ContentSet, ids: IdSets): string[] {
       errors.push(
         `tribe "${t.id}" is of kind ${t.kind} ${t.monster === undefined ? 'without' : 'with'} monster forms`,
       );
+    if (t.kind === 'monster' && (t.permissions?.house.length ?? 0) > 0)
+      errors.push(`tribe "${t.id}" is a monster tribe that allows houses`);
+    const formJobs = new Set<number>();
     for (const { jobType, species } of t.monster?.forms ?? []) {
+      // A figure is found by its tribe and job, so one job plays one form.
+      if (formJobs.has(jobType)) errors.push(`tribe "${t.id}" plays two forms as jobType ${jobType}`);
+      formJobs.add(jobType);
       if (!jobIds.has(jobType))
         errors.push(`tribe "${t.id}" plays species "${species}" as unknown jobType ${jobType}`);
       else if (t.permissions !== undefined && !t.permissions.job.includes(jobType))
@@ -407,8 +415,25 @@ function checkPeople(set: ContentSet, { jobIds, tribeIds }: IdSets): string[] {
     if (!tribeIds.has(row.tribe)) errors.push(`species "${row.id}" references unknown tribe ${row.tribe}`);
     else if (tribes.get(row.tribe)?.kind !== 'monster')
       errors.push(`species "${row.id}" is of tribe ${row.tribe}, which is no monster tribe`);
+    else errors.push(...speciesFormFindings(row, tribes.get(row.tribe)?.monster));
   }
+  for (const t of set.tribes)
+    for (const { species: name } of t.monster?.forms ?? [])
+      if (!speciesByName.has(name)) errors.push(`tribe "${t.id}" plays species "${name}", which has no row`);
   return errors;
+}
+
+/** A monster species row against its tribe's form of that name: the same job and the tribe's rules. */
+function speciesFormFindings(row: SpeciesType, monster: MonsterTribe | undefined): string[] {
+  const form = monster?.forms.find((each) => each.species === row.id);
+  if (monster === undefined || form === undefined) return [`species "${row.id}" is no form of its tribe`];
+  const findings =
+    form.jobType === row.playedJob
+      ? []
+      : [`species "${row.id}" is played as jobType ${row.playedJob}, its form as ${form.jobType}`];
+  for (const rule of ['hitpoints', 'startsInAttack', 'hide'] as const)
+    if (row[rule] !== monster[rule]) findings.push(`species "${row.id}" has ${rule} other than its tribe's`);
+  return findings;
 }
 
 /**

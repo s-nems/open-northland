@@ -187,7 +187,12 @@ describe('landedDamage - animals and buildings', () => {
         ...base,
         tribes: [
           ...base.tribes,
-          { typeId: WERESNAKE, id: 'weresnake', kind: 'monster', monster: formOf('weresnake') },
+          {
+            typeId: WERESNAKE,
+            id: 'weresnake',
+            kind: 'monster',
+            monster: { ...formOf('weresnake'), hide: true },
+          },
           { typeId: DRAGON, id: 'dragon', kind: 'monster', monster: formOf('dragon') },
         ],
         species: [

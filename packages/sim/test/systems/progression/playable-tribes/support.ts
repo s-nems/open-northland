@@ -77,6 +77,8 @@ export function tribeContent(): ContentSet {
           atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'ww_walk' }],
         },
       ],
+      // The werewolf tribe's one form.
+      species: [{ typeId: 1, id: 'werewolf', tribe: 6, playedJob: 0, fights: false }],
       // animaltypes records (keyed on tribeType) - carrying one is what makes a tribe wildlife. The
       // bears (8) are aggressive with a HP pool; the wolves (9) are the all-defaults PASSIVE animal. A
       // cannotBeAttacked entry for tribe 8 is NOT added so the bear stays attackable; a separate

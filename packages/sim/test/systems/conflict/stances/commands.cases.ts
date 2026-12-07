@@ -47,9 +47,24 @@ function monsterContent(): ContentSet {
       ...base,
       tribes: [
         ...base.tribes,
-        { typeId: WERESNAKE_TRIBE, id: 'weresnake', kind: 'monster', monster: formOf('weresnake') },
-        { typeId: WEREWOLF_TRIBE, id: 'werewolf', kind: 'monster', monster: formOf('werewolf') },
-        { typeId: DRAGON_TRIBE, id: 'dragon', kind: 'monster', monster: formOf('dragon') },
+        {
+          typeId: WERESNAKE_TRIBE,
+          id: 'weresnake',
+          kind: 'monster',
+          monster: { ...formOf('weresnake'), startsInAttack: true },
+        },
+        {
+          typeId: WEREWOLF_TRIBE,
+          id: 'werewolf',
+          kind: 'monster',
+          monster: { ...formOf('werewolf'), startsInAttack: true },
+        },
+        {
+          typeId: DRAGON_TRIBE,
+          id: 'dragon',
+          kind: 'monster',
+          monster: { ...formOf('dragon'), hitpoints: DRAGON_HITPOINTS },
+        },
       ],
       species: [
         ...base.species,

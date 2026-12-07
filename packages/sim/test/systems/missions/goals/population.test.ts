@@ -39,6 +39,18 @@ function content() {
       { typeId: BOW, id: 'bow_short', weight: 0, equip: { category: 'weapon' } },
       { typeId: FRANK_BOW, id: 'bow_frank', weight: 0, equip: { category: 'weapon' } },
     ],
+    // The monster tribe plays a second form as the bowman.
+    tribes: base.tribes.map((tribe) =>
+      tribe.typeId === MONSTER_TRIBE && tribe.monster !== undefined
+        ? {
+            ...tribe,
+            monster: {
+              ...tribe.monster,
+              forms: [...tribe.monster.forms, { jobType: BOWMAN, species: 'test_archer_monster' }],
+            },
+          }
+        : tribe,
+    ),
     jobs: [
       ...base.jobs,
       { typeId: SWORDSMAN, id: 'soldier_sword_short', plays: ARMED_SOLDIER },

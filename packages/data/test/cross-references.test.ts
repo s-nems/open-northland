@@ -176,10 +176,13 @@ describe('validateCrossReferences', () => {
       monster: { forms: [{ jobType: 1, species: 'monster' }] },
     };
     const foreignWeapon = { typeId: 1, id: 'other claw', tribeType: 6 };
-    expect(() => parseWith({ tribes: [tribe], weapons: [foreignWeapon] })).toThrow(
+    const species = [{ typeId: 1, id: 'monster', tribe: 5, playedJob: 1, fights: true }];
+    expect(() => parseWith({ tribes: [tribe], species, weapons: [foreignWeapon] })).toThrow(
       /tribe "monster" naturalWeaponType 1 has no scoped weapon/,
     );
-    expect(() => parseWith({ tribes: [tribe], weapons: [{ ...foreignWeapon, tribeType: 5 }] })).not.toThrow();
+    expect(() =>
+      parseWith({ tribes: [tribe], species, weapons: [{ ...foreignWeapon, tribeType: 5 }] }),
+    ).not.toThrow();
   });
   /**
    * One dangling-reference case per row: `overrides` replaces the named tables in `base()` so the set
@@ -612,6 +615,74 @@ describe('validateCrossReferences', () => {
         ],
       },
       error: /species "w" is named twice/,
+    },
+    {
+      name: 'a monster tribe that allows houses',
+      overrides: {
+        tribes: [
+          {
+            typeId: 5,
+            id: 'werewolf',
+            kind: 'monster',
+            permissions: { job: [1], house: [1], good: [] },
+            monster: { forms: [{ jobType: 1, species: 'werewolf' }] },
+          },
+        ],
+      },
+      error: /tribe "werewolf" is a monster tribe that allows houses/,
+    },
+    {
+      name: 'two forms of one tribe played as one job',
+      overrides: {
+        tribes: [
+          {
+            typeId: 5,
+            id: 'weresnake',
+            kind: 'monster',
+            monster: {
+              forms: [
+                { jobType: 1, species: 'weresnake' },
+                { jobType: 1, species: 'weresnake_lion' },
+              ],
+            },
+          },
+        ],
+      },
+      error: /tribe "weresnake" plays two forms as jobType 1/,
+    },
+    {
+      name: 'a form without a species row',
+      overrides: {
+        tribes: [
+          { typeId: 5, id: 'werewolf', kind: 'monster', monster: { forms: [{ jobType: 1, species: 'w' }] } },
+        ],
+      },
+      error: /tribe "werewolf" plays species "w", which has no row/,
+    },
+    {
+      name: 'a species row played as another job than its form',
+      overrides: {
+        tribes: [
+          { typeId: 5, id: 'werewolf', kind: 'monster', monster: { forms: [{ jobType: 1, species: 'w' }] } },
+        ],
+        species: [{ typeId: 1, id: 'w', tribe: 5, playedJob: 0, fights: true }],
+      },
+      error: /species "w" is played as jobType 0, its form as 1/,
+    },
+    {
+      name: "a species row without its tribe's rules",
+      overrides: {
+        tribes: [
+          {
+            typeId: 5,
+            id: 'werewolf',
+            kind: 'monster',
+            monster: { hide: true, forms: [{ jobType: 1, species: 'w' }] },
+          },
+        ],
+        species: [{ typeId: 1, id: 'w', tribe: 5, playedJob: 1, fights: true }],
+      },
+      error: /species "w" has hide other than its tribe's/,
     },
     // job experience
     {

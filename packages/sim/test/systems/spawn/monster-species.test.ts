@@ -58,6 +58,9 @@ function formContent(): ContentSet {
           id: 'weresnake',
           kind: 'monster',
           monster: {
+            startsInAttack: true,
+            hide: true,
+            hitpoints: SNAKE_HITPOINTS,
             forms: [
               { jobType: SOLDIER, species: 'weresnake' },
               { jobType: SPEAR_CLASS, species: 'weresnake_lion' },
