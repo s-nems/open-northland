@@ -745,13 +745,22 @@ export const plContent = {
       },
     },
     highlights: {
-      title: 'Podświetlenia samouczka',
+      title: 'Samouczek z podświetleniami',
       summary:
-        'To, co skrypt samouczka podświetla w interfejsie. Przycisk budowy na pasku pulsuje z dymkiem; po otwarciu okna budowy pulsuje też karta domu z własnym dymkiem. Zaznacz osadnika: medalion rozkazów pulsuje z dymkiem, a w otwartym z niego kole pulsuje rozkaz zmiany zawodu. W oknie budowy pulsuje też narzędzie drogi, podświetlone dla każdego gracza.',
+        'Samouczek, który po kolei pokazuje każdy rodzaj podświetlenia interfejsu. Krok w linii informacji u góry mówi, co zrobić. Najpierw zaznacz mężczyznę: medalion rozkazów i w kole rozkaz zmiany zawodu pulsują z dymkami, dopóki nie zrobisz z niego budowniczego. Potem przycisk budowy na pasku i karta domu w oknie budowy, potem narzędzie drogi bez dymka, podświetlone dla każdego gracza, a na koniec trzy przyciski paska jeden po drugim. Każdy krok gasi podświetlenia poprzedniego. Od drugiego kroku samouczek idzie dalej sam po chwili.',
       strings: {
-        '1': 'Tutaj otworzysz okno budowy.',
-        '2': 'Dom: tu śpi rodzina.',
-        '3': 'Tutaj otworzysz rozkazy osadnika.',
+        '1': 'Zaznacz mężczyznę i kliknij tutaj.',
+        '2': 'Zmień zawód: wybierz budowniczego.',
+        '3': 'Tutaj otworzysz okno budowy.',
+        '4': 'Dom: wybierz go i postaw na trawie.',
+        '5': 'Mieszkańcy: wszyscy twoi osadnicy.',
+        '6': 'Statystyki: jak rośnie osada.',
+        '7': 'Wiedza: zasady gry.',
+        '10': 'Krok 1 z 5: zrób z mężczyzny budowniczego.',
+        '11': 'Krok 2 z 5: postaw dom.',
+        '12': 'Krok 3 z 5: drogi. Narzędzie drogi czeka w oknie budowy.',
+        '13': 'Krok 4 z 5: przyciski na pasku.',
+        '14': 'Krok 5 z 5: koniec samouczka.',
       },
     },
     'closing-briefing': {

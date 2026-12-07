@@ -749,13 +749,22 @@ export const deContent = {
       },
     },
     highlights: {
-      title: 'Hervorhebungen im Tutorial',
+      title: 'Tutorial mit Hervorhebungen',
       summary:
-        'Was ein Tutorial-Skript in der Oberfläche hervorhebt. Die Bau-Schaltfläche in der Leiste pulsiert mit einer Sprechblase; im Baufenster pulsiert die Karte des Wohnhauses mit ihrer eigenen. Wähle einen Siedler: Das Befehlsmedaillon pulsiert mit einer Sprechblase, und im Ring, den es öffnet, pulsiert der Befehl zum Berufswechsel. Im Baufenster pulsiert auch das Straßenwerkzeug, eine Hervorhebung für jeden Spieler.',
+        'Ein Tutorial, das nacheinander jede Art von Hervorhebung in der Oberfläche zeigt. Die Infozeile oben sagt, was in jedem Schritt zu tun ist. Wähle zuerst den Mann: Das Befehlsmedaillon und im Ring der Befehl zum Berufswechsel pulsieren mit Sprechblasen, bis du ihn zum Bauarbeiter machst. Dann die Bau-Schaltfläche in der Leiste und die Karte des Wohnhauses im Baufenster, dann das Straßenwerkzeug ohne Sprechblase, hervorgehoben für jeden Spieler, und zuletzt drei Schaltflächen der Leiste nacheinander. Jeder Schritt löscht die Hervorhebungen des vorigen. Ab dem zweiten Schritt geht das Tutorial nach einer Weile von selbst weiter.',
       strings: {
-        '1': 'Hier öffnest du das Baufenster.',
-        '2': 'Ein Wohnhaus: Hier schläft die Familie.',
-        '3': 'Hier öffnest du die Befehle des Siedlers.',
+        '1': 'Wähle den Mann und klicke hier.',
+        '2': 'Beruf wechseln: wähle den Bauarbeiter.',
+        '3': 'Hier öffnest du das Baufenster.',
+        '4': 'Ein Wohnhaus: wähle es und stelle es auf die Wiese.',
+        '5': 'Bewohner: alle deine Siedler.',
+        '6': 'Statistik: wie die Siedlung wächst.',
+        '7': 'Wissen: die Spielregeln.',
+        '10': 'Schritt 1 von 5: Mach den Mann zum Bauarbeiter.',
+        '11': 'Schritt 2 von 5: Stelle ein Wohnhaus.',
+        '12': 'Schritt 3 von 5: Straßen. Das Straßenwerkzeug liegt im Baufenster.',
+        '13': 'Schritt 4 von 5: Die Schaltflächen der Leiste.',
+        '14': 'Schritt 5 von 5: Das Tutorial ist zu Ende.',
       },
     },
     'closing-briefing': {

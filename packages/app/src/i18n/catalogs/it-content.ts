@@ -751,13 +751,22 @@ export const itContent = {
       },
     },
     highlights: {
-      title: 'Evidenziazioni del tutorial',
+      title: 'Tutorial delle evidenziazioni',
       summary:
-        "Ciò che uno script di tutorial evidenzia nell'interfaccia. Il pulsante di costruzione sulla barra pulsa con un fumetto; nella finestra di costruzione pulsa la scheda della casa con il suo. Seleziona un colono: il medaglione degli ordini pulsa con un fumetto e, nell'anello che apre, pulsa l'ordine di cambio professione. Nella finestra di costruzione pulsa anche lo strumento strada, evidenziato per ogni giocatore.",
+        "Un tutorial che mostra a turno ogni tipo di evidenziazione dell'interfaccia. La riga informativa in alto dice cosa fare a ogni passo. Prima seleziona l'uomo: il medaglione degli ordini e, nell'anello, l'ordine di cambio professione pulsano con i fumetti finché non lo rendi costruttore. Poi il pulsante di costruzione sulla barra e la scheda della casa nella finestra di costruzione, poi lo strumento strada senza fumetto, evidenziato per ogni giocatore, e infine tre pulsanti della barra uno dopo l'altro. Ogni passo spegne le evidenziazioni del precedente. Dal secondo passo in poi il tutorial prosegue da solo dopo un po'.",
       strings: {
-        '1': 'Qui apri la finestra di costruzione.',
-        '2': 'Una casa: qui dorme la famiglia.',
-        '3': 'Qui apri gli ordini del colono.',
+        '1': "Seleziona l'uomo e clicca qui.",
+        '2': 'Cambia professione: scegli il costruttore.',
+        '3': 'Qui apri la finestra di costruzione.',
+        '4': "Una casa: sceglila e posala sull'erba.",
+        '5': 'Abitanti: tutti i tuoi coloni.',
+        '6': "Statistiche: come cresce l'insediamento.",
+        '7': 'Conoscenza: le regole del gioco.',
+        '10': "Passo 1 di 5: rendi l'uomo costruttore.",
+        '11': 'Passo 2 di 5: posa una casa.',
+        '12': 'Passo 3 di 5: strade. Lo strumento strada è nella finestra di costruzione.',
+        '13': 'Passo 4 di 5: i pulsanti della barra.',
+        '14': 'Passo 5 di 5: il tutorial è finito.',
       },
     },
     'closing-briefing': {

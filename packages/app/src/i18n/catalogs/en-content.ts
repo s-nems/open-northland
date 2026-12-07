@@ -747,13 +747,22 @@ export const enContent = {
       },
     },
     highlights: {
-      title: 'Tutorial highlights',
+      title: 'Highlights tutorial',
       summary:
-        "What a tutorial script highlights in the interface. The build button on the beam pulses with a bubble; open the construction window and the home's card pulses with its own. Select a settler: the orders medallion pulses with a bubble, and in the ring opened from it the change-profession order pulses. In the construction window the road tool pulses too, a highlight set for every player.",
+        "A tutorial that shows every kind of interface highlight in turn. The info line at the top says what to do in each step. First select the man: the orders medallion and, in the ring, the change-profession order pulse with bubbles until you make him a builder. Then the build button on the beam and the home's card in the construction window, then the road tool without a bubble, highlighted for every player, and last three beam buttons one after another. Each step clears the highlights of the one before. From the second step on, the tutorial moves on by itself after a while.",
       strings: {
-        '1': 'Open the construction window here.',
-        '2': 'A home: the family sleeps here.',
-        '3': "Open the settler's orders here.",
+        '1': 'Select the man and click here.',
+        '2': 'Change profession: pick the builder.',
+        '3': 'Open the construction window here.',
+        '4': 'A home: pick it and place it on the grass.',
+        '5': 'Residents: all your settlers.',
+        '6': 'Statistics: how the settlement grows.',
+        '7': 'Knowledge: the rules of the game.',
+        '10': 'Step 1 of 5: make the man a builder.',
+        '11': 'Step 2 of 5: place a home.',
+        '12': 'Step 3 of 5: roads. The road tool is in the construction window.',
+        '13': 'Step 4 of 5: the buttons on the beam.',
+        '14': 'Step 5 of 5: the tutorial is over.',
       },
     },
     'closing-briefing': {
