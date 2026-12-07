@@ -77,10 +77,14 @@ function converted(id: string, extra: Partial<MapDatConversion> = {}): MapDatCon
 }
 
 describe('mapsIndexEntries', () => {
-  it('sorts by id and lets the last conversion of a repeated id win, like its files did', () => {
-    const named = (id: string, name: string) =>
-      converted(id, { index: { id, fingerprint: FINGERPRINT, minimap: false, name: { eng: name } } });
-    const entries = mapsIndexEntries([converted('zeta'), named('alpha', 'First'), named('alpha', 'Second')]);
+  it('sorts by id and lets the last row of a repeated id win, like its files did', () => {
+    const row = (id: string, name?: string) => ({
+      id,
+      fingerprint: FINGERPRINT,
+      minimap: false,
+      ...(name === undefined ? {} : { name: { eng: name } }),
+    });
+    const entries = mapsIndexEntries([row('zeta'), row('alpha', 'First'), row('alpha', 'Second')]);
     expect(entries.map((entry) => [entry.id, entry.name])).toEqual([
       ['alpha', { eng: 'Second' }],
       ['zeta', undefined],
@@ -129,7 +133,7 @@ describe('scriptLiftReports', () => {
 describe('writeListings', () => {
   it('writes every listing at the content root in the shapes the app parses', async () => {
     await outputWith({ 'body.bear01': 'a.webp' }, ['a.webp']);
-    await writeListings(out, [converted('arena')], CampaignIndex.parse({ version: 3, campaigns: [] }));
+    await writeListings(out, [converted('arena').index], CampaignIndex.parse({ version: 3, campaigns: [] }));
     const maps = MapsIndex.parse(JSON.parse(await readFile(join(out, MAPS_INDEX_FILE), 'utf8')));
     const bobs = BobsIndex.parse(JSON.parse(await readFile(join(out, BOBS_INDEX_FILE), 'utf8')));
     const campaigns = CampaignIndex.parse(

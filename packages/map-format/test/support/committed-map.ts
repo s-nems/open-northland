@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { peopleTable } from '@open-northland/data';
-import type { MapContentNames } from '../../src/content/names.js';
+import type { MapContentNames, MapPeopleRules } from '../../src/content/names.js';
 import {
   assetOfSuffix,
   documentOfSuffix,
@@ -65,7 +65,7 @@ export const COMMITTED_PEOPLE_ROWS = peopleRows({
 
 /** The data pack the committed map names, every name of it invented: of its buildings, a hall of two
  *  looks, one of them staged, a lodge of one unnamed look, and a keep in a set every nation shares. */
-export const COMMITTED_MAP_NAMES: MapContentNames = {
+export const COMMITTED_MAP_NAMES: MapContentNames & MapPeopleRules = {
   tribes: TRIBES,
   species: SPECIES,
   monsters: peopleTable(COMMITTED_PEOPLE_ROWS).monsters.map((monster) => monster.species),

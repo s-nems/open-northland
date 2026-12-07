@@ -3,6 +3,7 @@ import {
   type ConvertedMap,
   type JoinedSubMaps,
   joinSubMaps,
+  type ServedMapParts,
 } from '@open-northland/map-import';
 import { type ConvertedCampaign, isCampaignStage } from './campaigns.js';
 import { writeMapTree } from './maps/index.js';
@@ -34,14 +35,16 @@ function joinShippedSubMaps(
   });
 }
 
-/** Joins the shipped sub-maps and writes every shipped map into `<outDir>/maps/`, base maps first. */
+/** Joins the shipped sub-maps and writes every shipped map into `<outDir>/maps/`: the converted ones,
+ *  base maps first, then the maps the pack carries in the format, which join nothing. */
 export async function writeShippedMaps(
   outDir: string,
   base: readonly ConvertedMap[],
   campaigns: readonly ConvertedCampaign[],
+  formatMaps: readonly ServedMapParts[],
   tables: ConversionTables,
 ): Promise<JoinedSubMaps> {
   const shipped = joinShippedSubMaps(base, campaigns, tables);
-  await writeMapTree(outDir, shipped.maps);
+  await writeMapTree(outDir, [...shipped.maps, ...formatMaps]);
   return shipped;
 }

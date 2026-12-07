@@ -9,6 +9,8 @@ const BASE_DIR = 'base';
 const CAMPAIGNS_DIR = 'campaigns';
 const CAMPAIGN_FILE = 'campaign.json';
 const CAMPAIGN_MAPS_DIR = 'maps';
+/** Where the pack carries its maps in the map format, which the pipeline serves unconverted. */
+const FORMAT_MAPS_DIR = 'maps/format/';
 
 interface CampaignFiles {
   readonly maps: readonly { readonly id: string; readonly shared: Readonly<Record<string, string>> }[];
@@ -36,16 +38,20 @@ export function sourceFile(root: string, folder: string, file: string): string |
   return name === undefined ? undefined : join(dir, name);
 }
 
-/** The source folder of each served map and sub-map: a map's meta records its own, and the listing
- *  row of a map that joined sub-maps records theirs. */
+function servedIndex(): MapsIndex {
+  return MapsIndex.parse(JSON.parse(readFileSync(resolve(contentDir(), 'maps-index.json'), 'utf8')));
+}
+
+/** The source folder of each served map and sub-map the pipeline converted: a map's meta records its
+ *  own, and the listing row of a map that joined sub-maps records theirs. */
 export function sourceFolders(stems: readonly string[]): ReadonlyMap<string, string> {
-  const index = MapsIndex.parse(JSON.parse(readFileSync(resolve(contentDir(), 'maps-index.json'), 'utf8')));
+  const index = servedIndex();
   const folders = new Map(
     index.flatMap((entry) =>
       (entry.joined?.subMaps ?? []).map(({ id, folder }) => [servedStem(entry.id, id), folder] as const),
     ),
   );
-  for (const stem of stems) {
+  for (const stem of convertedStems(stems)) {
     if (mapIdOfStem(stem) !== stem) continue;
     const { origin } = MetaDocument.parse(
       JSON.parse(readFileSync(resolve(mapsDir(), `${stem}.meta.json`), 'utf8')),
@@ -53,4 +59,15 @@ export function sourceFolders(stems: readonly string[]): ReadonlyMap<string, str
     if (origin.kind === 'original' && origin.folder !== undefined) folders.set(stem, origin.folder);
   }
   return folders;
+}
+
+/** The stems of `stems` the pipeline converted, which the import's reports and the original's files
+ *  cover: every map's and sub-map's but those of a map the pack carries in the format. */
+export function convertedStems(stems: readonly string[]): string[] {
+  const inFormat = new Set(
+    servedIndex()
+      .filter((entry) => entry.provenance?.folder.startsWith(FORMAT_MAPS_DIR) === true)
+      .map((entry) => entry.id),
+  );
+  return stems.filter((stem) => !inFormat.has(mapIdOfStem(stem)));
 }

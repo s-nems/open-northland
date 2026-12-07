@@ -95,8 +95,8 @@ function ruleCountRefusal(
     );
 }
 
-/** A siege is today's reconstruction of the original's, free to change with the game: only a converted
- *  original, converted again at each content build, holds one. */
+/** A siege is today's reconstruction of the original's, free to change with the game: only a map of
+ *  origin `original`, which each content build converts or checks again, holds one. */
 export function originalOnlyRefusals(
   refusals: Findings<MapRefusal>,
   script: ScriptDocument,

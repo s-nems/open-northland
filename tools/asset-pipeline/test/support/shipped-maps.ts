@@ -20,7 +20,13 @@ export async function shipBaseMaps(
   tables: ConversionTables,
   minimap?: Minimap,
 ): Promise<MapDatConversion[]> {
-  const shipped = await writeShippedMaps(outDir, await convertMapDatTree(roots, tables, minimap), [], tables);
+  const shipped = await writeShippedMaps(
+    outDir,
+    await convertMapDatTree(roots, tables, minimap),
+    [],
+    [],
+    tables,
+  );
   return shipped.maps.map(summarizeConversion);
 }
 
@@ -35,7 +41,7 @@ export async function shipCampaigns(
   tables: ConversionTables,
 ): Promise<{ readonly maps: readonly MapDatConversion[]; readonly index: CampaignIndex }> {
   const converted = await convertCampaignMaps(roots, packRoot, campaigns, baseMapIds, tables);
-  const shipped = await writeShippedMaps(outDir, [], converted, tables);
+  const shipped = await writeShippedMaps(outDir, [], converted, [], tables);
   const index = await writeCampaignIndex(roots, packRoot, outDir, converted, shipped.joined);
   return { maps: shipped.maps.map(summarizeConversion), index };
 }

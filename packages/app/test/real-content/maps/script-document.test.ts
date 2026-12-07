@@ -52,6 +52,7 @@ import {
   servedScript,
   servedTextDocuments,
 } from './served-documents.js';
+import { convertedStems } from './source-files.js';
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
@@ -116,6 +117,12 @@ const linesOf = (script: ScriptDocument) =>
 
 type Counts = keyof Omit<ScriptLiftReport, 'sourceUnits'>;
 
+/** The served maps and sub-maps the pipeline converted, which its lift report covers. */
+function convertedOf(maps: readonly ServedMap[]): ServedMap[] {
+  const converted = new Set(convertedStems(maps.map((map) => map.id)));
+  return maps.filter((map) => converted.has(map.id));
+}
+
 /** The corpus total of one part of the import's reports, by reason. */
 function total(reports: ReadonlyMap<string, ScriptLiftReport>, part: Counts): Tally {
   const sum: Tally = {};
@@ -175,7 +182,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     'resolve only the source lines of four reasons, each as the import names it',
     () => {
       const reports = scriptLiftReports();
-      expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
+      expect([...reports.keys()]).toEqual(convertedOf(maps).map((map) => map.id));
       expect(total(reports, 'untypedLines')).toEqual({
         unknownOpcode: 34,
         playerNotASeat: 34,
@@ -253,7 +260,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     'hold every placement of the source as a unit, or count it left out',
     () => {
       const reports = scriptLiftReports();
-      for (const map of maps) {
+      for (const map of convertedOf(maps)) {
         const report = reports.get(map.id);
         const dropped = UNIT_DROPS.reduce((sum, reason) => sum + (report?.dropped[reason] ?? 0), 0);
         const lost = UNIT_LOSSES.reduce((sum, reason) => sum + (report?.lost[reason] ?? 0), 0);

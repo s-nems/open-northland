@@ -2,7 +2,7 @@ import { mkdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { BOB_ATLASES_PATH } from '@open-northland/data';
 import { decodePng } from '@open-northland/formats/png';
-import { mapConversionView, mapConversionViewPath } from '@open-northland/map-format';
+import { groundTable, mapConversionView, mapConversionViewPath } from '@open-northland/map-format';
 import { conversionTables } from '@open-northland/map-import';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import type { Args } from './args.js';
@@ -31,8 +31,11 @@ import {
   writeListings,
 } from './stages/listings.js';
 import {
+  assertFormatMapIdsFree,
   assertStaticVerbsKnown,
   convertMapDatTree,
+  formatMapNames,
+  readFormatMaps,
   summarizeConversion,
   summarizeMapOverlays,
 } from './stages/maps/index.js';
@@ -201,6 +204,14 @@ export async function runPipeline(args: Args): Promise<void> {
   await writeFileWithParents(viewFile, JSON.stringify(view));
   console.log(`[pipeline] map conversion view -> ${viewFile}`);
   const tables = conversionTables(view);
+  // Read before the conversions, so a broken one fails the run early.
+  const formatMaps = await readFormatMaps(roots, {
+    names: formatMapNames(ir),
+    lowering: tables.lowering,
+    grounds: groundTable({ patterns: ir.gfxPatterns, triangleTypes: ir.trianglePatternTypes }),
+    minimap: synthesizeMinimap,
+  });
+  console.log(`[pipeline] map format: ${formatMaps.length} map(s) the pack carries in the map format`);
   const baseMaps = await convertMapDatTree(roots, tables, synthesizeMinimap);
   const terrains = baseMaps.map(summarizeConversion);
   const totalCells = terrains.reduce((sum, t) => sum + t.width * t.height, 0);
@@ -228,12 +239,25 @@ export async function runPipeline(args: Args): Promise<void> {
     ...terrains,
     ...campaignMaps.flatMap((campaign) => campaign.maps.map(summarizeConversion)),
   ];
-  const shipped = await writeShippedMaps(args.out, baseMaps, campaignMaps, tables);
+  assertFormatMapIdsFree(
+    formatMaps,
+    new Map(
+      [...baseMaps, ...campaignMaps.flatMap((campaign) => campaign.maps)].map((map) => [map.id, map.folder]),
+    ),
+  );
+  const shipped = await writeShippedMaps(
+    args.out,
+    baseMaps,
+    campaignMaps,
+    formatMaps.map((map) => map.served),
+    tables,
+  );
   const campaignIndex = await writeCampaignIndex(roots, pack.root, args.out, campaignMaps, shipped.joined);
   console.log(
     `[pipeline] campaigns: ${campaignIndex.campaigns.length} campaign(s), ` +
       `${converted.length - terrains.length} map(s) into ${join(args.out, CAMPAIGNS_DIR)}; ` +
-      `${shipped.maps.length} map(s) into ${join(args.out, MAPS_DIR)}, ${shipped.joined.size} joined as sub-maps`,
+      `${shipped.maps.length + formatMaps.length} map(s) into ${join(args.out, MAPS_DIR)}, ` +
+      `${shipped.joined.size} joined as sub-maps`,
   );
 
   const music = await renderMusicStage(roots, args.out);
@@ -245,7 +269,11 @@ export async function runPipeline(args: Args): Promise<void> {
   );
 
   // Last, so the bobs listing sees every sheet the stages above wrote.
-  await writeListings(args.out, shipped.maps.map(summarizeConversion), campaignIndex);
+  await writeListings(
+    args.out,
+    [...shipped.maps.map((map) => map.index), ...formatMaps.map((map) => map.index)],
+    campaignIndex,
+  );
   console.log(
     `[pipeline] listings: ${MAPS_INDEX_FILE}, ${BOBS_INDEX_FILE}, ${CAMPAIGNS_INDEX_FILE} into ${args.out}`,
   );

@@ -26,6 +26,8 @@ The base tree has these source namespaces:
   `Data/edit/randomgroups/random_groups_landscapes_edit_external.cif`. The map editor offers both lists.
 - `maps/community/`: bundled community maps, including any narration the pack adds to their
   briefings as `sfx/<language>/NNNN.wav` clips.
+- `maps/format/`: optional; ready maps in the map format, one map editor export per map. See
+  [Maps in the map format](#maps-in-the-map-format).
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
 - `Usermaps/`: bundled user maps; `extras/`: supplementary source pictures and legacy scenario files.
@@ -136,7 +138,7 @@ publication; the engine reads only the pack layout.
 
 The root manifest has exactly these fields:
 
-- `format`: `open-northland-data`; `version`: `7`; `base`: `base`.
+- `format`: `open-northland-data`; `version`: `8`; `base`: `base`.
 - `components`: records with a stable `id`, `kind` (`base` or `animation`) and source `sha256`.
   Exactly one component is the base. An animation is included only by an explicit release selection.
 - `campaigns`: unique campaign ids; empty until campaign sources are prepared.
@@ -195,6 +197,55 @@ A map converts as `<campaign-id>-<map-id>`, so two games' slots never share an i
 map fails the run. Its `map.cif` must name the campaign's `campaignId`, and each stage's `missionId`
 must be the slot of one of its maps. Campaign order and progression come from these fields and the
 maps' own scripts, never from sorting file names.
+
+## Maps in the map format
+
+`base/maps/format/<map-id>.zip` is one ready map in the [map format](formats/MAP-FORMAT.md): the zip
+the map editor exports ("Export zip" in [Files of a map](formats/MAP-FORMAT.md#files-of-a-map)), with
+its documents, its sub-maps' documents and its pictures and recordings at the root. The file is named
+after the map id its documents' headers name:
+
+```text
+base/maps/format/
+  fjord_raid.zip
+    fjord_raid.meta.json
+    fjord_raid.terrain.json
+    fjord_raid.script.json
+    fjord_raid.texts.json
+    fjord_raid.briefing.json
+    fjord_raid.asset-<16 hex digits>.webp
+```
+
+The pipeline serves it beside the converted maps: its documents, its listed assets, a minimap drawn
+from its terrain and its `maps-index.json` row, with the provenance `{ kind: "mod", folder:
+"maps/format/<map-id>.zip" }` of the pack's other maps. The game lists and plays it, offers its
+lobby and shows it among the modes of the map its `listing.mode.of` names as it does a converted map.
+It joins no other map as a sub-map; its own sub-maps travel in its zip. The editor's document in the
+zip is not served, and the editor opens the map as a copy, as it opens every shipped map.
+
+- **Id.** The map keeps the id its documents name. It is a slug (`[a-z0-9_-]`), never an editor map's
+  UUID: the game shows a shipped map in place of a player's map with the same id, so under its
+  author's id it would hide the author's own copy. An editor export gets its slug before it enters
+  the pack, in every document's `header.map` and in every file name; the asset ids stay.
+- **Origin.** `meta.origin` stays as the map names it, and the map is checked by that kind's rules.
+  An editor export is `editor`: every content name, and that a person can play it, are checked. A
+  map kept from its conversion is `original`, the only kind that may hold a `modules.siege`; it has no
+  `identity.created`, `identity.saved` or `checkedAgainst`, and the map list shows its `game`. The
+  game checks few of its names, as each build converts an original again over its pack; this one is
+  not, so the run also refuses a ground pattern or object type its terrain names and the pack lacks,
+  and a script that does not lower. A transition the pack lacks stays a warning, as a conversion keeps
+  one too.
+- **Texts.** Its texts document carries every language it shows. The repository's translation
+  overlays and map string corrections apply to converted maps only; a correction in
+  `corrections/strings/maps.json` naming such a map fails the run as never read. Fix its text in the
+  pack.
+
+The run fails, naming the file and the problem, for any other file in the folder, a file named after
+another id, a zip the game's import refuses, a map the format's check refuses against this pack's
+names, an id a base or campaign map converts to, and a script, its own or a sub-map's, that does not
+lower over this pack. The check is the game's loader (`validateMap`) without the game's rules of what a
+placed person may hold and be and which goods a line may give people; the real-content start check
+holds every shipped map to those.
 
 ## Ground patterns
 

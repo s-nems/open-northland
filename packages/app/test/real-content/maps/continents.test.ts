@@ -21,7 +21,7 @@ import { MAP_DAT_FILE } from '@open-northland/map-import';
 import { systems } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hasRealIr, mapIds, mapsDir, servedTerrain } from '../helpers.js';
-import { packRoot, sourceFile, sourceFolders } from './source-files.js';
+import { convertedStems, packRoot, sourceFile, sourceFolders } from './source-files.js';
 
 /**
  * The continents the loader computes against the `lmco` lane and the fish table of each map's
@@ -201,7 +201,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()) && dataRoot !== undefined)(
   () => {
     let maps: readonly MapContinents[] = [];
     beforeAll(() => {
-      const stems = mapIds();
+      const stems = convertedStems(mapIds());
       const folders = sourceFolders(stems);
       maps = stems.map((id) => mapContinents(dataRoot ?? '', id, folders.get(id)));
     }, CORPUS_TIMEOUT_MS);

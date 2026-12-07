@@ -69,12 +69,14 @@ export interface ContentNameIndex extends MapModulesContentNames {
   readonly buildingSets: ReadonlySet<string>;
   /** How many stages the look a building names has, or why it names none. */
   readonly buildingLook: (identity: BuildingIdentity) => { readonly stages: number } | BuildingLookMiss;
-  /** The slot each equippable good fills. */
-  readonly equipSlots: ReadonlyMap<string, EquipCategory>;
-  /** The goods a person of each job may hold from the start. */
-  readonly holders: ReadonlyMap<string, ReadonlySet<string>>;
-  /** The jobs whose person may take a body of his own. */
-  readonly bodies: ReadonlySet<string>;
+  /** The slot each equippable good fills, and the goods a person of each job may hold from the start;
+   *  null where the game's rules are not known, which leaves their checks to the game. */
+  readonly equipment: {
+    readonly slots: ReadonlyMap<string, EquipCategory>;
+    readonly holders: ReadonlyMap<string, ReadonlySet<string>>;
+  } | null;
+  /** The jobs whose person may take a body of his own, or null likewise. */
+  readonly bodies: ReadonlySet<string> | null;
 }
 
 export function contentNameIndex(names: MapContentNames): ContentNameIndex {
@@ -99,9 +101,14 @@ export function contentNameIndex(names: MapContentNames): ContentNameIndex {
     materials: new Set(names.materials),
     buildingSets: new Set(names.buildingSets),
     buildingLook: namedBuildingLooks(names),
-    equipSlots: new Map(names.equipment.goods.map(({ good, slot }) => [good, slot])),
-    holders: new Map(names.equipment.holders.map(({ job, goods }) => [job, new Set(goods)])),
-    bodies: new Set(names.bodies),
+    equipment:
+      names.equipment === null
+        ? null
+        : {
+            slots: new Map(names.equipment.goods.map(({ good, slot }) => [good, slot])),
+            holders: new Map(names.equipment.holders.map(({ job, goods }) => [job, new Set(goods)])),
+          },
+    bodies: names.bodies === null ? null : new Set(names.bodies),
   };
 }
 
@@ -197,14 +204,17 @@ function ownFieldRefusals(
   const job = played?.job;
   // A refusal names the job the rule was checked on, a soldier's class and not his profession.
   const checked = job === undefined ? {} : { job };
-  for (const held of heldGoods(unit.equipment ?? {})) {
-    if (!index.goods.has(held.good)) continue;
-    const where = [...path, ...held.path];
-    const fits = index.equipSlots.get(held.good) === held.slot;
-    if (!fits || job === undefined || index.holders.get(job)?.has(held.good) !== true)
-      refusals.push(refusal('contentNames.unfitEquipment', at, where, { ...checked, good: held.good }));
+  const { equipment, bodies } = index;
+  if (equipment !== null) {
+    for (const held of heldGoods(unit.equipment ?? {})) {
+      if (!index.goods.has(held.good)) continue;
+      const where = [...path, ...held.path];
+      const fits = equipment.slots.get(held.good) === held.slot;
+      if (!fits || job === undefined || equipment.holders.get(job)?.has(held.good) !== true)
+        refusals.push(refusal('contentNames.unfitEquipment', at, where, { ...checked, good: held.good }));
+    }
   }
-  if (job === undefined || index.bodies.has(job)) return;
+  if (job === undefined || bodies === null || bodies.has(job)) return;
   for (const field of PERSON_BODY_FIELDS) {
     if (unit[field] !== undefined)
       refusals.push(refusal('contentNames.unfitBody', at, [...path, field], { job }));
@@ -576,7 +586,8 @@ export function contentNameRefusals(
     }
     forEachRuleLine(script, ({ path, line }) => {
       const good = line.kind === EQUIPPING.kind ? line[EQUIPPING.field] : undefined;
-      if (typeof good === 'string' && index.goods.has(good) && !index.equipSlots.has(good))
+      const slots = index.equipment?.slots;
+      if (typeof good === 'string' && index.goods.has(good) && slots !== undefined && !slots.has(good))
         refusals.push(refusal('contentNames.notEquipment', at, [...path, EQUIPPING.field], { good }));
       if (line.kind === REARMING.kind)
         for (const field of REARMING.fields) {

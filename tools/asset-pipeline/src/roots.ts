@@ -14,6 +14,8 @@ export const DATA_TEXTURES_DIR = 'Data/engine2d/bin/textures';
 export const DATA_SOUNDS_DIR = 'Data/engine2d/bin/sounds';
 /** The pack's own attack alert pools; served under the same name inside `sounds/`. */
 export const DATA_ATTACK_ALERTS_DIR = 'attack-alerts';
+/** The pack's maps in the map format, one zip of the map editor's export per map. */
+export const DATA_FORMAT_MAPS_DIR = 'maps/format';
 
 /** The base source tree under the validated data pack root. */
 export interface SourceRoots {

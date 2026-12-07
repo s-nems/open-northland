@@ -16,6 +16,7 @@ import {
   mapFiles,
   NO_IMPORT_LIMITS,
   type ScriptLiftReport,
+  type ServedMapParts,
   treeFromFolder,
 } from '@open-northland/map-import';
 import { writeFileWithParents } from '../../files.js';
@@ -152,7 +153,7 @@ export async function convertMapDatTree(
 
 /** Writes each map's files into `<outDir>/maps/<id>.*`, its sub-maps' and assets among them, in place
  *  of everything the directory held: this is the only writer under it. */
-export async function writeMapTree(outDir: string, maps: readonly ConvertedMap[]): Promise<void> {
+export async function writeMapTree(outDir: string, maps: readonly ServedMapParts[]): Promise<void> {
   await rm(join(outDir, MAPS_DIR), { recursive: true, force: true });
   for (const map of maps)
     for (const [name, data] of mapFiles(map)) await writeFileWithParents(join(outDir, MAPS_DIR, name), data);

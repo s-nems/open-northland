@@ -6,5 +6,11 @@ export {
   summarizeConversion,
   writeMapTree,
 } from './convert.js';
+export {
+  assertFormatMapIdsFree,
+  type FormatMap,
+  formatMapNames,
+  readFormatMaps,
+} from './format-maps.js';
 export { decodeMapTree, mapCifToInfo } from './info.js';
 export { mapOverlaySource, summarizeMapOverlays } from './overlays.js';

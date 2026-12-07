@@ -78,8 +78,10 @@ export interface MapContentNames {
   readonly transitions: readonly string[];
   /** The ground materials: each pattern's smallest edit group. */
   readonly materials: readonly string[];
-  readonly equipment: MapEquipmentNames;
-  readonly bodies: readonly string[];
+  /** The game's rules of what a placed person may hold and be, or null where a build does not know
+   *  them: the checks that read them are left to the game. */
+  readonly equipment: MapEquipmentNames | null;
+  readonly bodies: readonly string[] | null;
   /** The names the pack published and renamed since, which a map read with this pack holds as the
    *  name each has now. */
   readonly aliases: ContentNameAliases;
@@ -111,7 +113,7 @@ export interface ContentNameRows extends GroundRows, ChestRows {
 }
 
 /** The names of a content set, each once, in content order, with what its people may hold and be. */
-export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): MapContentNames {
+export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules | null): MapContentNames {
   const animalTribes = new Set<number | undefined>();
   for (const { tribeType } of ir.animals) if (tribeType !== undefined) animalTribes.add(tribeType);
   const looks = buildingLooks(ir);
@@ -141,8 +143,8 @@ export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): Ma
     patterns: editNames(ir.gfxPatterns),
     transitions: editNames(ir.gfxPatternTransitions),
     materials: [...materialTable(groundView(ir)).names],
-    equipment: people.equipment,
-    bodies: people.bodies,
+    equipment: people?.equipment ?? null,
+    bodies: people?.bodies ?? null,
     aliases: CONTENT_NAME_ALIASES,
   };
 }

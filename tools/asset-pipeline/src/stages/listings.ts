@@ -21,10 +21,10 @@ function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** One entry per converted map id, the last conversion of a repeated id winning like its files did. */
-export function mapsIndexEntries(maps: readonly MapDatConversion[]): MapsIndexEntry[] {
+/** One entry per shipped map id, the last row of a repeated id winning like its files did. */
+export function mapsIndexEntries(rows: readonly MapsIndexEntry[]): MapsIndexEntry[] {
   const byId = new Map<string, MapsIndexEntry>();
-  for (const map of maps) byId.set(map.id, map.index);
+  for (const row of rows) byId.set(row.id, row);
   return [...byId.values()].sort((a, b) => byCodeUnit(a.id, b.id));
 }
 
@@ -63,10 +63,10 @@ export async function bobsIndexEntries(outDir: string): Promise<BobsIndexEntry[]
   return entries.sort((a, b) => byCodeUnit(a.base, b.base) || byCodeUnit(a.variant, b.variant));
 }
 
-/** Writes the listings the app reads instead of scanning the tree. */
+/** Writes the listings the app reads instead of scanning the tree, from each shipped map's row. */
 export async function writeListings(
   outDir: string,
-  maps: readonly MapDatConversion[],
+  maps: readonly MapsIndexEntry[],
   campaigns: CampaignIndex,
 ): Promise<void> {
   await writeJsonFile(outDir, MAPS_INDEX_FILE, mapsIndexEntries(maps));

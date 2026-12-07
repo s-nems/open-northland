@@ -314,6 +314,21 @@ describe('content name stage', () => {
     ]);
   });
 
+  it("leaves a person's goods and body and a line that gives people a good to the game where its rules are unknown", () => {
+    const units = [
+      { ...SWORDSMAN, equipment: { boots: 'mead' } },
+      { ...PERSON, id: 'u2', profession: 'civilian', stage: 'child', hitpoints: 9999 },
+    ];
+    const actions = [{ kind: 'equipPeople', people: 'untaggedPeople', good: 'wood' }];
+    const map = draft({ script: scriptWithRules([rule('r1', [], actions)], { units }) });
+    expect(refusalsOf(map)).toEqual([
+      'contentNames.unfitEquipment @ script units.0.equipment.boots',
+      'contentNames.unfitBody @ script units.1.hitpoints',
+      'contentNames.notEquipment @ script folders.0.rules.0.actions.0.good',
+    ]);
+    expect(validateMap(filesOf(map), { ...NAMES, equipment: null, bodies: null }).ok).toBe(true);
+  });
+
   it('refuses a line that gives people a good no slot takes', () => {
     const actions = [
       { kind: 'equipPeople', people: 'untaggedPeople', good: 'wood' },

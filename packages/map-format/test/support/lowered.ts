@@ -25,7 +25,7 @@ const ANIMAL_HITPOINTS = 100;
 
 /** The content rows the corpus lowers against and joins its names through: every name space a map
  *  names, under invented type ids, so a change in what a stored map means shows apart from the pack. */
-const ROWS: LoweringRows = {
+export const CORPUS_ROWS: LoweringRows = {
   ...COMMITTED_PEOPLE_ROWS,
   ...buildingRows(COMMITTED_MAP_NAMES, COMMITTED_SHARED_SETS),
   jobExperience: typed(COMMITTED_MAP_NAMES.experienceTracks),
@@ -35,13 +35,13 @@ const ROWS: LoweringRows = {
     hitpointsAdult: ANIMAL_HITPOINTS,
   })),
 };
-const JOINS = contentJoins(ROWS);
-const LOOKS = buildingLooks(ROWS);
+const JOINS = contentJoins(CORPUS_ROWS);
+const LOOKS = buildingLooks(CORPUS_ROWS);
 
 /** The logic types of the corpus's ground: heath is land at resistance 2, shallows water at 1. */
 const LAND = 2;
 const WATER = 1;
-const GROUNDS = groundTable({
+export const CORPUS_GROUNDS = groundTable({
   patterns: [
     { editName: 'heath 01', logicType: LAND },
     { editName: 'heath 02', logicType: LAND },
@@ -63,7 +63,12 @@ function loweredScope(scope: MapScope, meta: MetaDocument, main: boolean) {
   let script: unknown;
   try {
     const recordings = recordingIds(meta.assets);
-    script = lowerScript(scope.script, ROWS, { texts: scope.texts.texts, subMaps, recordings, multiplayer });
+    script = lowerScript(scope.script, CORPUS_ROWS, {
+      texts: scope.texts.texts,
+      subMaps,
+      recordings,
+      multiplayer,
+    });
   } catch (error) {
     if (!(error instanceof ScriptNotLowered)) throw error;
     script = { refused: error.reason, where: error.where };
@@ -80,7 +85,7 @@ function loweredScope(scope: MapScope, meta: MetaDocument, main: boolean) {
       Object.fromEntries(READERS.map((reader) => [reader, lowerBriefingPage(page, sources, reader)])),
     ]),
   );
-  const terrain = lowerTerrain(scope.terrain, GROUNDS);
+  const terrain = lowerTerrain(scope.terrain, CORPUS_GROUNDS);
   return { script, terrain, pages, joined: joinedNames(script, terrain) };
 }
 

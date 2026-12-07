@@ -24,7 +24,7 @@ export {
   type SkippedMap,
 } from './convert.js';
 export { MapImportError, type MapImportFailure } from './errors.js';
-export { MAP_FILE_SUFFIXES, mapFileNames, mapFiles } from './files.js';
+export { MAP_FILE_SUFFIXES, mapFileNames, mapFiles, type ServedMapParts } from './files.js';
 export { DEFAULT_ROOT_NAME } from './folder.js';
 export { excludeStringTableCopies, findMapFolders, mapIdFromPath } from './folders.js';
 export { HYPERTEXT_GRAPHICS_DIR, isMapTextFile, MAP_CIF_FILE, MAP_DAT_FILE } from './layout.js';

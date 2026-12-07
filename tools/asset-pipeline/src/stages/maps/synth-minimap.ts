@@ -7,18 +7,19 @@ import {
 } from '@open-northland/data';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { encodePng } from '@open-northland/formats/png';
-import type { MapDatTerrainFile } from '@open-northland/map-import';
 import {
   averagePatternColour,
   cellColourResolver,
   cellColoursFromGround,
   type MinimapFeature,
+  type MinimapObjects,
   mapPreviewSize,
   minimapFeatureOfGood,
   minimapObjectLanes,
   minimapScene,
   patternSrcRect,
   rasterizeMinimap,
+  type SceneTerrain,
   texturePageKey,
 } from '@open-northland/render/data';
 
@@ -51,6 +52,13 @@ export function minimapFeatureByEditName(
   };
 }
 
+/** What a minimap is drawn from: a decoded `map.dat`'s lanes, or a format map's terrain lowered over
+ *  the content. */
+export type MinimapTerrain = Pick<
+  SceneTerrain,
+  'width' | 'height' | 'typeIds' | 'ground' | 'elevation' | 'brightness'
+> & { readonly objects?: MinimapObjects | undefined };
+
 /**
  * Builds the per-run synthesizer: pattern mean colours and page pixels are memoised across maps, so
  * each referenced page is read and averaged once. The returned function yields undefined when the map
@@ -58,7 +66,7 @@ export function minimapFeatureByEditName(
  */
 export function createMinimapSynthesizer(
   sources: MinimapSynthesizerSources,
-): (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined> {
+): (terrain: MinimapTerrain) => Promise<Uint8Array | undefined> {
   const patternByName = new Map<string, GfxPattern>();
   for (const row of sources.gfxPatterns) {
     if (row.editName !== undefined && row.texture !== undefined) patternByName.set(row.editName, row);

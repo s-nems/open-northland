@@ -21,9 +21,16 @@ export function mapFileNames(id: string): string[] {
   return Object.values(MAP_FILE_SUFFIXES).map((suffix) => `${id}${suffix}`);
 }
 
+/** What a map serves under `maps/`: a converted map's documents and files, or those of a map made in
+ *  the format. */
+export type ServedMapParts = Pick<
+  ConvertedMap,
+  'id' | 'terrainDocument' | 'scriptDocument' | 'documents' | 'subMaps' | 'assets' | 'minimap'
+>;
+
 /** The files one map owns under `maps/`, by file name, exactly as the content tree serves them: the
  *  format's documents in their canonical form, its sub-maps' among them. */
-export function mapFiles(map: ConvertedMap): Map<string, string | Uint8Array> {
+export function mapFiles(map: ServedMapParts): Map<string, string | Uint8Array> {
   const files = new Map<string, string | Uint8Array>();
   const { meta, texts, briefing } = map.documents;
   files.set(`${map.id}${MAP_FILE_SUFFIXES.terrain}`, writeMapDocument(TerrainDocument, map.terrainDocument));
