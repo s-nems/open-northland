@@ -12,7 +12,7 @@ import {
 } from '../../../components/missions/presentation.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { SimEvent } from '../../../core/events.js';
-import { type HalfCellNode, hexagonRing } from '../../../nav/halfcell.js';
+import { type HalfCellNode, hexagonRing, hexagonRingOnLattice } from '../../../nav/halfcell.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { missionHumans } from '../targets.js';
@@ -109,18 +109,30 @@ export function setScriptedAreaMarkers(
   pass: MissionPass,
   op: Extract<MissionResultOp, { opcode: 'SetMapAreaMarker' | 'SetMapAreaMarkerMagic' }>,
 ): void {
+  const radius = Math.max(1, op.range);
   emitPersistent(pass, {
     kind: 'missionAreaMarkers',
     magic: op.opcode === 'SetMapAreaMarkerMagic',
-    points: ringPoints(op.point, Math.max(1, op.range), Math.max(1, op.index)),
+    points: ringPoints(pass, op.point, radius, Math.max(1, op.index)),
     placed: op.flag,
   });
 }
 
-/** Every `spacing`th step of each side of the ring at `radius` around `centre`. */
-function ringPoints(centre: HalfCellNode, radius: number, spacing: number): HalfCellNode[] {
+/** Every `spacing`th step of each side of the ring at `radius` around `centre`, the map's points
+ *  alone; the whole ring on a mapless world. */
+function ringPoints(
+  pass: MissionPass,
+  centre: HalfCellNode,
+  radius: number,
+  spacing: number,
+): HalfCellNode[] {
+  const terrain = pass.ctx.terrain;
+  const ring =
+    terrain === undefined
+      ? hexagonRing(centre, radius)
+      : hexagonRingOnLattice(centre, radius, terrain.width, terrain.height);
   const points: HalfCellNode[] = [];
-  for (const { point, step } of hexagonRing(centre, radius)) if (step % spacing === 0) points.push(point);
+  for (const { point, step } of ring) if (step % spacing === 0) points.push(point);
   return points;
 }
 

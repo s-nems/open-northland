@@ -453,6 +453,60 @@ export function hexRingHx(hx: number, hy: number, radius: number, index: number)
 }
 
 /**
+ * The steps of {@link hexagonRing} whose point lies on the `width` x `height` lattice, in the ring's
+ * order. Each side walks only the steps whose row, or on a level side whose column, the lattice
+ * holds, so the walk is bounded by the lattice and not by the radius.
+ */
+export function* hexagonRingOnLattice(
+  centre: HalfCellNode,
+  radius: number,
+  width: number,
+  height: number,
+): Generator<{ readonly point: HalfCellNode; readonly step: number }> {
+  const onLattice = (hx: number, hy: number) => hx >= 0 && hx < width && hy >= 0 && hy < height;
+  if (radius <= 0) {
+    if (onLattice(centre.hx, centre.hy)) yield { point: centre, step: 0 };
+    return;
+  }
+  for (let side = 0; side < RING_SIDE_COUNT; side++) {
+    const [from, to] = sideStepsOnLattice(centre, radius, side, width, height);
+    for (let step = from; step < to; step++) {
+      const index = side * radius + step;
+      const hx = hexRingHx(centre.hx, centre.hy, radius, index);
+      const hy = hexRingHy(centre.hy, radius, index);
+      if (onLattice(hx, hy)) yield { point: { hx, hy }, step };
+    }
+  }
+}
+
+/** The steps `[from, to)` of ring side `side` whose row the lattice holds, and on a level side whose
+ *  column it holds too. */
+function sideStepsOnLattice(
+  centre: HalfCellNode,
+  radius: number,
+  side: number,
+  width: number,
+  height: number,
+): readonly [number, number] {
+  const first = side * radius;
+  const hy = hexRingHy(centre.hy, radius, first);
+  const dy = RING_STEP_DY[side] ?? 0;
+  if (dy !== 0) return stepsWithin(hy, dy, height, radius);
+  if (hy < 0 || hy >= height) return [0, 0];
+  // A level side moves one column a step.
+  const dx = Math.sign(RING_STEP_DOUBLED_DX[side] ?? 0);
+  return stepsWithin(hexRingHx(centre.hx, centre.hy, radius, first), dx, width, radius);
+}
+
+/** The steps `[from, to)` among `steps` at which `start + slope * step`, `slope` one either way, lies
+ *  in `[0, size)`. */
+function stepsWithin(start: number, slope: number, size: number, steps: number): readonly [number, number] {
+  const from = slope > 0 ? -start : start - size + 1;
+  const to = slope > 0 ? size - start : start + 1;
+  return [Math.max(0, from), Math.min(steps, to)];
+}
+
+/**
  * The map points at hexagon distance `radius` from `centre`, in the original's ring order: a walk
  * that starts `radius` steps north-west of the centre and turns east, south-east, south-west, west,
  * north-west, north-east, `radius` steps a side (reading). `step` counts from 0 on every side. A

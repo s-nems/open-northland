@@ -4,6 +4,7 @@ import {
   HEX_DIRECTIONS,
   type HexDirection,
   hexagonRing,
+  hexagonRingOnLattice,
   hexDistance,
   hexRingHx,
   hexRingHy,
@@ -66,5 +67,33 @@ describe('the hexagon ring order', () => {
     for (const centre of CENTRES)
       for (let radius = 0; radius <= MAX_RADIUS; radius++)
         for (const { point } of hexagonRing(centre, radius)) expect(hexDistance(centre, point)).toBe(radius);
+  });
+});
+
+describe('hexagonRingOnLattice', () => {
+  const WIDTH = 16;
+  const HEIGHT = 10;
+  const onLattice = ({ point }: { readonly point: HalfCellNode }) =>
+    point.hx >= 0 && point.hx < WIDTH && point.hy >= 0 && point.hy < HEIGHT;
+
+  it('yields the steps of the whole ring that land on the lattice, in their order', () => {
+    const centres = [...CENTRES, { hx: 20, hy: 4 }, { hx: 5, hy: -6 }, { hx: -9, hy: 14 }];
+    for (const centre of centres) {
+      for (let radius = 0; radius <= 2 * MAX_RADIUS; radius++) {
+        const whole = [...hexagonRing(centre, radius)].filter(onLattice);
+        expect(
+          [...hexagonRingOnLattice(centre, radius, WIDTH, HEIGHT)],
+          `${centre.hx},${centre.hy} r${radius}`,
+        ).toEqual(whole);
+      }
+    }
+  });
+
+  it('walks a ring far wider than the lattice in the lattice’s steps, not the ring’s', () => {
+    const far = { hx: 2_000_000_000, hy: 3 };
+    const ring = [...hexagonRingOnLattice(far, 1_999_999_995, WIDTH, HEIGHT)];
+    expect(ring.length).toBeGreaterThan(0);
+    expect(ring.every(onLattice)).toBe(true);
+    expect([...hexagonRingOnLattice(far, 1_000_000_000, WIDTH, HEIGHT)]).toEqual([]);
   });
 });

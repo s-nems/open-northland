@@ -163,6 +163,18 @@ describe('the one-shot display results', () => {
     ]);
   });
 
+  it('places no area markers for a ring that misses the map, whatever its range or centre', () => {
+    const far = { hx: 2_000_000_000, hy: 0 };
+    const rings = eventsAtLoadPass([
+      { opcode: 'SetMapAreaMarker', point: POINT, range: 2 ** 31 - 1, flag: true, index: 1 },
+      { opcode: 'SetMapAreaMarker', point: far, range: 1_000_000_000, flag: true, index: 1 },
+    ]);
+    expect(rings).toMatchObject([
+      { kind: 'missionAreaMarkers', points: [] },
+      { kind: 'missionAreaMarkers', points: [] },
+    ]);
+  });
+
   it('walks the hexagon ring for the area markers, every nth step', () => {
     const odd = { hx: 21, hy: 21 };
     const [ring, sparse, oddRing] = eventsAtLoadPass([
