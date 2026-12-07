@@ -8,9 +8,10 @@ import type {
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
-import { TICKS_PER_SECOND } from '@open-northland/sim';
+import { nodeOfPosition, TICKS_PER_SECOND } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { createInfoRows, goalProgressRows, type MissionInfoRow } from '../../game/map/info-lines.js';
+import { positionOf, standingEntity } from '../../game/snapshot/index.js';
 import type { HighlightOverlay, ScreenBox } from '../../hud/highlights.js';
 import { messages } from '../../i18n/index.js';
 import { createLastAnswerCache, type SessionHost } from '../../session/index.js';
@@ -57,6 +58,10 @@ export interface ScriptPresentationDeps {
   readonly centerOn: (worldX: number, worldY: number) => void;
   readonly camera: () => Camera;
   readonly screen: () => { readonly width: number; readonly height: number };
+  /** The surface the world draws on: a pointed-at human's bubble shows only where it is not covered. */
+  readonly canvas: HTMLElement;
+  /** Whether the viewer sees the cell of a half-cell node; absent, everything is seen. */
+  readonly seesNode?: (hx: number, hy: number) => boolean;
   readonly elevation?: ElevationField;
   readonly markers: ScriptMarkers;
   /** Absent without landscape art, as in a scene without content. */
@@ -122,7 +127,17 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     );
     markers.follow(seen.flatMap(({ target }) => (target.kind === 'people' ? target.entities : [])));
   };
-  /** The first human of a people highlight on screen, boxed for its bubble. */
+  /** Where a pointed-at human stands, world px, while the viewer sees its ground: a highlight never
+   *  shows a human the fog hides. */
+  const seenAnchor = (snapshot: WorldSnapshot, entity: number): { x: number; y: number } | null => {
+    const standing = standingEntity(snapshot, entity);
+    const position = standing === undefined ? undefined : positionOf(standing);
+    if (position === undefined) return null;
+    const node = nodeOfPosition(position.x, position.y);
+    if (deps.seesNode?.(node.hx, node.hy) === false) return null;
+    return entityAnchor(snapshot, entity, deps.elevation);
+  };
+  /** The first human of a people highlight seen on screen and not under the HUD, boxed for its bubble. */
   const peopleBox = (
     snapshot: WorldSnapshot,
     camera: Camera,
@@ -131,11 +146,12 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
   ): ScreenBox | null => {
     const zoom = camera.scale ?? 1;
     for (const entity of entities) {
-      const anchor = entityAnchor(snapshot, entity, deps.elevation);
+      const anchor = seenAnchor(snapshot, entity);
       if (anchor === null) continue;
       const x = anchor.x * zoom + camera.offsetX;
       const y = anchor.y * zoom + camera.offsetY;
       if (x < 0 || y < 0 || x > screen.width || y > screen.height) continue;
+      if (document.elementFromPoint(x, y) !== deps.canvas) continue;
       const width = PERSON_BOX_WIDTH * zoom;
       return { left: x - width / 2, top: y - PERSON_BOX_HEIGHT * zoom, width, bottom: y };
     }
@@ -271,7 +287,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       // Pushed every frame; the book keeps an unchanged list as it is.
       toolPanel.controller.setInfoLines(deps.siegeRows?.(lines, snapshot.tick) ?? lines);
       const screen = deps.screen();
-      markers.update(camera, screen, nowMs, snapshot);
+      markers.update(camera, screen, nowMs, (entity) => seenAnchor(snapshot, entity));
       if (seat !== highlightSeat) showHighlights();
       highlights.frame((target) => peopleBox(snapshot, camera, screen, target.entities));
     },

@@ -1,4 +1,5 @@
 import type { HighlightTarget } from '@open-northland/sim';
+import { HUD_DOM_Z } from './dom/root.js';
 
 /** The class that makes a marked control pulse (foundation.css); it shows wherever the control does. */
 const HIGHLIGHTED_CLASS = 'on-highlighted';
@@ -7,8 +8,9 @@ const BUBBLE_CLASS = 'on-highlight-bubble';
 const BUBBLE_AWAY_CLASS = 'on-highlight-bubble--away';
 /** Design px between a control and its bubble. */
 const BUBBLE_GAP_PX = 10;
-/** Above the orders ring, which stands above the DOM HUD. */
-const BUBBLE_Z = 60;
+/** On the DOM HUD's plane, laid after it so a bubble covers its panels, and under the orders ring, so
+ *  an opened ring is never hidden behind the bubble of the medallion that opened it. */
+const BUBBLE_Z = HUD_DOM_Z;
 
 export interface ShownHighlight {
   readonly target: HighlightTarget;

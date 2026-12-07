@@ -5,6 +5,8 @@ import { createHighlightOverlay } from '../../src/hud/highlights.js';
 const PULSE = 'on-highlighted';
 const BUILD = { kind: 'control', control: 'buildMenu' } as const;
 const HALL = { kind: 'building', houseType: 3 } as const;
+const MAN = { kind: 'people', humanId: 4, entities: [] } as const;
+const AWAY = 'on-highlight-bubble--away';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -76,5 +78,29 @@ describe('createHighlightOverlay', () => {
 
     overlay.show([{ target: HALL, text: 'Postaw dom' }]);
     expect(bubbles()).toEqual(['Postaw dom']);
+  });
+
+  it("stands a group's bubble over the box the frame gives for it, and away while there is none", () => {
+    const overlay = createHighlightOverlay({ scale: () => 1 });
+    overlay.show([{ target: MAN, text: 'Kliknij go' }]);
+    const bubble = document.querySelector<HTMLElement>('.on-highlight-bubble');
+    if (bubble === null) throw new Error('no bubble');
+    let box: { left: number; top: number; width: number; bottom: number } | null = {
+      left: 100,
+      top: 200,
+      width: 40,
+      bottom: 264,
+    };
+    overlay.frame(() => box);
+    // Centred over the box and a gap above it; jsdom lays the bubble out with no size.
+    expect([bubble.classList.contains(AWAY), bubble.style.left, bubble.style.top]).toEqual([
+      false,
+      '120px',
+      '190px',
+    ]);
+
+    box = null;
+    overlay.frame(() => box);
+    expect(bubble.classList.contains(AWAY)).toBe(true);
   });
 });

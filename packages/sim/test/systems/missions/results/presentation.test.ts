@@ -15,6 +15,7 @@ import { hexDistance } from '../../../../src/nav/halfcell.js';
 import type { MissionDefinition, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { missionObjects } from '../../../../src/systems/missions/object-index.js';
+import { MAX_HIGHLIGHTED_PEOPLE } from '../../../../src/systems/missions/results/presentation.js';
 import {
   firingSim,
   HEADQUARTERS,
@@ -248,6 +249,19 @@ describe('the highlights', () => {
     sim.run((CLEAR_ALL_SECONDS - CLEAR_SECONDS) * TICKS_PER_SECOND + PASS_TICKS);
     // A clear for every seat takes every seat's away.
     expect(sim.missionPresentation().highlights).toEqual([]);
+  });
+
+  it('point at no more of a group than the cap, and not at one who joins it later', () => {
+    const sim = firingSim([{ opcode: 'HighlightHumans', player: OWNER, humanId: HUMAN }]);
+    for (let i = 0; i <= MAX_HIGHLIGHTED_PEOPLE; i++) spawn(sim, { player: OWNER, missionId: HUMAN });
+    sim.run(LOAD_PASS);
+    const pointed = missionObjects(sim.world, HUMAN).slice(0, MAX_HIGHLIGHTED_PEOPLE);
+    spawn(sim, { player: OWNER, missionId: HUMAN });
+    sim.run(PASS_TICKS);
+    expect(missionObjects(sim.world, HUMAN)).toHaveLength(MAX_HIGHLIGHTED_PEOPLE + 2);
+    expect(sim.missionPresentation().highlights).toEqual([
+      { seat: OWNER, target: { kind: 'people', humanId: HUMAN, entities: pointed } },
+    ]);
   });
 
   it("point at a group's humans as it stands when the line runs, and report a group with nobody in it", () => {

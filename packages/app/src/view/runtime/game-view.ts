@@ -1471,6 +1471,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       controls,
       centerOn: jumpToWorld,
       screen: () => app.screen,
+      canvas: app.canvas,
+      seesNode: fogGates.seesNode,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
       markers: createScriptMarkers(
         scriptOverlay,

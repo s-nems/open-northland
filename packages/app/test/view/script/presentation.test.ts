@@ -126,6 +126,8 @@ function harness(
       camera = { ...camera, offsetX: SCREEN.width / 2 - x, offsetY: SCREEN.height / 2 - y };
     },
     screen: () => SCREEN,
+    // Never hit-tested here: the overlay stub asks for no people box.
+    canvas: {} as HTMLElement,
     markers,
     groundMarkers,
     effects,

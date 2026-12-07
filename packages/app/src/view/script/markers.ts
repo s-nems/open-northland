@@ -5,10 +5,9 @@ import {
   PalettedSprite,
   type PaletteLut,
 } from '@open-northland/render';
-import type { HalfCellNode, SimEvent, WorldSnapshot } from '@open-northland/sim';
+import type { HalfCellNode, SimEvent } from '@open-northland/sim';
 import { Container, Graphics } from 'pixi.js';
 import type { GuiArt } from '../../content/gui/art.js';
-import { entityAnchor } from '../projections/entity-anchor.js';
 
 /**
  * The map script's ten GUI marker slots, drawn as a screen overlay over the world at each point's
@@ -39,12 +38,13 @@ export interface ScriptMarkers {
   apply(event: SimEvent): void;
   /** The humans a people highlight points at, replacing the last list. */
   follow(entities: readonly number[]): void;
-  /** Per-frame: re-place every marker under the camera, a followed human's at its anchor in `snapshot`. */
+  /** Per-frame: re-place every marker under the camera, a followed human's at `anchorOf` it, world px;
+   *  a null anchor, for a human gone or out of the viewer's sight, draws none. */
   update(
     camera: Camera,
     screen: { readonly width: number; readonly height: number },
     nowMs: number,
-    snapshot: WorldSnapshot,
+    anchorOf: (entity: number) => { readonly x: number; readonly y: number } | null,
   ): void;
   dispose(): void;
 }
@@ -63,8 +63,6 @@ export function createScriptMarkers(
   /** Marked points by slot. */
   const gui = new Map<number, HalfCellNode>();
   let followed: readonly number[] = [];
-  /** The world-px points marked this frame, reused across frames. */
-  const points: { x: number; y: number }[] = [];
   const sprites: PalettedSprite[] = [];
   /** Whether the flat fallback holds strokes, so an empty frame never dirties it. */
   let drawnFallback = false;
@@ -97,7 +95,7 @@ export function createScriptMarkers(
     follow(entities) {
       followed = entities;
     },
-    update(camera, screen, nowMs, snapshot) {
+    update(camera, screen, nowMs, anchorOf) {
       if (
         gui.size === 0 &&
         followed.length === 0 &&
@@ -113,22 +111,13 @@ export function createScriptMarkers(
       for (const sprite of sprites) sprite.visible = false;
       const row = colourSlot();
       const margin = OFFSCREEN_MARGIN * zoom;
-      points.length = 0;
-      for (const { hx, hy } of gui.values()) {
-        const world = halfCellToScreen(hx, hy);
-        points.push({ x: world.x, y: world.y - (elevation?.liftAtNode(hx, hy) ?? 0) });
-      }
-      for (const entity of followed) {
-        const anchor = entityAnchor(snapshot, entity, elevation);
-        if (anchor !== null) points.push(anchor);
-      }
       let placed = 0;
-      for (const point of points) {
-        const sx = point.x * zoom + camera.offsetX;
-        const sy = point.y * zoom + camera.offsetY;
-        // A marker off the screen costs nothing: no sprite is placed or uploaded for it.
-        if (sx < -margin || sy < -margin || sx > screen.width + margin || sy > screen.height + margin)
-          continue;
+      /** One marker at a world-px point; one off the screen costs nothing: no sprite is placed or
+       *  uploaded for it. */
+      const place = (worldX: number, worldY: number): void => {
+        const sx = worldX * zoom + camera.offsetX;
+        const sy = worldY * zoom + camera.offsetY;
+        if (sx < -margin || sy < -margin || sx > screen.width + margin || sy > screen.height + margin) return;
         const sprite = spriteAt(placed, gfx, row);
         const frame = art?.gui.layer.atlas.frames.get(gfx);
         if (sprite !== null && frame !== undefined) {
@@ -141,7 +130,7 @@ export function createScriptMarkers(
             screen.width,
             screen.height,
           );
-          continue;
+          return;
         }
         const half = FALLBACK_HALF * zoom;
         fallback
@@ -152,6 +141,14 @@ export function createScriptMarkers(
           .closePath()
           .fill(FALLBACK_COLOR);
         drawnFallback = true;
+      };
+      for (const { hx, hy } of gui.values()) {
+        const world = halfCellToScreen(hx, hy);
+        place(world.x, world.y - (elevation?.liftAtNode(hx, hy) ?? 0));
+      }
+      for (const entity of followed) {
+        const anchor = anchorOf(entity);
+        if (anchor !== null) place(anchor.x, anchor.y);
       }
     },
     dispose() {
