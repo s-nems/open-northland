@@ -72,7 +72,6 @@ function parsedHeader(value: unknown): SaveGameHeader {
       'missionScriptFingerprint',
     ),
     mapAiScriptFingerprint: parseContentFingerprint(raw.mapAiScriptFingerprint, 'mapAiScriptFingerprint'),
-    mapModulesFingerprint: parseContentFingerprint(raw.mapModulesFingerprint, 'mapModulesFingerprint'),
     savedAt: parseSavedAt(raw.savedAt),
     mapId: asNullableString(raw.mapId, `${at}.mapId`),
     subMapId: asNullableString(raw.subMapId, `${at}.subMapId`),

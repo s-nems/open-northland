@@ -408,11 +408,11 @@ describe('SoundDriver', () => {
   });
 });
 
-describe('SoundDriver interlude', () => {
+describe('SoundDriver music played once', () => {
   const STANDARD = '/music/mission_arabs1_standard.ogg';
   const DANGER = '/music/mission_arabs1_danger.ogg';
-  /** An app asset: an absolute path, fetched as it stands rather than under the music base. */
-  const INTERLUDE = musicTrack('battle', { file: '/audio/battle.ogg', loopStartS: 0 });
+  const ONCE = 'missionMidgard1';
+  const ONCE_FILE = '/music/mission_midgard1_standard.ogg';
   const owned: WorldSnapshot = {
     tick: 1,
     entities: [{ id: 7, components: { Owner: { player: 1 }, Building: {} } }],
@@ -429,6 +429,8 @@ describe('SoundDriver interlude', () => {
         tracks: {
           mission_arabs1_standard: musicTrack('mission_arabs1_standard'),
           mission_arabs1_danger: musicTrack('mission_arabs1_danger'),
+          // Looping from its start, so one pass plays the whole clip.
+          mission_midgard1_standard: musicTrack('mission_midgard1_standard', { loopStartS: 0 }),
         },
       },
     });
@@ -444,12 +446,12 @@ describe('SoundDriver interlude', () => {
     return source;
   };
 
-  it('crossfades into the track, plays it once and then resumes the map music', async () => {
+  it('crossfades into the music, plays it once and then resumes the map music', async () => {
     const { driver, ctx, fetched } = await mapMusic();
     const map = latest(ctx);
-    driver.playInterlude(INTERLUDE);
+    driver.playMusicOnce(ONCE);
     await flush();
-    expect(fetched.at(-1)).toBe('/audio/battle.ogg');
+    expect(fetched.at(-1)).toBe(ONCE_FILE);
     const interlude = latest(ctx);
     // Opens now, under the map stem's fade, rising over its own fade-in; one pass, no loop.
     expect(interlude.startedAt).toBe(0);
@@ -465,17 +467,16 @@ describe('SoundDriver interlude', () => {
     await flush();
     expect(latest(ctx)).not.toBe(interlude);
     expect(latest(ctx).buffer).not.toBeNull();
-    expect(fetched.filter((url) => url === '/audio/battle.ogg')).toHaveLength(1);
+    expect(fetched.filter((url) => url === ONCE_FILE)).toHaveLength(1);
     expect(fetched).toContain(STANDARD);
   });
 
-  it('does not restart the track while it plays, nor let a fight cut it short', async () => {
+  it('lets no fight cut the music short, and resumes the music the fight called for', async () => {
     const { driver, ctx, fetched } = await mapMusic();
-    driver.playInterlude(INTERLUDE);
+    driver.playMusicOnce(ONCE);
     await flush();
     const interlude = latest(ctx);
     const sources = ctx.sources.length;
-    driver.playInterlude(INTERLUDE);
     const struck: readonly SimEvent[] = Array.from({ length: TENSE_ENTER_THREAT }, () => ({
       kind: 'combatHit',
       damage: 250,
@@ -490,11 +491,11 @@ describe('SoundDriver interlude', () => {
     expect(ctx.sources).toHaveLength(sources);
     expect(interlude.stoppedAt).toBeNull();
 
-    // The fight the playlist followed meanwhile is what resumes, and a later launch plays it again.
+    // The fight the playlist followed meanwhile is what resumes, and a later rule plays it again.
     interlude.onended?.();
     await flush();
     expect(fetched.at(-1)).toBe(DANGER);
-    driver.playInterlude(INTERLUDE);
+    driver.playMusicOnce(ONCE);
     await flush();
     expect(latest(ctx).startedAt).toBe(0);
     expect(ctx.sources).toHaveLength(sources + 2);
@@ -504,7 +505,7 @@ describe('SoundDriver interlude', () => {
     const { driver, ctx } = await mapMusic();
     driver.setEnabled(false);
     const sources = ctx.sources.length;
-    driver.playInterlude(INTERLUDE);
+    driver.playMusicOnce(ONCE);
     driver.setEnabled(true);
     await flush();
     // Unmuting re-asserts the map music, not a launch made while muted.

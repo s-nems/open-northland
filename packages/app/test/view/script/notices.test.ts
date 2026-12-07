@@ -1,31 +1,23 @@
+// @vitest-environment jsdom
 import type { SimEvent } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   mapNoticesOf,
+  mountScriptNotices,
   NOTICE_SHOWN_MS,
   NoticeQueue,
   noticeText,
   sameNotice,
-} from '../../../src/view/escalation/notices.js';
+} from '../../../src/view/script/notices.js';
 
 const ATTACK = { title: 1 };
 const REINFORCEMENTS = { title: 2, detail: 3 };
 const LANDING = { title: 4 };
 const LIGHT_ARMOR = { title: 5, detail: 6 };
 
-describe('mapNoticesOf', () => {
-  it('announces each attack launch, landing and gear step with the notice it carries', () => {
-    const events: SimEvent[] = [
-      { kind: 'mapEscalationAttackLaunched', wave: 1, seats: [0], notice: ATTACK },
-      { kind: 'mapEscalationAttackLaunched', wave: 2, seats: [0], notice: REINFORCEMENTS },
-      { kind: 'mapEscalationAttackLaunched', wave: 3, seats: [0] },
-      { kind: 'mapEscalationLanding', wave: 3, seats: [0], notice: LANDING },
-      { kind: 'mapEscalationGearStep', step: 1, notice: LIGHT_ARMOR },
-      { kind: 'mapEscalationGearStep', step: 2 },
-    ];
-    expect(mapNoticesOf(events, 0)).toEqual([ATTACK, REINFORCEMENTS, LANDING, LIGHT_ARMOR]);
-  });
+afterEach(() => document.body.replaceChildren());
 
+describe('mapNoticesOf', () => {
   it("shows a rule's notice to its seat or every seat, and every one to a viewer of every seat", () => {
     const events: SimEvent[] = [
       { kind: 'missionNotice', seat: 0, notice: ATTACK },
@@ -59,5 +51,32 @@ describe('NoticeQueue', () => {
     expect(queue.current(10 + NOTICE_SHOWN_MS - 1)?.notice).toBe(ATTACK);
     expect(queue.current(10 + NOTICE_SHOWN_MS)?.notice).toBe(REINFORCEMENTS);
     expect(queue.current(10 + 2 * NOTICE_SHOWN_MS)).toBeNull();
+  });
+});
+
+describe('mountScriptNotices', () => {
+  it('shows a notice raised again while it stands as a fresh one once the first runs out', () => {
+    const plane = document.createElement('div');
+    document.body.append(plane);
+    let nowMs = 0;
+    const notices = mountScriptNotices({
+      plane,
+      mapText: () => 'Ships are landing!',
+      now: () => nowMs,
+      seat: () => 0,
+    });
+    const landing: SimEvent[] = [{ kind: 'missionNotice', seat: 0, notice: LANDING }];
+    notices.onEvents(landing);
+    notices.frame();
+    const first = plane.firstElementChild;
+    nowMs = NOTICE_SHOWN_MS / 2;
+    notices.onEvents(landing);
+    notices.frame();
+    expect(plane.firstElementChild).toBe(first);
+    nowMs = NOTICE_SHOWN_MS;
+    notices.frame();
+    expect(plane.children).toHaveLength(1);
+    expect(plane.firstElementChild).not.toBe(first);
+    notices.dispose();
   });
 });

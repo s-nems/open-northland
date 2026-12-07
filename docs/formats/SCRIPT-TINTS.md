@@ -78,7 +78,7 @@ settler in daylight. We read the author's intent instead:
   palettes draw windows and doors with the same wood and plaster ramps as the beams and walls, so the
   glow follows the whole figure rather than its openings.
 - The graphics setting "Day and night cycle" (`dayNight`) turns the composite off: what night remains
-  (a cave's mood, a siege attack) draws as the flat shown grade, with no pools, flames or lit figures.
+  (a cave's mood, a rule's darkness) draws as the flat shown grade, with no pools, flames or lit figures.
 - Every other colour stays on the terrain divided by the scene's multiply, so
   the product on screen is what the script asked for. Under a darkening grade a brightening local
   tint (the glow under a fire) keeps a fifth of its excess instead (`LOCAL_GLOW_SHARE`): the fire's
@@ -103,7 +103,7 @@ only: the sim's tint state and the script keep running either way.
   weather (magiczny_las, krwawa_rzeka). The weather rule's `off`, or the player's weather setting off,
   clears that tint as well. A colour written once is the map's look and stays.
 - `off`, or the player's setting off, holds a cycling script at daylight. A static mood, a weather
-  ramp and a siege attack's night stay.
+  ramp and a rule's darkness stay.
 - `on` runs the game's own cycle on a map without one. It is straznicypolnocy's chain, step for step
   (50 minutes), read from the match tick, so a save and every client agree. The map's whole-map tint
   lies over it: a weather ramp or a static mood darkens the cycle, and what it would brighten is

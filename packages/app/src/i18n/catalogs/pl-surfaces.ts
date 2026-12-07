@@ -485,7 +485,7 @@ export const plSurfaces = {
         'Deszcz, śnieg i burze piaskowe tam, gdzie przewiduje je mapa: padające krople i płatki, mgła i światło burzy, mokra i zaśnieżona ziemia, rozpryski, wiatr i grzmoty. Pogoda nigdy nie zmienia samej rozgrywki. Po wyłączeniu niebo jest czyste, a pogody nie słychać.',
       dayNight: 'Cykl dnia i nocy',
       dayNightTip:
-        'Dzień i noc tam, gdzie prowadzi je mapa lub reguła gry: słońce, zmierzch i noc, w której ogniska, domy i osadnicy rozświetlają mapę. Cykl nigdy nie zmienia samej rozgrywki. Po wyłączeniu zawsze jest dzień, a grafika ma mniej pracy; mroczne mapy i nocne ataki są wtedy równomiernie przyciemnione.',
+        'Dzień i noc tam, gdzie prowadzi je mapa lub reguła gry: słońce, zmierzch i noc, w której ogniska, domy i osadnicy rozświetlają mapę. Cykl nigdy nie zmienia samej rozgrywki. Po wyłączeniu zawsze jest dzień, a grafika ma mniej pracy; mroczne mapy są wtedy równomiernie przyciemnione.',
       uiScale: 'Skala interfejsu',
       uiScaleTip: 'Wielkość paneli, przycisków i napisów w menu i w grze; nie zmienia ostrości świata.',
       uiScalePinnedTip: 'Ta sesja ma stałą wartość diagnostyczną ?uiscale.',

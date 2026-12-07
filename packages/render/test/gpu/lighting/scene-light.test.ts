@@ -156,21 +156,22 @@ describe('SceneLight at night', () => {
   });
 });
 
-describe('SceneLight attack night', () => {
+describe("SceneLight darkness of a map's rules", () => {
   const camera = { offsetX: 0, offsetY: 0, scale: 1 };
   const renderer = { resolution: 1, render: vi.fn() } as unknown as Renderer;
   const frame = (gameSeconds: number) => ({ ...frameAt(gameSeconds), camera, renderer });
+  const DUSK = 0.4;
 
-  it('falls over a day as a lit night and lifts back to daylight', () => {
+  it('falls over a day as a lit night at full and lifts back to daylight', () => {
     const light = new SceneLight();
     light.update(frame(0));
-    light.setAttackNight(true);
+    light.setDarkness(1);
     light.update(frame(1));
     expect(light.nightLevel()).toBeLessThan(1);
     light.update(frame(4));
     expect(light.nightLevel()).toBe(1);
     expect(light.composite()).not.toBeNull();
-    light.setAttackNight(false);
+    light.setDarkness(0);
     light.update(frame(8));
     expect(light.nightLevel()).toBe(0);
     expect(light.container.visible).toBe(false);
@@ -183,46 +184,25 @@ describe('SceneLight attack night', () => {
     light.setTarget(deep, true);
     light.update(frame(0));
     const before = [...light.drawnGrade()];
-    light.setAttackNight(true);
+    light.setDarkness(1);
     light.update(frame(4));
     expect([...light.drawnGrade()]).toEqual(before);
     light.destroy();
   });
-});
 
-describe("SceneLight darkness of a map's rules", () => {
-  const camera = { offsetX: 0, offsetY: 0, scale: 1 };
-  const renderer = { resolution: 1, render: vi.fn() } as unknown as Renderer;
-  const frame = (gameSeconds: number) => ({ ...frameAt(gameSeconds), camera, renderer });
-  const DUSK = 0.4;
-
-  it("shows as the attack night at full, and the attack's night over a lighter one until the attack ends", () => {
-    const attack = new SceneLight();
-    attack.update(frame(0));
-    attack.setAttackNight(true);
-    attack.update(frame(4));
+  it('darkens a day part of the way at a lighter level, taken at once with a snap', () => {
+    const night = new SceneLight();
+    night.update(frame(0));
+    night.setDarkness(1, true);
+    night.update(frame(0.1));
     const ruled = new SceneLight();
     ruled.update(frame(0));
-    ruled.setDarkness(1);
-    ruled.update(frame(4));
-    expect(ruled.drawnGrade()).toEqual(attack.drawnGrade());
-    expect(ruled.nightLevel()).toBe(1);
-
     ruled.setDarkness(DUSK, true);
-    ruled.update(frame(4.1));
+    ruled.update(frame(0.1));
     const dusk = [...ruled.drawnGrade()];
-    expect(dusk[0]).toBeGreaterThan(attack.drawnGrade()[0]);
+    expect(dusk[0]).toBeGreaterThan(night.drawnGrade()[0]);
     expect(dusk[0]).toBeLessThan(1);
-    ruled.setAttackNight(true);
-    ruled.update(frame(8));
-    expect(ruled.drawnGrade()).toEqual(attack.drawnGrade());
-    ruled.setAttackNight(false);
-    ruled.update(frame(12));
-    expect([...ruled.drawnGrade()]).toEqual(dusk);
-    ruled.setDarkness(0);
-    ruled.update(frame(16));
-    expect(ruled.container.visible).toBe(false);
-    attack.destroy();
+    night.destroy();
     ruled.destroy();
   });
 });

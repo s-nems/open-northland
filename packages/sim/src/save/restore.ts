@@ -1,4 +1,4 @@
-import { type ContentSet, jsonFingerprint, type MapModules } from '@open-northland/data';
+import { type ContentSet, jsonFingerprint } from '@open-northland/data';
 import {
   type MapAiScript,
   MapAiState,
@@ -39,8 +39,6 @@ export interface RestoreOptions {
   missions?: MissionScript;
   /** The map's `[AIData]` rows, on the same terms for a save that carries a seat's program state. */
   mapAiScript?: MapAiScript;
-  /** The map's modules, which must be the ones the run was saved under. */
-  mapModules?: MapModules;
   /** The caller's fingerprint of the map documents the target is built from, as the save header
    *  records one; a save that records one restores only onto the same. */
   mapRulesFingerprint?: string;
@@ -86,17 +84,12 @@ export function restoreSimulation(save: SaveGame, opts: RestoreOptions): Simulat
   if (header.mapAiScriptFingerprint !== aiFingerprint) {
     throw new Error('save.header.mapAiScriptFingerprint: the loaded map AI script differs from the save');
   }
-  const modulesFingerprint = opts.mapModules === undefined ? null : jsonFingerprint(opts.mapModules);
-  if (header.mapModulesFingerprint !== modulesFingerprint) {
-    throw new Error('save.header.mapModulesFingerprint: the loaded map modules differ from the save');
-  }
   const sim = new Simulation({
     seed: header.seed,
     content: opts.content,
     ...(opts.map !== undefined ? { map: opts.map } : {}),
     ...(opts.missions !== undefined ? { missions: opts.missions } : {}),
     ...(opts.mapAiScript !== undefined ? { mapAiScript: opts.mapAiScript } : {}),
-    ...(opts.mapModules !== undefined ? { mapModules: opts.mapModules } : {}),
   });
   const fingerprint = sim.mapFingerprint ?? null;
   if (fingerprint !== header.mapFingerprint) {

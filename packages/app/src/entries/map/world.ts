@@ -338,7 +338,6 @@ export function restoreMapWorld(options: RestoreWorldOptions, save: SaveGame): R
     map: terrain,
     ...(options.script?.missions !== undefined ? { missions: options.script.missions } : {}),
     ...(ai !== undefined && ai.length > 0 ? { mapAiScript: ai } : {}),
-    ...(options.script?.modules !== undefined ? { mapModules: options.script.modules } : {}),
     ...rules,
   });
   return { sim, kind: authored !== null ? 'authored' : 'bare' };

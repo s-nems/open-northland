@@ -20,7 +20,6 @@ import type {
   InfoLineView,
   LandscapeEditView,
   LoggedCommand,
-  MapEscalationView,
   MatchGoalProgress,
   MatchOutcome,
   MatchRank,
@@ -163,8 +162,6 @@ export interface SessionHost {
   /** A goal table's ranking, winners first; empty under any other rule. */
   matchRanking(): readonly MatchRank[];
   missionStatus(): readonly MissionStatus[];
-  /** A map's siege schedule as it stands; null on a map without one. */
-  mapEscalation(): MapEscalationView | null;
 
   // Per tick.
 

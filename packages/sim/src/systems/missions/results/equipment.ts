@@ -86,7 +86,7 @@ export function replaceScriptedWeapon(
  * follow it, while he keeps his stance and its anchor; the old weapon is gone. A man posted to a tower
  * keeps his weapon: each of its posts takes one bow class, so another class would take him off it.
  */
-export function replaceWeapon(world: World, ctx: SystemContext, e: Entity, from: number, to: number): void {
+function replaceWeapon(world: World, ctx: SystemContext, e: Entity, from: number, to: number): void {
   if (world.tryGet(e, Equipment)?.weapon?.goodType !== from || towerPostFor(world, ctx, e) !== null) return;
   wieldWeaponGoodInPlace(world, ctx, e, to);
 }

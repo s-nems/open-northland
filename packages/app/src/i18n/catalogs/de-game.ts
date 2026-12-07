@@ -9,11 +9,7 @@ export const deGame = {
     retry: 'Erneut versuchen',
   },
   hud: {
-    escalation: {
-      nextAttack: 'Nächster Angriff in {time}',
-      attackRunning: 'Angriff läuft',
-      modeMark: '{mode}-Modus',
-    },
+    modeMark: '{mode}-Modus',
     armyOrderLimit:
       'Wähle höchstens {limit} Einheiten für einen Befehl aus. Keine Einheit hat diesen Befehl erhalten.',
     diplomacyMap: {

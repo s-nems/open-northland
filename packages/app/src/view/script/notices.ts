@@ -1,24 +1,13 @@
-import type { MapNotice } from '@open-northland/data';
-import type { SimEvent } from '@open-northland/sim';
-import type { CentreNoticeText } from '../../hud/dom/centre-notice.js';
+import type { MapNotice, SimEvent } from '@open-northland/sim';
+import { type CentreNoticeText, createCentreNotice } from '../../hud/dom/centre-notice.js';
 
-/** The centre-screen notices a batch of sim events raises for a viewer of `seat`, in order: a map
- *  module's, and a rule's for that seat or every seat. A viewer of every seat (null) sees each. */
+/** The centre-screen notices a batch of sim events raises for a viewer of `seat`, in order: a rule's
+ *  for that seat or every seat. A viewer of every seat (null) sees each. */
 export function mapNoticesOf(events: readonly SimEvent[], seat: number | null): MapNotice[] {
   const out: MapNotice[] = [];
   for (const event of events) {
-    switch (event.kind) {
-      case 'mapEscalationAttackLaunched':
-      case 'mapEscalationGearStep':
-      case 'mapEscalationLanding':
-        if (event.notice !== undefined) out.push(event.notice);
-        break;
-      case 'missionNotice':
-        if (seat === null || event.seat === null || event.seat === seat) out.push(event.notice);
-        break;
-      default:
-        break;
-    }
+    if (event.kind !== 'missionNotice') continue;
+    if (seat === null || event.seat === null || event.seat === seat) out.push(event.notice);
   }
   return out;
 }
@@ -42,7 +31,7 @@ export function noticeText(
 export const NOTICE_SHOWN_MS = 5000;
 
 /** One showing of a notice: a notice shown again is a new showing, so its fade starts over. */
-export interface NoticeShowing<T> {
+interface NoticeShowing<T> {
   readonly notice: T;
   readonly sinceMs: number;
 }
@@ -69,4 +58,45 @@ export class NoticeQueue<T> {
     }
     return this.shown;
   }
+}
+
+export interface ScriptNoticesDeps {
+  readonly plane: HTMLElement;
+  /** The map's own strings by id, in the player's map text language; the notices' words. */
+  readonly mapText: (stringId: number) => string | undefined;
+  readonly now: () => number;
+  /** The seat whose rules' notices show; null for a viewer of every seat. */
+  readonly seat: () => number | null;
+}
+
+/** The centre-screen notices a map's rules show, one at a time in the order they were raised. */
+export interface ScriptNotices {
+  onEvents(events: readonly SimEvent[]): void;
+  /** Once a frame. */
+  frame(): void;
+  dispose(): void;
+}
+
+export function mountScriptNotices(deps: ScriptNoticesDeps): ScriptNotices {
+  const queue = new NoticeQueue<MapNotice>(sameNotice);
+  const banner = createCentreNotice(deps.plane, NOTICE_SHOWN_MS);
+  let showing: NoticeShowing<MapNotice> | null = null;
+  return {
+    onEvents(events) {
+      // A notice the map has no words for takes no turn on screen.
+      for (const notice of mapNoticesOf(events, deps.seat()))
+        if (noticeText(notice, deps.mapText) !== null) queue.push(notice);
+    },
+    frame() {
+      const next = queue.current(deps.now());
+      if (next !== showing) {
+        showing = next;
+        // A fresh text for every showing, so a notice shown again restarts its fade.
+        banner.show(next === null ? null : noticeText(next.notice, deps.mapText));
+      }
+    },
+    dispose() {
+      banner.dispose();
+    },
+  };
 }

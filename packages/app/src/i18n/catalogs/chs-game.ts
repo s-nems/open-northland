@@ -8,11 +8,7 @@ export const chsGame = {
     retry: '重试',
   },
   hud: {
-    escalation: {
-      nextAttack: '下次进攻：{time} 后',
-      attackRunning: '进攻进行中',
-      modeMark: '{mode}模式',
-    },
+    modeMark: '{mode}模式',
     armyOrderLimit: '一道命令最多只能选择 {limit} 个单位。没有任何单位收到这道命令。',
     diplomacyMap: {
       title: '外交地图',

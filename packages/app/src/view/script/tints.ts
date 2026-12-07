@@ -317,13 +317,13 @@ function sceneTintReachesNight(
 /**
  * Whether this world's scene light can fall to a night, where it composites the world through the lit
  * mask (`gpu/lighting/scene-light.ts`): the player's setting shows day and night, and the game's own
- * cycle runs, a siege can bring its attack night, its scripts darken the world, or a whole-map tint the
- * map holds or its scripts write is dark enough to light the lamps. A cave's static dark counts, as does
- * a weather darkening whether weather shows or not, since the player may turn weather on mid-game.
+ * cycle runs, its scripts darken the world, or a whole-map tint the map holds or its scripts write is
+ * dark enough to light the lamps. A cave's static dark counts, as does a weather darkening whether
+ * weather shows or not, since the player may turn weather on mid-game.
  * Turning day and night on mid-game is not foreseen.
  */
 export async function worldCanShowNight(
-  host: Pick<SessionHost, 'missions' | 'landscapeEdits' | 'mapEscalation'>,
+  host: Pick<SessionHost, 'missions' | 'landscapeEdits'>,
   {
     pinnedTint = null,
     dayNight = 'map',
@@ -331,7 +331,7 @@ export async function worldCanShowNight(
   }: Pick<ScriptTintOptions, 'pinnedTint' | 'dayNight' | 'dayNightShown'>,
 ): Promise<boolean> {
   if (!dayNightShown) return false;
-  if (dayNight === 'on' || host.mapEscalation() !== null || scriptsDarken(host)) return true;
+  if (dayNight === 'on' || scriptsDarken(host)) return true;
   try {
     const tintOps = scriptTintOps(host);
     const candidates = sceneTintCandidates((await host.landscapeEdits()).tints, tintOps, pinnedTint);

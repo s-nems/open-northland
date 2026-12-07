@@ -487,7 +487,7 @@ export const enSurfaces = {
         'Rain, snow and sandstorms where the map calls for them: falling drops and flakes, mist and storm light, wet and snowy ground, splashes, wind and thunder. Weather never changes the game itself. Off shows clear skies and silences the weather.',
       dayNight: 'Day and night cycle',
       dayNightTip:
-        'Day and night where the map or the game rule runs them: sun, dusk and a night when fires, houses and settlers light the map. The cycle never changes the game itself. Off keeps it daytime with less graphics work; dark maps and attack nights are then evenly darkened.',
+        'Day and night where the map or the game rule runs them: sun, dusk and a night when fires, houses and settlers light the map. The cycle never changes the game itself. Off keeps it daytime with less graphics work; dark maps are then evenly darkened.',
       uiScale: 'Interface scale',
       uiScaleTip:
         'Size of panels, buttons and text in the menu and in game; does not change world sharpness.',

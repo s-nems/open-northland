@@ -111,7 +111,7 @@ import {
 } from '../../hud/tool-panel/residents/projection.js';
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
-import { currentLocale, mapTextLanguage, messages } from '../../i18n/index.js';
+import { currentLocale, formatMessage, mapTextLanguage, messages } from '../../i18n/index.js';
 import { presentationPack } from '../../presentation/pack.js';
 import type { OffThreadTickCost, SessionHost } from '../../session/index.js';
 import { setUpdateContinuation } from '../../update/watcher.js';
@@ -128,8 +128,6 @@ import type { CameraController } from '../camera/index.js';
 import { cameraCenteredOnWorld, clientToScreen as clientToScreenPx } from '../camera/index.js';
 import { clearCanvasCursors } from '../cursors/element.js';
 import { createDiplomacyActions } from '../diplomacy-actions.js';
-import { ATTACK_MUSIC } from '../escalation/attack-music.js';
-import { mountSiegePresentation } from '../escalation/index.js';
 import {
   applyGameSpeed,
   buildingLabelsFromContent,
@@ -168,6 +166,7 @@ import { createScriptEffects } from '../script/effects.js';
 import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
 import { createScriptMarkers } from '../script/markers.js';
 import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
+import { mountScriptNotices } from '../script/notices.js';
 import { createScriptPresentation } from '../script/presentation.js';
 import { mountScriptTints } from '../script/tints.js';
 import { patchStoredSettings, readStoredSettings } from '../settings/store.js';
@@ -1103,18 +1102,16 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tick: host.tick,
     });
     cleanup.push(() => scriptTints.dispose());
-    const siege = mountSiegePresentation({
-      host,
-      modeTitle: deps.modeTitle ?? null,
+    const notices = mountScriptNotices({
       plane: hudDom.element,
       mapText,
-      setAttackNight: (on) => renderer.setAttackNight(on),
-      setModeMark: (text) => toolPanel.controller.setModeMark(text),
-      playAttackMusic: () => soundDriver?.playInterlude(ATTACK_MUSIC),
       now: () => performance.now(),
       seat: () => (viewer.wholeMap() ? null : viewerPlayer()),
     });
-    cleanup.push(() => siege.dispose());
+    cleanup.push(() => notices.dispose());
+    const modeTitle = deps.modeTitle ?? null;
+    if (modeTitle !== null)
+      toolPanel.controller.setModeMark(formatMessage(messages().hud.modeMark, { mode: modeTitle }));
     let presentation: ReturnType<typeof createScriptPresentation> | null = null;
     const subMissions = createSubMissions({
       host,
@@ -1148,7 +1145,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       presentation: (events) => {
         presentation?.onEvents(events);
-        siege.onEvents(events);
+        notices.onEvents(events);
       },
     });
 
@@ -1514,7 +1511,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       // around them, so they stay the map's own words even while the book translates.
       mapText,
       goodLabel: (typeId) => goodLabelByType.get(typeId),
-      siegeRows: siege.infoRows,
       now: () => performance.now(),
       keepPlayingAfterResult: () =>
         keepsPlayingAfterResult(host.matchOutcome(localPlayer), sharedClock, scriptEndsVictory),
@@ -1787,7 +1783,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         onEvents,
         onFrame: (snapshot) => {
           autosave?.update(snapshot.tick, liveSettings.settings.current());
-          siege.frame();
+          notices.frame();
           scriptTints.frame(snapshot.tick);
           netOverlays?.refresh();
           // A spectator's seat switch or a rebinding changes what the ping button says.

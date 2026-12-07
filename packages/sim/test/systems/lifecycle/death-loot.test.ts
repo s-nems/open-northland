@@ -1,4 +1,3 @@
-import { MapModules } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -265,10 +264,9 @@ describe('a fallen character drops its gear beside the bones', () => {
   });
 });
 
-describe("a map's withheld death drops", () => {
-  const FORTRESS_SIDE = 6;
+describe('a lootless seat', () => {
+  const LOOTLESS_SIDE = 6;
   const PLAYER = 0;
-  const RULE = MapModules.parse({ deathDrops: { version: 1, withheldSeats: [FORTRESS_SIDE] } });
   const FULL_KIT: Gear = {
     weapon: worn(SWORD),
     armor: worn(MAIL),
@@ -276,56 +274,37 @@ describe("a map's withheld death drops", () => {
     misc: misc(worn(STRENGTH_AMULET), worn(HEAL_DRAUGHT)),
   };
 
-  function dropsOf(seat: number): Map<number, number> {
-    const sim = mappedSim();
-    const soldier = doomedWearing(sim, FULL_KIT);
-    sim.world.add(soldier, Owner, { player: seat });
-    sim.world.add(soldier, Carrying, { goodType: STONE, amount: 1 });
-    cleanupSystem(sim.world, { ...ctxOf(sim), mapModules: RULE });
-    return droppedUnits(sim);
-  }
-
-  it('drops nothing of a ruled seat', () => {
-    expect(dropsOf(FORTRESS_SIDE)).toEqual(new Map());
-  });
-
-  it("drops another seat's whole kit", () => {
-    expect(dropsOf(PLAYER)).toEqual(
-      new Map([
-        [STONE, 1],
-        [SHOES, 1],
-        [SWORD, 1],
-        [MAIL, 1],
-        [STRENGTH_AMULET, 1],
-        [HEAL_DRAUGHT, 1],
-      ]),
-    );
-  });
-});
-
-describe('a lootless seat', () => {
-  const LOOTLESS_SIDE = 6;
-  const KIT: Gear = { weapon: worn(SWORD), armor: worn(MAIL) };
-
-  /** What a soldier of the lootless side wearing the kit drops, once the side was made lootless and then
-   *  set to `lootless`. */
-  function dropsWhile(lootless: boolean): Map<number, number> {
+  /** What a soldier of `seat` wearing the full kit and carrying a stone drops, once the lootless side
+   *  was made lootless and then set to `lootless`. */
+  function dropsOf(seat: number, lootless = true): Map<number, number> {
     const sim = mappedSim();
     setSeatLootless(sim.world, LOOTLESS_SIDE, true);
     setSeatLootless(sim.world, LOOTLESS_SIDE, lootless);
-    const soldier = doomedWearing(sim, KIT);
-    sim.world.add(soldier, Owner, { player: LOOTLESS_SIDE });
+    const soldier = doomedWearing(sim, FULL_KIT);
+    sim.world.add(soldier, Owner, { player: seat });
+    sim.world.add(soldier, Carrying, { goodType: STONE, amount: 1 });
     cleanupSystem(sim.world, ctxOf(sim));
     return droppedUnits(sim);
   }
 
-  it('drops nothing while the seat is lootless and its kit again once that is switched off', () => {
-    expect(dropsWhile(true)).toEqual(new Map());
-    expect(dropsWhile(false)).toEqual(
-      new Map([
-        [SWORD, 1],
-        [MAIL, 1],
-      ]),
-    );
+  const WHOLE_KIT = new Map([
+    [STONE, 1],
+    [SHOES, 1],
+    [SWORD, 1],
+    [MAIL, 1],
+    [STRENGTH_AMULET, 1],
+    [HEAL_DRAUGHT, 1],
+  ]);
+
+  it('drops nothing of the lootless seat', () => {
+    expect(dropsOf(LOOTLESS_SIDE)).toEqual(new Map());
+  });
+
+  it("drops another seat's whole kit", () => {
+    expect(dropsOf(PLAYER)).toEqual(WHOLE_KIT);
+  });
+
+  it('drops the kit again once the seat is no longer lootless', () => {
+    expect(dropsOf(LOOTLESS_SIDE, false)).toEqual(WHOLE_KIT);
   });
 });

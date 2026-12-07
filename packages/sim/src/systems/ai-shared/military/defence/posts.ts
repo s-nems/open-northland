@@ -1,7 +1,6 @@
-import { type MapSiege, weaponClassOf } from '@open-northland/data';
-import { Building, ownerOf, Settler } from '../../../../components/index.js';
+import { Building, Settler } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
-import { contentIndex, type WorkerPost } from '../../../../core/content-index.js';
+import type { WorkerPost } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import type { SystemContext } from '../../../context.js';
@@ -138,7 +137,7 @@ export function garrisonSlots(
 
 /** The place among `building`'s worker posts of the post a man of trade `jobType` played as `armedClass`
  *  (undefined for none) takes there, or undefined when it offers him none. */
-export function postIndexOf(
+function postIndexOf(
   world: World,
   ctx: SystemContext,
   building: Entity,
@@ -221,7 +220,7 @@ function standingWalls(
       tower,
       door,
       want: threatened ? slots : quiet,
-      keep: calm ? calmKeep(world, ctx, tower, slots, quiet) : slots,
+      keep: calm ? quiet : slots,
       open: quiet,
       total: Number.POSITIVE_INFINITY,
       crew,
@@ -274,64 +273,6 @@ function plannedSlots(slots: ReadonlyMap<number, number>, planned: PlannedCrew):
   }
   byCount.set(planned, dealt);
   return dealt;
-}
-
-const heldCrewMemo = new WeakMap<
-  MapSiege,
-  WeakMap<ReadonlyMap<number, number>, ReadonlyMap<number, number>>
->();
-
-/**
- * The men of each post a calm tower of `slots` keeps under the scripted rule: its `quiet` crew, or for the
- * stronghold seat of a map's siege that mans its towers, that garrison where larger, so the program
- * never sends the siege's archers back out. Shared like the quiet crew it derives from.
- */
-function calmKeep(
-  world: World,
-  ctx: SystemContext,
-  tower: Entity,
-  slots: ReadonlyMap<number, number>,
-  quiet: ReadonlyMap<number, number>,
-): ReadonlyMap<number, number> {
-  const siege = ctx.mapModules?.siege;
-  const garrison = siege?.towerGarrison;
-  if (siege === undefined || garrison === undefined || ownerOf(world, tower) !== siege.stronghold.seat)
-    return quiet;
-  let byQuiet = heldCrewMemo.get(siege);
-  if (byQuiet === undefined) {
-    byQuiet = new WeakMap();
-    heldCrewMemo.set(siege, byQuiet);
-  }
-  let keep = byQuiet.get(quiet);
-  if (keep === undefined) {
-    const held = new Map(quiet);
-    for (const slot of garrison.slots) {
-      const at = siegePostIndex(world, ctx, tower, slot);
-      if (at === undefined) continue;
-      const posts = slots.get(at) ?? 0;
-      held.set(at, Math.max(held.get(at) ?? 0, Math.min(slot.count, posts)));
-    }
-    keep = held;
-    byQuiet.set(quiet, keep);
-  }
-  return keep;
-}
-
-/** The place among `tower`'s worker posts of a siege's tower slot. */
-export function siegePostIndex(
-  world: World,
-  ctx: SystemContext,
-  tower: Entity,
-  slot: NonNullable<MapSiege['towerGarrison']>['slots'][number],
-): number | undefined {
-  const index = contentIndex(ctx.content);
-  const jobType = index.jobTypeBySlug.get(slot.job);
-  if (jobType === undefined) return undefined;
-  if (slot.weapon === undefined) return postIndexOf(world, ctx, tower, jobType, undefined);
-  // A slot names its class by a weapon good, which plays the job as the class whatever tribe holds it.
-  const weaponGood = index.goodTypeBySlug.get(slot.weapon);
-  const armedClass = weaponGood === undefined ? undefined : weaponClassOf(ctx.content, jobType, weaponGood);
-  return armedClass === undefined ? undefined : postIndexOf(world, ctx, tower, jobType, armedClass);
 }
 
 /** The men employed at `tower`, by the post each holds. */

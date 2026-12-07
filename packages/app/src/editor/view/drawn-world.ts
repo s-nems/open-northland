@@ -89,11 +89,11 @@ export interface DrawnWorldDeps {
   readonly placed: () => PlacedUnits;
 }
 
-type Light = Pick<SessionHost, 'missions' | 'landscapeEdits' | 'mapEscalation'>;
+type Light = Pick<SessionHost, 'missions' | 'landscapeEdits'>;
 
 /** The world's light as a match's host answers it at the start: the map's tints and the script's
- *  whole-map tint writes, with no siege to bring an attack night. The tints are the map's as they
- *  stand, which the world built next starts with, so a stroke lights the ground before it is built. */
+ *  whole-map tint writes. The tints are the map's as they stand, which the world built next starts
+ *  with, so a stroke lights the ground before it is built. */
 function startLight(world: EditorWorld, terrain: EditorTerrain): Light {
   return {
     missions: world.missions,
@@ -102,7 +102,6 @@ function startLight(world: EditorWorld, terrain: EditorTerrain): Light {
       tints: terrain.lanes.tints,
       tintColumns: terrain.width,
     }),
-    mapEscalation: () => null,
   };
 }
 

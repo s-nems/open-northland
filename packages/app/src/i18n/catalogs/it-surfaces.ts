@@ -521,7 +521,7 @@ export const itSurfaces = {
         'Pioggia, neve e tempeste di sabbia dove la mappa le prevede: gocce e fiocchi che cadono, nebbia e luce di tempesta, terreno bagnato e innevato, schizzi, vento e tuoni. Il meteo non cambia mai il gioco in sé. Disattivato mostra cieli sereni e zittisce il meteo.',
       dayNight: 'Ciclo giorno e notte',
       dayNightTip:
-        "Giorno e notte dove la mappa o la regola di gioco li prevedono: sole, crepuscolo e una notte in cui fuochi, case e coloni illuminano la mappa. Il ciclo non cambia mai il gioco in sé. Disattivato resta sempre giorno con meno lavoro grafico; le mappe buie e le notti d'attacco vengono allora scurite in modo uniforme.",
+        'Giorno e notte dove la mappa o la regola di gioco li prevedono: sole, crepuscolo e una notte in cui fuochi, case e coloni illuminano la mappa. Il ciclo non cambia mai il gioco in sé. Disattivato resta sempre giorno con meno lavoro grafico; le mappe buie vengono allora scurite in modo uniforme.',
       uiScale: "Scala dell'interfaccia",
       uiScaleTip:
         'Dimensione di pannelli, pulsanti e testi nel menu e in partita; non cambia la nitidezza del mondo.',

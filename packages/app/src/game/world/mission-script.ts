@@ -185,7 +185,6 @@ export function mapScriptWorld(
   const humanPalettes = script?.humanPalettes ?? [];
   const tradeAgreements = script?.tradeAgreements ?? [];
   const weather = script?.weather ?? [];
-  const modules = script?.modules;
   const roster =
     script !== null && script.players.length > 0 ? { participants: scriptMatchParticipants(script) } : {};
   const setup = {
@@ -198,7 +197,6 @@ export function mapScriptWorld(
     tradeAgreements,
     weather,
     ...roster,
-    ...(modules === undefined ? {} : { modules }),
   };
   if (script === null || rows === null || script.missions.length === 0) {
     return { ...setup, ...multiplayerVictory(script, NO_VERDICTS) };

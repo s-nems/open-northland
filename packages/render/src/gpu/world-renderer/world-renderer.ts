@@ -485,13 +485,8 @@ export class WorldRenderer {
     this.sceneLight.setTarget(target, snap);
   }
 
-  /** While a siege attack runs night falls over the scene, lamps lit, and lifts once it ends. */
-  setAttackNight(on: boolean): void {
-    this.sceneLight.setAttackNight(on);
-  }
-
   /** The map rules' darkness, 0 none to 1 a full night, faded toward on game time or taken at once with
-   *  `snap`; a siege attack's night shows over it. */
+   *  `snap`. */
   setDarkness(level: number, snap = false): void {
     this.sceneLight.setDarkness(level, snap);
   }

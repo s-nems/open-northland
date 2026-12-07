@@ -3,8 +3,8 @@ import { WEATHER_SNAP_SECONDS } from '../weather/climate.js';
 import type { LightGrade } from './types.js';
 
 /**
- * The darkness: the whole world's light falls toward a night, an Open Northland look tuned by eye. A
- * siege attack brings a full one and a map's rules any level. It darkens the script's grade toward
+ * The darkness: the whole world's light falls toward a night, an Open Northland look tuned by eye, at
+ * the level a map's rules set. It darkens the script's grade toward
  * {@link FULL_DARKNESS_GRADE} and never brightens it, so a map already as dark keeps its own darkness;
  * the ground's local tints stay as they are. A level runs from 0, none, to 1, a full night.
  */

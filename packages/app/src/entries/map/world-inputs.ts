@@ -1,5 +1,5 @@
 import type { ContentSet, LoweredMapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
-import { assertMapModulesFitMap, type MapModulesContentNames, mapLobbySlots } from '@open-northland/data';
+import { mapLobbySlots } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { type GameSession, localPlayerOf, parseSavedSessionMetadata } from '@open-northland/lockstep';
 import { DESCRIPTOR_WORLD } from '@open-northland/net-protocol';
@@ -72,11 +72,6 @@ export interface BuiltMapWorld extends BuiltWorld<MapWorldPlacements> {
  */
 export function buildMapWorldFromInputs(inputs: MapWorldInputs, terrain?: WorldTerrain): BuiltMapWorld {
   const { ir, map, script, session, save } = inputs;
-  if (script?.modules !== undefined && map !== null)
-    assertMapModulesFitMap(script.modules, map, {
-      seats: new Set(script.players.map((row) => row.player)),
-      names: contentNamesOf(ir),
-    });
   // The render layers read the raw map; the sim runs on the collision resolution of the same map.
   const seated = sessionMapScript(session, script, ir);
   const missionWorld = seated.world;
@@ -115,23 +110,6 @@ export function buildMapWorldFromInputs(inputs: MapWorldInputs, terrain?: WorldT
     sim: world.sim,
     extras: { harvestablePlacements: world.harvestablePlacements, pooledPlacements: world.pooledPlacements },
     terrain: world.terrain,
-  };
-}
-
-/** The slugs the IR names, by kind; null unless it carries every lane the map modules name. */
-function contentNamesOf(ir: ContentIr | null): MapModulesContentNames | null {
-  if (ir === null) return null;
-  const { jobs, tribes, buildings, goods, vehicles } = ir;
-  if (jobs === undefined || tribes === undefined || buildings === undefined) return null;
-  if (goods === undefined || vehicles === undefined) return null;
-  const slugs = (rows: readonly { readonly id?: string | undefined }[]) =>
-    new Set(rows.flatMap((row) => (row.id === undefined ? [] : [row.id])));
-  return {
-    jobs: slugs(jobs),
-    tribes: slugs(tribes),
-    buildings: slugs(buildings),
-    goods: slugs(goods),
-    vehicles: slugs(vehicles),
   };
 }
 

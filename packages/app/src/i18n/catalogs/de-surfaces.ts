@@ -528,7 +528,7 @@ export const deSurfaces = {
         'Regen, Schnee und Sandstürme nach Vorgabe der Karte: Tropfen und Flocken, Nebel und Sturmlicht, nasser und verschneiter Boden, Spritzer, Wind und Donner. Das Wetter beeinflusst den Spielablauf nicht. Aus zeigt klaren Himmel und schaltet Wettergeräusche ab.',
       dayNight: 'Tag-und-Nacht-Zyklus',
       dayNightTip:
-        'Tag und Nacht, wo die Karte oder die Spielregel sie vorgibt: Sonne, Dämmerung und eine Nacht, in der Feuer, Häuser und Siedler die Karte erhellen. Der Zyklus ändert nie das Spiel selbst. Ausgeschaltet bleibt es Tag und die Grafiklast sinkt; dunkle Karten und Angriffsnächte sind dann gleichmäßig abgedunkelt.',
+        'Tag und Nacht, wo die Karte oder die Spielregel sie vorgibt: Sonne, Dämmerung und eine Nacht, in der Feuer, Häuser und Siedler die Karte erhellen. Der Zyklus ändert nie das Spiel selbst. Ausgeschaltet bleibt es Tag und die Grafiklast sinkt; dunkle Karten sind dann gleichmäßig abgedunkelt.',
       uiScale: 'Größe der Oberfläche',
       uiScaleTip:
         'Größe der Fenster, Schaltflächen und Texte im Menü und im Spiel. Ändert nicht die Schärfe der Weltgrafik.',

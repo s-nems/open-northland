@@ -201,8 +201,8 @@ export function setScriptedDarkness(
   emitPersistent(pass, { kind: 'missionDarkness', darknessPct: level });
 }
 
-/** Our line: a centre-screen notice for one seat, or every seat for {@link NAMED_SEAT_PLAYER}, shown
- *  once as a map module's is; a seat outside the table is the map's data being wrong. */
+/** Our line: a centre-screen notice shown once for one seat, or every seat for
+ *  {@link NAMED_SEAT_PLAYER}; a seat outside the table is the map's data being wrong. */
 export function showScriptedNotice(
   pass: MissionPass,
   mission: number,

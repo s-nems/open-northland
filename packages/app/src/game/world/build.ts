@@ -5,7 +5,6 @@ import type {
   MapDiplomacy,
   MapHumanName,
   MapHumanPalette,
-  MapModules,
   MapRelationFlag,
   MapTradeAgreement,
   MapWeatherRectangle,
@@ -47,8 +46,6 @@ export interface MapScriptWorld {
   /** The map's `[misc_weather]` rectangles, laid down before the first tick and any script write. */
   readonly weather?: readonly MapWeatherRectangle[];
   readonly missions?: MissionScript;
-  /** The rules the map adds to its script, which the simulation runs beside the AI rows. */
-  readonly modules?: MapModules;
   /** The seats the match counts, from the roster: every seat in use except the `playerneverdies` ones. */
   readonly participants?: readonly number[];
   /** The session's custom rules, which the world sets before its first placement, so whatever a
@@ -97,7 +94,6 @@ export function newWorldSim(
     ...(graph !== undefined ? { terrain: graph } : {}),
     ...(script.missions !== undefined ? { missions: script.missions } : {}),
     ...(script.ai !== undefined && script.ai.length > 0 ? { mapAiScript: script.ai } : {}),
-    ...(script.modules !== undefined ? { mapModules: script.modules } : {}),
   });
   if (map.fishSwarms !== undefined && sim.terrain !== undefined) {
     systems.addFishSwarms(sim.world, sim.terrain, map.fishSwarms);

@@ -10,7 +10,6 @@ import type {
   ExportSaveOptions,
   FogMaskAnswer,
   FogMode,
-  MapEscalationView,
   MatchOutcome,
   MatchRank,
   MatchRulesView,
@@ -184,7 +183,6 @@ export interface WorldFacts {
   readonly matchOutcomes: readonly MatchOutcome[];
   readonly matchRanking: readonly MatchRank[];
   readonly missionStatus: readonly MissionStatus[];
-  readonly mapEscalation: MapEscalationView | null;
 }
 
 export interface AssistantFacts {

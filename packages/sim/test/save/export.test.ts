@@ -93,7 +93,6 @@ describe('exportSaveGame header', () => {
       contentFingerprint: contentFingerprint(content),
       missionScriptFingerprint: null,
       mapAiScriptFingerprint: null,
-      mapModulesFingerprint: null,
       savedAt: null,
       mapId: 'campaign_01',
       subMapId: 's2',

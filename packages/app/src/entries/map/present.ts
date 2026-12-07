@@ -416,17 +416,17 @@ export async function presentMapWorld(
     ),
     introAtStart: runtime.introAtStart && host.missions === undefined,
     // A sub-map plays its own music, and names itself by its title and description, not the map's
-    // mode. The mode mark names the rules a siege plays by; another mode tells nothing the goal slip
-    // does not.
+    // mode. The mode mark names the rules a map that is a mode of another plays by; the base map of
+    // its modes needs none.
     soundtrack: {
       listed: (subMap === null ? meta?.listing.music : subMap.music) ?? null,
       recordings: recordingIds(meta?.assets ?? []),
       load: mapRecordingLoader(mapFiles),
     },
     modeTitle:
-      subMap !== null || script?.modules?.siege === undefined
+      subMap !== null || meta?.listing.mode?.of === undefined
         ? null
-        : (localizedMapText(meta?.listing.mode?.title, currentLocale()) ?? null),
+        : (localizedMapText(meta.listing.mode.title, currentLocale()) ?? null),
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
       page: (id) => briefingPage(world.briefing, pageSources, currentLocale(), id),

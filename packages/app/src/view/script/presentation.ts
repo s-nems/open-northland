@@ -85,8 +85,6 @@ export interface ScriptPresentationDeps {
   readonly mapText: (stringId: number) => string | undefined;
   /** A good's display name, for the goal table's progress lines. */
   readonly goodLabel: (typeId: number) => string | undefined;
-  /** The info lines at `tick` with what the map's siege leads them with; absent, they pass as read. */
-  readonly siegeRows?: (rows: readonly MissionInfoRow[], tick: number) => readonly MissionInfoRow[];
   readonly now: () => number;
   /** A local verdict offers continued play, so a later script Exit must not leave the map. */
   readonly keepPlayingAfterResult?: () => boolean;
@@ -330,7 +328,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       // A countdown line counts its time left on the frame's tick, between the answers.
       const lines = answer === null ? NO_LINES : infoRows(answer.lines, answer.progress, snapshot.tick);
       // Pushed every frame; the book keeps an unchanged list as it is.
-      toolPanel.controller.setInfoLines(deps.siegeRows?.(lines, snapshot.tick) ?? lines);
+      toolPanel.controller.setInfoLines(lines);
       const screen = deps.screen();
       markers.update(camera, screen, nowMs, (entity) => seenAnchor(snapshot, entity));
       if (seat !== highlightSeat) showHighlights();

@@ -25,12 +25,6 @@ The multiplayer menu shows each player's chosen flag from the `flag-icons` npm p
 2013 Panayiotis Lipiridis, under the MIT license; its notice is in
 `packages/app/public/licenses/THIRD-PARTY-NOTICES.txt`.
 
-A siege attack plays "Colossal Boss Battle Theme" ("Blackmoor Colossus") by Matthew Pablo
-(http://www.matthewpablo.com/services), under Creative Commons Attribution 3.0
-(https://creativecommons.org/licenses/by/3.0/), from https://opengameart.org/node/20947. The app
-ships it as `packages/app/public/audio/colossal-boss-battle.ogg`, converted from the author's MP3 to
-Ogg Vorbis and lowered by 3 dB; its notice is in `packages/app/public/licenses/THIRD-PARTY-NOTICES.txt`.
-
 Both Byzantine sword soldiers strike with "bing1.wav", "clink1.wav" and "clink2.wav" from "Metal Impact
 Sounds" by BMacZero (https://opengameart.org/node/118334) and swing with "metal_swing1.wav" from "Metal
 Interactions" by qubodup (https://opengameart.org/node/5765), all under Creative Commons CC0 1.0

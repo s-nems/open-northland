@@ -9,11 +9,7 @@ export const enGame = {
     retry: 'Try again',
   },
   hud: {
-    escalation: {
-      nextAttack: 'Next attack in {time}',
-      attackRunning: 'Attack under way',
-      modeMark: '{mode} mode',
-    },
+    modeMark: '{mode} mode',
     armyOrderLimit: 'Select at most {limit} units for one order. No units received this order.',
     diplomacyMap: {
       title: 'Diplomacy map',

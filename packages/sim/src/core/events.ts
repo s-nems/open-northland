@@ -1,4 +1,4 @@
-import type { ChestKind, MapNotice, ScriptMusic } from '@open-northland/data';
+import type { ChestKind, ScriptMusic } from '@open-northland/data';
 import type { HighlightTarget } from '../components/missions/presentation.js';
 import type { Paper } from '../components/players/papers.js';
 import type { SettlerIdentity } from '../components/settler.js';
@@ -681,8 +681,7 @@ export type SimEvent =
       readonly transition: SubMissionTransition;
     }
   | {
-      /** A `ShowNotice` result: the centre-screen notice a map module shows, for `seat`, or every seat
-       *  for null. */
+      /** A `ShowNotice` result: a centre-screen notice for `seat`, or every seat for null. */
       readonly kind: 'missionNotice';
       readonly seat: number | null;
       readonly notice: MapNotice;
@@ -700,38 +699,6 @@ export type SimEvent =
       /** A `ClearHighlights` result: the highlights set for `seat` go, or every highlight for null. */
       readonly kind: 'missionHighlightsCleared';
       readonly seat: number | null;
-    }
-  // A map escalation's steps (`systems/map-escalation`); each later step adds a kind of its own here.
-  | {
-      /** An attack set out: its men stand at the keep, one band for each of `seats`. `notice` is the
-       *  notice the app shows, absent for none. */
-      readonly kind: 'mapEscalationAttackLaunched';
-      readonly wave: number;
-      readonly seats: readonly number[];
-      readonly notice?: MapNotice;
-    }
-  | {
-      /** The running attack is over: the siege's dead share of its men fell, the men against a seat
-       *  with nothing left to attack counted lost (`defeated`), or its time ran out (`expired`). */
-      readonly kind: 'mapEscalationAttackEnded';
-      readonly wave: number;
-      readonly cause: 'defeated' | 'expired';
-    }
-  | {
-      /** A gear step fell due for the fortress side; `notice` is the notice the app shows, absent for
-       *  none. */
-      readonly kind: 'mapEscalationGearStep';
-      /** The step's number, from 1. */
-      readonly step: number;
-      readonly notice?: MapNotice;
-    }
-  | {
-      /** The landing ships of attack `wave` set out, one for each of `seats`; `notice` is the notice
-       *  the app shows. */
-      readonly kind: 'mapEscalationLanding';
-      readonly wave: number;
-      readonly seats: readonly number[];
-      readonly notice: MapNotice;
     };
 
 /** A pass's pending map change: into a campaign's sub map, or back to the parent from mission `mission`. */
@@ -745,6 +712,13 @@ export type SubMissionTransition =
   | { readonly kind: 'end'; readonly mission: number };
 
 export type SimEventKind = SimEvent['kind'];
+
+/** A centre-screen notice in the map's own words: a title and an optional second line, as ids of the
+ *  map's string table. */
+export interface MapNotice {
+  readonly title: number;
+  readonly detail?: number;
+}
 
 /** Mint a positioned event's `at` from a fixed-point Position: the nearest half-cell node it reads. */
 export function eventAt(x: Fixed, y: Fixed): HalfCellNode {

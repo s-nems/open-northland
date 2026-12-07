@@ -11,8 +11,8 @@ import type { LightGrade } from '../../../src/data/lighting/types.js';
 /** A render frame at 60 fps, in game seconds. */
 const FRAME = 1 / 60;
 const DAY: LightGrade = [1, 1, 1];
-/** The grade a siege's attack night has darkened a day to. */
-const ATTACK_NIGHT: LightGrade = [0.56, 0.56, 0.56];
+/** The grade a full darkness has darkened a day to. */
+const FULL_NIGHT: LightGrade = [0.56, 0.56, 0.56];
 const DUSK = 0.4;
 
 /** The level shown after `seconds` of frames fading toward `target`. */
@@ -53,8 +53,8 @@ describe('darkenGrade', () => {
   const out: [number, number, number] = [1, 1, 1];
   const levels = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
 
-  it("at a full darkness turns a day into the siege's attack night, which lights the lamps", () => {
-    expect(darkenGrade(DAY, 1, out)).toEqual([...ATTACK_NIGHT]);
+  it('at a full darkness turns a day into a night that lights the lamps', () => {
+    expect(darkenGrade(DAY, 1, out)).toEqual([...FULL_NIGHT]);
     expect(nightLevel(out)).toBe(1);
     expect(darkenGrade(DAY, 0, out)).toEqual([...DAY]);
   });

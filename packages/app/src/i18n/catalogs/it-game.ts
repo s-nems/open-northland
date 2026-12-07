@@ -9,11 +9,7 @@ export const itGame = {
     retry: 'Riprova',
   },
   hud: {
-    escalation: {
-      nextAttack: 'Prossimo attacco tra {time}',
-      attackRunning: 'Attacco in corso',
-      modeMark: 'Modalità {mode}',
-    },
+    modeMark: 'Modalità {mode}',
     armyOrderLimit:
       'Seleziona al massimo {limit} unità per un ordine. Nessuna unità ha ricevuto questo ordine.',
     diplomacyMap: {

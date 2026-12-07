@@ -135,7 +135,7 @@ baked into that world, and apply the command log up to the target tick.
   domain folders: `address`, `platform` (shell bridge and agent-call registration, free of `editor/`
   imports), `boot`, `settings`, `match-rules`, `graphics`, `accessibility`, `script`, `placement`,
   `map-objects`, `map-overlays`, `map-ping`, `net`, `unit-controls`, `admin-debug`, `assistant`,
-  `camera`, `cursors`, `escalation`, `projections`.
+  `camera`, `cursors`, `projections`.
 - `content/`: loaders and pure joins (`map-source/`, `object-gfx`, `gui`, `audio`, `*-gfx`).
 - `catalog/` and `game/` (`sandbox/`, `snapshot/`, `map/`, `match/`, `world/`): fallback catalog,
   snapshot readers, script facts, match/seat setup, and deterministic playable world builders.

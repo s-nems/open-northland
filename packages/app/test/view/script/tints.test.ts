@@ -431,7 +431,6 @@ describe('worldCanShowNight', () => {
       missions: [{ results: writes.map(([range, amount]) => ({ opcode: 'SetVertexColor', range, amount })) }],
     } as unknown as SessionHost['missions'],
     landscapeEdits: () => Promise.resolve(edits(tintState)),
-    mapEscalation: () => null,
   });
   const clear = untinted();
   const warm = new Uint32Array(10).fill(WARM);
@@ -471,13 +470,7 @@ describe('worldCanShowNight', () => {
     );
   });
 
-  it("counts a siege's attack night, and no night for a map without tints", async () => {
-    const siege = { ...scripted(clear, []), mapEscalation: () => ({}) as never };
-    expect(await worldCanShowNight(siege, {})).toBe(true);
-    expect(await worldCanShowNight(scripted(clear, []), {})).toBe(false);
-  });
-
-  it('counts a rule that darkens the world, not one that only lifts its darkness', async () => {
+  it('counts a rule that darkens the world, not one that only lifts its darkness or a map without tints', async () => {
     const darkening = (darknessPct: number) => ({
       ...scripted(clear, []),
       missions: {
@@ -486,5 +479,6 @@ describe('worldCanShowNight', () => {
     });
     expect(await worldCanShowNight(darkening(60), {})).toBe(true);
     expect(await worldCanShowNight(darkening(0), {})).toBe(false);
+    expect(await worldCanShowNight(scripted(clear, []), {})).toBe(false);
   });
 });

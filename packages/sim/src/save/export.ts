@@ -126,7 +126,6 @@ function captureSave(
       contentFingerprint: simContentFingerprint(sim.content),
       missionScriptFingerprint: sim.missions === undefined ? null : jsonFingerprint(sim.missions),
       mapAiScriptFingerprint: sim.mapAiScript === undefined ? null : jsonFingerprint(sim.mapAiScript),
-      mapModulesFingerprint: sim.mapModules === undefined ? null : jsonFingerprint(sim.mapModules),
       savedAt,
       mapId: opts.mapId ?? null,
       subMapId: opts.subMapId ?? null,

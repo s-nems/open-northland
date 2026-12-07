@@ -9,11 +9,7 @@ export const ruGame = {
     retry: 'Повторить',
   },
   hud: {
-    escalation: {
-      nextAttack: 'Следующая атака через {time}',
-      attackRunning: 'Идёт атака',
-      modeMark: 'Режим {mode}',
-    },
+    modeMark: 'Режим {mode}',
     armyOrderLimit:
       'Выберите не более {limit} юнитов для одного приказа. Ни один юнит не получил этот приказ.',
     diplomacyMap: {
