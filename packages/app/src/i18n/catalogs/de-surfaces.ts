@@ -551,7 +551,7 @@ export const deSurfaces = {
       unitResponseModes: { all: 'Immer', selection: 'Nur bei Auswahl', off: 'Nie' },
       musicSource: 'Musik',
       musicSourceTip:
-        'Kartenmusik spielt das Stück der Karte und wechselt im Kampf die Stimmung. Volksmusik spielt die Stücke deines Volkes im Wechsel.',
+        'Kartenmusik spielt das Stück der Karte und wechselt im Kampf die Stimmung. Volksmusik spielt die Stücke deines Volkes im Wechsel. Eine eigene Aufnahme der Karte und Musik, die die Karte wählt, spielen immer.',
       musicSources: { map: 'Karte', nation: 'Volk' },
       soundQuality: 'Klangqualität',
       soundQualityTip:

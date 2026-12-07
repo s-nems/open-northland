@@ -509,7 +509,7 @@ export const enSurfaces = {
       unitResponseModes: { all: 'Always', selection: 'First selection only', off: 'Never' },
       musicSource: 'Music',
       musicSourceTip:
-        "Map music plays the map's own score and follows the battle and your standing. Nation music shuffles your people's tracks.",
+        "Map music plays the map's own score and follows the battle and your standing. Nation music shuffles your people's tracks. A map's own recording and music the map chooses always play.",
       musicSources: { map: 'Map', nation: 'Nation' },
       soundQuality: 'Sound quality',
       soundQualityTip:

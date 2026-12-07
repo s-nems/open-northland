@@ -895,6 +895,9 @@ MISSIONS.md's goal and result tables give.
     is on screen, and `highlightPeople` sets the screen marker's arrows over each human of the group as
     it stands when the line runs, at most 12, following them as they walk; `clearHighlights` takes the
     seat's own away (`every` takes all); a save keeps them.
+28. **A computer plan's `switchOnRule`** switches its rule on outside a pass, on the tick the plan acts:
+    its activation (clause 7) is the clock of that tick, a since-activation tally counts from then
+    (clause 20), and the first pass after that tick judges it. A rule already on restarts nothing.
 29. **Map audio.** `playRecording` plays its recording once for its seat or every seat: from its point,
     heard as the world's sounds are while the point is on screen, or alike everywhere. A viewer of no
     seat hears every seat's. `playMusic` sets the music its seat, or every seat, hears from then on,
@@ -902,9 +905,6 @@ MISSIONS.md's goal and result tables give.
     away, and a seat without a choice hears the one for every seat, else what the map or sub-map
     lists. `mapMusic` plays that listed music again under the player's choice. A save keeps the
     choices; a recording loops with a short fade and a breath between its passes.
-28. **A computer plan's `switchOnRule`** switches its rule on outside a pass, on the tick the plan acts:
-    its activation (clause 7) is the clock of that tick, a since-activation tally counts from then
-    (clause 20), and the first pass after that tick judges it. A rule already on restarts nothing.
 
 ### Computer seats
 

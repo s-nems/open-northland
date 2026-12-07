@@ -492,7 +492,8 @@ export const chtSurfaces = {
       unitResponsesTip: '居民是否會出聲回應你的命令與選取。不回應時，只靠點擊本身確認命令。',
       unitResponseModes: { all: '每次', selection: '僅限首次選取', off: '從不' },
       musicSource: '音樂',
-      musicSourceTip: '地圖音樂播放該地圖自己的曲目，並隨戰鬥切換情緒。民族音樂輪流播放你民族的曲目。',
+      musicSourceTip:
+        '地圖音樂播放該地圖自己的曲目，並隨戰鬥切換情緒。民族音樂輪流播放你民族的曲目。地圖自帶的錄音和地圖選擇的音樂總會播放。',
       musicSources: { map: '地圖', nation: '民族' },
       soundQuality: '音效品質',
       soundQualityTip: '無損保留原始錄音。輕量將其壓縮到幾分之一，瀏覽器中的載入時間更短。差別很難聽出。',

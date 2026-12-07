@@ -1,6 +1,6 @@
 import { createHistory, type History, type StepInfo } from '@open-northland/editor/history';
 import { type EditorDocument, type MapModel, openMapModel } from '@open-northland/editor/model';
-import type { MapDocuments, PictureType } from '@open-northland/map-format';
+import type { MapDocuments, PictureType, RecordingProfile } from '@open-northland/map-format';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
 import { IN_THREAD_ENVELOPES } from '../../../src/content/transfer/index.js';
@@ -74,11 +74,16 @@ export const NO_UPLOADS: UploadConverter = {
 /** A converter that answers each upload by its file's name, as the test sets it in `answers`. */
 export function fakeUploads() {
   const answers = new Map<string, Promise<UploadOutcome>>();
+  /** The recording profile each file was converted in, by its name; none where its source picks. */
+  const profiles = new Map<string, RecordingProfile | undefined>();
   const converter: UploadConverter = {
-    convert: (file) => answers.get(file.name) ?? Promise.reject(new Error(`no answer for ${file.name}`)),
+    convert: (file, profile) => {
+      profiles.set(file.name, profile);
+      return answers.get(file.name) ?? Promise.reject(new Error(`no answer for ${file.name}`));
+    },
     dispose: () => {},
   };
-  return { answers, converter };
+  return { answers, converter, profiles };
 }
 
 /** A converted picture of `width` by `height` px, scaled from `source`, stored as `type`. */

@@ -492,7 +492,8 @@ export const chsSurfaces = {
       unitResponsesTip: '居民是否出声回应你的命令和选择。不应答时，仅以点击本身确认命令。',
       unitResponseModes: { all: '始终', selection: '仅首次选中', off: '从不' },
       musicSource: '音乐',
-      musicSourceTip: '地图音乐播放该地图自己的曲目，并随战斗切换情绪。民族音乐轮流播放你民族的曲目。',
+      musicSourceTip:
+        '地图音乐播放该地图自己的曲目，并随战斗切换情绪。民族音乐轮流播放你民族的曲目。地图自带的录音和地图选择的音乐总会播放。',
       musicSources: { map: '地图', nation: '民族' },
       soundQuality: '音效质量',
       soundQualityTip: '无损保留原始录音。轻量将其压缩到几分之一，浏览器中的加载时间更短。差别很难听出。',

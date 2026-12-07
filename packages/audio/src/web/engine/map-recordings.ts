@@ -15,21 +15,19 @@ export const MAP_RECORDING_BUDGET_BYTES = 64 * 1024 * 1024;
  */
 export class MapRecordings {
   private loader: MapRecordingLoader | null = null;
-  /** Bumped with each map, so a decode that lands for the map before is dropped. */
-  private generation = 0;
+  /** Loads still running and decoded buffers; only a decoded one has a size and counts. */
   private readonly kept = new Map<string, Promise<AudioBuffer | null>>();
   private readonly sizes = new Map<string, number>();
   private held = 0;
 
   constructor(
-    private readonly decoder: RecordingDecoder,
+    private readonly decoder: Pick<RecordingDecoder, 'decode'>,
     private readonly budgetBytes = MAP_RECORDING_BUDGET_BYTES,
   ) {}
 
   /** Read the recordings of another map, or of none. */
   setLoader(loader: MapRecordingLoader | null): void {
     this.loader = loader;
-    this.generation++;
     this.kept.clear();
     this.sizes.clear();
     this.held = 0;
@@ -44,9 +42,9 @@ export class MapRecordings {
       this.kept.set(asset, kept);
       return kept;
     }
-    const generation = this.generation;
-    const loading = this.decodeOnce(asset).then((buffer) => {
-      if (generation === this.generation) this.keep(asset, buffer);
+    const loading: Promise<AudioBuffer | null> = this.decodeOnce(asset).then((buffer) => {
+      // Dropped meanwhile, by another map or the budget: the buffer serves this play only.
+      if (this.kept.get(asset) === loading) this.keep(asset, buffer);
       return buffer;
     });
     this.kept.set(asset, loading);
@@ -69,8 +67,9 @@ export class MapRecordings {
     this.held += size;
     for (const [oldest] of this.kept) {
       if (this.held <= this.budgetBytes) break;
-      if (oldest === asset) continue;
-      this.held -= this.sizes.get(oldest) ?? 0;
+      const size = this.sizes.get(oldest);
+      if (oldest === asset || size === undefined) continue;
+      this.held -= size;
       this.sizes.delete(oldest);
       this.kept.delete(oldest);
     }

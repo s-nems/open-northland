@@ -548,7 +548,7 @@ export const itSurfaces = {
       },
       musicSource: 'Musica',
       musicSourceTip:
-        'La musica della mappa riproduce la colonna sonora propria della mappa e segue la battaglia e la tua situazione. La musica del popolo mescola i brani del tuo popolo.',
+        'La musica della mappa riproduce la colonna sonora propria della mappa e segue la battaglia e la tua situazione. La musica del popolo mescola i brani del tuo popolo. Una registrazione propria della mappa e la musica scelta dalla mappa suonano sempre.',
       musicSources: { map: 'Mappa', nation: 'Popolo' },
       soundQuality: 'Qualità audio',
       soundQualityTip:

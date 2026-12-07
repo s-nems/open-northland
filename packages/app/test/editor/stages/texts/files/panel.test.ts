@@ -2,7 +2,7 @@
 
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
-import type { Page } from '@open-northland/map-format';
+import type { Page, RecordingProfile } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
 import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '../../../../../src/content/transfer/index.js';
@@ -31,6 +31,7 @@ interface Opened {
   readonly history: History;
   readonly toasts: string[];
   readonly answers: Map<string, Promise<UploadOutcome>>;
+  readonly profiles: ReadonlyMap<string, RecordingProfile | undefined>;
   readonly stage: TextsStage;
 }
 
@@ -47,7 +48,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
   const model = openMapModel(textsFixture().map, held ? HELD_FILES : undefined);
   const history = createHistory();
   const toasts: string[] = [];
-  const { answers, converter } = fakeUploads();
+  const { answers, converter, profiles } = fakeUploads();
   const stage = createTextsStage({
     words,
     model,
@@ -68,7 +69,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     sounds: testSoundPlayer(),
   });
   document.body.append(stage.element);
-  return { model, history, toasts, answers, stage };
+  return { model, history, toasts, answers, profiles, stage };
 }
 
 const tabNamed = (name: string) => {
@@ -263,6 +264,19 @@ describe('the „Pliki” tab', () => {
     expect(toasts.at(-1)).toBe(
       'Zastąpiono: miejsca pliku „Wstęp: obraz” używają teraz pliku „nowy.jpg”. Obraz „nowy.jpg” zapisano jako WebP: 1 KiB.',
     );
+  });
+
+  it('converts a page voice’s replacement as a voice, whatever its source', async () => {
+    const { answers, profiles } = await open();
+    click(tabNamed('Pliki'));
+    answers.set('stereo.wav', Promise.resolve(recording(30)));
+    click(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
+    choose(
+      '.editor-files__drop input:not([multiple])',
+      new File([new Uint8Array(4)], 'stereo.wav', { type: 'audio/wav' }),
+    );
+    await settled();
+    expect(profiles.get('stereo.wav')).toBe('voice');
   });
 
   it('replaces a file with one the map has, says so, and puts the keyboard on the row left', async () => {

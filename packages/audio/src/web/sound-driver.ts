@@ -103,7 +103,7 @@ export interface RecordingMusic {
 /** The music a map authored (null when it names none) and what the pipeline rendered. */
 export interface MusicMap {
   readonly music: MapMusic | RecordingMusic | null;
-  /** A rule chose the music: it plays whichever source the player picked, as a recording always does. */
+  /** A rule chose the music: it plays whatever source the player picked, as a recording always does. */
   readonly chosen?: boolean;
   readonly manifest: MusicManifest;
 }
@@ -143,6 +143,8 @@ export class SoundDriver {
   private mood: MusicMoodState = CALM_MOOD;
   /** What picks the playlist: the map's music, the player's choice of source and the local nation. */
   private musicMap: MusicMap | null = null;
+  /** The music a rule chose last, kept for a map's music handed over after it. */
+  private chosenMusic: Pick<MusicMap, 'music' | 'chosen'> | null = null;
   private musicSource: MusicSource = DEFAULT_MUSIC_SOURCE;
   private musicCulture: MusicCulture | null = null;
   /** Names the music {@link playlist} plays, so a rebuild that would pick the same keeps it going. */
@@ -260,9 +262,10 @@ export class SoundDriver {
   }
 
   /** Hand over the map's music: its playlist starts once audio is live, and each frame feeds it the
-   *  mood. Null stops the music. */
+   *  mood. A rule's choice made before plays in its stead. Null stops the music. */
   setMusicMap(map: MusicMap | null): void {
-    this.musicMap = map;
+    const chosen = this.chosenMusic;
+    this.musicMap = map === null || chosen === null ? map : { ...map, ...chosen };
     if (map === null) this.interlude = null;
     this.mood = CALM_MOOD;
     this.playlistMood = null;
@@ -276,8 +279,10 @@ export class SoundDriver {
     this.refreshMusic();
   }
 
-  /** Play other music on the map handed over, as a rule chose it, keeping the mood the frames fed. */
+  /** Play other music than the map lists, as a rule chose it, keeping the mood the frames fed; a choice
+   *  that comes before the map's music is handed over waits for it. */
   setMapMusic(music: MusicMap['music'], chosen: boolean): void {
+    this.chosenMusic = { music, chosen };
     const map = this.musicMap;
     if (map === null) return;
     this.musicMap = { ...map, music, chosen };

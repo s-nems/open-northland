@@ -6,6 +6,7 @@ import {
   MAX_MAP_ASSETS,
   type MetaDocument,
   type Page,
+  ScriptDocument,
 } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
@@ -262,5 +263,68 @@ describe('replacing a file', () => {
     commitDocumentEdit(model, history, accepted(replaceAsset(model, VOICE_PL, listed, 'stary')));
     expect(ids(model.meta)).toEqual([PICTURE, VOICE_EN]);
     expect(assetUses(model).get(VOICE_EN)).toHaveLength(3);
+  });
+});
+
+describe('a map’s own audio', () => {
+  const MAIN_MUSIC = { kind: 'music', subMap: null } as const;
+
+  /** The fixture with a rule that plays the Polish voice as a sound and as music. */
+  function withAudioRule(model: MapModel): void {
+    const script = model.main.script;
+    const [folder] = script.folders;
+    if (folder === undefined) throw new Error('the fixture has a rule folder');
+    const rule = {
+      id: 'r9',
+      label: 'Dźwięk',
+      require: 'all',
+      conditions: [],
+      actions: [
+        { kind: 'playRecording', seat: 'every', recording: VOICE_PL, point: 'everywhere' },
+        { kind: 'playMusic', seat: 0, music: { recording: VOICE_PL } },
+      ],
+    };
+    const folders = [{ ...folder, rules: [...folder.rules, rule] }, ...script.folders.slice(1)];
+    model.setDocument(null, 'script', ScriptDocument.parse({ ...script, folders }), []);
+  }
+
+  const audioLines = (model: MapModel) =>
+    model.main.script.folders[0]?.rules.find((rule) => rule.id === 'r9')?.actions ?? [];
+
+  it('makes an added file the music of the map or a sub-map, which keeps it in use', () => {
+    const { model, history } = opened();
+    const song = stored(model, new Uint8Array([8]), 'audio/ogg');
+    commitDocumentEdit(model, history, accepted(addAsset(model, song, MAIN_MUSIC, 'pieśń')));
+    expect(model.meta.listing.music).toEqual({ recording: song.id });
+    commitDocumentEdit(
+      model,
+      history,
+      accepted(addAsset(model, song, { kind: 'music', subMap: SUB_MAP }, 'pieśń')),
+    );
+    expect(model.meta.subMaps[0]?.music).toEqual({ recording: song.id });
+    expect(assetUses(model).get(song.id)).toEqual([
+      { kind: 'music', subMap: null },
+      { kind: 'music', subMap: SUB_MAP },
+    ]);
+    commitDocumentEdit(model, history, removeUnusedAssets(model));
+    expect(ids(model.meta)).toContain(song.id);
+
+    commitDocumentEdit(model, history, removeAsset(model, song.id, 'pieśń'));
+    expect(model.meta.listing.music).toBeUndefined();
+    expect(model.meta.subMaps[0]?.music).toBeUndefined();
+  });
+
+  it('counts a rule that plays a file as its use, and moves the rule to a replacement', () => {
+    const { model, history } = opened();
+    withAudioRule(model);
+    expect(assetUses(model).get(VOICE_PL)).toContainEqual(
+      expect.objectContaining({ kind: 'rule', subMap: null, rule: 'r9', label: 'Dźwięk' }),
+    );
+    const voice = stored(model, new Uint8Array([6]), 'audio/ogg');
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, VOICE_PL, voice, 'stary')));
+    expect(audioLines(model)).toMatchObject([{ recording: voice.id }, { music: { recording: voice.id } }]);
+
+    commitDocumentEdit(model, history, removeAsset(model, voice.id, 'plik'));
+    expect(audioLines(model)).toMatchObject([{ recording: null }, { music: null }]);
   });
 });

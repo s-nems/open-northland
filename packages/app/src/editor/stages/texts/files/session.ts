@@ -2,6 +2,7 @@ import type { AssetId, Language, SubMapId } from '@open-northland/data';
 import {
   type AssetEditResult,
   type AssetPlace,
+  type AssetUse,
   addAsset,
   assetAt,
   assetUses,
@@ -60,6 +61,13 @@ export type RefusalAnchor =
 function placeProfile(place: AssetPlace): RecordingProfile | undefined {
   if (place.kind === 'music') return 'music';
   return place.kind === 'page' ? 'voice' : undefined;
+}
+
+/** The profile a file's replacement is encoded in: music where the map plays it as music, a voice where
+ *  a page speaks it, otherwise as its source picks. */
+function replacedProfile(uses: readonly AssetUse[] | undefined): RecordingProfile | undefined {
+  if (uses?.some((use) => use.kind === 'music') === true) return 'music';
+  return uses?.some((use) => use.kind === 'page') === true ? 'voice' : undefined;
 }
 
 /** Whether two places are one: the same kind, for a map's music the same map, and for a page the same
@@ -303,12 +311,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       let refusedAt: RefusalAnchor | null = null;
       let landed: AssetId | null = null;
       try {
-        // A file the map plays as music is replaced by music, any other as its source picks.
-        const music =
-          assetUses(model)
-            .get(id)
-            ?.some((use) => use.kind === 'music') === true;
-        const outcome = await deps.converter.convert(file, music ? 'music' : undefined);
+        const outcome = await deps.converter.convert(file, replacedProfile(assetUses(model).get(id)));
         // The file may have gone while its replacement converted: the new one then enters as a file
         // of its own.
         const still = model.meta.assets.some((each) => each.id === id);

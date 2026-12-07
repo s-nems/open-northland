@@ -506,7 +506,7 @@ export const plSurfaces = {
       unitResponseModes: { all: 'Zawsze', selection: 'Tylko przy zaznaczeniu', off: 'Nigdy' },
       musicSource: 'Muzyka',
       musicSourceTip:
-        'Muzyka mapy gra utwór tej mapy i zmienia nastrój przy walce. Muzyka nacji gra na zmianę utwory twojego ludu.',
+        'Muzyka mapy gra utwór tej mapy i zmienia nastrój przy walce. Muzyka nacji gra na zmianę utwory twojego ludu. Własne nagranie mapy i muzyka wybrana przez mapę grają zawsze.',
       musicSources: { map: 'Mapa', nation: 'Nacja' },
       soundQuality: 'Jakość dźwięków',
       soundQualityTip:

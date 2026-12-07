@@ -340,7 +340,7 @@ export const texts = {
     musicNone: 'nie ustawiono',
     musicOwn: 'Własne nagranie',
     musicOwnNote:
-      'Nagranie gra w kółko przez całą grę, bez względu na muzykę wybraną w ustawieniach. Edytor zapisuje je w stereo i wyrównuje jego głośność do muzyki gry.',
+      'Nagranie gra w kółko przez całą rozgrywkę, bez względu na muzykę wybraną w ustawieniach. Edytor zapisuje je w stereo i wyrównuje jego głośność do muzyki gry.',
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -394,7 +394,7 @@ export const texts = {
     add: 'Dodaj plik',
     rights: {
       title: 'Czy możesz udostępnić te nagrania?',
-      body: 'Nagranie jedzie razem z mapą: do innych graczy w grze sieciowej i do katalogu map, skąd każdy może je pobrać.',
+      body: 'Nagranie trafia razem z mapą do innych graczy w grze sieciowej i do katalogu map, skąd każdy może je pobrać.',
       licences:
         'Dodawaj tylko nagrania własne albo na wolnej licencji, która pozwala je udostępniać (na przykład CC0 albo CC BY). Nigdy muzyki ani dźwięków, do których prawa ma ktoś inny.',
       check: 'Potwierdzam, że mogę udostępnić dodawane nagrania',
