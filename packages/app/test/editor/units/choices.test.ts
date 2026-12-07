@@ -2,7 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { VIKING } from '../../../src/catalog/buildings.js';
 import { BYZANTINE, FRANK } from '../../../src/catalog/civilizations.js';
-import { JOB_HERO, JOB_HERO_SWORD, JOB_HEROINE_BOW, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
+import { JOB_HERO, JOB_HERO_SWORD, JOB_HEROINE_BOW } from '../../../src/catalog/jobs.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 
