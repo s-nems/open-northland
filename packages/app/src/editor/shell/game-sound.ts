@@ -4,7 +4,14 @@ import {
   MUSIC_VARIANTS,
   type MusicManifest,
 } from '@open-northland/audio';
-import { type LogicSound, type MapMusic, SOUND_EXTENSIONS, soundClipPath } from '@open-northland/data';
+import {
+  type AssetId,
+  type LogicSound,
+  type MapMusic,
+  SOUND_EXTENSIONS,
+  soundClipPath,
+} from '@open-northland/data';
+import type { MapAssetFile } from '@open-northland/map-format';
 import { loadMusicManifest } from '../../content/audio/music.js';
 import { contentUrl } from '../../content/url.js';
 import { GLYPH } from '../../hud/dom/icons.js';
@@ -21,11 +28,12 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
 
-/** A sound of the game's content the editor plays to the author: what a script's sound plays, or a
- *  map's music piece. */
+/** A sound the editor plays to the author: what a script's sound plays, a music piece of the game, or
+ *  a recording of the map. */
 export type GameSound =
   | { readonly kind: 'sound'; readonly sound: LogicSound }
-  | { readonly kind: 'music'; readonly piece: MapMusic };
+  | { readonly kind: 'music'; readonly piece: MapMusic }
+  | { readonly kind: 'recording'; readonly asset: AssetId };
 
 /** What the player does with a sound: nothing, plays it (its file still loading included), or could
  *  not play it the last time it was asked to. */
@@ -33,8 +41,8 @@ export type PreviewState = 'idle' | 'playing' | 'failed';
 
 /** The one player of the game's sounds in the editor: one sound at a time, each from its start. */
 export interface GameSoundPlayer {
-  /** Whether the content names something to play for `sound`: a clip of its group; every music piece
-   *  has segments. */
+  /** Whether there is something to play for `sound`: a clip of its group, the bytes of a recording;
+   *  every music piece has segments. */
   has(sound: GameSound): boolean;
   /** Plays `sound` from its start, stopping what plays, or stops `sound` when it plays. */
   toggle(sound: GameSound): void;
@@ -58,23 +66,43 @@ function musicStem(piece: MapMusic): string {
   }
 }
 
-const keyOf = (sound: GameSound): string =>
-  sound.kind === 'sound' ? `sound:${sound.sound}` : `music:${sound.piece}`;
+function keyOf(sound: GameSound): string {
+  switch (sound.kind) {
+    case 'sound':
+      return `sound:${sound.sound}`;
+    case 'music':
+      return `music:${sound.piece}`;
+    case 'recording':
+      return `recording:${sound.asset}`;
+  }
+}
+
+/** Where the player finds what it plays. */
+export interface GameSoundSources {
+  readonly clips: (sound: LogicSound) => readonly string[];
+  /** The bytes of the map's recording `asset`, undefined when the session holds none. */
+  readonly recordings?: (asset: AssetId) => MapAssetFile | undefined;
+  readonly manifest?: () => Promise<MusicManifest | null>;
+}
 
 /**
  * The player over the content: a sound id plays the first clip `clips` gives it, in the lossless encoding
  * every clip is served in; a music piece plays its stem's rendered track, which the music manifest, read on
- * the first piece played and again after a read that brought none, names. A plain audio element plays either,
- * outside the game's mixer. A file the browser cannot fetch or play ends as a failure of its sound.
+ * the first piece played and again after a read that brought none, names; a recording plays the bytes
+ * `recordings` holds for it. A plain audio element plays each, outside the game's mixer. A file the
+ * browser cannot fetch or play ends as a failure of its sound.
  */
-export function createGameSoundPlayer(
-  clips: (sound: LogicSound) => readonly string[],
-  manifest: () => Promise<MusicManifest | null> = loadMusicManifest,
-): GameSoundPlayer {
+export function createGameSoundPlayer({
+  clips,
+  recordings = () => undefined,
+  manifest = loadMusicManifest,
+}: GameSoundSources): GameSoundPlayer {
   const listeners = new Set<() => void>();
   /** The music manifest asked for; one that brought none is asked for again on the next piece. */
   let tracks: Promise<MusicManifest | null> | null = null;
   let audio: HTMLAudioElement | null = null;
+  /** The object URL of the recording that plays, given back once it stops. */
+  let recordingUrl: string | null = null;
   /** The sound asked for last, playing or loading, and the one that failed last. */
   let current: string | null = null;
   let failed: string | null = null;
@@ -87,6 +115,8 @@ export function createGameSoundPlayer(
   const silence = (): void => {
     audio?.pause();
     audio = null;
+    if (recordingUrl !== null) URL.revokeObjectURL(recordingUrl);
+    recordingUrl = null;
   };
   const stop = (): void => {
     plays += 1;
@@ -136,6 +166,13 @@ export function createGameSoundPlayer(
     current = key;
     failed = null;
     tell();
+    if (sound.kind === 'recording') {
+      const file = recordings(sound.asset);
+      recordingUrl =
+        file === undefined ? null : URL.createObjectURL(new Blob([file.bytes.slice()], { type: file.type }));
+      start(asked, key, recordingUrl);
+      return;
+    }
     if (sound.kind === 'music') {
       void musicUrl(sound.piece).then(
         (source) => start(asked, key, source),
@@ -154,7 +191,16 @@ export function createGameSoundPlayer(
   };
 
   return {
-    has: (sound) => sound.kind === 'music' || clips(sound.sound).length > 0,
+    has(sound) {
+      switch (sound.kind) {
+        case 'sound':
+          return clips(sound.sound).length > 0;
+        case 'music':
+          return true;
+        case 'recording':
+          return recordings(sound.asset) !== undefined;
+      }
+    },
     toggle(sound) {
       if (current === keyOf(sound)) stop();
       else play(sound);

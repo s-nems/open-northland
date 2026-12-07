@@ -57,6 +57,7 @@ export {
   type MusicIntensity,
   type MusicPools,
   mapVariantsFor,
+  pieceTrack,
 } from './pools.js';
 export {
   RECORDING_LOOP_TIMING,

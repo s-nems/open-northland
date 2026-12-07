@@ -618,6 +618,45 @@ describe('the „Mapa” tab', () => {
     expect(media.playing()).toBeNull();
   });
 
+  it('offers the map’s recordings as its music, and plays the chosen one from the same button', async () => {
+    const media = stubMedia();
+    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
+    proto.showPopover = () => {};
+    proto.hidePopover = () => {};
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:recording', revokeObjectURL: () => {} }),
+    );
+    onTestFinished(() => {
+      delete proto.showPopover;
+      delete proto.hidePopover;
+      vi.unstubAllGlobals();
+    });
+    const recording = { type: 'audio/ogg' as const, bytes: new Uint8Array([1]) };
+    const { model, history } = await openTextsStage(
+      textsFixture().map,
+      NO_UPLOADS,
+      testSoundPlayer([], {}, () => recording),
+    );
+    click(tabNamed('Mapa'));
+    const line = document.querySelector('.editor-texts__musicrow') as Element;
+    click(line.querySelector('.on-res-select-btn') as Element);
+    const options = [...line.querySelectorAll('[role="option"]')];
+    const groups = [...line.querySelectorAll('[class$="-group-label"]')].map((each) => each.textContent);
+    expect(groups).toEqual(['Nagrania mapy', 'Muzyka gry']);
+    // The fixture's two recordings, under the names their pages give them.
+    click(options[1] as Element);
+    expect([model.meta.listing.music, history.nextUndo?.name.key]).toEqual([
+      { recording: '1111111111111111' },
+      'texts.steps.music',
+    ]);
+    const note = line.querySelector('.editor-note:not([hidden])')?.textContent;
+    expect(note).toContain('w kółko');
+    click(line.querySelector('.editor-preview') as Element);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(media.playing()?.getAttribute('src')).toBe('blob:recording');
+  });
+
   it('changes the kind after asking, as one step whose undo gives back the very documents', async () => {
     const { model, history, words } = await open();
     click(tabNamed('Mapa'));

@@ -718,6 +718,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `weather` | `'rain' \| 'snow'` | flag, true for snow |
 | `casualtyTally` | `'peopleLost' \| 'soldiersLost' \| 'peopleKilled'` | picks the goal |
 | `casualtySince` | `'start' \| 'activation'` | `sinceActivation: true` for `'activation'`; nothing for `'start'` |
+| `musicPlay` | `'loop' \| 'once'` | `once: true` for `'once'`; nothing for `'loop'` |
 | `markerStyle` | `'plain' \| 'magicCircle'` | picks the result |
 | `removalObjects` | `'all' \| 'blockers' \| 'waves' \| 'smoke' \| 'fogAndWaterfalls' \| 'fireAndSmoke'` | picks the result |
 | `density` | 0..10000 in steps of 100 (the game reads whole hundredths); 0 clears | divided by 100 |
@@ -771,6 +772,7 @@ Fields with a meaning their name does not give:
 | `tintArea` | `landOnly` | tint the land cells alone |
 | `endMapWithFilm` | `film` | number of the campaign's film it ends with |
 | `playSound` | `sound` | the logic sound the pack's sound bank plays a group of clips for |
+| `playMusic` | `play` | the music plays from then on, or one pass before the music heard before plays on; absent is `'loop'` ("Rule semantics" 29) |
 | `setBuildingOverlay` | `overlay` | the house's overlay slot |
 | info line actions | `secondNumber` | what the text's second `%d` prints ("Rule semantics" 16) |
 
@@ -904,7 +906,9 @@ MISSIONS.md's goal and result tables give.
     whatever music the player picked in the settings; a choice for every seat takes the seats' own
     away, and a seat without a choice hears the one for every seat, else what the map or sub-map
     lists. `mapMusic` plays that listed music again under the player's choice. A save keeps the
-    choices; a recording loops with a short fade and a breath between its passes.
+    choices; a recording loops with a short fade and a breath between its passes. With `play: 'once'`
+    the music plays one pass over what the seat hears, which plays on after it; it changes no choice,
+    and a save keeps nothing of it, as of a sound.
 
 ### Computer seats
 

@@ -1,6 +1,6 @@
 import type { MapMusic } from '@open-northland/data';
 import { MUSIC_VARIANTS, type MusicVariants } from './catalog.js';
-import type { MusicManifest } from './manifest.js';
+import type { MusicManifest, MusicTrack } from './manifest.js';
 
 /**
  * A nation's music: every stem of every map code its culture authored, split into a calm and a tense
@@ -122,4 +122,15 @@ export function mapVariantsFor(music: MapMusic | null, manifest: MusicManifest):
   const variants = MUSIC_VARIANTS[music];
   const { calm, tense } = stemsByIntensity(variants);
   return [...calm, ...tense].some((stem) => manifest.tracks[stem] !== undefined) ? variants : null;
+}
+
+/** The track a piece plays one pass of: its first calm stem the manifest renders, else its first tense
+ *  one; null where the manifest renders none. */
+export function pieceTrack(music: MapMusic, manifest: MusicManifest): MusicTrack | null {
+  const { calm, tense } = stemsByIntensity(MUSIC_VARIANTS[music]);
+  for (const stem of [...calm, ...tense]) {
+    const track = manifest.tracks[stem];
+    if (track !== undefined) return track;
+  }
+  return null;
 }

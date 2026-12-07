@@ -1,22 +1,29 @@
 import type { MusicManifest } from '@open-northland/audio';
 import { vi } from 'vitest';
 import type { SoundChoice } from '../../../src/editor/reading/choices.js';
-import { createGameSoundPlayer, type GameSoundPlayer } from '../../../src/editor/shell/game-sound.js';
+import {
+  createGameSoundPlayer,
+  type GameSoundPlayer,
+  type GameSoundSources,
+} from '../../../src/editor/shell/game-sound.js';
 
 /** A rendered track of the music manifest at `file`, its loop and loudness the ones a test ignores. */
 export function musicTrack(file: string): MusicManifest['tracks'][string] {
   return { file, loopStartS: 0, loopEndS: 1, loudnessLufs: null, gainDb: 0, segmentSha256: '0'.repeat(64) };
 }
 
-/** The editor's player of the game's sounds over `sounds`, its music manifest holding `tracks`. */
+/** The editor's player of the game's sounds over `sounds`, its music manifest holding `tracks`, the
+ *  map's recordings read from `recordings`. */
 export function testSoundPlayer(
   sounds: readonly SoundChoice[] = [],
   tracks: MusicManifest['tracks'] = {},
+  recordings: GameSoundSources['recordings'] = () => undefined,
 ): GameSoundPlayer {
-  return createGameSoundPlayer(
-    (sound) => sounds.find((choice) => choice.sound === sound)?.clips ?? [],
-    async () => ({ tracks }),
-  );
+  return createGameSoundPlayer({
+    clips: (sound) => sounds.find((choice) => choice.sound === sound)?.clips ?? [],
+    recordings,
+    manifest: async () => ({ tracks }),
+  });
 }
 
 /** The audio elements jsdom starts playing, which it cannot play itself: each play answers at once, or

@@ -205,6 +205,9 @@
       "folders.rules.actions[kind=discoverProfession].figure.stage": "none",
       "folders.rules.actions[kind=discoverProfession].figure.tribe": "ownPeople",
       "folders.rules.actions[kind=discoverProfession].figure.weapon": "none",
+      "folders.rules.actions[kind=playMusic].play": {
+        "value": "loop"
+      },
       "folders.rules.actions[kind=spawnBuilding].stage": {
         "value": 0
       },
@@ -567,7 +570,7 @@
       "openTribute": ["tribute: tribute", "from: seat", "to: seat", "text: text"],
       "placeChest": ["point: point", "object: landscape", "contents: chestType", "force: flag"],
       "placeObject": ["point: point", "object: landscape", "size: landscapeSize", "force: flag"],
-      "playMusic": ["seat: everySeat", "music: music"],
+      "playMusic": ["seat: everySeat", "music: music", "play: musicPlay = \"loop\""],
       "playRecording": ["seat: everySeat", "recording: recording", "point: pointOrEverywhere"],
       "playSound": ["sound: sound", "point: point"],
       "regroupVehicles": ["vehicles: vehicles", "into: newVehicles"],

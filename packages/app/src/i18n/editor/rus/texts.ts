@@ -343,7 +343,9 @@ export const texts = {
     authorPlaceholder: 'например, ваш ник',
     music: 'Музыка',
     musicNone: 'не задана',
-    musicOwn: 'Своя запись',
+    musicRecordings: 'Записи карты',
+    musicGamePieces: 'Музыка игры',
+    musicAdd: 'Добавить запись',
     musicOwnNote:
       'Запись звучит по кругу всю игру, какую бы музыку игрок ни выбрал в настройках. Редактор сохраняет её в стерео и выравнивает её громкость по музыке игры.',
     musicPieces: {

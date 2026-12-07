@@ -620,6 +620,13 @@ export type SimEvent =
       readonly music: ScriptMusic;
     }
   | {
+      /** A `PlayMusic` result played once: `seat` (null for every seat) hears `music` one pass, then the
+       *  music it heard before. */
+      readonly kind: 'missionMusicOnce';
+      readonly seat: number | null;
+      readonly music: ScriptMusic;
+    }
+  | {
       /** A `SetCameraPosition` result: the view moves to `point`. */
       readonly kind: 'missionCamera';
       readonly point: HalfCellNode;

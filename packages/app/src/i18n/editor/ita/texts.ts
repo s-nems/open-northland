@@ -350,7 +350,9 @@ export const texts = {
     authorPlaceholder: 'per esempio il tuo pseudonimo',
     music: 'Musica',
     musicNone: 'non impostata',
-    musicOwn: 'Registrazione propria',
+    musicRecordings: 'Registrazioni della mappa',
+    musicGamePieces: 'Musica del gioco',
+    musicAdd: 'Aggiungi registrazione',
     musicOwnNote:
       "La registrazione suona in ciclo per tutta la partita, qualunque musica il giocatore abbia scelto nelle impostazioni. L'editor la salva in stereo e ne livella il volume a quello della musica del gioco.",
     musicPieces: {

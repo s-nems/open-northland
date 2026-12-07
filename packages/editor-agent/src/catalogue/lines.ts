@@ -251,6 +251,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     weather: LINE_CHOICES.weather[0],
     casualtyTally: LINE_CHOICES.casualtyTally[0],
     casualtySince: LINE_CHOICES.casualtySince[0],
+    musicPlay: LINE_CHOICES.musicPlay[0],
     markerStyle: LINE_CHOICES.markerStyle[0],
     removalObjects: LINE_CHOICES.removalObjects[0],
     density: EXAMPLE_DENSITY,

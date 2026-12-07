@@ -301,7 +301,8 @@ export interface OwnResultArgs {
     readonly point?: MissionPoint;
   };
   /** Change the music `player` hears, until another line changes it again. */
-  readonly PlayMusic: { readonly player: number; readonly music: ScriptMusic };
+  /** With `once` the music plays one pass, and the seat's music before it plays on. */
+  readonly PlayMusic: { readonly player: number; readonly music: ScriptMusic; readonly once?: true };
 }
 
 /** The music a script plays: the music the map or sub-map lists again, a piece of the original's

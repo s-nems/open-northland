@@ -207,7 +207,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     shown: () => tab === 'files',
     slotsChanged() {
       if (tab === 'pages') pages.showFiles();
-      // The music's slot shows its upload converting, its refusals and its recording playing.
+      // The music line lists the recordings and shows an upload converting and its refusals.
       if (tab === 'map') showMap();
     },
     musicRefused() {
@@ -267,7 +267,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         files.pages.dismiss({ kind: 'music', subMap });
         showMap();
       },
-      musicToggle: (id) => files.pages.media.toggle(id),
     },
     files.slot,
     { player: deps.sounds, words: words.shell.preview },

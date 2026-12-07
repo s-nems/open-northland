@@ -958,7 +958,8 @@
             {
               "kind": "playMusic",
               "seat": null,
-              "music": null
+              "music": null,
+              "play": null
             }
           ]
         }

@@ -95,6 +95,8 @@ const OUT_OF_REACH: Readonly<Record<string, string>> = {
   'terrain.tints.cells.encoding = u32': 'a set past index 65,535 needs a map past 65,536 cells',
   'script.folders.rules.conditions[kind=casualtyCount].since = start':
     'a field at its default is left out, as a line written before the field',
+  'script.folders.rules.actions[kind=playMusic].play = loop':
+    'a field at its default is left out, as a line written before the field',
 };
 
 const SCOPE_WRITERS: { readonly [Kind in SubMapDocumentKind]: (scope: MapScope) => string } = {

@@ -52,8 +52,8 @@ export function playScriptedRecording(
   pass.ctx.events.emit({ kind: 'missionRecording', seat, recording: op.recording, at });
 }
 
-/** Our line: change the music one seat or every seat hears, kept until another line changes it. A seat
- *  outside the table is the map's data being wrong. */
+/** Our line: change the music one seat or every seat hears, kept until another line changes it, or
+ *  play it once, which keeps nothing. A seat outside the table is the map's data being wrong. */
 export function playScriptedMusic(
   pass: MissionPass,
   mission: number,
@@ -64,7 +64,8 @@ export function playScriptedMusic(
     pass.reportFailed(mission, op.opcode);
     return;
   }
-  emitPersistent(pass, { kind: 'missionMusic', seat, music: op.music });
+  if (op.once === true) pass.ctx.events.emit({ kind: 'missionMusicOnce', seat, music: op.music });
+  else emitPersistent(pass, { kind: 'missionMusic', seat, music: op.music });
 }
 
 export function moveScriptedCamera(

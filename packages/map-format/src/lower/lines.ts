@@ -289,6 +289,9 @@ function lowerField(
       // From the start is the original's tally, which says nothing of its own.
       if (value === 'activation') params[first] = true;
       return;
+    case 'musicPlay':
+      if (value === 'once') params[first] = true;
+      return;
     case 'hitpointUnit':
       // Points are the original's hit points, which say nothing of their own.
       if (value === 'percent') params[first] = true;

@@ -7644,6 +7644,7 @@
                     "kind": "piece",
                     "music": "cultureViking"
                   },
+                  "once": true,
                   "opcode": "PlayMusic",
                   "player": 20
                 },

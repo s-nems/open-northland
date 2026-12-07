@@ -154,7 +154,9 @@ describe('format defaults', () => {
     const home = { houseType: 'home', set: 'frank' };
     const units = [PERSON, { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, ...home }];
     const spawn = { kind: 'spawnBuilding', seat: 0, ...home, built: true, point: 'p1', into: 'none' };
-    const folders = [{ id: 'f1', rules: [casualties, rule('r2', [], [spawn])] }];
+    // A music line, so how it plays is written.
+    const music = { kind: 'playMusic', seat: 0, music: 'mapMusic' };
+    const folders = [{ id: 'f1', rules: [casualties, rule('r2', [], [spawn, music])] }];
     const places = [
       { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 },
       { id: 'p1', kind: 'point', hx: 4, hy: 4 },

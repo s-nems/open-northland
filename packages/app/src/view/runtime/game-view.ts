@@ -1,5 +1,5 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
-import type { Campaign, MapText } from '@open-northland/data';
+import type { Campaign, MapText, ScriptMusic } from '@open-northland/data';
 import { BUILDING_KIND, jobCanPray, type MapRelationFlag } from '@open-northland/data';
 import {
   type DayNightMode,
@@ -167,7 +167,7 @@ import {
 import { createScriptEffects } from '../script/effects.js';
 import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
 import { createScriptMarkers } from '../script/markers.js';
-import { heardMusic, type MapSoundtrack } from '../script/music.js';
+import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
 import { createScriptPresentation } from '../script/presentation.js';
 import { mountScriptTints } from '../script/tints.js';
 import { patchStoredSettings, readStoredSettings } from '../settings/store.js';
@@ -1496,6 +1496,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
               if (deps.soundtrack === undefined) return;
               const heard = heardMusic(deps.soundtrack, choices, seat);
               soundDriver.setMapMusic(heard.music, heard.chosen);
+            },
+            musicOnce: (music: ScriptMusic) => {
+              if (deps.soundtrack === undefined) return;
+              const once = onceMusic(deps.soundtrack, music);
+              if (once !== null) soundDriver.playMusicOnce(once);
             },
           }),
       weather: createWeatherFeed(

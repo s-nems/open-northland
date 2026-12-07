@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heardMusic, type MapSoundtrack } from '../../../src/view/script/music.js';
+import { heardMusic, type MapSoundtrack, onceMusic } from '../../../src/view/script/music.js';
 
 const RECORDING = 'aa11bb22cc33dd44';
 const soundtrack: MapSoundtrack = { listed: 'missionArabs1', recordings: [RECORDING], load: null };
@@ -24,5 +24,14 @@ describe('the music a viewer hears', () => {
     const missing = { seat: null, music: { kind: 'recording', recording: 5 } } as const;
     expect(heardMusic(soundtrack, [listed], 0)).toEqual({ music: 'missionArabs1', chosen: false });
     expect(heardMusic(soundtrack, [missing], 0)).toEqual({ music: 'missionArabs1', chosen: false });
+  });
+});
+
+describe('the music a rule plays once', () => {
+  it("is the listed music, a piece or the map's recording, and nothing for a recording the map lacks", () => {
+    expect(onceMusic(soundtrack, { kind: 'listed' })).toBe('missionArabs1');
+    expect(onceMusic(soundtrack, piece)).toBe('cultureViking');
+    expect(onceMusic(soundtrack, { kind: 'recording', recording: 0 })).toEqual({ recording: RECORDING });
+    expect(onceMusic(soundtrack, { kind: 'recording', recording: 5 })).toBeNull();
   });
 });

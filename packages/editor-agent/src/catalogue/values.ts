@@ -125,6 +125,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   weather: choices(LINE_CHOICES.weather),
   casualtyTally: `${choices(LINE_CHOICES.casualtyTally)}: the seat's people who died, its soldiers who died, or the people it killed`,
   casualtySince: `${choices(LINE_CHOICES.casualtySince)}: count from the match's start, or only since the rule was last switched on; absent is "start"`,
+  musicPlay: `${choices(LINE_CHOICES.musicPlay)}: the music plays over and over from then on, or one pass before the music the seat heard before plays on; absent is "loop"`,
   markerStyle: choices(LINE_CHOICES.markerStyle),
   removalObjects: `${choices(LINE_CHOICES.removalObjects)}: every object, or those of one kind`,
   density: `0..${WEATHER_DENSITY_MAX} in steps of ${WEATHER_DENSITY_STEP}; 0 clears the weather; a sentence shows it as a percent, the value / ${WEATHER_DENSITY_STEP}`,

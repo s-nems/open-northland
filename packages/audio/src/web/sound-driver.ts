@@ -36,7 +36,9 @@ import {
   musicIntensity,
   nextMusicMood,
   type PlaylistMood,
+  pieceTrack,
   recordingLoop,
+  recordingTrack,
 } from '../data/music/index.js';
 import type {
   AmbientLoop,
@@ -333,6 +335,18 @@ export class SoundDriver {
    *  off nothing is queued, and a call while the last interlude still plays leaves it running. */
   playInterlude(track: MusicTrack): void {
     if (!this.engine.audible || this.interlude?.playing === true) return;
+    this.interlude = new MusicInterlude(track, this.running);
+    this.engine.setMusic(this.interlude, true);
+  }
+
+  /** Play `music` one pass, crossfading from the running music, which carries on after it, as a rule's
+   *  music played once does; it takes over from an interlude still playing. A piece the manifest renders
+   *  nothing of, or a world without music, plays nothing. */
+  playMusicOnce(music: MapMusic | RecordingMusic): void {
+    const manifest = this.musicMap?.manifest;
+    if (!this.engine.audible || manifest === undefined) return;
+    const track = typeof music === 'object' ? recordingTrack(music.recording) : pieceTrack(music, manifest);
+    if (track === null) return;
     this.interlude = new MusicInterlude(track, this.running);
     this.engine.setMusic(this.interlude, true);
   }

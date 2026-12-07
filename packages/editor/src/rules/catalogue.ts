@@ -204,6 +204,12 @@ const SEAT_UNIT_READINGS = {
   every: { points: 'everyPoints', percent: 'everyPercent' },
 } as const;
 
+/** How a music line reads by its seat and how the music plays. */
+const MUSIC_PLAY_READINGS = {
+  seat: { loop: 'seat', once: 'seatOnce' },
+  every: { loop: 'every', once: 'everyOnce' },
+} as const;
+
 /** How a casualty count reads by what it tallies and from when. */
 const CASUALTY_SINCE_READINGS = {
   start: { peopleLost: 'peopleLost', soldiersLost: 'soldiersLost', peopleKilled: 'peopleKilled' },
@@ -815,7 +821,11 @@ export const RESULT_ROWS = {
   },
   playMusic: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: reads(
+      [...Object.values(MUSIC_PLAY_READINGS.seat), ...Object.values(MUSIC_PLAY_READINGS.every)],
+      (line: ResultOf<'playMusic'>) =>
+        MUSIC_PLAY_READINGS[line.seat === 'every' ? 'every' : 'seat'][line.play ?? 'loop'],
+    ),
     aliases: ['music', 'song', 'soundtrack', 'audio', 'recording'],
   },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };

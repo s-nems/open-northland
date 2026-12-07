@@ -4153,7 +4153,8 @@
             {
               "kind": "playMusic",
               "seat": "every",
-              "music": "cultureViking"
+              "music": "cultureViking",
+              "play": "once"
             },
             {
               "kind": "playMusic",

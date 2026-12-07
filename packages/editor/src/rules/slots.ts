@@ -360,6 +360,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'weather':
     case 'markerStyle':
     case 'casualtySince':
+    case 'musicPlay':
     case 'hitpointUnit':
       throw new Error(`rules: ${slot.line.kind} reads its ${field.value} ${name} in its words`);
   }

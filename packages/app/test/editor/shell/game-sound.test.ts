@@ -50,6 +50,35 @@ describe("the editor's player of the game's sounds", () => {
     expect([sounds.state(BELL), media.playing()]).toEqual(['idle', null]);
   });
 
+  it("plays a map's recording from the bytes the session holds, and gives its URL back once it stops", () => {
+    const made: string[] = [];
+    const revoked: string[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: () => {
+          made.push(`blob:${made.length}`);
+          return made.at(-1);
+        },
+        revokeObjectURL: (url: string) => revoked.push(url),
+      }),
+    );
+    const held = '1111111111111111';
+    const sounds = testSoundPlayer([], {}, (asset) =>
+      asset === held ? { type: 'audio/ogg', bytes: new Uint8Array([1]) } : undefined,
+    );
+    const recording: GameSound = { kind: 'recording', asset: held };
+    expect([sounds.has(recording), sounds.has({ kind: 'recording', asset: '2222222222222222' })]).toEqual([
+      true,
+      false,
+    ]);
+    sounds.toggle(recording);
+    expect(media.playing()?.getAttribute('src')).toBe('blob:0');
+    sounds.stop();
+    expect(revoked).toEqual(['blob:0']);
+    vi.unstubAllGlobals();
+  });
+
   it('ends a sound when its clip ends, and tells its listeners each change', () => {
     const sounds = player();
     const heard: string[] = [];
@@ -63,7 +92,7 @@ describe("the editor's player of the game's sounds", () => {
     const manifest = vi.fn(async () => ({
       tracks: { theme_viking_neutral: musicTrack('theme_viking_neutral.ogg') },
     }));
-    const sounds = createGameSoundPlayer(() => [], manifest);
+    const sounds = createGameSoundPlayer({ clips: () => [], manifest });
     expect(manifest).not.toHaveBeenCalled();
     sounds.toggle(THEME);
     expect(sounds.state(THEME)).toBe('playing');
@@ -83,10 +112,7 @@ describe("the editor's player of the game's sounds", () => {
       arrive = resolve;
     });
     const started = vi.spyOn(HTMLMediaElement.prototype, 'play');
-    const sounds = createGameSoundPlayer(
-      () => [],
-      () => manifest,
-    );
+    const sounds = createGameSoundPlayer({ clips: () => [], manifest: () => manifest });
     sounds.toggle(THEME);
     sounds.toggle(THEME);
     sounds.toggle(THEME);
@@ -102,7 +128,7 @@ describe("the editor's player of the game's sounds", () => {
       .mockResolvedValueOnce(null)
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue({ tracks: { theme_viking_neutral: musicTrack('theme_viking_neutral.ogg') } });
-    const sounds = createGameSoundPlayer(() => [], read);
+    const sounds = createGameSoundPlayer({ clips: () => [], manifest: read });
     for (const _ of ['none', 'refused']) {
       sounds.toggle(THEME);
       await settled();

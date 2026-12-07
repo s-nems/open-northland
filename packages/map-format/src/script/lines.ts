@@ -80,6 +80,9 @@ export type LineWeather = (typeof LINE_WEATHERS)[number];
 export const CASUALTY_TALLIES = ['peopleLost', 'soldiersLost', 'peopleKilled'] as const;
 /** From when a casualty count tallies: the start of the match, or its rule's last switch on. */
 const CASUALTY_SINCE = ['start', 'activation'] as const;
+/** How a rule's music plays: over and over from then on, or once before the music the seat heard
+ *  before plays on. */
+const MUSIC_PLAYS = ['loop', 'once'] as const;
 /** The most a chance condition holds with, in percent. */
 export const CHANCE_MAX_PCT = 100;
 /** The whole of a unit's hit points, in percent: the most a health condition asks for, and the most a
@@ -271,6 +274,7 @@ export const LINE_VALUES = {
   recording: AssetId,
   /** Music as the map's listing names it, or `mapMusic`: the music the map or sub-map lists again. */
   music: z.union([MapMusicChoice, z.literal('mapMusic')]),
+  musicPlay: z.enum(MUSIC_PLAYS),
   /** A control of the game's interface, by name. */
   uiControl: z.enum(UI_CONTROLS),
   /** A film of the map's campaign, by its number. */
@@ -311,6 +315,7 @@ export const LINE_CHOICES = {
   weather: LINE_WEATHERS,
   casualtyTally: CASUALTY_TALLIES,
   casualtySince: CASUALTY_SINCE,
+  musicPlay: MUSIC_PLAYS,
   counterComparison: COUNTER_COMPARISONS,
   hitpointUnit: HITPOINT_UNITS,
   markerStyle: MARKER_STYLES,
@@ -791,7 +796,11 @@ const OWN_RESULT_FIELDS = {
     { field: 'recording', value: 'recording', into: 'recording' },
     { field: 'point', value: 'pointOrEverywhere', into: 'point' },
   ],
-  PlayMusic: [OWN_EVERY_SEAT, { field: 'music', value: 'music', into: 'music' }],
+  PlayMusic: [
+    OWN_EVERY_SEAT,
+    { field: 'music', value: 'music', into: 'music' },
+    { field: 'play', value: 'musicPlay', into: 'once', default: 'loop' },
+  ],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;

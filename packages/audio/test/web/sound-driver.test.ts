@@ -556,6 +556,23 @@ describe('SoundDriver map recordings', () => {
     expect(fetched.at(-1)).toBe('/music/mission_midgard1_standard.ogg');
   });
 
+  it("plays a rule's music once over the map's, a piece or the map's recording", async () => {
+    const { driver, fetched, read } = recordedDriver();
+    await driver.resume();
+    driver.setMusicMap({ music: 'missionMidgard1', manifest });
+    driver.update(viking);
+    await flush();
+    expect(fetched.at(-1)).toBe('/music/mission_midgard1_standard.ogg');
+    driver.playMusicOnce('missionArabs1');
+    driver.update(viking);
+    await flush();
+    expect(fetched.at(-1)).toBe('/music/mission_arabs1_standard.ogg');
+    driver.playMusicOnce({ recording: RECORDING });
+    driver.update(viking);
+    await flush();
+    expect(read).toEqual([RECORDING]);
+  });
+
   it("plays a rule's choice made before the map's music is handed over, once it is", async () => {
     const { driver, read } = recordedDriver();
     await driver.resume();

@@ -343,6 +343,14 @@ describe('the map recordings and music', () => {
     sim.run(LATER_SECONDS * TICKS_PER_SECOND + PASS_TICKS);
     expect(sim.missionPresentation().music).toEqual([{ seat: null, music: { kind: 'listed' } }]);
   });
+
+  it('play music once as a moment, keeping the music the seat hears', () => {
+    const piece = { kind: 'piece', music: 'cultureViking' } as const;
+    const sim = firingSim([{ opcode: 'PlayMusic', player: OWNER, music: piece, once: true }]);
+    sim.run(LOAD_PASS);
+    expect(sim.events.current()).toContainEqual({ kind: 'missionMusicOnce', seat: OWNER, music: piece });
+    expect(sim.missionPresentation().music).toEqual([]);
+  });
 });
 
 describe('SelectHuman and SetHumanName', () => {

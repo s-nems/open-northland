@@ -46,7 +46,13 @@ const everyMusic = {
   label: 'playMusic every piece',
   require: 'all',
   conditions: [{ kind: 'always' }],
-  actions: MAP_MUSIC_NAMES.map((music) => ({ kind: 'playMusic', seat: 'every', music })),
+  // The first piece plays once, so both ways a music line plays are written.
+  actions: MAP_MUSIC_NAMES.map((music, at) => ({
+    kind: 'playMusic',
+    seat: 'every',
+    music,
+    ...(at === 0 ? { play: 'once' } : {}),
+  })),
 };
 /** A rule that lays a chest of every contents type, every other one by force. */
 const everyChest = {

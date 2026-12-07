@@ -1,4 +1,4 @@
-import { LOGIC_SOUND_NAMES, NEUTRAL_TINT } from '@open-northland/data';
+import { LOGIC_SOUND_NAMES, MAP_MUSIC_NAMES, NEUTRAL_TINT } from '@open-northland/data';
 import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
   EQUIPMENT_FIELD,
@@ -58,6 +58,7 @@ import { type SlotChoice, sameSlotValue, slotChoices } from '../../../rule-lines
 import { choiceChecklist, maskChecklist, typedText, wordRow } from '../../../rule-lines/inputs.js';
 import {
   createPreviewButtons,
+  type GameSound,
   type GameSoundPlayer,
   type PreviewButtons,
 } from '../../../shell/game-sound.js';
@@ -277,20 +278,22 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     return true;
   }
 
-  /** The list of a list kind, its chosen entry the one the slot holds; a sound's entries each with a
-   *  play button and, under the list, the line that says a sound could not play. */
+  /** The list of a list kind, its chosen entry the one the slot holds; an entry that sounds, a sound,
+   *  a recording or a music piece, with a play button and, under the list, the line that says a sound
+   *  could not play. */
   const listOf = (editing: SlotEditing, entries: readonly SlotChoice[], pick: SlotPick): HTMLElement[] => {
     const { slot, value, target } = editing;
     const holds = (entry: SlotChoice): boolean =>
       sameSlotValue(entry.value, value) &&
       Object.entries(entry.with ?? {}).every(([field, held]) => storedIn(slot.line, field) === held);
     const failed = element('p', 'editor-note');
-    const played =
-      pick.kind === 'sound' ? createPreviewButtons(deps.sounds, words.shell.preview, failed) : null;
+    const played = SOUNDING_PICKS.has(pick.kind)
+      ? createPreviewButtons(deps.sounds, words.shell.preview, failed)
+      : null;
     previews = played;
     const items: ChoiceEntry[] = entries.map((entry) => {
       const { house } = entry;
-      const sound = LOGIC_SOUND_NAMES.find((name) => name === entry.value);
+      const sound = soundOf(pick.kind, entry.value);
       return {
         label: entry.label,
         ...(entry.section === undefined ? {} : { section: entry.section }),
@@ -302,15 +305,15 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           : { picture: (image: HTMLImageElement) => deps.housePicture(image, house, CHOICE_ART_PX) }),
         chosen: holds(entry),
         pick: () => editing.put({ [target.field]: entry.value, ...entry.with }),
-        ...(played === null || sound === undefined
+        ...(played === null || sound === null
           ? {}
           : {
               beside: () => {
                 const control = played.button();
                 control.show({
-                  sound: { kind: 'sound', sound },
+                  sound,
                   name: entry.label,
-                  silent: slots.soundSilent,
+                  silent: sound.kind === 'recording' ? words.texts.files.noBytes : slots.soundSilent,
                 });
                 return control.element;
               },
@@ -335,7 +338,13 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     const list = choiceList(items, slots, target.noun, peek);
     // A rule's note is the start of its sentence, too long to stand beside its name.
     if (pick.kind === 'rule') list.classList.add('editor-choices--stacked');
-    return played === null ? [list] : [list, failed];
+    // A list of recordings the map has none of yet says where they are added.
+    const recorded = entries.some((entry) => soundOf(pick.kind, entry.value)?.kind === 'recording');
+    const hint =
+      (pick.kind === 'recording' || pick.kind === 'music') && !recorded
+        ? [noteLine(slots.addRecordings)]
+        : [];
+    return played === null ? [list, ...hint] : [list, ...hint, failed];
   };
 
   /** What the popover holds for a slot of kind `pick`: the way to the page it names, its list, its
@@ -631,4 +640,26 @@ function tintChoices(words: EditorMessages['terrain']['tint'], palette: readonly
       value: tintColour(colour),
     })),
   ];
+}
+
+/** The slot kinds whose entries sound, each with a play button. */
+const SOUNDING_PICKS: ReadonlySet<SlotPick['kind']> = new Set(['sound', 'recording', 'music']);
+
+/** What an entry of a sounding list plays: a sound, one of the map's recordings or a music piece; none
+ *  for the map's own music, which depends on where the line plays. */
+function soundOf(kind: SlotPick['kind'], value: unknown): GameSound | null {
+  if (kind === 'sound') {
+    const sound = LOGIC_SOUND_NAMES.find((name) => name === value);
+    return sound === undefined ? null : { kind: 'sound', sound };
+  }
+  if (kind === 'recording') return typeof value === 'string' ? { kind: 'recording', asset: value } : null;
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    'recording' in value &&
+    typeof value.recording === 'string'
+  )
+    return { kind: 'recording', asset: value.recording };
+  const piece = MAP_MUSIC_NAMES.find((name) => name === value);
+  return piece === undefined ? null : { kind: 'music', piece };
 }

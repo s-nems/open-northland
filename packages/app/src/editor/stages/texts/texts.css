@@ -229,11 +229,20 @@
 .on-hud .editor-texts__music .on-res-select-list {
   max-height: 300px;
 }
-/* The music select and the button that plays the chosen piece, side by side. */
+/* The music select, the button that plays what it holds and „Dodaj nagranie”, side by side; the
+   select gives way so the buttons stay inside the panel. */
 .on-hud .editor-texts__musicline {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+.on-hud .editor-texts__musicline .on-res-select {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+.on-hud .editor-texts__musicline > .on-button {
+  flex-shrink: 0;
 }
 /* A line per map once the map has sub-maps: the map's name, then its select and button. */
 .on-hud .editor-texts__musicrows {
@@ -252,17 +261,9 @@
   grid-column: 1 / -1;
   margin: 0;
 }
-/* A line's own recording: its file slot and note under the select, across the whole row. */
-.on-hud .editor-texts__musicown {
-  display: grid;
+/* An upload's refusal under its line, across the whole row. */
+.on-hud .editor-texts__musicrow .editor-files__error {
   grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-}
-/* The slot's select fills the room its buttons leave, unlike the field's own select of fixed width. */
-.on-hud .editor-texts__musicown .editor-files__slotselect {
-  flex: 1;
-  width: auto;
 }
 .on-hud .editor-texts__musicname {
   overflow: hidden;

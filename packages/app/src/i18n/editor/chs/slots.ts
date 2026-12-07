@@ -79,6 +79,7 @@ export const slots = {
   singlePlayer: '子地图只在单人游戏中进行。其他地图用战役编号和地图编号来指定。',
   pair: { campaign: '战役', mission: '地图' },
   sizes: '大小 0 到 {largest}',
+  addRecordings: '在“文本和文件”→“文件”中添加你自己的录音。',
   soundSilent: '游戏中这个音效没有声音：游戏数据里没有它的录音。',
   mapOnly: '仅地图',
   textNote: '翻译在“文本和文件”阶段中添加。',

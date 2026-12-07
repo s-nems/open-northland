@@ -338,7 +338,9 @@ export const texts = {
     authorPlaceholder: 'na przykład twój pseudonim',
     music: 'Muzyka',
     musicNone: 'nie ustawiono',
-    musicOwn: 'Własne nagranie',
+    musicRecordings: 'Nagrania mapy',
+    musicGamePieces: 'Muzyka gry',
+    musicAdd: 'Dodaj nagranie',
     musicOwnNote:
       'Nagranie gra w kółko przez całą rozgrywkę, bez względu na muzykę wybraną w ustawieniach. Edytor zapisuje je w stereo i wyrównuje jego głośność do muzyki gry.',
     musicPieces: {

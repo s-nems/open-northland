@@ -336,7 +336,9 @@ export const texts = {
     authorPlaceholder: 'zum Beispiel dein Nickname',
     music: 'Musik',
     musicNone: 'nicht gesetzt',
-    musicOwn: 'Eigene Aufnahme',
+    musicRecordings: 'Aufnahmen der Karte',
+    musicGamePieces: 'Musik des Spiels',
+    musicAdd: 'Aufnahme hinzufügen',
     musicOwnNote:
       'Die Aufnahme läuft in Schleife, solange die Karte gespielt wird, gleich welche Musik der Spieler in den Einstellungen gewählt hat. Der Editor speichert sie in Stereo und gleicht ihre Lautstärke an die Musik des Spiels an.',
     musicPieces: {

@@ -6581,6 +6581,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "play": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.musicPlay"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "seat", "music"],
@@ -9584,6 +9594,10 @@
           "const": "mapMusic"
         }
       ]
+    },
+    "line.musicPlay": {
+      "type": "string",
+      "enum": ["loop", "once"]
     },
     "line.newPeople": {
       "anyOf": [

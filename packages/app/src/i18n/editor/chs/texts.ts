@@ -309,7 +309,9 @@ export const texts = {
     authorPlaceholder: '例如你的昵称',
     music: '音乐',
     musicNone: '未设置',
-    musicOwn: '自有录音',
+    musicRecordings: '地图的录音',
+    musicGamePieces: '游戏音乐',
+    musicAdd: '添加录音',
     musicOwnNote:
       '无论玩家在设置中选择了什么音乐，录音都会在整局游戏中循环播放。编辑器以立体声保存它，并把响度调整到与游戏音乐一致。',
     musicPieces: {

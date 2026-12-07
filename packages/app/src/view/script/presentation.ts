@@ -1,3 +1,4 @@
+import type { ScriptMusic } from '@open-northland/data';
 import type { Camera, ElevationField } from '@open-northland/render';
 import { halfCellToScreen } from '@open-northland/render';
 import type {
@@ -75,6 +76,9 @@ export interface ScriptPresentationDeps {
   /** Hears the script's music choices for the viewer's seat, on restore, on a change and when the
    *  viewer changes seat; absent in a world without music. */
   readonly music?: (choices: readonly ScriptMusicChoice[], seat: number | null) => void;
+  /** Plays music a rule plays once for the viewer's seat or every seat; absent in a world without
+   *  music. */
+  readonly musicOnce?: (music: ScriptMusic) => void;
   /** The map's own string by id, for the info lines. */
   readonly mapText: (stringId: number) => string | undefined;
   /** A good's display name, for the goal table's progress lines. */
@@ -252,6 +256,13 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
           case 'missionMusic':
             musicChanged = true;
             break;
+          case 'missionMusicOnce': {
+            // As the standing music: a seat hears its own and every seat's, a viewer of no seat every
+            // seat's.
+            const seat = deps.seat();
+            if (event.seat === null || event.seat === seat) deps.musicOnce?.(event.music);
+            break;
+          }
           case 'missionEarthquake':
             effects.startEarthquake(event.seconds, deps.now());
             break;

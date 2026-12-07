@@ -320,7 +320,7 @@
       {"kind":"clearHighlights","seat":null},
       {"kind":"highlightPeople","seat":null,"people":null,"text":null},
       {"kind":"playRecording","seat":null,"recording":null,"point":null},
-      {"kind":"playMusic","seat":null,"music":null}
+      {"kind":"playMusic","seat":null,"music":null,"play":null}
     ]
   }
 }

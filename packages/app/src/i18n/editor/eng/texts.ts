@@ -340,7 +340,9 @@ export const texts = {
     authorPlaceholder: 'for example your nickname',
     music: 'Music',
     musicNone: 'not set',
-    musicOwn: 'Own recording',
+    musicRecordings: "The map's recordings",
+    musicGamePieces: 'Music of the game',
+    musicAdd: 'Add recording',
     musicOwnNote:
       "The recording loops for as long as the map plays, whatever music the player chose in the settings. The editor stores it in stereo and levels its loudness to the game's music.",
     musicPieces: {

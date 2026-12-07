@@ -124,6 +124,7 @@ function harness(
     highlights,
     music: (choices, viewer) =>
       calls.push(`music:${viewer}:${choices.map((each) => `${each.seat}=${each.music.kind}`).join()}`),
+    musicOnce: (music) => calls.push(`once:${music.kind}`),
     showBriefings,
     keepPlayingAfterResult,
     toolPanel,
@@ -255,6 +256,17 @@ describe('createScriptPresentation', () => {
     expect(heard().at(-1)).toBe('music:1:1=piece');
     presentation.frame(snapshotAt(0), CAMERA, 0);
     expect(heard()).toHaveLength(3);
+  });
+
+  it("plays a rule's music once for the viewer's seat and every seat, not another seat's", () => {
+    const { calls, presentation } = harness([], undefined, () => 0);
+    const piece = { kind: 'piece', music: 'cultureViking' } as const;
+    presentation.onEvents([
+      { kind: 'missionMusicOnce', seat: 1, music: piece },
+      { kind: 'missionMusicOnce', seat: 0, music: piece },
+      { kind: 'missionMusicOnce', seat: null, music: { kind: 'listed' } },
+    ]);
+    expect(calls.filter((call) => call.startsWith('once:'))).toEqual(['once:piece', 'once:listed']);
   });
 
   it('routes each display event to its surface', () => {

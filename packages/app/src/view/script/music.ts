@@ -1,4 +1,5 @@
 import type { MapRecordingLoader, MusicMap } from '@open-northland/audio';
+import type { ScriptMusic } from '@open-northland/data';
 import type { MapMusicChoice } from '@open-northland/map-format';
 import type { ScriptMusicChoice } from '@open-northland/sim';
 
@@ -10,6 +11,21 @@ export interface MapSoundtrack {
   readonly recordings: readonly string[];
   /** Reads a recording's bytes; null where the map's files cannot be read. */
   readonly load: MapRecordingLoader | null;
+}
+
+/** What music a rule plays once sounds as: what the map lists, a piece, or the map's recording; null
+ *  where that is none, or a recording the map lacks. */
+export function onceMusic(soundtrack: MapSoundtrack, music: ScriptMusic): MusicMap['music'] {
+  switch (music.kind) {
+    case 'listed':
+      return soundtrack.listed;
+    case 'piece':
+      return music.music;
+    case 'recording': {
+      const recording = soundtrack.recordings[music.recording];
+      return recording === undefined ? null : { recording };
+    }
+  }
 }
 
 /** The music the viewer hears, and whether a rule chose it. */

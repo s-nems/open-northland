@@ -401,6 +401,8 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'hitpointUnit':
       // An original line takes hit points.
       return value === true ? 'percent' : 'points';
+    case 'musicPlay':
+      return value === true ? 'once' : 'loop';
     case 'density':
       // Original behavior: a line gives hundredths of the full density, clamped to it and below 0 to
       // none.

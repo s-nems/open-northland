@@ -100,6 +100,7 @@ const EXAMPLE_VALUES = {
   weather: 'rain',
   casualtyTally: 'peopleLost',
   casualtySince: 'start',
+  musicPlay: 'loop',
   markerStyle: 'plain',
   removalObjects: 'all',
   integer: 8,
