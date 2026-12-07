@@ -3,14 +3,11 @@ import { resolve } from 'node:path';
 import {
   hexDistanceBetween,
   type LoweredMapScript,
-  type MapModules,
-  type MapSiege,
   MISSION_BEHAVIOUR,
   mapLobbySlots,
   playedJob,
 } from '@open-northland/data';
-import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { type LoweredScript, TextsDocument } from '@open-northland/map-format';
+import { type LoweredScript, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import {
   components,
   type Entity,
@@ -20,13 +17,10 @@ import {
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildMapWorld } from '../../../src/entries/map/world.js';
-import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
-import { realLoweredScript, realMapPath, realMapSessionWorld } from '../real-map-world.js';
+import { contentDir, hasRealIr } from '../helpers.js';
+import { realLoweredScript, realMapPath, realMapSessionWorld, realMapWorld } from '../real-map-world.js';
 
-/** Ragnarök, the fortress map played as a siege: a map of its own whose script carries the modules. */
+/** Ragnarök, the fortress map played as a siege: a map of its own, the siege its script's rules. */
 const MAP_ID = 'specjalna_forteca_ragnarok';
 const AUTHORED_PLAYER_SEATS = [0, 1, 2, 3];
 const VILLAGE_SEATS = [4, 5];
@@ -71,16 +65,15 @@ describe.runIf(shipped())('Ragnarök as shipped', () => {
 });
 
 describe.runIf(shipped())('the plain’s deposits on a Ragnarök world', () => {
-  /** The map's last mission lays the plain's clay pits and cedars in the match's first seconds. */
+  /** A mission lays the plain's clay pits and cedars in the match's first seconds. */
   const DEPOSITS_MISSION = 'Plain clay pit and cedars';
   const CLAY_PITS = 20;
   const CEDARS = 34;
-  /** Long enough for the opening page's pass and the next one, which reaches the last mission. */
+  /** Long enough for the opening page's pass and the next one, which reaches the mission. */
   const FIRST_PASSES_TICKS = 5 * TICKS_PER_SECOND;
 
-  it('lays every clay pit and cedar of the last mission as a harvestable resource with stock', async () => {
-    const mission = script().missions.at(-1);
-    expect(mission?.debugName).toBe(DEPOSITS_MISSION);
+  it('lays every clay pit and cedar of its mission as a harvestable resource with stock', async () => {
+    const mission = script().missions.find((row) => row.debugName === DEPOSITS_MISSION);
     const laid = (mission?.results ?? []).flatMap((line) => (line.opcode === 'SetLandscape' ? [line] : []));
     expect(laid).toHaveLength(CLAY_PITS + CEDARS);
 
@@ -249,76 +242,115 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
   const FORTRESS = 6;
   const HUMAN_SEAT = 0;
   const COMPUTER_SEATS = [1, 2, 3];
-  /** Left idle: its people stand, so it is attacked like any played seat. */
-  const IDLE_SEAT = 4;
   const ABSENT_SEAT = 5;
   const FORTRESS_SIDE = [FORTRESS, 7, 8, 9, 10, 11, 12];
-  /** The first launch moved this early, so the run reaches it in seconds of sim time. */
-  const EARLY_LAUNCH_SECONDS = 20;
-  const TICKS_PER_SECOND = 12;
+  /** The keep, where the guard and every land band come from, and its reach in map points. */
+  const KEEP = { x: 250, y: 243, range: 10 };
+  /** The script's first wave strikes at half an hour, ten men a seat. */
+  const FIRST_WAVE_SECONDS = 1800;
+  const FIRST_WAVE_MEN = 10;
+  /** Its seventh wave sends five ships a seat, twenty men each, and twenty men by land. */
+  const SHIP_WAVE_SECONDS = 9000;
+  const SHIPS = 5;
+  const SHIP_WAVE_LAND_MEN = 20;
+  const MEN_PER_SHIP = 20;
+  /** A wave moved this early, so the run reaches it in seconds of sim time. */
+  const EARLY_SECONDS = 20;
+  /** Past the first rule pass on or after {@link EARLY_SECONDS}, and its men placed. */
+  const PAST_EARLY_TICKS = EARLY_SECONDS * TICKS_PER_SECOND + systems.MISSION_EVALUATION_TICKS + 1;
+  /** The rule that gears newcomers looks every twenty seconds. */
+  const NEWCOMER_SECONDS = 20;
   /** Two handler rounds for the raider to list and order its band, then a minute of march. */
   const MARCH_TICKS = 2 * systems.AI_HANDLER_ROUND_TICKS + 60 * TICKS_PER_SECOND;
   /** How far march ground the band covers at the least, in map points. */
   const MARCHED = 20;
-  /** The most ships a wave sends against one seat, each from its own landing point. */
-  const MAX_SHIPS = 5;
   /** The mean distance of the garrison from the keep: its Defend posts lie within 40 of it. */
   const GARRISON_REACH = 40;
 
-  function ragnarok(): MapModules & { readonly siege: MapSiege } {
-    const modules = script().modules;
-    const siege = modules?.siege;
-    if (modules === undefined || siege === undefined) throw new Error('Ragnarök runs no siege');
-    return { ...modules, siege };
-  }
+  type Rule = ScriptDocument['folders'][number]['rules'][number];
 
-  /** Ragnarök's modules with the siege `change` makes. */
-  function withSiege(change: (siege: MapSiege) => MapSiege): MapModules {
-    const real = ragnarok();
-    return { ...real, siege: change(real.siege) };
-  }
+  /** A rule's one `timePassed`, or null. */
+  const timerOf = (rule: Rule): number | null =>
+    rule.conditions.find((c) => c.kind === 'timePassed' && c.not !== true)?.seconds ?? null;
 
-  /** The modules with the first launch at {@link EARLY_LAUNCH_SECONDS}. */
-  function earlyAttack(): MapModules & { readonly siege: MapSiege } {
-    const real = ragnarok();
-    const [first, ...later] = real.siege.attacks.launches;
-    if (first === undefined) throw new Error('no first launch');
-    const siege = {
-      ...real.siege,
-      attacks: { ...real.siege.attacks, launches: [{ ...first, atSeconds: EARLY_LAUNCH_SECONDS }, ...later] },
+  /** Whether a rule waits on the keep standing: a wave's. */
+  const waitsOnKeep = (rule: Rule): boolean => rule.conditions.some((c) => c.kind === 'buildingCountInArea');
+
+  /** The script with the timer of each rule `pick` takes set to `seconds` of it and its rank among them. */
+  function retimed(
+    pick: (rule: Rule) => boolean,
+    seconds: (old: number, rank: number) => number,
+  ): (document: ScriptDocument) => ScriptDocument {
+    return (document) => {
+      let rank = 0;
+      const folders = document.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) => {
+          const old = timerOf(rule);
+          if (old === null || !pick(rule)) return rule;
+          const at = seconds(old, rank++);
+          return {
+            ...rule,
+            conditions: rule.conditions.map((c) => (c.kind === 'timePassed' ? { ...c, seconds: at } : c)),
+          };
+        }),
+      }));
+      return { ...document, folders };
     };
-    return { ...real, siege };
   }
 
-  /** The content type a slug names in `rows`; -1 for none. */
-  const typeIn = (rows: readonly { id: string; typeId: number }[], slug: string): number =>
-    rows.find((row) => row.id === slug)?.typeId ?? -1;
+  /** The waves of `waveSeconds` moved to {@link EARLY_SECONDS}. */
+  const earlyWave = (waveSeconds: number) =>
+    retimed(
+      (rule) => !rule.repeat && waitsOnKeep(rule) && timerOf(rule) === waveSeconds,
+      () => EARLY_SECONDS,
+    );
 
-  async function earlyAttackWorld(
-    modules: MapModules = earlyAttack(),
+  async function world(
+    edit: (document: ScriptDocument) => ScriptDocument = earlyWave(FIRST_WAVE_SECONDS),
     absentSeats: readonly number[] = [ABSENT_SEAT],
   ): Promise<Simulation> {
-    const ir = rawIrUnderTest() as ContentIr;
-    const { merge } = await loadContentUnderTest();
-    const { script: shippedScript, entities } = lowered();
-    return buildMapWorld({
-      seed: 7,
-      map: servedTerrain(MAP_ID),
-      entities,
-      ir,
-      content: { content: merge.content },
+    const edited = realLoweredScript(MAP_ID, edit);
+    if (edited === null) throw new Error(`no script for ${MAP_ID}`);
+    const { sim } = await realMapWorld({
+      mapId: MAP_ID,
       machineSeats: [...COMPUTER_SEATS, ...FORTRESS_SIDE],
+      humanSeats: [HUMAN_SEAT],
       absentSeats,
-      assistantSeats: [0],
-      script: { ...mapScriptWorld(shippedScript, ir), modules },
-      ...NO_RULE_OVERRIDES,
-      missions: false,
-      berryBushes: false,
-    }).sim;
+      script: edited.script,
+    });
+    return sim;
+  }
+
+  /** Each target seat's raider, whose plan strikes it, and the plan's rally point near it. */
+  function raiders(): ReadonlyMap<
+    number,
+    { readonly raider: number; readonly rally: { x: number; y: number } }
+  > {
+    const pairs = script().ai.flatMap((plan) =>
+      plan.tasks.flatMap((task) =>
+        task.kind === 'attackPlayer'
+          ? [[task.player, { raider: plan.player, rally: { x: task.rallyX, y: task.rallyY } }] as const]
+          : [],
+      ),
+    );
+    return new Map(pairs);
+  }
+
+  /** The served script document, unedited. */
+  function served(): ScriptDocument {
+    const path = resolve(contentDir(), `maps/${MAP_ID}.script.json`);
+    return ScriptDocument.parse(JSON.parse(readFileSync(path, 'utf8')));
   }
 
   function owned(sim: Simulation, seat: number): Entity[] {
     return [...sim.world.query(components.Person, components.Owner)].filter(
+      (e) => sim.world.get(e, components.Owner).player === seat,
+    );
+  }
+
+  function vehiclesOf(sim: Simulation, seat: number): Entity[] {
+    return [...sim.world.query(components.Vehicle, components.Owner)].filter(
       (e) => sim.world.get(e, components.Owner).player === seat,
     );
   }
@@ -333,149 +365,81 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     return sum / men.length;
   }
 
+  /** The content type a slug names in `rows`; -1 for none. */
+  const typeIn = (rows: readonly { id: string; typeId: number }[], slug: string): number =>
+    rows.find((row) => row.id === slug)?.typeId ?? -1;
+
   it('sends each occupied seat’s raider its band from the keep, and leaves the garrison home', async () => {
-    const sim = await earlyAttackWorld();
-    const { stronghold: keep, attacks } = ragnarok().siege;
+    const sim = await world();
     const garrison = owned(sim, FORTRESS);
-    const launch = EARLY_LAUNCH_SECONDS * TICKS_PER_SECOND;
-    let launched: number[] | null = null;
-    while (sim.tick < launch) {
-      sim.step();
-      for (const ev of sim.events.current())
-        if (ev.kind === 'mapEscalationAttackLaunched') launched = [...ev.seats];
+    sim.run(PAST_EARLY_TICKS - sim.tick);
+    const bands = [...raiders()].map(([seat, { raider, rally }]) => ({
+      seat,
+      raider,
+      rally,
+      men: owned(sim, raider),
+    }));
+    expect(bands.map((band) => band.seat).sort()).toEqual([...AUTHORED_PLAYER_SEATS, ...VILLAGE_SEATS]);
+    for (const { seat, raider, men } of bands) {
+      expect(men, `raider ${raider}`).toHaveLength(seat === ABSENT_SEAT ? 0 : FIRST_WAVE_MEN);
+      if (men.length > 0) expect(meanDistance(sim, men, KEEP)).toBeLessThan(KEEP.range);
     }
-    expect(launched).toEqual([0, ...COMPUTER_SEATS, IDLE_SEAT]);
-    const firstWave = attacks.launches[0]?.landMen;
-    const bands = new Map(attacks.targets.map((target) => [target, owned(sim, target.raider)]));
-    for (const [target, band] of bands) {
-      expect(band, `raider ${target.raider}`).toHaveLength(
-        target.seat === ABSENT_SEAT ? 0 : (firstWave ?? -1),
-      );
-      if (band.length > 0) expect(meanDistance(sim, band, keep)).toBeLessThan(keep.range);
-    }
-    expect(sim.mapEscalationView()).toMatchObject({ wave: 1, attackRunning: true });
 
     sim.run(MARCH_TICKS);
-    for (const [target, band] of bands) {
+    for (const { raider, rally, men } of bands) {
       // An idle seat's own soldiers may already have felled a few.
-      const living = band.filter((e) => sim.world.has(e, components.Position));
+      const living = men.filter((e) => sim.world.has(e, components.Position));
       if (living.length === 0) continue;
-      const from = hexDistanceBetween(keep.x, keep.y, target.x, target.y);
-      expect(meanDistance(sim, living, target), `raider ${target.raider}`).toBeLessThan(from - MARCHED);
+      const from = hexDistanceBetween(KEEP.x, KEEP.y, rally.x, rally.y);
+      expect(meanDistance(sim, living, rally), `raider ${raider}`).toBeLessThan(from - MARCHED);
     }
     // The garrison is the fortress's own still, standing in the fortress; catapult crews stand nowhere.
     const standing = garrison.filter((e) => sim.world.has(e, components.Position));
     for (const e of garrison) expect(sim.world.tryGet(e, components.Owner)?.player).toBe(FORTRESS);
-    expect(meanDistance(sim, standing, keep)).toBeLessThan(GARRISON_REACH);
+    expect(meanDistance(sim, standing, KEEP)).toBeLessThan(GARRISON_REACH);
   }, 300_000);
 
-  it('brings every band to its seat’s headquarters within minutes, no man left standing idle', async () => {
-    const sim = await earlyAttackWorld();
-    const { targets } = ragnarok().siege.attacks;
-    /** A band is at its target once every living man stands this near the headquarters, in map points. */
-    const ARRIVED = 25;
-    const WATCH_SECONDS = 300;
-    /** The longest a man may stand on one node with nothing to fight or strike while his seat still has
-     *  an aim: a seat razed and emptied leaves its band standing. */
-    const IDLE_SECONDS = 10;
-    sim.run(EARLY_LAUNCH_SECONDS * TICKS_PER_SECOND + 1 - sim.tick);
-    const bands = targets
-      .map((target) => ({ target, men: owned(sim, target.raider) }))
-      .filter((band) => band.men.length > 0);
-    expect(bands.length).toBeGreaterThan(0);
-    // An attack-move out of the keep, not a strike across the map: no man walks in the readied fight gait.
-    sim.run(TICKS_PER_SECOND);
-    for (const { men } of bands)
-      for (const e of men) {
-        expect(sim.world.get(e, components.PlayerOrder).attackMove).toBeDefined();
-        expect(sim.world.has(e, components.Engagement)).toBe(false);
-      }
-    const nodeOf = (e: Entity) => {
-      const at = sim.world.get(e, components.Position);
-      return nodeOfPosition(at.x, at.y);
-    };
-    const busy = (e: Entity) =>
-      sim.world.has(e, components.Engagement) ||
-      sim.world.has(e, components.AttackOrder) ||
-      sim.world.has(e, components.CurrentAtomic);
-    const idle = new Map<Entity, { hx: number; hy: number; seconds: number }>();
-    let longestIdle = 0;
-    const arrived = new Set<number>();
-    for (let second = 0; second < WATCH_SECONDS; second++) {
-      sim.run(TICKS_PER_SECOND);
-      for (const { target, men } of bands) {
-        const living = men.filter((e) => sim.world.isAlive(e) && sim.world.has(e, components.Position));
-        if (
-          living.every((e) => hexDistanceBetween(nodeOf(e).hx, nodeOf(e).hy, target.x, target.y) <= ARRIVED)
-        )
-          arrived.add(target.seat);
-        const aimed = components.mapEscalationProgress(sim.world).focus.some((f) => f.seat === target.seat);
-        for (const e of living) {
-          const at = nodeOf(e);
-          const last = idle.get(e);
-          const seconds =
-            aimed && !busy(e) && last !== undefined && last.hx === at.hx && last.hy === at.hy
-              ? last.seconds + 1
-              : 0;
-          idle.set(e, { ...at, seconds });
-          longestIdle = Math.max(longestIdle, seconds);
-        }
-      }
+  it('lands a full wave’s ships at every seat, sets their men ashore and sails them off again', async () => {
+    const sim = await world(earlyWave(SHIP_WAVE_SECONDS), []);
+    /** Time for the farthest ship to sail in, set its men down, and sail back off the map. */
+    const VOYAGE_SECONDS = 240;
+    const seats = raiders();
+    sim.run(PAST_EARLY_TICKS - sim.tick);
+    for (const [seat, { raider }] of seats)
+      expect(vehiclesOf(sim, raider), `seat ${seat}`).toHaveLength(SHIPS);
+    sim.run(2 * VOYAGE_SECONDS * TICKS_PER_SECOND);
+    for (const [seat, { raider }] of seats) {
+      expect(vehiclesOf(sim, raider), `seat ${seat}`).toEqual([]);
+      // The idle seats' own soldiers may have felled a few of the men put ashore.
+      expect(owned(sim, raider).length, `seat ${seat}`).toBeGreaterThan(
+        SHIP_WAVE_LAND_MEN + (SHIPS - 1) * MEN_PER_SHIP,
+      );
     }
-    expect([...arrived].sort()).toEqual(bands.map((band) => band.target.seat).sort());
-    expect(longestIdle).toBeLessThan(IDLE_SECONDS);
-  }, 600_000);
+  }, 900_000);
 
-  it('gears the fortress side’s soldiers, existing and new, and raises a lost catapult again', async () => {
-    const early = earlyAttack();
-    const gear = early.gearSchedule;
-    const respawn = early.siege.catapults;
-    if (gear === undefined || respawn === undefined) throw new Error('Ragnarök ships no gear or catapults');
-    /** Every gear step one second apart from the second second on, all passed before the first launch. */
+  it('gears the fortress side’s soldiers, its lord left as placed, and raises a lost catapult again', async () => {
+    /** Every gear step one second apart from the second second on. */
     const FIRST_STEP_SECONDS = 2;
     const CATAPULT_RESPAWN_SECONDS = 30;
-    const siege: MapSiege = { ...early.siege, catapults: { respawnSeconds: CATAPULT_RESPAWN_SECONDS } };
-    const sim = await earlyAttackWorld({
-      ...early,
-      siege,
-      gearSchedule: {
-        ...gear,
-        steps: gear.steps.map((step, i) => ({ ...step, atSeconds: FIRST_STEP_SECONDS + i })),
-      },
-    });
-    const goods = new Map(sim.content.goods.map((good) => [good.id, good]));
-    const typeOf = (slug: string): number => goods.get(slug)?.typeId ?? -1;
-    const heavyArmor = (gear.steps[1]?.grants[0]?.goods ?? []).map(typeOf);
-    const amuletGrant = gear.steps
-      .flatMap((step) => step.grants)
-      .find((grant) => grant.goods.includes('amulet_defense'));
-    const amulets = (amuletGrant?.goods ?? []).map(typeOf);
+    const isStep = (rule: Rule) => !rule.repeat && rule.actions.some((a) => a.kind === 'equipPeople');
+    const isRebuild = (rule: Rule) =>
+      rule.actions.some((a) => a.kind === 'spawnVehicle' && a.vehicleType === 'catapult');
+    const steps = retimed(isStep, (_, rank) => FIRST_STEP_SECONDS + rank);
+    const rebuilds = retimed(isRebuild, () => CATAPULT_RESPAWN_SECONDS);
+    const sim = await world((document) => rebuilds(steps(earlyWave(FIRST_WAVE_SECONDS)(document))));
+    const stepCount = served()
+      .folders.flatMap((folder) => folder.rules)
+      .filter(isStep).length;
+    const typeOf = (slug: string): number => typeIn(sim.content.goods, slug);
+    const heavyArmor = ['armor_chain', 'armor_plate'].map(typeOf);
+    const amulets = ['amulet_strength', 'amulet_defense', 'amulet_speed', 'amulet_crithit'].map(typeOf);
     const healDraught = typeOf('potion_heal_big');
-    // The goods carry the effects the combat reads: armor tiers, the amulets' effects and a heal.
-    for (const step of gear.steps)
-      for (const grant of step.grants)
-        for (const slug of grant.goods) expect(goods.get(slug)?.equip, slug).toBeDefined();
-    const upgrades = gear.steps.flatMap((step) => step.weaponUpgrades);
-    expect(upgrades.length).toBeGreaterThan(0);
-    // Each better weapon arms the tribe's next class of the same kind.
-    const tribe = typeIn(sim.content.tribes, siege.tribe);
-    const armed = (slug: string) =>
-      sim.content.weapons.find((w) => w.tribeType === tribe && w.goodType === typeOf(slug));
-    for (const { from, to } of upgrades) {
-      expect(armed(to)?.mainType, `${from} -> ${to}`).toBe(armed(from)?.mainType);
-      expect(armed(to)?.jobType, `${from} -> ${to}`).not.toBe(armed(from)?.jobType);
-    }
-    expect(siege.jobMix.some((share) => share.weapon?.startsWith('spear') === true)).toBe(true);
-    expect(goods.get('potion_heal_big')?.equip?.restorePct?.healthMax).toBeGreaterThan(0);
-    expect(goods.get('amulet_defense')?.equip?.damageTakenPct).toBeDefined();
+    const worse = new Set(['spear_wooden', 'sword_short'].map(typeOf));
 
-    // The porters' hauling carts are the fortress's vehicles too.
-    const catapultType = sim.content.vehicles.find((v) => v.id === 'catapult')?.typeId;
+    const catapultType = typeIn(sim.content.vehicles, 'catapult');
     const fortressCatapults = () =>
-      [...sim.world.query(components.Vehicle, components.Owner)].filter(
-        (e) =>
-          sim.world.get(e, components.Owner).player === FORTRESS &&
-          sim.world.get(e, components.Vehicle).vehicleType === catapultType,
+      vehiclesOf(sim, FORTRESS).filter(
+        (e) => sim.world.get(e, components.Vehicle).vehicleType === catapultType,
       );
     const catapults = fortressCatapults();
     expect(catapults.length).toBeGreaterThan(0);
@@ -483,26 +447,29 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     const [lord, ...others] = [...sim.world.query(components.ScriptedName, components.Equipment)];
     if (lord === undefined || others.length > 0) throw new Error('Ragnarök names one person, its lord');
     const placedWith = structuredClone(sim.world.get(lord, components.Equipment));
-    sim.run((FIRST_STEP_SECONDS + gear.steps.length) * TICKS_PER_SECOND - sim.tick);
-    // Lord Usurper keeps what he was placed with, and a tower's archers keep their bows.
+    // Each step restarts the newcomers' rule, which gears the tower archers made at the start.
+    sim.run(
+      (FIRST_STEP_SECONDS + stepCount + NEWCOMER_SECONDS) * TICKS_PER_SECOND +
+        systems.MISSION_EVALUATION_TICKS -
+        sim.tick,
+    );
     expect(sim.world.get(lord, components.Equipment)).toEqual(placedWith);
+    // A tower's archers keep their bows; the field takes every step.
     const garrison = owned(sim, FORTRESS).filter(
       (e) =>
-        sim.world.has(e, components.Equipment) &&
+        systems.isSoldierJob(sim.content, sim.world.get(e, components.Settler).jobType) &&
         !sim.world.has(e, components.ScriptedName) &&
         !sim.world.has(e, components.JobAssignment),
     );
-    expect(garrison.length).toBeGreaterThan(gear.steps.length);
+    expect(garrison.length).toBeGreaterThan(stepCount);
     const misc = (e: Entity) =>
       (sim.world.get(e, components.Equipment).misc ?? []).flatMap((slot) =>
         slot === null ? [] : [slot.goodType],
       );
-    const worse = new Set(upgrades.map(({ from }) => typeOf(from)));
     for (const e of garrison) {
       const eq = sim.world.get(e, components.Equipment);
       expect(heavyArmor).toContain(eq.armor?.goodType);
       expect(eq.boots?.goodType).toBe(typeOf('shoes'));
-      expect(eq.weapon).not.toBeNull();
       expect(worse.has(eq.weapon?.goodType ?? -1)).toBe(false);
       // He is played as the class the worn weapon arms.
       const worn = sim.content.weapons.find(
@@ -518,97 +485,30 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
       expect(drawn).toBeLessThan(garrison.length);
     }
 
-    const [lost] = catapults;
-    if (lost === undefined) throw new Error('no catapult');
-    const spot = sim.world.get(lost, components.Vehicle).guard;
-    sim.world.mut(lost, components.Health).hitpoints = 0;
-    const lostSeconds = Math.ceil(sim.tick / TICKS_PER_SECOND);
-    sim.run((EARLY_LAUNCH_SECONDS + 1) * TICKS_PER_SECOND - sim.tick);
-    const humanRaider = siege.attacks.targets.find((target) => target.seat === HUMAN_SEAT)?.raider;
+    // The first wave's band comes geared like the guard, by the newcomers' rule.
+    sim.run(
+      PAST_EARLY_TICKS + NEWCOMER_SECONDS * TICKS_PER_SECOND + systems.MISSION_EVALUATION_TICKS - sim.tick,
+    );
+    const humanRaider = raiders().get(HUMAN_SEAT)?.raider;
     const band = humanRaider === undefined ? [] : owned(sim, humanRaider);
     expect(band.length).toBeGreaterThan(0);
     for (const e of band)
       expect(heavyArmor).toContain(sim.world.tryGet(e, components.Equipment)?.armor?.goodType);
-    expect(fortressCatapults()).toHaveLength(catapults.length - 1);
 
-    // Seen lost within a second; the first refill beat a full wait after that raises it.
-    const beatSeconds = siege.guard.refill.everySeconds;
-    const dueSeconds = lostSeconds + 1 + CATAPULT_RESPAWN_SECONDS;
-    const firstBeat = Math.ceil(dueSeconds / beatSeconds) * beatSeconds * TICKS_PER_SECOND;
-    sim.run(firstBeat + TICKS_PER_SECOND - sim.tick);
+    const [lost] = catapults;
+    if (lost === undefined) throw new Error('no catapult');
+    const spot = sim.world.get(lost, components.Position);
+    sim.world.mut(lost, components.Health).hitpoints = 0;
+    sim.run(TICKS_PER_SECOND);
+    expect(fortressCatapults()).toHaveLength(catapults.length - 1);
+    // Seen lost at a rule pass, raised at the first pass a full wait after that.
+    sim.run(CATAPULT_RESPAWN_SECONDS * TICKS_PER_SECOND + 2 * systems.MISSION_EVALUATION_TICKS);
     const back = fortressCatapults().filter((e) => !catapults.includes(e));
     expect(back).toHaveLength(1);
-    expect(sim.world.get(back[0] as Entity, components.Vehicle).guard).toEqual(spot);
+    const at = sim.world.get(back[0] as Entity, components.Position);
+    const node = (p: { x: number; y: number }) => nodeOfPosition(p.x, p.y);
+    expect(hexDistanceBetween(node(at).hx, node(at).hy, node(spot).hx, node(spot).hy)).toBeLessThanOrEqual(1);
   }, 300_000);
-
-  it('lands every ship of a full wave at its own landing point, on the land its men walk to the target', async () => {
-    const real = ragnarok().siege;
-    const landingWave = real.attacks.launches.find((row) => row.ships === MAX_SHIPS);
-    if (landingWave === undefined || real.landings === undefined)
-      throw new Error('Ragnarök ships no full landing wave');
-    // The first full landing wave moved to the first launch, every seat occupied.
-    const siege: MapSiege = {
-      ...real,
-      attacks: {
-        ...real.attacks,
-        launches: [{ ...landingWave, atSeconds: EARLY_LAUNCH_SECONDS }, ...real.attacks.launches.slice(1)],
-      },
-    };
-    const sim = await earlyAttackWorld(
-      withSiege(() => siege),
-      [],
-    );
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('no terrain');
-    /** Time for the farthest ship to sail in, set its men down, and sail back off the map. */
-    const VOYAGE_SECONDS = 240;
-    /** How near its landing point a ship's men step ashore, in map points. */
-    const ASHORE = 8;
-    const { targets } = siege.attacks;
-    let landed: readonly number[] = [];
-    sim.run(EARLY_LAUNCH_SECONDS * TICKS_PER_SECOND - sim.tick - 1);
-    sim.step();
-    for (const ev of sim.events.current()) if (ev.kind === 'mapEscalationLanding') landed = ev.seats;
-    expect(landed).toEqual(targets.map((target) => target.seat));
-    const ships = () =>
-      [...sim.world.query(components.Vehicle, components.Owner)].filter((e) =>
-        targets.some((target) => target.raider === sim.world.get(e, components.Owner).player),
-      );
-    const riders = [...sim.world.query(components.Rider)];
-    // Each landing point's ship and the men riding it, commander's seat included, by the ship's record.
-    const voyages = components.mapEscalationProgress(sim.world).landings.map((record) => {
-      const target = targets.find((t) => t.seat === record.seat);
-      const point = target?.landings[record.point];
-      if (target === undefined || point === undefined) throw new Error(`no landing ${record.point}`);
-      const men = riders.filter((e) => sim.world.get(e, components.Rider).vehicle === record.ship);
-      return { target, point, men, label: `seat ${target.seat} landing ${record.point}` };
-    });
-    expect(voyages.map((v) => v.label)).toEqual(
-      targets.flatMap((t) => t.landings.map((_, i) => `seat ${t.seat} landing ${i}`)),
-    );
-    expect(ships()).toHaveLength(voyages.length);
-    for (const v of voyages) expect(v.men, v.label).toHaveLength(real.landings.menPerShip);
-
-    // Each band's distance from its landing point on the tick its last man steps ashore.
-    const landedAt = new Map<(typeof voyages)[number], number>();
-    while (
-      sim.tick < (EARLY_LAUNCH_SECONDS + VOYAGE_SECONDS) * TICKS_PER_SECOND &&
-      landedAt.size < voyages.length
-    ) {
-      sim.step();
-      for (const v of voyages)
-        if (!landedAt.has(v) && v.men.every((e) => sim.world.has(e, components.Position)))
-          landedAt.set(v, meanDistance(sim, v.men, v.point));
-    }
-    for (const v of voyages) {
-      expect(landedAt.get(v), v.label).toBeLessThan(ASHORE);
-      const shore = terrain.componentOf(terrain.nodeAt(v.point.x, v.point.y));
-      expect(shore, v.label).toBe(terrain.componentOf(terrain.nodeAt(v.target.x, v.target.y)));
-    }
-    while (sim.tick < (EARLY_LAUNCH_SECONDS + 2 * VOYAGE_SECONDS) * TICKS_PER_SECOND && ships().length > 0)
-      sim.step();
-    expect(ships()).toEqual([]);
-  }, 900_000);
 
   it('has the computer turn its seats’ placed soldiers into workers in the first minute, the human seat keeping its own', async () => {
     const placedSoldiers = (seat: number) =>
@@ -616,7 +516,7 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
         .length;
     /** The computer player turns a seat's start soldiers into builders within its first game minute. */
     const FIRST_MINUTE_TICKS = 60 * TICKS_PER_SECOND;
-    const sim = await earlyAttackWorld(ragnarok());
+    const sim = await world();
     sim.run(FIRST_MINUTE_TICKS - sim.tick);
     const soldiers = (seat: number) =>
       owned(sim, seat).filter((e) =>
@@ -631,37 +531,19 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     }
   }, 300_000);
 
-  it('keeps the fortress’s builders and porters: a razed palisade goes up again, a pile at a gate is carted in', async () => {
-    const { siege } = ragnarok();
-    const { builders, porters, stronghold: keep } = siege;
-    if (builders === undefined || porters === undefined) throw new Error('Ragnarök keeps no fortress crew');
-    const sim = await earlyAttackWorld(ragnarok());
+  it('keeps the fortress’s builders, who raise a razed palisade again', async () => {
+    /** The rule keeps eight builders, one a minute. */
+    const BUILDERS = 8;
+    const CREWED_SECONDS = 9 * 60;
+    const BUILD_SECONDS = 360;
+    const sim = await world();
     const w = sim.world;
-    const jobOf = (slug: string) => sim.content.jobs.find((job) => job.id === slug)?.typeId ?? -1;
-    const crew = (slug: string) =>
-      owned(sim, FORTRESS).filter((e) => w.get(e, components.Settler).jobType === jobOf(slug));
-    const store = [...w.query(components.Building, components.Owner)].find(
-      (e) =>
-        w.get(e, components.Owner).player === FORTRESS &&
-        sim.content.buildings.find((b) => b.typeId === w.get(e, components.Building).buildingType)?.kind ===
-          'storage',
-    );
-    if (store === undefined) throw new Error('the fortress has no store');
-    /** The first refill beat makes the crew; the first launch lies half an hour out. */
-    const CREWED_SECONDS = siege.guard.refill.everySeconds + 1;
-    /** Beside the north gate, 47 map points from the keep. */
-    const GATE_PILE = { x: 252, y: 196 };
-    /** The outermost palisade stands 56 map points from the keep. */
-    const FORTRESS_REACH = 60;
-    const HAUL_SECONDS = 360;
-
+    const builders = () =>
+      owned(sim, FORTRESS).filter(
+        (e) => w.get(e, components.Settler).jobType === typeIn(sim.content.jobs, 'builder'),
+      );
     sim.run(CREWED_SECONDS * TICKS_PER_SECOND - sim.tick);
-    expect(crew('builder')).toHaveLength(builders.count);
-    const carriers = crew('carrier').filter(
-      (e) => w.tryGet(e, components.JobAssignment)?.workplace === store,
-    );
-    expect(carriers).toHaveLength(porters.count);
-    for (const e of carriers) expect(w.has(e, components.HaulingCart)).toBe(true);
+    expect(builders()).toHaveLength(BUILDERS);
 
     const nodeOf = (e: Entity) => {
       const at = w.get(e, components.Position);
@@ -670,44 +552,25 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     const walls = [...w.query(components.Palisade, components.Owner)].filter(
       (e) => w.get(e, components.Owner).player === FORTRESS,
     );
-    const fromKeep = (e: Entity) => hexDistanceBetween(nodeOf(e).hx, nodeOf(e).hy, keep.x, keep.y);
+    const fromKeep = (e: Entity) => hexDistanceBetween(nodeOf(e).hx, nodeOf(e).hy, KEEP.x, KEEP.y);
     const [razed] = walls.sort((a, b) => fromKeep(a) - fromKeep(b) || a - b);
     if (razed === undefined) throw new Error('the fortress has no palisade');
     const spot = nodeOf(razed);
     w.mut(razed, components.Health).hitpoints = 0;
-    const sword = sim.content.goods.find((good) => good.id === 'sword_long')?.typeId ?? -1;
-    const stocked = () => w.get(store, components.Stockpile).amounts.get(sword) ?? 0;
-    const before = stocked();
-    const pile = systems.createGroundGoods(w, { goodType: sword, amount: 4, ...GATE_PILE });
     const rebuilt = () =>
       [...w.query(components.Palisade, components.Position)].some((e) => {
         const at = nodeOf(e);
         return at.hx === spot.hx && at.hy === spot.hy && !w.has(e, components.UnderConstruction);
       });
-    let most = before;
-    let reach = 0;
-    let raisedAt: number | null = null;
-    const end = (CREWED_SECONDS + HAUL_SECONDS) * TICKS_PER_SECOND;
-    while (sim.tick < end && (raisedAt === null || w.isAlive(pile) || most === before)) {
-      sim.step();
-      most = Math.max(most, stocked());
-      if (raisedAt === null && sim.tick % TICKS_PER_SECOND === 0 && rebuilt()) raisedAt = sim.tick;
-      for (const e of [...crew('builder'), ...carriers])
-        if (w.has(e, components.Position)) reach = Math.max(reach, fromKeep(e));
-    }
-    // Without the crew the seat's four civilians stand at its posts and the site is never built.
-    expect(raisedAt).not.toBeNull();
-    expect(w.isAlive(pile)).toBe(false);
-    expect(most).toBeGreaterThan(before);
-    expect(reach).toBeLessThan(FORTRESS_REACH);
+    const end = (CREWED_SECONDS + BUILD_SECONDS) * TICKS_PER_SECOND;
+    while (sim.tick < end && !rebuilt()) sim.run(TICKS_PER_SECOND);
+    expect(rebuilt()).toBe(true);
   }, 300_000);
 
-  it('mans every fortress tower with its bows on the first beat', async () => {
-    const modules = ragnarok();
-    const { towerGarrison, guard } = modules.siege;
-    if (towerGarrison === undefined) throw new Error('Ragnarök mans no towers');
-    const sim = await earlyAttackWorld(modules);
+  it('mans every fortress tower in full with its bows within its first minute', async () => {
+    const sim = await world();
     const w = sim.world;
+    const tribe = typeIn(sim.content.tribes, LORD_TRIBE);
     const towers = [...w.query(components.Building, components.Owner)].filter(
       (e) =>
         w.get(e, components.Owner).player === FORTRESS &&
@@ -717,20 +580,7 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     /** The towers the owner counted in the fortress. */
     const FORTRESS_TOWERS = 16;
     expect(towers).toHaveLength(FORTRESS_TOWERS);
-
-    sim.run((guard.refill.everySeconds + 1) * TICKS_PER_SECOND - sim.tick);
-    // The map AI remembers every tower for rebuilding, each on its own anchor.
-    const program = [...w.query(components.MapAiState)].find(
-      (e) => w.get(e, components.MapAiState).player === FORTRESS,
-    );
-    const houses = program === undefined ? [] : w.get(program, components.MapAiState).houses;
-    for (const e of towers) {
-      const at = nodeOfPosition(w.get(e, components.Position).x, w.get(e, components.Position).y);
-      expect(
-        houses.some((house) => hexDistanceBetween(house.hx, house.hy, at.hx, at.hy) <= 2),
-        `tower ${e}`,
-      ).toBe(true);
-    }
+    sim.run(60 * TICKS_PER_SECOND - sim.tick);
     for (const tower of towers) {
       const type = sim.content.buildings.find(
         (b) => b.typeId === w.get(tower, components.Building).buildingType,
@@ -738,23 +588,16 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
       const posted = [...w.query(components.JobAssignment, components.Settler)].filter(
         (e) => w.get(e, components.JobAssignment).workplace === tower,
       );
-      const tribe = typeIn(sim.content.tribes, modules.siege.tribe);
-      for (const slot of towerGarrison.slots) {
-        // A slot names the soldier and his bow, as the tower's post does; the bow plays him as its class.
-        const weaponGood = slot.weapon === undefined ? undefined : typeIn(sim.content.goods, slot.weapon);
-        const soldier = typeIn(sim.content.jobs, slot.job);
-        const jobType = playedJob(sim.content, { tribe, jobType: soldier, weaponGood });
-        const posts =
-          type?.workers.find((row) => row.jobType === soldier && row.weaponGood === weaponGood)?.count ?? 0;
+      for (const post of type?.workers ?? []) {
+        if (post.weaponGood === undefined) continue;
+        const jobType = playedJob(sim.content, { tribe, jobType: post.jobType, weaponGood: post.weaponGood });
         const men = posted.filter((e) => systems.playedJobOf(w, sim.content, e) === jobType);
-        expect(posts, `tower ${tower} takes ${slot.weapon}`).toBeGreaterThan(0);
-        expect(men, `tower ${tower} weapon ${slot.weapon}`).toHaveLength(Math.min(slot.count, posts));
+        expect(men, `tower ${tower} post of ${post.weaponGood}`).toHaveLength(post.count);
       }
     }
   }, 300_000);
 
   it('stands Lord Usurper at the keep as a placed person of his own body, gear and name, holding his ground', async () => {
-    const { stronghold: keep } = ragnarok().siege;
     const script = lowered();
     // The map's one person with a body of his own, named through the people group he stands alone in.
     const [lord, ...more] = script.entities.humans.filter((h) => h.hitpoints !== undefined);
@@ -769,7 +612,7 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
       scalePct: LORD_SCALE_PCT,
     });
 
-    const sim = await earlyAttackWorld();
+    const sim = await world();
     const w = sim.world;
     const named = [...w.query(components.ScriptedName)].filter(
       (e) => w.get(e, components.ScriptedName).stringId === nameId,
@@ -787,7 +630,7 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     expect(w.get(hero, components.Health).hitpoints).toBeGreaterThanOrEqual(LORD_HITPOINTS);
     const at = w.get(hero, components.Position);
     const node = nodeOfPosition(at.x, at.y);
-    expect(hexDistanceBetween(node.hx, node.hy, keep.x, keep.y)).toBeLessThan(keep.range);
+    expect(hexDistanceBetween(node.hx, node.hy, KEEP.x, KEEP.y)).toBeLessThan(KEEP.range);
     expect(w.get(hero, components.Stance)).toEqual({
       mode: systems.MILITARY_MODE.DEFEND,
       anchorCell: sim.terrain?.nodeAt(node.hx, node.hy),

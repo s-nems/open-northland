@@ -89,11 +89,15 @@ export function realMapMeta(mapId: string): MetaDocument | null {
 }
 
 /** The script document served under `stem`, a map's or a sub-map's (`servedStem`), as the game lowers
- *  it over the content under test beside its texts and its map's meta, with its authored units;
- *  null for one that ships none. The browser's `loadMapScript` twin. */
-export function realLoweredScript(stem: string): LoweredScript | null {
-  const document = servedDocument(stem, 'script', ScriptDocument);
-  if (document === null) return null;
+ *  it over the content under test beside its texts and its map's meta, with its authored units, after
+ *  a test's `edit`; null for one that ships none. The browser's `loadMapScript` twin. */
+export function realLoweredScript(
+  stem: string,
+  edit: (document: ScriptDocument) => ScriptDocument = (document) => document,
+): LoweredScript | null {
+  const served = servedDocument(stem, 'script', ScriptDocument);
+  if (served === null) return null;
+  const document = edit(served);
   const ir = rawIrUnderTest() as ContentIr;
   return lowerMapScript(document, ir, {
     texts: servedDocument(stem, 'texts', TextsDocument),
