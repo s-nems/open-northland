@@ -286,6 +286,12 @@ export interface OwnResultArgs {
   };
   /** Take every highlight of `player` away. */
   readonly ClearHighlights: { readonly player: number };
+  /** Point at the humans of group `humanId` for `player`, wherever they walk, as {@link HighlightControl}. */
+  readonly HighlightHumans: {
+    readonly player: number;
+    readonly humanId: number;
+    readonly stringId?: number;
+  };
 }
 export const OWN_GOAL_NAMES = [
   'False',
@@ -315,6 +321,7 @@ export const OWN_RESULT_NAMES = [
   'HighlightControl',
   'HighlightBuilding',
   'ClearHighlights',
+  'HighlightHumans',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

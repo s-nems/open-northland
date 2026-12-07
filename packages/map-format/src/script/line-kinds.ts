@@ -199,6 +199,7 @@ export const ACTION_KINDS = {
   HighlightControl: 'highlightControl',
   HighlightBuilding: 'highlightBuilding',
   ClearHighlights: 'clearHighlights',
+  HighlightHumans: 'highlightPeople',
   InfoCountGoodsInArea: 'showInfoGoodsAmountInArea',
   InfoCountHousesInArea: 'showInfoBuildingCountInArea',
   InfoCountHumenInArea: 'showInfoPersonCountInArea',

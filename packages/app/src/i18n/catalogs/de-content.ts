@@ -751,7 +751,7 @@ export const deContent = {
     highlights: {
       title: 'Tutorial mit Hervorhebungen',
       summary:
-        'Ein Tutorial, das nacheinander jede Art von Hervorhebung in der Oberfläche zeigt. Die Infozeile oben sagt, was in jedem Schritt zu tun ist. Wähle zuerst den Mann: Das Befehlsmedaillon und im Ring der Befehl zum Berufswechsel pulsieren mit Sprechblasen, bis du ihn zum Bauarbeiter machst. Dann die Bau-Schaltfläche in der Leiste und die Karte des Wohnhauses im Baufenster, dann das Straßenwerkzeug ohne Sprechblase, hervorgehoben für jeden Spieler, und zuletzt drei Schaltflächen der Leiste nacheinander. Jeder Schritt löscht die Hervorhebungen des vorigen. Ab dem zweiten Schritt geht das Tutorial nach einer Weile von selbst weiter.',
+        'Ein Tutorial, das nacheinander jede Art von Hervorhebung in der Oberfläche zeigt. Die Infozeile oben sagt, was in jedem Schritt zu tun ist. Zuerst stehen Pfeile mit einer Sprechblase über dem Mann und folgen ihm, wenn er geht. Wähle ihn: Das Befehlsmedaillon und im Ring der Befehl zum Berufswechsel pulsieren mit Sprechblasen, bis du ihn zum Bauarbeiter machst. Dann die Bau-Schaltfläche in der Leiste und die Karte des Wohnhauses im Baufenster, dann das Straßenwerkzeug ohne Sprechblase, hervorgehoben für jeden Spieler, und zuletzt drei Schaltflächen der Leiste nacheinander. Jeder Schritt löscht die Hervorhebungen des vorigen. Ab dem zweiten Schritt geht das Tutorial nach einer Weile von selbst weiter.',
       strings: {
         '1': 'Wähle den Mann und klicke hier.',
         '2': 'Beruf wechseln: wähle den Bauarbeiter.',
@@ -760,6 +760,7 @@ export const deContent = {
         '5': 'Bewohner: alle deine Siedler.',
         '6': 'Statistik: wie die Siedlung wächst.',
         '7': 'Wissen: die Spielregeln.',
+        '8': 'Das ist dein Siedler. Klicke ihn an.',
         '10': 'Schritt 1 von 5: Mach den Mann zum Bauarbeiter.',
         '11': 'Schritt 2 von 5: Stelle ein Wohnhaus.',
         '12': 'Schritt 3 von 5: Straßen. Das Straßenwerkzeug liegt im Baufenster.',

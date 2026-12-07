@@ -159,26 +159,43 @@ export function showScriptedNotice(
   pass.ctx.events.emit({ kind: 'missionNotice', seat, notice });
 }
 
-/** Our line: highlight an interface control, or the construction window's entry of a building type, for
- *  one seat or every seat until a clear takes it away; the app draws it while the control is on screen.
- *  A seat outside the table or a type the content lacks is the map's data being wrong. */
+/** The most humans one people highlight points at: a tutorial's few, never a whole settlement. */
+export const MAX_HIGHLIGHTED_PEOPLE = 12;
+
+/** Our line: highlight an interface control, the construction window's entry of a building type, or the
+ *  humans of a group as it stands now, for one seat or every seat until a clear takes it away; the app
+ *  draws it while the control or a human is on screen. A seat outside the table, a type the content
+ *  lacks or a group with no human is the map's data being wrong. */
 export function highlightScripted(
   pass: MissionPass,
   mission: number,
-  op: Extract<MissionResultOp, { opcode: 'HighlightControl' | 'HighlightBuilding' }>,
+  op: Extract<MissionResultOp, { opcode: 'HighlightControl' | 'HighlightBuilding' | 'HighlightHumans' }>,
 ): void {
   const seat = scriptedSeat(op.player);
-  const target: HighlightTarget | null =
-    op.opcode === 'HighlightControl'
-      ? { kind: 'control', control: op.control }
-      : contentIndex(pass.ctx.content).buildings.has(op.houseType)
-        ? { kind: 'building', houseType: op.houseType }
-        : null;
+  const target = highlightTarget(pass, op);
   if (seat === undefined || target === null) {
     pass.reportFailed(mission, op.opcode);
     return;
   }
   emitPersistent(pass, { kind: 'missionHighlight', seat, target, text: op.stringId ?? null });
+}
+
+function highlightTarget(
+  pass: MissionPass,
+  op: Extract<MissionResultOp, { opcode: 'HighlightControl' | 'HighlightBuilding' | 'HighlightHumans' }>,
+): HighlightTarget | null {
+  switch (op.opcode) {
+    case 'HighlightControl':
+      return { kind: 'control', control: op.control };
+    case 'HighlightBuilding':
+      return contentIndex(pass.ctx.content).buildings.has(op.houseType)
+        ? { kind: 'building', houseType: op.houseType }
+        : null;
+    case 'HighlightHumans': {
+      const entities = missionHumans(pass.world, op.humanId).slice(0, MAX_HIGHLIGHTED_PEOPLE);
+      return entities.length === 0 ? null : { kind: 'people', humanId: op.humanId, entities };
+    }
+  }
 }
 
 /** Our line: take every highlight set for the seat away, or every highlight for every seat. */

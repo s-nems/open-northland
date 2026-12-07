@@ -551,6 +551,7 @@
       "healPeopleInArea": ["area: area"],
       "highlightBuilding": ["seat: everySeat", "houseType: houseType", "text: textOrNone"],
       "highlightControl": ["seat: everySeat", "control: uiControl", "text: textOrNone"],
+      "highlightPeople": ["seat: everySeat", "people: people", "text: textOrNone"],
       "loseMatch": ["seat: seat"],
       "moveCamera": ["point: point"],
       "namePerson": ["people: people", "text: text"],

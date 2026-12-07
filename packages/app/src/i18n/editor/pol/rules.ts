@@ -989,6 +989,10 @@ export const rules = {
         seat: 'gracz {seat} widzi w oknie budowy podświetlony budynek: {houseType}[, z dymkiem: {text}]',
         every: 'każdy gracz widzi w oknie budowy podświetlony budynek: {houseType}[, z dymkiem: {text}]',
       },
+      highlightPeople: {
+        seat: 'gracz {seat} widzi strzałki nad grupą {people}[ z dymkiem: {text}]',
+        every: 'każdy gracz widzi strzałki nad grupą {people}[ z dymkiem: {text}]',
+      },
       clearHighlights: {
         seat: 'wyłącz podświetlenia ustawione dla gracza {seat}',
         every: 'wyłącz wszystkie podświetlenia',
@@ -1372,6 +1376,7 @@ export const rules = {
         showNotice: 'napis ogłoszenie komunikat tytuł',
         highlightControl: 'podświetl podświetlenie samouczek przycisk wskaż pokaż',
         highlightBuilding: 'podświetl podświetlenie samouczek budynek budowa wskaż',
+        highlightPeople: 'podświetl podświetlenie samouczek osadnik ludzie grupa strzałki wskaż',
         clearHighlights: 'wyłącz zgaś usuń podświetlenie samouczek',
         spawnFish: 'ryby łowisko woda jedzenie rybak',
         removeFishInArea: 'ryby wyłów puste łowisko',

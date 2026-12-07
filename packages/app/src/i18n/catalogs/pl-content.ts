@@ -747,7 +747,7 @@ export const plContent = {
     highlights: {
       title: 'Samouczek z podświetleniami',
       summary:
-        'Samouczek, który po kolei pokazuje każdy rodzaj podświetlenia interfejsu. Krok w linii informacji u góry mówi, co zrobić. Najpierw zaznacz mężczyznę: medalion rozkazów i w kole rozkaz zmiany zawodu pulsują z dymkami, dopóki nie zrobisz z niego budowniczego. Potem przycisk budowy na pasku i karta domu w oknie budowy, potem narzędzie drogi bez dymka, podświetlone dla każdego gracza, a na koniec trzy przyciski paska jeden po drugim. Każdy krok gasi podświetlenia poprzedniego. Od drugiego kroku samouczek idzie dalej sam po chwili.',
+        'Samouczek, który po kolei pokazuje każdy rodzaj podświetlenia interfejsu. Krok w linii informacji u góry mówi, co zrobić. Najpierw nad mężczyzną stoją strzałki z dymkiem, które idą za nim, gdy się rusza. Zaznacz go: medalion rozkazów i w kole rozkaz zmiany zawodu pulsują z dymkami, dopóki nie zrobisz z niego budowniczego. Potem przycisk budowy na pasku i karta domu w oknie budowy, potem narzędzie drogi bez dymka, podświetlone dla każdego gracza, a na koniec trzy przyciski paska jeden po drugim. Każdy krok gasi podświetlenia poprzedniego. Od drugiego kroku samouczek idzie dalej sam po chwili.',
       strings: {
         '1': 'Zaznacz mężczyznę i kliknij tutaj.',
         '2': 'Zmień zawód: wybierz budowniczego.',
@@ -756,6 +756,7 @@ export const plContent = {
         '5': 'Mieszkańcy: wszyscy twoi osadnicy.',
         '6': 'Statystyki: jak rośnie osada.',
         '7': 'Wiedza: zasady gry.',
+        '8': 'To jest twój osadnik. Kliknij go.',
         '10': 'Krok 1 z 5: zrób z mężczyzny budowniczego.',
         '11': 'Krok 2 z 5: postaw dom.',
         '12': 'Krok 3 z 5: drogi. Narzędzie drogi czeka w oknie budowy.',

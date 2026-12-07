@@ -942,6 +942,12 @@
             {
               "kind": "clearHighlights",
               "seat": null
+            },
+            {
+              "kind": "highlightPeople",
+              "seat": null,
+              "people": null,
+              "text": null
             }
           ]
         }

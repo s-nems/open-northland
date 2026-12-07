@@ -266,6 +266,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   HighlightControl: { opcode: 'HighlightControl', player: 0, control: 'buildMenu' },
   HighlightBuilding: { opcode: 'HighlightBuilding', player: 0, houseType: 1 },
   ClearHighlights: { opcode: 'ClearHighlights', player: 0 },
+  HighlightHumans: { opcode: 'HighlightHumans', player: 0, humanId: 7 },
   DamageHumansInArea: { opcode: 'DamageHumansInArea', player: 0, point: POINT, range: 2, amount: 10 },
   RepairHouses: { opcode: 'RepairHouses', objectId: 7, amount: 10, percent: true },
   SetHousesHitpoints: { opcode: 'SetHousesHitpoints', objectId: 7, amount: 10 },

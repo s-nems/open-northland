@@ -979,6 +979,10 @@ export const rules = {
         every:
           'jeder Spieler sieht im Baufenster ein Gebäude hervorgehoben: {houseType}[, mit der Sprechblase: {text}]',
       },
+      highlightPeople: {
+        seat: 'Spieler {seat} sieht Pfeile über Gruppe {people}[ mit der Sprechblase: {text}]',
+        every: 'jeder Spieler sieht Pfeile über Gruppe {people}[ mit der Sprechblase: {text}]',
+      },
       clearHighlights: {
         seat: 'schalte die für Spieler {seat} gesetzten Hervorhebungen aus',
         every: 'schalte alle Hervorhebungen aus',
@@ -1356,6 +1360,7 @@ export const rules = {
         showNotice: 'Meldung Banner Ankündigung Titel',
         highlightControl: 'hervorheben Tutorial Schaltfläche Knopf zeigen Hinweis',
         highlightBuilding: 'hervorheben Tutorial Gebäude Bauen zeigen',
+        highlightPeople: 'hervorheben Tutorial Siedler Leute Gruppe Pfeile zeigen',
         clearHighlights: 'entfernen ausschalten hervorheben Tutorial',
         spawnFish: 'Fisch Fische Fischgrund Wasser Nahrung',
         removeFishInArea: 'Fisch leerfischen',

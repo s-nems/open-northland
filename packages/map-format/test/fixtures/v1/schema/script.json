@@ -6481,6 +6481,47 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "highlightPeople"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "text": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.textOrNone"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "people", "text"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {

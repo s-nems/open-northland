@@ -6563,6 +6563,32 @@
             },
             {
               "active": false,
+              "debugName": "highlightPeople",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "humanId": 1,
+                  "opcode": "HighlightHumans",
+                  "player": 0,
+                  "stringId": 1
+                },
+                {
+                  "humanId": 1,
+                  "opcode": "HighlightHumans",
+                  "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -9089,6 +9115,10 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

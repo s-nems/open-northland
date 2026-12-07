@@ -958,6 +958,10 @@ export const rules = {
         every:
           'every player sees a building highlighted in the construction window: {houseType}[, with the bubble: {text}]',
       },
+      highlightPeople: {
+        seat: 'player {seat} sees arrows over group {people}[ with the bubble: {text}]',
+        every: 'every player sees arrows over group {people}[ with the bubble: {text}]',
+      },
       clearHighlights: {
         seat: 'turn off the highlights set for player {seat}',
         every: 'turn off every highlight',
@@ -1336,6 +1340,7 @@ export const rules = {
         showNotice: 'notice banner announcement title',
         highlightControl: 'highlight tutorial button point show hint',
         highlightBuilding: 'highlight tutorial building construction point',
+        highlightPeople: 'highlight tutorial settler people group arrows point',
         clearHighlights: 'clear remove highlight tutorial',
         spawnFish: 'fish fishing shoal water food',
         removeFishInArea: 'fish overfishing empty',

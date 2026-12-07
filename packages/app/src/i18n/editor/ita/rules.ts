@@ -990,6 +990,10 @@ export const rules = {
         every:
           "ogni giocatore vede evidenziato nella finestra di costruzione l'edificio: {houseType}[, con il fumetto: {text}]",
       },
+      highlightPeople: {
+        seat: 'il giocatore {seat} vede frecce sul gruppo {people}[ con il fumetto: {text}]',
+        every: 'ogni giocatore vede frecce sul gruppo {people}[ con il fumetto: {text}]',
+      },
       clearHighlights: {
         seat: 'spegni le evidenziazioni impostate per il giocatore {seat}',
         every: 'spegni tutte le evidenziazioni',
@@ -1370,6 +1374,7 @@ export const rules = {
         showNotice: 'avviso annuncio titolo messaggio',
         highlightControl: 'evidenzia tutorial pulsante mostra suggerimento',
         highlightBuilding: 'evidenzia tutorial edificio costruzione',
+        highlightPeople: 'evidenzia tutorial colono persone gruppo frecce',
         clearHighlights: 'spegni rimuovi evidenzia tutorial',
         spawnFish: 'pesce pesci acqua cibo pescatore',
         removeFishInArea: 'pesce pesca svuota',

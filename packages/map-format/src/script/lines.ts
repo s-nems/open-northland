@@ -692,7 +692,7 @@ const OWN_AREA = { field: 'area', value: 'area', into: ['point', 'range'] } as c
 const HITPOINT_UNIT = { field: 'unit', value: 'hitpointUnit', into: 'percent' } as const;
 const HITPOINT_AMOUNT = { field: 'amount', value: 'atLeastOne', into: 'amount' } as const;
 const HITPOINT_VALUE = { field: 'value', value: 'count', into: 'amount' } as const;
-/** The bubble a highlight shows beside its control, or none. */
+/** The bubble a highlight shows beside its control or over its people, or none. */
 const HIGHLIGHT_TEXT = { field: 'text', value: 'textOrNone', into: 'stringId' } as const;
 /** The fields of the goals and results of our own, which no row of the original's tables gives. */
 const OWN_GOAL_FIELDS = {
@@ -779,6 +779,7 @@ const OWN_RESULT_FIELDS = {
     HIGHLIGHT_TEXT,
   ],
   ClearHighlights: [OWN_EVERY_SEAT],
+  HighlightHumans: [OWN_EVERY_SEAT, { field: 'people', value: 'people', into: 'humanId' }, HIGHLIGHT_TEXT],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;

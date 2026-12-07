@@ -5,14 +5,16 @@ import {
   PalettedSprite,
   type PaletteLut,
 } from '@open-northland/render';
-import type { HalfCellNode, SimEvent } from '@open-northland/sim';
+import type { HalfCellNode, SimEvent, WorldSnapshot } from '@open-northland/sim';
 import { Container, Graphics } from 'pixi.js';
 import type { GuiArt } from '../../content/gui/art.js';
+import { entityAnchor } from '../projections/entity-anchor.js';
 
 /**
  * The map script's ten GUI marker slots, drawn as a screen overlay over the world at each point's
  * projected position, the way the original draws them (reading: it cycles six bobs of the GUI sheet
  * at 150 ms through the local player's `human_playerNN` palette, whether the ground is explored or not).
+ * The humans a people highlight points at carry the same marker wherever they walk, which is ours.
  */
 
 /** The six GUI sheet bobs the marker cycles through, and the cycle's pace (reading). */
@@ -35,8 +37,15 @@ export interface ScriptMarkerArt {
 export interface ScriptMarkers {
   /** Apply a GUI marker event; every other event is ignored. */
   apply(event: SimEvent): void;
-  /** Per-frame: re-place every marker under the camera. */
-  update(camera: Camera, screen: { readonly width: number; readonly height: number }, nowMs: number): void;
+  /** The humans a people highlight points at, replacing the last list. */
+  follow(entities: readonly number[]): void;
+  /** Per-frame: re-place every marker under the camera, a followed human's at its anchor in `snapshot`. */
+  update(
+    camera: Camera,
+    screen: { readonly width: number; readonly height: number },
+    nowMs: number,
+    snapshot: WorldSnapshot,
+  ): void;
   dispose(): void;
 }
 
@@ -53,6 +62,9 @@ export function createScriptMarkers(
   container.addChild(fallback);
   /** Marked points by slot. */
   const gui = new Map<number, HalfCellNode>();
+  let followed: readonly number[] = [];
+  /** The world-px points marked this frame, reused across frames. */
+  const points: { x: number; y: number }[] = [];
   const sprites: PalettedSprite[] = [];
   /** Whether the flat fallback holds strokes, so an empty frame never dirties it. */
   let drawnFallback = false;
@@ -82,8 +94,17 @@ export function createScriptMarkers(
       if (event.placed) gui.set(event.marker, event.point);
       else gui.delete(event.marker);
     },
-    update(camera, screen, nowMs) {
-      if (gui.size === 0 && !drawnFallback && sprites.every((sprite) => !sprite.visible)) return;
+    follow(entities) {
+      followed = entities;
+    },
+    update(camera, screen, nowMs, snapshot) {
+      if (
+        gui.size === 0 &&
+        followed.length === 0 &&
+        !drawnFallback &&
+        sprites.every((sprite) => !sprite.visible)
+      )
+        return;
       const zoom = camera.scale ?? 1;
       const phase = Math.floor(nowMs / GUI_MARKER_FRAME_MS) % GUI_MARKER_FRAMES.length;
       const gfx = GUI_MARKER_FRAMES[phase] ?? GUI_MARKER_FRAMES[0];
@@ -92,12 +113,19 @@ export function createScriptMarkers(
       for (const sprite of sprites) sprite.visible = false;
       const row = colourSlot();
       const margin = OFFSCREEN_MARGIN * zoom;
-      let placed = 0;
+      points.length = 0;
       for (const { hx, hy } of gui.values()) {
         const world = halfCellToScreen(hx, hy);
-        const lift = elevation?.liftAtNode(hx, hy) ?? 0;
-        const sx = world.x * zoom + camera.offsetX;
-        const sy = (world.y - lift) * zoom + camera.offsetY;
+        points.push({ x: world.x, y: world.y - (elevation?.liftAtNode(hx, hy) ?? 0) });
+      }
+      for (const entity of followed) {
+        const anchor = entityAnchor(snapshot, entity, elevation);
+        if (anchor !== null) points.push(anchor);
+      }
+      let placed = 0;
+      for (const point of points) {
+        const sx = point.x * zoom + camera.offsetX;
+        const sy = point.y * zoom + camera.offsetY;
         // A marker off the screen costs nothing: no sprite is placed or uploaded for it.
         if (sx < -margin || sy < -margin || sx > screen.width + margin || sy > screen.height + margin)
           continue;

@@ -644,7 +644,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 - Every kind except `never`, `equipPeople`, `setPeopleHitpoints`, `setPeopleScale`,
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
-  `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
+  `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
   `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish` and `removeFishInArea`
   stands for an original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
@@ -750,7 +750,7 @@ Fields with a meaning their name does not give:
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct` | the share of full hit points the group's weakest living member is at most |
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
-| `highlightControl`, `highlightBuilding` | `text` | the bubble beside the highlighted control, or `'none'` |
+| `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, whatever weapon the figure names; a hero his own job; a woman or a child the job of the stage and sex |
@@ -880,7 +880,9 @@ MISSIONS.md's goal and result tables give.
 27. **`showNotice`** shows its notice in the middle of the screen once, to its seat or every seat, as a
     map module's notice; a save keeps no notice. `highlightControl` and `highlightBuilding` make a
     control, or a building's card in the construction window, pulse for their seat or every seat while it
-    is on screen, until `clearHighlights` takes the seat's own away (`every` takes all); a save keeps them.
+    is on screen, and `highlightPeople` sets the screen marker's arrows over each human of the group as
+    it stands when the line runs, at most 12, following them as they walk; `clearHighlights` takes the
+    seat's own away (`every` takes all); a save keeps them.
 28. **A computer plan's `switchOnRule`** switches its rule on outside a pass, on the tick the plan acts:
     its activation (clause 7) is the clock of that tick, a since-activation tally counts from then
     (clause 20), and the first pass after that tick judges it. A rule already on restarts nothing.

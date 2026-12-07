@@ -1,6 +1,6 @@
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
 import type { MissionDefinition, MissionResultOp, MissionScript, Simulation } from '@open-northland/sim';
-import { cellAnchorNode, SUCCESSFUL_IF, systems } from '@open-northland/sim';
+import { components, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_BUILDER, JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -9,9 +9,9 @@ import type { SceneDefinition } from '../types.js';
 
 /**
  * A tutorial that walks through every kind of interface highlight, one step at a time, each step
- * clearing the last one's highlights for every seat and naming itself on the info line. First a GUI
- * marker over the man, then the settler's orders medallion and the ring's "change profession" order,
- * each with a bubble, until the man is a builder. Then the beam's build button and the home's card in
+ * clearing the last one's highlights for every seat and naming itself on the info line. First arrows
+ * over the man, which follow him, then the settler's orders medallion and the ring's "change profession"
+ * order, each with a bubble, until the man is a builder. Then the beam's build button and the home's card in
  * the construction window, then the road tool for every seat without a bubble, then three beam buttons
  * one after another. The script cannot see a construction site or a road, so the steps past the first
  * move on after a while.
@@ -29,6 +29,7 @@ const HOME_TEXT = 4;
 const RESIDENTS_TEXT = 5;
 const STATISTICS_TEXT = 6;
 const KNOWLEDGE_TEXT = 7;
+const MAN_TEXT = 8;
 const ORDERS_STEP_TEXT = 10;
 const BUILD_STEP_TEXT = 11;
 const ROAD_STEP_TEXT = 12;
@@ -36,11 +37,8 @@ const BEAM_STEP_TEXT = 13;
 const DONE_TEXT = 14;
 
 const INFO_LINE = 0;
-/** The GUI marker slot that points at the man until he is a builder. */
-const MAN_MARKER = 0;
-const MAN_NODE = cellAnchorNode(MAN_AT.x, MAN_AT.y);
-/** "Any human never given a mission id" in `CheckHumanJob`: the scene's one man. */
-const ANY_HUMAN = 0;
+/** The man's mission group, which the first step points at. */
+const MAN_ID = 1;
 
 /** How long each timed step stays up, in seconds. */
 const BUILD_STEP_SECONDS = 30;
@@ -90,7 +88,7 @@ const missions: MissionScript = {
       [],
       [
         info(ORDERS_STEP_TEXT),
-        { opcode: 'SetGuiMarker', objectId: MAN_MARKER, point: MAN_NODE, clear: false },
+        { opcode: 'HighlightHumans', player: HUMAN_PLAYER, humanId: MAN_ID, stringId: MAN_TEXT },
         { opcode: 'HighlightControl', player: HUMAN_PLAYER, control: 'settlerOrders', stringId: ORDERS_TEXT },
         {
           opcode: 'HighlightControl',
@@ -102,10 +100,9 @@ const missions: MissionScript = {
       true,
     ),
     step(
-      [{ opcode: 'CheckHumanJob', humanId: ANY_HUMAN, job: JOB_BUILDER }],
+      [{ opcode: 'CheckHumanJob', humanId: MAN_ID, job: JOB_BUILDER }],
       [
         info(BUILD_STEP_TEXT),
-        { opcode: 'SetGuiMarker', objectId: MAN_MARKER, point: MAN_NODE, clear: true },
         { opcode: 'HighlightControl', player: HUMAN_PLAYER, control: 'buildMenu', stringId: BUILD_TEXT },
         {
           opcode: 'HighlightBuilding',
@@ -143,7 +140,7 @@ const missions: MissionScript = {
 const RUN_TICKS = 2 * systems.MISSION_EVALUATION_TICKS;
 
 function build(sim: Simulation): void {
-  spawnSettlerDirect(sim, JOB_CIVILIST, MAN_AT.x, MAN_AT.y);
+  components.stampMissionId(sim.world, spawnSettlerDirect(sim, JOB_CIVILIST, MAN_AT.x, MAN_AT.y), MAN_ID);
 }
 
 export const highlightsScene: SceneDefinition = {
@@ -157,14 +154,16 @@ export const highlightsScene: SceneDefinition = {
   runTicks: RUN_TICKS,
   checks: [
     {
-      label: 'the first step lights the orders medallion and the change-profession order, each with a bubble',
+      label:
+        'the first step points at the man, the orders medallion and the change-profession order, each with a bubble',
       predicate: (sim) => {
         const { highlights } = sim.missionPresentation();
         const controls = highlights.map((each) =>
           each.target.kind === 'control' ? each.target.control : null,
         );
         return (
-          highlights.length === 2 &&
+          highlights.length === 3 &&
+          highlights.some((each) => each.target.kind === 'people' && each.target.entities.length === 1) &&
           controls.includes('settlerOrders') &&
           controls.includes('orderChangeProfession') &&
           highlights.every((each) => each.seat === HUMAN_PLAYER && each.text !== undefined)

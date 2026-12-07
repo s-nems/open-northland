@@ -749,7 +749,7 @@ export const enContent = {
     highlights: {
       title: 'Highlights tutorial',
       summary:
-        "A tutorial that shows every kind of interface highlight in turn. The info line at the top says what to do in each step. First select the man: the orders medallion and, in the ring, the change-profession order pulse with bubbles until you make him a builder. Then the build button on the beam and the home's card in the construction window, then the road tool without a bubble, highlighted for every player, and last three beam buttons one after another. Each step clears the highlights of the one before. From the second step on, the tutorial moves on by itself after a while.",
+        "A tutorial that shows every kind of interface highlight in turn. The info line at the top says what to do in each step. First arrows with a bubble stand over the man and follow him when he moves. Select him: the orders medallion and, in the ring, the change-profession order pulse with bubbles until you make him a builder. Then the build button on the beam and the home's card in the construction window, then the road tool without a bubble, highlighted for every player, and last three beam buttons one after another. Each step clears the highlights of the one before. From the second step on, the tutorial moves on by itself after a while.",
       strings: {
         '1': 'Select the man and click here.',
         '2': 'Change profession: pick the builder.',
@@ -758,6 +758,7 @@ export const enContent = {
         '5': 'Residents: all your settlers.',
         '6': 'Statistics: how the settlement grows.',
         '7': 'Knowledge: the rules of the game.',
+        '8': 'This is your settler. Click him.',
         '10': 'Step 1 of 5: make the man a builder.',
         '11': 'Step 2 of 5: place a home.',
         '12': 'Step 3 of 5: roads. The road tool is in the construction window.',

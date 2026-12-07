@@ -140,6 +140,7 @@ export const SUPPORTED_RESULTS = [
   'HighlightControl',
   'HighlightBuilding',
   'ClearHighlights',
+  'HighlightHumans',
   'DamageHumansInArea',
   'RepairHouses',
   'SetHousesHitpoints',

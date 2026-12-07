@@ -14,6 +14,7 @@ import { type Simulation, TICKS_PER_SECOND } from '../../../../src/index.js';
 import { hexDistance } from '../../../../src/nav/halfcell.js';
 import type { MissionDefinition, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
+import { missionObjects } from '../../../../src/systems/missions/object-index.js';
 import {
   firingSim,
   HEADQUARTERS,
@@ -247,6 +248,26 @@ describe('the highlights', () => {
     sim.run((CLEAR_ALL_SECONDS - CLEAR_SECONDS) * TICKS_PER_SECOND + PASS_TICKS);
     // A clear for every seat takes every seat's away.
     expect(sim.missionPresentation().highlights).toEqual([]);
+  });
+
+  it("point at a group's humans as it stands when the line runs, and report a group with nobody in it", () => {
+    const sim = firingSim([
+      { opcode: 'HighlightHumans', player: OWNER, humanId: HUMAN, stringId: STRING },
+      { opcode: 'HighlightHumans', player: OWNER, humanId: HUMAN + 1 },
+    ]);
+    spawn(sim, { player: OWNER, missionId: HUMAN });
+    spawn(sim, { player: OWNER, missionId: HUMAN, at: FAR });
+    spawn(sim, { player: OWNER });
+    sim.run(LOAD_PASS);
+    expect(sim.events.current()).toContainEqual({
+      kind: 'missionResultFailed',
+      mission: 0,
+      opcode: 'HighlightHumans',
+    });
+    const group = missionObjects(sim.world, HUMAN);
+    expect(roundTrip(sim).missionPresentation().highlights).toEqual([
+      { seat: OWNER, target: { kind: 'people', humanId: HUMAN, entities: group }, text: STRING },
+    ]);
   });
 });
 

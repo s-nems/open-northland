@@ -296,6 +296,7 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'HighlightControl':
     case 'HighlightBuilding':
+    case 'HighlightHumans':
       highlightScripted(pass, index, result);
       return;
     case 'ClearHighlights':

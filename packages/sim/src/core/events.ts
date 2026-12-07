@@ -667,8 +667,9 @@ export type SimEvent =
       readonly notice: MapNotice;
     }
   | {
-      /** A `HighlightControl` or `HighlightBuilding` result: `target` is highlighted for `seat`, or every
-       *  seat for null, with the map string `text` in its bubble, null for none. Retained until cleared. */
+      /** A `HighlightControl`, `HighlightBuilding` or `HighlightHumans` result: `target` is highlighted
+       *  for `seat`, or every seat for null, with the map string `text` in its bubble, null for none.
+       *  Retained until cleared. */
       readonly kind: 'missionHighlight';
       readonly seat: number | null;
       readonly target: HighlightTarget;

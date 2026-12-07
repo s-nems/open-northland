@@ -1,6 +1,6 @@
 import { MAP_WEATHER_DENSITY_FULL, type UiControl } from '@open-northland/data';
 import type { SimEvent } from '../../core/events.js';
-import type { World } from '../../ecs/world.js';
+import type { Entity, World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 
@@ -14,11 +14,12 @@ export interface MissionWeatherRegion {
   readonly max: HalfCellNode;
   readonly density: number;
 }
-/** What a script highlights: a control of the interface, or the construction window's entry of a
- *  building type. */
+/** What a script highlights: a control of the interface, the construction window's entry of a building
+ *  type, or the humans of a mission group as they stood when the line ran. */
 export type HighlightTarget =
   | { readonly kind: 'control'; readonly control: UiControl }
-  | { readonly kind: 'building'; readonly houseType: number };
+  | { readonly kind: 'building'; readonly houseType: number }
+  | { readonly kind: 'people'; readonly humanId: number; readonly entities: readonly Entity[] };
 export interface ScriptHighlight {
   /** The seat it shows to; null for every seat. */
   readonly seat: number | null;
@@ -64,14 +65,25 @@ type PersistentEvent = Extract<
 const pointKey = (point: HalfCellNode): string => `${point.hx},${point.hy}`;
 
 function sameHighlightTarget(a: HighlightTarget, b: HighlightTarget): boolean {
-  if (a.kind === 'control') return b.kind === 'control' && a.control === b.control;
-  return b.kind === 'building' && a.houseType === b.houseType;
+  switch (a.kind) {
+    case 'control':
+      return b.kind === 'control' && a.control === b.control;
+    case 'building':
+      return b.kind === 'building' && a.houseType === b.houseType;
+    case 'people':
+      return b.kind === 'people' && a.humanId === b.humanId;
+  }
 }
 
 function copyTarget(target: HighlightTarget): HighlightTarget {
-  return target.kind === 'control'
-    ? { kind: 'control', control: target.control }
-    : { kind: 'building', houseType: target.houseType };
+  switch (target.kind) {
+    case 'control':
+      return { kind: 'control', control: target.control };
+    case 'building':
+      return { kind: 'building', houseType: target.houseType };
+    case 'people':
+      return { kind: 'people', humanId: target.humanId, entities: [...target.entities] };
+  }
 }
 
 export function retainMissionPresentation(world: World, event: PersistentEvent): void {

@@ -11,7 +11,7 @@ import type {
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { createInfoRows, goalProgressRows, type MissionInfoRow } from '../../game/map/info-lines.js';
-import type { HighlightOverlay } from '../../hud/highlights.js';
+import type { HighlightOverlay, ScreenBox } from '../../hud/highlights.js';
 import { messages } from '../../i18n/index.js';
 import { createLastAnswerCache, type SessionHost } from '../../session/index.js';
 import type { GameToolPanelHandle } from '../game-tool-panel.js';
@@ -30,6 +30,10 @@ const DIAG_CHANNEL = 'missions';
 const INFO_LINE_REFRESH_SECONDS = 2;
 const INFO_LINE_REFRESH_TICKS = INFO_LINE_REFRESH_SECONDS * TICKS_PER_SECOND;
 const NO_LINES: readonly MissionInfoRow[] = [];
+/** The box (screen px at zoom 1) a pointed-at human's bubble stands over: the figure and the marker's
+ *  arrows above its head, centred on its ground anchor. */
+const PERSON_BOX_WIDTH = 40;
+const PERSON_BOX_HEIGHT = 64;
 
 /** A seat's info lines as the sim answered them, and the rows of its match goals' progress. */
 interface InfoLineAnswer {
@@ -108,15 +112,34 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
   const showHighlights = (): void => {
     const seat = deps.seat();
     highlightSeat = seat;
+    // A viewer of no seat sees every seat's, as with the map's notices.
+    const seen = scriptHighlights.filter((each) => seat === null || each.seat === null || each.seat === seat);
     highlights.show(
-      scriptHighlights
-        // A viewer of no seat sees every seat's, as with the map's notices.
-        .filter((each) => seat === null || each.seat === null || each.seat === seat)
-        .map(({ target, text }) => ({
-          target,
-          text: text === undefined ? null : (deps.mapText(text) ?? null),
-        })),
+      seen.map(({ target, text }) => ({
+        target,
+        text: text === undefined ? null : (deps.mapText(text) ?? null),
+      })),
     );
+    markers.follow(seen.flatMap(({ target }) => (target.kind === 'people' ? target.entities : [])));
+  };
+  /** The first human of a people highlight on screen, boxed for its bubble. */
+  const peopleBox = (
+    snapshot: WorldSnapshot,
+    camera: Camera,
+    screen: { readonly width: number; readonly height: number },
+    entities: readonly number[],
+  ): ScreenBox | null => {
+    const zoom = camera.scale ?? 1;
+    for (const entity of entities) {
+      const anchor = entityAnchor(snapshot, entity, deps.elevation);
+      if (anchor === null) continue;
+      const x = anchor.x * zoom + camera.offsetX;
+      const y = anchor.y * zoom + camera.offsetY;
+      if (x < 0 || y < 0 || x > screen.width || y > screen.height) continue;
+      const width = PERSON_BOX_WIDTH * zoom;
+      return { left: x - width / 2, top: y - PERSON_BOX_HEIGHT * zoom, width, bottom: y };
+    }
+    return null;
   };
   /** A highlight result changed the sim's list: it is read again, once per batch, since a clear and a
    *  repeat follow the sim's own rules. */
@@ -248,9 +271,9 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       // Pushed every frame; the book keeps an unchanged list as it is.
       toolPanel.controller.setInfoLines(deps.siegeRows?.(lines, snapshot.tick) ?? lines);
       const screen = deps.screen();
-      markers.update(camera, screen, nowMs);
+      markers.update(camera, screen, nowMs, snapshot);
       if (seat !== highlightSeat) showHighlights();
-      highlights.frame();
+      highlights.frame((target) => peopleBox(snapshot, camera, screen, target.entities));
     },
     dispose() {
       disposed = true;

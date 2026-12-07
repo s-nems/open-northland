@@ -3457,6 +3457,30 @@
           ]
         },
         {
+          "id": "r191",
+          "label": "highlightPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "highlightPeople",
+              "seat": 0,
+              "people": "gp1",
+              "text": "t1"
+            },
+            {
+              "kind": "highlightPeople",
+              "seat": "every",
+              "people": "gp1",
+              "text": "none"
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -5339,6 +5363,10 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

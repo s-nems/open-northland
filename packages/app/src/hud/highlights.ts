@@ -23,12 +23,21 @@ export interface HudControls {
   mark(target: HighlightTarget, element: HTMLElement): () => void;
 }
 
+/** A box on the page in CSS px, as `getBoundingClientRect` gives one. */
+export interface ScreenBox {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly bottom: number;
+}
+
 export interface HighlightOverlay extends HudControls {
   /** The highlights the local seat sees, in the order they were set. */
   show(highlights: readonly ShownHighlight[]): void;
   /** Once a frame, after the HUD's paint: a bubble follows its control while that control is on screen,
-   *  and hides while it is closed, scrolled away or covered. */
-  frame(): void;
+   *  and hides while it is closed, scrolled away or covered. A people highlight's bubble stands over
+   *  `peopleBox` of its target, and hides where that is null. */
+  frame(peopleBox: (target: Extract<HighlightTarget, { kind: 'people' }>) => ScreenBox | null): void;
   dispose(): void;
 }
 
@@ -51,9 +60,17 @@ interface Placement {
   readonly side: 'above' | 'below';
 }
 
-/** Control names hold no colon, so a building's key never meets one. */
-const keyOf = (target: HighlightTarget): string =>
-  target.kind === 'control' ? target.control : `building:${target.houseType}`;
+/** Control names hold no colon, so a building's or a group's key never meets one. */
+function keyOf(target: HighlightTarget): string {
+  switch (target.kind) {
+    case 'control':
+      return target.control;
+    case 'building':
+      return `building:${target.houseType}`;
+    case 'people':
+      return `people:${target.humanId}`;
+  }
+}
 
 /**
  * The script highlights on the HUD. A marked control carries the pulse class while it is highlighted,
@@ -62,8 +79,8 @@ const keyOf = (target: HighlightTarget): string =>
  */
 export function createHighlightOverlay(deps: HighlightOverlayDeps): HighlightOverlay {
   const marked = new Map<string, Set<HTMLElement>>();
-  /** The shown highlights by key, each with its text. */
-  let shown = new Map<string, string | null>();
+  /** The shown highlights by key. */
+  let shown = new Map<string, ShownHighlight>();
   const bubbles = new Map<string, Bubble>();
   /** Made with the first bubble, so a game without one adds nothing to the page. */
   let layer: HTMLElement | null = null;
@@ -91,7 +108,7 @@ export function createHighlightOverlay(deps: HighlightOverlayDeps): HighlightOve
 
   /** The first element of `key` the player can see: drawn, and not scrolled away or covered at its
    *  centre. */
-  const seen = (key: string): DOMRect | null => {
+  const seen = (key: string): ScreenBox | null => {
     for (const element of marked.get(key) ?? []) {
       if (!element.isConnected || !element.checkVisibility({ visibilityProperty: true })) continue;
       const rect = element.getBoundingClientRect();
@@ -105,7 +122,7 @@ export function createHighlightOverlay(deps: HighlightOverlayDeps): HighlightOve
   /** Above the control, or below it where the top of the screen would cut the bubble. Measured on
    *  every frame, so a late font or a new text never leaves it off centre; an away bubble keeps its
    *  box, so it measures before it shows. */
-  const placementOf = (element: HTMLElement, rect: DOMRect, scale: number): Placement => {
+  const placementOf = (element: HTMLElement, rect: ScreenBox, scale: number): Placement => {
     const gap = BUBBLE_GAP_PX * scale;
     const above = rect.top - gap - element.offsetHeight;
     const centred = rect.left + rect.width / 2 - element.offsetWidth / 2;
@@ -154,20 +171,20 @@ export function createHighlightOverlay(deps: HighlightOverlayDeps): HighlightOve
       };
     },
     show(highlights) {
-      const next = new Map(highlights.map(({ target, text }) => [keyOf(target), text] as const));
+      const next = new Map(highlights.map((each) => [keyOf(each.target), each] as const));
       for (const key of shown.keys()) if (!next.has(key)) setMarked(key, false);
       for (const key of next.keys()) if (!shown.has(key)) setMarked(key, true);
       shown = next;
       for (const [key, bubble] of bubbles) {
-        const text = shown.get(key);
+        const text = shown.get(key)?.text;
         if (text === undefined || text === null) {
           bubble.element.remove();
           bubbles.delete(key);
         }
       }
-      for (const [key, text] of shown) if (text !== null) bubbleFor(key, text);
+      for (const [key, { text }] of shown) if (text !== null) bubbleFor(key, text);
     },
-    frame() {
+    frame(peopleBox) {
       if (bubbles.size === 0) return;
       const scale = deps.scale();
       for (const bubble of bubbles.values()) {
@@ -177,7 +194,8 @@ export function createHighlightOverlay(deps: HighlightOverlayDeps): HighlightOve
       }
       // Every read before any write, so the frame forces one layout however many bubbles stand.
       const placements = [...bubbles].map(([key, bubble]) => {
-        const rect = seen(key);
+        const target = shown.get(key)?.target;
+        const rect = target?.kind === 'people' ? peopleBox(target) : seen(key);
         return { bubble, next: rect === null ? null : placementOf(bubble.element, rect, scale) };
       });
       for (const { bubble, next } of placements) write(bubble, next);

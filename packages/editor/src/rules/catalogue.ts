@@ -794,6 +794,12 @@ export const RESULT_ROWS = {
     optional: { text: NO_DESCRIPTION },
     aliases: [...HIGHLIGHT, 'building', 'construction', 'build'],
   },
+  highlightPeople: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    optional: { text: NO_DESCRIPTION },
+    aliases: [...HIGHLIGHT, 'people', 'settler', 'group', 'arrows'],
+  },
   clearHighlights: {
     category: 'messages',
     readings: bySeat('seat', 'every'),

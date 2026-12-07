@@ -480,6 +480,7 @@ never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveH
 | `ShowInfoCountdown` | `showInfoCountdown` | 1, index, string, seconds | set an info line as `InfoShowString` does whose first `%t` prints the time left of the seconds from the tick it ran, as `mm:ss`; the line stores the tick it runs out on | both |
 | `ShowNotice` | `showNotice` | 1, string, string or none | the `missionNotice` event: the centre-screen notice a map module shows, title and optional second line, for the player or every player; nothing saved | app |
 | `HighlightControl`, `HighlightBuilding` | `highlightControl`, `highlightBuilding` | 1, interface control or house type, string or none | the `missionHighlight` event: the control, or the construction window's card of the house type, pulses for the player or every player while it is on screen, with the string in a bubble beside it. Kept with the game until cleared; set again for the same player and target it takes the new string | both |
+| `HighlightHumans` | `highlightPeople` | 1, 10, string or none | the `missionHighlight` event for the humans carrying the id as it runs, at most 12: the GUI marker's arrows stand over each of them for the player or every player and follow them as they walk, with the string in a bubble over the first one on screen. Kept with the game until cleared, as `HighlightControl`; a later member of the group is not pointed at | both |
 | `ClearHighlights` | `clearHighlights` | 1 | take away the highlights set for the player, or every highlight for every player (20); one set for every player stays when one player's are cleared | both |
 | `DamageHumansInArea` | `damagePeopleInArea` | 1, 16, 17, 9, amount, percent | wound every living human of the player, of every player for 20, within `range` as a blow wounds: a healing draught he carries is drunk, and one at 0 dies through the reaper, counted in his player's deaths and nobody's kills. With `percent` the amount is that share of each one's full hit points, rounded up. Invulnerable humans and children are spared, as from a blow; one aboard a vehicle is not reached | sim |
 | `RepairHouses` | `repairBuildings` | 14, amount, percent | give each standing house with the id the hit points, or the share of its full ones rounded up, up to full | sim |
@@ -489,7 +490,7 @@ never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveH
 
 A counter write (`SetCounter`, `AddToCounter`) naming a counter outside the script reports
 `missionResultFailed`, as does a notice or a highlight for a player outside the table, a highlight of
-a house type the content lacks, and a fish line on a world without terrain. `ShowInfoCounter` prints 0 for such a counter, and `ActivateRandomMissions` skips
+a house type the content lacks or of a group nobody carries, and a fish line on a world without terrain. `ShowInfoCounter` prints 0 for such a counter, and `ActivateRandomMissions` skips
 a listed index outside the script, still spending its draw. The counters are saved and
 hashed with the mission records.
 

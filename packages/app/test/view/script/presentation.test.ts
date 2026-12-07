@@ -55,6 +55,8 @@ function harness(
 ) {
   const calls: string[] = [];
   const infoLines: (readonly MissionInfoRow[])[] = [];
+  /** Each list of humans the GUI markers were told to follow. */
+  const followed: (readonly number[])[] = [];
   let presented = saved;
   let tick = 0;
   let camera = { ...CAMERA };
@@ -76,6 +78,7 @@ function harness(
   } as unknown as GameToolPanelHandle;
   const markers: ScriptMarkers = {
     apply: (event) => calls.push(`marker:${event.kind}`),
+    follow: (entities) => followed.push(entities),
     update: () => undefined,
     dispose: () => undefined,
   };
@@ -101,7 +104,8 @@ function harness(
       calls.push(
         `highlights:${shown
           .map(
-            ({ target, text }) => `${target.kind === 'control' ? target.control : target.houseType}=${text}`,
+            ({ target, text }) =>
+              `${target.kind === 'control' ? target.control : target.kind === 'building' ? target.houseType : `people:${target.humanId}`}=${text}`,
           )
           .join()}`,
       ),
@@ -135,6 +139,7 @@ function harness(
     presentation,
     calls,
     infoLines,
+    followed,
     /** What the host answers from the next read on. */
     savedNext: (next: MissionPresentationView) => {
       presented = next;
@@ -185,16 +190,19 @@ describe('createScriptPresentation', () => {
         { seat: 0, target: { kind: 'control', control: 'buildMenu' }, text: 7 },
         { seat: 1, target: { kind: 'control', control: 'knowledge' } },
         { seat: null, target: { kind: 'building', houseType: 3 } },
+        { seat: 1, target: { kind: 'people', humanId: 4, entities: [HERO as Entity] } },
       ],
     };
-    const { calls, presentation, savedNext } = harness([], saved, () => seat);
+    const { calls, followed, presentation, savedNext } = harness([], saved, () => seat);
     const shown = () => calls.filter((call) => call.startsWith('highlights:'));
     await landed();
     expect(shown()).toEqual(['highlights:buildMenu=Held: %d of %d,3=null']);
 
     seat = 1;
     presentation.frame(snapshotAt(0), CAMERA, 0);
-    expect(shown().at(-1)).toBe('highlights:knowledge=null,3=null');
+    expect(shown().at(-1)).toBe('highlights:knowledge=null,3=null,people:4=null');
+    // The GUI markers follow the humans of the seat's people highlight.
+    expect(followed.at(-1)).toEqual([HERO]);
 
     // The sim dropped seat 1's own; one batch of highlight events reads the list once.
     savedNext({ ...saved, highlights: saved.highlights.filter((each) => each.seat !== 1) });
@@ -204,6 +212,7 @@ describe('createScriptPresentation', () => {
     ]);
     await landed();
     expect(shown().slice(2)).toEqual(['highlights:3=null']);
+    expect(followed.at(-1)).toEqual([]);
 
     seat = null;
     presentation.frame(snapshotAt(0), CAMERA, 0);

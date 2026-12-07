@@ -154,7 +154,8 @@
     {"id":"r187","label":"spawnFish","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"spawnFish","area":"a1","amount":45},{"kind":"removeFishInArea","area":"a1"}]},
     {"id":"r188","label":"highlightControl every control","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"highlightControl","seat":0,"control":"buildMenu","text":"t1"},{"kind":"highlightControl","seat":"every","control":"buildMenu","text":"none"},{"kind":"highlightControl","seat":"every","control":"residents","text":"none"},{"kind":"highlightControl","seat":"every","control":"assistant","text":"none"},{"kind":"highlightControl","seat":"every","control":"statistics","text":"none"},{"kind":"highlightControl","seat":"every","control":"briefingBook","text":"none"},{"kind":"highlightControl","seat":"every","control":"relations","text":"none"},{"kind":"highlightControl","seat":"every","control":"knowledge","text":"none"},{"kind":"highlightControl","seat":"every","control":"roadTool","text":"none"},{"kind":"highlightControl","seat":"every","control":"palisadeTool","text":"none"},{"kind":"highlightControl","seat":"every","control":"gateTool","text":"none"},{"kind":"highlightControl","seat":"every","control":"settlerOrders","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderChangeProfession","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderAssignWorkPlace","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderAssignHome","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderAssignBuildingSite","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderMarry","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderHaveBoy","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderHaveGirl","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderGoTo","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderExplore","text":"none"},{"kind":"highlightControl","seat":"every","control":"orderErectSignpost","text":"none"}]},
     {"id":"r189","label":"highlightBuilding","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"highlightBuilding","seat":0,"houseType":"hall","text":"t1"},{"kind":"highlightBuilding","seat":"every","houseType":"hall","text":"none"}]},
-    {"id":"r190","label":"clearHighlights","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"clearHighlights","seat":0},{"kind":"clearHighlights","seat":"every"}]}
+    {"id":"r190","label":"clearHighlights","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"clearHighlights","seat":0},{"kind":"clearHighlights","seat":"every"}]},
+    {"id":"r191","label":"highlightPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"highlightPeople","seat":0,"people":"gp1","text":"t1"},{"kind":"highlightPeople","seat":"every","people":"gp1","text":"none"}]}
   ],
   "unfilled": {
     "conditions": [
@@ -314,7 +315,8 @@
       {"kind":"removeFishInArea","area":null},
       {"kind":"highlightControl","seat":null,"control":null,"text":null},
       {"kind":"highlightBuilding","seat":null,"houseType":null,"text":null},
-      {"kind":"clearHighlights","seat":null}
+      {"kind":"clearHighlights","seat":null},
+      {"kind":"highlightPeople","seat":null,"people":null,"text":null}
     ]
   }
 }

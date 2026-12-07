@@ -753,7 +753,7 @@ export const itContent = {
     highlights: {
       title: 'Tutorial delle evidenziazioni',
       summary:
-        "Un tutorial che mostra a turno ogni tipo di evidenziazione dell'interfaccia. La riga informativa in alto dice cosa fare a ogni passo. Prima seleziona l'uomo: il medaglione degli ordini e, nell'anello, l'ordine di cambio professione pulsano con i fumetti finché non lo rendi costruttore. Poi il pulsante di costruzione sulla barra e la scheda della casa nella finestra di costruzione, poi lo strumento strada senza fumetto, evidenziato per ogni giocatore, e infine tre pulsanti della barra uno dopo l'altro. Ogni passo spegne le evidenziazioni del precedente. Dal secondo passo in poi il tutorial prosegue da solo dopo un po'.",
+        "Un tutorial che mostra a turno ogni tipo di evidenziazione dell'interfaccia. La riga informativa in alto dice cosa fare a ogni passo. Prima sull'uomo stanno frecce con un fumetto, che lo seguono quando si muove. Selezionalo: il medaglione degli ordini e, nell'anello, l'ordine di cambio professione pulsano con i fumetti finché non lo rendi costruttore. Poi il pulsante di costruzione sulla barra e la scheda della casa nella finestra di costruzione, poi lo strumento strada senza fumetto, evidenziato per ogni giocatore, e infine tre pulsanti della barra uno dopo l'altro. Ogni passo spegne le evidenziazioni del precedente. Dal secondo passo in poi il tutorial prosegue da solo dopo un po'.",
       strings: {
         '1': "Seleziona l'uomo e clicca qui.",
         '2': 'Cambia professione: scegli il costruttore.',
@@ -762,6 +762,7 @@ export const itContent = {
         '5': 'Abitanti: tutti i tuoi coloni.',
         '6': "Statistiche: come cresce l'insediamento.",
         '7': 'Conoscenza: le regole del gioco.',
+        '8': 'Questo è il tuo colono. Cliccalo.',
         '10': "Passo 1 di 5: rendi l'uomo costruttore.",
         '11': 'Passo 2 di 5: posa una casa.',
         '12': 'Passo 3 di 5: strade. Lo strumento strada è nella finestra di costruzione.',

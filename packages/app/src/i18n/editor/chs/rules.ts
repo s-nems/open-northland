@@ -805,6 +805,10 @@ export const rules = {
         seat: '玩家 {seat} 在建造窗口中看到高亮的建筑：{houseType}[，并带有提示：{text}]',
         every: '每位玩家在建造窗口中看到高亮的建筑：{houseType}[，并带有提示：{text}]',
       },
+      highlightPeople: {
+        seat: '玩家 {seat} 看到群组 {people}上方的箭头[，并带有提示：{text}]',
+        every: '每位玩家看到群组 {people}上方的箭头[，并带有提示：{text}]',
+      },
       clearHighlights: {
         seat: '关闭为玩家 {seat} 设置的高亮',
         every: '关闭所有高亮',
@@ -1162,6 +1166,7 @@ export const rules = {
         showNotice: '提示 公告 标题 消息',
         highlightControl: '高亮 教程 按钮 提示 指引',
         highlightBuilding: '高亮 教程 建筑 建造',
+        highlightPeople: '高亮 教程 居民 群组 箭头',
         clearHighlights: '关闭 移除 高亮 教程',
         spawnFish: '鱼 水 食物 渔夫',
         removeFishInArea: '鱼 捕光 清空',
