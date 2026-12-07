@@ -67,13 +67,13 @@ describe('rule catalogue', () => {
 
   it('reads a line of several kinds of group by the kind of the group it names, an unfilled one as the first', () => {
     const others: Readonly<Record<string, Group>> = {
-      go4: { id: 'go4', kind: 'buildings' },
+      gb4: { id: 'gb4', kind: 'buildings' },
       ga5: { id: 'ga5', kind: 'animals' },
     };
     const known = testNames();
     const names = testNames({ group: (id) => known.group(id) ?? others[id] });
     const gone = (group: string | null) => GOAL_ROWS.groupGone.readings.pick({ group }, names);
-    expect(['gp200', 'gv60', 'go4', 'ga5', null].map(gone)).toEqual([
+    expect(['gp200', 'gv60', 'gb4', 'ga5', null].map(gone)).toEqual([
       'people',
       'vehicles',
       'buildings',
@@ -82,7 +82,7 @@ describe('rule catalogue', () => {
     ]);
     const near = (group: GroupId | null, otherGroup: GroupId | null) =>
       GOAL_ROWS.groupNear.readings.pick({ kind: NEAR, group, otherGroup, range: 2 }, names);
-    expect([near('gp200', 'gv60'), near('gv60', 'gp200'), near('gv60', 'go4'), near(null, null)]).toEqual([
+    expect([near('gp200', 'gv60'), near('gv60', 'gp200'), near('gv60', 'gb4'), near(null, null)]).toEqual([
       'peopleNearVehicles',
       'vehiclesNearPeople',
       'vehiclesNearBuildings',

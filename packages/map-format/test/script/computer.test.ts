@@ -73,7 +73,7 @@ describe('computer seats', () => {
           },
         ],
       });
-    expect([spawned('gp4'), spawned('none'), spawned('gv4'), spawned('go4')]).toEqual([
+    expect([spawned('gp4'), spawned('none'), spawned('gv4'), spawned('gb4')]).toEqual([
       true,
       true,
       false,

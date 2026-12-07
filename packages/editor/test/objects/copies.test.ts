@@ -12,7 +12,7 @@ const HOME: Unit = {
   seat: 0,
   houseType: 'home',
   set: 'viking',
-  group: 'go1',
+  group: 'gb1',
 };
 const CART: Unit = { id: 'u2', kind: 'vehicle', hx: 6, hy: 4, seat: 1, vehicleType: 'cart' };
 const WOMAN: Unit = {

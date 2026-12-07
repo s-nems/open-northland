@@ -143,13 +143,13 @@ const EMPTY_CHEST_TYPE: ChestTypeName = 'empty';
 const EXAMPLE_GROUPS: Readonly<Record<Group['kind'], string>> = {
   people: 'gp1',
   vehicles: 'gv1',
-  buildings: 'go1',
+  buildings: 'gb1',
   animals: 'ga1',
 };
 const SECOND_GROUPS: Readonly<Record<Group['kind'], string>> = {
   people: 'gp2',
   vehicles: 'gv2',
-  buildings: 'go2',
+  buildings: 'gb2',
   animals: 'ga2',
 };
 /** The second group a line of two groups names. */

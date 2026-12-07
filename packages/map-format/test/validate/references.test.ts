@@ -125,16 +125,16 @@ describe('references stage', () => {
   });
 
   it('takes in a field of several kinds of group only a group of one of them, or its untagged', () => {
-    const groups = [group('gp1', 'people'), group('go2', 'buildings'), group('ga3', 'animals')];
+    const groups = [group('gp1', 'people'), group('gb2', 'buildings'), group('ga3', 'animals')];
     const conditions = [
       { kind: 'groupInArea', group: 'gp1', area: 'a2' },
-      { kind: 'groupInArea', group: 'go2', area: 'a2' },
+      { kind: 'groupInArea', group: 'gb2', area: 'a2' },
       { kind: 'groupNear', group: 'gp1', otherGroup: 'ga3', range: 2 },
       { kind: 'groupInArea', group: 'untaggedVehicles', area: 'a2' },
       { kind: 'groupInArea', group: 'untaggedAnimals', area: 'a2' },
     ];
     const actions = [
-      { kind: 'addGoodsToGroup', group: 'go2', good: 'axe', amount: 1 },
+      { kind: 'addGoodsToGroup', group: 'gb2', good: 'axe', amount: 1 },
       { kind: 'addGoodsToGroup', group: 'gp1', good: 'axe', amount: 1 },
       { kind: 'transferGroup', group: 'ga3', to: 0 },
       { kind: 'regroupVehicles', vehicles: 'untaggedPeople', into: 'none' },
@@ -167,15 +167,15 @@ describe('references stage', () => {
       vehicleType: 'handcart',
     };
     const units = [
-      { ...PERSON, group: 'go2', home: 'u3', work: 'u9', crews: { vehicle: 'u2', inside: true } },
-      { ...HOUSE, group: 'go9' },
+      { ...PERSON, group: 'gb2', home: 'u3', work: 'u9', crews: { vehicle: 'u2', inside: true } },
+      { ...HOUSE, group: 'gb9' },
       cart,
     ];
     const families = [
       { kind: 'couple', woman: 'u1', man: 'u2' },
       { kind: 'child', child: 'u9', mother: 'u3' },
     ];
-    expect(refused({ units, families, groups: [group('go2', 'buildings')] })).toEqual([
+    expect(refused({ units, families, groups: [group('gb2', 'buildings')] })).toEqual([
       'references.wrongKind @ script units.0.group',
       'references.wrongKind @ script units.0.home',
       'references.dangling @ script units.0.work',
@@ -315,7 +315,7 @@ describe('references stage', () => {
         { kind: 'voice', assets: { pol: image.id, eng: voice.id } },
         { kind: 'speech', speaker: 't2', text: 't1' },
         { kind: 'view', shows: { kind: 'person', group: 'gp99' } },
-        { kind: 'view', shows: { kind: 'portrait', group: 'go5' } },
+        { kind: 'view', shows: { kind: 'portrait', group: 'gb5' } },
       ],
     };
     const converted = {
@@ -325,14 +325,14 @@ describe('references stage', () => {
         pol: [
           { kind: 'picture', asset: 'f'.repeat(16) },
           { kind: 'voice', asset: image.id },
-          { kind: 'lookAtGroup', group: 'go5' },
+          { kind: 'lookAtGroup', group: 'gb5' },
           { kind: 'lookAtGroup', group: 'ga6' },
           { kind: 'lookAtGroup', group: 'gv98' },
           {
             kind: 'views',
             views: [
               { kind: 'node', hx: 1, hy: 1 },
-              { kind: 'person', group: 'go5' },
+              { kind: 'person', group: 'gb5' },
             ],
           },
         ],
@@ -342,7 +342,7 @@ describe('references stage', () => {
     // A view shows a person, so its group is a people group; a move goes to people, vehicles or buildings.
     const groups = script({
       groups: [
-        { id: 'go5', kind: 'buildings' },
+        { id: 'gb5', kind: 'buildings' },
         { id: 'ga6', kind: 'animals' },
       ],
     });

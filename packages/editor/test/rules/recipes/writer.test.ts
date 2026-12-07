@@ -120,7 +120,7 @@ describe('a recipe', () => {
     expect(naming((writer) => writer.place({ held: 'p9' }))).toBe('gone');
     expect(naming((writer) => writer.group({ held: 'gp9' }, 'people'))).toBe('gone');
     // A group of buildings is no people group.
-    expect(naming((writer) => writer.group({ held: 'go300' }, 'people'))).toBe('gone');
+    expect(naming((writer) => writer.group({ held: 'gb300' }, 'people'))).toBe('gone');
     expect(naming((writer) => writer.group({ label: 'Nowa', members: ['u9'] }, 'people'))).toBe('gone');
     expect(naming((writer) => writer.page({ held: 'pg9' }, 'Strona'))).toBe('gone');
     expect(naming((writer) => writer.place({ held: 'p1' }))).toBeNull();

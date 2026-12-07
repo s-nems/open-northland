@@ -8,6 +8,7 @@ import {
   Simulation,
   TICKS_PER_SECOND,
 } from '../../../src/index.js';
+import { MAX_RULE_PROBE_DEPTH } from '../../../src/systems/missions/check.js';
 import type {
   MissionDefinition,
   MissionGoalOp,
@@ -15,7 +16,6 @@ import type {
   MissionScript,
 } from '../../../src/systems/missions/index.js';
 import { MISSION_EVALUATION_TICKS, SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
-import { MAX_RULE_PROBE_DEPTH } from '../../../src/systems/missions/check.js';
 import { testContent } from '../../fixtures/content.js';
 import { LOAD_PASS, PASS_TICKS, POINT } from './support.js';
 
@@ -355,7 +355,10 @@ describe('the mission-reading goals', () => {
           goals:
             index === links
               ? [{ opcode: 'True' }]
-              : Array.from({ length: probesPerRule }, () => ({ opcode: 'CheckMission', missionIndex: index + 1 })),
+              : Array.from({ length: probesPerRule }, () => ({
+                  opcode: 'CheckMission',
+                  missionIndex: index + 1,
+                })),
         }),
       ),
     );

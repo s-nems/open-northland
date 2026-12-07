@@ -103,7 +103,7 @@ const PLACES = [
 ];
 const GROUPS = [
   { id: 'gp200', kind: 'people' },
-  { id: 'go31', kind: 'buildings' },
+  { id: 'gb31', kind: 'buildings' },
 ];
 
 /** A line that puts up the hall at its first stage. */
@@ -115,7 +115,7 @@ const SPAWN_HALL = {
   variant: 'hall',
   built: true,
   point: 'p1',
-  into: 'go31',
+  into: 'gb31',
 };
 
 describe('lowerScript, rules', () => {
@@ -560,7 +560,7 @@ describe('lowerScript, roster', () => {
       groups: [
         { id: 'gp200', kind: 'people', name: 't8', palettes: ['lion01', 'lion02'] },
         {
-          id: 'go31',
+          id: 'gb31',
           kind: 'buildings',
           trades: [{ give: { good: 'wood', amount: 2 }, take: { good: 'stone', amount: 1 } }],
         },
@@ -582,8 +582,8 @@ describe('lowerScript, roster', () => {
     const document = ScriptDocument.parse(
       script({
         groups: [
-          { id: 'go31', kind: 'buildings', trades: [trade, trade] },
-          { id: 'go32', kind: 'buildings' },
+          { id: 'gb31', kind: 'buildings', trades: [trade, trade] },
+          { id: 'gb32', kind: 'buildings' },
         ],
       }),
     );
@@ -790,7 +790,7 @@ describe('lowerScript, units', () => {
           set: 'viking',
           variant: 'hall',
           stage: 2,
-          group: 'go31',
+          group: 'gb31',
           stock: [{ good: 'wood', amount: 30 }],
           conditionPct: 40,
         },

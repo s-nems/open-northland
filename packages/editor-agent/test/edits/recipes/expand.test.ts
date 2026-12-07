@@ -175,13 +175,13 @@ describe('a recipe op', () => {
       seat: 0,
       houseType: 'viking hq',
       set: 'viking',
-      group: 'go300',
+      group: 'gb300',
     };
     model.setDocument(null, 'script', ScriptDocument.parse({ ...script, units: [...script.units, beside] }), [
       'units',
     ]);
     const two = await applyOps(ports, [
-      { op: 'recipe', recipe: 'defeatOnDeath', params: { buildings: 'go300', hero: 'gp200', loser: 1 } },
+      { op: 'recipe', recipe: 'defeatOnDeath', params: { buildings: 'gb300', hero: 'gp200', loser: 1 } },
     ]);
     expect(refusal(two.text)).toEqual([
       'ops[0].params  invalidValue  got 2 of them. Give exactly one of hero, buildings, headquarters: the group whose loss loses the match.',
@@ -190,7 +190,7 @@ describe('a recipe op', () => {
       { op: 'recipe', recipe: 'defeatOnDeath', params: { headquarters: 1, loser: 1 } },
     ]);
     expect(refusal(mixed.text)).toEqual([
-      'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stands in go300 beside other units, and a new group would take it out of go300. Name "buildings": "go300" to lose once all of go300 is gone, or move the headquarters out of it first.',
+      'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stands in gb300 beside other units, and a new group would take it out of gb300. Name "buildings": "gb300" to lose once all of gb300 is gone, or move the headquarters out of it first.',
     ]);
   });
 
@@ -219,10 +219,10 @@ describe('a recipe op', () => {
     const defeat = { op: 'recipe', recipe: 'defeatOnDeath', params: { headquarters: 1, loser: 1 } };
 
     it('refuses where one stands alone in a group and the other in none, naming the group', async () => {
-      const ports = twoHeadquarters('go300');
+      const ports = twoHeadquarters('gb300');
       const reply = await applyOps(ports, [defeat]);
       expect(refusal(reply.text)).toEqual([
-        'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stand apart: u2 in go300, u9 in no group, and a new group of them all would take u2 out of go300. Put them all into one group that holds nothing else, or name "buildings" instead.',
+        'ops[0].params.headquarters  invalidValue  got 1; seat 1\'s headquarters stand apart: u2 in gb300, u9 in no group, and a new group of them all would take u2 out of gb300. Put them all into one group that holds nothing else, or name "buildings" instead.',
       ]);
     });
 

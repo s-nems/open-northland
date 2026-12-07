@@ -37,7 +37,7 @@ describe('group members', () => {
     expect(emptied.parts).toContain('units');
     expect(emptied.script.units.map((unit) => ('group' in unit ? unit.group : undefined))).toEqual([
       undefined,
-      'go300',
+      'gb300',
       undefined,
     ]);
     expect(emptied.script.groups).toBe(script.groups);
@@ -46,7 +46,7 @@ describe('group members', () => {
       [...groupMembers(script.units)].map(([group, units]) => [group, units.map((unit) => unit.id)]),
     ).toEqual([
       ['gp200', ['u1', 'u3']],
-      ['go300', ['u2']],
+      ['gb300', ['u2']],
     ]);
   });
 });

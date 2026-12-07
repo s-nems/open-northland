@@ -37,7 +37,7 @@ const MORE: readonly Rule[] = [
         stage: 2,
         built: true,
         point: 'p1',
-        into: 'go300',
+        into: 'gb300',
       },
       { kind: 'travelToMap', map: 's1' },
     ],
@@ -79,7 +79,7 @@ describe('the rule summary', () => {
       'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) point="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.',
       'main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.',
       'main:r5 [on]: On switch: setWeather square=40, 42 (whole map) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendGroup group=0 (untagged people) ("group": "untaggedPeople") point=… (people). Once.',
-      'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 figure=carrier point="Plaża" (main:p1) into=no. 201 (main:gp201) count=5 equipment=mail, then spawnBuilding seat=1 houseType=viking hq point="Plaża" (main:p1) into=no. 300 (main:go300) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
+      'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 figure=carrier point="Plaża" (main:p1) into=no. 201 (main:gp201) count=5 equipment=mail, then spawnBuilding seat=1 houseType=viking hq point="Plaża" (main:p1) into=no. 300 (main:gb300) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
       'main:r7 [off, skip]: When groupInArea group="Bjarni" (main:gp200) area=main:a9 (people): bothWays from=0 to=2 stance=enemy. Once.',
     ]);
   });
@@ -152,7 +152,7 @@ describe('the rule summary', () => {
       require: 'all',
       conditions: [],
       actions: [
-        { kind: 'setBuildingLevel', buildings: 'go300', level: 0 },
+        { kind: 'setBuildingLevel', buildings: 'gb300', level: 0 },
         { kind: 'clearInfoLine', seat: 'every', infoLine: 0 },
       ],
     };

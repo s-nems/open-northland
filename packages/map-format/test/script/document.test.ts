@@ -84,7 +84,7 @@ const script = blank({
   groups: [
     { id: 'gp200', kind: 'people', label: 'Bjarni', name: 't7', palettes: ['bjarni'] },
     {
-      id: 'go5',
+      id: 'gb5',
       kind: 'buildings',
       trades: [{ give: { good: 'wood', amount: 10 }, take: { good: 'stone', amount: 5 } }],
     },

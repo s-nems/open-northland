@@ -48,7 +48,7 @@ describe('rule ops', () => {
           { kind: 'bogusKind' },
           { kind: 'showInfoText', seat: 0, text: 't1' },
           { kind: 'sendGroup', group: 'gp200' },
-          { kind: 'sendGroup', group: 'go300', point: 5 },
+          { kind: 'sendGroup', group: 'gb300', point: 5 },
         ],
       },
     });

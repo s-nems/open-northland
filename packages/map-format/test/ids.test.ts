@@ -32,14 +32,14 @@ describe('identifiers', () => {
   });
 
   it('numbers a group by a prefix per kind, never 0 and never the number of keep', () => {
-    for (const id of ['gp1', 'gv7', 'go123456789', 'ga4']) expect(GroupId.safeParse(id).success).toBe(true);
-    for (const id of ['g1', 'gp0', 'go0', 'ga0', 'gv1234567890'])
+    for (const id of ['gp1', 'gv7', 'gb123456789', 'ga4']) expect(GroupId.safeParse(id).success).toBe(true);
+    for (const id of ['g1', 'gp0', 'gb0', 'ga0', 'gv1234567890'])
       expect(GroupId.safeParse(id).success).toBe(false);
-    for (const prefix of ['gp', 'gv', 'go', 'ga'])
+    for (const prefix of ['gp', 'gv', 'gb', 'ga'])
       expect(GroupId.safeParse(`${prefix}${KEEP_GROUP_NUMBER}`).success).toBe(false);
     const groups = (...rows: object[]) => ScriptDocument.safeParse(script({ groups: rows })).success;
-    expect(groups({ id: 'go5', kind: 'buildings' }, { id: 'ga5', kind: 'animals' })).toBe(true);
-    expect(groups({ id: 'go5', kind: 'animals' })).toBe(false);
+    expect(groups({ id: 'gb5', kind: 'buildings' }, { id: 'ga5', kind: 'animals' })).toBe(true);
+    expect(groups({ id: 'gb5', kind: 'animals' })).toBe(false);
     expect(groups({ id: 'gp5', kind: 'vehicles' })).toBe(false);
     expect(groups({ id: 'gv5', kind: 'animals' })).toBe(false);
   });

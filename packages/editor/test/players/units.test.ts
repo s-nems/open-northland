@@ -115,7 +115,7 @@ describe('units of a seat', () => {
           rules: [
             rule('r1', [houses(0, 'none')]),
             rule('r2', [houses(1, 'none')]),
-            rule('r3', [houses(0, 'go1')]),
+            rule('r3', [houses(0, 'gb1')]),
             rule('r4', [{ kind: 'groupInArea', group: 'untaggedPeople', area: 'a1' }]),
           ],
         },

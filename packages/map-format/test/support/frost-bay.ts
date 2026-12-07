@@ -81,7 +81,7 @@ const mainScript = {
       palettes: ['cloak_grey', 'cloak_red'],
     },
     {
-      id: 'go31',
+      id: 'gb31',
       kind: 'buildings',
       label: 'Targ',
       trades: [{ give: { good: 'timber', amount: 2 }, take: { good: 'flint', amount: 1 } }],
@@ -103,7 +103,7 @@ const mainScript = {
       set: 'fjord',
       variant: 'longhouse',
       stage: 1,
-      group: 'go31',
+      group: 'gb31',
       stock: [
         { good: 'timber', amount: 10 },
         { good: 'flint', amount: 5 },
@@ -288,7 +288,7 @@ const mainScript = {
               variant: 'roundhouse',
               built: true,
               point: 'p2',
-              into: 'go31',
+              into: 'gb31',
             },
             { kind: 'placeObject', point: 'p2', object: 'birch', size: 1, force: false },
             {
@@ -317,8 +317,8 @@ const mainScript = {
               area: 'a1',
               secondNumber: 0,
             },
-            { kind: 'setBuildingBehavior', buildings: 'go31', trait: 'indestructible', active: true },
-            { kind: 'setBuildingBehavior', buildings: 'go31', trait: 'bit3', active: false },
+            { kind: 'setBuildingBehavior', buildings: 'gb31', trait: 'indestructible', active: true },
+            { kind: 'setBuildingBehavior', buildings: 'gb31', trait: 'bit3', active: false },
             { kind: 'dropChest', point: 'p1', chestContents: ['goods', 'armor', 'bit20'] },
             {
               kind: 'spawnAnimal',
@@ -357,7 +357,7 @@ const mainScript = {
             { kind: 'tributePaid', tribute: 'tr0' },
             { kind: 'animalCount', seat: 'wild', species: 'elk', count: 2 },
             { kind: 'groupGone', group: 'ga32' },
-            { kind: 'groupNear', group: 'gp200', otherGroup: 'go31', range: 6 },
+            { kind: 'groupNear', group: 'gp200', otherGroup: 'gb31', range: 6 },
             { kind: 'vehicleCount', seat: 0, vehicleType: 'barrow', count: 1, into: 'gv40' },
           ],
           actions: [{ kind: 'loseMatch', seat: 1 }],

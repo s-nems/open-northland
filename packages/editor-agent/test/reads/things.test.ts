@@ -16,9 +16,9 @@ describe('find_things', () => {
       'main:a1 area "Wioska" at 20,22 range 5. used by main:r2',
       'main:a2 area at 30,32 range 8. used by seat 1 plan',
       'main:gp200 people group "Bjarni", 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
-      'main:go300 buildings group, 1 member of seat 1. used by nothing',
+      'main:gb300 buildings group, 1 member of seat 1. used by nothing',
       'main:u1 person seat 0 carrier at 2,2, group main:gp200',
-      'main:u2 building seat 1 viking hq of set viking at 4,4, group main:go300',
+      'main:u2 building seat 1 viking hq of set viking at 4,4, group main:gb300',
       'main:u3 person seat 1 carrier at 6,6',
       'main:sg1 signal slot 1 "Atak", sent to seat 1. used by main:r2, seat 1 plan',
     ]);
@@ -189,12 +189,12 @@ describe('find_things', () => {
 
   it('filters by seat, distance, label and what a rule names', () => {
     expect(rowsOf({ scope: 'main', seat: 1 })).toEqual([
-      'main:go300 buildings group, 1 member of seat 1. used by nothing',
-      'main:u2 building seat 1 viking hq of set viking at 4,4, group main:go300',
+      'main:gb300 buildings group, 1 member of seat 1. used by nothing',
+      'main:u2 building seat 1 viking hq of set viking at 4,4, group main:gb300',
       'main:u3 person seat 1 carrier at 6,6',
     ]);
     const near = rowsOf({ scope: 'main', within: { node: '5,5', distance: 2 } });
-    expect(near.map((row) => row.split(' ')[0])).toEqual(['main:go300', 'main:u2', 'main:u3']);
+    expect(near.map((row) => row.split(' ')[0])).toEqual(['main:gb300', 'main:u2', 'main:u3']);
     const kinds = find({ scope: 'main', kinds: ['group', 'signal'], within: { node: '5,5', distance: 2 } });
     expect(kinds.text).toContain('within left out every signal: they stand nowhere on the map.');
     expect(rowsOf({ scope: 'main', label_like: 'wIOS' })).toEqual([

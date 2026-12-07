@@ -70,13 +70,13 @@ describe('an editor page in the mission book', () => {
         { kind: 'view', shows: { kind: 'node', hx: 40, hy: 12 } },
         { kind: 'view', shows: { kind: 'person', group: 'gp7' } },
         { kind: 'view', shows: { kind: 'portrait', group: 'gp7' } },
-        { kind: 'view', shows: { kind: 'portrait', group: 'go8' } },
+        { kind: 'view', shows: { kind: 'portrait', group: 'gb8' } },
         { kind: 'view', shows: { kind: 'person', group: 'gp9' } },
       ],
     };
     const groups = [
       { id: 'gp7', kind: 'people' },
-      { id: 'go8', kind: 'buildings' },
+      { id: 'gb8', kind: 'buildings' },
     ] as const;
     const { blocks } = lowerPage(page, { texts: null, assets: [], voices: NO_VOICES, groups }, 'pol');
     expect(blocks).toEqual([
@@ -170,7 +170,7 @@ describe('a converted page in the mission book', () => {
   const groups = [
     { id: 'gp7', kind: 'people' },
     { id: 'gv3', kind: 'vehicles' },
-    { id: 'go5', kind: 'buildings' },
+    { id: 'gb5', kind: 'buildings' },
   ] as const;
 
   it('reads its named blocks as the hypertext blocks the original pages hold', () => {
@@ -189,7 +189,7 @@ describe('a converted page in the mission book', () => {
               { kind: 'lookAt', hx: 40, hy: 12 },
               { kind: 'lookAtGroup', group: 'gp7' },
               { kind: 'lookAtGroup', group: 'gv3' },
-              { kind: 'lookAtGroup', group: 'go5' },
+              { kind: 'lookAtGroup', group: 'gb5' },
               {
                 kind: 'views',
                 views: [

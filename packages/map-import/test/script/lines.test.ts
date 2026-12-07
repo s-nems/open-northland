@@ -332,12 +332,12 @@ describe('typed lines', () => {
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
       { kind: 'groupGone', group: 'gp5' },
       { kind: 'groupGone', group: 'gv5' },
-      { kind: 'groupGone', group: 'go5' },
+      { kind: 'groupGone', group: 'gb5' },
       { kind: 'always' },
       { kind: 'always' },
     ]);
     expect(lifted.report.untypedLines).toEqual({ valueOutOfRange: 2 });
-    expect(lifted.document.groups.map(({ id }) => id)).toEqual(['gp5', 'gv5', 'go5']);
+    expect(lifted.document.groups.map(({ id }) => id)).toEqual(['gp5', 'gv5', 'gb5']);
   });
 
   it('stores the number `keep` names on a vehicle or building count as `keep`, its matches kept in their groups', () => {
@@ -359,8 +359,8 @@ describe('typed lines', () => {
     expect(document.groups.map(({ id, kind }) => [id, kind])).toEqual([
       ['ga7', 'animals'],
       ['ga8', 'animals'],
-      ['go8', 'buildings'],
-      ['go9', 'buildings'],
+      ['gb8', 'buildings'],
+      ['gb9', 'buildings'],
     ]);
   });
 });
@@ -517,13 +517,13 @@ describe('a line no typed line holds', () => {
     expect(lifted.document.groups.map(({ id, kind }) => [id, kind])).toEqual([
       ['gp5', 'people'],
       ['gv6', 'vehicles'],
-      ['go7', 'buildings'],
+      ['gb7', 'buildings'],
       ['ga8', 'animals'],
     ]);
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
       { kind: 'groupGone', group: 'gp5' },
       { kind: 'groupGone', group: 'gv6' },
-      { kind: 'groupGone', group: 'go7' },
+      { kind: 'groupGone', group: 'gb7' },
       { kind: 'groupGone', group: 'ga8' },
       { kind: 'groupNear', group: 'gv6', otherGroup: 'gp5', range: 3 },
     ]);
@@ -586,10 +586,10 @@ describe('a line no typed line holds', () => {
       `[StaticObjects]\nsetanimal 20 "cattle" "adult" 4 4 5 0\n${ruleOf('goal "HousesDied" 5', 'goal "AnimalsDied" 5')}`,
     );
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
-      { kind: 'groupGone', group: 'go5' },
+      { kind: 'groupGone', group: 'gb5' },
       { kind: 'groupGone', group: 'ga5' },
     ]);
-    expect(lifted.document.groups.map((group) => group.id).sort()).toEqual(['ga5', 'go5']);
+    expect(lifted.document.groups.map((group) => group.id).sort()).toEqual(['ga5', 'gb5']);
     expect(lifted.report.untypedLines).toEqual({});
   });
 });

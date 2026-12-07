@@ -165,15 +165,15 @@ describe('the rule traps', () => {
 
   it('names a wait for any kind of group to be gone where nothing fills the group', () => {
     const groups = [
-      { id: 'go300', kind: 'buildings' },
-      { id: 'go301', kind: 'buildings' },
+      { id: 'gb300', kind: 'buildings' },
+      { id: 'gb301', kind: 'buildings' },
       { id: 'gv60', kind: 'vehicles' },
     ];
     const units = [
-      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, houseType: 'farm', set: 'viking', group: 'go300' },
+      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, houseType: 'farm', set: 'viking', group: 'gb300' },
     ];
     const gone = (group: string) => ({ kind: 'groupGone', group });
-    const rows = trapRows([rule('r1', { conditions: [gone('go300'), gone('go301'), gone('gv60')] })], {
+    const rows = trapRows([rule('r1', { conditions: [gone('gb300'), gone('gb301'), gone('gv60')] })], {
       groups,
       units,
     }).filter((row) => row.check === 'rules.emptyGroupDied');
@@ -224,12 +224,12 @@ describe('the rule traps', () => {
 
   it('names a count that takes out of every group what the seat placed in groups', () => {
     const groups = [
-      { id: 'go300', kind: 'buildings' },
+      { id: 'gb300', kind: 'buildings' },
       { id: 'gv60', kind: 'vehicles' },
       { id: 'gp200', kind: 'people' },
     ];
     const units = [
-      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, houseType: 'farm', set: 'viking', group: 'go300' },
+      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, houseType: 'farm', set: 'viking', group: 'gb300' },
       {
         id: 'u2',
         kind: 'vehicle',

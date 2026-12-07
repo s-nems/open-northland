@@ -182,7 +182,7 @@ describe('the Grupy tab', () => {
     expect(dialog?.textContent).toContain('1 widok mapy w odprawach pokazuje tę grupę: zniknie razem z nią.');
     click(dialogButton('Usuń grupę'));
     expect(viewsOf()).toEqual({ ...page, layout: [] });
-    expect(model.main.script.groups.map((group) => group.id)).toEqual(['go300', 'gp201', 'ga301']);
+    expect(model.main.script.groups.map((group) => group.id)).toEqual(['gb300', 'gp201', 'ga301']);
     expect(groupOf(model.main.script, 'u1')).toBeUndefined();
     expect(rulesOf(model).find((rule) => rule.id === 'r3')?.actions[0]).toEqual({
       kind: 'sendGroup',

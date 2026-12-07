@@ -39,7 +39,7 @@ export function rulesScript(): ScriptDocument {
     ],
     groups: [
       { id: 'gp200', kind: 'people', label: 'Bjarni' },
-      { id: 'go300', kind: 'buildings' },
+      { id: 'gb300', kind: 'buildings' },
     ],
     signals: [{ id: 'sg1', label: 'Atak' }],
     tributes: [{ id: 'tr1' }],
@@ -53,7 +53,7 @@ export function rulesScript(): ScriptDocument {
         seat: 1,
         houseType: 'viking hq',
         set: 'viking',
-        group: 'go300',
+        group: 'gb300',
       },
       { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 1, profession: 'carrier' },
     ],

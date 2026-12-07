@@ -35,7 +35,7 @@ describe('new things of the script', () => {
     expect(people.script.groups.at(-1)).toEqual({ id: 'gp201', kind: 'people', label: 'Fala' });
     const taken = addGroup(addGroup(script, 'buildings', undefined).script, 'animals', undefined);
     expect(taken.script.groups.slice(-2)).toEqual([
-      { id: 'go301', kind: 'buildings' },
+      { id: 'gb301', kind: 'buildings' },
       { id: 'ga1', kind: 'animals' },
     ]);
     expect(addGroup(people.script, 'vehicles', undefined).id).toBe('gv1');
@@ -47,11 +47,11 @@ describe('new things of the script', () => {
       ...script,
       groups: [
         { id: `gp${KEEP_GROUP_NUMBER - 1}`, kind: 'people' } as const,
-        { id: `go${KEEP_GROUP_NUMBER - 1}`, kind: 'buildings' } as const,
+        { id: `gb${KEEP_GROUP_NUMBER - 1}`, kind: 'buildings' } as const,
       ],
     };
     expect(addGroup(kept, 'people', undefined).id).toBe(`gp${KEEP_GROUP_NUMBER + 1}`);
-    expect(addGroup(kept, 'buildings', undefined).id).toBe(`go${KEEP_GROUP_NUMBER + 1}`);
+    expect(addGroup(kept, 'buildings', undefined).id).toBe(`gb${KEEP_GROUP_NUMBER + 1}`);
     expect(addGroup(kept, 'animals', undefined).id).toBe('ga1');
   });
 
@@ -124,9 +124,9 @@ describe('new things of the script', () => {
     // An area may share a point's name; another area may not.
     expect(setThingLabel(script, 'a2', 'Plaża').refused).toBeNull();
     expect(setThingLabel(script, 'a2', 'Wioska')).toMatchObject({ refused: 'taken', script });
-    const group = setThingLabel(script, 'go300', 'Bjarni');
+    const group = setThingLabel(script, 'gb300', 'Bjarni');
     expect(group).toMatchObject({ refused: null, step: { key: 'rules.steps.groupLabel' } });
-    expect(group.script.groups[1]).toEqual({ id: 'go300', kind: 'buildings', label: 'Bjarni' });
+    expect(group.script.groups[1]).toEqual({ id: 'gb300', kind: 'buildings', label: 'Bjarni' });
     const people = addGroup(script, 'people', 'Fala').script;
     expect(setThingLabel(people, 'gp201', 'Bjarni')).toMatchObject({ refused: 'taken' });
     expect(setThingLabel(script, 'gp200', '').script.groups[0]).toEqual({ id: 'gp200', kind: 'people' });

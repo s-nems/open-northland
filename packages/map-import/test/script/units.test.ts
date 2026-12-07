@@ -52,7 +52,7 @@ describe('units', () => {
         seat: 0,
         houseType: 'headquarters',
         set: 'viking',
-        group: 'go12',
+        group: 'gb12',
         // One entry per good: a good stocked twice adds up, and a numeric name is its good.
         stock: [
           { good: 'wood', amount: 25 },
@@ -136,7 +136,7 @@ describe('units', () => {
     ]);
     expect(document.families).toEqual([{ kind: 'couple', woman: 'u6', man: 'u7' }]);
     expect(document.groups).toEqual([
-      { id: 'go12', kind: 'buildings' },
+      { id: 'gb12', kind: 'buildings' },
       { id: 'gv9', kind: 'vehicles' },
       { id: 'gp30', kind: 'people' },
       { id: 'ga13', kind: 'animals' },
@@ -362,7 +362,7 @@ describe('units', () => {
     expect(lifted.document.groups).toEqual([
       { id: 'gp30', kind: 'people', name: 't100', palettes: ['hero_red', 'hero_gold'] },
       {
-        id: 'go12',
+        id: 'gb12',
         kind: 'buildings',
         trades: [{ give: { good: 'wood', amount: 4 }, take: { good: 'stone', amount: 1 } }],
       },
@@ -382,7 +382,7 @@ describe('units', () => {
     expect(lifted.document.groups).toEqual([
       { id: 'ga5', kind: 'animals' },
       {
-        id: 'go5',
+        id: 'gb5',
         kind: 'buildings',
         trades: [{ give: { good: 'wood', amount: 4 }, take: { good: 'stone', amount: 1 } }],
       },

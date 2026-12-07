@@ -5,7 +5,7 @@ import { sentenceText } from '../../../src/rules/sentences/sentence.js';
 
 describe('the fields of a line as its sentence reads them', () => {
   it('reads a flip off the line it makes, hit points moved into a whole pool in percent', () => {
-    const line: ActionLine = { kind: 'setBuildingHitpoints', buildings: 'go1', value: 500, unit: 'points' };
+    const line: ActionLine = { kind: 'setBuildingHitpoints', buildings: 'gb1', value: 500, unit: 'points' };
     const read = (each: ActionLine) =>
       [
         { kind: 'text', text: `${String(storedIn(each, 'value'))} ${String(storedIn(each, 'unit'))}` },

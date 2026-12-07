@@ -298,7 +298,7 @@
       ]
     },
     {
-      "id": "go31",
+      "id": "gb31",
       "kind": "buildings",
       "label": "Targ",
       "trades": [
@@ -417,7 +417,7 @@
               "variant": "roundhouse",
               "built": true,
               "point": "p2",
-              "into": "go31"
+              "into": "gb31"
             },
             {
               "kind": "placeObject",
@@ -494,13 +494,13 @@
             },
             {
               "kind": "setBuildingBehavior",
-              "buildings": "go31",
+              "buildings": "gb31",
               "trait": "indestructible",
               "active": true
             },
             {
               "kind": "setBuildingBehavior",
-              "buildings": "go31",
+              "buildings": "gb31",
               "trait": "bit3",
               "active": false
             },
@@ -615,7 +615,7 @@
             {
               "kind": "groupNear",
               "group": "gp200",
-              "otherGroup": "go31",
+              "otherGroup": "gb31",
               "range": 6
             },
             {
@@ -995,7 +995,7 @@
       "set": "fjord",
       "variant": "longhouse",
       "stage": 1,
-      "group": "go31",
+      "group": "gb31",
       "stock": [
         {
           "good": "timber",

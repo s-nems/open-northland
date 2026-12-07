@@ -228,7 +228,7 @@ describe('typed-line table', () => {
       readonly people:
         | `gp${number}`
         | `gv${number}`
-        | `go${number}`
+        | `gb${number}`
         | `ga${number}`
         | 'untaggedPeople'
         | 'untaggedVehicles'
@@ -243,7 +243,7 @@ describe('typed-line table', () => {
     >();
     expectTypeOf<Line<'revealArea'>['area']>().toEqualTypeOf<`a${number}` | 'wholeMap' | null>();
     expectTypeOf<Line<'personCount'>['into']>().toEqualTypeOf<
-      `gp${number}` | `gv${number}` | `go${number}` | `ga${number}` | 'none' | 'keep' | null
+      `gp${number}` | `gv${number}` | `gb${number}` | `ga${number}` | 'none' | 'keep' | null
     >();
     expectTypeOf<Line<'transferAnimalsInArea'>['limit']>().toEqualTypeOf<number | 'all' | null>();
     expectTypeOf<Line<'setStanceLocked'>>().toEqualTypeOf<{
@@ -315,7 +315,7 @@ describe('typed-line table', () => {
     expect(ActionLine.safeParse({ ...renumber, vehicles: 'untaggedVehicles' }).success).toBe(true);
     expect(ActionLine.safeParse({ ...renumber, into: 'untaggedVehicles' }).success).toBe(false);
     const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 5 };
-    for (const except of ['go3', 'untaggedBuildings', 'none'])
+    for (const except of ['gb3', 'untaggedBuildings', 'none'])
       expect(ActionLine.safeParse({ ...damage, except }).success).toBe(true);
   });
 
@@ -357,7 +357,7 @@ describe('typed-line table', () => {
       false,
     ]);
     const shield = (trait: unknown) =>
-      ActionLine.safeParse({ kind: 'setBuildingBehavior', buildings: 'go1', trait, active: true }).success;
+      ActionLine.safeParse({ kind: 'setBuildingBehavior', buildings: 'gb1', trait, active: true }).success;
     expect([shield('indestructible'), shield('bit31'), shield('bit0'), shield(0)]).toEqual([
       true,
       true,
@@ -368,7 +368,7 @@ describe('typed-line table', () => {
     const film = (value: number) => action({ kind: 'endMapWithFilm', film: value });
     expect([film(0), film(CAMPAIGN_FILM_SLOTS - 1), film(CAMPAIGN_FILM_SLOTS)]).toEqual([true, true, false]);
     const overlay = (value: number) =>
-      action({ kind: 'setBuildingOverlay', buildings: 'go1', overlay: value, shown: true });
+      action({ kind: 'setBuildingOverlay', buildings: 'gb1', overlay: value, shown: true });
     expect([
       overlay(0),
       overlay(HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1),
@@ -401,8 +401,8 @@ describe('typed-line table', () => {
     const lines = {
       damageBuildingsInArea: { seat: 0, area: 'a1', except: 'none' },
       damagePeopleInArea: { seat: 0, area: 'a1' },
-      repairBuildings: { buildings: 'go1' },
-      setBuildingHitpoints: { buildings: 'go1' },
+      repairBuildings: { buildings: 'gb1' },
+      setBuildingHitpoints: { buildings: 'gb1' },
       setVehicleHitpoints: { vehicles: 'gv1' },
     };
     expect(Object.keys(lines).sort()).toEqual(Object.keys(HITPOINT_QUANTITIES).sort());
@@ -669,7 +669,7 @@ describe('a kind that picks the opcode a line runs as', () => {
       readonly a:
         | `gp${number}`
         | `gv${number}`
-        | `go${number}`
+        | `gb${number}`
         | `ga${number}`
         | 'untaggedPeople'
         | 'untaggedVehicles'
@@ -679,7 +679,7 @@ describe('a kind that picks the opcode a line runs as', () => {
       readonly b:
         | `gp${number}`
         | `gv${number}`
-        | `go${number}`
+        | `gb${number}`
         | `ga${number}`
         | 'untaggedPeople'
         | 'untaggedVehicles'

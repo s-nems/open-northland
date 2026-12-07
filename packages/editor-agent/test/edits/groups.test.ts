@@ -79,13 +79,13 @@ describe('a group with members', () => {
       create('animals', '$herd'),
     ]);
     expect(reply.isError, reply.text).toBe(false);
-    expect(reply.text).toContain('names: $men=gp201, $ship=gv202, $camp=go301, $herd=ga1');
+    expect(reply.text).toContain('names: $men=gp201, $ship=gv202, $camp=gb301, $herd=ga1');
     expect(mapOf(ports).model.main.script.groups.map((group) => group.id)).toEqual([
       'gp200',
-      'go300',
+      'gb300',
       'gp201',
       'gv202',
-      'go301',
+      'gb301',
       'ga1',
     ]);
     const numbered = await apply(ports, [

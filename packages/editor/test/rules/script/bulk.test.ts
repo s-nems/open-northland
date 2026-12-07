@@ -100,7 +100,7 @@ describe('bulk edits', () => {
     const area = replaceInRules(rulesScript(), ['r2'], 'a1', 'a2', PEOPLE);
     expect(ruleOf(area.script, 'r2').conditions[0]).toMatchObject({ area: 'a2' });
     expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'p1', PEOPLE)).toThrow('not of one kind');
-    expect(() => replaceInRules(rulesScript(), ['r2'], 'gp200', 'go300', PEOPLE)).toThrow('not of one kind');
+    expect(() => replaceInRules(rulesScript(), ['r2'], 'gp200', 'gb300', PEOPLE)).toThrow('not of one kind');
     expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'a9', PEOPLE)).toThrow('no place or group a9');
     const base = rulesScript();
     expect(replaceInRules(base, ['r2'], 'a1', 'a1', PEOPLE).script).toBe(base);

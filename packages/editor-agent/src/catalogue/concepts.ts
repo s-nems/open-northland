@@ -143,7 +143,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'groupGone holds while nothing of the group is left, also before anything joined it.',
         'Placing for, or handing to, a seat nobody plays does nothing.',
       ],
-      terms: ['group', 'untagged', 'none', 'keep', 'tag', 'gp', 'gv', 'go', 'ga'],
+      terms: ['group', 'untagged', 'none', 'keep', 'tag', 'gp', 'gv', 'gb', 'ga'],
     },
     {
       name: 'seats',
@@ -151,7 +151,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         '"others" is taken only by the seat field of the plan conditions someoneInArea and buildingInArea: any seat but the plan\'s own.',
         'A seat out of the match (closed, or left empty in the lobby) has none of its start units or buildings placed. Its rules still run, but a line that places a unit for it or hands it something does nothing; other lines naming it (setStance, equipPeople) still run. An idle seat of a multiplayer map nobody took keeps its start units and receives nothing either.',
-        'So groupGone of its groups holds at once (a goal "destroy the buildings of go2" is won at the start), and seatDefeated never holds for it. Guard such a goal with a rule that checks the seat\'s units first.',
+        'So groupGone of its groups holds at once (a goal "destroy the buildings of gb2" is won at the start), and seatDefeated never holds for it. Guard such a goal with a rule that checks the seat\'s units first.',
         `A seat is defeated (out) when the game finds it without a living grown man: a soldier counts, women, children and buildings do not, so destroying a headquarters defeats nobody. The check starts after the first minute and repeats about every ten seconds; a seat that gives up is out too. A seat that never dies (neverDies) is never out, and the eliminate ending does not wait for it.`,
         'In single player a room seat nobody takes is played by the computer, a human seat stands idle. read_players prints what each control means.',
       ],

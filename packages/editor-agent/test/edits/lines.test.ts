@@ -41,7 +41,7 @@ const script = (): ScriptDocument => ({
     { id: 'gp1', kind: 'people' },
     { id: 'gv1', kind: 'vehicles' },
     { id: 'gv2', kind: 'vehicles' },
-    { id: 'go1', kind: 'buildings' },
+    { id: 'gb1', kind: 'buildings' },
     { id: 'ga1', kind: 'animals' },
   ],
 });
@@ -135,7 +135,7 @@ describe('a line an agent writes', () => {
   it('reports every problem of a line, checking the fields whose form passed', () => {
     const batch = emptyBatch();
     const problems = checkLine(
-      { raw: { kind: 'sendGroup', group: 'go1', point: 5 }, path: ['actions', 0], list: 'actions' },
+      { raw: { kind: 'sendGroup', group: 'gb1', point: 5 }, path: ['actions', 0], list: 'actions' },
       batch,
     ).problems;
     expect(problems.map((each) => [each.path?.at(-1), each.code])).toEqual([

@@ -201,7 +201,7 @@ const Group = z.discriminatedUnion('kind', [
 export const GROUP_ID_PREFIXES = {
   people: 'gp',
   vehicles: 'gv',
-  buildings: 'go',
+  buildings: 'gb',
   animals: 'ga',
 } as const satisfies Readonly<Record<Group['kind'], string>>;
 

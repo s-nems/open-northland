@@ -114,13 +114,13 @@ describe('deleting from the script', () => {
 
   it('deletes a group, takes its units and created creatures out of it and empties its lines', () => {
     const edit = deleteFromScript(rulesScript(), 'gp200');
-    expect(edit.script.groups.map((group) => group.id)).toEqual(['go300']);
+    expect(edit.script.groups.map((group) => group.id)).toEqual(['gb300']);
     expect(ruleOf(edit.script, 'r2').conditions[0]).toEqual({
       kind: 'groupInArea',
       group: null,
       area: 'a1',
     });
-    expect(edit.script.units.map((unit) => 'group' in unit && unit.group)).toEqual([false, 'go300', false]);
+    expect(edit.script.units.map((unit) => 'group' in unit && unit.group)).toEqual([false, 'gb300', false]);
     expect('group' in (edit.script.computer[0]?.tasks[1] ?? {})).toBe(false);
     expect(edit.parts).toEqual(['rules', 'units', 'seats']);
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);

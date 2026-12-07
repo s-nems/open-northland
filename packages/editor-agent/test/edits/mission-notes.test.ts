@@ -32,7 +32,7 @@ describe('apply_edits notes on a mission that cannot work', () => {
       }),
     ]);
     expect(notes).toContainEqual(
-      expect.stringMatching(/^note: r6 waits for the buildings of go\d+ to be gone, but no building/u),
+      expect.stringMatching(/^note: r6 waits for the buildings of gb\d+ to be gone, but no building/u),
     );
   });
 

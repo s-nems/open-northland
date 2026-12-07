@@ -9107,7 +9107,7 @@
     },
     "BuildingGroupId": {
       "type": "string",
-      "pattern": "^go(?!12345$)[1-9][0-9]{0,8}$"
+      "pattern": "^gb(?!12345$)[1-9][0-9]{0,8}$"
     },
     "CampaignPair": {
       "type": "object",
@@ -9163,7 +9163,7 @@
     },
     "GroupId": {
       "type": "string",
-      "pattern": "^g[pvoa](?!12345$)[1-9][0-9]{0,8}$"
+      "pattern": "^g[pvba](?!12345$)[1-9][0-9]{0,8}$"
     },
     "Int32": {
       "type": "integer",

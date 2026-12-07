@@ -213,7 +213,7 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendGroup', group: 'gp201', point: 'p1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.newGroup');
     history.undo();
-    expect(model.main.script.groups.map((group) => group.id)).toEqual(['gp200', 'go300']);
+    expect(model.main.script.groups.map((group) => group.id)).toEqual(['gp200', 'gb300']);
     expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ group: 'gp200' });
   });
 
@@ -221,7 +221,7 @@ describe('a slot of the opened rule', () => {
     await openRulesStage(
       withActions(
         { kind: 'dockVehicles', vehicles: null, point: 'p1' },
-        { kind: 'removeGroup', group: 'go300' },
+        { kind: 'removeGroup', group: 'gb300' },
         { kind: 'removeGroup', group: null },
       ),
     );

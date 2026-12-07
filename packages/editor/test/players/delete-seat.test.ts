@@ -34,13 +34,13 @@ describe('deleteSeat', () => {
       rules: ['r2'],
       plan: true,
     });
-    expect(edit.lost.emptied.map((group) => group.id)).toEqual(['go300']);
+    expect(edit.lost.emptied.map((group) => group.id)).toEqual(['gb300']);
     const next = deleted(model, 1);
     expect(next.seats.map((entry) => entry.seat)).toEqual([0, 2]);
     expect(next.units.map((unit) => unit.id)).toEqual(['u1']);
     expect(next.computer).toEqual([]);
     // The group stays for the rules that name it, with no member.
-    expect(next.groups.map((group) => group.id)).toEqual(['gp200', 'go300']);
+    expect(next.groups.map((group) => group.id)).toEqual(['gp200', 'gb300']);
     const r2 = next.folders[0]?.rules[1];
     expect(r2?.actions.slice(0, 2)).toEqual([
       { kind: 'openTribute', tribute: 'tr1', from: 0, to: null, text: 't1' },
@@ -135,7 +135,7 @@ describe('deleteSeat', () => {
   });
 
   it('drops the trade offers of a group its buildings leave without a building, and keeps a shared one', () => {
-    const building = (id: `u${number}`, seat: number, group: `go${number}`): Unit => ({
+    const building = (id: `u${number}`, seat: number, group: `gb${number}`): Unit => ({
       id,
       kind: 'building',
       hx: 4,
@@ -149,10 +149,10 @@ describe('deleteSeat', () => {
     const script = ScriptDocument.parse({
       ...rulesScript(),
       groups: [
-        { id: 'go1', kind: 'buildings', trades: [trade, trade] },
-        { id: 'go2', kind: 'buildings', trades: [trade] },
+        { id: 'gb1', kind: 'buildings', trades: [trade, trade] },
+        { id: 'gb2', kind: 'buildings', trades: [trade] },
       ],
-      units: [building('u1', 1, 'go1'), building('u2', 1, 'go2'), building('u3', 2, 'go2')],
+      units: [building('u1', 1, 'gb1'), building('u2', 1, 'gb2'), building('u3', 2, 'gb2')],
       folders: [{ id: 'f1', rules: [] }],
       computer: [],
     });
@@ -160,8 +160,8 @@ describe('deleteSeat', () => {
     expect(deleteSeat(model.main, 1).lost.offers).toBe(2);
     const next = deleted(model, 1);
     expect(next.groups).toEqual([
-      { id: 'go1', kind: 'buildings' },
-      { id: 'go2', kind: 'buildings', trades: [trade] },
+      { id: 'gb1', kind: 'buildings' },
+      { id: 'gb2', kind: 'buildings', trades: [trade] },
     ]);
   });
 

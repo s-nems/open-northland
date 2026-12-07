@@ -386,20 +386,20 @@ describe('the Players stage', () => {
     await drawn();
     expect(model.main.script.groups).toEqual([
       {
-        id: 'go1',
+        id: 'gb1',
         kind: 'buildings',
         label: 'Kwatera główna',
         trades: [{ give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } }],
       },
     ]);
-    expect(model.main.script.units[0]).toMatchObject({ group: 'go1' });
+    expect(model.main.script.units[0]).toMatchObject({ group: 'gb1' });
     const block = document.querySelector('.editor-players__offers')?.closest('section');
     expect(block?.textContent).toContain('kupiec oddaje');
     expect(block?.textContent).toContain(
       'Gra handluje tylko u graczy komputera: przy sterowaniu „Człowiek” oferty nie działają.',
     );
     expect(block?.textContent).toContain('Na mapie najwyżej 60 ofert, teraz 1.');
-    click(control('offers.go1.0.remove') as Element);
+    click(control('offers.gb1.0.remove') as Element);
     await drawn();
     expect(model.main.script.groups[0]).not.toHaveProperty('trades');
     history.undo();
@@ -428,10 +428,10 @@ describe('the Players stage', () => {
 
   it("says an offer card's group holds another player's building too", async () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [{ id: 'go1', kind: 'buildings', trades: [offer] }];
+    const groups = [{ id: 'gb1', kind: 'buildings', trades: [offer] }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'go1' },
-      { id: 'u2', kind: 'building', hx: 140, hy: 100, seat: 1, houseType: HQ, set: 'viking', group: 'go1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'gb1' },
+      { id: 'u2', kind: 'building', hx: 140, hy: 100, seat: 1, houseType: HQ, set: 'viking', group: 'gb1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -443,24 +443,24 @@ describe('the Players stage', () => {
 
   it("adds an offer from its card's own button to that card's group and hands it the keyboard", async () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [{ id: 'go1', kind: 'buildings', trades: [offer] }];
+    const groups = [{ id: 'gb1', kind: 'buildings', trades: [offer] }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'go1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'gb1' },
     ];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
     await drawn();
-    click(control('offers.go1.add') as Element);
+    click(control('offers.gb1.add') as Element);
     await drawn();
     expect(model.main.script.groups[0]).toMatchObject({ trades: [offer, offer] });
-    expect(document.activeElement).toBe(control('offers.go1.1.giveAmount.count'));
+    expect(document.activeElement).toBe(control('offers.gb1.1.giveAmount.count'));
   });
 
   it("the offer that reaches the game's limit takes the keyboard to its row, never to the page", async () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [{ id: 'go1', kind: 'buildings', trades: Array.from({ length: 59 }, () => offer) }];
+    const groups = [{ id: 'gb1', kind: 'buildings', trades: Array.from({ length: 59 }, () => offer) }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'go1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'gb1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -469,15 +469,15 @@ describe('the Players stage', () => {
     pick('offers.add', 'Kwatera główna');
     await drawn();
     expect((control('offers.add') as HTMLButtonElement).disabled).toBe(true);
-    expect(control('offers.go1.add')).toBeNull();
-    expect(document.activeElement).toBe(control('offers.go1.59.giveAmount.count'));
+    expect(control('offers.gb1.add')).toBeNull();
+    expect(document.activeElement).toBe(control('offers.gb1.59.giveAmount.count'));
   });
 
   it('a converted map past the offers the game registers draws them, refuses another and says why', async () => {
     const offer = { give: { good: 'wood', amount: 5000 }, take: { good: 'iron', amount: 1 } };
-    const groups = [{ id: 'go1', kind: 'buildings', trades: Array.from({ length: 61 }, () => offer) }];
+    const groups = [{ id: 'gb1', kind: 'buildings', trades: Array.from({ length: 61 }, () => offer) }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'go1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'gb1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -488,7 +488,7 @@ describe('the Players stage', () => {
     expect(block).toContain('Na mapie jest już 60 ofert: więcej gra nie zarejestruje.');
     expect(block).toContain('Na mapie jest 61 ofert, a gra rejestruje tylko pierwsze 60.');
     // An amount past the editor's bound shows as the map holds it.
-    expect((control('offers.go1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
+    expect((control('offers.gb1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
   });
 
   it('deleting a raider of the siege says the mechanic loses its target', async () => {

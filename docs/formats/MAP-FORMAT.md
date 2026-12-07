@@ -169,7 +169,7 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 | --- | --- | --- |
 | map | `[a-z0-9_-]{1,128}`: a lowercase UUID v4 for editor and generator maps; the folder slug for converted originals, never UUID-shaped (one that would be gets suffix `-map`) | everywhere |
 | sub-map | `s<n>` | the map |
-| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `go<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>`, counter `ct<n>` | | script document |
+| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `gb<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>`, counter `ct<n>` | | script document |
 | computer condition | `c<n>` | its computer seat |
 | text; page | `t<n>`; `pg<n>` | texts; briefing document |
 | asset | 16 lowercase hex digits starting the SHA-256 of the stored bytes | the map |
@@ -535,7 +535,7 @@ locations only through places. Modules, pages and weather rectangles hold nodes 
 
 | Group field | Rule |
 | --- | --- |
-| `id` | `gp<n>`, `gv<n>`, `go<n>` or `ga<n>` by `kind`, each kind numbering apart as the game does: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as an untagged group or `'none'`, nor 12345, which a count's `'keep'` lowers to |
+| `id` | `gp<n>`, `gv<n>`, `gb<n>` or `ga<n>` by `kind`, each kind numbering apart as the game does: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as an untagged group or `'none'`, nor 12345, which a count's `'keep'` lowers to |
 | `kind` | `'people' \| 'vehicles' \| 'buildings' \| 'animals'`; a unit joins only a group of its kind |
 | `name` | `people` only: carried by the group's first placed person |
 | `palettes` | `people` only: `randompalette.ini` recipes laid on every placed member |

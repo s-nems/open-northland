@@ -205,7 +205,7 @@ describe('briefingDocument', () => {
     const groups = new Map([
       ['people:7', 'gp7'],
       ['vehicles:3', 'gv3'],
-      ['buildings:5', 'go5'],
+      ['buildings:5', 'gb5'],
     ]);
     const document = briefingDocument(
       'wyspa',
@@ -248,7 +248,7 @@ describe('briefingDocument', () => {
           { kind: 'lookAt', hx: 40, hy: 12 },
           { kind: 'lookAtGroup', group: 'gp7' },
           { kind: 'lookAtGroup', group: 'gv3' },
-          { kind: 'lookAtGroup', group: 'go5' },
+          { kind: 'lookAtGroup', group: 'gb5' },
           {
             kind: 'views',
             views: [

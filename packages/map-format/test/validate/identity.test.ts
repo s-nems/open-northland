@@ -50,9 +50,9 @@ describe('identity stage', () => {
       places: [point, point],
       // Each kind numbers apart: an animals group of a buildings group's number is another id.
       groups: [
-        { id: 'go5', kind: 'buildings' },
+        { id: 'gb5', kind: 'buildings' },
         { id: 'ga5', kind: 'animals' },
-        { id: 'go5', kind: 'buildings' },
+        { id: 'gb5', kind: 'buildings' },
       ],
       units: [PERSON, PERSON],
       signals: [{ id: 'sg1' }, { id: 'sg1' }],

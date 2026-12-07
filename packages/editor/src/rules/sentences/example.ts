@@ -29,8 +29,8 @@ const SQUARE = 'sq1';
 const GROUPS = {
   people: 'gp1',
   vehicles: 'gv1',
-  buildings: 'go1',
-  animals: 'go2',
+  buildings: 'gb1',
+  animals: 'gb2',
 } as const satisfies Readonly<Record<GroupKind, string>>;
 
 // Editor design values: what a picker entry's one filled example puts in each kind of

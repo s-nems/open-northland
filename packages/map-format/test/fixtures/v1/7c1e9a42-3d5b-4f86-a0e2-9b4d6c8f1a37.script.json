@@ -166,7 +166,7 @@
       "kind": "people"
     },
     {
-      "id": "go2",
+      "id": "gb2",
       "kind": "buildings"
     },
     {
@@ -285,7 +285,7 @@
               "seat": 0,
               "houseType": "hall",
               "count": 2,
-              "into": "go2"
+              "into": "gb2"
             },
             {
               "kind": "buildingCount",
@@ -310,7 +310,7 @@
             },
             {
               "kind": "goodsAmountInGroup",
-              "group": "go2",
+              "group": "gb2",
               "good": "axe",
               "amount": 1
             }
@@ -362,7 +362,7 @@
             {
               "kind": "groupRevealed",
               "seat": 0,
-              "group": "go2"
+              "group": "gb2"
             },
             {
               "kind": "groupRevealed",
@@ -432,13 +432,13 @@
             {
               "kind": "groupNear",
               "group": "gp1",
-              "otherGroup": "go2",
+              "otherGroup": "gb2",
               "range": 3
             },
             {
               "kind": "groupNear",
               "group": "gv3",
-              "otherGroup": "go2",
+              "otherGroup": "gb2",
               "range": 3
             }
           ],
@@ -459,7 +459,7 @@
             },
             {
               "kind": "groupGone",
-              "group": "go2"
+              "group": "gb2"
             },
             {
               "kind": "groupGone",
@@ -1078,7 +1078,7 @@
               "stage": 1,
               "built": true,
               "point": "p1",
-              "into": "go2"
+              "into": "gb2"
             }
           ]
         },
@@ -1137,7 +1137,7 @@
             },
             {
               "kind": "removeGroup",
-              "group": "go2"
+              "group": "gb2"
             },
             {
               "kind": "removeGroup",
@@ -1373,7 +1373,7 @@
             },
             {
               "kind": "transferGroup",
-              "group": "go2",
+              "group": "gb2",
               "to": 0
             }
           ]
@@ -1537,7 +1537,7 @@
           "actions": [
             {
               "kind": "addGoodsToGroup",
-              "group": "go2",
+              "group": "gb2",
               "good": "axe",
               "amount": 1
             },
@@ -2218,7 +2218,7 @@
           "actions": [
             {
               "kind": "setBuildingLevel",
-              "buildings": "go2",
+              "buildings": "gb2",
               "level": 1
             },
             {
@@ -2421,7 +2421,7 @@
               "seat": 0,
               "area": "a1",
               "hitpoints": 1,
-              "except": "go2"
+              "except": "gb2"
             },
             {
               "kind": "damageBuildingsInArea",
@@ -2538,7 +2538,7 @@
           "actions": [
             {
               "kind": "setBuildingOverlay",
-              "buildings": "go2",
+              "buildings": "gb2",
               "overlay": 1,
               "shown": true
             }
@@ -2623,13 +2623,13 @@
           "actions": [
             {
               "kind": "setBuildingBehavior",
-              "buildings": "go2",
+              "buildings": "gb2",
               "trait": "indestructible",
               "active": true
             },
             {
               "kind": "setBuildingBehavior",
-              "buildings": "go2",
+              "buildings": "gb2",
               "trait": "bit1",
               "active": true
             }
@@ -3060,7 +3060,7 @@
             },
             {
               "kind": "groupHealthAtMost",
-              "group": "go2",
+              "group": "gb2",
               "healthPct": 1
             },
             {
@@ -3159,7 +3159,7 @@
           "actions": [
             {
               "kind": "repairBuildings",
-              "buildings": "go2",
+              "buildings": "gb2",
               "amount": 500,
               "unit": "points"
             },
@@ -3183,13 +3183,13 @@
           "actions": [
             {
               "kind": "setBuildingHitpoints",
-              "buildings": "go2",
+              "buildings": "gb2",
               "value": 0,
               "unit": "points"
             },
             {
               "kind": "setBuildingHitpoints",
-              "buildings": "go2",
+              "buildings": "gb2",
               "value": 75,
               "unit": "percent"
             }
@@ -3242,7 +3242,7 @@
               "seat": 0,
               "area": "a1",
               "hitpoints": 25,
-              "except": "go2",
+              "except": "gb2",
               "unit": "percent"
             }
           ]
@@ -4492,7 +4492,7 @@
               "seat": 0,
               "houseType": "hall",
               "count": 2,
-              "into": "go2"
+              "into": "gb2"
             },
             {
               "kind": "buildingCount",
@@ -4512,7 +4512,7 @@
             {
               "kind": "goodsAmountInGroup",
               "not": true,
-              "group": "go2",
+              "group": "gb2",
               "good": "axe",
               "amount": 1
             },
@@ -4545,7 +4545,7 @@
               "kind": "groupRevealed",
               "not": true,
               "seat": 0,
-              "group": "go2"
+              "group": "gb2"
             },
             {
               "kind": "groupRevealed",
@@ -4609,14 +4609,14 @@
               "kind": "groupNear",
               "not": true,
               "group": "gp1",
-              "otherGroup": "go2",
+              "otherGroup": "gb2",
               "range": 3
             },
             {
               "kind": "groupNear",
               "not": true,
               "group": "gv3",
-              "otherGroup": "go2",
+              "otherGroup": "gb2",
               "range": 3
             },
             {
@@ -4632,7 +4632,7 @@
             {
               "kind": "groupGone",
               "not": true,
-              "group": "go2"
+              "group": "gb2"
             },
             {
               "kind": "groupGone",
@@ -5355,7 +5355,7 @@
             {
               "kind": "groupHealthAtMost",
               "not": true,
-              "group": "go2",
+              "group": "gb2",
               "healthPct": 1
             },
             {

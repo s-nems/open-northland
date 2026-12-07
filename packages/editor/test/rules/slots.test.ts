@@ -167,7 +167,7 @@ describe('a field the words of a line read', () => {
   });
 
   it('bounds hit points in percent to a whole pool, and moves them into it when the unit flips to percent', () => {
-    const points = action({ kind: 'repairBuildings', buildings: 'go1', amount: 500, unit: 'points' });
+    const points = action({ kind: 'repairBuildings', buildings: 'gb1', amount: 500, unit: 'points' });
     expect(slotPick(points, 'amount')).toMatchObject({ min: 1, max: INT32_MAX });
     const percent = flippedSlot(points, 'unit');
     expect(percent.line).toMatchObject({ unit: 'percent', amount: HEALTH_SHARE_MAX_PCT });

@@ -86,7 +86,7 @@ const script = {
   ],
   groups: [
     { id: 'gp1', kind: 'people' },
-    { id: 'go2', kind: 'buildings' },
+    { id: 'gb2', kind: 'buildings' },
     { id: 'gv3', kind: 'vehicles', label: 'Wozy' },
     { id: 'ga4', kind: 'animals' },
   ],

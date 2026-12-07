@@ -41,7 +41,7 @@ function everyNode(): ScriptDocument {
         seat: 1,
         houseType: 'viking hq',
         set: 'viking',
-        group: 'go300',
+        group: 'gb300',
       },
       { id: 'u3', ...person, hx: 150, hy: 6 },
       { id: 'u4', kind: 'animal', hx: 10, hy: 130, seat: 'wild', species: 'sheep' },
@@ -210,14 +210,14 @@ describe('moved script', () => {
     // u6, the home the crop cuts off, is the one building of a trading group.
     const script = ScriptDocument.parse({
       ...base,
-      groups: [...base.groups, { id: 'go90', kind: 'buildings', trades: [offer, offer] }],
-      units: base.units.map((unit) => (unit.id === 'u6' ? { ...unit, group: 'go90' } : unit)),
+      groups: [...base.groups, { id: 'gb90', kind: 'buildings', trades: [offer, offer] }],
+      units: base.units.map((unit) => (unit.id === 'u6' ? { ...unit, group: 'gb90' } : unit)),
     });
     const frame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'nw' });
     const { script: moved, lost } = movedScript(script, SIZE, frame, nodeShift(frame));
     expect(lost.offers).toBe(2);
-    expect(moved.groups.find((group) => group.id === 'go90')).toEqual({
-      id: 'go90',
+    expect(moved.groups.find((group) => group.id === 'gb90')).toEqual({
+      id: 'gb90',
       kind: 'buildings',
     });
   });

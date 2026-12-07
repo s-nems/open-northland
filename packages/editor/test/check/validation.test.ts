@@ -64,8 +64,8 @@ describe('game stage findings', () => {
   });
 
   /** A line that hands a group to a seat the roster lacks, which the validator warns of. */
-  const misread = { kind: 'transferGroup', group: 'go1', to: 3 } as const;
-  const groups = [{ id: 'go1', kind: 'buildings' }] as const;
+  const misread = { kind: 'transferGroup', group: 'gb1', to: 3 } as const;
+  const groups = [{ id: 'gb1', kind: 'buildings' }] as const;
 
   it('names a warning after the editor check that lists it, leading to its rule line', () => {
     const { model } = openWithScript(
