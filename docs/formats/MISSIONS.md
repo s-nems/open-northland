@@ -806,7 +806,9 @@ it keeps, until one tower gains men, and takes only soldiers within 20 points. T
 tower each decision, one man per tower a round so a short garrison spreads over all of them, takes the
 nearest free archer it can reach for the peace posts and only one within 20 points for the extra ones,
 and reads defence mode per tower as an enemy fighter inside its watch band, the extra men leaving once
-none stands within a further margin (`ai-shared/military/defence/posts.ts`).
+none stands within a further margin (`ai-shared/military/defence/posts.ts`). A plan of our own format
+replaces the one man of each class with the crew its `manTowers` task names, which the towers take
+before any task's band (`map-ai/towers.ts`, MAP-FORMAT.md "Computer seats").
 
 The scripted AI also keeps its town (this build: `systems/map-ai/town.ts`, `families.ts`, `rebuild.ts`
 and `walls.ts`; gates are handled by shared gate control, each pass only while the strategic module owning that concern is off; the

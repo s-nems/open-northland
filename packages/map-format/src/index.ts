@@ -174,6 +174,7 @@ export {
   PATROL_DEFAULT_PAUSE_SECONDS,
   PATROL_POINTS_MAX,
   PATROL_POINTS_MIN,
+  TOWER_ARCHERS_MAX,
 } from './script/computer.js';
 export {
   BAN_KINDS,

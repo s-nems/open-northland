@@ -54,7 +54,7 @@ import {
   watchBandOf,
 } from './defence/threat.js';
 import { wallDistanceWithin, wallSpanOf } from './defence/walls.js';
-import { mapAiSoldierClaims } from './ownership.js';
+import { mapAiSoldierClaims, plannedTowerCrew } from './ownership.js';
 
 export interface SettlementDefence {
   readonly commands: readonly PlayerCommand[];
@@ -145,6 +145,7 @@ function deriveSettlementDefence(
     owned,
     home,
     autonomous ? 'computer-player' : 'map-ai',
+    plannedTowerCrew(world, ctx, player),
     () => raiders,
   );
   const free = without(home, posts.claimed);

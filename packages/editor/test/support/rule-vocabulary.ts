@@ -106,6 +106,7 @@ const PLAN_WORDS: PlanVocabulary = {
     build: '{condition}: build count={count} type={houseType} area={area}',
     landing:
       '{condition}: land area={area} min={min} max={max} weight={weight} rally={rally}[ ship={vehicleType}] shore={landAt} stance={orders}',
+    manTowers: '{condition}: man towers archers={archers}',
   },
   flags: {
     sticky: ' +sticky',
@@ -139,6 +140,7 @@ const PLAN_WORDS: PlanVocabulary = {
     partsOn: 'on',
     partsOff: 'off',
     anyShip: 'any ship',
+    fullCrew: 'every post',
   },
   tallies: { peopleLost: 'people lost', soldiersLost: 'soldiers lost', peopleKilled: 'people killed' },
   comparisons: { atLeast: '>=', atMost: '<=', equal: '==' },

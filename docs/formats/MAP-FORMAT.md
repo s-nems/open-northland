@@ -984,10 +984,10 @@ Conditions whose meaning the names do not give:
 | `forceInArea` | while the plan's own soldiers in `area` number at least `atLeastPct` (1..1000) percent of the soldiers there of the seats it stands as an enemy to, heroes among both; with no such soldier there it holds, also with none of its own |
 | `signalRaised` | while its `signal` is raised, from the start with `raisedAtStart`. It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
 
-A task has a `condition` (AiRef). Every kind except `disband`, `setParts`, `switchOnRule` and `build`
-has a `weight` 1..2147483647 (its share); every kind except `disband` has `inactive: true`, which stops it
-(lowered as weight 0, `weight` kept). Soldier tasks have
-`soldiers: { min, max? }`: at least `min` or none, at most `max` (absent no cap).
+A task has a `condition` (AiRef). Every kind except `disband`, `setParts`, `switchOnRule`, `build` and
+`manTowers` has a `weight` 1..2147483647 (its share); every kind except `disband` has `inactive: true`,
+which stops it (lowered as weight 0, `weight` kept). Soldier tasks have `soldiers: { min, max? }`: at
+least `min` or none, at most `max` (absent no cap).
 
 | `kind` | Does while its condition holds |
 | --- | --- |
@@ -998,6 +998,7 @@ has a `weight` 1..2147483647 (its share); every kind except `disband` has `inact
 | `landing` | gathers soldiers at `rally`, sails them on one of the seat's ships moored empty on `rally`'s land (of `vehicleType`; absent, any that carries people) to the shore of its water nearest `landAt`, sets them ashore and attacks `area`; `orders` as for `attack` |
 | `spawnPeople` | places `count` of `figure` (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace. A figure without a tribe is of the computer seat's people |
 | `build` | keeps `count` (1..20, absent 1) buildings of `houseType`'s upgrade line standing or going up inside `area`: orders a site for each one missing, which the seat's builders raise and its stores pay for, and one again for one razed |
+| `manTowers` | keeps `archers` (1..32, absent every post) men on each of the seat's finished towers, dealt over the tower's fighters' posts one at a time in their order, none past a post's own count: 5 on a tower of two posts of 4 are 3 and 2 |
 | `setStance`, `disband` | once |
 | `setParts` | each time its condition turns on: turns `parts` (a set of the switches above, at least one) of the seat's computer player on with `on: true`, else off |
 | `switchOnRule` | each time its condition turns on: switches `rule` on ("Rule semantics" 28) |
@@ -1032,6 +1033,13 @@ condition and task above, read in game time, and on:
   whatever the switches say; its sites count among the seat's open sites, so the computer player's own
   building paces itself by them. While it holds, the seat's own rebuilding leaves the buildings of
   `houseType`'s line inside `area` to it, so the plan never raises that line there past `count`.
+- A `manTowers` mans the towers before any soldier task takes its soldiers: the towers take the
+  seat's free archers of the classes their posts take, a band's archers too once they stand, and no
+  band takes a man off a tower. The towers keep their crew in peace and once a raid is over; it stands
+  within seconds after the task holds. Of several holding, the largest `archers` wins, an absent one
+  above any. It makes nobody: a post whose class the seat has no free archer of stays short, and
+  `spawnPeople` makes more. It runs under `planOnly` and whatever the switches say. Once none holds,
+  the towers go back to the game's own crew.
 - On a seat reserved for the map's computer ("Seats and the lobby"), `disabled` runs neither the plan
   nor the computer player; `planOnly` runs the plan alone.
 - A condition is noticed within 5 seconds of game time, an area condition within a minute.
@@ -1046,8 +1054,9 @@ condition and task above, read in game time, and on:
 Free to change: which soldiers a task takes, share rounding, how soldiers walk, gather and fight, how
 often within those times the plan is judged, how near its point a patrol counts as there, which ship and
 shore a landing takes and how long it waits for stragglers or a berth, which spot within its area a
-build takes, the seat's own rebuilding, town and family work, guarding
-its center when no soldier task holds, and everything the computer player does beside the plan.
+build takes, which archers man a tower and how many it holds during a raid, the seat's own rebuilding,
+town and family work, guarding its center when no soldier task holds, and everything the computer
+player does beside the plan.
 
 ### Modules
 

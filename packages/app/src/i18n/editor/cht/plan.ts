@@ -47,6 +47,7 @@ export const planVocabulary = {
     build: '{condition}：在區域 {area} 建造 {count} × {houseType}',
     landing:
       '{condition}：用 {min} 到 {max} 名士兵登陸，權重 {weight}：在點 {rally} 集合[，乘坐 {vehicleType}]，在點 {landAt} 上岸，進攻區域 {area}，士兵模式：{orders}',
+    manTowers: '{condition}：每座箭塔的弓箭手：{archers}',
   },
   flags: {
     sticky: '（一旦滿足，就一直滿足）',
@@ -85,6 +86,7 @@ export const planVocabulary = {
     partsOn: '開啟',
     partsOff: '關閉',
     anyShip: '任意船隻',
+    fullCrew: '滿員',
   },
   tallies: {
     peopleLost: '損失的人',
@@ -215,6 +217,7 @@ export const planWords = {
       patrol: '巡邏',
       build: '建造',
       landing: '海上登陸',
+      manTowers: '箭塔守軍',
     },
   },
   refusals: {
@@ -274,6 +277,7 @@ export const planWords = {
     pauseSeconds: '每點停留',
     landAt: '登陸點',
     vehicleType: '船',
+    archers: '每座箭塔的弓箭手（0：滿員）',
   },
   name: {
     clear: '無名稱',

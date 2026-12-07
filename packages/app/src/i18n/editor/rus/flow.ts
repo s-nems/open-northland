@@ -68,6 +68,7 @@ export const flow = {
       patrol: 'патруль',
       build: 'строительство',
       landing: 'высадка',
+      manTowers: 'гарнизон башен',
     },
     more: '+{count}',
     moreTip: 'Показать остальное',

@@ -82,6 +82,7 @@ const script = {
         { kind: 'switchOnRule', condition: null, rule: null },
         { kind: 'setParts', condition: null, parts: ['military'], on: true },
         { kind: 'build', condition: null, houseType: 'hall', area: null },
+        { kind: 'manTowers', condition: null },
         {
           kind: 'landing',
           weight: 1,

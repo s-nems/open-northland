@@ -49,6 +49,7 @@ export const planVocabulary = {
     build: '{condition}: build {count} × {houseType} in area {area}',
     landing:
       '{condition}: land with {min} to {max} soldiers, weight {weight}: gather at point {rally}[, aboard {vehicleType}], go ashore at point {landAt}, attack area {area}, stance: {orders}',
+    manTowers: '{condition}: archers on each tower: {archers}',
   },
   flags: {
     sticky: ' (once true, it stays true)',
@@ -87,6 +88,7 @@ export const planVocabulary = {
     partsOn: 'switches on',
     partsOff: 'switches off',
     anyShip: 'any ship',
+    fullCrew: 'a full crew',
   },
   tallies: {
     peopleLost: 'has lost people',
@@ -219,6 +221,7 @@ export const planWords = {
       patrol: 'Patrol',
       build: 'Build',
       landing: 'Landing from the sea',
+      manTowers: 'Tower garrison',
     },
   },
   refusals: {
@@ -278,6 +281,7 @@ export const planWords = {
     pauseSeconds: 'wait at each point',
     landAt: 'landing point',
     vehicleType: 'ship',
+    archers: 'archers on each tower (0: a full crew)',
   },
   name: {
     clear: 'No name',

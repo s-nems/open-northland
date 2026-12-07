@@ -7781,6 +7781,47 @@
                   "properties": {
                     "kind": {
                       "type": "string",
+                      "const": "manTowers"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "inactive": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "condition": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/ConditionRef"
+                            },
+                            {
+                              "type": "string",
+                              "enum": ["always", "never"]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archers": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32
+                    }
+                  },
+                  "required": ["kind", "condition"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
                       "const": "patrol"
                     },
                     "label": {

@@ -8,6 +8,7 @@ import {
   conditionSlot,
 } from '@open-northland/map-format';
 import {
+  ARCHERS_FIELD,
   actsEachTime,
   combinedField,
   FIGURE_FIELD,
@@ -111,6 +112,8 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
   switch (field) {
     case 'max':
       return value === undefined ? words.values.noCap : String(value);
+    case ARCHERS_FIELD:
+      return value === undefined ? words.values.fullCrew : String(value);
     case 'good':
       return context.names.content('good', String(value));
     case 'counter':

@@ -63,6 +63,7 @@ export const flow = {
       patrol: '巡逻',
       build: '建造',
       landing: '登陆',
+      manTowers: '箭塔守军',
     },
     more: '+{count}',
     moreTip: '显示其余',

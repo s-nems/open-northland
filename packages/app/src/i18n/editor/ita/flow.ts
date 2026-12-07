@@ -64,6 +64,7 @@ export const flow = {
       patrol: 'pattuglia',
       build: 'costruzione',
       landing: 'sbarco',
+      manTowers: 'guarnigione delle torri',
     },
     more: '+{count}',
     moreTip: 'Mostra il resto',

@@ -254,6 +254,8 @@ const script = {
         },
         { kind: 'build', label: 'Twierdza', condition: 'c6', houseType: 'keep', area: 'a1', count: 2 },
         { kind: 'build', inactive: true, condition: 'never', houseType: 'lodge', area: 'a1' },
+        { kind: 'manTowers', label: 'Załoga', condition: 'c6', archers: 5 },
+        { kind: 'manTowers', inactive: true, condition: 'never' },
         {
           kind: 'patrol',
           label: 'Obchód',

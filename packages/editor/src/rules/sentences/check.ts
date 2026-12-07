@@ -248,6 +248,7 @@ const PLAN_EXPECTED: PlanExpected = {
     patrol: [...BAND, 'points', 'orders', '[pauseSeconds]'],
     build: ['condition', 'count', 'houseType', 'area'],
     landing: [...SOLDIERS, 'rally', 'landAt', 'orders', '[vehicleType]'],
+    manTowers: ['condition', 'archers'],
   },
   flags: {
     sticky: [],
@@ -281,6 +282,7 @@ const PLAN_EXPECTED: PlanExpected = {
     partsOn: [],
     partsOff: [],
     anyShip: [],
+    fullCrew: [],
   },
   tallies: { peopleLost: [], soldiersLost: [], peopleKilled: [] },
   comparisons: { atLeast: [], atMost: [], equal: [] },

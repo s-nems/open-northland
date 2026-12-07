@@ -32,7 +32,8 @@ export type ProgramTask =
         | 'attackPlayer'
         | 'patrol'
         | 'buildHouse'
-        | 'landing';
+        | 'landing'
+        | 'manTowers';
       readonly task: number;
       readonly trigger: Trigger;
     };
@@ -85,6 +86,7 @@ function programTask(task: MapAiTask, index: number, trigger: Trigger): ProgramT
     case 'patrol':
     case 'buildHouse':
     case 'landing':
+    case 'manTowers':
       return { kind: task.kind, task: index, trigger };
   }
 }

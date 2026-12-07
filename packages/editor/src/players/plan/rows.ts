@@ -17,11 +17,13 @@ import {
 } from '@open-northland/map-format';
 import { addSignalAt } from '../../rules/script/things.js';
 import {
+  ARCHERS_FIELD,
   blankCondition,
   blankTask,
   type ConditionKind,
   combinedIndex,
   FIGURE_FIELD,
+  FULL_CREW,
   isPlanCondition,
   isPlanFlag,
   isSoldierBound,
@@ -118,8 +120,8 @@ export function addTask(plan: ComputerSeat, kind: TaskKind, defaults: RowDefault
 
 /** `row` with `field` holding `value`, checked against the format; a combined condition's
  *  `conditions.<n>` is one of its references, a patrol's `points.<n>` one of its points, a soldiers'
- *  task's `min` and `max` lie in its `soldiers`, and a cap of none and a flag that is off are the absent
- *  field. Throws for a value the row's field cannot hold. */
+ *  task's `min` and `max` lie in its `soldiers`, and a cap of none, a full tower crew and a flag that is
+ *  off are the absent field. Throws for a value the row's field cannot hold. */
 export function withPlanField<Row extends PlanCondition | PlanTask>(
   row: Row,
   field: string,
@@ -145,6 +147,7 @@ export function withPlanField<Row extends PlanCondition | PlanTask>(
   const absent =
     value === undefined ||
     (isPlanFlag(row, field) && value === false) ||
+    (row.kind === 'manTowers' && field === ARCHERS_FIELD && value === FULL_CREW) ||
     value === valueDefault(row.kind, field);
   const next = absent ? withoutField(row, field) : { ...row, [field]: value };
   // Only the row's own field changes, so it stays a row of its kind.

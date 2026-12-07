@@ -49,6 +49,7 @@ export const planVocabulary = {
     build: '{condition}: zbuduj {count} × {houseType} w obszarze {area}',
     landing:
       '{condition}: desant, od {min} do {max} żołnierzy, waga {weight}: zbiórka w punkcie {rally}[, statkiem: {vehicleType}], lądowanie w punkcie {landAt}, atak na obszar {area}, postawa: {orders}',
+    manTowers: '{condition}: łuczników w każdej wieży: {archers}',
   },
   flags: {
     sticky: ' (raz spełniony, zostaje spełniony)',
@@ -87,6 +88,7 @@ export const planVocabulary = {
     partsOn: 'włącza',
     partsOff: 'wyłącza',
     anyShip: 'dowolny statek',
+    fullCrew: 'pełna obsada',
   },
   tallies: {
     peopleLost: 'stracił ludzi',
@@ -218,6 +220,7 @@ export const planWords = {
       patrol: 'Patrol',
       build: 'Budowa',
       landing: 'Desant z morza',
+      manTowers: 'Załoga wież',
     },
   },
   refusals: {
@@ -277,6 +280,7 @@ export const planWords = {
     pauseSeconds: 'postój w każdym punkcie',
     landAt: 'punkt lądowania',
     vehicleType: 'statek',
+    archers: 'łuczników w każdej wieży (0: pełna obsada)',
   },
   name: {
     clear: 'Bez nazwy',

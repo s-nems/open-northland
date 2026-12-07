@@ -71,6 +71,9 @@ export const BUILD_DEFAULT_COUNT = 1;
 /** The most buildings a build task keeps standing: each one more costs its spot search a check against
  *  every site it ordered before. */
 export const BUILD_COUNT_MAX = 20;
+/** The most archers a `manTowers` task asks of one tower: four times the posts of the base game's largest
+ *  tower, room for a pack's larger one. A tower holds no more than its posts take. */
+export const TOWER_ARCHERS_MAX = 32;
 
 /** A condition of the seat, or the loader's fixed answers. Unfilled while null. */
 const AiRef = z.union([ConditionRef, z.enum(['always', 'never'])]).nullable();
@@ -211,7 +214,8 @@ export const AiCondition = z.discriminatedUnion('kind', [
 
 /** A task's share beside the other tasks; `inactive` keeps the task from ever running. */
 const weighted = { label, inactive: flag, weight: Count.min(1), condition: AiRef };
-/** A task that takes no share of soldiers: one acting each time its condition turns on, or a build. */
+/** A task that takes no share of soldiers: one acting each time its condition turns on, a build, or the
+ *  towers' crew. */
 const unweighted = { label, inactive: flag, condition: AiRef };
 /** The soldiers a task takes: at least `min` or none, at most `max`; absent `max` sets no cap. */
 const band = { soldiers: z.strictObject({ min: Count, max: Count.min(1).optional() }) };
@@ -261,6 +265,13 @@ export const AiTask = z.discriminatedUnion('kind', [
     houseType: ContentName,
     area: AiArea,
     count: Count.min(1).max(BUILD_COUNT_MAX).optional(),
+  }),
+  /** Keeps `archers` men (absent, every post) on each of the seat's finished towers, spread over its
+   *  fighters' posts, before any band takes them. */
+  z.strictObject({
+    kind: z.literal('manTowers'),
+    ...unweighted,
+    archers: Count.min(1).max(TOWER_ARCHERS_MAX).optional(),
   }),
   /** Walks a band through `points` in order and round again, standing `pauseSeconds` at each (absent,
    *  none); an entry unfilled while null. */

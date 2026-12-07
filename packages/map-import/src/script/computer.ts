@@ -445,6 +445,7 @@ function liftTask(
     case 'patrol':
     case 'buildHouse':
     case 'landing':
+    case 'manTowers':
       // Tasks of the format's own: no `AI_MainTask_*` line of an original decodes to one.
       throw new Unstorable('unknownOpcode');
   }

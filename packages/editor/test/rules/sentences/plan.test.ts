@@ -167,7 +167,7 @@ describe('plan sentences', () => {
     );
   });
 
-  it("read a patrol's round as its points in order, its pause and a landing's ship only while set, and a build's count of none as one", () => {
+  it("read a patrol's round as its points in order, its pause and a landing's ship only while set, a build's count of none as one and a towers' crew of none as every post", () => {
     const patrol: ComputerSeat['tasks'][number] = {
       kind: 'patrol',
       weight: 2,
@@ -197,6 +197,10 @@ describe('plan sentences', () => {
       'all match: land area=… min=1 max=any weight=1 rally="Beach" shore=… stance=game attack',
     );
     expect(task({ ...landing, vehicleType: 'skiff' })).toContain(' ship=vehicleType:skiff ');
+    expect(task({ kind: 'manTowers', condition: 'always' })).toBe('all match: man towers archers=every post');
+    expect(task({ kind: 'manTowers', condition: 'c4', archers: 5 })).toBe(
+      'while "Gate": man towers archers=5',
+    );
   });
 
   it("name a signal condition by its signal and number it by the signal's slot", () => {

@@ -1,12 +1,16 @@
+import { MAP_AI_NO_CAP } from '@open-northland/data';
 import {
   AiControl,
   aiControlEntity,
   MapAiState,
   mapAiEntity,
+  mapAiRuns,
   Owner,
   WaveMarch,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
+import type { SystemContext } from '../../context.js';
+import type { PlannedCrew } from './defence/posts.js';
 
 interface ClaimCache {
   readonly key: readonly number[];
@@ -61,4 +65,21 @@ export function releaseCampaignClaims(world: World, player: number, claimed: Rea
     if (!wave.men.some((e) => claimed.has(e))) continue;
     world.mut(carrier, WaveMarch).men = wave.men.filter((e) => !claimed.has(e));
   }
+}
+
+/** The crew `player`'s plan keeps on each of its towers while one of its `manTowers` tasks holds, the
+ *  largest of those holding; null while none holds or the plan does not run. Walks the plan's tasks. */
+export function plannedTowerCrew(world: World, ctx: SystemContext, player: number): PlannedCrew | null {
+  const program = mapAiEntity(world, player);
+  if (program === null || !mapAiRuns(world, player)) return null;
+  const tasks = ctx.mapAiScript?.find((row) => row.player === player)?.tasks ?? [];
+  const records = world.get(program, MapAiState).tasks;
+  let crew: PlannedCrew | null = null;
+  for (let i = 0; i < tasks.length; i++) {
+    const def = tasks[i];
+    if (def?.kind !== 'manTowers' || (records[i]?.priority ?? 0) === 0) continue;
+    if (def.archers === MAP_AI_NO_CAP) return 'every post';
+    if (crew === null || def.archers > crew) crew = def.archers;
+  }
+  return crew;
 }

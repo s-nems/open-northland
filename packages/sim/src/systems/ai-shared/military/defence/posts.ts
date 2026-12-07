@@ -42,6 +42,10 @@ export const MAP_AI_DEFENCE_REACH_POINTS = 20;
  */
 export type TowerCrewRule = 'computer-player' | 'map-ai';
 
+/** The men a computer plan's held `manTowers` task keeps on each of the seat's finished towers under
+ *  either rule: a count dealt over the tower's posts, or every post. */
+export type PlannedCrew = number | 'every post';
+
 /** The postings this decision made, and the men they spend. */
 export interface PostOrders {
   readonly commands: readonly PlayerCommand[];
@@ -53,7 +57,9 @@ export interface PostOrders {
 /**
  * Man the seat's towers by `rule` from its free archers, nearest the door first, taken only from classes
  * the tower offers a slot for. The towers take one man per round in turn, so a seat short of archers
- * spreads them over every wall rather than filling the first ones it owns.
+ * spreads them over every wall rather than filling the first ones it owns. A `planned` crew stands in
+ * for the strategic garrison and for the scripted quiet crew: the towers want it in peace too, take it
+ * from any reachable archer and keep it once calm.
  *
  * A fighting slot is manned, not trained into (`economy/jobs/openings.ts`), so a seat whose archers are all
  * of the wrong class leaves the wall empty rather than reach into the drafting rung.
@@ -72,13 +78,14 @@ export function towerPostOrders(
   owned: readonly Entity[],
   ready: readonly Entity[],
   rule: TowerCrewRule,
+  planned: PlannedCrew | null,
   raiders: () => readonly Raider[],
 ): PostOrders {
   const commands: PlayerCommand[] = [];
   const claimed = new Set<Entity>();
   // Nobody to post, and the strategic rule sends nobody out.
   if (rule === 'computer-player' && ready.length === 0) return { commands, claimed };
-  const walls = standingWalls(world, ctx, terrain, owned, rule, raiders);
+  const walls = standingWalls(world, ctx, terrain, owned, rule, planned, raiders);
   if (rule === 'map-ai') commands.push(...releaseOrders(walls));
   let open = walls.filter(wantsMore);
   while (open.length > 0 && claimed.size < ready.length) {
@@ -176,6 +183,7 @@ function standingWalls(
   terrain: TerrainGraph,
   owned: readonly Entity[],
   rule: TowerCrewRule,
+  planned: PlannedCrew | null,
   raiders: () => readonly Raider[],
 ): Wall[] {
   const walls: Wall[] = [];
@@ -192,10 +200,10 @@ function standingWalls(
       walls.push({
         tower,
         door,
-        want: slots,
+        want: planned === null ? slots : plannedSlots(slots, planned),
         keep: slots,
         open: slots,
-        total: TOWER_GARRISON_ARCHERS,
+        total: planned === null ? TOWER_GARRISON_ARCHERS : Number.POSITIVE_INFINITY,
         crew,
         posted,
       });
@@ -208,13 +216,13 @@ function standingWalls(
     const calm =
       !threatened &&
       nearestRaiderWithin(near, at.x, at.y, watch + THREAT_STAND_DOWN_MARGIN_NODES, null) === null;
-    const peace = peaceSlots(slots);
+    const quiet = planned === null ? peaceSlots(slots) : plannedSlots(slots, planned);
     walls.push({
       tower,
       door,
-      want: threatened ? slots : peace,
-      keep: calm ? calmKeep(world, ctx, tower, slots, peace) : slots,
-      open: peace,
+      want: threatened ? slots : quiet,
+      keep: calm ? calmKeep(world, ctx, tower, slots, quiet) : slots,
+      open: quiet,
       total: Number.POSITIVE_INFINITY,
       crew,
       posted,
@@ -237,35 +245,66 @@ function peaceSlots(slots: ReadonlyMap<number, number>): ReadonlyMap<number, num
   return peace;
 }
 
+const plannedSlotMemo = new WeakMap<ReadonlyMap<number, number>, Map<number, ReadonlyMap<number, number>>>();
+
+/** A plan's crew for a tower of `slots`: every post, or `planned` men dealt one at a time over the posts in
+ *  their order, none past a post's own count. Shared like the slots it derives from. */
+function plannedSlots(slots: ReadonlyMap<number, number>, planned: PlannedCrew): ReadonlyMap<number, number> {
+  if (planned === 'every post') return slots;
+  let byCount = plannedSlotMemo.get(slots);
+  if (byCount === undefined) {
+    byCount = new Map();
+    plannedSlotMemo.set(slots, byCount);
+  }
+  const held = byCount.get(planned);
+  if (held !== undefined) return held;
+  const dealt = new Map<number, number>();
+  for (const post of slots.keys()) dealt.set(post, 0);
+  let left = planned;
+  let dealing = true;
+  while (left > 0 && dealing) {
+    dealing = false;
+    for (const [post, count] of slots) {
+      const men = dealt.get(post) ?? 0;
+      if (left === 0 || men >= count) continue;
+      dealt.set(post, men + 1);
+      left--;
+      dealing = true;
+    }
+  }
+  byCount.set(planned, dealt);
+  return dealt;
+}
+
 const heldCrewMemo = new WeakMap<
   MapSiege,
   WeakMap<ReadonlyMap<number, number>, ReadonlyMap<number, number>>
 >();
 
 /**
- * The men of each post a calm tower of `slots` keeps under the scripted rule: its quiet crew, or for the
+ * The men of each post a calm tower of `slots` keeps under the scripted rule: its `quiet` crew, or for the
  * stronghold seat of a map's siege that mans its towers, that garrison where larger, so the program
- * never sends the siege's archers back out. Shared like the slots it derives from.
+ * never sends the siege's archers back out. Shared like the quiet crew it derives from.
  */
 function calmKeep(
   world: World,
   ctx: SystemContext,
   tower: Entity,
   slots: ReadonlyMap<number, number>,
-  peace: ReadonlyMap<number, number>,
+  quiet: ReadonlyMap<number, number>,
 ): ReadonlyMap<number, number> {
   const siege = ctx.mapModules?.siege;
   const garrison = siege?.towerGarrison;
   if (siege === undefined || garrison === undefined || ownerOf(world, tower) !== siege.stronghold.seat)
-    return peace;
-  let bySlots = heldCrewMemo.get(siege);
-  if (bySlots === undefined) {
-    bySlots = new WeakMap();
-    heldCrewMemo.set(siege, bySlots);
+    return quiet;
+  let byQuiet = heldCrewMemo.get(siege);
+  if (byQuiet === undefined) {
+    byQuiet = new WeakMap();
+    heldCrewMemo.set(siege, byQuiet);
   }
-  let keep = bySlots.get(slots);
+  let keep = byQuiet.get(quiet);
   if (keep === undefined) {
-    const held = new Map(peace);
+    const held = new Map(quiet);
     for (const slot of garrison.slots) {
       const at = siegePostIndex(world, ctx, tower, slot);
       if (at === undefined) continue;
@@ -273,7 +312,7 @@ function calmKeep(
       held.set(at, Math.max(held.get(at) ?? 0, Math.min(slot.count, posts)));
     }
     keep = held;
-    bySlots.set(slots, keep);
+    byQuiet.set(quiet, keep);
   }
   return keep;
 }

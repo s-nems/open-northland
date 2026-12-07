@@ -18,6 +18,7 @@ import {
   PATROL_DEFAULT_PAUSE_SECONDS,
   PATROL_POINTS_MIN,
   type SignalId,
+  TOWER_ARCHERS_MAX,
 } from '@open-northland/map-format';
 import type { Bounds } from '../../rules/modules/module.js';
 
@@ -58,6 +59,7 @@ export const TASK_KINDS: readonly TaskKind[] = [
   'landing',
   'spawnPeople',
   'build',
+  'manTowers',
   'setStance',
   'setParts',
   'switchOnRule',
@@ -72,9 +74,10 @@ export const isPlanCondition = (row: PlanCondition | PlanTask): row is PlanCondi
 /** The tasks whose weight shares the free soldiers among them. */
 const BANDS: ReadonlySet<TaskKind> = new Set(['defend', 'attack', 'attackSeat', 'patrol', 'landing']);
 export const weighted = (kind: TaskKind): boolean => BANDS.has(kind);
-/** The tasks that last while their condition holds: the soldiers' tasks and a build; the others run
- *  once it holds. */
-export const lastsWhileHeld = (kind: TaskKind): boolean => weighted(kind) || kind === 'build';
+/** The tasks that last while their condition holds: the soldiers' tasks, a build and the towers' crew;
+ *  the others run once it holds. */
+export const lastsWhileHeld = (kind: TaskKind): boolean =>
+  weighted(kind) || kind === 'build' || kind === 'manTowers';
 /** The tasks that act each time their condition turns true; the others of the once kind act once. */
 const EACH_TIME: ReadonlySet<TaskKind> = new Set(['setParts', 'switchOnRule']);
 export const actsEachTime = (kind: TaskKind): boolean => EACH_TIME.has(kind);
@@ -96,6 +99,7 @@ export const PLAN_BOUNDS = {
   counter: { min: -9999, max: 9999 },
   ratio: { min: 1, max: FORCE_RATIO_MAX_PCT },
   built: { min: 1, max: BUILD_COUNT_MAX },
+  archers: { min: 0, max: TOWER_ARCHERS_MAX },
 } as const satisfies Record<string, Bounds>;
 /** What the format stores in a number of the plan, and in a counter's value. */
 const STORED_BOUNDS: Bounds = { min: 0, max: INT32_MAX };
@@ -104,6 +108,10 @@ const INT32_BOUNDS: Bounds = { min: INT32_MIN, max: INT32_MAX };
 export const PLAN_SECONDS: Bounds = { min: 0, max: MAX_SCHEDULE_SECONDS };
 /** The soldiers field of a task that sets no cap, which the format stores as the absent field. */
 export const NO_SOLDIER_CAP = 0;
+/** The archers of a tower crew that fills every post, which the format stores as the absent field. */
+export const FULL_CREW = 0;
+/** The field of the towers' crew that counts its archers. */
+export const ARCHERS_FIELD = 'archers';
 
 /** What a new row reads off the map: its own seat, another seat of the roster (the seat itself when
  *  there is none), the person a task makes, the good a stock condition counts, the building a build
@@ -208,8 +216,8 @@ export function blankCondition(
   }
 }
 
-/** A new task of `kind`: the soldiers' tasks run through the whole match, the others wait for a
- *  condition the author picks; a place unfilled. */
+/** A new task of `kind`: a defence and the towers' crew, every post of each, run through the whole match,
+ *  the others wait for a condition the author picks; a place unfilled. */
 export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
   const soldiers = { area: null, soldiers: { min: NEW_ROW.fewest, max: NEW_ROW.most } };
   switch (kind) {
@@ -264,6 +272,8 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
       };
     case 'build':
       return { kind, condition: null, houseType: defaults.house, area: null };
+    case 'manTowers':
+      return { kind, condition: 'always' };
     case 'landing':
       return {
         kind,
@@ -351,6 +361,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   attackSeat: [INACTIVE_FIELD],
   patrol: [INACTIVE_FIELD],
   build: [INACTIVE_FIELD],
+  manTowers: [INACTIVE_FIELD],
   landing: [INACTIVE_FIELD],
 };
 
@@ -407,14 +418,15 @@ export function patrolPointIndex(field: string): number | null {
 }
 
 /** What field `field` of `row` holds as its slot's popover reads it: one reference of a combined
- *  condition, one point of a patrol, a task's soldiers without a cap as the number that says so, else
- *  the field. */
+ *  condition, one point of a patrol, a task's soldiers without a cap and a full tower crew as the number
+ *  that says so, else the field. */
 export function heldValue(row: PlanCondition | PlanTask, field: string): unknown {
   const joined = combinedIndex(field);
   if (joined !== null) return row.kind === 'combined' ? row.conditions[joined] : undefined;
   const point = patrolPointIndex(field);
   if (point !== null) return row.kind === 'patrol' ? row.points[point] : undefined;
   if (field === 'max' && 'soldiers' in row) return row.soldiers.max ?? NO_SOLDIER_CAP;
+  if (field === ARCHERS_FIELD && row.kind === 'manTowers') return row.archers ?? FULL_CREW;
   return planValue(row, field);
 }
 
@@ -445,12 +457,13 @@ const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea'
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
 /** The optional fields of a row that a control edits: a building condition's house type, a patrol's
- *  pause, a build's count, a landing's ship. */
+ *  pause, a build's count, a landing's ship, the towers' crew. */
 const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>>> = {
   buildingInArea: 'houseType',
   patrol: 'pauseSeconds',
   build: 'count',
   landing: 'vehicleType',
+  manTowers: ARCHERS_FIELD,
 };
 
 /** A field a row holds, or may hold: an optional field, a task's bounds of soldiers, of which the cap
@@ -503,6 +516,8 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
       return number(PLAN_BOUNDS.counter, INT32_BOUNDS);
     case 'atLeastPct':
       return number(PLAN_BOUNDS.ratio, PLAN_BOUNDS.ratio);
+    case ARCHERS_FIELD:
+      return number(PLAN_BOUNDS.archers, PLAN_BOUNDS.archers);
     case 'good':
     case 'counter':
     case 'rule':

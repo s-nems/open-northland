@@ -48,6 +48,7 @@ export const planVocabulary = {
     build: '{condition}: построй {count} × {houseType} в области {area}',
     landing:
       '{condition}: высадка силами от {min} до {max} солдат, вес {weight}: сбор в точке {rally}[, на корабле: {vehicleType}], высадка в точке {landAt}, атака на область {area}, режим: {orders}',
+    manTowers: '{condition}: лучников в каждой башне: {archers}',
   },
   flags: {
     sticky: ' (выполнившись раз, остаётся выполненным)',
@@ -86,6 +87,7 @@ export const planVocabulary = {
     partsOn: 'включает',
     partsOff: 'выключает',
     anyShip: 'любой корабль',
+    fullCrew: 'полный гарнизон',
   },
   tallies: {
     peopleLost: 'потерял людей',
@@ -217,6 +219,7 @@ export const planWords = {
       patrol: 'Патруль',
       build: 'Строительство',
       landing: 'Высадка с моря',
+      manTowers: 'Гарнизон башен',
     },
   },
   refusals: {
@@ -276,6 +279,7 @@ export const planWords = {
     pauseSeconds: 'стоянка в каждой точке',
     landAt: 'точка высадки',
     vehicleType: 'корабль',
+    archers: 'лучников в каждой башне (0: полный гарнизон)',
   },
   name: {
     clear: 'Без имени',

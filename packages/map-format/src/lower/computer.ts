@@ -222,6 +222,13 @@ function lowerTask(
       count: task.count ?? BUILD_DEFAULT_COUNT,
     };
   }
+  if (task.kind === 'manTowers')
+    return {
+      kind: 'manTowers',
+      priority: unweightedPriorityOf(task),
+      condition,
+      archers: task.archers ?? MAP_AI_NO_CAP,
+    };
   if (task.kind === 'setParts' || task.kind === 'switchOnRule') {
     const priority = unweightedPriorityOf(task);
     if (task.kind === 'setParts')

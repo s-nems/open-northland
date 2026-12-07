@@ -6190,6 +6190,17 @@
           "area": "a1"
         },
         {
+          "kind": "manTowers",
+          "label": "Załoga",
+          "condition": "c6",
+          "archers": 5
+        },
+        {
+          "kind": "manTowers",
+          "inactive": true,
+          "condition": "never"
+        },
+        {
           "kind": "patrol",
           "label": "Obchód",
           "weight": 2,

@@ -62,7 +62,7 @@ export function freshTaskRecord(): MapAiTaskRecord {
  * Re-judge every task against its condition: a task whose condition holds and that has not run out
  * takes its priority, the rest read 0. A one-shot task whose priority is set runs here and is marked
  * done (`CreateCreatures` only when told to run once); the soldier tasks keep their priority for the
- * assignment and a build for its own pass.
+ * assignment, and a build and the towers' crew for their own passes.
  */
 export function recheckTasks(
   world: World,
@@ -80,11 +80,17 @@ export function recheckTasks(
       return;
     }
     record.priority = priorityOf(def);
-    if (record.priority === 0 || isSoldierTask(def) || def.kind === 'buildHouse') return;
+    if (record.priority === 0 || isSoldierTask(def) || isStandingTask(def)) return;
     record.done = runOnce(world, ctx, seat, def);
     record.priority = 0;
   });
 }
+
+/** A task of our own that takes no soldiers and lasts while its condition holds, read by its own pass. */
+type StandingTask = Extract<MapAiTask, { kind: 'buildHouse' | 'manTowers' }>;
+
+const isStandingTask = (def: MapAiTask): def is StandingTask =>
+  def.kind === 'buildHouse' || def.kind === 'manTowers';
 
 /** A task of our own that acts each time its condition turns on: {@link runSwitchedTasks} runs it. */
 type SwitchedTask = Extract<MapAiTask, { kind: 'setComputerModules' | 'activateMission' }>;
@@ -136,7 +142,7 @@ function runOnce(
   world: World,
   ctx: SystemContext,
   seat: number,
-  def: Exclude<MapAiTask, SoldierTask | SwitchedTask | { kind: 'buildHouse' }>,
+  def: Exclude<MapAiTask, SoldierTask | SwitchedTask | StandingTask>,
 ): boolean {
   switch (def.kind) {
     case 'createCreatures': {

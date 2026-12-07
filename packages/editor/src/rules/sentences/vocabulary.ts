@@ -247,6 +247,8 @@ export interface PlanVocabulary {
     readonly build: string;
     /** `[...]` holds `{vehicleType}`. */
     readonly landing: string;
+    /** `{archers}` reads `fullCrew` while the task names no count. */
+    readonly manTowers: string;
   };
   /** What a flag adds after the row's words while it is on. */
   readonly flags: {
@@ -297,6 +299,8 @@ export interface PlanVocabulary {
     readonly partsOff: string;
     /** A landing that names no ship type takes any ship. */
     readonly anyShip: string;
+    /** The towers' crew that names no count: every post of each tower. */
+    readonly fullCrew: string;
   };
   /** A casualty condition's tally since the map's start. */
   readonly tallies: {

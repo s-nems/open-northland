@@ -40,6 +40,7 @@ import {
   type MapContentNames,
   PATROL_POINTS_MAX,
   PATROL_POINTS_MIN,
+  TOWER_ARCHERS_MAX,
 } from '@open-northland/map-format';
 import type { z } from 'zod';
 import { PLAN_CHECK_SECONDS } from './concepts.js';
@@ -154,6 +155,7 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   pauseSeconds: SECONDS,
   landAt: { type: 'point', key: valueKey('point') },
   vehicleType: { type: 'vehicleType', key: valueKey('vehicleType') },
+  archers: { type: `1..${TOWER_ARCHERS_MAX}` },
 };
 /** Fields of a seat's whole plan. */
 const SEAT_FIELDS: { readonly [field: string]: PlanField } = {
@@ -278,6 +280,8 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
     "Holds its soldiers while its condition holds: the band gathers at rally and boards one of the seat's ships moored empty on rally's land (of vehicleType; without it any ship that carries people), as many men as it seats, sails to the shore of its water nearest landAt, sets every man ashore and attacks area. Without such a ship it waits at rally. Once aboard the voyage goes on to its shore even if the condition stops holding; the ship stays there, so each landing takes another ship.",
   patrol:
     'Holds its soldiers while its condition holds: the band walks to each of points in turn and from the last back to the first, fighting what it meets as orders tell it, and stands pauseSeconds at each point once it is there. The round goes on where it stopped when the condition holds again.',
+  manTowers:
+    "While its condition holds, every finished tower of the seat keeps archers men (absent: every post) in peace too and once a raid is over, dealt over its posts one at a time in turn, none past a post's own count: 5 on a tower of two posts of 4 is 3 and 2. Of several holding, the largest wins. A post whose class the seat has no free archer of stays short.",
 };
 
 function rowNotes(row: PlanCondition | PlanTask): string[] {

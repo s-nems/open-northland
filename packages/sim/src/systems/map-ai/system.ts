@@ -42,6 +42,7 @@ import { type BuildArea, heldBuildAreas, rebuildList, rebuildOrders } from './re
 import { aimAtSeats } from './seat-target.js';
 import { assignSoldiers, clearInvalidTasks, updateSoldierList, workOrders } from './soldiers.js';
 import { activeGroups, freshTaskRecord, recheckTasks, runSwitchedTasks } from './tasks.js';
+import { plannedArchers } from './towers.js';
 import { holdTownGoods, townStaffingOrders } from './town.js';
 import { wallList, wallRebuildOrders } from './walls.js';
 
@@ -82,7 +83,9 @@ export const mapAiSystem: System = (world, ctx) => {
   }
   let raiderList: readonly Raider[] | null = null;
   const raiders = (): readonly Raider[] => (raiderList ??= seatRaiders(world, ctx, terrain, seat));
-  updateSoldierList(world, ctx, seat, program.soldiers, NO_CLAIMS);
+  const rule = autonomous ? 'computer-player' : 'map-ai';
+  const manned = plannedArchers(world, ctx, terrain, seat, program, rule, raiders);
+  updateSoldierList(world, ctx, seat, program.soldiers, manned ?? NO_CLAIMS);
   aimAtSeats(world, terrain, seat, defs, program.tasks);
   walkPatrols(world, ctx.tick, defs, program.tasks, program.soldiers);
   const voyages = sailLandings(world, ctx, terrain, seat, defs, program.tasks, program.soldiers);
@@ -117,18 +120,23 @@ export const mapAiSystem: System = (world, ctx) => {
       .map((record) => record.entity),
   );
   releaseCampaignClaims(world, seat, claims);
-  // The fallback guard must not start a walk that delays a tower's next posting decision.
-  const wanted = towerPostOrders(
-    world,
-    ctx,
-    terrain,
-    ownedBuildings(world, seat),
-    takeCensus(world, ctx, seat).ready.filter(
-      (entity) => !claims.has(entity) && !catapults.drafted.has(entity),
-    ),
-    autonomous ? 'computer-player' : 'map-ai',
-    raiders,
-  ).claimed;
+  // The fallback guard must not start a walk that delays a tower's next posting decision. A planned crew
+  // left its men off the list already.
+  const wanted =
+    manned !== null
+      ? NO_CLAIMS
+      : towerPostOrders(
+          world,
+          ctx,
+          terrain,
+          ownedBuildings(world, seat),
+          takeCensus(world, ctx, seat).ready.filter(
+            (entity) => !claims.has(entity) && !catapults.drafted.has(entity),
+          ),
+          rule,
+          null,
+          raiders,
+        ).claimed;
   for (let i = 0; i < program.soldiers.length; i++) {
     const record = program.soldiers[i];
     if (record === undefined) continue;

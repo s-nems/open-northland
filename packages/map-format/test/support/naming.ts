@@ -138,6 +138,7 @@ export const GLOSSARY_NUMBERS: ReadonlySet<string> = new Set([
   ...['number', 'campaign', 'mission', 'revision', 'format', 'cell', 'level', 'stage', 'size'],
   ...['hx', 'hy', 'range', 'width', 'height', 'bytes', 'lines', 'ships', 'hitpoints', 'seconds'],
   ...['count', 'amount', 'min', 'max', 'cap', 'target', 'limit', 'weight', 'secondNumber', 'peoplePerShip'],
+  'archers',
 ]);
 
 /** The names of `documents`, each walked under its own name, that break a naming rule and no exception

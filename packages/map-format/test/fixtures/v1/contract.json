@@ -169,6 +169,9 @@
       "computer.tasks[kind=landing].label": "none",
       "computer.tasks[kind=landing].soldiers.max": "none",
       "computer.tasks[kind=landing].vehicleType": "none",
+      "computer.tasks[kind=manTowers].archers": "none",
+      "computer.tasks[kind=manTowers].inactive": "none",
+      "computer.tasks[kind=manTowers].label": "none",
       "computer.tasks[kind=patrol].inactive": "none",
       "computer.tasks[kind=patrol].label": "none",
       "computer.tasks[kind=patrol].pauseSeconds": {

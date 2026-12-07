@@ -49,6 +49,7 @@ export const planVocabulary = {
     build: '{condition}: baue {count} × {houseType} im Gebiet {area}',
     landing:
       '{condition}: lande mit {min} bis {max} Soldaten, Gewicht {weight}: Sammelpunkt {rally}[, an Bord: {vehicleType}], an Land am Punkt {landAt}, greife das Gebiet {area} an, Soldatenmodus: {orders}',
+    manTowers: '{condition}: Bogenschützen in jedem Turm: {archers}',
   },
   flags: {
     sticky: ' (einmal erfüllt, bleibt er erfüllt)',
@@ -87,6 +88,7 @@ export const planVocabulary = {
     partsOn: 'schaltet ein',
     partsOff: 'schaltet aus',
     anyShip: 'irgendein Schiff',
+    fullCrew: 'volle Besatzung',
   },
   tallies: {
     peopleLost: 'hat Leute verloren',
@@ -218,6 +220,7 @@ export const planWords = {
       patrol: 'Patrouille',
       build: 'Bauen',
       landing: 'Landung von See',
+      manTowers: 'Besatzung der Türme',
     },
   },
   refusals: {
@@ -277,6 +280,7 @@ export const planWords = {
     pauseSeconds: 'Halt an jedem Punkt',
     landAt: 'Landepunkt',
     vehicleType: 'Schiff',
+    archers: 'Bogenschützen in jedem Turm (0: volle Besatzung)',
   },
   name: {
     clear: 'Ohne Namen',

@@ -231,7 +231,7 @@ export function defendColony(env: ColonyEnv, colony: ColonyView): PlayerCommand[
     return !posted && !world.has(e, AttackOrder) && !world.has(e, Engagement);
   });
   if (free.length === 0) return [];
-  const posts = towerPostOrders(world, ctx, terrain, buildings, free, 'computer-player', () => raiders);
+  const posts = towerPostOrders(world, ctx, terrain, buildings, free, 'computer-player', null, () => raiders);
   const loose = free.filter((e) => !posts.claimed.has(e));
   const raid = raidOnTheSettlement(world, ctx, terrain, buildings, raiders);
   const field = raid === null ? stationOrders(env, colony, loose) : sortieOrders(world, terrain, loose, raid);

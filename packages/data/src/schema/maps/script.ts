@@ -247,7 +247,7 @@ export const MAP_AI_DEFAULT_UNIT_LIMIT = 80;
 /** The game ticks in a second, which a program's times count in: the loader's conversion of authored
  *  seconds, and the simulation's own rate. */
 export const MAP_AI_TICKS_PER_SECOND = 12;
-/** The cap of `AI_MaxUnitLimit` and of a task's soldiers that sets none. */
+/** The cap of `AI_MaxUnitLimit`, of a task's soldiers and of a tower crew that sets none. */
 export const MAP_AI_NO_CAP = 0;
 /** The priority of a task that never runs. */
 export const MAP_AI_INACTIVE_PRIORITY = 0;
@@ -530,6 +530,14 @@ export const MapAiTask = z.discriminatedUnion('kind', [
     /** The `MILITARY_MODE_*` stance the band is given. */
     stance: z.number().int(),
     pauseTicks: z.number().int().nonnegative(),
+  }),
+  /** Keeps `archers` men on each of the seat's finished towers, spread over its fighters' posts, or every
+   *  post for 0, in peace too, and keeps them there once calm. */
+  z.strictObject({
+    kind: z.literal('manTowers'),
+    priority: z.number().int(),
+    condition: conditionRef,
+    archers: z.number().int().nonnegative(),
   }),
 ]);
 export type MapAiTask = z.infer<typeof MapAiTask>;

@@ -143,11 +143,16 @@ describe('a computer plan', () => {
     expect(withoutSignalWaits(counted, 'sg3').conditions[1]).toMatchObject({ of: null });
   });
 
-  it("stores a task's cap of none and a running task as the absent fields", () => {
+  it("stores a task's cap of none, a full tower crew and a running task as the absent fields", () => {
     const capped = setTaskField(plan(), 0, 'max', 0, OF);
     expect(capped.tasks[0]).toMatchObject({ soldiers: { min: 1 } });
     expect(capped.tasks[0]).not.toHaveProperty('soldiers.max');
     expect(setTaskField(capped, 0, 'max', 7, OF).tasks[0]).toMatchObject({ soldiers: { min: 1, max: 7 } });
+    const towers = changed(addTask(plan(), 'manTowers', DEFAULTS));
+    const crew = towers.tasks.length - 1;
+    const five = setTaskField(towers, crew, 'archers', 5, OF);
+    expect(five.tasks[crew]).toMatchObject({ kind: 'manTowers', archers: 5 });
+    expect(setTaskField(five, crew, 'archers', 0, OF).tasks[crew]).not.toHaveProperty('archers');
     const off = setTaskField(plan(), 0, 'inactive', true, OF);
     expect(off.tasks[0]).toMatchObject({ inactive: true, weight: 10 });
     expect(setTaskField(off, 0, 'inactive', false, OF).tasks[0]).not.toHaveProperty('inactive');

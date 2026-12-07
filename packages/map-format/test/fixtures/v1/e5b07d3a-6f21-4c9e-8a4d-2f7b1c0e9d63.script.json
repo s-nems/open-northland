@@ -1074,6 +1074,10 @@
           "area": null
         },
         {
+          "kind": "manTowers",
+          "condition": null
+        },
+        {
           "kind": "landing",
           "weight": 1,
           "condition": null,

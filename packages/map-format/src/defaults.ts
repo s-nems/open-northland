@@ -98,8 +98,8 @@ const STICKY_CONDITIONS = [
 const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance', 'attackSeat', 'patrol', 'landing'];
 /** The tasks that take a band of soldiers. */
 const BAND_TASKS = ['defend', 'attack', 'attackSeat', 'patrol', 'landing'];
-/** The tasks with no weight: those that act each time their condition turns on, and a build. */
-const UNWEIGHTED_TASKS = ['setParts', 'switchOnRule', 'build'];
+/** The tasks with no weight: those that act each time their condition turns on, a build, the towers' crew. */
+const UNWEIGHTED_TASKS = ['setParts', 'switchOnRule', 'build', 'manTowers'];
 
 /** The script document's optional fields. */
 export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
@@ -167,6 +167,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'computer.tasks[kind=patrol].pauseSeconds': { value: PATROL_DEFAULT_PAUSE_SECONDS },
   'computer.tasks[kind=build].count': { value: BUILD_DEFAULT_COUNT },
   'computer.tasks[kind=landing].vehicleType': 'none',
+  'computer.tasks[kind=manTowers].archers': 'none',
   'modules.siege': 'standard',
   'modules.siege.attacks.launches.notice': 'none',
   'modules.siege.attacks.launches.notice.description': 'none',
