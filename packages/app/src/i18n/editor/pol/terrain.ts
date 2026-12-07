@@ -512,6 +512,8 @@ export const terrain = {
       tooLarge: 'Mapa ma najwyżej {most} pól na bok.',
       atCap: 'Mapa ma już największy rozmiar, {most} pól na bok: może tylko zmaleć.',
     },
+    mapTooLarge:
+      'Rozmiaru nie zmieniono: mapa byłaby za duża, żeby gra ją wczytała (ponad {max} MiB). Wybierz mniejszy rozmiar albo usuń mapę podrzędną.',
     anchor: 'Która strona zostaje na miejscu',
     anchors: {
       nw: 'Zostaje lewy górny róg: dodaj lub utnij z prawej i u dołu',

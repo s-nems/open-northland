@@ -18,6 +18,8 @@ export const shell = {
   blankMap: 'Leere Karte',
   mapUnavailable: 'Die Karte „{map}“ ließ sich nicht öffnen.',
   mapUnavailableReason: 'Die Karte fehlt oder ist beschädigt.',
+  mapTooLarge:
+    'Die Karte ist zu groß: Sie belegt {size} MiB, Spiel und Editor laden höchstens {max} MiB. Sie bleibt in „Meine Karten“: Dort kannst du eine frühere Version wiederherstellen oder sie in einer Datei speichern.',
   mapFilesMissing: 'Diese Dateien der Karte fehlen: {files}.',
   mapFilesMore: 'und {count} weitere',
   listJoiner: ', ',

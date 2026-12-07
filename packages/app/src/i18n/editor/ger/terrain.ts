@@ -520,6 +520,8 @@ export const terrain = {
       tooLarge: 'Eine Karte hat höchstens {most} Felder je Seite.',
       atCap: 'Die Karte hat schon die größte Größe, {most} Felder je Seite: Sie kann nur kleiner werden.',
     },
+    mapTooLarge:
+      'Die Größe wurde nicht geändert: Die Karte wäre zu groß, als dass das Spiel sie laden könnte (über {max} MiB). Wähle eine kleinere Größe oder entferne eine Unterkarte.',
     anchor: 'Welche Seite an ihrem Platz bleibt',
     anchors: {
       nw: 'Die linke obere Ecke bleibt: rechts und unten hinzufügen oder abschneiden',

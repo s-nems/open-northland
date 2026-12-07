@@ -20,6 +20,7 @@ import {
   previewResize,
   type ResizePreview,
 } from '@open-northland/editor/terrain';
+import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { button, element, setAttribute, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
@@ -27,6 +28,7 @@ import { formatMessage } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../controls/dialog.js';
 import { createNote, noteLine } from '../../controls/note.js';
 import { sideRefusalText } from '../../first-screen/request.js';
+import { mibText } from '../../shell/top/save-view.js';
 import { emptiedLines, lostLines, rowsMovedOver, sideLines, strayLines } from './resize-lines.js';
 
 /** Design px of the dialog and of its picture, whose size never follows the map's: editor design values. */
@@ -50,6 +52,8 @@ export interface ResizeDialogDeps {
   readonly isHeadquarters: HeadquartersTest;
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
   readonly scale: number;
+  /** Says why a resize was refused once the dialog closed. */
+  readonly toast: (text: string) => void;
   readonly closed: () => void;
 }
 
@@ -80,7 +84,14 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
         run: () => {
           const request = requested();
           if (request === null) return;
-          commitResize(model, deps.history, deps.rules, planResize(model, scope.subMap, request));
+          const refused = commitResize(
+            model,
+            deps.history,
+            deps.rules,
+            planResize(model, scope.subMap, request),
+          );
+          if (refused === 'tooLarge')
+            deps.toast(formatMessage(own.mapTooLarge, { max: mibText(MAX_MAP_DOCUMENT_BYTES) }));
         },
       },
     },

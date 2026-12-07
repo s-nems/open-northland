@@ -13,6 +13,7 @@ import {
   type TitleRefusal,
 } from '@open-northland/editor/sub-maps';
 import type { GroundRules } from '@open-northland/editor/terrain';
+import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
@@ -20,6 +21,7 @@ import { noteLine } from '../controls/note.js';
 import type { ToastActions } from '../controls/toast.js';
 import { shownMapText } from '../shell/map-text.js';
 import type { ShellNotice } from '../shell/navigation/landing.js';
+import { mibText } from '../shell/top/save-view.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import { openSubMapDialog } from './add-dialog.js';
 
@@ -69,10 +71,16 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
   const own = words.subMaps;
   const tag = bcp47Tag();
   let dialog: { close(): void } | null = null;
-  const refusalText = (refused: SubMapRefusal): string =>
-    refused === 'full'
-      ? formatMessage(own.list.full, { count: model.meta.subMaps.length })
-      : words.shell.noFreeId;
+  const refusalText = (refused: SubMapRefusal): string => {
+    switch (refused) {
+      case 'full':
+        return formatMessage(own.list.full, { count: model.meta.subMaps.length });
+      case 'noFreeId':
+        return words.shell.noFreeId;
+      case 'tooLarge':
+        return formatMessage(own.add.tooLarge, { max: mibText(MAX_MAP_DOCUMENT_BYTES) });
+    }
+  };
   const titleText = (refused: TitleRefusal): string =>
     refused.refused === 'empty' ? own.list.empty : formatMessage(own.list.taken, { number: refused.place });
   const titleOf = (id: SubMapId): string => {

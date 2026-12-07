@@ -24,6 +24,8 @@ export type SaveFailure =
   /** The stored map is in an older map format, which could not be kept as a version before the save
    *  moved it into this one. */
   | { readonly kind: 'migrationNotKept' }
+  /** The save would take the map's documents past what the game loads, to `bytes`. */
+  | { readonly kind: 'tooLarge'; readonly bytes: number }
   | { readonly kind: 'failed'; readonly message: string };
 
 /** Whether the same write may succeed when tried again: nothing was refused, or the store had no room

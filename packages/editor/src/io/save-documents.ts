@@ -1,5 +1,6 @@
 import {
   BriefingDocument,
+  type DecodedTerrain,
   type DocumentTexts,
   encodeTerrain,
   MAX_REVISION,
@@ -16,6 +17,7 @@ import {
   type DocumentRef,
   decodedTerrainOf,
   type MapContent,
+  type ScopeDocuments,
   scopeOf,
   writeEditorDocument,
 } from '../model/index.js';
@@ -171,24 +173,39 @@ function everyDocument(map: MapContent, identity: Identity): DocumentsSave {
   return { writes, stored: storedAfter({ documents: {}, subMaps: new Map() }, writes, map) };
 }
 
-type ScopeRef = Extract<DocumentRef, { readonly document: SubMapDocumentKind }>;
+export type ScopeRef = Extract<DocumentRef, { readonly document: SubMapDocumentKind }>;
+
+/** The documents of a scope an edit replaces whole. */
+export type ValueDocumentKind = Exclude<SubMapDocumentKind, 'terrain'>;
 
 function scopeDocumentText(map: MapContent, { subMap, document }: ScopeRef): string {
   const scope = scopeOf(map, subMap);
+  return document === 'terrain'
+    ? terrainText(decodedTerrainOf(scope.terrain))
+    : valueDocumentText(scope, document);
+}
+
+/** A terrain as a save writes it. */
+export const terrainText = (terrain: DecodedTerrain): string =>
+  writeMapDocument(TerrainDocument, encodeTerrain(terrain));
+
+/** The document `document` of the scope `documents` as a save writes it. */
+export function valueDocumentText(documents: ScopeDocuments, document: ValueDocumentKind): string {
   switch (document) {
-    case 'terrain':
-      return writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(scope.terrain)));
     case 'script':
-      return writeMapDocument(ScriptDocument, scope.script);
+      return writeMapDocument(ScriptDocument, documents.script);
     case 'texts':
-      return writeMapDocument(TextsDocument, scope.texts);
+      return writeMapDocument(TextsDocument, documents.texts);
     case 'briefing':
-      return writeMapDocument(BriefingDocument, scope.briefing);
+      return writeMapDocument(BriefingDocument, documents.briefing);
   }
 }
 
+/** A meta document as a save writes it. */
+export const metaDocumentText = (meta: MetaDocument): string => writeMapDocument(MetaDocument, meta);
+
 function metaText(map: MapContent, identity: Identity): string {
-  return writeMapDocument(MetaDocument, { ...map.meta, identity });
+  return metaDocumentText({ ...map.meta, identity });
 }
 
 /** The identity of the map `stored` holds. */

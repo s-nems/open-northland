@@ -68,6 +68,9 @@ save. The interface lives in `packages/app/src/editor/`. The root
   (`copyAsEditorMap`), which drops a siege.
 - `saveMap` writes only documents whose canonical text differs and each asset once; it returns null
   when nothing differs. It writes the stored meta's identity, never the model's.
+- An edit that grows a map past the game's cap on its documents is refused (`growsPastCap`): a resize
+  and an added sub-map measure it through `mapBytes`, which writes only the documents changed since
+  its last measure; the app's save refuses any other. A map past the cap already may shrink.
 
 ## Terrain
 
@@ -117,4 +120,4 @@ mirror `src/` under `test/`.
 - `assets/`: pictures and recordings.
 - `sub-maps/`: sub-map add, rename, delete.
 - `check/`: problems, check ids, the game's refusals, `catalogue/`, conversion losses.
-- `io/`: save and copy.
+- `io/`: save, copy and the size of the documents a save writes.

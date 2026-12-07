@@ -1,15 +1,24 @@
+import { SubMapId } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
+import { blankScope } from '@open-northland/editor/terrain';
+import * as mapFormat from '@open-northland/map-format';
 import { mapVersion } from '@open-northland/map-format';
 import { mapZipVersion } from '@open-northland/map-import/map-versions';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GROUND, RULES } from '../../../../editor/test/support/sub-map-rules.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
 import type { MapVersionStore } from '../../../src/editor/versions/store.js';
 import { COPY_ID, copiedModel, directLink, saverOf, storedMap, watchedStorage } from './support.js';
 
 const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
 const NODE = 4;
+
+/** A cap on the map's documents in place of the game's, under the test library's budget: the fixture
+ *  fits under it, the fixture with a sub-map of 120 x 120 cells does not. */
+const CAP = 128 * 1024;
+const TOWER = SubMapId.parse('s2');
 
 function raise(model: MapModel, height: number): void {
   const edit = model.editTerrain(null);
@@ -129,5 +138,36 @@ describe("the editor's versions of the open map", () => {
     });
     expect(first.saved && again.saved && again.named).toEqual(first.saved ? first.named : undefined);
     expect((await kept.list(COPY_ID)).filter((version) => version.kind === 'manual')).toHaveLength(1);
+  });
+});
+
+describe('a save past the size the game loads', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('is refused with the size, leaves the stored map as it was, and goes through once the map fits', async () => {
+    vi.spyOn(mapFormat, 'MAX_MAP_DOCUMENT_BYTES', 'get').mockReturnValue(CAP);
+    const { open, model, storage } = await storedCopy();
+    const saver = saverOf(model, true, () => directLink(open));
+    const listed = {
+      ...model.meta,
+      subMaps: [...model.meta.subMaps, { id: TOWER, title: { pol: 'Wieża' } }],
+    };
+    const scope = blankScope({ map: COPY_ID, subMap: TOWER }, { width: 120, height: 120 }, GROUND, RULES);
+    const added = model.addSubMap(listed, scope, { name: { key: 'test', params: {} }, stage: 'rules' });
+
+    const refused = await saver.save();
+    expect(refused).toMatchObject({ saved: false, failure: { kind: 'tooLarge' } });
+    expect(!refused.saved && refused.failure.kind === 'tooLarge' && refused.failure.bytes > CAP).toBe(true);
+    expect((await storedMap(storage, COPY_ID)).meta.subMaps.map(({ id }) => id)).not.toContain(TOWER);
+
+    added.revert();
+    expect(await saver.save()).toMatchObject({ saved: true });
   });
 });

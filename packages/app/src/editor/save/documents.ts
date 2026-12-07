@@ -23,7 +23,8 @@ import { documentsKey } from './documents-key.js';
 /** A map's documents as its store serves them with the files of the assets it lists by id and the
  *  editor's document as the editor reads it, null where the store holds none; or null with the files of
  *  its documents the store lacks, by name, none when the map is not there at all or its documents are
- *  there but are not a map's, and the language its texts must carry where the editor does not know it. */
+ *  there but are not a map's, the language its texts must carry where the editor does not know it, and
+ *  the bytes of its documents where they are past what the game loads. */
 export type MapLoad =
   | {
       readonly map: MapDocuments & { readonly meta: EditableMeta };
@@ -34,7 +35,12 @@ export type MapLoad =
       /** The `documentsKey` of the documents as the store served them. */
       readonly key: string;
     }
-  | { readonly map: null; readonly missing: readonly string[]; readonly language?: string };
+  | {
+      readonly map: null;
+      readonly missing: readonly string[];
+      readonly language?: string;
+      readonly tooLarge?: number;
+    };
 
 /**
  * Map `mapId` as its store serves it, an installed map's from its own store: the documents of the
@@ -54,7 +60,9 @@ export async function loadMapDocuments(
     // Without its meta document the map is not there; its other files are not worth naming then.
     const missing = files.documents.meta === undefined ? [] : absent;
     diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage, missing });
-    return { map: null, missing };
+    const over = read.ok ? undefined : read.refusals.find((each) => each.reason === 'size.documentsTooLarge');
+    const tooLarge = over?.reason === 'size.documentsTooLarge' ? { tooLarge: over.params.bytes } : {};
+    return { map: null, missing, ...tooLarge };
   }
   const { meta } = read.map;
   if (!editableMeta(meta)) return { map: null, missing: [], language: meta.language };

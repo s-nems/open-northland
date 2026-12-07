@@ -2,6 +2,7 @@ import { SubMapId } from '@open-northland/data';
 import {
   assetIdOf,
   MAP_DOCUMENT_SUFFIXES,
+  MAX_MAP_DOCUMENT_BYTES,
   type MapDocumentKind,
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
@@ -30,6 +31,9 @@ async function serve(path: string): Promise<Response> {
   const body = kind === undefined ? served.files.get(suffix) : served.documents[kind];
   return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
 }
+
+/** The bytes UTF-8 writes '€' in. */
+const WIDE_BYTES = 3;
 
 const loadMapDocuments = (mapId: string, content: typeof CONTENT_NAMES) =>
   loadServed(mapId, content, serve, false);
@@ -164,6 +168,24 @@ describe('loadMapDocuments', () => {
     expect(await loadMapDocuments(MAP_ID, CONTENT_NAMES)).toEqual({
       map: null,
       missing: [`${MAP_ID}${MAP_DOCUMENT_SUFFIXES.script}`],
+    });
+  });
+
+  it('opens no map whose documents are past what the game loads, and names their size', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { texts: _, ...documents } = mainMap();
+    // A character UTF-8 writes in three bytes: the fewest characters past the cap.
+    const wide = '€'.repeat(Math.floor(MAX_MAP_DOCUMENT_BYTES / WIDE_BYTES) + 1);
+    served.documents = { ...documents, texts: wide };
+    const encoder = new TextEncoder();
+    const bytes = Object.values(documents).reduce(
+      (total, text) => total + encoder.encode(text).length,
+      wide.length * WIDE_BYTES,
+    );
+    expect(await loadMapDocuments(MAP_ID, CONTENT_NAMES)).toEqual({
+      map: null,
+      missing: [],
+      tooLarge: bytes,
     });
   });
 

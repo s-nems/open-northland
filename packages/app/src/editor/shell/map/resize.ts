@@ -42,6 +42,7 @@ export function createMapResize(deps: MapResizeDeps): MapResize {
         categoryOf: (name) => categories.get(name) ?? 'other',
         isHeadquarters: deps.isHeadquarters,
         scale: deps.scale(),
+        toast: deps.toast,
         closed: () => {
           resizing = null;
           deps.camera.setSuspended(false);

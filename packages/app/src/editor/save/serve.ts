@@ -2,6 +2,7 @@ import type { AssetId } from '@open-northland/data';
 import { assetUses } from '@open-northland/editor/assets';
 import {
   copyAsEditorMap,
+  growsPastCap,
   type MapSave,
   type SavedMap,
   type StoredMap,
@@ -398,8 +399,18 @@ async function readStored(
   return { record, saved, sizes };
 }
 
+/** The bytes of the map's documents among the file sizes `sizes`, which the game's loader caps; the
+ *  editor's own document and the assets count apart. */
+function documentBytes(sizes: ReadonlyMap<MapFileSuffix, number>): number {
+  let bytes = 0;
+  for (const [suffix, size] of sizes) if (documentOfSuffix(suffix) !== null) bytes += size;
+  return bytes;
+}
+
 /** Writes one save of `map` over `last` through the store, with `preview` in place of the stored
- *  terrain preview unless null; null when the store already holds it. */
+ *  terrain preview unless null; null when the store already holds it. Refuses a save that would take
+ *  the map's documents past what the game loads, unless the stored map is past it already and does not
+ *  grow. */
 async function write(
   session: Session,
   map: MapContent,
@@ -429,6 +440,9 @@ async function write(
     if (size === undefined) throw new Error(`The store holds no size of ${suffix}`);
     sizes.set(suffix, size);
   }
+  const bytes = documentBytes(sizes);
+  if (growsPastCap(last === null ? 0 : documentBytes(last.sizes), bytes))
+    throw new SaveRefused({ kind: 'tooLarge', bytes });
   const mapId = map.meta.header.map;
   const record = editorRecord(map, save, sizes, order.revision, deps.now(), {
     names: session.names,

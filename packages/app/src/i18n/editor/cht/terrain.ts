@@ -497,6 +497,7 @@ export const terrain = {
       tooLarge: '地圖每邊最多 {most} 個地塊。',
       atCap: '地圖已是最大尺寸，每邊 {most} 個地塊：只能縮小。',
     },
+    mapTooLarge: '尺寸未變更：地圖會大到遊戲無法載入（超過 {max} MiB）。請選擇較小的尺寸，或刪除一張子地圖。',
     anchor: '哪一邊保持不動',
     anchors: {
       nw: '左上角不動：在右邊和下邊新增或裁剪',

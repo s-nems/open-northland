@@ -1,4 +1,4 @@
-import { loweringRowsOf } from '@open-northland/map-format';
+import { loweringRowsOf, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../content/map/content-names.js';
@@ -29,6 +29,7 @@ import {
   servedMap,
   type Unopened,
 } from '../save/open.js';
+import { mibText } from '../shell/top/save-view.js';
 import { type ListedMaps, showMapView } from './map-view.js';
 import { groundRulesOf } from './scene.js';
 import { openEditorSession } from './session.js';
@@ -42,6 +43,25 @@ export function missingFilesText(missing: readonly string[], words: EditorMessag
   const more = missing.length - MISSING_FILES_SHOWN;
   const files = more > 0 ? `${shown} ${formatMessage(words.shell.mapFilesMore, { count: more })}` : shown;
   return formatMessage(words.shell.mapFilesMissing, { files });
+}
+
+/** Why `opened` did not open, as the notice under its title says it. */
+function unopenedReason(opened: Unopened, words: EditorMessages): string {
+  switch (opened.why) {
+    case 'unstamped':
+      return words.shell.save.noDataPack;
+    case 'language':
+      return formatMessage(words.mapFile.refusal.language, { language: opened.language });
+    case 'tooLarge':
+      return formatMessage(words.shell.mapTooLarge, {
+        size: mibText(opened.bytes),
+        max: mibText(MAX_MAP_DOCUMENT_BYTES),
+      });
+    case 'missing':
+      return opened.missing.length === 0
+        ? words.shell.mapUnavailableReason
+        : missingFilesText(opened.missing, words);
+  }
 }
 
 /** What the view opens: a map the game or the library holds, by its id, or a new map. */
@@ -132,14 +152,7 @@ async function openHeldMapView(
   if (opened.model === null) {
     library.dispose();
     dismissBootProgress();
-    const reason =
-      opened.why === 'unstamped'
-        ? words.shell.save.noDataPack
-        : opened.why === 'language'
-          ? formatMessage(words.mapFile.refusal.language, { language: opened.language })
-          : opened.missing.length === 0
-            ? words.shell.mapUnavailableReason
-            : missingFilesText(opened.missing, words);
+    const reason = unopenedReason(opened, words);
     const map = 'request' in target ? words.shell.blankMap : target.mapId;
     showEditorNotice(canvas, words, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map }) },

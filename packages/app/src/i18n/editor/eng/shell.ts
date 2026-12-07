@@ -18,6 +18,8 @@ export const shell = {
   blankMap: 'Blank map',
   mapUnavailable: 'The map "{map}" could not be opened.',
   mapUnavailableReason: 'The map is missing or damaged.',
+  mapTooLarge:
+    'The map is too large: it takes {size} MiB, and the game and the editor load at most {max} MiB. It stays in "My maps", where you can restore an earlier version of it or save it to a file.',
   mapFilesMissing: 'These files of the map are missing: {files}.',
   mapFilesMore: 'and {count} more',
   /** Between the items of a list in running text, and between two sentences (none in Chinese). */

@@ -44,6 +44,8 @@ export const subMaps = {
     defaultName: 'Sottomappa {number}',
     create: 'Aggiungi sottomappa',
     done: 'Aggiunta la sottomappa «{title}».',
+    tooLarge:
+      "La sottomappa non è stata aggiunta: la mappa sarebbe troppo grande perché il gioco la carichi (oltre {max} MiB). Rimuovi un'altra sottomappa o rimpicciolisci una delle mappe.",
   },
   remove: {
     title: 'Eliminare la sottomappa «{title}»?',

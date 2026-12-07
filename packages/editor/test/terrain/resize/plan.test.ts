@@ -1,9 +1,18 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import * as mapFormat from '@open-northland/map-format';
 import { BriefingDocument, validateMap } from '@open-northland/map-format';
-import { describe, expect, it } from 'vitest';
-import type { History } from '../../../src/history/index.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createHistory, type History } from '../../../src/history/index.js';
+import { mapBytes } from '../../../src/io/index.js';
 import { newMapDocuments } from '../../../src/io/save-documents.js';
-import { type MapModel, NO_OBJECT, type ResizeRequest, type TerrainLane } from '../../../src/model/index.js';
+import {
+  type MapModel,
+  NO_OBJECT,
+  openMapModel,
+  type ResizeRequest,
+  type TerrainLane,
+} from '../../../src/model/index.js';
+import { blankMap } from '../../../src/terrain/blank-map.js';
 import { groundRules } from '../../../src/terrain/ground-rules.js';
 import { commitResize, losesAnything, planResize } from '../../../src/terrain/index.js';
 import { CONTENT_NAMES } from '../../fixtures/map.js';
@@ -13,6 +22,13 @@ import { STORED_STAMP } from '../../support/save-stamps.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
+
+const LARGE_ID = '0b5b1c84-2d3e-4f5a-8b9c-0d1e2f3a4b5c';
+const PACK = 'c0ffee'.padEnd(64, '0');
+
+/** A cap on the map's documents in place of the game's: the fixture fits under it, a map of 160 x 160
+ *  cells does not. */
+const CAP = 256 * 1024;
 
 /** Every document of the map in canonical form. */
 const textsOf = (model: MapModel): string[] =>
@@ -25,6 +41,8 @@ function resize(model: MapModel, history: History, request: ResizeRequest) {
 }
 
 describe('commit resize', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('keeps every node’s object and road at its moved node', () => {
     const { model, history } = ruledMap(RULES);
     resize(model, history, { width: 70, height: 70, anchor: 'se' });
@@ -109,6 +127,22 @@ describe('commit resize', () => {
     const texts = textsOf(model);
     expect(() => commitResize(model, history, RULES, plan)).toThrow('other documents');
     expect(textsOf(model)).toEqual(texts);
+  });
+
+  it('refuses a resize that takes the map past the size the game loads, and lets a map past it shrink', () => {
+    vi.spyOn(mapFormat, 'MAX_MAP_DOCUMENT_BYTES', 'get').mockReturnValue(CAP);
+    const { model, history } = ruledMap(RULES);
+    const texts = textsOf(model);
+    const plan = planResize(model, null, { width: 200, height: 200, anchor: 'c' });
+    expect(commitResize(model, history, RULES, plan)).toBe('tooLarge');
+    expect([textsOf(model), history.nextUndo]).toEqual([texts, null]);
+
+    const stamp = { id: LARGE_ID, made: STORED_STAMP, pack: PACK, title: { pol: 'Duża' } };
+    const maker = { stamp, language: 'pol', kind: 'scenario' } as const;
+    const large = openMapModel(blankMap({ width: 200, height: 200 }, 'mud 2x2', RULES, maker));
+    const shrunk = planResize(large, null, { width: 160, height: 160, anchor: 'c' });
+    expect(commitResize(large, createHistory(), RULES, shrunk)).toBeNull();
+    expect(mapBytes(large).total).toBeGreaterThan(CAP);
   });
 
   it('leaves documents the format reads', () => {

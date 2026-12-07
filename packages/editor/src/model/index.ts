@@ -111,3 +111,4 @@ export {
   type TerrainNames,
 } from './terrain.js';
 export { type EditStep, MOST_NAMES, type TerrainEdit } from './terrain-edit.js';
+export { utf8Bytes } from './utf8.js';

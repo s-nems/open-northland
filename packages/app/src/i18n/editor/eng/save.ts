@@ -48,6 +48,8 @@ export const save = {
     failed: 'The map could not be saved.',
     migrationNotKept:
       'This map is stored in an older format. Its copy in that format could not be kept before moving it to the current one, so the editor did not write over it.',
+    tooLarge:
+      'The map is too large for the game to load: it would take {size} MiB, and the game loads at most {max} MiB. Make the map smaller or remove a sub-map, then save again.',
   },
   details: 'Details',
   storedIntact: 'The last save from {time} is intact.',

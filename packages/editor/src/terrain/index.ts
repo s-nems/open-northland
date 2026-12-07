@@ -76,6 +76,7 @@ export {
   previewResize,
   type ResizeLosses,
   type ResizePreview,
+  type ResizeRefusal,
   type ResizeStrays,
 } from './resize/plan.js';
 export { beginRoadStroke, ROAD_WIDTH, type RoadMode, type RoadStroke, roadFootprint } from './road-stroke.js';

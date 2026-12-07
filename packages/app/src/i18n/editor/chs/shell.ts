@@ -17,6 +17,8 @@ export const shell = {
   blankMap: '空白地图',
   mapUnavailable: '无法打开地图“{map}”。',
   mapUnavailableReason: '地图不存在或已损坏。',
+  mapTooLarge:
+    '地图太大：它占用 {size} MiB，而游戏和编辑器最多载入 {max} MiB。它仍保留在“我的地图”中，你可以在那里恢复它的较早版本，或将它保存到文件。',
   mapFilesMissing: '地图缺少这些文件：{files}。',
   mapFilesMore: '以及另外 {count} 个',
   listJoiner: '、',

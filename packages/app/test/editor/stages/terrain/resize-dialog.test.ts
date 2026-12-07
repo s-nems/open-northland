@@ -2,6 +2,7 @@
 import { createHistory } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { groundRules } from '@open-northland/editor/terrain';
+import * as mapFormat from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   GROUND_TRANSITIONS,
@@ -14,6 +15,10 @@ import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { stubRulesLayout } from '../../support/rules-stage.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
+
+/** A cap on the map's documents in place of the game's, a quarter MiB: a map of 70 x 64 cells fits
+ *  under it, one of 200 x 200 does not. */
+const CAP = 256 * 1024;
 
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog');
 const primary = () => document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
@@ -44,6 +49,7 @@ async function opened(width = 70, height = 64) {
   const { model } = openGround(uniformGround(width, height, 'meadow green', 'meadow 01'));
   const history = createHistory();
   const closed: string[] = [];
+  const toasts: string[] = [];
   openResizeDialog({
     words,
     model,
@@ -53,9 +59,10 @@ async function opened(width = 70, height = 64) {
     categoryOf: () => 'plants',
     isHeadquarters: () => false,
     scale: 1,
+    toast: (text) => toasts.push(text),
     closed: () => closed.push('closed'),
   });
-  return { model, history, closed, words };
+  return { model, history, closed, toasts, words };
 }
 
 const size = (model: MapModel) => [model.main.terrain.width, model.main.terrain.height];
@@ -113,6 +120,18 @@ describe('„Zmień rozmiar mapy”', () => {
       params: { width: 81, height: 64 },
     });
     expect(closed).toEqual(['closed']);
+  });
+
+  it('says why a size past what the game loads was not taken, once the dialog closed', async () => {
+    vi.spyOn(mapFormat, 'MAX_MAP_DOCUMENT_BYTES', 'get').mockReturnValue(CAP);
+    const { model, history, closed, toasts } = await opened();
+    type(0, '200');
+    type(1, '200');
+    primary()?.click();
+    expect([size(model), history.nextUndo, closed]).toEqual([[70, 64], null, ['closed']]);
+    expect(toasts).toEqual([
+      'Rozmiaru nie zmieniono: mapa byłaby za duża, żeby gra ją wczytała (ponad 0,3 MiB). Wybierz mniejszy rozmiar albo usuń mapę podrzędną.',
+    ]);
   });
 
   it('walks the side picker with the arrows and says the odd row the top cannot take', async () => {

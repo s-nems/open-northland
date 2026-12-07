@@ -68,11 +68,12 @@ export interface OpenedMap {
 }
 
 /** Why a map did not open: its documents are missing or are not a map's, with the files the store
- *  lacks by name, its texts must carry a language this build does not know, or the build can stamp no
- *  copy of it. */
+ *  lacks by name, its texts must carry a language this build does not know, its documents take `bytes`,
+ *  past what the game loads, or the build can stamp no copy of it. */
 export type Unopened =
   | { readonly model: null; readonly why: 'missing'; readonly missing: readonly string[] }
   | { readonly model: null; readonly why: 'language'; readonly language: string }
+  | { readonly model: null; readonly why: 'tooLarge'; readonly bytes: number }
   | { readonly model: null; readonly why: 'unstamped' };
 
 /**
@@ -89,7 +90,8 @@ export async function openMapForEditing(
   const source = await findMapSource(mapId);
   const loaded = source?.editor === true ? await loadSaved(mapId) : await servedMap(mapId, content);
   if (loaded.map === null) {
-    const { language, missing } = loaded;
+    const { language, missing, tooLarge } = loaded;
+    if (tooLarge !== undefined) return { model: null, why: 'tooLarge', bytes: tooLarge };
     return language === undefined
       ? { model: null, why: 'missing', missing }
       : { model: null, why: 'language', language };

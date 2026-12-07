@@ -44,6 +44,8 @@ export const subMaps = {
     defaultName: 'Unterkarte {number}',
     create: 'Unterkarte hinzufügen',
     done: 'Unterkarte „{title}“ hinzugefügt.',
+    tooLarge:
+      'Die Unterkarte wurde nicht hinzugefügt: Die Karte wäre zu groß, als dass das Spiel sie laden könnte (über {max} MiB). Entferne eine andere Unterkarte oder verkleinere eine der Karten.',
   },
   remove: {
     title: 'Unterkarte „{title}“ löschen?',

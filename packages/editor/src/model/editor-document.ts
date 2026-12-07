@@ -11,6 +11,7 @@ import {
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { declaresVerdict, type Verdict } from '../rules/script/victory-rows.js';
+import { utf8Bytes } from './utf8.js';
 
 /** The version of the editor document this build reads and writes; the map format's version is apart. */
 export const EDITOR_FORMAT = 1;
@@ -69,20 +70,6 @@ export const EditorDocument = z.strictObject({
   intended: z.array(IntendedMark).max(MAX_LIST_ENTRIES),
 });
 export type EditorDocument = z.infer<typeof EditorDocument>;
-
-/** The bytes `text` takes as UTF-8, the unit the cap counts: a UTF-16 unit takes one to three. */
-function utf8Bytes(text: string): number {
-  let bytes = 0;
-  for (const char of text) {
-    const code = char.codePointAt(0) ?? 0;
-    bytes += code < UTF8_TWO ? 1 : code < UTF8_THREE ? 2 : code < UTF8_FOUR ? 3 : 4;
-  }
-  return bytes;
-}
-/** The first code points UTF-8 writes in two, three and four bytes. */
-const UTF8_TWO = 0x80;
-const UTF8_THREE = 0x800;
-const UTF8_FOUR = 0x10000;
 
 /** One step: a stored editor document of version `from`, as JSON, in the layout of `from + 1`; the
  *  reader sets its `editorFormat`. Pure, and total over what an older build wrote. */

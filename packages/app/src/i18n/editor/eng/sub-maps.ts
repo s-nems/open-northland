@@ -43,6 +43,8 @@ export const subMaps = {
     defaultName: 'Sub-map {number}',
     create: 'Add sub-map',
     done: 'Added the sub-map "{title}".',
+    tooLarge:
+      'The sub-map was not added: the map would be too large for the game to load (over {max} MiB). Remove another sub-map or make one of the maps smaller.',
   },
   remove: {
     title: 'Delete the sub-map "{title}"?',

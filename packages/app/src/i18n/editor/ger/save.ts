@@ -51,6 +51,8 @@ export const save = {
     failed: 'Die Karte konnte nicht gespeichert werden.',
     migrationNotKept:
       'Diese Karte ist in einem älteren Format gespeichert. Vor der Umstellung auf das aktuelle ließ sich keine Kopie im alten Format aufbewahren, daher hat der Editor sie nicht überschrieben.',
+    tooLarge:
+      'Die Karte ist zu groß, als dass das Spiel sie laden könnte: Sie würde {size} MiB belegen, das Spiel lädt höchstens {max} MiB. Verkleinere die Karte oder entferne eine Unterkarte und speichere dann erneut.',
   },
   details: 'Einzelheiten',
   storedIntact: 'Der letzte Speicherstand von {time} ist unversehrt.',

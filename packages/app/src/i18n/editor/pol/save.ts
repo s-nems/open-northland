@@ -48,6 +48,8 @@ export const save = {
     failed: 'Nie udało się zapisać mapy.',
     migrationNotKept:
       'Ta mapa jest zapisana w starszym formacie. Przed przeniesieniem jej do obecnego nie udało się zachować jej kopii w starym formacie, więc edytor jej nie nadpisał.',
+    tooLarge:
+      'Mapa jest za duża, żeby gra ją wczytała: zajęłaby {size} MiB, a gra wczytuje najwyżej {max} MiB. Zmniejsz mapę albo usuń mapę podrzędną i zapisz ją ponownie.',
   },
   details: 'Szczegóły',
   storedIntact: 'Ostatni zapis z {time} jest nienaruszony.',

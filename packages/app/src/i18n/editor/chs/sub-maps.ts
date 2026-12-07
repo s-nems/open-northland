@@ -41,6 +41,8 @@ export const subMaps = {
     defaultName: '子地图 {number}',
     create: '添加子地图',
     done: '已添加子地图“{title}”。',
+    tooLarge:
+      '未添加子地图：地图会大到游戏无法载入（超过 {max} MiB）。请删除另一张子地图，或缩小其中一张地图。',
   },
   remove: {
     title: '删除子地图“{title}”？',

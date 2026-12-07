@@ -511,6 +511,8 @@ export const terrain = {
       tooLarge: 'A map has at most {most} cells a side.',
       atCap: 'The map already has the largest size, {most} cells a side: it can only shrink.',
     },
+    mapTooLarge:
+      'The size was not changed: the map would be too large for the game to load (over {max} MiB). Choose a smaller size or remove a sub-map.',
     anchor: 'Which side stays in place',
     anchors: {
       nw: 'The top left corner stays: add or cut on the right and at the bottom',

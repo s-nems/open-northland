@@ -1,8 +1,10 @@
 import type { SubMapId } from '@open-northland/data';
 import type { BriefingDocument, ScriptDocument } from '@open-northland/map-format';
 import { type Change, commitDocumentEdit, type History } from '../../history/index.js';
+import { growsPastCap, mapBytes, scopeBytes } from '../../io/index.js';
 import {
   type CatalogueText,
+  decodedTerrainOf,
   type EditorDocument,
   type EditorTerrain,
   type EditStep,
@@ -148,14 +150,24 @@ export function losesAnything(lost: ResizeLosses): boolean {
   );
 }
 
+/** Why a resize was not put in place: the map's documents would grow past what the game loads
+ *  (`growsPastCap`). */
+export type ResizeRefusal = 'tooLarge';
+
 /**
  * Puts `resize` in place as one undo step of the Terrain stage: the terrain in its new frame, its ground
  * brought up to `rules` along the sides that moved (`settleResizedGround`), then the script, the briefing and
- * the editor's document. An undo puts back the very terrain the resize replaced. Refuses a resize made from
- * other documents than those in place before it changes anything; the terrain it holds goes to the model, so
- * a resize is put in place once.
+ * the editor's document. An undo puts back the very terrain the resize replaced. Returns why a resize that
+ * would take the map past the size the game loads, as measured before its ground is settled, changes
+ * nothing; null once it is in place. Throws for a resize made from other documents than those in place
+ * before it changes anything; the terrain it holds goes to the model, so a resize is put in place once.
  */
-export function commitResize(model: MapModel, history: History, rules: GroundRules, resize: MapResize): void {
+export function commitResize(
+  model: MapModel,
+  history: History,
+  rules: GroundRules,
+  resize: MapResize,
+): ResizeRefusal | null {
   const { subMap, base } = resize;
   const scope = scopeOf(model, subMap);
   if (
@@ -165,6 +177,14 @@ export function commitResize(model: MapModel, history: History, rules: GroundRul
     model.editor !== base.editor
   )
     throw new Error('resize: made from other documents than those in place');
+  const bytes = mapBytes(model);
+  const resized = {
+    terrain: decodedTerrainOf(resize.terrain),
+    script: resize.script,
+    texts: scope.texts,
+    briefing: resize.briefing,
+  };
+  if (growsPastCap(bytes.total, bytes.total - bytes.scope(subMap) + scopeBytes(resized))) return 'tooLarge';
   const step = resizeStep(resize.frame);
   const named: EditStep = { name: step, stage: 'terrain' };
   history.begin(step);
@@ -194,6 +214,7 @@ export function commitResize(model: MapModel, history: History, rules: GroundRul
   } finally {
     history.end();
   }
+  return null;
 }
 
 /** The ground of the terrain `resize` put in place brought up to `rules`, as a change in effect, or

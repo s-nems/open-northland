@@ -43,6 +43,8 @@ export const subMaps = {
     defaultName: 'Mapa podrzędna {number}',
     create: 'Dodaj mapę podrzędną',
     done: 'Dodano mapę podrzędną „{title}”.',
+    tooLarge:
+      'Nie dodano mapy podrzędnej: mapa byłaby za duża, żeby gra ją wczytała (ponad {max} MiB). Usuń inną mapę podrzędną albo zmniejsz którąś z map.',
   },
   remove: {
     title: 'Usunąć mapę podrzędną „{title}”?',

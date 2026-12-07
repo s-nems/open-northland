@@ -518,6 +518,8 @@ export const terrain = {
       tooLarge: 'Una mappa ha al massimo {most} caselle per lato.',
       atCap: 'La mappa ha già la dimensione massima, {most} caselle per lato: può solo rimpicciolire.',
     },
+    mapTooLarge:
+      'La dimensione non è cambiata: la mappa sarebbe troppo grande perché il gioco la carichi (oltre {max} MiB). Scegli una dimensione più piccola o rimuovi una sottomappa.',
     anchor: 'Quale lato resta al suo posto',
     anchors: {
       nw: "Resta l'angolo in alto a sinistra: aggiungi o taglia a destra e in basso",

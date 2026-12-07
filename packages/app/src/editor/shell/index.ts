@@ -712,6 +712,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     catalogue: deps.objects.catalogue,
     isHeadquarters: deps.playerChoices.isHeadquarters,
     scale: () => root.currentScale(),
+    toast: (text) => toasts.show(text),
     camera,
     clear() {
       menus.closePopovers();

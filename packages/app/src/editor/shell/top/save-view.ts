@@ -1,3 +1,4 @@
+import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { countText, formatMessage, formatNumber } from '../../../i18n/index.js';
 import type { CopyOf } from '../../save/open.js';
@@ -35,6 +36,8 @@ const REFUSED_ACTIONS: Readonly<Record<SaveFailure['kind'], readonly SaveAction[
   removed: ['saveAsNew'],
   binned: ['restoreAndSave', 'saveAsNew'],
   migrationNotKept: ['retry', 'exportFile', 'openLibrary'],
+  // A file of the map would be as large: no import takes it back.
+  tooLarge: ['retry'],
 };
 
 const BYTES_PER_MIB = 1024 * 1024;
@@ -72,6 +75,11 @@ export function saveCause(failure: SaveFailure, words: SaveWords): string {
       return words.cause.binned;
     case 'migrationNotKept':
       return words.cause.migrationNotKept;
+    case 'tooLarge':
+      return formatMessage(words.cause.tooLarge, {
+        size: mibText(failure.bytes),
+        max: mibText(MAX_MAP_DOCUMENT_BYTES),
+      });
     case 'failed':
       return words.cause.failed;
   }
