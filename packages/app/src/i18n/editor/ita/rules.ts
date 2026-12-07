@@ -441,6 +441,7 @@ export const rules = {
       grouping: 'chi entra nel gruppo',
       infoLine: 'cosa mostra la riga',
       counter: 'cosa fa al contatore',
+      sound: 'quale suono',
     },
     slotName: '{noun}: {value}',
     objectives: 'Obiettivi della missione',

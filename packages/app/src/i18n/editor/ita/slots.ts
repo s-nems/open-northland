@@ -27,6 +27,7 @@ export const slots = {
   anywhere: 'ovunque: un luogo a caso della mappa',
   everywhere: 'ovunque: suona uguale dovunque guardi la visuale',
   recordings: 'Registrazioni della mappa',
+  gameSounds: 'Suoni del gioco',
   pieces: 'Musica del gioco',
   all: 'tutti',
   newGroup: 'Nuovo gruppo',

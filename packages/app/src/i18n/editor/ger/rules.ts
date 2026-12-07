@@ -439,6 +439,7 @@ export const rules = {
       grouping: 'wer beitritt',
       infoLine: 'was die Zeile zeigt',
       counter: 'was mit dem Zähler geschieht',
+      sound: 'welches Geräusch',
     },
     slotName: '{noun}: {value}',
     objectives: 'Missionsziele',

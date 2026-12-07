@@ -28,7 +28,7 @@ import { countText } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import { placeText } from '../row-words.js';
-import { openFileDialog, openPicturePreview, openRightsDialog } from './dialogs.js';
+import { openFileDialog, openPicturePreview } from './dialogs.js';
 import { createFileMedia, type FileMedia } from './media.js';
 import { createRoomSize } from './room-size.js';
 import {
@@ -166,10 +166,6 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     shell: deps.shell,
     nameOf,
     toast: deps.toast,
-    confirmRights: () =>
-      new Promise<boolean>((answer) => {
-        dialog = openRightsDialog({ words: own.rights, scale: deps.scale(), answer, closed });
-      }),
     changed: () => {
       show();
       showSlot();

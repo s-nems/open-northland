@@ -125,7 +125,7 @@ const RECORDING_EXTENSIONS: ReadonlySet<string> = new Set([
 ]);
 
 /** What a file was meant to be, by its type and name. */
-export function kindOf(file: File): UploadKind {
+function kindOf(file: File): UploadKind {
   if (file.type.startsWith('image/')) return 'picture';
   const extension = file.name.split('.').at(-1)?.toLowerCase() ?? '';
   const sound = file.type.startsWith('audio/') || file.type.startsWith('video/');

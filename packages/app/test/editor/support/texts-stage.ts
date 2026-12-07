@@ -124,18 +124,6 @@ export function choose(input: HTMLInputElement | null, file: File): void {
   if (input === null) throw new Error('no file input');
   Object.defineProperty(input, 'files', { value: [file], configurable: true });
   input.dispatchEvent(new Event('change'));
-  confirmRights();
-}
-
-/** Ticks the box of the dialog that asks whether the author may share the recordings they add and
- *  presses „Dodaj”, where the dialog is open. */
-export function confirmRights(): void {
-  const box = document.querySelector<HTMLInputElement>('.editor-files__rights input');
-  if (box === null) return;
-  box.checked = true;
-  box.dispatchEvent(new Event('change'));
-  const add = box.closest('dialog')?.querySelector('.on-button--primary');
-  if (add) click(add);
 }
 
 /** The Texts stage in Polish over `documents`, by default the texts fixture, appended to the page,

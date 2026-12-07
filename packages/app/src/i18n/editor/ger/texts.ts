@@ -394,15 +394,8 @@ export const texts = {
       'So viel sendet ein Raum einem Spieler, der die Karte nicht hat; über dem Limit sendet er nur die Dokumente, ohne Bilder und Aufnahmen.',
     drop: 'Dateien hierher ziehen oder',
     add: 'Datei hinzufügen',
-    rights: {
-      title: 'Darfst du diese Aufnahmen teilen?',
-      body: 'Eine Aufnahme reist mit der Karte: zu den anderen Spielern eines Netzwerkspiels und in den Kartenkatalog, aus dem jeder sie herunterladen kann.',
-      licences:
-        'Füge nur eigene Aufnahmen hinzu oder solche unter einer freien Lizenz, die das Teilen erlaubt (zum Beispiel CC0 oder CC BY), niemals Musik oder Geräusche, an denen jemand anderes die Rechte hält.',
-      check: 'Ich bestätige, dass ich die hinzugefügten Aufnahmen teilen darf',
-      confirm: 'Hinzufügen',
-      cancel: 'Abbrechen',
-    },
+    rights:
+      'Füge nur eigene Aufnahmen hinzu oder solche unter einer freien Lizenz, die das Teilen erlaubt (zum Beispiel CC0 oder CC BY), niemals Musik oder Geräusche, an denen jemand anderes die Rechte hält.',
     caps: {
       picture: 'Ein Bild: höchstens {size} MiB und {side} px je Seite; ein größeres wird verkleinert.',
       recording:

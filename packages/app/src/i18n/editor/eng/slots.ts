@@ -26,6 +26,7 @@ export const slots = {
   anywhere: 'anywhere: a random place on the map',
   everywhere: 'everywhere: it sounds alike wherever the view stands',
   recordings: "The map's recordings",
+  gameSounds: 'Sounds of the game',
   pieces: 'Music of the game',
   all: 'all of them',
   newGroup: 'New group',

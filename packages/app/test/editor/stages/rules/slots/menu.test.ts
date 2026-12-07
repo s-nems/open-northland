@@ -580,6 +580,22 @@ describe('a slot of the opened rule', () => {
     ]);
   });
 
+  it('turns a sound line into one that plays a map recording picked in its list, from the same point', async () => {
+    const { model } = await openRulesStage(
+      withActions({ kind: 'playSound', sound: 'openWoodenChest', point: 'p1' }),
+    );
+    model.setMeta({ ...model.meta, assets: [{ id: '1111111111111111', type: 'audio/ogg', bytes: 1 }] }, []);
+    click(ruleRow(1));
+    click(control('actions:3:slot:sound'));
+    click(entry('nagranie nr 1'));
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({
+      kind: 'playRecording',
+      seat: 'every',
+      recording: '1111111111111111',
+      point: 'p1',
+    });
+  });
+
   it('plays a sound of its list from the entry’s button, and stops it as the popover goes or the stage is left', async () => {
     const media = stubMedia();
     const sounds = [

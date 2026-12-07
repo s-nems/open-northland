@@ -394,15 +394,8 @@ export const texts = {
       'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',
     drop: 'Przeciągnij tu pliki albo',
     add: 'Dodaj plik',
-    rights: {
-      title: 'Czy możesz udostępnić te nagrania?',
-      body: 'Nagranie trafia razem z mapą do innych graczy w grze sieciowej i do katalogu map, skąd każdy może je pobrać.',
-      licences:
-        'Dodawaj tylko nagrania własne albo na wolnej licencji, która pozwala je udostępniać (na przykład CC0 albo CC BY). Nigdy muzyki ani dźwięków, do których prawa ma ktoś inny.',
-      check: 'Potwierdzam, że mogę udostępnić dodawane nagrania',
-      confirm: 'Dodaj',
-      cancel: 'Anuluj',
-    },
+    rights:
+      'Dodawaj tylko nagrania własne albo na wolnej licencji, która pozwala je udostępniać (na przykład CC0 albo CC BY). Nigdy muzyki ani dźwięków, do których prawa ma ktoś inny.',
     caps: {
       picture: 'Obraz: najwyżej {size} MiB i {side} px z każdej strony; większy edytor zmniejszy.',
       recording:

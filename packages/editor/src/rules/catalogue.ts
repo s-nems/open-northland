@@ -965,6 +965,7 @@ export const RESULT_FAMILIES = {
     'clearInfoLine',
   ],
   counter: ['addToCounter', 'setCounter'],
+  sound: ['playSound', 'playRecording'],
 } as const satisfies Readonly<Record<string, readonly ActionKind[]>>;
 export type Family = keyof typeof GOAL_FAMILIES | keyof typeof RESULT_FAMILIES;
 

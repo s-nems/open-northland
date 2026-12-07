@@ -479,9 +479,22 @@ export function slotChoices(
       return numbered(source.script.counters ?? [], slots.counterUnnamed, slots.slot);
     case 'map':
       return pick.separate ? null : subMaps(source);
-    case 'sound':
-      // The sound bank's name beside the one the script stores.
-      return choices.sounds.map(({ sound, label }) => ({ label, detail: sound, value: sound }));
+    case 'sound': {
+      // The map's recordings first, whose pick turns the line into one that plays a recording; then the
+      // game's sounds, the sound bank's name beside the one the script stores.
+      const recorded = recordingChoices(source).map((choice) => ({
+        ...choice,
+        section: slots.recordings,
+        value: { recording: choice.value },
+      }));
+      const game = choices.sounds.map(({ sound, label }) => ({
+        label,
+        detail: sound,
+        value: sound,
+        ...(recorded.length === 0 ? {} : { section: slots.gameSounds }),
+      }));
+      return [...recorded, ...game];
+    }
     case 'uiControl':
       return UI_CONTROLS.map((control) => ({ label: words.vocabulary.controls[control], value: control }));
     case 'recording':

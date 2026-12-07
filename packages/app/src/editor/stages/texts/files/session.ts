@@ -21,7 +21,7 @@ import {
 } from '@open-northland/map-format';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { kindOf, type UploadConverter, type UploadOutcome } from '../../../uploads/convert.js';
+import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
 import { convertedText, type FileWordsContext, refusalText } from './words.js';
 
@@ -138,8 +138,6 @@ export interface FileSessionDeps {
   readonly landed: (id: AssetId, how: 'added' | 'replaced') => void;
   /** File `id` left the place it held, or the map, for a file that took its place. */
   readonly left: (id: AssetId) => void;
-  /** Asks the author whether they may share the recordings they add; true once they confirm. */
-  readonly confirmRights: () => Promise<boolean>;
 }
 
 /** What a file that entered says: `stored` names what it was converted and stored as, absent for
@@ -148,21 +146,6 @@ type Entered = { readonly text: string; readonly stored?: string } | { readonly 
 
 export function createFileSession(deps: FileSessionDeps): FileSession {
   const { model } = deps;
-  /** The author confirmed this session that they may share the recordings they add. */
-  let rightsConfirmed = false;
-  /** Runs `go` once the author may add `files`: at once for pictures alone, or once they confirmed
-   *  they may share a recording, which they are asked the first time one comes. */
-  const withRights = (files: readonly File[], go: () => void): void => {
-    if (rightsConfirmed || files.every((file) => kindOf(file) === 'picture')) {
-      go();
-      return;
-    }
-    void deps.confirmRights().then((confirmed) => {
-      if (!confirmed) return;
-      rightsConfirmed = true;
-      go();
-    });
-  };
   const sources = new Map<AssetId, FileSource>();
   let pending: PendingUpload[] = [];
   let refusals: RefusalNote[] = [];
@@ -362,10 +345,10 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     source: (id) => sources.get(id),
     upload(files, place) {
       if (files.length === 0) return;
-      withRights(files, () => startUploads(files, place));
+      startUploads(files, place);
     },
     replace(id, file) {
-      withRights([file], () => startReplace(id, file));
+      startReplace(id, file);
     },
     dismiss(place) {
       forget(place);

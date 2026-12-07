@@ -27,6 +27,7 @@ export const slots = {
   anywhere: 'где угодно: случайное место карты',
   everywhere: 'везде: звучит одинаково, куда бы ни смотрела камера',
   recordings: 'Записи карты',
+  gameSounds: 'Звуки игры',
   pieces: 'Музыка игры',
   all: 'все',
   newGroup: 'Новая группа',

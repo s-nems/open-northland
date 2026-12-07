@@ -267,6 +267,21 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     if (!leaving) target.refocus();
   }
 
+  /** The sound slot's line becomes one that plays the map's recording `asset` for every seat, from the
+   *  point it named, else everywhere. */
+  function playRecordingInstead(target: SlotTarget, asset: string): void {
+    edit(target, (now) => {
+      const point = storedIn(now.line, 'point');
+      const switched = switchedSlot(now, 'playRecording', scope.script);
+      const line = filledSlot(
+        switched,
+        { seat: 'every', recording: asset, point: point ?? EVERYWHERE_POINT },
+        names,
+      );
+      return setLine(scope.script, target.rule, target.index, line);
+    });
+  }
+
   /** The page slot's line names page `made`, which the same step makes; whether the line was there. */
   function writePage(target: SlotTarget, made: NewPage): boolean {
     chosen();
@@ -304,7 +319,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           ? {}
           : { picture: (image: HTMLImageElement) => deps.housePicture(image, house, CHOICE_ART_PX) }),
         chosen: holds(entry),
-        pick: () => editing.put({ [target.field]: entry.value, ...entry.with }),
+        pick: () =>
+          pick.kind === 'sound' && sound?.kind === 'recording'
+            ? playRecordingInstead(target, sound.asset)
+            : editing.put({ [target.field]: entry.value, ...entry.with }),
         ...(played === null || sound === null
           ? {}
           : {
@@ -340,10 +358,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     if (pick.kind === 'rule') list.classList.add('editor-choices--stacked');
     // A list of recordings the map has none of yet says where they are added.
     const recorded = entries.some((entry) => soundOf(pick.kind, entry.value)?.kind === 'recording');
-    const hint =
-      (pick.kind === 'recording' || pick.kind === 'music') && !recorded
-        ? [noteLine(slots.addRecordings)]
-        : [];
+    const hint = SOUNDING_PICKS.has(pick.kind) && !recorded ? [noteLine(slots.addRecordings)] : [];
     return played === null ? [list, ...hint] : [list, ...hint, failed];
   };
 
@@ -642,17 +657,15 @@ function tintChoices(words: EditorMessages['terrain']['tint'], palette: readonly
   ];
 }
 
+/** A point field's choice of no point: the recording plays alike everywhere. */
+const EVERYWHERE_POINT = 'everywhere';
+
 /** The slot kinds whose entries sound, each with a play button. */
 const SOUNDING_PICKS: ReadonlySet<SlotPick['kind']> = new Set(['sound', 'recording', 'music']);
 
 /** What an entry of a sounding list plays: a sound, one of the map's recordings or a music piece; none
  *  for the map's own music, which depends on where the line plays. */
 function soundOf(kind: SlotPick['kind'], value: unknown): GameSound | null {
-  if (kind === 'sound') {
-    const sound = LOGIC_SOUND_NAMES.find((name) => name === value);
-    return sound === undefined ? null : { kind: 'sound', sound };
-  }
-  if (kind === 'recording') return typeof value === 'string' ? { kind: 'recording', asset: value } : null;
   if (
     typeof value === 'object' &&
     value !== null &&
@@ -660,6 +673,11 @@ function soundOf(kind: SlotPick['kind'], value: unknown): GameSound | null {
     typeof value.recording === 'string'
   )
     return { kind: 'recording', asset: value.recording };
+  if (kind === 'sound') {
+    const sound = LOGIC_SOUND_NAMES.find((name) => name === value);
+    return sound === undefined ? null : { kind: 'sound', sound };
+  }
+  if (kind === 'recording') return typeof value === 'string' ? { kind: 'recording', asset: value } : null;
   const piece = MAP_MUSIC_NAMES.find((name) => name === value);
   return piece === undefined ? null : { kind: 'music', piece };
 }

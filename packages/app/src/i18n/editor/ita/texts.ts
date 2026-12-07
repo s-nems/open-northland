@@ -408,15 +408,8 @@ export const texts = {
       'Tanto invia la stanza a un giocatore che non ha la mappa; oltre il limite invia solo i documenti, senza immagini e registrazioni.',
     drop: 'Trascina qui i file oppure',
     add: 'Aggiungi file',
-    rights: {
-      title: 'Puoi condividere queste registrazioni?',
-      body: 'Una registrazione viaggia con la mappa: agli altri giocatori di una partita in rete e nel catalogo delle mappe, da cui chiunque può scaricarla.',
-      licences:
-        'Aggiungi solo registrazioni fatte da te o con una licenza libera che ne permetta la condivisione (per esempio CC0 o CC BY), mai musica o suoni i cui diritti sono di qualcun altro.',
-      check: 'Confermo di poter condividere le registrazioni che aggiungo',
-      confirm: 'Aggiungi',
-      cancel: 'Annulla',
-    },
+    rights:
+      'Aggiungi solo registrazioni fatte da te o con una licenza libera che ne permetta la condivisione (per esempio CC0 o CC BY), mai musica o suoni i cui diritti sono di qualcun altro.',
     caps: {
       picture: "Un'immagine: al massimo {size} MiB e {side} px per lato; una più grande viene ridotta.",
       recording:

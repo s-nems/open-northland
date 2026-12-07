@@ -473,6 +473,7 @@ export const rules = {
       grouping: 'кто входит в группу',
       infoLine: 'что показывает строка',
       counter: 'что делается со счётчиком',
+      sound: 'какой звук',
     },
     slotName: '{noun}: {value}',
     objectives: 'Цели миссии',

@@ -397,15 +397,8 @@ export const texts = {
       'What a room sends a player who does not have the map; past the limit it sends the documents alone, without pictures and recordings.',
     drop: 'Drop files here or',
     add: 'Add file',
-    rights: {
-      title: 'Can you share these recordings?',
-      body: 'A recording travels with the map: to the other players of a network game and to the map catalogue, where anyone can download it.',
-      licences:
-        "Add only recordings you made yourself or ones under a free licence that allows sharing (for example CC0 or CC BY), never music or sounds under someone else's copyright.",
-      check: 'I confirm I may share the recordings I add',
-      confirm: 'Add',
-      cancel: 'Cancel',
-    },
+    rights:
+      "Add only recordings you made yourself or ones under a free licence that allows sharing (for example CC0 or CC BY), never music or sounds under someone else's copyright.",
     caps: {
       picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
       recording:

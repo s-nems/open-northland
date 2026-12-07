@@ -437,6 +437,7 @@ export const rules = {
       grouping: 'who joins',
       infoLine: 'what the line shows',
       counter: 'what is done to the counter',
+      sound: 'which sound',
     } satisfies { readonly [F in Family]: string },
     slotName: '{noun}: {value}',
     objectives: 'Mission objectives',

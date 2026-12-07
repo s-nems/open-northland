@@ -383,6 +383,7 @@ export const rules = {
       grouping: '谁加入编组',
       infoLine: '该行显示什么',
       counter: '对计数器做什么',
+      sound: '什么声音',
     },
     slotName: '{noun}：{value}',
     objectives: '任务目标',

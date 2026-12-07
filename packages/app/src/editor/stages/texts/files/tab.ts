@@ -441,6 +441,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
           }),
         ),
         line(words.caps.minimap),
+        line(words.rights),
       );
       write(supported, words.supported);
 

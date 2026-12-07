@@ -27,6 +27,7 @@ export const slots = {
   anywhere: '任意位置：地图上的随机位置',
   everywhere: '各处：无论镜头看向哪里，听起来都一样',
   recordings: '地图的录音',
+  gameSounds: '游戏音效',
   pieces: '游戏音乐',
   all: '全部',
   newGroup: '新建群组',

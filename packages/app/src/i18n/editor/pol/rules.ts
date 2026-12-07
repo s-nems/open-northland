@@ -468,6 +468,7 @@ export const rules = {
       grouping: 'kto dołącza',
       infoLine: 'co pokazuje wiersz',
       counter: 'co robi z licznikiem',
+      sound: 'jaki dźwięk',
     },
     slotName: '{noun}: {value}',
     objectives: 'Cele misji',
