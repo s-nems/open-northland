@@ -956,8 +956,9 @@ export class Simulation {
     return missionCentre(this.world, kind, id) ?? null;
   }
 
-  /** The player's set on-screen info lines with their live tallies, ascending by line. */
-  infoLines(player: number): readonly InfoLineView[] {
+  /** The player's set on-screen info lines with their live tallies, ascending by line; `null` reads
+   *  the lines every player shares, for a viewer of no seat. */
+  infoLines(player: number | null): readonly InfoLineView[] {
     return infoLines(this.world, { content: this.content }, player);
   }
 

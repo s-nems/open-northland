@@ -52,7 +52,7 @@ export interface ScriptPresentationDeps {
   readonly missionTrace?: boolean;
   /** False suppresses automatic briefing windows; the host still records their chapters. */
   readonly showBriefings?: boolean;
-  /** Whose info lines the panel shows, read on every refresh; null shows none. */
+  /** Whose info lines the panel shows, read on every refresh; null shows the lines every seat shares. */
   readonly seat: () => number | null;
   readonly toolPanel: GameToolPanelHandle;
   readonly controls: Pick<UnitControls, 'select'>;
@@ -308,23 +308,21 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
         linesSeat = seat;
       }
       const answer =
-        seat === null
-          ? null
-          : (lineAnswers.read(
-              `${seat}`,
-              () =>
-                Promise.all([host.infoLines(seat), host.matchGoalProgress(seat)]).then(
-                  ([lines, progress]) => ({
-                    lines,
-                    progress: goalProgressRows(progress, {
-                      good: deps.goodLabel,
-                      inhabitants: messages().hud.matchGoalInhabitants,
-                      soldiers: messages().hud.matchGoalSoldiers,
-                    }),
-                  }),
-                ),
-              `${linesTick}`,
-            ) ?? null);
+        lineAnswers.read(
+          `${seat}`,
+          () =>
+            Promise.all([host.infoLines(seat), seat === null ? [] : host.matchGoalProgress(seat)]).then(
+              ([lines, progress]) => ({
+                lines,
+                progress: goalProgressRows(progress, {
+                  good: deps.goodLabel,
+                  inhabitants: messages().hud.matchGoalInhabitants,
+                  soldiers: messages().hud.matchGoalSoldiers,
+                }),
+              }),
+            ),
+          `${linesTick}`,
+        ) ?? null;
       // A countdown line counts its time left on the frame's tick, between the answers.
       const lines = answer === null ? NO_LINES : infoRows(answer.lines, answer.progress, snapshot.tick);
       // Pushed every frame; the book keeps an unchanged list as it is.

@@ -1,4 +1,4 @@
-import { infoLinesOf, missionCounters } from '../../components/index.js';
+import { infoLinesOf, missionCounters, sharedInfoLinesOf } from '../../components/index.js';
 import type { World } from '../../ecs/world.js';
 import type { ContentContext } from '../context.js';
 import { countGoodsInArea } from './goals/goods.js';
@@ -20,9 +20,21 @@ export interface InfoLineView {
   readonly endsAtTick?: number;
 }
 
-/** The player's set info lines, ascending by line, each with its tally as of now. A read over the
- *  population per counting line, so a caller reads it once per tick. */
-export function infoLines(world: World, ctx: ContentContext, player: number): InfoLineView[] {
+/** The player's set info lines, ascending by line, each with its tally as of now; for a viewer of no
+ *  seat (`null`) the lines every player shares. A read over the population per counting line, so a
+ *  caller reads it once per tick. */
+export function infoLines(world: World, ctx: ContentContext, player: number | null): InfoLineView[] {
+  if (player === null)
+    return sharedInfoLinesOf(world).map(({ index, line }) =>
+      line.kind === 'countdown'
+        ? { index, stringId: line.stringId, count: 0, extra: line.extra, endsAtTick: line.target }
+        : {
+            index,
+            stringId: line.stringId,
+            count: line.kind === 'counter' ? (missionCounters(world)[line.target] ?? 0) : 0,
+            extra: line.extra,
+          },
+    );
   return infoLinesOf(world, player).map(({ index, line }) => {
     const { point, range } = line;
     let count = 0;

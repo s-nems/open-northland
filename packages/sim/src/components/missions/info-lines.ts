@@ -66,6 +66,26 @@ export function clearInfoLine(world: World, player: number, index: number): void
   });
 }
 
+/** The kinds whose printed value is the same whoever reads them. */
+const SEATLESS_KINDS: ReadonlySet<InfoLineKind> = new Set(['text', 'counter', 'countdown']);
+
+function sameLine(a: DeepReadonly<InfoLine>, b: DeepReadonly<InfoLine>): boolean {
+  return a.kind === b.kind && a.stringId === b.stringId && a.target === b.target && a.extra === b.extra;
+}
+
+/** The lines a viewer of no seat reads, ascending by line index: those every player holds alike, as a
+ *  broadcast sets them, of a kind that counts nothing of one player's. */
+export function sharedInfoLinesOf(world: World): { index: number; line: DeepReadonly<InfoLine> }[] {
+  const table = infoLines.read(world).lines;
+  return infoLinesOf(world, 0).filter(
+    ({ index, line }) =>
+      SEATLESS_KINDS.has(line.kind) &&
+      Array.from({ length: MAX_PLAYERS }, (_, p) => table.get(infoLineKey(p, index))).every(
+        (other) => other !== undefined && sameLine(other, line),
+      ),
+  );
+}
+
 /** The lines set for `player`, ascending by line index. */
 export function infoLinesOf(world: World, player: number): { index: number; line: DeepReadonly<InfoLine> }[] {
   const out: { index: number; line: DeepReadonly<InfoLine> }[] = [];

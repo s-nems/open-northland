@@ -535,6 +535,34 @@ describe('the info lines', () => {
     expect(sim.infoLines(OWNER)).toEqual([line]);
     expect(roundTrip(sim).infoLines(OWNER)).toEqual([line]);
   });
+
+  it("shows a viewer of no seat the broadcast lines that count nothing of one player's", () => {
+    const BROADCAST = 20;
+    const seconds = 600;
+    const sim = firingSim([
+      { opcode: 'ShowInfoCountdown', player: BROADCAST, index: LINE, stringId: STRING, seconds },
+      { opcode: 'InfoShowString', player: OWNER, index: LINE + 1, stringId: STRING },
+      {
+        opcode: 'InfoCountHumenInArea',
+        player: BROADCAST,
+        index: LINE + 2,
+        stringId: STRING,
+        point: POINT,
+        range: 3,
+        extra: 0,
+      },
+    ]);
+    sim.run(LOAD_PASS);
+    expect(sim.infoLines(null)).toEqual([
+      {
+        index: LINE,
+        stringId: STRING,
+        count: 0,
+        extra: 0,
+        endsAtTick: LOAD_PASS + seconds * TICKS_PER_SECOND,
+      },
+    ]);
+  });
 });
 
 describe('the mission status probe', () => {

@@ -257,7 +257,8 @@ export interface SessionHost {
   missionHuman(id: number): Promise<Entity | null>;
   missionCentre(kind: MissionGroupKind, id: number): Promise<HalfCellNode | null>;
   missionPresentation(): Promise<MissionPresentationView>;
-  infoLines(player: number): Promise<readonly InfoLineView[]>;
+  /** `null`: the lines every player shares, for a viewer of no seat. */
+  infoLines(player: number | null): Promise<readonly InfoLineView[]>;
   /** `player`'s standing on the goal table's goods and inhabitants rows as of the latest check. */
   matchGoalProgress(player: number): Promise<readonly MatchGoalProgress[]>;
   landscapeEdits(): Promise<LandscapeEditView>;
