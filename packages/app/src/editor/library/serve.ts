@@ -163,7 +163,7 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
     ...(preview === null ? {} : { preview }),
   });
   if (save === null) throw new Error('a new map wrote no document');
-  const files = savedFiles(save);
+  const files = savedFiles(save, loaded.keptEditor);
   const sizes = new Map<MapFileSuffix, number>(
     [...files].map(([suffix, bytes]) => [suffix, bytes.byteLength]),
   );

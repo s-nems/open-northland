@@ -167,12 +167,14 @@ interface UntrustedMap {
 }
 
 /** A map's files once read as the game's loader reads them: its documents, the asset files its meta
- *  document lists, and the editor's document where the files hold one it reads. */
+ *  document lists, and the editor's document where the files hold one it reads, or its text where
+ *  they hold one it leaves out, which the store keeps as it came. */
 interface ReadMap {
   readonly mapId: string;
   readonly map: MapDocuments & { readonly meta: EditableMeta };
   readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
   readonly editor: EditorDocument | null;
+  readonly keptEditor?: string;
 }
 
 /** How a zip's import ended: the map stored, or a map the library holds under the file's id, about
@@ -310,32 +312,34 @@ function readFiles(into: ImportInto, files: UntrustedMap): ReadMap {
   const { meta } = map;
   if (!editableMeta(meta)) return refuse({ kind: 'language', language: meta.language });
   const editorText = files.texts.get(editorDocumentSuffix(null));
-  const editor = editorText === undefined ? null : readEditorDocument(editorText, files.mapId);
+  const editor = editorText === undefined ? null : readEditorDocument(editorText);
   return {
     mapId: files.mapId,
     map: { ...map, meta },
     assets,
     editor: editor?.kind === 'read' ? editor.document : null,
+    ...(editor?.kind === 'dropped' && editorText !== undefined ? { keptEditor: editorText } : {}),
   };
 }
 
-/** What `storeNewMap`, `storeOwn` and `replaceHeld` write of `model`: every document and each listed
- *  asset, its save stamped `stamp`, the record at `storeRevision` checked as `release` saved it. */
+/** What `storeNewMap`, `storeOwn` and `replaceHeld` write of `model`, made of `read`: every document,
+ *  the editor's kept where `read` leaves it out, and each listed asset, its save stamped `stamp`, the
+ *  record at `storeRevision` checked as `release` saved it. */
 function writtenMap(
   into: ImportInto,
   model: MapModel,
-  assets: ReadonlyMap<AssetId, MapAssetFile>,
+  read: ReadMap,
   stamp: SaveStamp,
   storeRevision: string,
   now: number,
 ): { readonly record: InstalledMapRecord; readonly files: Map<MapFileSuffix, Uint8Array> } {
   const save = saveMap(model, [], null, {
     stamp,
-    assetFile: (id) => assets.get(id),
+    assetFile: (id) => read.assets.get(id),
     content: into.content,
   });
   if (save === null) throw new Error('a new map wrote no document');
-  const files = savedFiles(save);
+  const files = savedFiles(save, read.keptEditor);
   const sizes = new Map<MapFileSuffix, number>(
     [...files].map(([suffix, bytes]) => [suffix, bytes.byteLength]),
   );
@@ -405,7 +409,7 @@ async function storeNewMap(
     copyAsEditorMap(copied, title === null ? order.copy : { ...order.copy, title }),
     read.assets,
   );
-  const { record, files } = writtenMap(into, model, read.assets, order.copy.made, order.storeRevision, now);
+  const { record, files } = writtenMap(into, model, read, order.copy.made, order.storeRevision, now);
   await installed(into, record, files);
   return {
     imported: importedOf(record, model, read, { renamed: title !== null, replaced: false }),
@@ -422,14 +426,7 @@ async function storeOwn(
   now: number,
 ): Promise<ImportedMap> {
   const model = ownModel(read);
-  const { record, files } = writtenMap(
-    into,
-    model,
-    read.assets,
-    savedStampOf(read),
-    order.storeRevision,
-    now,
-  );
+  const { record, files } = writtenMap(into, model, read, savedStampOf(read), order.storeRevision, now);
   await installed(into, record, files);
   return importedOf(record, model, read, { renamed: false, replaced: false });
 }
@@ -485,7 +482,7 @@ async function replaceHeld(
   const { record: replaced, files } = writtenMap(
     into,
     model,
-    read.assets,
+    read,
     savedStampOf(read),
     order.storeRevision,
     now,

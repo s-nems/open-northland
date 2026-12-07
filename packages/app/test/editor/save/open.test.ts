@@ -211,10 +211,9 @@ describe('opening a blank map', () => {
       ['mud 2x2'],
     ]);
     const model = opened?.model;
-    expect([model?.meta.header.map, model?.meta.title, model?.editor.map, model?.editor.kind]).toEqual([
+    expect([model?.meta.header.map, model?.meta.title, model?.editor.kind]).toEqual([
       COPY_ID,
       { pol: 'Pusta mapa' },
-      COPY_ID,
       'skirmish',
     ]);
     expect(opened?.copyOf).toBe('new');

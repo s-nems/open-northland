@@ -1,6 +1,5 @@
 {
   "editorFormat": 1,
-  "map": "skirmish_timelimit",
   "kind": "skirmish",
   "ending": {
     "choice": "timeLimit",

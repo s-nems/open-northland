@@ -1,5 +1,10 @@
-import type { MapModel } from '@open-northland/editor/model';
-import { MAP_FORMAT_VERSION, type MapFileSuffix, mapVersion } from '@open-northland/map-format';
+import { EDITOR_FORMAT, type MapModel } from '@open-northland/editor/model';
+import {
+  EDITOR_DOCUMENT_SUFFIX,
+  MAP_FORMAT_VERSION,
+  type MapFileSuffix,
+  mapVersion,
+} from '@open-northland/map-format';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -153,6 +158,18 @@ describe('restoring a version of a map', () => {
     };
     expect(await refusalOf(restoreVersion(into(elsewhere), order(NAMED), NOW))).toEqual({ kind: 'removed' });
     expect(await save.versions.list(COPY_ID)).toEqual(held);
+  });
+
+  it('keeps an editor document this build leaves out as the version holds it', async () => {
+    const { storage, open } = await namedThenEdited();
+    const save = open();
+    const { files } = await storage.readMap(COPY_ID);
+    const newer = new TextEncoder().encode(JSON.stringify({ editorFormat: EDITOR_FORMAT + 1 }));
+    const zip = mapZip(COPY_ID, new Map([...files, [EDITOR_DOCUMENT_SUFFIX, newer]]));
+    const kept = await save.versions.put(COPY_ID, { kind: 'manual' }, zip, NOW);
+    if (kept.kind !== 'made') throw new Error('the version was not kept');
+    await restoreVersion(into(save), order(kept.version.name), NOW);
+    expect((await storage.readMap(COPY_ID)).files.get(EDITOR_DOCUMENT_SUFFIX)).toEqual(newer);
   });
 
   it('lifts a version of an older format and refuses one of a newer format', async () => {

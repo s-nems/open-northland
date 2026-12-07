@@ -118,7 +118,7 @@ export async function restoreVersion(
 
   const { identity } = MetaDocument.parse(JSON.parse(new TextDecoder().decode(currentMeta)));
   const editorText = read.texts.get(editorDocumentSuffix(null));
-  const editor = editorText === undefined ? null : readEditorDocument(editorText, order.mapId);
+  const editor = editorText === undefined ? null : readEditorDocument(editorText);
   const model = openMapModel(
     {
       ...map,
@@ -133,7 +133,7 @@ export async function restoreVersion(
     content: into.content,
   });
   if (save === null) throw new Error('a restore wrote no document');
-  const files = savedFiles(save);
+  const files = savedFiles(save, editor?.kind === 'dropped' ? editorText : undefined);
   const sizes = new Map<MapFileSuffix, number>(
     [...files].map(([suffix, bytes]) => [suffix, bytes.byteLength]),
   );

@@ -29,6 +29,8 @@ export type MapLoad =
       readonly map: MapDocuments & { readonly meta: EditableMeta };
       readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
       readonly editor: ReadEditorDocument | null;
+      /** The stored text of an editor's document this build leaves out, which a copy keeps as it is. */
+      readonly keptEditor?: string;
       /** The `documentsKey` of the documents as the store served them. */
       readonly key: string;
     }
@@ -62,11 +64,12 @@ export async function loadMapDocuments(
       return file === null ? null : ([asset.id, file] as const);
     }),
   );
-  const editor = files.editor === undefined ? null : readEditorDocument(files.editor, mapId);
+  const editor = files.editor === undefined ? null : readEditorDocument(files.editor);
   return {
     map: { ...read.map, meta },
     assets: new Map(assets.filter((entry) => entry !== null)),
     editor,
+    ...(editor?.kind === 'dropped' && files.editor !== undefined ? { keptEditor: files.editor } : {}),
     key: await documentsKey(files),
   };
 }

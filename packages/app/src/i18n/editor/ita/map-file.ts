@@ -13,6 +13,8 @@ export const mapFile = {
   editorDropped: {
     newer:
       "Le note dell'editor di questa mappa vengono da una versione più recente, quindi sono state tralasciate: i segni «Va bene così» e la fine della partita sono stati letti di nuovo dalla mappa. Salvando la mappa verranno sostituite con le note attuali dell'editor.",
+    unliftable:
+      "Le note dell'editor di questa mappa vengono da una versione più vecchia e non è stato possibile convertirle, quindi sono state tralasciate: i segni «Va bene così» e la fine della partita sono stati letti di nuovo dalla mappa. Salvando la mappa verranno sostituite con le note attuali dell'editor.",
     unreadable:
       "Non è stato possibile leggere le note dell'editor di questa mappa, quindi sono state tralasciate: i segni «Va bene così» e la fine della partita sono stati letti di nuovo dalla mappa. Salvando la mappa verranno sostituite con le note attuali dell'editor.",
   },

@@ -1213,13 +1213,13 @@ either way. Nothing depends on equal ids across engines.
 
 `<mapId>.editor.json` holds the editor's own data beside a map; it is no map format document.
 `<mapId>.sub-<id>.editor.json` is reserved; this release writes none. The game never reads it: no
-fingerprint, room transfer or refusal covers it. Stores, exports, imports and copies carry it (`map`
-set to the new id); room copies and the map catalogue do not. Editor behavior around it:
+fingerprint, room transfer or refusal covers it. Stores, exports, imports and copies carry it, one this
+build does not read as it came; room copies and the map catalogue do not. Editor behavior around it:
 [`packages/editor/AGENTS.md`](../../packages/editor/AGENTS.md).
 
 | Field | Rule |
 | --- | --- |
-| `editorFormat` | `1` (`EDITOR_FORMAT`, `packages/editor/src/model/editor-document.ts`); a newer one, one over 1 MiB or an unreadable one is dropped at open with a notice |
+| `editorFormat` | `1` (`EDITOR_FORMAT`, `packages/editor/src/model/editor-document.ts`); an older one is lifted by `EDITOR_FORMAT_STEPS`; a newer one, one no step lifts, one over 1 MiB or an unreadable one is left out at open with a notice and stays stored until a save writes the editor document anew |
 | `kind` | `'skirmish' \| 'scenario'`, editor defaults only; without the document, a map listed for multiplayer is a skirmish |
 | `ending.choice` | `'eliminate' \| 'goods' \| 'inhabitants' \| 'soldiers' \| 'timeLimit' \| 'ownRules'` („Jak kończy się gra”) |
 | `ending.folder` | the folder holding the ending's rules; absent when the choice writes none |
@@ -1468,7 +1468,7 @@ Until release the current format changes in place and `write.ts` reruns. Once re
 | Widen (raise a limit, loosen a check) | Raise the version, so an older release reads a newer map as newer, not damaged |
 | Change what a stored field means | Raise the version; the step writes the old meaning out. The corpus test fails with "behavior of existing maps changed" |
 | Change how the game plays a field, keeping its meaning | No version. Acknowledge it in `PLAY_CHANGES` of `fixture.test.ts` by name and printed digest, and in the commit |
-| Change the editor document | No map format change. Once `RELEASED_EDITOR_FORMATS` names the current `EDITOR_FORMAT`, raise it. Fixtures: `packages/editor/test/fixtures/editor-document/v<N>/`, written by `npx tsx --conditions=source packages/editor/test/support/write-editor-document.ts`, compared by `packages/editor/test/model/editor-document.test.ts` |
+| Change the editor document | No map format change. Once `RELEASED_EDITOR_FORMATS` names the current `EDITOR_FORMAT`, raise it and add the step from the version before to `EDITOR_FORMAT_STEPS`; the corpus test lifts every older directory. Fixtures: `packages/editor/test/fixtures/editor-document/v<N>/`, written by `npx tsx --conditions=source packages/editor/test/support/write-editor-document.ts`, compared by `packages/editor/test/model/editor-document.test.ts` |
 | Rename a content name; add a warning | No version (an alias, "Content names") |
 
 A release shipping a format change:

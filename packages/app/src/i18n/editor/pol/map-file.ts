@@ -13,6 +13,8 @@ export const mapFile = {
   editorDropped: {
     newer:
       'Notatki edytora tej mapy pochodzą z nowszego wydania, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo. Zapisanie mapy zastąpi je obecnymi notatkami edytora.',
+    unliftable:
+      'Notatki edytora tej mapy pochodzą ze starszego wydania i nie dało się ich przenieść do obecnego, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo. Zapisanie mapy zastąpi je obecnymi notatkami edytora.',
     unreadable:
       'Nie udało się odczytać notatek edytora tej mapy, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo. Zapisanie mapy zastąpi je obecnymi notatkami edytora.',
   },

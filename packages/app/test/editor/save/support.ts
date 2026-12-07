@@ -207,7 +207,7 @@ export async function storedMap(
   );
   if (read.map === null) throw new Error(`the stored map does not open: ${JSON.stringify(read)}`);
   const editorText = texts.get(EDITOR_DOCUMENT_SUFFIX);
-  const editor = editorText === undefined ? null : readEditorDocument(editorText, mapId);
+  const editor = editorText === undefined ? null : readEditorDocument(editorText);
   if (editor?.kind === 'dropped') throw new Error(`the stored editor document is ${editor.reason}`);
   return { map: read.map, meta: read.map.meta, editor: editor?.document ?? null, files };
 }

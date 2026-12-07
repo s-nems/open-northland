@@ -5,7 +5,6 @@ import {
   listedForMultiplayer,
   MAX_EDITOR_DOCUMENT_BYTES,
   MAX_LIST_ENTRIES,
-  MapId,
   type ScriptDocument,
   VICTORY_ROW_KINDS,
   writeMapDocument,
@@ -15,9 +14,12 @@ import { declaresVerdict, type Verdict } from '../rules/script/victory-rows.js';
 
 /** The version of the editor document this build reads and writes; the map format's version is apart. */
 export const EDITOR_FORMAT = 1;
+/** The first version of the editor document; one below it is damaged, unless a step starts there. */
+export const FIRST_EDITOR_FORMAT = 1;
 /** Every `editorFormat` a published release wrote, each with the SHA-256 of its corpus's `SHA256SUMS`.
- *  A released one is frozen: an editor drops a document of another version, so changing the document
- *  raises {@link EDITOR_FORMAT}. The release that ships one adds it with the digest its writer prints. */
+ *  A released one is frozen: changing the document raises {@link EDITOR_FORMAT} and adds the step from
+ *  the version before to {@link EDITOR_FORMAT_STEPS}. The release that ships one adds it with the digest
+ *  its writer prints. */
 export const RELEASED_EDITOR_FORMATS: Readonly<Record<number, string>> = {};
 /** The highest `editorFormat` a published release wrote, 0 while none has. */
 export const RELEASED_EDITOR_FORMAT: number = Math.max(
@@ -62,7 +64,6 @@ export type IntendedMark = z.infer<typeof IntendedMark>;
  */
 export const EditorDocument = z.strictObject({
   editorFormat: z.literal(EDITOR_FORMAT),
-  map: MapId,
   kind: z.enum(MAP_KINDS),
   ending: z.strictObject({ choice: z.enum(ENDING_CHOICES), folder: FolderId.optional() }),
   intended: z.array(IntendedMark).max(MAX_LIST_ENTRIES),
@@ -83,31 +84,68 @@ const UTF8_TWO = 0x80;
 const UTF8_THREE = 0x800;
 const UTF8_FOUR = 0x10000;
 
-/** The version a stored editor document names, read before the rest of it. */
-const EditorEnvelope = z.object({ editorFormat: z.number().int() });
+/** One step: a stored editor document of version `from`, as JSON, in the layout of `from + 1`; the
+ *  reader sets its `editorFormat`. Pure, and total over what an older build wrote. */
+export interface EditorFormatStep {
+  readonly from: number;
+  readonly lift: (raw: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+}
 
-/** A stored editor document as the editor reads it: its document, or why it was dropped. */
+/** The step from each older version, oldest first: a raise of {@link EDITOR_FORMAT} adds the one from
+ *  the version before, so no author's marks, kind or ending folder are lost to it. */
+export const EDITOR_FORMAT_STEPS: readonly EditorFormatStep[] = [];
+
+/** Why a stored editor document was left out: a newer release wrote it, it is older than the steps
+ *  lift or a step failed on it, or it is damaged or over its cap. A caller keeps the stored file and
+ *  tells the author. */
+export type EditorDocumentDrop = 'newer' | 'unliftable' | 'unreadable';
+
+/** A stored editor document as the editor reads it, an older one lifted, or why it was left out. */
 export type ReadEditorDocument =
   | { readonly kind: 'read'; readonly document: EditorDocument }
-  | { readonly kind: 'dropped'; readonly reason: 'newer' | 'unreadable' };
+  | { readonly kind: 'dropped'; readonly reason: EditorDocumentDrop };
 
-/** `text`, map `map`'s stored editor document, read by this build: a newer version, a document over
- *  the cap and one that does not read as this version's are dropped. One that names another map is
- *  read as `map`'s, since a map that comes in under a new id keeps its editor's state. */
-export function readEditorDocument(text: string, map: string): ReadEditorDocument {
-  const unreadable = { kind: 'dropped', reason: 'unreadable' } as const;
-  if (utf8Bytes(text) > MAX_EDITOR_DOCUMENT_BYTES) return unreadable;
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** `text`, a stored editor document, read by this build: an older version lifted by `steps` one after
+ *  another. It names no map, so a map that comes in under a new id keeps its editor's state. */
+export function readEditorDocument(
+  text: string,
+  steps: readonly EditorFormatStep[] = EDITOR_FORMAT_STEPS,
+): ReadEditorDocument {
+  const dropped = (reason: EditorDocumentDrop) => ({ kind: 'dropped', reason }) as const;
+  if (utf8Bytes(text) > MAX_EDITOR_DOCUMENT_BYTES) return dropped('unreadable');
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    return unreadable;
+    return dropped('unreadable');
   }
-  const envelope = EditorEnvelope.safeParse(raw);
-  if (envelope.success && envelope.data.editorFormat > EDITOR_FORMAT)
-    return { kind: 'dropped', reason: 'newer' };
-  const parsed = EditorDocument.safeParse(raw);
-  return parsed.success ? { kind: 'read', document: { ...parsed.data, map } } : unreadable;
+  const version = isRecord(raw) ? raw.editorFormat : undefined;
+  if (!isRecord(raw) || typeof version !== 'number' || !Number.isSafeInteger(version))
+    return dropped('unreadable');
+  if (version > EDITOR_FORMAT) return dropped('newer');
+  if (version === EDITOR_FORMAT) {
+    const parsed = EditorDocument.safeParse(raw);
+    return parsed.success ? { kind: 'read', document: parsed.data } : dropped('unreadable');
+  }
+  // A version below the first that no step starts at is damaged, not older.
+  if (version < FIRST_EDITOR_FORMAT && !steps.some((step) => step.from === version))
+    return dropped('unreadable');
+  let lifted: Readonly<Record<string, unknown>> = raw;
+  try {
+    for (let from = version; from < EDITOR_FORMAT; from++) {
+      const step = steps.find((item) => item.from === from);
+      if (step === undefined) return dropped('unliftable');
+      lifted = { ...step.lift(lifted), editorFormat: from + 1 };
+    }
+  } catch {
+    // A step meets what an older build or a hand wrote.
+    return dropped('unliftable');
+  }
+  const parsed = EditorDocument.safeParse(lifted);
+  return parsed.success ? { kind: 'read', document: parsed.data } : dropped('unliftable');
 }
 
 /** The editor document as it is stored, in the map documents' canonical form. */
@@ -116,21 +154,16 @@ export function writeEditorDocument(document: EditorDocument): string {
 }
 
 /**
- * The editor document of map `map`, listed in `types`, whose script is `script`, that holds none: a map
+ * The editor document of a map listed in `types`, whose script is `script`, that holds none: a map
  * listed for multiplayer is a skirmish, any other a scenario. A skirmish's ending is read off its victory table and its rules: a first
  * goods or people row names its choice; the game lets the last seats standing win only where no rule
  * declares a player won or lost and no row counts goods or people, its own last-one-standing rule, any
  * other the author's own. A scenario's ending is the author's own rules.
  */
-export function defaultEditorDocument(
-  map: MapId,
-  types: readonly ListingType[],
-  script: ScriptDocument,
-): EditorDocument {
+export function defaultEditorDocument(types: readonly ListingType[], script: ScriptDocument): EditorDocument {
   const kind = listedForMultiplayer(types) ? 'skirmish' : 'scenario';
   return {
     editorFormat: EDITOR_FORMAT,
-    map,
     kind,
     ending: { choice: kind === 'skirmish' ? skirmishEnding(script) : 'ownRules' },
     intended: [],

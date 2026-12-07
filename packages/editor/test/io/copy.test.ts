@@ -36,7 +36,7 @@ describe('a copy as an editor map', () => {
 
     expect(copy.meta.identity).toEqual({ revision: 1, created: SAVE_STAMP, saved: SAVE_STAMP });
     expect(copy.meta.origin).toEqual({ kind: 'editor', copyOf: { map: MAP_ID, revision: 1 } });
-    expect(copy.editor).toEqual({ ...original.editor, map: COPY_ID });
+    expect(copy.editor).toEqual(original.editor);
     expect(copy.meta.checkedAgainst).toEqual({ pack: STAMP.pack });
     const scopes = [copy.main, ...copy.subMaps.values()];
     const headers = [copy.meta, ...scopes.flatMap((scope) => Object.values(scope))].map(
@@ -75,7 +75,7 @@ describe('a copy as an editor map', () => {
     expect(copyAsEditorMap(listed, STAMP).meta.listing).toEqual({ types: ['userMultiplayer'] });
     // A map without the editor's document copies the one the editor reads off its documents.
     const { editor: _held, ...unheld } = convertedOriginal('skirmish');
-    expect(copyAsEditorMap(unheld, STAMP).editor).toMatchObject({ map: COPY_ID, kind: 'scenario' });
+    expect(copyAsEditorMap(unheld, STAMP).editor).toMatchObject({ kind: 'scenario' });
   });
 
   it('leaves out a siege, which only a converted original holds', () => {

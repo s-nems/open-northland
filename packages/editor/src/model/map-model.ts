@@ -181,8 +181,7 @@ export function openMapModel(
   if (!editableMeta(map.meta))
     throw new RangeError(`map model: no text of the map's language ${map.meta.language}`);
   let meta: EditableMeta = map.meta;
-  let editor =
-    map.editor ?? defaultEditorDocument(map.meta.header.map, map.meta.listing.types, map.main.script);
+  let editor = map.editor ?? defaultEditorDocument(map.meta.listing.types, map.main.script);
   const main = scopeState(null, map.main);
   const subMaps = new Map([...map.subMaps].map(([id, scope]) => [id, scopeState(id, scope)]));
   /** The views of `subMaps`, which the model gives out and keeps in step with it. */
@@ -334,8 +333,6 @@ export function openMapModel(
       tell({ kind: 'document', subMap: null, document: 'meta', parts });
     },
     setEditor(next, parts) {
-      if (next.map !== editor.map)
-        throw new Error(`map model: the editor document of map ${next.map} is put`);
       editor = next;
       stamp(null, 'editor');
       tell({ kind: 'document', subMap: null, document: 'editor', parts });

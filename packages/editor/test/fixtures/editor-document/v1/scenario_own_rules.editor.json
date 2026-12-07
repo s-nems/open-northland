@@ -1,6 +1,5 @@
 {
   "editorFormat": 1,
-  "map": "scenario_own_rules",
   "kind": "scenario",
   "ending": {
     "choice": "ownRules"

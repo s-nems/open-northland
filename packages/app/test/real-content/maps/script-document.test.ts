@@ -406,7 +406,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   it("read each map's ending as its documents set it", () => {
     const readings: Tally = {};
     for (const { meta, script } of maps) {
-      const editor = defaultEditorDocument(meta.header.map, meta.listing.types, script);
+      const editor = defaultEditorDocument(meta.listing.types, script);
       const { choice, written } = readEnding(editor, script);
       bump(readings, `${editor.kind} ${choice} ${written}`);
     }

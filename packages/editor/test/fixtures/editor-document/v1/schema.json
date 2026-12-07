@@ -6,9 +6,6 @@
       "type": "number",
       "const": 1
     },
-    "map": {
-      "$ref": "#/$defs/MapId"
-    },
     "kind": {
       "type": "string",
       "enum": ["skirmish", "scenario"]
@@ -122,7 +119,7 @@
       }
     }
   },
-  "required": ["editorFormat", "map", "kind", "ending", "intended"],
+  "required": ["editorFormat", "kind", "ending", "intended"],
   "additionalProperties": false,
   "$defs": {
     "AssetId": {
@@ -132,10 +129,6 @@
     "FolderId": {
       "type": "string",
       "pattern": "^f(0|[1-9][0-9]{0,8})$"
-    },
-    "MapId": {
-      "type": "string",
-      "pattern": "^[a-z0-9_-]{1,128}$"
     },
     "Seat": {
       "type": "integer",

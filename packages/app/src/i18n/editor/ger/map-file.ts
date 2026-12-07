@@ -13,6 +13,8 @@ export const mapFile = {
   editorDropped: {
     newer:
       'Die Editornotizen dieser Karte stammen aus einer neueren Version und werden deshalb ausgelassen: Die Markierungen „So gewollt“ und das Spielende werden neu aus der Karte gelesen. Beim Speichern der Karte ersetzt der Editor sie durch seine jetzigen.',
+    unliftable:
+      'Die Editornotizen dieser Karte stammen aus einer älteren Version und ließen sich nicht übernehmen, deshalb werden sie ausgelassen: Die Markierungen „So gewollt“ und das Spielende werden neu aus der Karte gelesen. Beim Speichern der Karte ersetzt der Editor sie durch seine jetzigen.',
     unreadable:
       'Die Editornotizen dieser Karte ließen sich nicht lesen und werden deshalb ausgelassen: Die Markierungen „So gewollt“ und das Spielende werden neu aus der Karte gelesen. Beim Speichern der Karte ersetzt der Editor sie durch seine jetzigen.',
   },

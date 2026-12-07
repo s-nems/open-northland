@@ -5,7 +5,12 @@ import {
   copyLeavesOutSiege,
   type SaveStamp,
 } from '@open-northland/editor/io';
-import { type CellSize, type MapModel, openMapModel } from '@open-northland/editor/model';
+import {
+  type CellSize,
+  type EditorDocumentDrop,
+  type MapModel,
+  openMapModel,
+} from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import { blankMap, type GroundPlan, type GroundRules, pictureMap } from '@open-northland/editor/terrain';
 import type { MapContentNames, MetaDocument } from '@open-northland/map-format';
@@ -48,7 +53,7 @@ export interface OpenedMap {
   /** A copy of a map with a siege, which the copy left out. */
   readonly siegeLeftOut?: true;
   /** The editor's document the store holds, which this build does not read, by why it was left out. */
-  readonly editorDropped?: 'newer' | 'unreadable';
+  readonly editorDropped?: EditorDocumentDrop;
   /** A stored map without a picture of its own whose row names no terrain preview, as a restore leaves
    *  it: the editor stores one once its view shows the map. */
   readonly previewMissing?: true;

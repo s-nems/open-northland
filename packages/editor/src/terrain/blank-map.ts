@@ -108,7 +108,6 @@ export function plannedMap(
     },
     editor: {
       editorFormat: EDITOR_FORMAT,
-      map: id,
       kind: maker.kind,
       ending: { choice: KIND_ENDING[maker.kind] },
       intended: [],

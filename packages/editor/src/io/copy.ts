@@ -64,8 +64,8 @@ export function copyLeavesOutSiege(map: CopiedMap<CopiedScope>): boolean {
 
 /**
  * `map` as a new editor map under `stamp.id`, the map it was copied from left as it is: every
- * document names the new id, the editor's document too, and the meta document starts an identity at
- * revision 1 that says which map, at which revision, it copies. A converted original joins the lists
+ * document names the new id, the editor's document comes along, and the meta document starts an
+ * identity at revision 1 that says which map, at which revision, it copies. A converted original joins the lists
  * its kind names and leaves its campaign, so
  * the copy shows among the author's maps and never as a mission. The copy shares the map's lanes and
  * leaves out a siege ({@link copyLeavesOutSiege}).
@@ -90,7 +90,7 @@ export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocu
     briefing: under(copied.briefing),
   });
   const { meta } = map;
-  const editor = map.editor ?? defaultEditorDocument(meta.header.map, meta.listing.types, map.main.script);
+  const editor = map.editor ?? defaultEditorDocument(meta.listing.types, map.main.script);
   return {
     meta: {
       ...under(meta),
@@ -100,7 +100,7 @@ export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocu
       origin: { kind: 'editor', copyOf: { map: meta.header.map, revision: meta.identity.revision } },
       listing: meta.origin.kind === 'original' ? listingOfKind(meta.listing, editor.kind) : meta.listing,
     },
-    editor: { ...editor, map: stamp.id },
+    editor,
     main: scope(map.main),
     subMaps: new Map([...map.subMaps].map(([id, subMap]) => [id, scope(subMap)])),
   };

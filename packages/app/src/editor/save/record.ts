@@ -1,7 +1,12 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import type { MapSave } from '@open-northland/editor/io';
 import type { MapContent } from '@open-northland/editor/model';
-import { MAP_FORMAT_VERSION, type MapContentNames, type MapFileSuffix } from '@open-northland/map-format';
+import {
+  editorDocumentSuffix,
+  MAP_FORMAT_VERSION,
+  type MapContentNames,
+  type MapFileSuffix,
+} from '@open-northland/map-format';
 import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
 import {
   INSTALLED_MAP_RECORD_VERSION,
@@ -15,11 +20,14 @@ export interface SaveCheckInputs {
   readonly release: string;
 }
 
-/** The files a save writes: its documents as UTF-8 and its assets. */
-export function savedFiles(save: MapSave): Map<MapFileSuffix, Uint8Array> {
+/** The files a save writes: its documents as UTF-8 and its assets. `keptEditor`, an editor's document
+ *  this build leaves out (`readEditorDocument`), takes the place of the one the save wrote, so it stays
+ *  stored for a build that reads it and an open here says why it is left out. */
+export function savedFiles(save: MapSave, keptEditor?: string): Map<MapFileSuffix, Uint8Array> {
   const encoder = new TextEncoder();
   const files = new Map<MapFileSuffix, Uint8Array>(save.assets);
   for (const [suffix, text] of save.documents) files.set(suffix, encoder.encode(text));
+  if (keptEditor !== undefined) files.set(editorDocumentSuffix(null), encoder.encode(keptEditor));
   return files;
 }
 

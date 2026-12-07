@@ -148,16 +148,27 @@ describe('a library map written to a zip and read into another library', () => {
     expect(record).toMatchObject({ source: 'editor', editor: { check: { refused: [] } } });
   });
 
-  it("keeps the file's editor document under the map's id, also one that names another map", async () => {
+  it("keeps the file's editor document, and one this build leaves out as the file holds it", async () => {
     const mark = { check: 'rules.unusedGroup', target: { kind: 'map' } } as const;
-    const zip = await edited(await exported((await library()).client), (files) => {
-      const editor = JSON.parse(new TextDecoder().decode(files.get(EDITOR_DOCUMENT_SUFFIX)));
-      const moved = { ...editor, map: 'kraina_lodu', intended: [mark] };
-      files.set(EDITOR_DOCUMENT_SUFFIX, new TextEncoder().encode(JSON.stringify(moved)));
+    const exportedZip = await exported((await library()).client);
+    const withEditor = (editor: (stored: object) => object) =>
+      edited(exportedZip, (files) => {
+        const stored = JSON.parse(new TextDecoder().decode(files.get(EDITOR_DOCUMENT_SUFFIX)));
+        files.set(EDITOR_DOCUMENT_SUFFIX, new TextEncoder().encode(JSON.stringify(editor(stored))));
+      });
+    const marked = emptyLibrary();
+    const zip = await withEditor((stored) => ({ ...stored, intended: [mark] }));
+    expect(await marked.client.importZip(new Blob([zip]), OWN, COPY, [])).toMatchObject({ kind: 'imported' });
+    expect((await storedMap(marked.storage, COPY_ID)).editor).toMatchObject({ intended: [mark] });
+
+    const newer = JSON.stringify({ editorFormat: EDITOR_FORMAT + 1, seasons: ['winter'] });
+    const later = emptyLibrary();
+    const laterZip = await withEditor(() => JSON.parse(newer));
+    expect(await later.client.importZip(new Blob([laterZip]), KEEP_BOTH, COPY, [])).toMatchObject({
+      kind: 'imported',
     });
-    const into = emptyLibrary();
-    expect(await into.client.importZip(new Blob([zip]), OWN, COPY, [])).toMatchObject({ kind: 'imported' });
-    expect((await storedMap(into.storage, COPY_ID)).editor).toMatchObject({ map: COPY_ID, intended: [mark] });
+    const kept = (await later.storage.readMap(IMPORT_COPY_ID)).files.get(EDITOR_DOCUMENT_SUFFIX);
+    expect(new TextDecoder().decode(kept)).toBe(newer);
   });
 
   it('kept beside the map it holds, comes in under a new id, without a label, named as a copy', async () => {

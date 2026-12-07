@@ -5,7 +5,11 @@ export { type CellShift, type ModelChange, touchesScope } from './changes.js';
 export {
   defaultEditorDocument,
   EDITOR_FORMAT,
+  EDITOR_FORMAT_STEPS,
   EditorDocument,
+  type EditorDocumentDrop,
+  type EditorFormatStep,
+  FIRST_EDITOR_FORMAT,
   type IntendedMark,
   MAP_KINDS,
   RELEASED_EDITOR_FORMAT,

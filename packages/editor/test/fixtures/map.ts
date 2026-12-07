@@ -167,7 +167,6 @@ function metaDocument() {
 export function editorDocument(): EditorDocument {
   return {
     editorFormat: EDITOR_FORMAT,
-    map: MAP_ID,
     kind: 'scenario',
     ending: { choice: 'ownRules' },
     intended: [],

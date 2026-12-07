@@ -135,10 +135,7 @@ describe('saving the open map into the web library', () => {
       index: { id: COPY_ID, provenance: { kind: 'user' }, name: { pol: 'Dolina' } },
     });
     const first = await storedMap(storage, COPY_ID);
-    expect([first.meta.identity, first.editor?.map]).toEqual([
-      { revision: 1, created: MADE, saved: SAVED },
-      COPY_ID,
-    ]);
+    expect(first.meta.identity).toEqual({ revision: 1, created: MADE, saved: SAVED });
     expect(first.meta.checkedAgainst).toEqual({ pack: PACK });
     expect([...first.files.keys()].sort()).toEqual([...(record?.suffixes ?? [])].sort());
     expect(record?.size).toBe([...first.files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0));
