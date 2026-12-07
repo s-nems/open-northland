@@ -6,14 +6,12 @@ import type { ConvertedView, Page } from '@open-northland/map-format';
 export const MAX_NAMED_USERS = 8;
 
 /** What names a thing: a rule (its lines or its objective), a seat's plan, a seat's name, a group's
- *  name, a module or a briefing page. */
+ *  name or a briefing page. */
 export type User =
   | { readonly kind: 'rule' | 'group' | 'page'; readonly id: string }
-  | { readonly kind: 'plan' | 'seat'; readonly seat: number }
-  | { readonly kind: 'module' };
+  | { readonly kind: 'plan' | 'seat'; readonly seat: number };
 
-const userKey = (user: User): string =>
-  'id' in user ? user.id : 'seat' in user ? `${user.kind}${user.seat}` : user.kind;
+const userKey = (user: User): string => ('id' in user ? user.id : `${user.kind}${user.seat}`);
 
 function unique(users: readonly User[]): readonly User[] {
   const seen = new Map<string, User>();
@@ -43,8 +41,6 @@ function textUser(use: TextUse): User {
       return { kind: 'rule', id: use.rule };
     case 'groupName':
       return { kind: 'group', id: use.group };
-    case 'module':
-      return { kind: 'module' };
     case 'page':
       return { kind: 'page', id: use.page };
   }
@@ -93,8 +89,6 @@ function userText(user: User, qualified: (id: string) => string): string {
       return `seat ${user.seat} plan`;
     case 'seat':
       return `seat ${user.seat} name`;
-    case 'module':
-      return 'a module';
   }
 }
 

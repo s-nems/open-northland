@@ -82,7 +82,7 @@ function seatLines(
 }
 
 function stanceLines({ script }: MapScopeModel): string {
-  return `Teams: the format has none; each ordered seat pair has a stance, neutral unless written. Stances: ${stancesText(script)}. read_players prints the stances, the ending, modules, start settings and each seat's plan.`;
+  return `Teams: the format has none; each ordered seat pair has a stance, neutral unless written. Stances: ${stancesText(script)}. read_players prints the stances, the ending, the mode, start settings and each seat's plan.`;
 }
 
 /** The read_terrain arguments that show `continent`, named `near`, whole: round its centre as far as

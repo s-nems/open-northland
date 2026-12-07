@@ -386,13 +386,6 @@ describe('content name stage', () => {
     expect(refused({ units: raiders })).toEqual(['contentNames.missing @ script units.1.profession']);
   });
 
-  it("checks the slugs of the map's modules", () => {
-    const gearSchedule = { seats: [0], steps: [{ atSeconds: 60, grants: [{ goods: ['wood', 'crown'] }] }] };
-    expect(refused({ modules: { gearSchedule } })).toEqual([
-      'contentNames.missing @ script modules.gearSchedule.steps.0.grants.0.goods.1',
-    ]);
-  });
-
   it('refuses an object type the pack lacks, and only warns of one on a converted original', () => {
     const objects = {
       names: ['tree 01', 'cactus 02'],

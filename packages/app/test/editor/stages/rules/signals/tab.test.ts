@@ -318,10 +318,10 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
       'Ciastkocookie_big',
     ]);
     pick('opening.goods.add', 'Żywność');
-    expect(form().querySelector('.editor-addon__table tbody td')?.textContent).toBe(
+    expect(form().querySelector('.editor-form__table tbody td')?.textContent).toBe(
       'Żywnośćlub inna żywność tej grupy',
     );
-    expect(form().querySelector('.editor-addon__table th:nth-child(2)')?.textContent).toBe('Ile (od 1)');
+    expect(form().querySelector('.editor-form__table th:nth-child(2)')?.textContent).toBe('Ile (od 1)');
     const amount = keyed<HTMLInputElement>('opening.goods.0.amount');
     amount.value = '0';
     amount.dispatchEvent(new Event('change'));
@@ -414,11 +414,11 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
     showTab('Trybuty, sygnały i liczniki');
     click(row('Myto'));
     for (let n = 0; n < 5; n++) pick('opening.goods.add', `Towar ${n}`);
-    expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-addon__pick')?.hidden).toBe(true);
+    expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-form__pick')?.hidden).toBe(true);
     expect(form().textContent).toContain('Trybut prosi najwyżej o 5 towarów.');
     click(keyed('opening.goods.4.remove'));
     expect(document.activeElement).toBe(keyed('opening.goods.3.remove'));
-    expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-addon__pick')?.hidden).toBe(false);
+    expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-form__pick')?.hidden).toBe(false);
   });
 
   it('asks before deleting a tribute rules use, and empties their lines in one step', async () => {

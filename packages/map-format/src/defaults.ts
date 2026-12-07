@@ -6,7 +6,7 @@ import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from 
  * What an absent optional field of a map document means, owned by the format and frozen with its
  * version (MAP-FORMAT.md "Canonical form"): `{ value }` stands for that value, which lowering writes
  * and a reader also accepts written out; `none`, that the document holds none of it (no name, label,
- * cap, flag, entry, place or module part), which lowering writes as the game's form of nothing;
+ * cap, flag, entry or place), which lowering writes as the game's form of nothing;
  * `standard`, that the map leaves the matter to the game's standard rules or to the room, which only
  * a field that configures nothing at all may do; `ownPeople`, that the person, vehicle or ban is of
  * the people the roster gives its seat, which lowering writes out and no document names. A field is
@@ -17,16 +17,6 @@ export type FormatDefault = { readonly value: unknown } | 'none' | 'standard' | 
 
 /** The civilian men a computer seat's plan breeds towards when its `civilians.target` is absent. */
 export const FORMAT_AI_UNIT_LIMIT = 80;
-
-/** The values an absent module field stands for; parsing writes them out (MAP-FORMAT.md "Modules"). */
-export const MODULE_DEFAULTS = {
-  /** A gear grant is drawn for every soldier. */
-  chancePct: 100,
-  /** A gear grant gives no second good. */
-  extraChancePct: 0,
-  /** A landing ship shows nothing around it. */
-  revealNodes: 0,
-} as const;
 
 /** `fields` of every kind of the list at `list`, each meaning none when absent: a label, a flag, an
  *  entry. */
@@ -168,30 +158,6 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'computer.tasks[kind=build].count': { value: BUILD_DEFAULT_COUNT },
   'computer.tasks[kind=landing].vehicleType': 'none',
   'computer.tasks[kind=manTowers].archers': 'none',
-  'modules.siege': 'standard',
-  'modules.siege.attacks.launches.notice': 'none',
-  'modules.siege.attacks.launches.notice.description': 'none',
-  'modules.siege.attacks.targets.landings': 'none',
-  'modules.siege.attacks.notice': 'none',
-  'modules.siege.attacks.notice.description': 'none',
-  'modules.siege.landings': 'none',
-  'modules.siege.landings.notice': 'none',
-  'modules.siege.landings.notice.description': 'none',
-  'modules.siege.landings.revealNodes': { value: MODULE_DEFAULTS.revealNodes },
-  'modules.siege.catapults': 'none',
-  'modules.siege.builders': 'none',
-  'modules.siege.porters': 'none',
-  'modules.siege.soldierMix.weapon': 'none',
-  'modules.siege.towerGarrison': 'none',
-  'modules.siege.towerGarrison.posts.weapon': 'none',
-  'modules.gearSchedule': 'standard',
-  'modules.gearSchedule.steps.notice': 'none',
-  'modules.gearSchedule.steps.notice.description': 'none',
-  'modules.gearSchedule.steps.grants': 'none',
-  'modules.gearSchedule.steps.grants.chancePct': { value: MODULE_DEFAULTS.chancePct },
-  'modules.gearSchedule.steps.grants.extraChancePct': { value: MODULE_DEFAULTS.extraChancePct },
-  'modules.gearSchedule.steps.weaponUpgrades': 'none',
-  'modules.deathDrops': 'standard',
   ...ownPeople('start.bans', ['profession', 'houseType', 'good']),
   ...absent('start.bans', ['profession'], ...IDENTITY_FIELDS),
   ...absent('start.papers', ['learnPermit'], ...IDENTITY_FIELDS),

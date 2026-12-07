@@ -47,7 +47,7 @@ export const EDIT_CODES = {
   'contentNames.notEquipment': 'A line that gives people a good no equipment slot takes.',
   'contentNames.notWeapon': 'A replacePeopleWeapon line naming a good that is no weapon.',
   'identity.repeatedId': 'An id the batch leaves twice in one list.',
-  'identity.repeatedSeat': "A seat the batch leaves twice in one list, such as a module's seats.",
+  'identity.repeatedSeat': "A seat the batch leaves twice in one list, such as a lobby's hidden seats.",
   'identity.repeatedValue': "A value the batch leaves twice in one list, such as a plan's switchedOff.",
   'identity.repeatedSlot': 'A condition slot two conditions of a plan hold once the batch is applied.',
   'identity.repeatedRelation': 'A stance between two seats the batch leaves twice.',
@@ -57,8 +57,7 @@ export const EDIT_CODES = {
   'identity.repeatedGood': "A good the batch leaves twice in one unit's stock.",
   'references.subMapStartsItself': 'A start of the sub-map the line stands in.',
   'references.subMapCycle': 'A start of a sub-map whose starts lead back to the one the line stands in.',
-  'fit.offMap': 'A unit or module node the batch leaves off the map.',
-  'fit.unlistedModuleSeat': 'A seat a module names that the scope does not list.',
+  'fit.offMap': 'A unit the batch leaves off the map.',
   'fit.pageTextTooLong': "A briefing page's text with more paragraphs than the book shows.",
   'fit.lobbyOffMultiplayer': 'A lobby table on a sub-map, or on a map not listed for multiplayer.',
   'fit.armedProfessionLine': 'A weapon on a line that permits, discovers or asks of a profession.',
@@ -105,7 +104,6 @@ export const EDIT_CODES = {
     'A condition slot another condition of the plan holds: c<n> and the signal sg<n> share slot n, and one condition waits for a signal.',
   unknownCondition:
     'A condition id, a signal or a $name of an earlier add_condition that names no condition of the plan.',
-  outOfScope: 'A part of the map apply_edits reads but does not write, such as the siege module.',
   mainScopeOnly: 'The ending or the mode, which only the main map has, written in a sub-map.',
   endingNotOffered:
     'An ending the editor does not offer on this kind of map, such as a time limit in a skirmish.',

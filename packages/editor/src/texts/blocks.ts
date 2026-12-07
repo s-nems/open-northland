@@ -152,8 +152,8 @@ function removedAt<Item>(list: readonly Item[], at: number): Item[] | null {
 }
 
 /** The text the block at `where` of an editor page names in `field`, its words or a spoken line's
- *  speaker, where nothing else of its scope names it: no other block or field of any page, rule, seat,
- *  group or module. Null for a block without that field and for a text named elsewhere too. */
+ *  speaker, where nothing else of its scope names it: no other block or field of any page, rule, seat
+ *  or group. Null for a block without that field and for a text named elsewhere too. */
 export function textNamedOnlyByBlock(
   map: MapContent,
   where: BlockAt,

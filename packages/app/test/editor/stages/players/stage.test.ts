@@ -4,7 +4,6 @@ import { mapLobbySlots, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { listedForMultiplayer, lowerScript } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { seatRow } from '../../../../../editor/test/fixtures/players.js';
-import { siegeScript } from '../../../../../editor/test/fixtures/siege.js';
 import { authoredVacantMode, vacantOffers } from '../../../../src/entries/main-menu/lobby/roster-state.js';
 import {
   CART_HOUSE,
@@ -495,19 +494,6 @@ describe('the Players stage', () => {
     expect(block).toContain('Na mapie jest 61 ofert, a gra rejestruje tylko pierwsze 60.');
     // An amount past the editor's bound shows as the map holds it.
     expect((control('offers.gb1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
-  });
-
-  it('deleting a raider of the siege says the mechanic loses its target', async () => {
-    const { model } = await openPlayersStage({ ...siegeScript() }, 'scenario');
-    selectSeat(4);
-    click(control('seat.4.remove') as Element);
-    const asked = document.querySelector('.editor-dialog');
-    expect(asked?.textContent).toContain(
-      'Mechanika „Oblężenie” traci 1 cel, w którym ten gracz atakuje albo jest atakowany.',
-    );
-    click(asked?.querySelector('.on-button--primary') as Element);
-    await drawn();
-    expect(model.main.script.modules.siege?.attacks.targets).toHaveLength(1);
   });
 
   it('an undo under the delete question closes it and deletes nothing', async () => {

@@ -31,13 +31,7 @@ import {
   type TerrainDocument,
   type TextsDocument,
 } from '@open-northland/map-format';
-import {
-  additionsMeta,
-  readMapAdditions,
-  scriptWithModules,
-  scriptWithPeople,
-  terrainWithObjectEdits,
-} from './additions.js';
+import { additionsMeta, readMapAdditions, scriptWithPeople, terrainWithObjectEdits } from './additions.js';
 import { cutsceneIdsOf, pageGroupsOf, type ResolvedBriefing, resolveMapBriefing } from './briefing.js';
 import { sha256Hex } from './digest.js';
 import { type ConvertedDocuments, liftMapDocuments } from './documents.js';
@@ -448,7 +442,6 @@ export async function convertMapFolder(
     // A schema-invalid script degrades that map to no roster rather than aborting the batch.
     folder.warn(`script undecodable: ${errorMessage(err)}`);
   }
-  if (additions !== undefined) script = scriptWithModules(folder, additions, script, terrain, stringTables);
 
   report('briefing');
   const availableCharacters = Math.min(

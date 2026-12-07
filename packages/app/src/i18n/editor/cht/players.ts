@@ -36,14 +36,6 @@ export const players = {
     planLines: plural(
       '其他玩家的電腦計畫中有 {count} 行指定了它。這些行會保留，並指向地圖上不存在的玩家；遊戲仍會載入這張地圖。',
     ),
-    modules: {
-      siegeOff:
-        '機制「{name}」將關閉：這名玩家在其中擁有要塞，或是它的最後一個目標。目前無法重新開啟；只有復原才能恢復。',
-      siege: plural('機制「{name}」將失去 {count} 個目標，這名玩家在這些目標中進攻或被進攻。'),
-      gearSchedule: '機制「{name}」不再向這名玩家提供裝備。',
-      deathDrops: '機制「{name}」不再適用於這名玩家。',
-      off: '機制「{name}」將關閉：沒有這名玩家，其中就不剩任何人了。',
-    },
     lastPerson: '地圖上將沒有可由真人扮演的玩家：在你新增一位之前，遊戲不會載入這張地圖。',
     confirm: '刪除玩家',
     done: '已刪除{player}。其他玩家的編號不變。',

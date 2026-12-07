@@ -40,7 +40,7 @@ export type EntityType =
   | 'page'
   | 'stance'
   | 'ending'
-  | 'module'
+  | 'mode'
   | 'start'
   | 'plan'
   | 'rule'

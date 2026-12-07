@@ -14,8 +14,8 @@ import { type StepStates, stepStands } from './steps.js';
 export type EditKind = 'changed' | 'added' | 'deleted';
 
 /** A rule, folder, thing, text or page of a scope that changed since the layer's last call on it, or a
- *  part of its players: `seat 1`, `seat 1 control`, `seat 1 plan`, `stance 1->0`, `start papers`, `module deathDrops`,
- *  and on the main map `ending` and `module mode`. */
+ *  part of its players: `seat 1`, `seat 1 control`, `seat 1 plan`, `stance 1->0`, `start papers`, and on
+ *  the main map `ending` and `mode`. */
 export interface PlayerEdit {
   readonly id: string;
   readonly kind: EditKind;
@@ -97,8 +97,8 @@ const seenDocuments = (model: MapModel, scope: SubMapId | null): SeenDocuments =
   meta: model.meta,
 });
 
-/** The players' parts of a scope by key: seats, plans, stances, the start's lists and modules, and on
- *  the main map the ending (its choice and the victory table, as one text) and the mode. */
+/** The players' parts of a scope by key: seats, plans, stances and the start's lists, and on the main
+ *  map the ending (its choice and the victory table, as one text) and the mode. */
 function playerParts(
   { script, editor, meta }: SeenDocuments,
   main: boolean,
@@ -115,10 +115,9 @@ function playerParts(
   for (const plan of script.computer) things.set(`seat ${plan.seat} plan`, plan);
   for (const row of script.relations) things.set(`stance ${row.from}->${row.to}`, row.stance);
   for (const [list, rows] of Object.entries(script.start)) things.set(`start ${list}`, rows);
-  for (const [name, module] of Object.entries(script.modules)) things.set(`module ${name}`, module);
   if (!main) return;
   things.set('ending', JSON.stringify({ ending: editor.ending, victory: script.victory }));
-  if (meta.listing.mode !== undefined) things.set('module mode', meta.listing.mode);
+  if (meta.listing.mode !== undefined) things.set('mode', meta.listing.mode);
 }
 
 function seenOf(documents: SeenDocuments, main: boolean): Seen {

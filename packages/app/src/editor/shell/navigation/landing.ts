@@ -40,7 +40,7 @@ const AT_START: ReadonlySet<CheckId> = new Set<CheckId>([
 export interface LandingDeps {
   /** The main map or the sub-map the view shows. */
   readonly shown: SubMapId | null;
-  readonly rules: Pick<RulesStage, 'select' | 'showEnding' | 'openAddon' | 'openGroup'>;
+  readonly rules: Pick<RulesStage, 'select' | 'showEnding' | 'openGroup'>;
   readonly players: Pick<PlayersStage, 'openSeat' | 'openPlan' | 'openRoster'>;
   readonly texts: Pick<
     TextsStage,
@@ -82,9 +82,6 @@ export function createLanding(deps: LandingDeps): Landing {
         break;
       case 'ending':
         rules.showEnding();
-        break;
-      case 'addon':
-        rules.openAddon(to.addon);
         break;
       case 'group':
         rules.openGroup(to.group);

@@ -75,6 +75,21 @@ describe('the Rules stage', () => {
     expect(row(4).getAttribute('aria-current')).toBe('true');
   });
 
+  it('holds the sub-map list on a tab of its own, which draws nothing on the map', async () => {
+    const { map } = await open();
+    const tabNamed = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('.on-tab')].find((each) =>
+        each.textContent?.startsWith(name),
+      );
+    const panel = () => document.querySelector('.editor-rules__sub-maps');
+    expect(panel()?.hasAttribute('hidden')).toBe(true);
+    tabNamed('Mapy podrzędne')?.click();
+    expect(panel()?.hasAttribute('hidden')).toBe(false);
+    expect(map.marks()?.places ?? []).toEqual([]);
+    tabNamed('Reguły')?.click();
+    expect(panel()?.hasAttribute('hidden')).toBe(true);
+  });
+
   it('shows „Gotowe reguły” pressed while they are open, and closes them to the rule open before', async () => {
     const { words } = await open();
     const recipes = buttonNamed(words.rules.list.recipes);

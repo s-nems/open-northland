@@ -56,74 +56,6 @@ export {
   flowRoutes,
 } from './flow/routes.js';
 export { type RuleKinds, ruleKinds } from './kinds.js';
-export {
-  blankDeathDrops,
-  type DeathDrops,
-  setWithheldSeat,
-  switchDeathDrops,
-} from './modules/death-drops.js';
-export {
-  addGearGood,
-  addGearRow,
-  addWeaponUpgrade,
-  blankGearSchedule,
-  deleteGearRow,
-  type GearRefusal,
-  type GearSchedule,
-  type GearStepName,
-  type GearTable,
-  gearColumnBounds,
-  gearDeleteRefusal,
-  gearNotice,
-  gearTableState,
-  setGearCell,
-  setGearNotice,
-  setGearSeat,
-  switchGearSchedule,
-} from './modules/gear.js';
-export type { Bounds, ModuleEdit } from './modules/module.js';
-export type { ModuleNotice } from './modules/notice.js';
-export type { SeatListRefusal } from './modules/seats.js';
-export {
-  blankSiege,
-  type Siege,
-  type SiegePart,
-  type SiegeRefusal,
-  type SiegeRole,
-  type SiegeStep,
-  seatOf,
-  setSiegeSeat,
-  siegeRoles,
-  siegeTimeline,
-  switchSiege,
-} from './modules/siege.js';
-export {
-  blankSiegePart,
-  type SiegeName,
-  type SiegeNumber,
-  type SiegePlace,
-  setSiegeName,
-  setSiegeNumber,
-  setSiegePart,
-  setSiegePlace,
-  siegeBounds,
-  siegeName,
-  siegeNumber,
-  siegePlace,
-  siegeUnit,
-} from './modules/siege-fields.js';
-export { type NoticeAt, setSiegeNotice, siegeNotice } from './modules/siege-notices.js';
-export {
-  addSiegeRow,
-  deleteSiegeRow,
-  type SiegeCell,
-  type SiegeNumberColumn,
-  type SiegeTable,
-  setSiegeCell,
-  siegeColumnBounds,
-  siegeSoldierJob,
-  siegeTableState,
-} from './modules/siege-rows.js';
 export { attitudeChange } from './recipes/attitude.js';
 export { chestReward, EMPTY_CHEST } from './recipes/chest.js';
 export { commitRecipe } from './recipes/commit.js';
@@ -176,12 +108,10 @@ export { drawnScript, drawsSameWorld } from './script/drawn-script.js';
 export { type CopyName, duplicateLine, duplicateRules, lineCopyRefused } from './script/duplicate.js';
 export {
   commitEndingEdit,
-  commitMetaScriptEdit,
   commitScriptAndPageEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
   type EditorScriptEdit,
-  type MetaScriptEdit,
   type RuleStep,
   ruleStep,
   type ScriptEdit,
@@ -394,6 +324,7 @@ export {
 export type { CountForms, PlanVocabulary, RuleVocabulary } from './sentences/vocabulary.js';
 export { type PickerTable, type Shelf, type ShelfView, shelvesOf } from './shelves.js';
 export {
+  type Bounds,
   filledSlot,
   flippedSlot,
   RANGE_MAX,

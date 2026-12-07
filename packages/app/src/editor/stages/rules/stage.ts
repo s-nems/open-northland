@@ -36,13 +36,7 @@ import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';
-import {
-  createRuleMarks,
-  type FormPoint,
-  guardPicks,
-  type RulesMap,
-  type TabMarks,
-} from '../../marks/rule-marks.js';
+import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from '../../marks/rule-marks.js';
 import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
 import { shownLabel } from '../../reading/names.js';
@@ -50,15 +44,12 @@ import { keptPlanReaders, type PlanReader } from '../../reading/plan-names.js';
 import { ruleReading } from '../../reading/reading.js';
 import { placeWhere } from '../../rule-lines/entries.js';
 import type { LineList } from '../../rule-lines/lines.js';
-import { pickFormPoint } from '../../rule-lines/map-picks.js';
 import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/frame/layout.js';
 import { noteCard } from '../../shell/frame/panels.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
-import { nodePlace } from '../../shell/map/show-on-map.js';
 import { shownMapText } from '../../shell/map-text.js';
 import type { Clothing } from '../../units/clothing.js';
 import type { EquipmentContent } from '../objects/owned/equipment.js';
-import { type Addon, createAddonsTab } from './addons/tab.js';
 import { createEndingLine } from './ending/line.js';
 import type { PlanGuest } from './flow/editing/form-pane.js';
 import { createRuleFlowView } from './flow/view.js';
@@ -85,7 +76,7 @@ export interface RulesStageDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly content: ContentNames;
-  /** What the add-on forms offer from the content. */
+  /** What the rule forms offer from the content. */
   readonly choices: ContentChoices;
   /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
   readonly equipment: EquipmentContent;
@@ -120,7 +111,7 @@ export interface RulesStageDeps {
   readonly sounds: GameSoundPlayer;
   /** Paints the picture of a building's look, which a building slot's list shows. */
   readonly housePicture: HousePicture;
-  /** The „Mapy podrzędne” list, which stands under the add-ons. */
+  /** The „Mapy podrzędne” list, which its own tab shows. */
   readonly subMaps: HTMLElement;
   /** The Gracze stage's plan editor, which „Przebieg” holds in its pane to edit a plan there. */
   readonly plan: () => PlanGuest;
@@ -165,8 +156,6 @@ export interface RulesStage {
   openGroup(id: string): void;
   /** The rule open on the Reguły tab; null while another tab shows or no rule is open. */
   openedRule(): RuleId | null;
-  /** Open add-on `addon` in „Mechaniki”, the keyboard in its form. */
-  openAddon(addon: Addon): void;
   /** A click on the map at node `(hx, hy)`: while „Przebieg” is open, a place's mark there narrows it to
    *  the rules that name the place; whether the click landed on one. */
   placeClicked(hx: number, hy: number): boolean;
@@ -221,8 +210,6 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   setStyleVar(root, '--editor-rules-list-min', `${RULES_LIST_MIN_PX}px`);
   setStyleVar(root, '--editor-rules-opened-min', `${RULES_OPENED_MIN_PX}px`);
   const left = element('div', 'editor-rules__left');
-  /** The points of the add-on form that shows, which the map draws while the Mechaniki tab is open. */
-  let addonPoints: readonly FormPoint[] = [];
   // A pick ends as soon as the open rule, the tab, the place or group chosen or the script it was armed
   // for changes.
   const map = guardPicks(deps.map, script, () => [
@@ -344,7 +331,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openTribute: (id) => leaveRule(() => things.signals.open(id)),
     openThing: (id) => leaveRule(() => things.openThing(id)),
   });
-  // The right column shows the opened rule, or what the Mechaniki or Trybuty, sygnały i liczniki tab has chosen.
+  // The right column shows the opened rule, or what the Miejsca, Grupy or Trybuty, sygnały i liczniki tab has chosen.
   const right = element('div', 'editor-rules__right');
   right.append(opened.element);
   root.append(left, right);
@@ -368,26 +355,6 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     if (held.isConnected && held.closest('[hidden]') === null) return;
     fallback();
   }
-  const addons = createAddonsTab({
-    words: words.rules.addons,
-    shell: words.shell,
-    model,
-    scope,
-    history,
-    choices: deps.choices,
-    names: reading.names,
-    toast: deps.toast,
-    openPlayers: () => deps.openStage('players'),
-    subMaps: deps.subMaps,
-    map: {
-      pick: (label, write, back) => pickFormPoint(map, words.rules.slots, label, write, back),
-      showPoint: (point) => map.showPlace(nodePlace(point.hx, point.hy)),
-      show(points) {
-        addonPoints = points;
-        if (tab === 'addons') marks.showTab(tabMarks());
-      },
-    },
-  });
   const things = createThingTabs({
     words,
     model,
@@ -546,21 +513,24 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     keyboardBack: deps.keyboardBack,
     stageKey,
   });
+  // „Mapy podrzędne”: the map's sub-maps, which no other tab lists.
+  const subMapsPanel = element('div', 'editor-rules__panel editor-rules__sub-maps');
+  subMapsPanel.append(deps.subMaps);
   left.append(
     ending?.element ?? endingNote,
     tabs.element,
     listPanel.element,
-    addons.list,
     ...things.all.map(([, thingTab]) => thingTab.list),
+    subMapsPanel,
   );
-  right.append(addons.detail, ...things.all.map(([, thingTab]) => thingTab.detail));
+  right.append(...things.all.map(([, thingTab]) => thingTab.detail));
   /** What the map shows while the tab open is not Reguły. */
   function tabMarks(): TabMarks | null {
     if (tab === 'rules')
       return selection.open() === null && recipes.current() !== null
         ? { kind: 'places', places: recipes.places() }
         : null;
-    return tab === 'addons' ? { kind: 'points', points: addonPoints } : things.marks(tab);
+    return tab === 'subMaps' ? { kind: 'none' } : things.marks(tab);
   }
   /** The rule of `line` open on the Reguły tab, the keyboard on that line. */
   function openLine(line: ThingLine): void {
@@ -656,13 +626,12 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       places: current.places.length,
       groups: current.groups.length,
       signals: current.tributes.length + current.signals.length + (current.counters?.length ?? 0),
-      addons: null,
+      subMaps: null,
     });
     setHidden(listPanel.element, tab !== 'rules');
-    setHidden(addons.list, tab !== 'addons');
+    setHidden(subMapsPanel, tab !== 'subMaps');
     // In „Przebieg”'s pane the open rule's form shows whatever tab the panel shows.
     setHidden(opened.element, tab !== 'rules' && flowWindow.formArea() === null);
-    setHidden(addons.detail, tab !== 'addons');
     for (const [own, thingTab] of things.all) {
       setHidden(thingTab.list, tab !== own);
       setHidden(thingTab.detail, tab !== own);
@@ -775,11 +744,6 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openRecipe: (recipe) => showRecipes(recipe),
     travelled: () => flowWindow.keepKeyboard(travelled),
     openGroup: (id) => things.groups.open(id),
-    openAddon(addon) {
-      tab = 'addons';
-      drawTabs();
-      addons.open(addon);
-    },
     placeClicked(hx, hy) {
       const place = marks.placeAt(hx, hy);
       return place !== null && flowWindow.filterPlace(place.id);
@@ -796,7 +760,6 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       flowWindow.dispose();
       opened.dispose();
       unlisten();
-      addons.dispose();
       for (const [, thingTab] of things.all) thingTab.dispose();
       dialog?.close();
       listPanel.dispose();

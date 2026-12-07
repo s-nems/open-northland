@@ -27,6 +27,12 @@
   flex-direction: column;
   min-height: 0;
 }
+.on-hud .editor-rules__sub-maps {
+  padding: 0 12px 12px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
 .on-hud
   :is(
     .editor-rules__panel,
@@ -59,7 +65,7 @@
   letter-spacing: 0.04em;
 }
 /* The select reads its longest choice whole, an editor design value. */
-.on-hud .editor-rules__ending-head .editor-addon__select {
+.on-hud .editor-rules__ending-head .editor-form__select {
   min-width: 170px;
 }
 .on-hud .editor-rules__ending-state,
@@ -108,7 +114,7 @@
     .editor-rules__ending-counts,
     .editor-rules__ending-state,
     .editor-rules__ending-detail,
-    .editor-addon__field,
+    .editor-form__field,
     .editor-mark,
     .on-button,
     .editor-rules__link

@@ -176,7 +176,6 @@ function plannedScope(place: BlankScopePlace, plan: GroundPlan, rules: GroundRul
       tributes: [],
       folders: [{ id: FIRST_FOLDER, rules: [] }],
       computer: [],
-      modules: {},
       units: [],
       families: [],
     }),

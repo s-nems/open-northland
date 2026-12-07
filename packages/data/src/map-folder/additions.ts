@@ -6,7 +6,6 @@ import { MAX_OBJECT_LEVEL, MIN_OBJECT_LEVEL } from '../schema/maps/terrain/layer
 import { MapPoint, UINT32_MAX } from '../schema/maps/values.js';
 import { MAX_ID_NUMBER, MAX_NAME_CHARS } from './limits.js';
 import { MAX_AUTHOR_CHARS, RoomDefaults } from './meta-fields.js';
-import { MapModules } from './schema.js';
 
 /** The file a map folder may hold beside the original's own: what this engine adds to the map. Its
  *  name is reserved in every map folder, and the map's identity never comes from it. */
@@ -82,10 +81,7 @@ export const ORIGINAL_GAMES = ['asgard', 'northland', 'wonder'] as const;
 export const OriginalGame = z.enum(ORIGINAL_GAMES);
 export type OriginalGame = z.infer<typeof OriginalGame>;
 
-/**
- * `opennorthland.json` as a map folder holds it. A reader accepts exactly its own `version`; each
- * module carries a version of its own beside it.
- */
+/** `opennorthland.json` as a map folder holds it. A reader accepts exactly its own `version`. */
 export const MapAdditionsFile = z.strictObject({
   version: z.literal(MAP_ADDITIONS_VERSION),
   mode: MapAdditionsMode.optional(),
@@ -98,7 +94,5 @@ export const MapAdditionsFile = z.strictObject({
   objects: z.array(MapObjectEdit).min(1).max(MAX_OBJECT_EDITS).optional(),
   /** People placed after the script's own, in this order. */
   people: z.array(MapAddedPerson).min(1).max(MAX_ADDED_PEOPLE).optional(),
-  /** The rules the simulation adds over the map's script. */
-  modules: MapModules.optional(),
 });
 export type MapAdditionsFile = z.infer<typeof MapAdditionsFile>;

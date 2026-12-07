@@ -100,8 +100,6 @@ export interface RefusalParams {
   'shape.uncheckedRest': { readonly checked: number; readonly length: number };
   /** A converted original holds what only a map made in the editor holds. */
   'shape.editorOnly': None;
-  /** A map that is no converted original holds what only a converted original holds. */
-  'shape.originalOnly': None;
   'identity.repeatedId': OfId;
   'identity.repeatedSeat': OfSeat;
   'identity.repeatedValue': { readonly value: string };
@@ -161,7 +159,6 @@ export interface RefusalParams {
   /** The terrain names contents for an object of graphic `name`, which is no chest. */
   'contentNames.notChest': { readonly name: string };
   'fit.offMap': { readonly hx: number; readonly hy: number };
-  'fit.unlistedModuleSeat': OfSeat;
   /** A language of an editor page's text holds more paragraphs than the book sets. */
   'fit.pageTextTooLong': { readonly paragraphs: number; readonly max: number };
   /** A lobby table on a script that does not play as multiplayer: a sub-map's, or the main script of a
@@ -207,7 +204,6 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'shape.listTooLong': true,
   'shape.uncheckedRest': true,
   'shape.editorOnly': true,
-  'shape.originalOnly': true,
   'identity.repeatedId': true,
   'identity.repeatedSeat': true,
   'identity.repeatedValue': true,
@@ -239,7 +235,6 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'contentNames.notWeapon': true,
   'contentNames.notChest': true,
   'fit.offMap': true,
-  'fit.unlistedModuleSeat': true,
   'fit.pageTextTooLong': true,
   'fit.lobbyOffMultiplayer': true,
   'fit.armedProfessionLine': true,

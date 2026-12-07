@@ -269,7 +269,7 @@ export function triggerFields(
   sameSeat.textContent = said.sameSeat;
   const noTribute = element('p', 'editor-note');
   noTribute.textContent = said.noTribute;
-  const grid = element('div', 'editor-addon__grid');
+  const grid = element('div', 'editor-form__grid');
   grid.append(kind.element, ...Object.values(parts).map((part) => part.element));
   const root = element('div', 'editor-recipe__trigger');
   root.append(grid, sameSeat, noTribute);

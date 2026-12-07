@@ -279,15 +279,6 @@ const script = {
       ],
     },
   ],
-  modules: {
-    gearSchedule: {
-      seats: [1],
-      steps: [
-        { atSeconds: SAMPLE_SECONDS, grants: [{ goods: ['axe'] }] },
-        { atSeconds: 2 * SAMPLE_SECONDS, weaponUpgrades: [{ from: 'axe', to: 'mail' }] },
-      ],
-    },
-  },
   units: [
     {
       id: 'u1',

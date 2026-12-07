@@ -2,7 +2,6 @@ import { gzipSync } from 'node:zlib';
 import { bytesToBase64 } from '@open-northland/data';
 import { encodeTerrain, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { MapRefusedError } from '../../../src/content/map/refusal-text.js';
 import { heldMapAssets } from '../../../src/content/transfer/documents.js';
 import {
   decodeMapTransfer,
@@ -145,33 +144,6 @@ describe('verified map documents and bounded transfer', () => {
     await expect(decodeMapTransfer('not base64', expected())).rejects.toThrow();
     await expect(decodeMapTransfer(bytesToBase64(new Uint8Array([255])), expected())).rejects.toThrow();
   });
-  it("refuses a peer's map that holds a siege, which only this build's own converted maps hold", async () => {
-    const siege = {
-      stronghold: { seat: 0, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
-      tribe: 'viking',
-      soldierMix: [{ weight: 1 }],
-      attacks: {
-        launches: [{ landPeople: 4, ships: 0, atSeconds: 600 }],
-        repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },
-        endDeadPct: 60,
-        endAfterSeconds: 600,
-        targets: [{ seat: 1, raider: 2, at: { hx: 4, hy: 4 } }],
-      },
-      guard: {
-        base: 10,
-        perSeatStep: 2,
-        stepSeconds: 300,
-        perSeatMax: 20,
-        refill: { everySeconds: 60, basePeople: 2, stepPeople: 1, stepSeconds: 300, maxPeople: 6 },
-      },
-    };
-    const besieged = { ...SCRIPT, modules: { siege } };
-    const fingerprint = verifyMapDocuments('island', MAP, besieged).fingerprint;
-    await expect(
-      decodeMapTransfer(wire(documents({ script: besieged })), { ...expected(), fingerprint }),
-    ).rejects.toThrow(MapRefusedError);
-  });
-
   it('bounds bytes before decoding, inflating or reading a large HTTP body', async () => {
     await expect(
       decodeMapTransfer('A'.repeat(Math.ceil(MAX_MAP_TRANSFER_BYTES / 3) * 4 + 4), expected()),

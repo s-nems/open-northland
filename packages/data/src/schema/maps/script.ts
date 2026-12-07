@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { PERSON_STAGES } from '../../catalog/person-identities.js';
-import { MapModules } from '../../map-modules/schema.js';
 import type { MissionGoal, MissionResult } from '../../missions/opcodes.js';
 import { COUNTER_COMPARISONS } from '../../missions/params.js';
 import { Provenance } from '../record.js';
@@ -682,8 +681,6 @@ export const MapScript = z.strictObject({
   /** The `[misc_weather]` rectangles in file order, applied at map load before any script write. */
   weather: z.array(MapWeatherRectangle).default([]),
   missions: z.array(MapMission).default([]),
-  /** The rules this engine adds over the script, from the folder's `opennorthland.json`. */
-  modules: MapModules.optional(),
   source: Provenance.optional(),
 });
 export type MapScript = z.infer<typeof MapScript>;

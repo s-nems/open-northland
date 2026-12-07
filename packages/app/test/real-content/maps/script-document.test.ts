@@ -143,9 +143,9 @@ const UNIT_DROPS = [
 const UNIT_LOSSES = ['unitNotPlayed'] as const;
 
 /** The people the corpus's documents name: those of a tribe (42,134 units, 4,275 spawn lines, 81 lines
- *  that allow or discover, 442 computer tasks, 7 siege soldiers) and those of whatever people (54
- *  counting lines, 51 bans). */
-const NAMED_PEOPLE = { figures: 46_939, identities: 105 };
+ *  that allow or discover, 442 computer tasks) and those of whatever people (54 counting lines, 51
+ *  bans). */
+const NAMED_PEOPLE = { figures: 46_932, identities: 105 };
 
 /** The fields a figure holds in one order, so two that name the same are one text. */
 const figureText = (figure: Figure): string =>

@@ -600,11 +600,6 @@ export const terrain = {
       },
       weatherRemoved: 'obszary pogody',
       weatherClipped: 'obszary pogody przycięte do nowej mapy',
-      siegeOff:
-        'oblężenie: wyłączy się, bo jego twierdza albo każdy cel leży w uciętej części, a na razie nie da się go włączyć z powrotem',
-      siegeTargets: 'cele oblężenia',
-      siegeLandings: 'lądowania oblężenia z morza',
-      siegePorters: 'flaga tragarzy oblężenia',
       views: {
         one: '{count} przesunięcie widoku gry w odprawie pokazuje uciętą część: zniknie, a strona nie przesunie już tam widoku',
         few: '{count} przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',

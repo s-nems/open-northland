@@ -89,12 +89,12 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
     bounds: () => START_BOUNDS,
     tip: words.slots.typed.whole,
     note: startNote,
-    texts: typedTexts(words.addons.form, 'number'),
+    texts: typedTexts(words.form, 'number'),
     write: (value) => {
       if (shown !== null) deps.start(shown.id, value);
     },
   });
-  const startLine = element('div', 'editor-addon__line');
+  const startLine = element('div', 'editor-form__line');
   startLine.append(start.element);
   startSection.append(startHeading, startLine, startNote.element, noteLine(own.counterStartNote));
   startNote.clearsOnLeaving(startSection);

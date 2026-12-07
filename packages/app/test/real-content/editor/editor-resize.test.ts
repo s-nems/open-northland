@@ -53,7 +53,7 @@ vi.mock('../../../src/content/map-source/index.js', async (original) => ({
   mapFetch: async () => servedContentFile,
 }));
 
-/** A siege map with heroes, a campaign map with sub-maps and briefings, and the map with the longest
+/** A fortress map with heroes, a campaign map with sub-maps and briefings, and the map with the longest
  *  script. */
 const SAMPLE_MAPS = ['specjalna_forteca_ragnarok', 'wonder-campaign_03_03', 'walhalla'];
 const SAMPLE_TIMEOUT_MS = 600_000;

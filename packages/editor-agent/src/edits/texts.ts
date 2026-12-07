@@ -77,7 +77,7 @@ const isTextId = (id: string): boolean => TextId.safeParse(id).success;
 const EXPECT = 'expect';
 
 /** Every string of a raw op that may stand for a text id, in any field of any entity type: a rule's
- *  lines, a page's blocks, a module's notices, a text op's id. A line's `expect` describes a stored
+ *  lines, a page's blocks, a text op's id. A line's `expect` describes a stored
  *  line and names nothing new. Over-collecting only makes an inline text a new record. */
 function opTexts(value: unknown, key?: string): string[] {
   if (key === EXPECT) return [];

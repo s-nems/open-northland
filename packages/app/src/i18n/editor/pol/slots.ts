@@ -108,7 +108,6 @@ export const slots = {
       vehicles: 'Klikaj na mapie, co dodać do grupy {group}. Esc kończy.',
       animals: 'Klikaj na mapie, co dodać do grupy {group}. Esc kończy.',
     },
-    formPoint: 'Wskaż na mapie: {point}',
   },
   bannerTips: {
     point: 'Wskaż punkt dla: {sentence}',

@@ -16,7 +16,7 @@ import {
   scopeOf,
 } from '../model/index.js';
 
-import type { AddonName, Fix, FixPlace } from './fix.js';
+import type { Fix, FixPlace } from './fix.js';
 import type { ProblemSubject } from './subject.js';
 
 type Rule = ScriptDocument['folders'][number]['rules'][number];
@@ -191,10 +191,6 @@ function scriptPlace(
             to: { kind: 'group', group: group.id as GroupId },
           };
     }
-    case 'modules':
-      return typeof row === 'string' && isAddon(script, row)
-        ? { subject: subject(MAP), stage, to: { kind: 'addon', addon: row } }
-        : null;
     case 'victory':
       return { subject: subject(MAP), stage, to: { kind: 'ending' } };
     case 'start': {
@@ -209,10 +205,6 @@ function scriptPlace(
         ? { subject: subject(MAP), stage, to: { kind: 'players' } }
         : null;
   }
-}
-
-function isAddon(script: ScriptDocument, name: string): name is AddonName {
-  return Object.hasOwn(script.modules, name);
 }
 
 /** The control that leads to `to` in the main map (null) or sub-map `subMap`, named after the fix as
@@ -251,8 +243,6 @@ function labelOf(script: ScriptDocument, to: FixPlace, fills: boolean): Catalogu
       return text('seat', { seat: to.seat });
     case 'plan':
       return text(fills ? 'fillPlan' : 'plan', { seat: to.seat });
-    case 'addon':
-      return text(`addon.${to.addon}`);
     case 'text':
     case 'page':
     case 'missingTexts':

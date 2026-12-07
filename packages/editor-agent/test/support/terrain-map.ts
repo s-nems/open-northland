@@ -139,7 +139,6 @@ export function terrainScript(): ScriptDocument {
     start: { papers: [], bans: [], weather: [] },
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
-    modules: {},
   });
 }
 

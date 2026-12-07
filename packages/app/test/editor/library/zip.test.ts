@@ -136,7 +136,6 @@ describe('a library map written to a zip and read into another library', () => {
         replaced: false,
         refused: null,
         players: record?.index.players,
-        siegeLeftOut: false,
       },
     });
     const copy = await storedMap(into.storage, COPY_ID);
@@ -270,37 +269,6 @@ describe('a library map written to a zip and read into another library', () => {
       kind: 'missing',
       file: { type: 'image/png', use: { kind: 'mapPicture' } },
     });
-  });
-
-  it('leaves out a siege the file holds, whatever origin it claims, and says so', async () => {
-    const siege = {
-      stronghold: { seat: 0, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
-      tribe: 'viking',
-      jobMix: [{ job: 'soldier', weight: 1 }],
-      attacks: {
-        launches: [{ landPeople: 4, ships: 0, atSeconds: 600 }],
-        repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },
-        endDeadPct: 60,
-        endAfterSeconds: 600,
-        targets: [{ seat: 1, raider: 2, at: { hx: 4, hy: 4 } }],
-      },
-      guard: {
-        base: 10,
-        perSeatStep: 2,
-        stepSeconds: 300,
-        perSeatMax: 20,
-        refill: { everySeconds: 60, basePeople: 2, stepPeople: 1, stepSeconds: 300, maxPeople: 6 },
-      },
-    };
-    const zip = await edited(await exported((await library()).client), (files) => {
-      const script = JSON.parse(new TextDecoder().decode(files.get(MAP_DOCUMENT_SUFFIXES.script)));
-      const besieged = { ...script, modules: { ...script.modules, siege } };
-      files.set(MAP_DOCUMENT_SUFFIXES.script, new TextEncoder().encode(JSON.stringify(besieged)));
-    });
-    const into = emptyLibrary();
-    const outcome = await into.client.importZip(new Blob([zip]), OWN, COPY, []);
-    expect(outcome).toMatchObject({ kind: 'imported', map: { siegeLeftOut: true, refused: null } });
-    expect((await storedMap(into.storage, COPY_ID)).map.main.script.modules.siege).toBeUndefined();
   });
 
   it('comes in as a draft with the reason the game gives, its check stored', async () => {

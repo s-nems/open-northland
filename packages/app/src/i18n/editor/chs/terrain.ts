@@ -579,10 +579,6 @@ export const terrain = {
       morePlaces: { one: '另外 {count} 处', few: '另外 {count} 处', many: '另外 {count} 处' },
       weatherRemoved: '天气区域',
       weatherClipped: '按新地图裁剪的天气区域',
-      siegeOff: '围城：将关闭，因为其要塞或全部目标都位于被裁去的部分，且目前无法重新开启',
-      siegeTargets: '围城目标',
-      siegeLandings: '围城的海上登陆',
-      siegePorters: '围城搬运工的旗帜',
       views: {
         one: '简报中有 {count} 次游戏视角移动指向被裁去的部分：它们会消失，页面不再把视角移到那里',
         few: '简报中有 {count} 次游戏视角移动指向被裁去的部分：它们会消失，页面不再把视角移到那里',

@@ -86,7 +86,7 @@ function walk(schema: unknown, path: string, found: Walked): void {
   }
 }
 
-/** A name's words, lower case: `withheldSeats` is `withheld`, `seats`. */
+/** A name's words, lower case: `relationFlags` is `relation`, `flags`. */
 const words = (name: string): string[] =>
   name.split(/(?=[A-Z])|[^A-Za-z0-9]+/).map((word) => word.toLowerCase());
 /** Whether `name` holds the words of `stem` in a row, a plural `s` on the last allowed. */

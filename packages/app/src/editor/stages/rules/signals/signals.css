@@ -1,11 +1,11 @@
 /* The tribute form's own parts: its opening rule section. Sizes are design px of the HUD plane and
    editor design values. */
-.on-hud .editor-thing__opening .editor-addon__grid,
-.on-hud .editor-thing__opening > .editor-addon__field,
-.on-hud .editor-thing__opening > .editor-addon__rows {
+.on-hud .editor-thing__opening .editor-form__grid,
+.on-hud .editor-thing__opening > .editor-form__field,
+.on-hud .editor-thing__opening > .editor-form__rows {
   margin-top: 8px;
 }
-.on-hud .editor-thing__opening .editor-addon__table {
+.on-hud .editor-thing__opening .editor-form__table {
   width: auto;
 }
 .on-hud .editor-thing__folder {
@@ -19,10 +19,10 @@
   color: var(--muted);
   font-size: 12px;
 }
-.on-hud .editor-thing .editor-addon__text {
+.on-hud .editor-thing .editor-form__text {
   border-color: var(--bronze-lo);
 }
 /* Without goods no amount can be refused, so their note keeps no line. */
-.on-hud .editor-thing .editor-addon__table[hidden] + .editor-fieldnote.editor-fieldnote--reserved {
+.on-hud .editor-thing .editor-form__table[hidden] + .editor-fieldnote.editor-fieldnote--reserved {
   display: none;
 }

@@ -171,7 +171,7 @@ export interface EditorShellDeps {
   readonly scope: MapScopeModel;
   /** What a rule's sentence names from the content and the game's catalogues. */
   readonly ruleContent: ContentNames;
-  /** What the add-on forms offer from the content. */
+  /** What the rule forms offer from the content. */
   readonly ruleChoices: ContentChoices;
   /** The maps the game lists, which the mode form offers. */
   readonly ruleMaps: readonly MapChoice[];

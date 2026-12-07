@@ -92,41 +92,8 @@ describe('format defaults', () => {
     const rows: LoweringRows = {
       ...buildingRows(NAMES),
       tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }],
-      jobs: [
-        { typeId: 3, id: 'carrier' },
-        { typeId: 9, id: 'soldier_unarmed' },
-      ],
-      goods: [
-        { typeId: 4, id: 'axe' },
-        { typeId: 5, id: 'sword' },
-      ],
-    };
-    const siege = {
-      stronghold: { seat: 1, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
-      tribe: 'viking',
-      soldierMix: [{ weight: 1 }],
-      attacks: {
-        launches: [{ landPeople: 4, ships: 1, atSeconds: 600 }],
-        repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },
-        endDeadPct: 60,
-        endAfterSeconds: 600,
-        targets: [{ seat: 0, raider: 2, at: { hx: 4, hy: 4 } }],
-      },
-      guard: {
-        base: 10,
-        perSeatStep: 2,
-        stepSeconds: 300,
-        perSeatMax: 20,
-        refill: { everySeconds: 60, basePeople: 2, stepPeople: 1, stepSeconds: 300, maxPeople: 6 },
-      },
-      landings: { vehicleType: 'skiff', peoplePerShip: 6 },
-    };
-    const gearSchedule = {
-      seats: [1],
-      steps: [
-        { atSeconds: 60, grants: [{ goods: ['axe'] }] },
-        { atSeconds: 120, weaponUpgrades: [{ from: 'axe', to: 'sword' }] },
-      ],
+      jobs: [{ typeId: 3, id: 'carrier' }],
+      goods: [{ typeId: 4, id: 'axe' }],
     };
     // One seat without limits and one with a cap alone, so both defaults of `civilians` are written,
     // a patrol without a pause and a build without a count.
@@ -166,7 +133,7 @@ describe('format defaults', () => {
       { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 },
       { id: 'p1', kind: 'point', hx: 4, hy: 4 },
     ];
-    const base = script({ computer, modules: { siege, gearSchedule }, units, places, folders });
+    const base = script({ computer, units, places, folders });
     let absent: unknown = base;
     let written: unknown = base;
     for (const [path, named] of Object.entries(SCRIPT_DEFAULTS)) {

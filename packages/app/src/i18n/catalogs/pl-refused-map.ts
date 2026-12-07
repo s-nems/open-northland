@@ -107,7 +107,6 @@ export const plRefusedMap = {
       'Coś na mapie należy do gracza, którego na mapie nie ma (w edytorze: gracz {seat}), i nie ma podanego plemienia.',
     noPeopleNamed: 'Reguła mapy tworzy osobę bez podanego plemienia.',
     offMap: 'Coś na mapie stoi poza jej brzegiem.',
-    unlistedModuleSeat: 'Dodatek mapy wskazuje gracza {seat}, którego na mapie nie ma.',
     pageTextTooLong: 'Tekst strony odprawy jest za długi.',
     lobbyOffMultiplayer:
       'Mapa ma ustawienia lobby, choć nie jest mapą wieloosobową albo jest mapą podrzędną.',
@@ -119,7 +118,5 @@ export const plRefusedMap = {
     unnamedSeatWithoutUnit: 'Gracz {seat} nie ma żadnej jednostki.',
     editorSeatWithoutUnit: 'Gracz „{name}” (w edytorze: gracz {seat}) nie ma żadnej jednostki.',
     unnamedEditorSeatWithoutUnit: 'W edytorze gracz {seat} nie ma żadnej jednostki.',
-    editorUnlistedModuleSeat:
-      'Dodatek mapy wskazuje gracza, którego na mapie nie ma (w edytorze: gracz {seat}).',
   },
 } as const;

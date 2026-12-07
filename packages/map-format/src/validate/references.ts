@@ -1,7 +1,6 @@
 import { namesOwnAsHero, namesOwnPeople } from '@open-northland/data';
 import { type AssetKind, assetKindOf } from '../assets.js';
 import type { MapDocuments } from '../files.js';
-import { moduleTexts } from '../modules/texts.js';
 import { computerReferences, conditionRef } from '../script/computer.js';
 import { type Group, type ScriptDocument, seatTribes, type Unit } from '../script/document.js';
 import {
@@ -223,7 +222,6 @@ export function referenceRefusals(
         }
       }
     }
-    for (const { path, id } of moduleTexts(script.modules)) known(['modules', ...path], id, ids.texts);
 
     const pages: FindingDocument = { document: 'briefing', subMap };
     const group = (path: FindingPath, id: string, takes: readonly Group['kind'][]) => {

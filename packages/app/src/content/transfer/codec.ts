@@ -4,11 +4,9 @@ import {
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_MAP_DOCUMENT_BYTES,
-  outsideCopyRefusal,
 } from '@open-northland/map-format';
 import { inflateBytes } from '@open-northland/net-client';
 import { diag } from '../../diag/log.js';
-import { MapRefusedError } from '../map/refusal-text.js';
 import {
   deliveredMapAssets,
   heldMapAssets,
@@ -177,11 +175,7 @@ export async function decodeMapTransfer(
   const { texts, briefing, meta } = record;
   const handle = verifyMapDocuments(expected.mapId, record.map, record.script, { texts, briefing, meta });
   if (handle.fingerprint !== expected.fingerprint) throw new Error('Map fingerprint does not match creator');
-  const { script, meta: listing } = readVerifiedMapDocuments(handle);
-  // A member plays the maps this build ships from its own copy, so a peer's documents are never its
-  // conversion of an original.
-  const refused = script === null ? null : outsideCopyRefusal(script);
-  if (refused !== null) throw new MapRefusedError(refused);
+  const { meta: listing } = readVerifiedMapDocuments(handle);
   const files = envelopeFiles(payload, filesAt, listing?.assets ?? []);
   return files === null ? handle : deliveredMapAssets(handle, files);
 }

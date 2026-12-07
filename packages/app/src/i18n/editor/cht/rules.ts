@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
-import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
@@ -112,7 +111,7 @@ export const rules = {
       places: '地點',
       groups: '群組',
       signals: '貢品、訊號和計數器',
-      addons: '機制',
+      subMaps: '子地圖',
     },
     toolsLabel: '規則清單工具',
     seatWords: '玩家',
@@ -1237,7 +1236,23 @@ export const rules = {
       },
     },
   },
-  addons,
+  form: {
+    ranges: {
+      to: '{label}（最多 {max}）',
+      from: '{label}（至少 {min}）',
+      between: '{label}（{min} 到 {max}）',
+    },
+    units: { hexes: '格' },
+    bounds: '從 {min} 到 {max}',
+    timeTip: '對局時間，格式為 mm:ss、h:mm:ss 或秒數，從 {min} 到 {max}',
+    input: {
+      clamped: '已調整為 {value}。',
+      number: '請輸入整數，例如 40。',
+      time: '請以 mm:ss、h:mm:ss 或秒數輸入時間，例如 30:00。',
+    },
+    missingName: '{name}（遊戲中沒有）',
+    goods: { add: '新增貨物', remove: '刪除：{name}' },
+  },
   ending,
   slots,
   signals,

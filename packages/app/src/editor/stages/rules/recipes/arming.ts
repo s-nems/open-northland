@@ -57,7 +57,7 @@ export function armingControl(
           const name = element('span', '');
           write(name, nameOf(slug));
           const label = formatMessage(said.removeArming, { name: nameOf(slug) });
-          const remove = button('editor-addon__remove', GLYPH.close);
+          const remove = button('editor-form__remove', GLYPH.close);
           remove.setAttribute('aria-label', label);
           remove.setAttribute(KEY_ATTRIBUTE, `${options.key}.${at}`);
           setTip(remove, label);

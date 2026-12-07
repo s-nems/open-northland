@@ -472,7 +472,7 @@ describe('„Gotowe reguły”', () => {
         .map((node) => node.textContent);
     expect(shown()).toContain('Statek nie bierze na pokład jednego z tych zawodów.');
     expect(shown()).toContain('Na pokład wejdzie najwyżej 2 ludzi.');
-    click(panel().querySelector('.editor-recipe__amount .editor-addon__remove') as Element);
+    click(panel().querySelector('.editor-recipe__amount .editor-form__remove') as Element);
     pickChoice('recipe.reinforcements.troop.add', 'Miecznik', panel());
     // Five men, the default of a trade, are more than the ship seats.
     expect(shown()).toContain('Posiłki przynoszą najwyżej 2 ludzi naraz.');

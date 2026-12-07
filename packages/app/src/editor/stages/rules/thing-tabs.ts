@@ -27,7 +27,7 @@ import { createSignalsTab, type SignalsTabThing } from './signals/tab.js';
 import type { ThingTab } from './things/tab.js';
 
 /** The tabs of the stage's left column, in their order. */
-export const RULES_TABS = ['rules', 'places', 'groups', 'signals', 'addons'] as const;
+export const RULES_TABS = ['rules', 'places', 'groups', 'signals', 'subMaps'] as const;
 export type RulesTab = (typeof RULES_TABS)[number];
 
 /** The tabs of the Reguły stage that list things, each its own. */

@@ -206,16 +206,10 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
       if (where.kind === 'rule') deps.openRuleIn(row.subMap, where.rule);
       return;
     }
-    if (where.kind === 'rule' || where.kind === 'group' || where.kind === 'addon') {
+    if (where.kind === 'rule' || where.kind === 'group') {
       left = tableView.focused() ?? { key: row.key, slot: 0 };
       if (where.kind === 'rule') deps.openRule(where.rule, { trail: table.trail });
-      else
-        deps.openInRules(
-          where.kind === 'group'
-            ? { kind: 'group', group: where.group }
-            : { kind: 'addon', addon: where.addon },
-          table.trail,
-        );
+      else deps.openInRules({ kind: 'group', group: where.group }, table.trail);
       return;
     }
     if (where.kind === 'player') {

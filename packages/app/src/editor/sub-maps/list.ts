@@ -23,7 +23,7 @@ export interface SubMapListDeps {
   readonly actions: SubMapActions;
 }
 
-/** The „Mapy podrzędne” list under the add-ons. */
+/** The „Mapy podrzędne” list of the Reguły stage's own tab. */
 export interface SubMapList {
   readonly element: HTMLElement;
   dispose(): void;
@@ -50,11 +50,11 @@ const DESCRIPTION_ROWS = 2;
 export function createSubMapList(deps: SubMapListDeps): SubMapList {
   const { model, actions } = deps;
   const own = deps.words.subMaps.list;
-  const root = element('div', 'editor-addons__sub-maps');
+  const root = element('div', '');
   const heading = element('h3', 'on-section');
   write(heading, own.heading);
   const note = noteLine(own.note);
-  const rows = element('ul', 'editor-addons__entries editor-submaps');
+  const rows = element('ul', 'editor-submaps');
   rows.setAttribute('aria-label', own.listLabel);
   const none = element('li', 'editor-note');
   write(none, own.none);

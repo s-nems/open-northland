@@ -1,6 +1,6 @@
 import { plural } from '../plural.js';
 
-/** Sub-maps: the switch on the top bar, their list under the mechanics, adding and deleting one. */
+/** Sub-maps: the switch on the top bar, their list on its tab of the rules, adding and deleting one. */
 export const subMaps = {
   main: 'Main map',
   switchTip: 'This map has sub-maps. Choose here which one you edit.',

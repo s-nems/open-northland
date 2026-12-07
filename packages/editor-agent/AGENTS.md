@@ -29,7 +29,7 @@ apply.
 
 The layer keeps no state but one session per host (`src/session/`): the open map, its rev, the
 layer's own undo steps and, per scope, the rules, things, texts, pages and players' parts (seats,
-plans, stances, start lists, modules, and on the main map the ending and the mode) as it last saw or
+plans, stances, start lists, and on the main map the ending and the mode) as it last saw or
 wrote them, so the response header reports the player's edits and undos and never the layer's own.
 
 ## Layout
@@ -47,7 +47,7 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
 - `edits/`: the `apply_edits` tool: a batch of ops validated whole and committed as one undo step,
   one handler per entity type (`rule`, `folder`, the script things rules name, `text`, briefing
   `page`s in `pages/`, `check` for the warnings the author marks intended, and in `players/` the
-  `stance`, `ending`, `module`, `start` and a seat's `plan`, whose row ops in `players/plan/` edit one
+  `stance`, `ending`, `mode`, `start` and a seat's `plan`, whose row ops in `players/plan/` edit one
   row at a time through the editor's plan functions), the line ops that edit one rule's lines in
   place, every refusal code with its meaning in `codes.ts`. A recipe op (`recipes/`) runs the editor's
   recipe on the scope with a stand-in for each thing the batch creates before it (`stub.ts`), and
@@ -58,7 +58,7 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   would not run as written, and the rules and units a batch writes notes on a mission that cannot
   work (`mission-notes.ts`). Before committing, the format's identity, reference, content-name and fit
   stages run on the map before and after the draft, and a refusal the batch adds refuses it.
-- `players/`: `read_players` (seats, stances, the ending in the editor's terms, modules, start lists,
+- `players/`: `read_players` (seats, stances, the ending in the editor's terms, the mode, start lists,
   a seat's plan with each row's index, id and sentence), and the texts and etags the player
   writes in `edits/players/` share with it.
 - `ports/`: what the host gives the layer. The placement port gives each scope's ground as the

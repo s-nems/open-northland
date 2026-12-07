@@ -42,8 +42,6 @@ const ALLOWED = {
     'script.units noPeople',
   ]),
   unitFree: new Set([
-    // A siege's guard in people, as the module names it beside its refill.
-    ...['base', 'perSeatStep', 'perSeatMax'],
     // Weather in ten-thousandths of full, and a room's ore as a multiple of its authored amount.
     ...['density', 'oreYield'],
     // A counter counts what its map's rules say it counts.
@@ -56,7 +54,7 @@ const ALLOWED = {
   lists: new Set([
     ...['terrain.fish', 'script.start.weather', 'script.units.stock', 'script.units.experience'],
     ...['script.units.behavior', 'script.folders.rules.actions.behavior', 'script.units.equipment.misc'],
-    ...['script.modules.siege.soldierMix', 'script.victory', 'script.computer', 'briefing.pages.layout'],
+    ...['script.victory', 'script.computer', 'briefing.pages.layout'],
     ...['script.lobby.hidden', 'script.lobby.offers.allowed', 'script.computer.switchedOff'],
   ]),
 };
@@ -75,7 +73,7 @@ describe('the names of every map document', () => {
     );
     const deep = [
       'terrain.objects.owners.seats.encoding',
-      'script.modules.siege.porters.rangeNodes',
+      'script.computer.civilians.target',
       'script.folders.rules.actions.withCaptain',
       'briefing.pages.converted.*.views.group',
     ];

@@ -97,7 +97,7 @@ export function createLairForm(ctx: RecipeContext): RecipeView {
     max: RANGE_MAX,
   });
   range.element.append(noteLine(said.rangeNote));
-  const grid = element('div', 'editor-addon__grid');
+  const grid = element('div', 'editor-form__grid');
   grid.append(point.element, species.element, seconds.element, most.element, range.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(grid, noteLine(said.shared), noteLine(said.dense));

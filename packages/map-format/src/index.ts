@@ -151,8 +151,6 @@ export {
 } from './meta.js';
 export { type FormatStep, readsMapFormat } from './migrate/steps.js';
 export { liftedStoredMap } from './migrate/stored.js';
-export { Modules } from './modules/schema.js';
-export { moduleTexts } from './modules/texts.js';
 export { PNG_SIGNATURE, pictureSides, webpLargestSides, webpPicture } from './picture.js';
 export { FIRST_BUILDING_STAGE } from './script/building.js';
 export {
@@ -346,7 +344,6 @@ export {
   type MapValidation,
   mapDocumentWarnings,
   mapStageRefusals,
-  outsideCopyRefusal,
   readMapDocuments,
   type StageRefusals,
   validateMap,

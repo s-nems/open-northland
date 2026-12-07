@@ -75,7 +75,7 @@ describe('the Texts stage', () => {
       '#1 „Powitanie”Imię postaci · i jeszcze 1 miejsce',
       '#1 „Powitanie”Cel misji',
       '#2 „Stary cel”Cel misji · reguła pominięta w grze',
-      'Mechaniki: Dostawy uzbrojenia w czasieTytuł komunikatu',
+      'Grupa nr 201Imię postaci',
     ]);
     const links = [...document.querySelectorAll('.editor-texts__link:not([hidden])')];
     click(links[1] as Element);
@@ -84,7 +84,7 @@ describe('the Texts stage', () => {
     expect(opened.map(({ rule }) => rule)).toEqual(['r1']);
   });
 
-  it('leads from a people group’s name to its group and from an add-on’s text to its form', async () => {
+  it('leads from a people group’s name to its group', async () => {
     const { map } = textsFixture();
     const { script } = map.main;
     // Without the line that names the group with it, the name is the group's own.
@@ -105,10 +105,10 @@ describe('the Texts stage', () => {
         .find((row) => row.querySelector('.editor-texts__where')?.textContent?.startsWith(where))
         ?.querySelector('.editor-texts__link:not([hidden])');
     click(link('Grupa nr 200') as Element);
-    click(link('Mechaniki') as Element);
+    click(link('Grupa nr 201') as Element);
     expect(openedThings).toEqual([
       { kind: 'group', group: 'gp200' },
-      { kind: 'addon', addon: 'gearSchedule' },
+      { kind: 'group', group: 'gp201' },
     ]);
   });
 
@@ -343,7 +343,7 @@ describe('the Texts stage', () => {
     const search = document.querySelector('.editor-texts__search input') as HTMLInputElement;
     search.value = 'bron';
     search.dispatchEvent(new Event('input'));
-    expect(places()).toEqual(['Mechaniki: Dostawy uzbrojenia w czasieTytuł komunikatu']);
+    expect(places()).toEqual(['Grupa nr 201Imię postaci']);
     key(search, { key: 'Escape' });
     expect(places()).toHaveLength(8);
   });

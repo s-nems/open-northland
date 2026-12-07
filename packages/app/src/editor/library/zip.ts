@@ -1,7 +1,7 @@
 import type { AssetId } from '@open-northland/data';
 import { assetUses } from '@open-northland/editor/assets';
 import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
-import { copyAsEditorMap, copyLeavesOutSiege, type SaveStamp, saveMap } from '@open-northland/editor/io';
+import { copyAsEditorMap, type SaveStamp, saveMap } from '@open-northland/editor/io';
 import {
   type EditableMeta,
   type EditorDocument,
@@ -23,7 +23,6 @@ import {
   type MetaDocument,
   placedTextDocument,
   storedMapOf,
-  subMapDocumentOfSuffix,
   validateMap,
 } from '@open-northland/map-format';
 import { compareMapCopies } from '@open-northland/map-import/map-compare';
@@ -180,41 +179,6 @@ export type ZipImport =
 
 const BEFORE_IMPORT: VersionKind = { kind: 'auto', reason: 'beforeImport' };
 
-/** Whether `suffix` names a script document, the main map's or a sub-map's. */
-const isScript = (suffix: MapFileSuffix): boolean =>
-  suffix === MAP_DOCUMENT_SUFFIXES.script || subMapDocumentOfSuffix(suffix)?.document === 'script';
-
-/**
- * `texts` with each script document's siege left out, and whether one held one. A file from outside
- * is never this build's own conversion of an original, which alone holds a siege, whatever its meta
- * document says. A text that is no JSON object stays as it is, for the reader to refuse.
- */
-function withoutSiege(texts: ReadonlyMap<MapFileSuffix, string>): {
-  readonly texts: ReadonlyMap<MapFileSuffix, string>;
-  readonly leftOut: boolean;
-} {
-  let leftOut = false;
-  const kept = new Map(texts);
-  for (const [suffix, text] of texts) {
-    if (!isScript(suffix)) continue;
-    let script: unknown;
-    try {
-      script = JSON.parse(text);
-    } catch {
-      continue;
-    }
-    const modules: unknown = isRecord(script) ? script.modules : undefined;
-    if (!isRecord(script) || !isRecord(modules) || modules.siege === undefined) continue;
-    const { siege: _, ...rest } = modules;
-    kept.set(suffix, JSON.stringify({ ...script, modules: rest }));
-    leftOut = true;
-  }
-  return { texts: kept, leftOut };
-}
-
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const refuse = (failure: ImportFailure): never => {
   throw new ImportRefused(failure);
 };
@@ -231,12 +195,8 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
   if (order.file.size > MAX_MAP_ZIP_BYTES) refuse({ kind: 'zip', refusal: 'tooLarge' });
   const zip = await readMapZip(new Uint8Array(await order.file.arrayBuffer()));
   if (!zip.ok) return refuse({ kind: 'zip', refusal: zip.refusal });
-  const outside = withoutSiege(zip.texts);
-  const read = readFiles(into, { ...zip, texts: outside.texts });
-  const imported = (map: ImportedMap): ZipImport => ({
-    kind: 'imported',
-    map: { ...map, siegeLeftOut: outside.leftOut },
-  });
+  const read = readFiles(into, zip);
+  const imported = (map: ImportedMap): ZipImport => ({ kind: 'imported', map });
   const copied = async (): Promise<ZipImport> =>
     imported((await storeNewMap(into, read, order, now)).imported);
   const { way } = order;
@@ -349,7 +309,6 @@ function writtenMap(
 const importedOf = (
   record: InstalledMapRecord,
   model: MapModel,
-  map: ReadMap,
   how: Pick<ImportedMap, 'renamed' | 'replaced'>,
 ): ImportedMap => ({
   mapId: record.mapId,
@@ -357,7 +316,6 @@ const importedOf = (
   ...how,
   refused: record.editor?.check.refused[0] ?? null,
   players: record.index.players ?? [],
-  siegeLeftOut: copyLeavesOutSiege(map.map),
 });
 
 /** The model of `read` as its file holds it: its own id and identity, its editor's document. */
@@ -407,7 +365,7 @@ async function storeNewMap(
   const { record, files } = writtenMap(into, model, read, order.copy.made, order.storeRevision, now);
   await installed(into, record, files);
   return {
-    imported: importedOf(record, model, read, { renamed: title !== null, replaced: false }),
+    imported: importedOf(record, model, { renamed: title !== null, replaced: false }),
     read: read.map,
   };
 }
@@ -423,7 +381,7 @@ async function storeOwn(
   const model = ownModel(read);
   const { record, files } = writtenMap(into, model, read, savedStampOf(read), order.storeRevision, now);
   await installed(into, record, files);
-  return importedOf(record, model, read, { renamed: false, replaced: false });
+  return importedOf(record, model, { renamed: false, replaced: false });
 }
 
 /**
@@ -494,5 +452,5 @@ async function replaceHeld(
       return refuse({ kind: 'full', where: fullOf, needs: replaced.size });
     throw error;
   }
-  return importedOf(replaced, model, read, { renamed: false, replaced: true });
+  return importedOf(replaced, model, { renamed: false, replaced: true });
 }

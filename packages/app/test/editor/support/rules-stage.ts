@@ -31,13 +31,12 @@ export const STORED_NAMES: ContentNames = {
   chestType: (contents) => (contents === 'empty' ? undefined : contents),
   people: PEOPLE,
 };
-/** Content that offers the add-on forms nothing. */
+/** Content that offers the rule forms nothing. */
 export const NO_CHOICES: ContentChoices = {
   tribes: [],
   soldiers: [],
   buildings: [],
   ships: [],
-  carts: [],
   equipment: [],
   weapons: [],
   arming: () => [],

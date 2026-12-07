@@ -13,24 +13,12 @@ import { withoutPlaces } from '../../rules/script/delete.js';
 import { scriptIndex } from '../../rules/script/used-by.js';
 import { withoutWeatherArea } from '../weather.js';
 
-type Modules = ScriptDocument['modules'];
-type Siege = NonNullable<Modules['siege']>;
-
 /** A place a resize cuts off, the rules whose lines name it and the computer plans' fields that do: each
  *  of those fields goes empty with it. */
 interface PlaceLoss {
   readonly place: Place;
   readonly rules: readonly RuleId[];
   readonly planFields: number;
-}
-
-/** What the siege loses: all of it when its stronghold is cut off or no target is left, otherwise its
- *  targets cut off, the sea landings of the targets it keeps, and the porters' flag. */
-interface SiegeLoss {
-  readonly off: boolean;
-  readonly targets: number;
-  readonly landings: number;
-  readonly porters: boolean;
 }
 
 /** What a script loses to a resize that cuts. */
@@ -44,17 +32,15 @@ export interface ScriptLosses {
   readonly places: readonly PlaceLoss[];
   /** The weather areas cut down to the map, and those none of which is left. */
   readonly weather: { readonly clipped: number; readonly removed: number };
-  readonly siege: SiegeLoss | null;
 }
 
 /**
- * `script` moved by `frame` as its terrain moves, a map of `from` cells before: every unit, place,
- * weather area and add-on point at its new node, a weather area that reached an edge at the new edge.
- * What the frame cuts off goes: a unit with every link to it and the offers of a group of buildings it
- * leaves without a building, a place with every field that names it emptied, a weather area cut down
- * to the map or gone when nothing of it is left, a siege target, a sea landing whose ship or shore is
- * cut off, the porters' flag, and the siege whose stronghold is. The add-on that keeps no row goes
- * off. A place the old map did not hold moves on wherever it lands, counted in `strayPlaces`.
+ * `script` moved by `frame` as its terrain moves, a map of `from` cells before: every unit, place and
+ * weather area at its new node, a weather area that reached an edge at the new edge. What the frame
+ * cuts off goes: a unit with every link to it and the offers of a group of buildings it leaves without
+ * a building, a place with every field that names it emptied, and a weather area cut down to the map or
+ * gone when nothing of it is left. A place the old map did not hold moves on wherever it lands, counted
+ * in `strayPlaces`.
  */
 export function movedScript(
   script: ScriptDocument,
@@ -99,8 +85,7 @@ export function movedScript(
     0,
   );
   const weather = movedWeather(script, from, frame);
-  const modules = movedModules(script.modules, move);
-  const moved: ScriptDocument = { ...weather.script, units, places, modules: modules.modules };
+  const moved: ScriptDocument = { ...weather.script, units, places };
   const kept = withoutPlaces(withoutUnitsAndTrades(moved, cut), cutPlaces).script;
   return {
     script: kept,
@@ -110,7 +95,6 @@ export function movedScript(
       offers,
       places: placeLosses,
       weather: weather.lost,
-      siege: modules.siege,
     },
     strayPlaces,
   };
@@ -172,65 +156,6 @@ function movedWeather(
   // From the last, so each index still names its area.
   for (const at of gone.reverse()) next = withoutWeatherArea(next, at);
   return { script: next, lost: { clipped, removed: gone.length } };
-}
-
-/** Where a node moves to, or null where the frame cuts it off. */
-type NodeMove = (hx: number, hy: number) => { readonly hx: number; readonly hy: number } | null;
-
-/** The add-ons' points moved, and what the frame cuts off taken out. */
-function movedModules(
-  modules: Modules,
-  move: NodeMove,
-): { readonly modules: Modules; readonly siege: SiegeLoss | null } {
-  const { siege, ...others } = modules;
-  const sieged = siege === undefined ? null : movedSiege(siege, move);
-  return {
-    modules: { ...others, ...(sieged?.siege == null ? {} : { siege: sieged.siege }) },
-    siege: sieged?.lost ?? null,
-  };
-}
-
-function movedSiege(
-  siege: Siege,
-  move: NodeMove,
-): { readonly siege: Siege | null; readonly lost: SiegeLoss | null } {
-  const at = (node: { readonly hx: number; readonly hy: number }) => move(node.hx, node.hy);
-  const stronghold = at(siege.stronghold.at);
-  let [targetsCut, landingsCut] = [0, 0];
-  const targets = siege.attacks.targets.flatMap((target) => {
-    const march = at(target.at);
-    if (march === null) {
-      targetsCut++;
-      return [];
-    }
-    const landings = (target.landings ?? []).flatMap((landing) => {
-      const shore = at(landing.at);
-      const sea = at(landing.spawn);
-      if (shore === null || sea === null) {
-        landingsCut++;
-        return [];
-      }
-      return [{ spawn: sea, at: shore }];
-    });
-    const { landings: _, ...rest } = target;
-    return [{ ...rest, at: march, ...(landings.length === 0 ? {} : { landings }) }];
-  });
-  const flag = siege.porters === undefined ? undefined : at(siege.porters.at);
-  const portersCut = flag === null;
-  const off = stronghold === null || targets.length === 0;
-  const changed = off || targetsCut > 0 || landingsCut > 0 || portersCut;
-  const lost = changed ? { off, targets: targetsCut, landings: landingsCut, porters: portersCut } : null;
-  if (off || stronghold === null) return { siege: null, lost };
-  const { porters, ...rest } = siege;
-  return {
-    siege: {
-      ...rest,
-      stronghold: { ...siege.stronghold, at: stronghold },
-      attacks: { ...siege.attacks, targets },
-      ...(porters === undefined || flag == null ? {} : { porters: { ...porters, at: flag } }),
-    },
-    lost,
-  };
 }
 
 /** The intended marks of the editor's document on the cells of the scope `subMap` at their moved

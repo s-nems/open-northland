@@ -7,7 +7,6 @@ import {
 } from '../../history/index.js';
 import {
   type CatalogueText,
-  type EditableMeta,
   type EditorDocument,
   type MapModel,
   type ModelPart,
@@ -115,13 +114,6 @@ export interface ScriptEdit {
   readonly parts: readonly ModelPart[];
 }
 
-/** A script edit that carries the meta document from `baseMeta` to `meta`; on a sub-map the two are
- *  the same document. */
-export type MetaScriptEdit = ScriptEdit & {
-  readonly baseMeta: EditableMeta;
-  readonly meta: EditableMeta;
-};
-
 /** A script edit that carries the editor's document from `baseEditor` to `editor`. */
 export type EditorScriptEdit = ScriptEdit & {
   readonly baseEditor: EditorDocument;
@@ -150,17 +142,6 @@ export function commitScriptEdit(model: MapModel, history: History, edit: Script
 
 function scriptSwap({ base, script, parts }: ScriptEdit): DocumentSwap {
   return { document: 'script', subMap: scopeOfDocument(base), base, next: script, parts };
-}
-
-/** As {@link commitScriptEdit}, with the meta document of `edit` put in place and undone in the same
- *  step; refuses an edit made from another meta document than the one in place. */
-export function commitMetaScriptEdit(model: MapModel, history: History, edit: MetaScriptEdit): void {
-  commitDocumentEdit(model, history, {
-    stage: 'rules',
-    subMap: scopeOfDocument(edit.base),
-    step: edit.step,
-    swaps: [scriptSwap(edit), { document: 'meta', base: edit.baseMeta, next: edit.meta, parts: META_PARTS }],
-  });
 }
 
 /** As {@link commitScriptEdit}, with the editor's document of `edit` put in place and undone in the

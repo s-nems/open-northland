@@ -26,7 +26,6 @@ relative path and mirror `src/`.
 - `terrain/`: the terrain document, its lanes decoded and encoded, the lane codec, ground materials.
 - `script/`: the script document, building and person identity, typed lines and their kinds, masks,
   computer seats.
-- `modules/`: the script's modules, their fit paths and their texts.
 - `texts/`: the texts and briefing documents, and the documents read in the format's own shape.
 - `derive/` computed lanes, `validate/` the loader's check, `lower/` to the world build, `migrate/`
   format steps.

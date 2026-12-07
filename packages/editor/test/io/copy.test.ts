@@ -1,6 +1,6 @@
 import { type MapDocuments, MetaDocument, validateMap } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { copyAsEditorMap, copyLeavesOutSiege } from '../../src/io/copy.js';
+import { copyAsEditorMap } from '../../src/io/copy.js';
 import { saveMap } from '../../src/io/save.js';
 import { type EditorDocument, openMapModel } from '../../src/model/index.js';
 import { CONTENT_NAMES, editorDocument, MAP_ID, openedFixture, SUB_MAP } from '../fixtures/map.js';
@@ -76,36 +76,6 @@ describe('a copy as an editor map', () => {
     // A map without the editor's document copies the one the editor reads off its documents.
     const { editor: _held, ...unheld } = convertedOriginal('skirmish');
     expect(copyAsEditorMap(unheld, STAMP).editor).toMatchObject({ kind: 'scenario' });
-  });
-
-  it('leaves out a siege, which only a converted original holds', () => {
-    const original = convertedOriginal('skirmish');
-    const siege = {
-      stronghold: { seat: 1, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
-      tribe: 'viking',
-      soldierMix: [{ weapon: 'sword_short', weight: 1 }],
-      attacks: {
-        launches: [{ landPeople: 4, ships: 0, atSeconds: 600 }],
-        repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },
-        endDeadPct: 60,
-        endAfterSeconds: 600,
-        targets: [{ seat: 0, raider: 2, at: { hx: 4, hy: 4 } }],
-      },
-      guard: {
-        base: 10,
-        perSeatStep: 2,
-        stepSeconds: 300,
-        perSeatMax: 20,
-        refill: { everySeconds: 60, basePeople: 2, stepPeople: 1, stepSeconds: 300, maxPeople: 6 },
-      },
-    };
-    const besieged = {
-      ...original,
-      main: { ...original.main, script: { ...original.main.script, modules: { siege } } },
-    };
-    expect(copyLeavesOutSiege(original)).toBe(false);
-    expect(copyLeavesOutSiege(besieged)).toBe(true);
-    expect(copyAsEditorMap(besieged, STAMP).main.script.modules).toEqual({});
   });
 
   it('saves as a map the format reads under the new id', () => {

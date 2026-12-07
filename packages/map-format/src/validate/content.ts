@@ -1,9 +1,4 @@
-import type {
-  BuildingIdentity,
-  BuildingLookMiss,
-  EquipCategory,
-  MapModulesContentNames,
-} from '@open-northland/data';
+import type { BuildingIdentity, BuildingLookMiss, EquipCategory } from '@open-northland/data';
 import {
   CIVILIAN_PROFESSION,
   HALF_CELLS_PER_CELL,
@@ -16,7 +11,6 @@ import {
 } from '@open-northland/data';
 import { type MapContentNames, namedBuildingLooks } from '../content/names.js';
 import type { MapDocuments } from '../files.js';
-import { type ModuleSlugKind, moduleSlugs } from '../modules/fit.js';
 import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import {
   ENGINE_TRACKS,
@@ -49,7 +43,12 @@ import { forEachRuleLine } from './lines.js';
 import type { ValidatedScope } from './scope.js';
 
 /** The names of a data pack, ready to look a name up in. */
-export interface ContentNameIndex extends MapModulesContentNames {
+export interface ContentNameIndex {
+  readonly jobs: ReadonlySet<string>;
+  readonly tribes: ReadonlySet<string>;
+  readonly buildings: ReadonlySet<string>;
+  readonly goods: ReadonlySet<string>;
+  readonly vehicles: ReadonlySet<string>;
   readonly species: ReadonlySet<string>;
   /** The monster species. */
   readonly monsters: ReadonlySet<string>;
@@ -168,12 +167,6 @@ const LINE_NAMES: Readonly<Partial<Record<LineValue, ContentNameKind>>> = {
   building: 'houseType',
   buildingSet: 'buildingSet',
   landscape: 'landscape',
-};
-const MODULE_NAMES: Readonly<Record<ModuleSlugKind, ContentNameKind>> = {
-  tribes: 'tribe',
-  buildings: 'houseType',
-  goods: 'good',
-  vehicles: 'vehicle',
 };
 /** The line that gives people a good, which must be one a slot takes. */
 const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
@@ -436,9 +429,6 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
     }
     computerFigures(computer, ['computer', seat]).forEach(figureNames);
   }
-  for (const { path, kind, slug } of moduleSlugs(script.modules)) {
-    name(['modules', ...path], MODULE_NAMES[kind], slug);
-  }
 }
 
 /**
@@ -592,7 +582,12 @@ export function contentNameRefusals(
       if (line.kind === REARMING.kind)
         for (const field of REARMING.fields) {
           const weapon = line[field];
-          if (weapon !== null && index.goods.has(weapon) && slots !== undefined && slots.get(weapon) !== WEAPON_SLOT)
+          if (
+            weapon !== null &&
+            index.goods.has(weapon) &&
+            slots !== undefined &&
+            slots.get(weapon) !== WEAPON_SLOT
+          )
             refusals.push(refusal('contentNames.notWeapon', at, [...path, field], { good: weapon }));
         }
       if (line.kind !== 'placeChest') return;

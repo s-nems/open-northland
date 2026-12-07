@@ -1,10 +1,4 @@
-import {
-  FIGHT_EXPERIENCE_FULL,
-  INT32_MAX,
-  INT32_MIN,
-  MAX_LAUNCH_MEN,
-  MAX_MAP_POINT,
-} from '@open-northland/data';
+import { FIGHT_EXPERIENCE_FULL, INT32_MAX, INT32_MIN, MAX_MAP_POINT } from '@open-northland/data';
 import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES } from '../../src/assets.js';
 import type { SubMapDocumentKind } from '../../src/files.js';
 import { SUB_MAP_CAMPAIGN_ID } from '../../src/ids.js';
@@ -52,10 +46,7 @@ const ruleOf = (script: Json, kind: string): Json => {
   if (!isJson(rule)) throw new Error(`Every Kind has no rule of ${kind}`);
   return rule;
 };
-const siege = (script: Json) => at(script, 'modules', 'siege');
 const FULL_SIZE_PCT = 100;
-/** A seat a siege may target or raid from beside the corpus's own three. */
-const OTHER_SEATS = { target: 3, raider: 4 } as const;
 const PICTURE_BYTES = ASSET_MAX_BYTES['image/png'];
 /** Pictures at their cap that fill the assets' cap exactly. */
 const FULL_PICTURES = MAX_MAP_ASSET_BYTES / PICTURE_BYTES;
@@ -77,21 +68,6 @@ const IDLE_BIT = bitOfName(PERSON_TRAITS, 'idle');
 /** What the reader says of a hit point line counting past the whole pool in percent. */
 const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEALTH_SHARE_MAX_PCT}`;
 const TOP_BIT = MASK_BITS - 1;
-
-/** Seats a siege may target, and the raiders that land on each, beside the stronghold's. */
-const TARGETS = [
-  [0, 2],
-  [3, 4],
-  [5, 6],
-] as const;
-/** A siege that sends its first launch of `landPeople` against the first `count` of {@link TARGETS}. */
-const launchedAgainst = (count: number, landPeople: number) => (script: Json) => {
-  const attacks = at(siege(script), 'attacks');
-  attacks.targets = TARGETS.slice(0, count).map(([seat, raider]) => ({ seat, raider, at: { hx: 2, hy: 2 } }));
-  at(attacks, 'launches', 0).landPeople = landPeople;
-};
-/** The fewest people on foot per target that pass the cap against three targets. */
-const PAST_CAP_PEOPLE = Math.floor(MAX_LAUNCH_MEN / TARGETS.length) + 1;
 
 /** A bound the schema states, sampled on both sides: `set` writes `inside`, which the reader accepts,
  *  and `outside`, which it refuses with `message`. */
@@ -440,100 +416,6 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
       edit: (script) => {
         at(script, 'computer', 1, 'conditions', 2).require = 'not';
         at(script, 'computer', 1, 'conditions', 2).conditions = conditions;
-      },
-    }),
-  ),
-  ...[
-    [0, null],
-    [1, 'refill starts above its max'],
-  ].map(
-    ([over, message]): CheckSample => ({
-      check: 'script.modules.siege',
-      map: COLD_FJORD,
-      document: 'script',
-      refusedWith: message as string | null,
-      edit: (script) => {
-        const refill = at(siege(script), 'guard', 'refill');
-        refill.basePeople = Number(refill.maxPeople) + Number(over);
-      },
-    }),
-  ),
-  ...[
-    [1, null],
-    [0, 'launches must ascend'],
-  ].map(
-    ([after, message]): CheckSample => ({
-      check: 'script.modules.siege',
-      map: COLD_FJORD,
-      document: 'script',
-      refusedWith: message as string | null,
-      edit: (script) => {
-        const [first, second] = [
-          at(siege(script), 'attacks', 'launches', 0),
-          at(siege(script), 'attacks', 'launches', 1),
-        ];
-        second.atSeconds = Number(first.atSeconds) + Number(after);
-      },
-    }),
-  ),
-  ...(
-    [
-      [2, MAX_LAUNCH_MEN / 2, null],
-      [TARGETS.length, PAST_CAP_PEOPLE, `an attack sends more than ${MAX_LAUNCH_MEN} people on foot`],
-    ] as const
-  ).map(
-    ([count, people, message]): CheckSample => ({
-      check: 'script.modules.siege',
-      map: COLD_FJORD,
-      document: 'script',
-      refusedWith: message,
-      edit: launchedAgainst(count, people),
-    }),
-  ),
-  ...(
-    [
-      ['a seat is targeted twice', { seat: 0, raider: OTHER_SEATS.raider }],
-      ['a raider seat attacks twice', { seat: OTHER_SEATS.target, raider: 2 }],
-      ['the stronghold is a raider', { seat: OTHER_SEATS.target, raider: 1 }],
-      ['a raider seat is a target', { seat: OTHER_SEATS.target, raider: 0 }],
-    ] as const
-  ).map(
-    ([message, second]): CheckSample => ({
-      check: 'script.modules.siege',
-      map: COLD_FJORD,
-      document: 'script',
-      refusedWith: message,
-      edit: (script) => {
-        const attacks = at(siege(script), 'attacks');
-        const [target] = Array.isArray(attacks.targets) ? attacks.targets : [];
-        attacks.targets = [target, { ...second, at: { hx: 2, hy: 2 } }];
-      },
-    }),
-  ),
-  ...[1, 0].map(
-    (after): CheckSample => ({
-      check: 'gear steps must ascend',
-      map: EVERY_KIND,
-      document: 'script',
-      refusedWith: after === 0 ? 'gear steps must ascend' : null,
-      edit: (script) => {
-        const [first, second] = [
-          at(script, 'modules', 'gearSchedule', 'steps', 0),
-          at(script, 'modules', 'gearSchedule', 'steps', 1),
-        ];
-        second.atSeconds = Number(first.atSeconds) + after;
-      },
-    }),
-  ),
-  ...[true, false].map(
-    (gives): CheckSample => ({
-      check: 'a gear step gives nothing',
-      map: EVERY_KIND,
-      document: 'script',
-      refusedWith: gives ? null : 'a gear step gives nothing',
-      edit: (script) => {
-        const step = at(script, 'modules', 'gearSchedule', 'steps', 1);
-        if (!gives) delete step.weaponUpgrades;
       },
     }),
   ),

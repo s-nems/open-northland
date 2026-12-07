@@ -77,7 +77,7 @@ vi.mock('../../../src/content/map-source/index.js', async (original) => ({
   mapFetch: async () => servedContentFile,
 }));
 
-/** The map with the longest script, a campaign map with sub-maps and roads, a siege map with heroes,
+/** The map with the longest script, a campaign map with sub-maps and roads, a fortress map with heroes,
  *  and the map of 250 x 250 with the most road. */
 const SAMPLE_MAPS = ['walhalla', 'wonder-campaign_03_03', 'specjalna_forteca_ragnarok', 'boso_przez_swiat'];
 const SAMPLE_TIMEOUT_MS = 600_000;

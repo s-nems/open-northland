@@ -93,7 +93,7 @@ function pageNames(id: PageId, text: TextId, batch: Batch): boolean {
   );
 }
 
-/** What names text `id` once the batch is applied: seats, rules, groups, modules and briefing pages. */
+/** What names text `id` once the batch is applied: seats, rules, groups and briefing pages. */
 export function textUsers(id: TextId, batch: Batch): User[] {
   const users: User[] = [];
   const rules = new Set<RuleId>();
@@ -110,9 +110,6 @@ export function textUsers(id: TextId, batch: Batch): User[] {
       case 'groupName':
         if (!batch.deleted.has(use.group))
           users.push({ text: `the name of group ${use.group}`, line: false });
-        break;
-      case 'module':
-        users.push({ text: 'a module', line: false });
         break;
       case 'page':
         if (pageNames(use.page, id, batch)) users.push({ text: `briefing page ${use.page}`, line: false });

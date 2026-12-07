@@ -1,0 +1,152 @@
+/* The fields, lists and tables the Rules stage's forms build from. Sizes are design px of the HUD plane
+   and editor design values. */
+.on-hud .editor-form__remove[hidden] {
+  display: none;
+}
+.on-hud .editor-form__hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+.on-hud .editor-form__switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--editor-min-target);
+  color: var(--text-hi);
+}
+/* Fields line up at their tops, so a note under one leaves its neighbours where they are. */
+.on-hud .editor-form__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 14px;
+  align-items: start;
+}
+.on-hud .editor-form__field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.on-hud .editor-form__label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.on-hud .editor-form__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.on-hud .editor-form__unit {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.on-hud .editor-form__input {
+  min-width: 0;
+  min-height: var(--editor-min-target);
+  padding: 5px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(#1b2823, #22322c);
+  box-shadow: inset 0 2px 4px #0008;
+  color: var(--text-hi);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-form__select {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .editor-form__select .on-res-select {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .editor-form__select .on-res-select-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+/* A field the author cannot change shows its value flat; a dashed edge is kept for a field that waits
+   for another. */
+.on-hud .editor-form__input:disabled,
+.on-hud .editor-form__select:has(.on-res-select-btn:disabled) {
+  border-color: transparent;
+  background: #0003;
+  box-shadow: none;
+}
+.on-hud .editor-form__input[data-waits="true"] {
+  border-style: dashed;
+  border-color: var(--bronze-lo);
+}
+.on-hud .editor-form__number {
+  width: 72px;
+}
+.on-hud .editor-form__clock {
+  width: 84px;
+}
+.on-hud .editor-form__text {
+  flex: 1;
+  width: 100%;
+}
+/* A pick of goods beside a list, a glyph or a short label. */
+.on-hud .editor-form__pick {
+  min-width: var(--editor-min-target);
+  max-width: 220px;
+  padding: 0 6px;
+}
+.on-hud .editor-form__pick[hidden] {
+  display: none;
+}
+
+/* ---------- tables ---------- */
+.on-hud .editor-form__rows {
+  margin-top: 8px;
+}
+.on-hud .editor-form__caption {
+  margin: 8px 0 4px;
+  color: var(--text-hi);
+  font: 700 13px var(--font-body);
+}
+.on-hud .editor-form__table {
+  width: 100%;
+  margin-bottom: 6px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.on-hud .editor-form__table :is(th, td) {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--wood-lo);
+  text-align: left;
+  vertical-align: middle;
+}
+.on-hud .editor-form__table th {
+  color: var(--bronze-hi);
+  font: 700 12px var(--font-caps);
+  letter-spacing: 0.06em;
+}
+.on-hud .editor-form__remove-cell {
+  width: var(--editor-min-target);
+}
+.on-hud .editor-form__remove {
+  display: grid;
+  place-items: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+}
+.on-hud .editor-form__remove:not(:disabled, [aria-disabled="true"]):hover {
+  background: #fff2;
+  color: #ffc2b3;
+}
+.on-hud .editor-form__remove .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+.on-hud :is(.editor-form__remove, .on-button)[aria-disabled="true"] {
+  border-style: dashed;
+  opacity: 0.7;
+}

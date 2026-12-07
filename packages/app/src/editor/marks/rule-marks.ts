@@ -1,4 +1,4 @@
-import { hexDistanceBetween, type MapNode, NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { hexDistanceBetween, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import { groupMembers, placeSize, type ScriptIndex, usedThings } from '@open-northland/editor/rules';
 import {
   type Group,
@@ -19,12 +19,6 @@ import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../shell/
 import { areaRuns, runsBox, squareRuns } from './coverage.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from './layer.js';
 import type { PlanPreview } from './plan-marks.js';
-
-/** A point of a form and its name, as the map draws it while the form shows. */
-export interface FormPoint {
-  readonly label: string;
-  readonly point: MapNode;
-}
 
 /** The map the Reguły stage draws its marks on and picks places and members from. */
 export interface RulesMap {
@@ -213,10 +207,8 @@ function placeMark(place: Place, label: string, lit: boolean): PlaceMark {
 }
 
 /** What the map shows in place of the open rule's places while another tab is open, or a recipe's form
- *  while no rule is: the points of the add-on form shown, the places of the recipe's form, the place or
- *  the group chosen, or nothing. */
+ *  while no rule is: the places of the recipe's form, the place or the group chosen, or nothing. */
 export type TabMarks =
-  | { readonly kind: 'points'; readonly points: readonly FormPoint[] }
   | { readonly kind: 'places'; readonly places: readonly PlaceMark[] }
   | { readonly kind: 'place'; readonly place: Place }
   | { readonly kind: 'group'; readonly group: Group }
@@ -321,20 +313,6 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   /** The marks of `shown`, a tab's own. */
   const tabMarks = (shown: TabMarks): MapMarks => {
     switch (shown.kind) {
-      case 'points':
-        return shown.points.length === 0
-          ? NO_MARKS
-          : {
-              places: shown.points.map(({ label, point }) => ({
-                kind: 'point',
-                hx: point.hx,
-                hy: point.hy,
-                size: 0,
-                label,
-                lit: false,
-              })),
-              members: [],
-            };
       case 'places':
         return shown.places.length === 0 ? NO_MARKS : { places: shown.places, members: [] };
       case 'place':
@@ -351,8 +329,6 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     switch (shown?.kind) {
       case undefined:
         return null;
-      case 'points':
-        return shown.points;
       case 'places':
         return shown.places;
       case 'place':

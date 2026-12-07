@@ -11,10 +11,7 @@ import type { Trail, TrailEntry } from '../status/trail.js';
 
 /** The stages the links lead between and back to. */
 export interface LinkedStages {
-  readonly rules: Pick<
-    RulesStage,
-    'select' | 'openGroup' | 'openAddon' | 'openRecipe' | 'showEnding' | 'showUnfilled'
-  >;
+  readonly rules: Pick<RulesStage, 'select' | 'openGroup' | 'openRecipe' | 'showEnding' | 'showUnfilled'>;
   readonly players: Pick<PlayersStage, 'openSeat' | 'placeStart' | 'openPlan' | 'returned'>;
   readonly texts: Pick<TextsStage, 'openPage' | 'openText' | 'returned'>;
   readonly objects: Pick<ObjectsStage, 'showThing' | 'nameOf' | 'returned'>;
@@ -152,7 +149,6 @@ export function createStageLinks(deps: StageLinksDeps): StageLinks {
         openStage('rules');
         const { rules } = stages();
         if (thing.kind === 'group') rules.openGroup(thing.group);
-        else if (thing.kind === 'addon') rules.openAddon(thing.addon);
         else rules.openRecipe(thing.recipe);
         trailBack('texts', label, fromTexts);
       },

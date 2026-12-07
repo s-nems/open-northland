@@ -2,7 +2,6 @@ import {
   blockTexts,
   type GroupId,
   LINE_TARGETS,
-  moduleTexts,
   type PageBlock,
   type PageId,
   type RuleId,
@@ -27,7 +26,6 @@ export type TextUse =
       readonly lineKind: ConditionKind | ActionKind;
     }
   | { readonly kind: 'groupName'; readonly group: GroupId }
-  | { readonly kind: 'module'; readonly path: readonly (string | number)[] }
   /** A heading's or a paragraph's words by the block's kind, or a spoken line's speaker. */
   | { readonly kind: 'page'; readonly page: PageId; readonly block: TextBlock['kind'] | 'speaker' };
 
@@ -47,8 +45,8 @@ export function showsText(use: TextUse): boolean {
 
 /**
  * Every text the scope's script and briefing name, each with its uses in the order the documents hold
- * them: the seats, the rules in run order (a rule's lines, then its goal text), the groups, the
- * modules, then the pages. The same fields the format's reference check reads.
+ * them: the seats, the rules in run order (a rule's lines, then its goal text), the groups, then the
+ * pages. The same fields the format's reference check reads.
  */
 export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<TextId, readonly TextUse[]> {
   const uses = new Map<TextId, TextUse[]>();
@@ -79,7 +77,6 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
   for (const group of script.groups) {
     if (group.kind === 'people') add(group.name, { kind: 'groupName', group: group.id });
   }
-  for (const { path, id } of moduleTexts(script.modules)) add(id, { kind: 'module', path });
   for (const page of briefing.pages) {
     if (!('layout' in page)) continue;
     for (const block of page.layout) {

@@ -100,7 +100,6 @@ export const slots = {
       vehicles: '在地圖上點擊要加入群組{group}的載具。按 Esc 結束。',
       animals: '在地圖上點擊要加入群組{group}的動物。按 Esc 結束。',
     },
-    formPoint: '在地圖上指定：{point}',
   },
   bannerTips: {
     point: '指定一個點，用於：{sentence}',

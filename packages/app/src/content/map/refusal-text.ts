@@ -128,7 +128,6 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     case 'shape.listTooLong':
     case 'shape.uncheckedRest':
     case 'shape.editorOnly':
-    case 'shape.originalOnly':
     case 'identity.repeatedId':
     case 'identity.repeatedSeat':
     case 'identity.repeatedValue':
@@ -220,14 +219,6 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     }
     case 'fit.offMap':
       return reasons.offMap;
-    case 'fit.unlistedModuleSeat':
-      return (
-        seatNumberText(
-          seats.editor ? reasons.editorUnlistedModuleSeat : reasons.unlistedModuleSeat,
-          params,
-          seats,
-        ) ?? reasons.damaged
-      );
     case 'fit.pageTextTooLong':
       return reasons.pageTextTooLong;
     case 'fit.lobbyOffMultiplayer':

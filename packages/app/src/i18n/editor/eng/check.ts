@@ -88,11 +88,6 @@ export const check = {
     file: 'Show the file',
     map: 'Show on the map',
     ending: 'Set how the match ends',
-    addon: {
-      siege: 'Open "Siege"',
-      gearSchedule: 'Open "Gear deliveries over time"',
-      deathDrops: 'Open "No loot from the fallen"',
-    },
     plan: 'Show the computer plan of player {seat}',
     fillPlan: 'Fill in the computer plan of player {seat}',
   },

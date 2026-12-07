@@ -25,7 +25,7 @@ import { missionNotes } from './mission-notes.js';
 import { PAGE_HANDLER } from './pages/pages.js';
 import { AREA_HANDLER, POINT_HANDLER, SQUARE_HANDLER } from './places.js';
 import { ENDING_HANDLER } from './players/ending.js';
-import { MODULE_HANDLER } from './players/modules.js';
+import { MODE_HANDLER } from './players/mode.js';
 import { PLAN_HANDLER } from './players/plan/plan.js';
 import { STANCE_HANDLER } from './players/stance.js';
 import { START_HANDLER } from './players/start.js';
@@ -54,7 +54,7 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   page: PAGE_HANDLER,
   stance: STANCE_HANDLER,
   ending: ENDING_HANDLER,
-  module: MODULE_HANDLER,
+  mode: MODE_HANDLER,
   start: START_HANDLER,
   plan: PLAN_HANDLER,
   rule: RULE_HANDLER,

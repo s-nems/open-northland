@@ -81,9 +81,6 @@ describe('refusalText', () => {
       'Gracz „Wikingowie1” (w edytorze: gracz 0) nie ma żadnej jednostki.',
     );
     expect(said('playable.personSeatWithoutUnit', 5)).toBe('W edytorze gracz 5 nie ma żadnej jednostki.');
-    expect(said('fit.unlistedModuleSeat', 5)).toBe(
-      'Dodatek mapy wskazuje gracza, którego na mapie nie ma (w edytorze: gracz 5).',
-    );
   });
 
   it('names the kinds of a group a field does not take, and any other wrong kind as a missing thing', () => {

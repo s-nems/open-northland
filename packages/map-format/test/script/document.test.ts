@@ -23,7 +23,6 @@ function blank(fields: object = {}) {
     tributes: [],
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
-    modules: {},
     units: [],
     families: [],
     ...fields,
@@ -130,7 +129,6 @@ const script = blank({
   },
   folders: [{ id: 'f1', rules: [rule] }],
   computer: [computerSeat(3), computerSeat(1)],
-  modules: { deathDrops: { withheldSeats: [3] } },
 });
 
 const accepts = (document: object) => ScriptDocument.safeParse(document).success;
@@ -167,7 +165,6 @@ describe('script document', () => {
       'tributes',
       'folders',
       'computer',
-      'modules',
       'units',
       'families',
     ]);
@@ -289,16 +286,5 @@ describe('script document', () => {
     expect(monster({ species: 'werewolf', profession: 'soldier' })).toBe(false);
     expect(monster({ species: 'werewolf', equipment: { armor: 'mail' } })).toBe(false);
     expect(monster({ species: 'werewolf', experience: [{ track: 'fight', amount: 1 }] })).toBe(false);
-  });
-
-  it('holds its modules without versions, naming texts by text id', () => {
-    const gear = {
-      seats: [1],
-      steps: [{ atSeconds: 60, notice: { title: 't9' }, grants: [{ goods: ['sword'] }] }],
-    };
-    expect(accepts(blank({ modules: { gearSchedule: gear } }))).toBe(true);
-    expect(accepts(blank({ modules: { deathDrops: { version: 1, withheldSeats: [1] } } }))).toBe(false);
-    const numbered = { ...gear, steps: [{ ...gear.steps[0], notice: { title: 9 } }] };
-    expect(accepts(blank({ modules: { gearSchedule: numbered } }))).toBe(false);
   });
 });

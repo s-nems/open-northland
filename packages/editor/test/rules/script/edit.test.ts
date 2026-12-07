@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
 import type { ModelChange } from '../../../src/model/index.js';
-import { setSiegeNotice } from '../../../src/rules/modules/siege-notices.js';
 import { deleteRules } from '../../../src/rules/script/delete.js';
 import {
   commitScriptAndPageEdit,
@@ -11,11 +10,11 @@ import {
   commitScriptEdit,
 } from '../../../src/rules/script/edit.js';
 import { setLine } from '../../../src/rules/script/lines.js';
+import { setObjective } from '../../../src/rules/script/rule-texts.js';
 import { addFolder, ruleOf, setRule } from '../../../src/rules/script/rules.js';
 import { addPage } from '../../../src/texts/pages.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
-import { siegeScript } from '../../fixtures/siege.js';
 import { SAVE_STAMP } from '../../support/save-stamps.js';
 
 describe('committing a script edit', () => {
@@ -58,14 +57,17 @@ describe('committing a script edit', () => {
   });
 
   it('refuses a text edit made from older texts, which would undo the texts written in between', () => {
-    const { model } = openWithScript(siegeScript());
+    const { model } = openWithScript(rulesScript());
     const history = createHistory();
-    const notice = (text: string) =>
-      setSiegeNotice(model.main.script, model.main.texts, { at: 'attacks' }, 'title', 'pol', text);
-    const stale = notice('Atak');
-    commitScriptAndTextsEdit(model, history, notice('Fala'));
+    const objective = (text: string) => setObjective(model.main.script, model.main.texts, 'r1', 'pol', text);
+    // The rule names its text first, so the edits below rewrite the text alone.
+    commitScriptAndTextsEdit(model, history, objective('Start'));
+    const stale = objective('Atak');
+    const written = objective('Fala');
+    commitScriptAndTextsEdit(model, history, written);
     expect(() => commitScriptAndTextsEdit(model, history, stale)).toThrow('another texts document');
-    expect(model.main.texts.texts.t1).toEqual({ pol: 'Fala' });
+    const text = ruleOf(model.main.script, 'r1').objective;
+    expect(text === undefined ? undefined : model.main.texts.texts[text]).toEqual({ pol: 'Fala' });
   });
 
   it('records no step for an edit that changed nothing', () => {

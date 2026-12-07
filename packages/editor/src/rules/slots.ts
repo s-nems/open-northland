@@ -44,7 +44,6 @@ import {
   TRIBE_FIELD,
 } from './catalogue.js';
 import { type LinePeople, ofOwnSeat, shownSlot, shownValue } from './figure-slots.js';
-import type { Bounds } from './modules/module.js';
 import { blankGoal, blankResult } from './script/blank.js';
 import { COUNT_FIELD, isPeopleLine, PEOPLE_COUNT } from './script/people.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
@@ -65,7 +64,7 @@ const CHEST_FIELD = { kind: 'placeChest', field: 'object' } as const;
 const FIRST_COUNT = 1;
 
 /** The closed values a field chooses among, in order; undefined for any other field. */
-export const choicesOf = (field: LineField): readonly string[] | undefined =>
+const choicesOf = (field: LineField): readonly string[] | undefined =>
   (LINE_CHOICES as Readonly<Partial<Record<string, readonly string[]>>>)[field.value];
 
 /** The set, variant and stage of a building a line stands, which its house type's slot picks with the
@@ -98,6 +97,12 @@ export type SlotLine =
 
 /** How one seat stands towards another. */
 type Attitude = (typeof Stance.options)[number];
+
+/** The least and the most a number may hold. */
+export interface Bounds {
+  readonly min: number;
+  readonly max: number;
+}
 
 /** A whole number a field takes, shown counted from one where `fromOne`. */
 interface NumberPick extends Bounds {

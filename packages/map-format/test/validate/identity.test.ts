@@ -44,16 +44,10 @@ describe('identity stage', () => {
     ]);
   });
 
-  it('lists a menu list once, and a seat once in the seats a mechanic names', () => {
+  it('lists a menu list once', () => {
     const listing = { types: ['demo', 'singlePlayer', 'demo'] };
     expect(refusalsOf(draft({ meta: meta({ listing }) }))).toEqual([
       'identity.repeatedValue @ meta listing.types.2',
-    ]);
-    const steps = [{ atSeconds: 1, grants: [{ goods: ['wood'] }] }];
-    const modules = { gearSchedule: { seats: [0, 0], steps }, deathDrops: { withheldSeats: [0, 0] } };
-    expect(refused({ modules })).toEqual([
-      'identity.repeatedSeat @ script modules.gearSchedule.seats.1',
-      'identity.repeatedSeat @ script modules.deathDrops.withheldSeats.1',
     ]);
   });
 

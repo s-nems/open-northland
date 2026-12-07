@@ -492,20 +492,6 @@ const mainScript = {
       tasks: [],
     },
   ],
-  modules: {
-    gearSchedule: {
-      seats: [1, 2],
-      steps: [
-        {
-          atSeconds: 300,
-          notice: { title: 't24' },
-          grants: [{ goods: ['axe'], chancePct: 50, extraChancePct: 10 }],
-          weaponUpgrades: [{ from: 'axe', to: 'flint' }],
-        },
-      ],
-    },
-    deathDrops: { withheldSeats: [1] },
-  },
 };
 
 const mainTexts = {
@@ -521,7 +507,6 @@ const mainTexts = {
     t10: { pol: 'Ludzie fiordu', eng: 'Fjord folk' },
     t11: { pol: 'Fiord' },
     t12: { pol: 'Brodacz' },
-    t24: { pol: 'Nowe topory.' },
     t30: { pol: 'Zatoka Szronu', eng: 'Frost Bay' },
     t32: { pol: 'Ingrid' },
     t33: { pol: 'Płyniemy o świcie.', eng: 'We sail at dawn.' },
@@ -639,7 +624,6 @@ const subScript = {
     },
   ],
   computer: [],
-  modules: {},
 };
 const subTexts = {
   header: header('texts', SUB),

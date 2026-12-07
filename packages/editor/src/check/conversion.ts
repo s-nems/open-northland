@@ -6,7 +6,6 @@ import type {
   ResolvedLine,
   ScriptLiftReport,
 } from '@open-northland/map-import';
-import { copyLeavesOutSiege } from '../io/copy.js';
 import type { MapModel } from '../model/index.js';
 import type { CatalogueText } from '../model/message.js';
 import type { Check, Finding } from './checker.js';
@@ -34,10 +33,10 @@ export type ConversionLoss =
 /** What the conversion changed: recordings now Ogg Opus, painted roads now roads of the match, rules
  *  whose condition never holds stored as rules that never do, counts whose matches now keep their
  *  groups, ends with a missing film stored as plain ends, computer times between two seconds stored
- *  as the nearer second, and a siege the copy left out. */
+ *  as the nearer second. */
 export type ConversionChange =
   | { readonly kind: 'recordings'; readonly count: number; readonly bytes: number }
-  | { readonly kind: 'roads' | 'siegeLeftOut' }
+  | { readonly kind: 'roads' }
   | { readonly kind: ToldChange; readonly count: number };
 /** The changes of the script's lift an author hears of, by count. */
 type ToldChange = 'neverHolds' | 'keptGroups' | 'filmlessEnd' | 'roundedTimes';
@@ -172,7 +171,6 @@ export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): Co
       bytes: recordings.reduce((sum, asset) => sum + asset.bytes, 0),
     });
   if (terrain.roads.nodes.length > 0) changed.push({ kind: 'roads' });
-  if (copyLeavesOutSiege(map)) changed.push({ kind: 'siegeLeftOut' });
   const told = new Map<ToldChange, number>();
   for (const [kind, count] of Object.entries(report.changed) as [ChangeKind, number | undefined][]) {
     const as = CHANGED[kind];

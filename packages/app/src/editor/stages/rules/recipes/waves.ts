@@ -255,8 +255,8 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
   );
   const tooMany = element('p', 'editor-fieldnote');
   write(tooMany, formatMessage(said.tooMany, { max: MISSION_SPAWN_HUMANS }));
-  const intervalLabel = interval.element.querySelector('.editor-addon__label');
-  const grid = element('div', 'editor-addon__grid');
+  const intervalLabel = interval.element.querySelector('.editor-form__label');
+  const grid = element('div', 'editor-form__grid');
   grid.append(
     attackerField.element,
     tribeField.element,

@@ -1,7 +1,6 @@
 import type { Family, RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import type { Rule } from '@open-northland/map-format';
 import { plural } from '../plural.js';
-import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
@@ -115,7 +114,7 @@ export const rules = {
       places: 'Places',
       groups: 'Groups',
       signals: 'Tributes, signals and counters',
-      addons: 'Mechanics',
+      subMaps: 'Sub-maps',
     },
     toolsLabel: 'Rule list tools',
     /** The forms of the seat word the rule search knows a seat by, a comma list. */
@@ -1411,7 +1410,24 @@ export const rules = {
       },
     },
   } satisfies RuleVocabulary,
-  addons,
+  /** The words the rules stage's forms share. */
+  form: {
+    ranges: {
+      to: '{label} (up to {max})',
+      from: '{label} (from {min})',
+      between: '{label} ({min} to {max})',
+    },
+    units: { hexes: 'hexes' },
+    bounds: 'From {min} to {max}',
+    timeTip: 'Match time as mm:ss, h:mm:ss or in seconds, from {min} to {max}',
+    input: {
+      clamped: 'Cut to {value}.',
+      number: 'Type a whole number, for example 40.',
+      time: 'Type a time as mm:ss, h:mm:ss or in seconds, for example 30:00.',
+    },
+    missingName: '{name} (not in the game)',
+    goods: { add: 'Add a good', remove: 'Delete: {name}' },
+  },
   ending,
   slots,
   signals,

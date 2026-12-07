@@ -235,7 +235,7 @@ describe('the Miejsca tab', () => {
     click(row('Wioska'));
     const whole = keyed('place.whole');
     const sizeShown = () =>
-      !(keyed('place.size').closest<HTMLElement>('.editor-addon__field')?.hidden ?? true);
+      !(keyed('place.size').closest<HTMLElement>('.editor-form__field')?.hidden ?? true);
     // A size past the map reads as the whole map, and a move leaves it as it was.
     expect([whole.getAttribute('aria-checked'), sizeShown()]).toEqual(['true', false]);
     expect(form().querySelector('.editor-place__whole-value')?.textContent).toBe('cała mapa');

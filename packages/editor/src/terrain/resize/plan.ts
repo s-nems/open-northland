@@ -143,7 +143,6 @@ export function losesAnything(lost: ResizeLosses): boolean {
     lost.places.length > 0 ||
     lost.weather.clipped > 0 ||
     lost.weather.removed > 0 ||
-    lost.siege !== null ||
     lost.views > 0 ||
     lost.mapViews > 0 ||
     lost.marks > 0

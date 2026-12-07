@@ -37,7 +37,6 @@ import {
 } from '@open-northland/map-format';
 import { jobOfIdentity, pairOfFigure } from '../../objects/played.js';
 import { NO_GROUP, TRAIT_PRESETS } from '../catalogue.js';
-import { SECONDS_PER_MINUTE } from '../modules/module.js';
 import { fill } from './template.js';
 import type { CountForms, RuleVocabulary } from './vocabulary.js';
 
@@ -188,6 +187,7 @@ interface SlotStyle {
 
 /** Info lines read 1 to 5 from the top, as the player sees them. */
 const FIRST_INFO_LINE = 1;
+const SECONDS_PER_MINUTE = 60;
 
 /** Seconds of game time in minutes and seconds, in the vocabulary's units; minutes run past 59. */
 export function duration(total: number, context: SentenceContext): string {

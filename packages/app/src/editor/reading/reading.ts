@@ -125,8 +125,8 @@ export interface RuleReading {
   namingLine(line: NamingLine): string;
   /** The sentence of a line of a rule, an unfilled slot read as a gap; null for a line the rule lacks. */
   lineText(line: NamingLine): string | null;
-  /** How many places of the main map name text `text`: lines, objectives, players, groups, add-ons and
-   *  briefing pages. */
+  /** How many places of the main map name text `text`: lines, objectives, players, groups and briefing
+   *  pages. */
   places(text: TextId): number;
 }
 

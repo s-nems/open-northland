@@ -54,7 +54,7 @@ export interface OpenedTexts {
   readonly openedElsewhere: readonly { readonly subMap: string | null; readonly rule: string }[];
   /** Every „Pokaż na mapie” of a page: the map the page belongs to and the nodes it shows. */
   readonly shownNodes: readonly { readonly subMap: string | null; readonly nodes: readonly unknown[] }[];
-  /** Each group or add-on the stage asked the Rules stage to open. */
+  /** Each group or recipe the stage asked the Rules stage to open. */
   readonly openedThings: readonly RulesThing[];
   /** Each player the stage asked the Players stage to open. */
   readonly openedPlayers: readonly number[];

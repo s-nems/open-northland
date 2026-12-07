@@ -23,8 +23,8 @@
     .editor-recipe__missing,
     .editor-fieldnote,
     .editor-note,
-    .editor-addon__field,
-    .editor-addon__grid,
+    .editor-form__field,
+    .editor-form__grid,
     .editor-recipe__fields,
     .editor-recipe__objects,
     .editor-recipe__trigger
@@ -164,7 +164,7 @@
   align-items: center;
   gap: 6px;
 }
-.on-hud .editor-recipe__place .editor-addon__select {
+.on-hud .editor-recipe__place .editor-form__select {
   flex: 1;
   min-width: 160px;
 }

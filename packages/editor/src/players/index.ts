@@ -45,7 +45,6 @@ export { copyStart } from './copy-start.js';
 export {
   commitSeatDeletion,
   deleteSeat,
-  type ModuleLoss,
   type SeatDeletion,
   type SeatLosses,
 } from './delete-seat.js';

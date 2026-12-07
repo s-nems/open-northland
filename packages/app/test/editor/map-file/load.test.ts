@@ -45,7 +45,6 @@ const MAP: ImportedMap = {
   replaced: false,
   refused: null,
   players: [],
-  siegeLeftOut: false,
 };
 const NOTES = {
   lost: [{ kind: 'skippedUnits' as const, count: 2 }],

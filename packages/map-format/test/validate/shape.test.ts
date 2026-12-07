@@ -102,38 +102,6 @@ describe('shape stage', () => {
     expect(refusalsOf(draft({ script: equipping }))).toEqual([]);
   });
 
-  it('refuses a siege on a map that is no converted original', () => {
-    const siege = {
-      stronghold: { seat: 0, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
-      tribe: 'viking',
-      soldierMix: [{ weight: 1 }],
-      attacks: {
-        launches: [{ landPeople: 4, ships: 0, atSeconds: 600 }],
-        repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },
-        endDeadPct: 60,
-        endAfterSeconds: 600,
-        targets: [{ seat: 1, raider: 2, at: { hx: 4, hy: 4 } }],
-      },
-      guard: {
-        base: 10,
-        perSeatStep: 2,
-        stepSeconds: 300,
-        perSeatMax: 20,
-        refill: { everySeconds: 60, basePeople: 2, stepPeople: 1, stepSeconds: 300, maxPeople: 6 },
-      },
-    };
-    const besieged = script({ modules: { siege } });
-    expect(refusalsOf(draft({ script: besieged }))).toEqual(['shape.originalOnly @ script modules.siege']);
-    const listed = meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
-    const subMaps = { s1: subMap('s1', { script: script({ modules: { siege } }, 's1') }) };
-    expect(refusalsOf(draft({ meta: listed, subMaps }))).toEqual([
-      'shape.originalOnly @ s1/script modules.siege',
-    ]);
-    // A converted original holds one.
-    const original = refusalsOf(draft({ meta: originalMeta('maps/forteca'), script: besieged }));
-    expect(original.filter((found) => found.startsWith('shape.'))).toEqual([]);
-  });
-
   it('refuses a lane of the wrong length or with a value past its bound, naming the lane', () => {
     expect(refusalsOf(draft({ terrain: terrain({ elevation: encodeLane([0, 0, 0]) }) }))).toEqual([
       'shape.lane @ terrain elevation',

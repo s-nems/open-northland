@@ -33,7 +33,6 @@ const MAP: ImportedMap = {
   replaced: false,
   refused: null,
   players: [],
-  siegeLeftOut: false,
 };
 /** A map whose first seat has no unit, the draft a converted original most often is. */
 const DRAFT: ImportedMap = {

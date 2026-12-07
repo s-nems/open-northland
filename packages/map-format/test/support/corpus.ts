@@ -242,7 +242,6 @@ export function smallScope(
       tributes: [],
       folders: [{ id: 'f1', rules: [] }],
       computer: [],
-      modules: {},
       units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'porter' }],
       families: [],
       ...script,

@@ -23,7 +23,7 @@ type PlaceWords = Pick<EditorMessages, 'texts' | 'shell'>;
 /** What the words of the table read: the map, the session's choices and the catalogue. */
 export interface RowContext {
   readonly map: MapContent;
-  /** The main map or the sub-map the view shows, whose rules, groups, add-ons and players a row leads to. */
+  /** The main map or the sub-map the view shows, whose rules, groups and players a row leads to. */
   readonly shown: SubMapId | null;
   readonly words: TextsWords;
   readonly shell: EditorMessages['shell'];
@@ -42,7 +42,7 @@ function wordsIn(words: TextWords, language: Language): string {
   return words[language] ?? Object.values(words)[0] ?? '';
 }
 
-/** What the „Gdzie” column says of a row: the rule, player, group, add-on, page or part of the map,
+/** What the „Gdzie” column says of a row: the rule, player, group, page or part of the map,
  *  after the sub-map's name for a sub-map's text. The map's own names are shown safely. */
 export function whereText(row: TextRow, map: MapContent, words: PlaceWords): string {
   return placeText(row.where, row.subMap, map, words);
@@ -81,8 +81,6 @@ export function placeText(
         return place.label === undefined
           ? formatMessage(where.groupNumber, { number: place.number })
           : formatMessage(where.group, { label: shownMapText(place.label) });
-      case 'addon':
-        return where.addons[place.addon];
       case 'page':
         return formatMessage(where.page, { label: shownMapText(place.label) });
       case 'map':
@@ -135,13 +133,13 @@ function offeredLength(row: TextRow): number {
   }
 }
 
-/** Whether „Gdzie” leads somewhere: a rule of any scope, a people group, an add-on or a player of the
- *  scope `shown`, a briefing page, or the map's name or description. */
+/** Whether „Gdzie” leads somewhere: a rule of any scope, a people group or a player of the scope
+ *  `shown`, a briefing page, or the map's name or description. */
 export function rowLeads(row: TextRow, shown: SubMapId | null): boolean {
   const { kind } = row.where;
   return (
     kind === 'rule' ||
-    ((kind === 'group' || kind === 'addon' || kind === 'player') && row.subMap === shown) ||
+    ((kind === 'group' || kind === 'player') && row.subMap === shown) ||
     kind === 'page' ||
     row.kind === 'mapName' ||
     row.kind === 'mapDescription' ||

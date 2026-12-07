@@ -110,7 +110,6 @@ export const itRefusedMap = {
       "Qualcosa sulla mappa appartiene a un giocatore che sulla mappa non c'è (nell'editor: giocatore {seat}) e non indica la propria tribù.",
     noPeopleNamed: 'Una regola della mappa crea una persona senza indicarne la tribù.',
     offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
-    unlistedModuleSeat: "Un'aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c'è.",
     pageTextTooLong: 'Il testo di una pagina del briefing è troppo lungo.',
     lobbyOffMultiplayer:
       'La mappa imposta una lobby, ma non è una mappa multigiocatore oppure è una mappa secondaria.',
@@ -122,7 +121,5 @@ export const itRefusedMap = {
     unnamedSeatWithoutUnit: 'Il giocatore {seat} non ha nessuna unità.',
     editorSeatWithoutUnit: "Il giocatore «{name}» (nell'editor: giocatore {seat}) non ha nessuna unità.",
     unnamedEditorSeatWithoutUnit: "Nell'editor il giocatore {seat} non ha nessuna unità.",
-    editorUnlistedModuleSeat:
-      "Un'aggiunta della mappa indica un giocatore che sulla mappa non c'è (nell'editor: giocatore {seat}).",
   },
 } as const;

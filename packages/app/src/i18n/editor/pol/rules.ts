@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
-import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
@@ -133,7 +132,7 @@ export const rules = {
       places: 'Miejsca',
       groups: 'Grupy',
       signals: 'Trybuty, sygnały i liczniki',
-      addons: 'Mechaniki',
+      subMaps: 'Mapy podrzędne',
     },
     toolsLabel: 'Narzędzia listy reguł',
     seatWords: 'gracz, gracza, graczowi, graczem, graczu',
@@ -1446,7 +1445,19 @@ export const rules = {
       },
     },
   },
-  addons,
+  form: {
+    ranges: { to: '{label} (do {max})', from: '{label} (od {min})', between: '{label} ({min} do {max})' },
+    units: { hexes: 'hexy' },
+    bounds: 'Od {min} do {max}',
+    timeTip: 'Czas gry jako mm:ss, h:mm:ss albo w sekundach, od {min} do {max}',
+    input: {
+      clamped: 'Przycięto do {value}.',
+      number: 'Wpisz liczbę całkowitą, na przykład 40.',
+      time: 'Wpisz czas jako mm:ss, h:mm:ss albo w sekundach, na przykład 30:00.',
+    },
+    missingName: '{name} (nie ma w grze)',
+    goods: { add: 'Dodaj towar', remove: 'Usuń: {name}' },
+  },
   ending,
   slots,
   signals,

@@ -21,7 +21,7 @@ import type { AgentTool } from '../tools/index.js';
 import { counted, endingLine } from './ending.js';
 import { planLines } from './plan.js';
 import { roomSeatsText, seatTitle } from './seats.js';
-import { moduleLines, startLines } from './settings.js';
+import { modeLine, startLines } from './settings.js';
 import { flagsText, pairText, stancesText } from './stances.js';
 
 export const READ_PLAYERS_NAME = 'read_players';
@@ -76,7 +76,7 @@ function seatLine(call: Call, script: ScriptDocument, entry: SeatEntry): string 
   return `${seatTitle(call.map.model, entry.seat)}: ${control}, ${entry.tribe}, ${entry.color}, ${startText(call, script, entry.seat)}, ${planned}${flags}`;
 }
 
-/** The map-wide part of the answer: seats, stances, the ending, modules and the start's lists. */
+/** The map-wide part of the answer: seats, stances, the ending, the mode and the start's lists. */
 function overviewLines(call: Call, scope: MapScopeModel): string[] {
   const { script } = scope;
   const { model } = call.map;
@@ -92,8 +92,7 @@ function overviewLines(call: Call, scope: MapScopeModel): string[] {
     main
       ? endingLine({ editor: model.editor, script, meta: model.meta })
       : `Ending: the main map's; read_players with scope "${MAIN_SCOPE}" prints it.`,
-    'Modules (type "module", id its name):',
-    ...moduleLines({ script, meta: model.meta }, main).map((line) => `  ${line}`),
+    ...(main ? [`Mode (type "mode"): ${modeLine(model.meta)}`] : []),
     'Start (type "start", id the list):',
     ...startLines(scope).map((line) => `  ${line}`),
     'read_players with seat prints that seat in full with its plan.',
@@ -146,7 +145,7 @@ function seatLines(call: Call, scope: MapScopeModel, entry: SeatEntry, json: boo
   return lines;
 }
 
-/** `read_players`: the scope's seats, stances, ending, modules and start lists; with `seat`, that seat
+/** `read_players`: the scope's seats, stances, ending, mode and start lists; with `seat`, that seat
  *  in full with its plan. */
 export async function readPlayers(
   ports: AgentPorts,
@@ -174,9 +173,9 @@ export async function readPlayers(
 }
 
 export const READ_PLAYERS_DESCRIPTION = [
-  "Reads one scope's players: seats (control, tribe, colour, start, plan), stances, the ending, modules and start settings, with the etags apply_edits needs. seat prints one seat in full, its plan's rows by index and id; detail \"full\" adds the plan's JSON.",
+  "Reads one scope's players: seats (control, tribe, colour, start, plan), stances, the ending, the mode and start settings, with the etags apply_edits needs. seat prints one seat in full, its plan's rows by index and id; detail \"full\" adds the plan's JSON.",
   'Example: {"seat": 2, "detail": "full"}',
-  'Write them with apply_edits types stance, ending, module, start and plan: search_catalogue in "entities", plan rows in "plan", concept "planOps".',
+  'Write them with apply_edits types stance, ending, mode, start and plan: search_catalogue in "entities", plan rows in "plan", concept "planOps".',
 ].join('\n');
 
 export const READ_PLAYERS: AgentTool = {

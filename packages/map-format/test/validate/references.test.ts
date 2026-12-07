@@ -187,22 +187,16 @@ describe('references stage', () => {
     ]);
   });
 
-  it("resolves a seat's, a group's, a rule's and a module's texts", () => {
-    const gearSchedule = {
-      seats: [0],
-      steps: [{ atSeconds: 60, notice: { title: 't4' }, grants: [{ goods: ['wood'] }] }],
-    };
+  it("resolves a seat's, a group's and a rule's texts", () => {
     const fields = {
       seats: [{ ...SEAT, name: 't1', shortName: 't2' }],
       groups: [{ ...group('gp1', 'people'), name: 't3' }],
-      modules: { gearSchedule },
       folders: [{ id: 'f1', rules: [rule('r1', [], [], { objective: 't5' })] }],
     };
     expect(refusalsOf(draft({ script: script(fields), texts: textsDocument({ t1: {} }) }))).toEqual([
       'references.dangling @ script seats.0.shortName',
       'references.dangling @ script groups.0.name',
       'references.dangling @ script folders.0.rules.0.objective',
-      'references.dangling @ script modules.gearSchedule.steps.0.notice.title',
     ]);
   });
 

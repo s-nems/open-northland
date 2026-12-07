@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
-import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
@@ -112,7 +111,7 @@ export const rules = {
       places: '地点',
       groups: '群组',
       signals: '贡品、信号和计数器',
-      addons: '机制',
+      subMaps: '子地图',
     },
     toolsLabel: '规则列表工具',
     seatWords: '玩家',
@@ -1236,7 +1235,23 @@ export const rules = {
       },
     },
   },
-  addons,
+  form: {
+    ranges: {
+      to: '{label}（最多 {max}）',
+      from: '{label}（至少 {min}）',
+      between: '{label}（{min} 到 {max}）',
+    },
+    units: { hexes: '格' },
+    bounds: '从 {min} 到 {max}',
+    timeTip: '对局时间，格式为 mm:ss、h:mm:ss 或秒数，从 {min} 到 {max}',
+    input: {
+      clamped: '已调整为 {value}。',
+      number: '请输入整数，例如 40。',
+      time: '请以 mm:ss、h:mm:ss 或秒数输入时间，例如 30:00。',
+    },
+    missingName: '{name}（游戏中没有）',
+    goods: { add: '添加物资', remove: '删除：{name}' },
+  },
   ending,
   slots,
   signals,

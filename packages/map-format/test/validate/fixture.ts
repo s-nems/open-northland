@@ -134,7 +134,6 @@ export function script(fields: Fields = {}, subMap?: string) {
     tributes: [],
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
-    modules: {},
     units: [PERSON],
     families: [],
     ...fields,

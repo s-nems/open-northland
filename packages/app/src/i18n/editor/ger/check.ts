@@ -97,11 +97,6 @@ export const check = {
     file: 'Datei zeigen',
     map: 'Auf der Karte zeigen',
     ending: 'Festlegen, wie das Spiel endet',
-    addon: {
-      siege: '„Belagerung“ öffnen',
-      gearSchedule: '„Ausrüstungslieferungen“ öffnen',
-      deathDrops: '„Keine Beute von Gefallenen“ öffnen',
-    },
     plan: 'Computerplan von Spieler {seat} zeigen',
     fillPlan: 'Computerplan von Spieler {seat} ergänzen',
   },

@@ -173,21 +173,19 @@ const ENTITIES: readonly EntityText[] = [
     terms: ['victory', 'win', 'lose', 'goal'],
   },
   {
-    name: 'module',
-    value:
-      'id gearSchedule: {seats: [seat], steps: [{atSeconds, notice?: {title: text id, description?}, grants?: [{goods: [good], chancePct? = 100, extraChancePct? = 0}], weaponUpgrades?: [{from: good, to: good}]}]}, steps ascending; id deathDrops: {withheldSeats: [seat]}; id mode (main map): {of?: map id, title: {"<language>": "words"}, description?}',
-    sentence: "a mechanic the map adds, as the editor's Mechanics tab offers it",
+    name: 'mode',
+    value: '{of?: map id, title: {"<language>": "words"}, description?}; id "mode", or leave id out',
+    sentence: "the name of the main map's rules, and the map it is a mode of",
     example: {
       op: 'replace',
-      type: 'module',
-      id: 'deathDrops',
+      type: 'mode',
       if_match: '<etag>',
-      value: { withheldSeats: [1, 2] },
+      value: { of: '<map id>', title: { eng: 'Hard winter' } },
     },
     notes: [
-      "replace switches it on or rewrites it (if_match from read_players); patch rewrites top-level keys of one that is on; delete switches it off. siege is a converted original's, read only.",
+      'main map only. replace sets it or rewrites it (if_match from read_players); patch rewrites top-level keys of one that is set; delete takes it out.',
     ],
-    terms: ['gear', 'drops', 'mode', 'siege', 'mechanics'],
+    terms: ['variant', 'ruleset'],
   },
   {
     name: 'start',

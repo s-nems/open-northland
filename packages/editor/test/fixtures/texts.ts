@@ -2,7 +2,6 @@ import type { SubMapId } from '@open-northland/data';
 import {
   BriefingDocument,
   MAP_FORMAT_VERSION,
-  type MapContentNames,
   type MapDocuments,
   MetaDocument,
   ScriptDocument,
@@ -20,14 +19,11 @@ const PICTURE = '0123456789abcdef';
 const VOICE_PL = '1111111111111111';
 const VOICE_EN = '2222222222222222';
 
-/** The content names the texts fixture's modules need beside the map fixture's. */
-export const TEXTS_CONTENT: MapContentNames = { ...CONTENT_NAMES, goods: ['wood'] };
-
 /**
  * A scenario whose main map names a text in every place a script and a briefing can: seat 0's name
  * `t2` and short name `t3`, seat 1's name `t4`; rule `r1` lists `t1` among the goals, shows the info
  * line `t6`, asks the tribute described by `t7` and names group `g1` with `t5`, which is also the
- * group's name; rule `r2`, skipped, lists `t8`; a gear step's notice says `t9`; the editor page `pg1`
+ * group's name; rule `r2`, skipped, lists `t8`; the group of seat 1's carrier is named `t9`; the editor page `pg1`
  * shows the title `t10` and body `t11` with a Polish and an English recording; the converted page
  * `pg2` holds Polish and English blocks and a voice, recorded in English alone. Nothing names `t12` or the empty `t13`.
  * The meta document holds a title, a description, the sub-map's title and the mode's title and
@@ -45,12 +41,15 @@ function scriptDocument(): ScriptDocument {
     relations: [],
     relationFlags: [],
     places: [],
-    groups: [{ id: 'gp200', kind: 'people', name: 't5' }],
+    groups: [
+      { id: 'gp200', kind: 'people', name: 't5' },
+      { id: 'gp201', kind: 'people', name: 't9' },
+    ],
     signals: [],
     tributes: [{ id: 'tr1' }],
     units: [
       { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, profession: 'carrier', group: 'gp200' },
-      { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, profession: 'carrier' },
+      { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, profession: 'carrier', group: 'gp201' },
     ],
     families: [],
     start: { papers: [], bans: [], weather: [] },
@@ -87,12 +86,6 @@ function scriptDocument(): ScriptDocument {
       },
     ],
     computer: [],
-    modules: {
-      gearSchedule: {
-        seats: [0],
-        steps: [{ atSeconds: 60, notice: { title: 't9' }, grants: [{ goods: ['wood'] }] }],
-      },
-    },
   });
 }
 
@@ -183,7 +176,7 @@ export function textsFixture(): { readonly map: MapDocuments; readonly stored: S
       briefing: writeMapDocument(BriefingDocument, briefingDocument()),
     },
   };
-  const validation = validateMap(stored, TEXTS_CONTENT);
+  const validation = validateMap(stored, CONTENT_NAMES);
   if (!validation.ok) throw new Error(`texts fixture refused: ${JSON.stringify(validation.refusals)}`);
   return { map: validation.map, stored };
 }
@@ -214,6 +207,6 @@ export function revalidated(model: MapModel, stored: StoredMap) {
         ],
       ]),
     },
-    TEXTS_CONTENT,
+    CONTENT_NAMES,
   );
 }

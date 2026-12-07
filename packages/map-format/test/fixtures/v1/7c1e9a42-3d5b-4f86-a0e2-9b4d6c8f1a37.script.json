@@ -6261,36 +6261,6 @@
       ]
     }
   ],
-  "modules": {
-    "gearSchedule": {
-      "seats": [
-        1
-      ],
-      "steps": [
-        {
-          "atSeconds": 30,
-          "grants": [
-            {
-              "goods": [
-                "axe"
-              ],
-              "chancePct": 100,
-              "extraChancePct": 0
-            }
-          ]
-        },
-        {
-          "atSeconds": 60,
-          "weaponUpgrades": [
-            {
-              "from": "axe",
-              "to": "mail"
-            }
-          ]
-        }
-      ]
-    }
-  },
   "units": [
     {
       "id": "u1",

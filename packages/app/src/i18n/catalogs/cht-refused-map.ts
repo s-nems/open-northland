@@ -102,7 +102,6 @@ export const chtRefusedMap = {
       '地圖上有東西屬於地圖上不存在的玩家（編輯器中為玩家 {seat}），它也沒有指明自己的部族。',
     noPeopleNamed: '地圖的某條規則建立了人，卻沒有指明其部族。',
     offMap: '地圖上有東西位於地圖邊界之外。',
-    unlistedModuleSeat: '地圖的某個機制指向了玩家 {seat}，但地圖上沒有這位玩家。',
     pageTextTooLong: '某個簡報頁面的文字太長。',
     lobbyOffMultiplayer: '地圖設定了大廳，但它不是多人地圖，或者是一張子地圖。',
     armedProfessionLine: '地圖的某條規則在許可或職業上指定了武器，而這裡不能指定武器。',
@@ -112,6 +111,5 @@ export const chtRefusedMap = {
     unnamedSeatWithoutUnit: '玩家 {seat} 沒有任何單位。',
     editorSeatWithoutUnit: '玩家「{name}」（編輯器中為玩家 {seat}）沒有任何單位。',
     unnamedEditorSeatWithoutUnit: '編輯器中的玩家 {seat} 沒有任何單位。',
-    editorUnlistedModuleSeat: '地圖的某個機制指向了地圖上不存在的玩家（編輯器中為玩家 {seat}）。',
   },
 } as const;

@@ -80,14 +80,15 @@ describe('canonical writer', () => {
     );
   });
 
-  it('writes the menu lists and the seats a mechanic names in one order, whatever order they are read in', () => {
+  it('writes the menu lists, the seats and their relations in one order, whatever order they are read in', () => {
     const meta = JSON.parse(committedText(MAP_DOCUMENT_SUFFIXES.meta));
     const script = JSON.parse(committedText(SCRIPT_SUFFIX));
     expect(meta.listing.types.length).toBeGreaterThan(1);
-    expect(script.modules.gearSchedule.seats.length).toBeGreaterThan(1);
+    expect(script.seats.length).toBeGreaterThan(1);
+    expect(script.relations.length).toBeGreaterThan(1);
     meta.listing.types.reverse();
-    script.modules.gearSchedule.seats.reverse();
-    script.modules.deathDrops.withheldSeats.reverse();
+    script.seats.reverse();
+    script.relations.reverse();
     expect(writeMapDocument(MetaDocument, MetaDocument.parse(meta))).toBe(
       committedText(MAP_DOCUMENT_SUFFIXES.meta),
     );

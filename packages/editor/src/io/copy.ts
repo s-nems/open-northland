@@ -56,19 +56,12 @@ interface CopiedMap<Scope extends CopiedScope, Meta extends MetaDocument = MetaD
   readonly subMaps: ReadonlyMap<SubMapId, Scope>;
 }
 
-/** Whether a copy of `map` leaves out what only a converted original holds: a siege, whose design
- *  stays free to change while no map made in the editor holds one (MAP-FORMAT.md "Modules"). */
-export function copyLeavesOutSiege(map: CopiedMap<CopiedScope>): boolean {
-  return [map.main, ...map.subMaps.values()].some((scope) => scope.script.modules.siege !== undefined);
-}
-
 /**
  * `map` as a new editor map under `stamp.id`, the map it was copied from left as it is: every
  * document names the new id, the editor's document comes along, and the meta document starts an
  * identity at revision 1 that says which map, at which revision, it copies. A converted original joins the lists
  * its kind names and leaves its campaign, so
- * the copy shows among the author's maps and never as a mission. The copy shares the map's lanes and
- * leaves out a siege ({@link copyLeavesOutSiege}).
+ * the copy shows among the author's maps and never as a mission. The copy shares the map's lanes.
  */
 export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocument>(
   map: CopiedMap<Scope, Meta>,
@@ -78,14 +71,10 @@ export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocu
     ...document,
     header: { ...document.header, map: stamp.id },
   });
-  const withoutSiege = (script: ScriptDocument): ScriptDocument => {
-    const { siege: _, ...modules } = script.modules;
-    return { ...script, modules };
-  };
   const scope = (copied: Scope): Scope => ({
     ...copied,
     terrain: under(copied.terrain),
-    script: withoutSiege(under(copied.script)),
+    script: under(copied.script),
     texts: under(copied.texts),
     briefing: under(copied.briefing),
   });

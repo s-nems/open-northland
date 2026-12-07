@@ -13,7 +13,6 @@ import {
 import { LEGACY_SPELLINGS } from '../legacy-spellings.js';
 import { liftComputer } from './computer.js';
 import { liftGroupRows } from './groups.js';
-import { liftModules } from './modules.js';
 import type { ScriptNames } from './names.js';
 import { ScriptRegistry } from './registry.js';
 import { LiftTally, type ScriptLiftReport, ScriptRefused, Unstorable } from './report.js';
@@ -24,7 +23,7 @@ import { type Lattice, liftUnits } from './units.js';
 /** One original map's decoded script. */
 export interface ScriptSource {
   readonly id: MapId;
-  /** The folder's script with its modules; undefined for a folder without one. */
+  /** The folder's script; undefined for a folder without one. */
   readonly script: MapScript | undefined;
   /** The folder's authored units, when it carries them. */
   readonly entities?: MapStaticObjects | undefined;
@@ -55,12 +54,12 @@ export interface LiftedScript {
 
 /**
  * The v1 script document of an original map: its seats, lobby and relations, its units and their
- * groups, its rules in folders of typed lines, its computer seats and its modules. Names are the
+ * groups, its rules in folders of typed lines and its computer seats. Names are the
  * content's slugs, joined as the world build joins them, so `names` decides what resolves. What the
  * typed form cannot hold is left out, as lost where the game reads it and as dropped where the game
  * skips it too, or, for a rule's line, is resolved as `ResolvedLine` says, each counted by reason in
- * `report`. Every name is written as the pack spells it now, a palette's and a module's slug too,
- * which no join reads. A map without a script lifts to an empty one. The groups `pageGroups` names
+ * `report`. Every name is written as the pack spells it now, a palette's slug too, which no join
+ * reads. A map without a script lifts to an empty one. The groups `pageGroups` names
  * that no line or row does are listed after the others. Throws `ScriptRefused` (`script:` prefix) for
  * a script no document holds: something the game reads is past a list's cap.
  */
@@ -83,7 +82,6 @@ export function liftScript(
   const folders = liftRules({ ...context, rules: script.missions.length }, script.missions);
   const computer = liftComputer(context, script.ai);
   const roster = liftRoster(context, script, seats);
-  const modules = liftModules(script.modules, names, texts);
   const pages = new Map<string, GroupId>();
   for (const group of pageGroups) {
     try {
@@ -99,7 +97,6 @@ export function liftScript(
     ...registry.listed(),
     folders,
     computer,
-    modules,
     units,
     families,
   });

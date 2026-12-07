@@ -90,11 +90,6 @@ export const check = {
     file: 'Mostra il file',
     map: 'Mostra sulla mappa',
     ending: 'Imposta come finisce la partita',
-    addon: {
-      siege: 'Apri «Assedio»',
-      gearSchedule: 'Apri «Forniture di armi nel tempo»',
-      deathDrops: 'Apri «Nessun bottino dai caduti»',
-    },
     plan: 'Mostra il piano del computer del giocatore {seat}',
     fillPlan: 'Completa il piano del computer del giocatore {seat}',
   },

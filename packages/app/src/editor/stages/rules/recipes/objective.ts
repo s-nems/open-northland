@@ -169,7 +169,7 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
     parts: { next: true, page: { label: said.page, optional: true } },
     seat: player,
   });
-  const asks = element('div', 'editor-addon__grid');
+  const asks = element('div', 'editor-form__grid');
   asks.append(
     seat.element,
     start.element,

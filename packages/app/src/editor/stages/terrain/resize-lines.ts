@@ -60,8 +60,8 @@ export interface LostLinesDeps {
 }
 
 /** Everything `lost` holds, one line per kind with its count, in the order an author weighs them: the
- *  seats whose start goes, the units, the cut places with the rules that name them, the add-ons, the
- *  briefing's views, the weather, then the landscape and the marks. */
+ *  seats whose start goes, the units, the cut places with the rules that name them, the briefing's
+ *  views, the weather, then the landscape and the marks. */
 export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
   const { words, script } = deps;
   const { lines } = words.terrain.resize;
@@ -85,21 +85,12 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
       ? [formatMessage(lines.start, { seat: entry.seat, name: seatColourName(entry.color) })]
       : [];
   });
-  const { siege } = lost;
   return [
     ...starts,
     ...[...units].flatMap(([kind, amount]) => count(lines.units[kind], amount)),
     ...count(lines.links, lost.links),
     ...count(lines.offers, lost.offers),
     ...placeLines(words, script, lost.places),
-    ...(siege?.off === true ? [lines.siegeOff] : []),
-    ...(siege !== null && !siege.off
-      ? [
-          ...count(lines.siegeTargets, siege.targets),
-          ...count(lines.siegeLandings, siege.landings),
-          ...(siege.porters ? [lines.siegePorters] : []),
-        ]
-      : []),
     ...(lost.views > 0 ? [counted(lines.views, lost.views)] : []),
     ...(lost.mapViews > 0 ? [counted(lines.mapViews, lost.mapViews)] : []),
     ...count(lines.weatherRemoved, lost.weather.removed),

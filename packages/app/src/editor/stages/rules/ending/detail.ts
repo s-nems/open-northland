@@ -49,7 +49,7 @@ export function createEndingDetail(deps: EndingDetailDeps): EndingDetail {
   const { words, model, draft } = deps;
   const own = words.rules.ending;
   const names = words.players.ending.choices;
-  const form = words.rules.addons.form;
+  const form = words.rules.form;
   const amounts = boundsOf(slotPick({ list: 'conditions', line: blankGoal('goodsAmount') }, 'amount'));
   const timeBounds = boundsOf(slotPick({ list: 'conditions', line: blankGoal('timePassed') }, 'seconds'));
   const seconds = { min: Math.max(LEAST_LIMIT_SECONDS, timeBounds.min), max: timeBounds.max };

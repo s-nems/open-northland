@@ -42,17 +42,6 @@ export const players = {
       "Other players' computer plans name it in {count} line. It stays and names a player the map lacks; the game loads the map all the same.",
       "Other players' computer plans name it in {count} lines. They stay and name a player the map lacks; the game loads the map all the same.",
     ),
-    modules: {
-      siegeOff:
-        'The mechanic “{name}” switches off: this player holds its stronghold or is its last target. For now it cannot be switched back on; only undo brings it back.',
-      siege: plural(
-        'The mechanic “{name}” loses {count} target in which this player attacks or is attacked.',
-        'The mechanic “{name}” loses {count} targets in which this player attacks or is attacked.',
-      ),
-      gearSchedule: 'The mechanic “{name}” no longer delivers gear to this player.',
-      deathDrops: 'The mechanic “{name}” no longer applies to this player.',
-      off: 'The mechanic “{name}” switches off: without this player nobody is left in it.',
-    },
     lastPerson:
       'No player a person can take is left on the map: the game will not load it until you add one.',
     confirm: 'Delete player',

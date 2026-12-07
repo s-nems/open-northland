@@ -65,15 +65,6 @@ describe('fit stage', () => {
     ]);
   });
 
-  it("keeps the modules' seats among the script's", () => {
-    const gearSchedule = { seats: [5], steps: [{ atSeconds: 60, grants: [{ goods: ['wood'] }] }] };
-    const modules = { gearSchedule, deathDrops: { withheldSeats: [0, 6] } };
-    expect(refusalsOf(draft({ script: script({ modules }) }))).toEqual([
-      'fit.unlistedModuleSeat @ script modules.gearSchedule.seats.0',
-      'fit.unlistedModuleSeat @ script modules.deathDrops.withheldSeats.1',
-    ]);
-  });
-
   it("refuses an editor page's text with more paragraphs than the book sets, in any language", () => {
     const paragraphs = (count: number) => 'a\n\n'.repeat(count);
     const page = { id: 'pg1', label: 'Wstęp', layout: [{ kind: 'body', text: 't1' }] };

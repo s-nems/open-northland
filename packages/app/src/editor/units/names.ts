@@ -13,7 +13,7 @@ export function contentName(
   kind: NamedKind,
   slug: string,
 ): string {
-  return choices.name(kind, slug) ?? formatMessage(words.rules.addons.form.missingName, { name: slug });
+  return choices.name(kind, slug) ?? formatMessage(words.rules.form.missingName, { name: slug });
 }
 
 /** A monster by its people's name, a form that is not the people's own with the trade it is played as. */
@@ -33,7 +33,7 @@ export function personName(
   if (person.kind === 'monster') {
     const monster = choices.monsters.find(({ species }) => species === person.species);
     return monster === undefined
-      ? formatMessage(words.rules.addons.form.missingName, { name: person.species })
+      ? formatMessage(words.rules.form.missingName, { name: person.species })
       : monsterName(words, monster);
   }
   if (person.noPeople === true) return words.objects.properties.noPeople;

@@ -34,7 +34,7 @@ save. The interface lives in `packages/app/src/editor/`
   original or script name as a search alias.
 - Fixed words: „wysokość” (elevation; „poziom” is a level), „podłoże”, „styki podłoży” (never
   „przejścia”), „folder”, „grupa”, „wehikuł” (alias „pojazd”), „odkryj” / „dostaje odkrycie”,
-  „wiersz informacji”, „Mechaniki”.
+  „wiersz informacji”.
 - A player is „gracz N” from 0 with its name or colour („gracz 2 (czerwony)”), never the lobby's
   „Gracz {n}”. Script positions and ranges are „hexy”; map and brush sizes are „pola”.
 - A sentence is its catalogue template with `{slot}`s filled (`rules/sentences/`, MAP-FORMAT.md
@@ -66,7 +66,7 @@ save. The interface lives in `packages/app/src/editor/`
 - `decodedTerrainOf` shares the model's lanes until the next edit; a worker gets a clone, never a
   transfer.
 - A shipped, catalogue or converted map is never written; it opens as a copy under a new id
-  (`copyAsEditorMap`), which drops a siege.
+  (`copyAsEditorMap`).
 - `saveMap` writes only documents whose canonical text differs and each asset once; it returns null
   when nothing differs. It writes the stored meta's identity, never the model's.
 - An edit that grows a map past the game's cap on its documents is refused (`growsPastCap`): a resize
@@ -114,7 +114,7 @@ mirror `src/` under `test/`.
 - `objects/`: landscape and the editor lists' groups of it, herds, shoals, a seat's units, selections,
   eraser, census.
 - `players/`: seats, relations, starts, offers, room presets, `plan/`, `comparison/`.
-- `rules/`: `script/`, `sentences/`, line catalogue and slots, `recipes/`, `modules/`, `flow/` (step
+- `rules/`: `script/`, `sentences/`, line catalogue and slots, `recipes/`, `flow/` (step
   columns and links of a script's rules).
 - `texts/`: texts per language, briefing pages with their rows, changes and converted view, record
   writes.

@@ -252,16 +252,10 @@ describe('the Grupy tab', () => {
     expect([nameField().value, document.activeElement]).toEqual(['Bjarni', nameField()]);
   });
 
-  it('opens a group or an add-on another stage leads to', async () => {
+  it('opens a group another stage leads to', async () => {
     const { stage } = await openRulesStage(grouped());
     stage.openGroup('gp201');
     expect([nameField().value, document.activeElement]).toEqual(['Fala', nameField()]);
-    stage.openAddon('gearSchedule');
-    const form = document.querySelector('.editor-addons__detail .editor-addon:not([hidden])');
-    expect([form?.querySelector('.editor-addon__title')?.textContent, document.activeElement]).toEqual([
-      'Dostawy uzbrojenia w czasie',
-      form,
-    ]);
   });
 
   it('goes on picking for the same group through undo and redo, and ends on an older step', async () => {

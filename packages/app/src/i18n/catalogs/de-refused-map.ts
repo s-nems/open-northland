@@ -111,7 +111,6 @@ export const deRefusedMap = {
       'Etwas auf der Karte gehört einem Spieler, den es auf der Karte nicht gibt (im Editor: Spieler {seat}), und nennt keinen Stamm.',
     noPeopleNamed: 'Eine Regel der Karte erschafft eine Person, ohne ihren Stamm zu nennen.',
     offMap: 'Etwas auf der Karte steht außerhalb ihres Randes.',
-    unlistedModuleSeat: 'Eine Spielmechanik der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',
     pageTextTooLong: 'Der Text einer Einleitungsseite ist zu lang.',
     lobbyOffMultiplayer:
       'Die Karte legt eine Lobby fest, obwohl sie keine Mehrspielerkarte oder eine Unterkarte ist.',
@@ -123,7 +122,5 @@ export const deRefusedMap = {
     unnamedSeatWithoutUnit: 'Spieler {seat} hat keine einzige Einheit.',
     editorSeatWithoutUnit: 'Spieler „{name}“ (im Editor: Spieler {seat}) hat keine einzige Einheit.',
     unnamedEditorSeatWithoutUnit: 'Im Editor hat Spieler {seat} keine einzige Einheit.',
-    editorUnlistedModuleSeat:
-      'Eine Spielmechanik der Karte nennt einen Spieler, den es auf der Karte nicht gibt (im Editor: Spieler {seat}).',
   },
 } as const;

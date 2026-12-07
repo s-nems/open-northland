@@ -20,7 +20,7 @@ import {
   type SignalId,
   TOWER_ARCHERS_MAX,
 } from '@open-northland/map-format';
-import type { Bounds } from '../../rules/modules/module.js';
+import type { Bounds } from '../../rules/slots.js';
 
 export type PlanCondition = ComputerSeat['conditions'][number];
 export type PlanTask = ComputerSeat['tasks'][number];

@@ -38,7 +38,7 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
       case 'vehicle':
         return (
           vehicleName(unit.vehicleType) ??
-          formatMessage(words.rules.addons.form.missingName, { name: unit.vehicleType })
+          formatMessage(words.rules.form.missingName, { name: unit.vehicleType })
         );
       case 'signpost':
         return signpost;

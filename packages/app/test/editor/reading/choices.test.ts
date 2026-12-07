@@ -17,13 +17,12 @@ const slugs = (list: readonly { readonly slug: string }[]) => list.map((choice) 
 /** A body of the headquarters of the test content, less its record, level and frame. */
 const HOUSE_BODY = { tribeId: 1, typeId: 1, bmd: 'a', paletteName: 'house01' };
 
-describe('content choices of the add-on forms', () => {
-  it('offers the playable tribes, the soldiers, the ships and the carts, each by name', () => {
+describe('content choices of the rule forms', () => {
+  it('offers the playable tribes, the soldiers and the ships, each by name', () => {
     const choices = contentChoices(testContent(), NAMES, HOUSE_WORDS);
     expect(slugs(choices.tribes)).toEqual(['frank', 'viking']);
     expect(slugs(choices.soldiers)).toEqual(['soldier_unarmed']);
     expect(slugs(choices.ships)).toEqual(['ship_small']);
-    expect(slugs(choices.carts)).toEqual(['cart_no_ox', 'handcart', 'oxcart']);
   });
 
   it('offers a tribute only the goods a building stocks, a food met by any food of its class', () => {

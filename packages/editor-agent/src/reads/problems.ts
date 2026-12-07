@@ -115,8 +115,6 @@ function fixText(model: MapModel, texts: () => MapTexts, subMap: SubMapId | null
       return `rule ${id(to.rule)}${to.line === undefined ? '' : ` ${lineText(model, subMap, to.rule, to.line)}`}`;
     case 'ending':
       return 'the ending';
-    case 'addon':
-      return `module ${to.addon}`;
     case 'group':
       return `group ${id(to.group)}`;
     case 'place':
@@ -138,7 +136,7 @@ function fixText(model: MapModel, texts: () => MapTexts, subMap: SubMapId | null
     case 'description':
       return 'the map description';
     case 'mode':
-      return 'module mode';
+      return 'the mode';
     case 'file':
       return `file ${to.asset}`;
     case 'map':

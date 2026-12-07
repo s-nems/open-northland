@@ -212,7 +212,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   counterField.append(noteLine(opened.goalCounterNote));
 
   // The time from the rule's switch on whose time left the text's first %t prints; 00:00 for none.
-  const form = deps.words.rules.addons.form;
+  const form = deps.words.rules.form;
   const countdownNote = createNote();
   const countdown = numberControl<Rule>({
     key: COUNTDOWN_KEY,

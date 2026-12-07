@@ -1,5 +1,4 @@
-import { type Figure, SOLDIER_PROFESSION } from '@open-northland/data';
-import type { Modules } from '../modules/schema.js';
+import type { Figure } from '@open-northland/data';
 import type { ComputerSeat } from '../script/computer.js';
 import type { Ban, Paper, ScriptDocument, Unit } from '../script/document.js';
 import {
@@ -27,8 +26,6 @@ export interface ScriptFigure {
   readonly ofAnyPeople: boolean;
   /** Whether a hero here names his people though it is his seat's. */
   readonly heroNamesPeople: boolean;
-  /** Whether the names stand in the modules, which list their own. */
-  readonly inModules?: true;
 }
 
 /** The seat an identity is of: none. */
@@ -103,23 +100,6 @@ export function paperFigure(paper: Paper, path: FindingPath): ScriptFigure | und
   return figureAt({ profession, hero, stage, sex }, path, ANY_PEOPLE, false);
 }
 
-/** The soldiers a siege makes, each of the siege's people. */
-export function siegeFigures(modules: Modules): ScriptFigure[] {
-  const { siege } = modules;
-  if (siege === undefined) return [];
-  const soldier = (weapon: string | undefined, ...path: FindingPath): ScriptFigure => ({
-    ...figureAt({ tribe: siege.tribe, profession: SOLDIER_PROFESSION, weapon }, path, undefined, false),
-    tribePath: ['modules', 'siege', 'tribe'],
-    inModules: true,
-  });
-  return [
-    ...siege.soldierMix.map(({ weapon }, at) => soldier(weapon, 'modules', 'siege', 'soldierMix', at)),
-    ...(siege.towerGarrison?.posts ?? []).map(({ weapon }, at) =>
-      soldier(weapon, 'modules', 'siege', 'towerGarrison', 'posts', at),
-    ),
-  ];
-}
-
 /** Every person and monster `script` names, in document order. */
 export function forEachScriptFigure(script: ScriptDocument, visit: (figure: ScriptFigure) => void): void {
   const some = (figure: ScriptFigure | undefined) => {
@@ -132,5 +112,4 @@ export function forEachScriptFigure(script: ScriptDocument, visit: (figure: Scri
   forEachRuleLine(script, ({ path, line, fields }) => lineFigures(line, fields, path).forEach(visit));
   for (const [row, computer] of script.computer.entries())
     computerFigures(computer, ['computer', row]).forEach(visit);
-  siegeFigures(script.modules).forEach(visit);
 }

@@ -481,7 +481,7 @@
   margin: 4px 0;
 }
 /* An objective without a text: the field edged as a warning, its reason under it. */
-.on-hud .editor-rule__goaltext[data-missing="true"] .editor-addon__line {
+.on-hud .editor-rule__goaltext[data-missing="true"] .editor-form__line {
   box-shadow: inset 3px 0 var(--warning);
 }
 .on-hud .editor-rule__goalwarning {
@@ -495,7 +495,7 @@
   display: none;
 }
 /* An objective's text the objectives do not show: dimmed until „Pokaż w celach misji” is on. */
-.on-hud .editor-rule__goaltext[data-idle="true"] .editor-addon__line {
+.on-hud .editor-rule__goaltext[data-idle="true"] .editor-form__line {
   opacity: 0.6;
 }
 .on-hud .editor-rule__links {

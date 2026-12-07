@@ -2,11 +2,6 @@ import type { Seat, SubMapId } from '@open-northland/data';
 import { computerSeats, type RuleId, type ScriptDocument, type TextId } from '@open-northland/map-format';
 import type { Change, History, RecordChange } from '../history/index.js';
 import { type EditorTerrain, type MapModel, type MapScopeModel, NO_OBJECT } from '../model/index.js';
-import { setWithheldSeat, switchDeathDrops } from '../rules/modules/death-drops.js';
-import { setGearSeat, switchGearSchedule } from '../rules/modules/gear.js';
-import type { ModuleEdit, ModuleName } from '../rules/modules/module.js';
-import { switchSiege } from '../rules/modules/siege.js';
-import { deleteSiegeRow } from '../rules/modules/siege-rows.js';
 import { clearSeat } from '../rules/script/delete.js';
 import { scriptIndex } from '../rules/script/used-by.js';
 import { recordsSwap } from '../texts/records.js';
@@ -18,17 +13,6 @@ import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from './unit-
 type Unit = ScriptDocument['units'][number];
 type Group = ScriptDocument['groups'][number];
 type Lobby = NonNullable<ScriptDocument['lobby']>;
-
-/** The add-ons that name seats. */
-type SeatModule = Extract<ModuleName, 'siege' | 'gearSchedule' | 'deathDrops'>;
-
-/** What an add-on loses with a seat: the whole add-on, switched off, or `count` of its rows (the siege's
- *  targets) or the seat's place in its list. */
-export interface ModuleLoss {
-  readonly module: SeatModule;
-  readonly off: boolean;
-  readonly count: number;
-}
 
 /** What deleting a seat takes with it, which the author is told before. */
 export interface SeatLosses {
@@ -53,7 +37,6 @@ export interface SeatLosses {
   readonly lastPerson: boolean;
   /** Whether it held a computer plan that is not blank. */
   readonly plan: boolean;
-  readonly modules: readonly ModuleLoss[];
 }
 
 /** A seat's deletion: the documents it makes, the scope it deletes the seat from, the nodes of that
@@ -81,22 +64,18 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
  * their flags, its lobby rows, start papers, map bans and plan, its units with every link other units
  * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a
  * building, and its name's texts where nothing else names them. Every rule field that names it goes
- * empty; the siege loses the targets it is in, or goes off with its stronghold; the gear schedule and
- * the death drops leave it out; an add-on that would keep no seat goes off.
- * No other seat's number changes. A seat the roster lacks deletes nothing.
+ * empty. No other seat's number changes. A seat the roster lacks deletes nothing.
  */
 export function deleteSeat(scope: MapScopeModel, seat: Seat): SeatDeletion {
   const step = playerStep('deleteSeat', { seat });
   const { subMap, script, texts, terrain } = scope;
   const entry = script.seats.find((row) => row.seat === seat);
-  if (entry === undefined)
-    return { step, swaps: [], subMap, objects: [], lost: losses(script, seat, [], []) };
+  if (entry === undefined) return { step, swaps: [], subMap, objects: [], lost: losses(script, seat, []) };
   const objects = ownedObjects(terrain, seat);
 
-  const modules = withoutSeatInModules(script, seat);
   const ids = new Set(script.units.filter((unit) => unit.seat === seat).map((unit) => unit.id));
   const traded = tradedGroupsLeft(script, ids);
-  const cleared = clearSeat(withoutUnitsAndTrades(modules.script, ids), seat).script;
+  const cleared = clearSeat(withoutUnitsAndTrades(script, ids), seat).script;
   const { lobby, start } = cleared;
   const next: ScriptDocument = {
     ...cleared,
@@ -130,7 +109,7 @@ export function deleteSeat(scope: MapScopeModel, seat: Seat): SeatDeletion {
     ],
     subMap,
     objects,
-    lost: losses(script, seat, objects, modules.lost, traded),
+    lost: losses(script, seat, objects, traded),
   };
 }
 
@@ -172,13 +151,12 @@ function withoutHidden(lobby: Lobby, seat: Seat): Lobby {
   return others.length === 0 ? rest : { ...rest, hidden: others };
 }
 
-/** What deleting `seat` from `script` takes, the nodes of its walls and gates `objects`, the add-ons'
- *  losses `modules` and the groups `traded` whose offers go given. */
+/** What deleting `seat` from `script` takes, the nodes of its walls and gates `objects` and the groups
+ *  `traded` whose offers go given. */
 function losses(
   script: ScriptDocument,
   seat: Seat,
   objects: readonly number[],
-  modules: readonly ModuleLoss[],
   traded: ReadonlySet<string> = new Set(),
 ): SeatLosses {
   const own = script.units.filter((unit) => unit.seat === seat);
@@ -209,55 +187,5 @@ function losses(
     bans: script.start.bans.filter((row) => row.seat === seat).length,
     lastPerson: claimable.length === 1 && claimable[0]?.seat === seat,
     plan: plan !== undefined && !isBlankPlan(plan),
-    modules,
   };
-}
-
-/** The script of `edit` where the edit was taken, or with the module switched off where the edit refused,
- *  since the module would keep no seat or row. */
-function orOff(
-  edit: ModuleEdit<string>,
-  off: () => ModuleEdit<string>,
-): { readonly script: ScriptDocument; readonly off: boolean } {
-  return edit.refused === null ? { script: edit.script, off: false } : { script: off().script, off: true };
-}
-
-/** `script` with `seat` taken out of every add-on that names it, and what each lost. */
-function withoutSeatInModules(
-  script: ScriptDocument,
-  seat: Seat,
-): { readonly script: ScriptDocument; readonly lost: readonly ModuleLoss[] } {
-  const lost: ModuleLoss[] = [];
-  let next = script;
-  const { siege, gearSchedule, deathDrops } = script.modules;
-  if (siege !== undefined) {
-    if (siege.stronghold.seat === seat) {
-      next = switchSiege(next, null).script;
-      lost.push({ module: 'siege', off: true, count: 0 });
-    } else {
-      const rows = siege.attacks.targets.flatMap((target, at) =>
-        target.seat === seat || target.raider === seat ? [at] : [],
-      );
-      let off = false;
-      // From the last, so each row's index still names it.
-      for (const row of rows.reverse()) {
-        if (off) break;
-        const done = orOff(deleteSiegeRow(next, { table: 'targets' }, row), () => switchSiege(next, null));
-        next = done.script;
-        off = done.off;
-      }
-      if (rows.length > 0) lost.push({ module: 'siege', off, count: rows.length });
-    }
-  }
-  if (gearSchedule?.seats.includes(seat) === true) {
-    const done = orOff(setGearSeat(next, seat, false), () => switchGearSchedule(next, null));
-    next = done.script;
-    lost.push({ module: 'gearSchedule', off: done.off, count: 1 });
-  }
-  if (deathDrops?.withheldSeats.includes(seat) === true) {
-    const done = orOff(setWithheldSeat(next, seat, false), () => switchDeathDrops(next, null));
-    next = done.script;
-    lost.push({ module: 'deathDrops', off: done.off, count: 1 });
-  }
-  return { script: next, lost };
 }

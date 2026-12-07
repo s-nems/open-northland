@@ -119,7 +119,7 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
   const ends = noteLine(said.lobbyEnds);
   const person = element('p', 'editor-note');
   const crews = noteLine(said.crews);
-  const seats = element('div', 'editor-addon__grid');
+  const seats = element('div', 'editor-form__grid');
   seats.append(
     taken.element,
     villageField.element,

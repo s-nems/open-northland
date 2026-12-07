@@ -66,7 +66,7 @@ export function createMeetingForm(ctx: RecipeContext): RecipeView {
     buyer: player,
     seller: other,
   });
-  const seats = element('div', 'editor-addon__grid');
+  const seats = element('div', 'editor-form__grid');
   seats.append(playerField.element, otherField.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(seats, sameSeat, formHeading(own.outcome.title), after.element, tribute.element, offer.element);

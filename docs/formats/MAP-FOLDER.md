@@ -1,9 +1,9 @@
 # Map folders and `opennorthland.json`
 
 A map is a folder. Open Northland reads the original game's layout unchanged, so every map made for
-the original still loads, and adds one file of its own, `opennorthland.json`, for rules the original
-script cannot express. The import converts a folder into map format documents
-([MAP-FORMAT.md](MAP-FORMAT.md)). Schemas: `packages/data/src/map-modules/` (the file and modules),
+the original still loads, and adds one file of its own, `opennorthland.json`, for what the original
+files cannot express. The import converts a folder into map format documents
+([MAP-FORMAT.md](MAP-FORMAT.md)). Schemas: `packages/data/src/map-folder/` (the file),
 `packages/map-import/src/layout.ts` (the folder), `packages/map-format/src/` (the documents).
 
 ## The folder
@@ -35,7 +35,7 @@ The map's id comes from its folder name (accents folded, lower-cased, runs of ot
 | Source | Document |
 | --- | --- |
 | `map.dat`, with the `objects` edits of `opennorthland.json` applied | terrain |
-| the script, its `[StaticObjects]` placements, `people` and `modules` of `opennorthland.json` | script |
+| the script, its `[StaticObjects]` placements and `people` of `opennorthland.json` | script |
 | `[misc_mapname]`, `[misc_music]`, `[misc_maptype]`, the folder's path, `mode`, `roomDefaults`, `game` and `author` of `opennorthland.json` | meta |
 | the string tables | texts, one record per text id with every language that has it |
 | the pages a `PlayCutscene` names | briefing |
@@ -186,8 +186,7 @@ under the same name. Stored fields take the map format's bounds. A reader accept
 {
   "version": 1,
   "mode": { "of": "SPECJALNA- FORTECA", "name": 3, "detail": 4 },
-  "roomDefaults": { "oreYield": 3 },
-  "modules": { "deathDrops": { "version": 1, "withheldSeats": [1, 2] } }
+  "roomDefaults": { "oreYield": 3 }
 }
 ```
 
@@ -200,7 +199,6 @@ under the same name. Stored fields take the map format's bounds. A reader accept
 | `roomDefaults` | the room settings a lobby starts at when the map is chosen; the host may change them. `oreYield`: the ore richness factor, a whole number 1 to 10; the lobby takes its nearest offer (2, 3 or 5, or the authored amount at 1) |
 | `objects` | ordered edits to `map.dat` landscape objects, for what a script cannot place (an owned wall post), applied before terrain conversion. Each has a half-cell node `hx`/`hy`, `from` and `to`, each `null` or `{ "type": <EditName>, "level": <level>, "owner": <player slot or null> }`. Refused: a node not holding `from`, off the map, a `to` type the map does not place, a `map.dat` without landscape objects, levels or owners |
 | `people` | up to 50 people beyond what a `sethuman` line carries (below) |
-| `modules` | rules the simulation runs over the map's script (below) |
 
 Every key but `version` is optional. Checked at import: a string id is 0..999999999 and in the
 string tables, a seat 0..15 and in the roster, a point 0..4096 and on the map. Content names (jobs, tribes, buildings, goods, vehicles, by their
@@ -235,53 +233,20 @@ the roster, an unknown slug or string.
 
 A mode whose base map is listed from the same source joins the base map's tile. The lobby offers the
 base and its modes in a dropdown: the base first, by the name of its own rules or, without a `mode`
-of its own, as the original, then the modes by name. Only a map with a `siege` module names its mode
-on the goal slip in a match. A mode without its base map in the same source, such as a locally imported
+of its own, as the original, then the modes by name. A mode of another map names itself on the goal
+slip in a match. A mode without its base map in the same source, such as a locally imported
 copy, is listed as a map of its own under its own name.
-
-### Modules
-
-Each module stands alone, carries a `version` of its own and changes nothing when absent. Times are
-seconds of game time from match start; points are half-cell nodes, as the script's own AI rows name
-them. The exact fields and bounds are in `packages/data/src/map-modules/schema.ts`.
-
-| Module | What it does |
-| --- | --- |
-| `siege` | A stronghold seat keeps a growing guard at its keep and sends attacks against every occupied target seat, both of the soldiers in `soldierMix`: `attacks.launches` at fixed times, then `attacks.repeat`; each target names the raider seat that attacks it, the point its men march on and its sea landings. Optional parts: `landings` (ships), `catapults` (lost ones return), `builders`, `porters`, `towerGarrison` |
-| `gearSchedule` | At each step every soldier of the listed seats gets the step's goods and weapon upgrades, as does every soldier those seats create later; a hero-glow soldier (behaviour bit 19) keeps his gear |
-| `deathDrops` | Fallen characters of the listed seats drop nothing |
-
-A notice (`{ "title": <string id>, "detail": <string id> }`) is shown centre-screen in the map's own
-words when its event happens.
-
-The bounds cap what one beat may ask of the simulation (men per spawn, men per attack, the shortest
-pulse), since a map can come from anywhere. They do not cap how many men a long match gathers.
-
-The script document stores modules ([MAP-FORMAT.md "Modules"](MAP-FORMAT.md#modules)) with the same
-bounds, no `version`, and these renames:
-
-| `opennorthland.json` | Map format |
-| --- | --- |
-| notice `{ title, detail }` of string ids | `{ title, description }` of text ids, `t<n>` for string `n` |
-| point `x`, `y` (`stronghold.at`, target `at`, landing `spawn` and `at`, `porters.at`) | node `{ hx, hy }` |
-| `building`, `vehicle` | `houseType`, `vehicleType` |
-| `landMen`, `baseMen`, `stepMen`, `maxMen`, `menPerShip` | `landPeople`, `basePeople`, `stepPeople`, `maxPeople`, `peoplePerShip` |
-| porter `radius` | `rangeNodes` |
-| tower garrison `slots` | `posts` |
 
 ## Identity and delivery
 
-- The modules are part of the map's script document, so the map's fingerprint covers them: two
-  players start a match only on the same script and the same modules.
-- A save records the fingerprint of the modules it was made under and loads only under the same ones.
 - A missing map comes from the room as its main map's documents and assets
   ([MAP-FORMAT.md "Assets"](MAP-FORMAT.md#assets)). The fingerprint covers terrain and script; a
   player who already holds the map under the same fingerprint reads the words of their own copy. A
   locally imported map is also kept by the relay for members who join later; a map of the base game
   is never sent.
 
-## Changing a rule
+## Changing a map folder
 
 Edit the folder, import it in the menu (it is listed as your own map), host a room on it. Nothing in
-the game build changes. A module revision the build does not know refuses the map with a message
-naming the key.
+the game build changes. A key or a `version` the build does not know refuses the map with a message
+naming it.

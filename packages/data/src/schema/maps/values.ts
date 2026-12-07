@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CHEST_TYPE_NAMES } from '../../catalog/chest-types.js';
-import { MAX_MAP_POINT, MAX_NAME_CHARS } from '../../map-modules/limits.js';
+import { MAX_MAP_POINT, MAX_NAME_CHARS } from '../../map-folder/limits.js';
 import { MapDiplomacy } from './script.js';
 
 /** The game reads a script number as a 32-bit integer: signed, or unsigned for a mask. */

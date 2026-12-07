@@ -1,14 +1,11 @@
 import {
-  assertMapModulesFitMap,
   KEEP_GROUP_NUMBER,
   MAP_ADDITIONS_FILE,
   type MapAddedPerson,
   MapAdditionsFile,
   type MapCells,
   type MapMeta,
-  type MapScript,
   mapHoldsNode,
-  mapModulesStringIds,
   type OriginalGame,
 } from '@open-northland/data';
 import {
@@ -106,36 +103,6 @@ export function additionsMeta(
     ...(author === undefined ? {} : { author }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
   };
-}
-
-/**
- * The script with the file's modules. Throws `decode-failed` when they do not fit the map: no script
- * to run over, a point off the map, a seat the roster lacks, or a string no table of the map carries.
- * Content names are checked where the content is known, at world assembly.
- */
-export function scriptWithModules(
-  folder: MapFolder,
-  additions: MapAdditionsFile,
-  script: MapScript | undefined,
-  size: MapCells,
-  tables: MapStringTables,
-): MapScript | undefined {
-  const { modules } = additions;
-  if (modules === undefined) return script;
-  if (script === undefined) throw refusal(folder, 'its modules need the map script, which did not decode');
-  try {
-    assertMapModulesFitMap(modules, size, {
-      seats: new Set(script.players.map((row) => row.player)),
-      names: null,
-    });
-  } catch (err) {
-    throw refusal(folder, errorMessage(err));
-  }
-  for (const id of mapModulesStringIds(modules)) {
-    if (mapTextOf(tables, id) === undefined)
-      throw refusal(folder, `the map's string tables lack string ${id}`);
-  }
-  return { ...script, modules };
 }
 
 type Unit = ScriptDocument['units'][number];

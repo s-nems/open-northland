@@ -134,8 +134,8 @@ vi.mock('../../../src/content/map-source/index.js', async (original) => ({
   mapFetch: async () => servedContentFile,
 }));
 
-/** A campaign map with the longest script, a multiplayer map, a map with add-ons, the map with the
- *  most cells and the map with the most units and objects. */
+/** A campaign map with the longest script, a multiplayer map, a fortress map of many computer seats,
+ *  the map with the most cells and the map with the most units and objects. */
 const SAMPLE_MAPS = [
   'walhalla',
   'magiczny_las',
@@ -147,11 +147,10 @@ const SAMPLE_MAPS = [
  *  given another kit, copied and built on. */
 const KIT_MAP = 'magiczny_las';
 const FIRST_TRIBE = 'viking';
-/** The map with add-ons on which seats are deleted: the raider of the siege's first target, then the
- *  seat of its stronghold, its gear, its hero and its death drops; and the map with the longest script,
+/** The fortress map on which two computer seats are deleted, and the map with the longest script,
  *  whose seat 1 many rules name. */
-const ADDONS_MAP = 'specjalna_forteca_ragnarok';
-const DELETED_ADDON_SEATS: readonly number[] = [7, 6];
+const FORTRESS_MAP = 'specjalna_forteca_ragnarok';
+const DELETED_FORTRESS_SEATS: readonly number[] = [7, 6];
 const RULES_MAP = 'walhalla';
 const DELETED_RULES_SEAT: number = 1;
 /** The maps a building and a settler are placed on in Obiekty: a desert scenario of people and the
@@ -655,7 +654,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
   );
 
   it.each([
-    [ADDONS_MAP, DELETED_ADDON_SEATS],
+    [FORTRESS_MAP, DELETED_FORTRESS_SEATS],
     [RULES_MAP, [DELETED_RULES_SEAT]],
   ] as const)(
     '%s: deleted players and a new trade offer load as the game loads them once the emptied rules go',
@@ -691,7 +690,6 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       );
       const lowered = lowerMapScript(text(fixed), ir, neighbours);
       const script = lowered.script;
-      // The add-ons must fit the seats the map keeps.
       const { sim } = buildMapWorldFromInputs({
         map: lowerMapTerrain(decodeTerrainDocument(JSON.parse(terrainText)), ir),
         ir,

@@ -143,7 +143,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       draft.replacement = slug;
     },
   );
-  const replacing = element('div', 'editor-addon__grid');
+  const replacing = element('div', 'editor-form__grid');
   replacing.append(change.element, replacement.element);
   const list = element('ul', 'editor-recipe__objects');
   const none = noteLine(said.none);
@@ -255,7 +255,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
   });
   const objects = element('div', 'editor-recipe__fields');
   objects.append(list, none, pick, most, replacing, noteLine(said.replaceNote));
-  const sounds = element('div', 'editor-addon__grid');
+  const sounds = element('div', 'editor-form__grid');
   sounds.append(sound.element, soundId.element, soundPoint.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(kind.element, objects, area.element, edge, trigger.element, sounds, page.element);
@@ -269,7 +269,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
         const name = objectName(at.hx, at.hy) ?? '';
         const label = element('span', 'editor-recipe__amount-name');
         write(label, formatMessage(said.object, { name, x: at.hx, y: at.hy }));
-        const remove = button('editor-addon__remove', GLYPH.close);
+        const remove = button('editor-form__remove', GLYPH.close);
         const tip = formatMessage(said.remove, { name });
         remove.setAttribute('aria-label', tip);
         setTip(remove, tip);

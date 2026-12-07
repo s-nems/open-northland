@@ -81,11 +81,6 @@ export const check = {
     file: '顯示檔案',
     map: '在地圖上顯示',
     ending: '設定遊戲如何結束',
-    addon: {
-      siege: '開啟「圍城」',
-      gearSchedule: '開啟「定時裝備補給」',
-      deathDrops: '開啟「陣亡者不留戰利品」',
-    },
     plan: '顯示玩家 {seat} 的電腦計畫',
     fillPlan: '補全玩家 {seat} 的電腦計畫',
   },

@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import { deleteSeat, type ModuleLoss, type SeatLosses } from '@open-northland/editor/players';
+import { deleteSeat, type SeatLosses } from '@open-northland/editor/players';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../controls/note.js';
@@ -30,8 +30,7 @@ function losesMore(lost: SeatLosses, named: boolean): boolean {
     lost.papers > 0 ||
     lost.bans > 0 ||
     lost.lastPerson ||
-    lost.plan ||
-    lost.modules.length > 0
+    lost.plan
   );
 }
 
@@ -39,7 +38,7 @@ function losesMore(lost: SeatLosses, named: boolean): boolean {
  * Delete player `seat` as one step. A player that holds anything besides its row,
  * its attitudes and its colour's name is deleted only once the author says so: the question names, with
  * counts, its units, walls and gates, the links and groups they take, its offers, papers, bans and
- * plan, the add-ons that lose it, and up to {@link SHOWN_RULES} rules whose fields go empty. `done`
+ * plan, and up to {@link SHOWN_RULES} rules whose fields go empty. `done`
  * runs after the deletion, `back` once the question closed without it.
  */
 export function removeSeat(
@@ -89,7 +88,7 @@ export function removeSeat(
   const unlisten = ctx.model.listen(() => dialog.close());
 }
 
-/** The question's lines: what goes from the map, then from the start, the add-ons and the rules. */
+/** The question's lines: what goes from the map, then from the start and the rules. */
 function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
   const own = ctx.words.players.remove;
   const tag = bcp47Tag();
@@ -115,14 +114,6 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
   ];
   if (also.length > 0)
     lines.push(noteLine(formatMessage(own.also, { list: also.join(ctx.words.shell.listJoiner) })));
-  const moduleText = ({ module, off, count }: ModuleLoss): string => {
-    if (module === 'siege') return off ? own.modules.siegeOff : countText(own.modules.siege, count, tag);
-    return off ? own.modules.off : own.modules[module];
-  };
-  for (const loss of lost.modules) {
-    const name = ctx.words.rules.addons.kinds[loss.module].name;
-    lines.push(noteLine(formatMessage(moduleText(loss), { name })));
-  }
   if (lost.rules.length > 0) {
     lines.push(noteLine(countText(own.rules, lost.rules.length, tag)));
     const list = element('ul', 'editor-players__lost');

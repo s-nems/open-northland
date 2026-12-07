@@ -13,8 +13,6 @@ export type TextKind =
   | 'ruleText'
   | 'playerName'
   | 'shortName'
-  | 'noticeTitle'
-  | 'noticeDetail'
   | 'pageTitle'
   | 'pageText'
   | 'mapName'
@@ -52,9 +50,6 @@ export function holdsLines(kind: TextKind): boolean {
   return LINE_KINDS_HOLDING_BREAKS.has(kind);
 }
 
-/** The add-ons whose forms name texts. */
-export type AddonWithTexts = 'siege' | 'gearSchedule';
-
 /** Where a row's text is used, as the „Gdzie” column names it. */
 export type RowWhere =
   | {
@@ -70,7 +65,6 @@ export type RowWhere =
       readonly number: number;
       readonly label: string | undefined;
     }
-  | { readonly kind: 'addon'; readonly addon: AddonWithTexts }
   | { readonly kind: 'page'; readonly label: string }
   | { readonly kind: 'map' }
   | { readonly kind: 'subMap'; readonly subMap: SubMapId }
@@ -145,8 +139,6 @@ function useKind(use: TextUse): TextKind {
       return 'shortName';
     case 'groupName':
       return 'characterName';
-    case 'module':
-      return use.path.at(-1) === 'description' ? 'noticeDetail' : 'noticeTitle';
     case 'page':
       return use.block === 'title' ? 'pageTitle' : use.block === 'speaker' ? 'characterName' : 'pageText';
   }
@@ -166,8 +158,6 @@ function useWhere(use: TextUse, names: ScriptNames): RowWhere {
       const group = names.groups.get(use.group);
       return { kind: 'group', group: use.group, number: idNumber(use.group), label: group?.label };
     }
-    case 'module':
-      return { kind: 'addon', addon: use.path[0] === 'siege' ? 'siege' : 'gearSchedule' };
     case 'page':
       return { kind: 'page', label: names.pages.get(use.page) ?? use.page };
   }
@@ -182,15 +172,8 @@ const META_KINDS = {
   modeDescription: 'modeDescription',
 } as const satisfies Readonly<Record<Exclude<TextPlace['kind'], 'record'>, TextKind>>;
 
-/** The uses that make a text one of the rules and players: a rule's, a seat's name, a group's name,
- *  an add-on's. */
-const RULE_USES: ReadonlySet<TextUse['kind']> = new Set([
-  'objective',
-  'line',
-  'seatName',
-  'groupName',
-  'module',
-]);
+/** The uses that make a text one of the rules and players: a rule's, a seat's name, a group's name. */
+const RULE_USES: ReadonlySet<TextUse['kind']> = new Set(['objective', 'line', 'seatName', 'groupName']);
 
 /**
  * The row of each text of `map`, made once per entry object: an entry keeps its object while its

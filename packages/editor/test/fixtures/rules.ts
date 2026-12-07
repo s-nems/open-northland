@@ -16,7 +16,6 @@ const REST = {
   relationFlags: [],
   families: [],
   start: { papers: [], bans: [], weather: [] },
-  modules: {},
 } as const;
 
 /**

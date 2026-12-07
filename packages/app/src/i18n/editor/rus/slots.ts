@@ -110,7 +110,6 @@ export const slots = {
       vehicles: 'Щёлкайте на карте по тому, что добавить в группу {group}. Esc завершает.',
       animals: 'Щёлкайте на карте по тому, что добавить в группу {group}. Esc завершает.',
     },
-    formPoint: 'Укажите на карте: {point}',
   },
   bannerTips: {
     point: 'Укажите точку для: {sentence}',

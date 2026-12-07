@@ -18,7 +18,6 @@ export function playersScript(fields: Readonly<Record<string, unknown>> = {}): S
     start: { papers: [], bans: [], weather: [] },
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
-    modules: {},
     ...fields,
   });
 }

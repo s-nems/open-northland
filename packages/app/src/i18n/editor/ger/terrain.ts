@@ -608,11 +608,6 @@ export const terrain = {
       },
       weatherRemoved: 'Wettergebiete',
       weatherClipped: 'Wettergebiete, auf die neue Karte zugeschnitten',
-      siegeOff:
-        'die Belagerung: Sie schaltet sich ab, weil ihre Festung oder jedes Ziel im abgeschnittenen Teil liegt, und vorerst lässt sie sich nicht wieder einschalten',
-      siegeTargets: 'Ziele der Belagerung',
-      siegeLandings: 'Landungen der Belagerung vom Meer',
-      siegePorters: 'die Arbeitsfahne der Träger der Belagerung',
       views: {
         one: '{count} Schwenk der Spielansicht in der Einleitung zeigt den abgeschnittenen Teil: Er fällt weg, und seine Seite schwenkt die Ansicht nicht mehr dorthin',
         few: '{count} Schwenks der Spielansicht in der Einleitung zeigen den abgeschnittenen Teil: Sie fallen weg, und ihre Seiten schwenken die Ansicht nicht mehr dorthin',

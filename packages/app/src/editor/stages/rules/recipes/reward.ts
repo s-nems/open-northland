@@ -279,7 +279,7 @@ export function rewardFields(
   };
   const sameSeat = element('p', 'editor-fieldnote');
   sameSeat.textContent = said.sameSeat;
-  const grid = element('div', 'editor-addon__grid');
+  const grid = element('div', 'editor-form__grid');
   grid.append(kind.element, ...Object.values(fields).map((control) => control.element));
   const root = element('div', 'editor-recipe__fields');
   root.append(grid, sameSeat);

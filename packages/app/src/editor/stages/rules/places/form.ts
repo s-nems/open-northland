@@ -83,7 +83,7 @@ export function onMap(place: { readonly hx: number; readonly hy: number }, nodes
 export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const { words, reading, index, nodes } = deps;
   const own = words.places;
-  const { form } = words.addons;
+  const { form } = words;
   const root = element('article', 'editor-thing editor-place');
   root.tabIndex = -1;
   root.setAttribute(HOME_ATTRIBUTE, '');
@@ -159,7 +159,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const wholeValue = element('span', 'editor-place__whole-value');
   write(wholeValue, own.wholeMapValue);
   const wholeSize = field(own.sizes.area, wholeValue, null, createNote());
-  const grid = element('div', 'editor-addon__grid editor-place__numbers');
+  const grid = element('div', 'editor-form__grid editor-place__numbers');
   grid.append(x.element, y.element, size.element, wholeSize.element);
   grid.addEventListener('focusout', (event) => {
     if (event.relatedTarget instanceof Node && grid.contains(event.relatedTarget)) return;
@@ -176,12 +176,12 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     writeSpot({ size: on ? reach : (before.get(shown.id) ?? Math.min(CLICKED_SIZE, reach - 1)) });
   });
   whole.element.setAttribute(KEY_ATTRIBUTE, 'place.whole');
-  const wholeRow = element('label', 'editor-addon__switch editor-place__whole');
+  const wholeRow = element('label', 'editor-form__switch editor-place__whole');
   const wholeText = element('span', '');
   write(wholeText, own.wholeMap);
   wholeRow.append(wholeText, whole.element);
   const centreOnly = noteLine(own.centreOnly);
-  const hint = element('p', 'editor-note editor-addon__hint');
+  const hint = element('p', 'editor-note editor-form__hint');
   write(hint, words.slots.fields.hint);
   const repick = button('on-button');
   write(repick, own.repick);

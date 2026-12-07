@@ -284,7 +284,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
         }
         case 'person': {
           const placed = placedAs({ tribe, job: entry.slug }, seat, seatTribe, choices.played);
-          const missing = deps.words.rules.addons.form.missingName;
+          const missing = deps.words.rules.form.missingName;
           return placed ?? { refusal: formatMessage(missing, { name: entry.label }) };
         }
         case 'monster':

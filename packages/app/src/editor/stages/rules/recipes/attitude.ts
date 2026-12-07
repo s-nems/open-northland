@@ -99,7 +99,7 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
   });
   // On a map whose match the game ends by itself, friends left alone win it.
   const friends = noteLine(said.lobbyFriends);
-  const seats = element('div', 'editor-addon__grid');
+  const seats = element('div', 'editor-form__grid');
   seats.append(playerField.element, otherField.element, stance.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(

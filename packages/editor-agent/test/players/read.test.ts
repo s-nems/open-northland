@@ -8,7 +8,7 @@ import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 const portsOf = () => agentPorts(agentMapPort(agentModel(rulesScript(), { subMaps: false })));
 
 describe('read_players', () => {
-  it("reads the seats, stances, ending, modules and start in one answer and points at a seat's plan", async () => {
+  it("reads the seats, stances, ending, mode and start in one answer and points at a seat's plan", async () => {
     const reply = await readPlayers(portsOf(), createAgentSession(), {});
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
@@ -19,10 +19,7 @@ describe('read_players', () => {
       seat 2: computer, frank, yellow, no start (owns no unit), no plan
       Stances (from->to, neutral unless written; the format has no teams; write with type "stance", id "from->to"): none written.
       Ending (scenario): The map ends by its own rules: a win (winMatch) in 1 played rule, a loss (loseMatch) in 0 played rules. | etag fd45758aa4db | value {"choice":"ownRules"}
-      Modules (type "module", id its name):
-        gearSchedule: off | etag 74234e98afe7
-        deathDrops: off | etag 74234e98afe7
-        mode: off | etag 74234e98afe7
+      Mode (type "mode"): none | etag 74234e98afe7
       Start (type "start", id the list):
         papers: 0 | etag 4f53cda18c2b | []
         bans: 0 | etag 4f53cda18c2b | []

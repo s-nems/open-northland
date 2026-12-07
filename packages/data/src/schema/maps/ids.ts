@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ID_DIGITS } from '../../map-modules/limits.js';
+import { ID_DIGITS } from '../../map-folder/limits.js';
 import { MAP_PLAYER_SLOTS } from './terrain/layers.js';
 
 /** `n` of a numbered id: a decimal integer without leading zeros, at most {@link ID_DIGITS} digits. */

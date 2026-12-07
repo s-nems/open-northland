@@ -2,50 +2,15 @@ import type { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
-import { type EditableMeta, type EditorDocument, writeEditorDocument } from '../../../src/model/index.js';
+import { type EditorDocument, writeEditorDocument } from '../../../src/model/index.js';
 import type { CatalogueEntry } from '../../../src/rules/catalogue.js';
-import {
-  blankDeathDrops,
-  setWithheldSeat,
-  switchDeathDrops,
-} from '../../../src/rules/modules/death-drops.js';
-import {
-  addGearGood,
-  addGearRow,
-  addWeaponUpgrade,
-  blankGearSchedule,
-  deleteGearRow,
-  type GearTable,
-  setGearCell,
-  setGearNotice,
-  setGearSeat,
-  switchGearSchedule,
-} from '../../../src/rules/modules/gear.js';
-import { blankSiege, type SiegePart, setSiegeSeat, switchSiege } from '../../../src/rules/modules/siege.js';
-import {
-  blankSiegePart,
-  type SiegeNumber,
-  setSiegeNumber,
-  setSiegePart,
-  siegeBounds,
-} from '../../../src/rules/modules/siege-fields.js';
-import { type NoticeAt, setSiegeNotice, siegeNotice } from '../../../src/rules/modules/siege-notices.js';
-import {
-  addSiegeRow,
-  deleteSiegeRow,
-  type SiegeTable,
-  setSiegeCell,
-  siegeTableState,
-} from '../../../src/rules/modules/siege-rows.js';
 import { moveRules, replaceInRules, setRules, shiftTimes } from '../../../src/rules/script/bulk.js';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
 import { duplicateRules } from '../../../src/rules/script/duplicate.js';
 import {
   commitEndingEdit,
-  commitMetaScriptEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
-  type MetaScriptEdit,
   type ScriptEdit,
   type TextScriptEdit,
 } from '../../../src/rules/script/edit.js';
@@ -63,13 +28,12 @@ import {
 import { ownGroups } from '../../../src/rules/script/people.js';
 import type { Referent } from '../../../src/rules/script/references.js';
 import { addPause, setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
+import { setObjective } from '../../../src/rules/script/rule-texts.js';
 import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../src/rules/script/rules.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { outOfPlay, type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
-import { modulesScript } from '../../fixtures/modules.js';
 import { PEOPLE } from '../../fixtures/people.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
-import { SIEGE_CELLS, siegeScript } from '../../fixtures/siege.js';
 import { canonicalMeta, canonicalScript } from '../../support/canonical-script.js';
 import { SAVE_STAMP } from '../../support/save-stamps.js';
 
@@ -127,86 +91,6 @@ const ENDINGS: readonly EndingSetting[] = [
   { choice: 'timeLimit', seconds: 3600, outcome: 'lost' },
 ];
 
-/** The siege's numbers, tables, parts and notices the walk edits. */
-const SIEGE_NUMBERS: readonly SiegeNumber[] = [
-  'guardBase',
-  'refillBase',
-  'refillMax',
-  'endAfter',
-  'keepRange',
-];
-const SIEGE_TABLES: readonly SiegeTable[] = [
-  { table: 'soldierMix' },
-  { table: 'launches' },
-  { table: 'waves' },
-  { table: 'targets' },
-  { table: 'landings', target: 0 },
-];
-const SIEGE_PARTS: readonly SiegePart[] = ['landings', 'porters', 'towerGarrison'];
-const SIEGE_NOTICES: readonly NoticeAt[] = [{ at: 'attacks' }, { at: 'launch', row: 0 }];
-
-/** One edit of the siege chosen by `draw`; undefined while the script has none to edit. */
-function randomSiegeEdit(
-  script: ScriptDocument,
-  strings: TextsDocument,
-  draw: (bound: number) => number,
-): ScriptEdit | TextScriptEdit | undefined {
-  const siege = script.modules.siege;
-  const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
-  if (siege === undefined) {
-    const blank = blankSiege(script, SIEGE_CELLS);
-    return blank === null ? undefined : switchSiege(script, blank);
-  }
-  const table = pick(SIEGE_TABLES) ?? { table: 'soldierMix' };
-  switch (draw(7)) {
-    case 0:
-      return switchSiege(script, null);
-    case 1: {
-      const field = pick(SIEGE_NUMBERS) ?? 'guardBase';
-      const { min, max } = siegeBounds(siege, field);
-      return setSiegeNumber(script, field, min + draw(Math.min(max - min, 100) + 1));
-    }
-    case 2:
-      return addSiegeRow(script, table);
-    case 3:
-      return siegeTableState(script, table).count === 0 ? undefined : deleteSiegeRow(script, table, 0);
-    case 4: {
-      const seat = pick(script.seats)?.seat ?? 0;
-      return setSiegeSeat(
-        script,
-        draw(2) === 0 ? { role: 'stronghold' } : { role: 'raider', target: 0 },
-        seat,
-      );
-    }
-    case 5: {
-      const part = pick(SIEGE_PARTS) ?? 'landings';
-      return setSiegePart(script, part, siege[part] === undefined ? blankSiegePart(siege, part) : null);
-    }
-    default: {
-      const where = pick(SIEGE_NOTICES) ?? { at: 'attacks' };
-      const titled = siegeNotice(siege, where) !== undefined;
-      if (draw(2) === 0)
-        return setSiegeCell(
-          script,
-          {
-            table: 'launches',
-            row: 0,
-            column: 'atSeconds',
-            value: 60 * draw(120),
-          },
-          PEOPLE,
-        );
-      return setSiegeNotice(
-        script,
-        strings,
-        where,
-        titled && draw(2) === 0 ? 'description' : 'title',
-        'pol',
-        pick(['', 'Atak', 'Fala']) ?? '',
-      );
-    }
-  }
-}
 /** Picker entries the walk adds: a time, a condition, an action, one that writes a shortcut both ways
  *  and a shortcut's own entry. */
 const ENTRIES: readonly CatalogueEntry[] = [
@@ -217,66 +101,13 @@ const ENTRIES: readonly CatalogueEntry[] = [
   { table: 'shortcuts', kind: 'unlockHouse' },
 ];
 
-const GEAR_TABLES: readonly Extract<GearTable, { table: 'steps' | 'grants' }>[] = [
-  { table: 'steps' },
-  { table: 'grants', step: 0 },
-];
-/** The weapon upgrades a walk adds, one that takes the fixture's own weapon. */
-const UPGRADES = [
-  { from: 'bow_short', to: 'bow_long' },
-  { from: 'spear_wooden', to: 'sword_long' },
-];
-
-/** An edit of the script alone, or with the meta document, the editor's or the texts. */
-type MapEdit = ScriptEdit | EndingEdit | MetaScriptEdit | TextScriptEdit;
-
-/** One edit of the add-ons other than the siege chosen by `draw`, as their forms make them; undefined
- *  where the script has none to edit. */
-function randomModuleEdit(
-  script: ScriptDocument,
-  strings: TextsDocument,
-  draw: (bound: number) => number,
-): MapEdit | undefined {
-  const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
-  const { gearSchedule, deathDrops } = script.modules;
-  const seat = pick(script.seats)?.seat ?? 0;
-  switch (draw(2)) {
-    case 0: {
-      if (gearSchedule === undefined) return switchGearSchedule(script, blankGearSchedule(script));
-      const table = pick(GEAR_TABLES) ?? { table: 'steps' };
-      switch (draw(7)) {
-        case 0:
-          return switchGearSchedule(script, null);
-        case 1:
-          return setGearSeat(script, seat, draw(2) === 0);
-        case 2:
-          return draw(2) === 0
-            ? addGearRow(script, table)
-            : addWeaponUpgrade(script, 0, pick(UPGRADES) ?? { from: 'bow_short', to: 'bow_long' });
-        case 3: {
-          const rows = table.table === 'steps' ? gearSchedule.steps : gearSchedule.steps[0]?.grants;
-          return rows === undefined || rows.length === 0 ? undefined : deleteGearRow(script, table, 0);
-        }
-        case 4:
-          return setGearCell(script, { table: 'steps', row: 0, column: 'atSeconds', value: 60 * draw(120) });
-        case 5:
-          return (gearSchedule.steps[0]?.grants ?? []).length === 0
-            ? undefined
-            : addGearGood(script, 0, 0, pick(['shoes', 'armor_wool', 'amulet_speed']) ?? 'shoes');
-        default:
-          return setGearNotice(script, strings, 0, 'title', 'pol', pick(['', 'Zbroje', 'Miecze']) ?? '');
-      }
-    }
-    default:
-      if (deathDrops === undefined) return switchDeathDrops(script, blankDeathDrops(script));
-      return draw(3) === 0 ? switchDeathDrops(script, null) : setWithheldSeat(script, seat, draw(2) === 0);
-  }
-}
+/** An edit of the script alone, or with the editor's document or the texts. */
+type MapEdit = ScriptEdit | EndingEdit | TextScriptEdit;
 
 /** One edit of the map chosen by `draw`, as the stage would make it; undefined for an edit the script
  *  has nothing to make it on. */
 function randomEdit(
-  { meta, editor }: { readonly meta: EditableMeta; readonly editor: EditorDocument },
+  { editor }: { readonly editor: EditorDocument },
   script: ScriptDocument,
   strings: TextsDocument,
   draw: (bound: number) => number,
@@ -302,7 +133,7 @@ function randomEdit(
   const rows = actionRows(rule.actions, ownGroups(script));
   const row = pick(rows);
   const selection = rules.filter(() => draw(3) === 0).map((one) => one.id);
-  switch (draw(26)) {
+  switch (draw(25)) {
     case 0:
       return addRule(script, { folder: folder.id, at: draw(folder.rules.length + 1) });
     case 1: {
@@ -388,16 +219,14 @@ function randomEdit(
       return row?.shortcut === null || row === undefined
         ? undefined
         : setShortcut(script, rule.id, row.index, draw(2) === 0);
-    case 21:
-      return randomSiegeEdit(script, strings, draw);
-    case 22: {
+    case 21: {
       const entry = pick(ENTRIES);
       return entry === undefined ? undefined : addEntry(script, rule.id, entry);
     }
-    case 23:
+    case 22:
       return addPause(script, rule.id);
-    case 24:
-      return randomModuleEdit(script, strings, draw);
+    case 23:
+      return setObjective(script, strings, rule.id, 'pol', pick(['', 'Atak', 'Fala']) ?? '');
     default: {
       const ending = pick(ENDINGS);
       return ending === undefined
@@ -413,22 +242,7 @@ function randomEdit(
  * is canonical: after every step, or only after the last where reading a large script back would
  * take seconds. Undoing every step then gives the documents as they were loaded.
  */
-type EditChoice = typeof randomEdit;
-
-/** Mostly siege edits, every fourth one of the rules, so a walk works the siege's tables and texts. */
-const siegeFirst: EditChoice = (map, script, strings, draw) =>
-  draw(4) === 0 ? randomEdit(map, script, strings, draw) : randomSiegeEdit(script, strings, draw);
-
-/** Mostly edits of the other add-ons, every fourth one of the rules. */
-const modulesFirst: EditChoice = (map, script, strings, draw) =>
-  draw(4) === 0 ? randomEdit(map, script, strings, draw) : randomModuleEdit(script, strings, draw);
-
-function walk(
-  script: ScriptDocument,
-  steps: number,
-  canonicalEach: 'step' | 'walk',
-  choose: EditChoice = randomEdit,
-): void {
+function walk(script: ScriptDocument, steps: number, canonicalEach: 'step' | 'walk'): void {
   const { model, stored } = openWithScript(script);
   const history = createHistory({ maxSteps: steps, maxBytes: Number.POSITIVE_INFINITY });
   const index = scriptIndex(model.main);
@@ -439,9 +253,8 @@ function walk(
     if (choice === 0) history.undo();
     else if (choice === 1) history.redo();
     else {
-      const edit = choose(model, model.main.script, model.main.texts, draw);
-      if (edit !== undefined && 'baseMeta' in edit) commitMetaScriptEdit(model, history, edit);
-      else if (edit !== undefined && 'baseEditor' in edit) commitEndingEdit(model, history, edit);
+      const edit = randomEdit(model, model.main.script, model.main.texts, draw);
+      if (edit !== undefined && 'baseEditor' in edit) commitEndingEdit(model, history, edit);
       else if (edit !== undefined && 'baseStrings' in edit) commitScriptAndTextsEdit(model, history, edit);
       else if (edit !== undefined) commitScriptEdit(model, history, edit);
     }
@@ -605,13 +418,5 @@ describe('script index', () => {
 
   it('answers at the size of the largest content script through seeded edits as one built anew', () => {
     walk(largeScript(), LARGE_STEPS, 'walk');
-  });
-
-  it('answers through seeded edits of the siege and its texts as an index built anew', () => {
-    walk(siegeScript(), SMALL_STEPS, 'step', siegeFirst);
-  });
-
-  it('answers through seeded edits of the other add-ons, their texts and the mode as an index built anew', () => {
-    walk(modulesScript(), SMALL_STEPS, 'step', modulesFirst);
   });
 });

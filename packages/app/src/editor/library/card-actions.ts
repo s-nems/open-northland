@@ -345,7 +345,6 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       toast(
         joinSentences(deps.words.shell, [
           said,
-          ...(map.siegeLeftOut ? [deps.words.rules.addons.siege.leftOut] : []),
           ...(map.refused === null
             ? []
             : [formatMessage(fileWords.draft, { reason: refusalText(map.refused) })]),

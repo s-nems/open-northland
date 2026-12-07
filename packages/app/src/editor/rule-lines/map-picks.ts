@@ -1,4 +1,4 @@
-import { hexDistanceBetween, type MapNode } from '@open-northland/data';
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   holds,
   joinGroup,
@@ -14,7 +14,7 @@ import { formatMessage } from '../../i18n/index.js';
 import type { Tile } from '../../view/picking.js';
 import type { NodeGrid } from '../layers/range.js';
 import type { PlaceMark } from '../marks/layer.js';
-import type { GuardedMap, RuleMarks, RulesMap } from '../marks/rule-marks.js';
+import type { GuardedMap, RuleMarks } from '../marks/rule-marks.js';
 import { openNameDialog } from './name-dialog.js';
 
 /** A plain click makes an area or a square of this many hexes; a drag sets its own. An editor design
@@ -254,27 +254,5 @@ export function pickMembers(
       marks.lightGroup(null);
       members.ended();
     },
-  });
-}
-
-/** „Wskaż na mapie” of a form's point: the map arms for the point `label` names, the node clicked is
- *  written at once, and `back` gives the keyboard back to the button either way. */
-export function pickFormPoint(
-  map: RulesMap,
-  words: MapPickDeps['words'],
-  label: string,
-  write: (point: MapNode) => void,
-  back: () => void,
-): void {
-  map.arm({
-    purpose: formatMessage(words.banners.formPoint, { point: label }),
-    mouse: words.mice.point,
-    drag: null,
-    picked: (at) => {
-      write({ hx: at.col, hy: at.row });
-      back();
-    },
-    stays: false,
-    cancelled: back,
   });
 }

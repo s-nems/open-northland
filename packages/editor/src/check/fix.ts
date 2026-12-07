@@ -5,16 +5,12 @@ import type {
   PageId,
   PointId,
   RuleId,
-  ScriptDocument,
   SquareId,
   TextId,
   UnitId,
 } from '@open-northland/map-format';
 import type { CatalogueText, StageId } from '../model/index.js';
 import type { ProblemSubject } from './subject.js';
-
-/** An add-on of the Mechaniki tab: a module of the script. */
-export type AddonName = keyof ScriptDocument['modules'];
 
 /**
  * The control a finding's fix lands on. A rule, a group, a place, a seat and a unit are of the finding's
@@ -29,7 +25,6 @@ export type FixPlace =
       readonly line?: { readonly list: 'conditions' | 'actions'; readonly index: number };
     }
   | { readonly kind: 'ending' }
-  | { readonly kind: 'addon'; readonly addon: AddonName }
   | { readonly kind: 'group'; readonly group: GroupId }
   | { readonly kind: 'place'; readonly place: PointId | AreaId | SquareId }
   | { readonly kind: 'seat'; readonly seat: Seat }
@@ -54,7 +49,6 @@ export function stageOfFix(to: FixPlace): StageId {
   switch (to.kind) {
     case 'rule':
     case 'ending':
-    case 'addon':
     case 'group':
     case 'place':
       return 'rules';

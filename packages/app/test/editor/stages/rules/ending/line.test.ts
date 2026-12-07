@@ -251,7 +251,7 @@ describe('the ending line', () => {
     expect(model.editor.ending).toEqual({ choice: 'goods' });
     // The one good left has no remove button: a row of no goods would end the match at once.
     const removes = () => [
-      ...line().querySelectorAll<HTMLElement>('.editor-recipe__amount .editor-addon__remove'),
+      ...line().querySelectorAll<HTMLElement>('.editor-recipe__amount .editor-form__remove'),
     ];
     expect(removes().map((each) => each.hidden)).toEqual([true]);
     pickChoice('ending.goods.add', 'Drewno', line());

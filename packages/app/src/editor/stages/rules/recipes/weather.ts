@@ -156,9 +156,9 @@ export function createWeatherForm(ctx: RecipeContext): RecipeView {
     ctx.scope.script.folders.some((folder) =>
       folder.rules.some((rule) => rule.actions.some((line) => line.kind === 'tintArea')),
     );
-  const weather = element('div', 'editor-addon__grid');
+  const weather = element('div', 'editor-form__grid');
   weather.append(sky.element, density.element, where.element, square.element, light.element);
-  const length = element('div', 'editor-addon__grid');
+  const length = element('div', 'editor-form__grid');
   length.append(lasts.element, seconds.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(weather, lightNote, elsewhere, trigger.element, length, back);

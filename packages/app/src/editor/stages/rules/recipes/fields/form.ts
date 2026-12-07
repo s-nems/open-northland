@@ -44,7 +44,7 @@ export interface FormControl {
   show(): void;
 }
 
-/** Nothing the add-on controls read: a recipe's controls read the form's draft in their closures. */
+/** Nothing the form controls read: a recipe's controls read the form's draft in their closures. */
 export type Draftless = null;
 const show = (control: Control<Draftless>) => () => control.show(null, true);
 
@@ -70,7 +70,7 @@ export function numberField(
     readonly clock?: boolean;
   },
 ): FormControl {
-  const form = ctx.words.rules.addons.form;
+  const form = ctx.words.rules.form;
   const note = createNote(true);
   const clock = options.clock === true;
   const control = numberControl<Draftless>({
@@ -142,8 +142,8 @@ export function textField(
   multiline = false,
 ): FormControl & { readonly input: HTMLInputElement | HTMLTextAreaElement } {
   const input = multiline
-    ? element('textarea', 'editor-addon__input editor-recipe__text')
-    : quietTextField(element('input', 'editor-addon__input editor-addon__text'));
+    ? element('textarea', 'editor-form__input editor-recipe__text')
+    : quietTextField(element('input', 'editor-form__input editor-form__text'));
   if (input instanceof HTMLInputElement) input.type = 'text';
   input.setAttribute(KEY_ATTRIBUTE, key);
   input.setAttribute('aria-label', label);
@@ -151,8 +151,8 @@ export function textField(
     put(input.value);
     ctx.changed();
   });
-  const holder = element('div', 'editor-addon__field');
-  const caption = element('span', 'editor-addon__label');
+  const holder = element('div', 'editor-form__field');
+  const caption = element('span', 'editor-form__label');
   write(caption, label);
   holder.append(caption, input);
   return {

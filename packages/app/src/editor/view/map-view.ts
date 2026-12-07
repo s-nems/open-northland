@@ -320,11 +320,9 @@ function mountMapView(
         ? { text: words.shell.play.returned, undo: false }
         : wholeConversion !== null
           ? { text: wholeConversion, undo: false }
-          : session.opened.siegeLeftOut === true
-            ? { text: words.rules.addons.siege.leftOut, undo: false }
-            : session.opened.editorDropped !== undefined
-              ? { text: words.mapFile.editorDropped[session.opened.editorDropped], undo: false }
-              : null),
+          : session.opened.editorDropped !== undefined
+            ? { text: words.mapFile.editorDropped[session.opened.editorDropped], undo: false }
+            : null),
     landing: opening.landing,
     // The address names the open stage, so a reload, a view built anew or the browser's way back opens
     // it again.

@@ -67,8 +67,6 @@ export interface ImportedMap {
   readonly refused: CheckedStage | null;
   /** The players its listing names, which the reason names one of. */
   readonly players: readonly MapsIndexPlayerSlot[];
-  /** Its file held a siege, which the map, no converted original of this build, left out. */
-  readonly siegeLeftOut: boolean;
 }
 
 /** One map the game's local import converted from the original format. */

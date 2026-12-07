@@ -180,7 +180,7 @@ export function ruleField(
       opened.body.querySelector<HTMLElement>('[aria-pressed="true"]')
     )?.focus();
   });
-  const holder = element('span', 'on-res-field editor-addon__select');
+  const holder = element('span', 'on-res-field editor-form__select');
   holder.append(anchor);
   return {
     element: field(options.label, holder, null, createNote()).element,

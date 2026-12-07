@@ -86,11 +86,6 @@ export const check = {
     file: 'Pokaż plik',
     map: 'Pokaż na mapie',
     ending: 'Ustaw, jak kończy się gra',
-    addon: {
-      siege: 'Otwórz „Oblężenie”',
-      gearSchedule: 'Otwórz „Dostawy uzbrojenia w czasie”',
-      deathDrops: 'Otwórz „Bez łupów po poległych”',
-    },
     plan: 'Pokaż plan komputera gracza {seat}',
     fillPlan: 'Uzupełnij plan komputera gracza {seat}',
   },

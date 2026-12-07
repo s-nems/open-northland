@@ -85,16 +85,14 @@ export interface SoundChoice {
 export interface ContentChoices {
   /** The playable tribes. */
   readonly tribes: readonly ContentChoice[];
-  /** The fighting trades but the heroes': the men an attack wave brings and a siege spawns. */
+  /** The fighting trades but the heroes': the men an attack wave brings. */
   readonly soldiers: readonly ContentChoice[];
   readonly buildings: readonly ContentChoice[];
   /** The vehicles that carry people. */
   readonly ships: readonly ShipChoice[];
-  /** The land vehicles with a hold. */
-  readonly carts: readonly ContentChoice[];
   /** The goods a settler wears or carries in a slot: weapons, armour, tools, shoes, potions, amulets. */
   readonly equipment: readonly ContentChoice[];
-  /** The goods a soldier fights with, which a weapon upgrade trades. */
+  /** The goods a soldier fights with. */
   readonly weapons: readonly ContentChoice[];
   /** The goods a man of trade `job` takes when a rule equips him, each with the slot it fills. */
   arming(job: string): readonly ArmingChoice[];
@@ -167,8 +165,6 @@ export function contentChoices(
   const choices = (kind: Parameters<ContentNames['content']>[0], slugs: readonly string[]) =>
     byName(slugs.map((slug) => ({ slug, name: names.content(kind, slug) })));
   const vehicles = content.vehicles;
-  const cart = (vehicle: (typeof vehicles)[number]) =>
-    !systems.isShipVehicle(vehicle) && !systems.isSiegeVehicle(vehicle);
   const animalTribes = new Set(content.animals.map((animal) => animal.tribeType));
   const livestock = new Set(
     content.animals.filter((animal) => animal.catchable).map((animal) => animal.tribeType),
@@ -222,10 +218,6 @@ export function contentChoices(
             content.jobs.filter((job) => vehicle.passengerJobs.includes(job.typeId)).map((job) => job.id),
           ),
         })),
-    ),
-    carts: choices(
-      'vehicleType',
-      vehicles.filter(cart).map((vehicle) => vehicle.id),
     ),
     equipment: choices(
       'good',

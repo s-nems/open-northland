@@ -38,10 +38,10 @@ export function amountRows(
     readonly least?: number;
   },
 ): FormControl {
-  const form = ctx.words.rules.addons.form;
+  const form = ctx.words.rules.form;
   const { rows } = options;
-  const root = element('div', 'editor-addon__rows');
-  const caption = element('h5', 'editor-addon__caption');
+  const root = element('div', 'editor-form__rows');
+  const caption = element('h5', 'editor-form__caption');
   write(caption, options.caption);
   const list = element('div', 'editor-recipe__amounts');
   const note = createNote(true);
@@ -58,7 +58,7 @@ export function amountRows(
     },
   });
   add.button.setAttribute(KEY_ATTRIBUTE, `${options.key}.add`);
-  const addField = element('span', 'on-res-field editor-addon__select editor-addon__pick');
+  const addField = element('span', 'on-res-field editor-form__select editor-form__pick');
   addField.append(add.root);
   root.append(caption, list, note.element, addField);
   const nameOf = (slug: string) => options.choices().find((choice) => choice.slug === slug)?.name ?? slug;
@@ -108,7 +108,7 @@ export function amountRows(
           amount.show(null, true);
           amounts.push(amount);
           const label = formatMessage(options.remove, { name: nameOf(held.slug) });
-          const remove = button('editor-addon__remove', GLYPH.close);
+          const remove = button('editor-form__remove', GLYPH.close);
           remove.setAttribute('aria-label', label);
           setTip(remove, label);
           setHidden(remove, !removable);

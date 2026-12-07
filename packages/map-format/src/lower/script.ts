@@ -31,7 +31,6 @@ import {
 import type { TextsDocument } from '../texts/document.js';
 import { lowerComputerSeat } from './computer.js';
 import { type LineScope, lowerGoal, lowerResult } from './lines.js';
-import { lowerModules } from './modules.js';
 import { type LoweringNames, type LoweringRows, loweringNames } from './names.js';
 import { byId, named, ScriptNotLowered } from './refusal.js';
 import { lowerUnits } from './units.js';
@@ -281,7 +280,6 @@ export function lowerScript(
   for (const [index, seat] of document.computer.entries())
     rows.ai.push(lowerComputerSeat(scope, names, seat, seatTribe(seat.seat), `computer.${index}`));
 
-  const modules = lowerModules(document.modules, names);
   const { seats: _seats, permissions, multiplayer, multiplayerGoals, ...lowered } = rows;
   return {
     script: {
@@ -293,7 +291,6 @@ export function lowerScript(
       ...(document.counters === undefined
         ? {}
         : { counters: document.counters.map((counter) => counter.start) }),
-      ...(modules === undefined ? {} : { modules }),
     },
     entities: lowerUnits(document.units, document.families, groups, names, seatTribe),
   };

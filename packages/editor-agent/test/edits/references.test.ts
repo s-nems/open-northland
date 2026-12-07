@@ -6,7 +6,7 @@ import { rulesScript, thingsScript } from '../../../editor/test/fixtures/rules.j
 import type { Draft } from '../../src/edits/handler.js';
 import { applyEdits } from '../../src/edits/index.js';
 import { newRefusals } from '../../src/edits/references.js';
-import { planEtag, settingEtag } from '../../src/players/index.js';
+import { planEtag } from '../../src/players/index.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
 
@@ -22,10 +22,8 @@ const draftOf = (model: MapModel, script = model.main.script): Draft => ({
   notes: [],
 });
 
-/** The fixture's ports with a good the gear schedule hands out; the fixture's pack lists none. */
 function portsOf(subMaps = false, script: ScriptDocument = rulesScript()): TestPorts {
-  const ports = agentPorts(agentMapPort(agentModel(script, { subMaps })));
-  return { ...ports, content: { ...ports.content, names: { ...ports.content.names, goods: ['sword'] } } };
+  return agentPorts(agentMapPort(agentModel(script, { subMaps })));
 }
 
 function modelOf(ports: TestPorts): MapModel {
@@ -53,7 +51,6 @@ function refusalsOf(ports: TestPorts): string[] {
 
 /** The characters of the data pack's hash a map records. */
 const PACK_HASH_CHARS = 64;
-const GEAR = { seats: [1], steps: [{ atSeconds: 600, grants: [{ goods: ['sword'] }] }] };
 /** A page text of one paragraph more than the book shows, which holds as many as a list. */
 const PARAGRAPHS = Array.from({ length: MAX_LIST_ENTRIES + 1 }, () => 'x').join('\n\n');
 
@@ -92,26 +89,7 @@ interface Case {
   readonly refused?: string;
 }
 
-const module = (id: string, value: object) => ({
-  op: 'replace',
-  type: 'module',
-  id,
-  if_match: settingEtag(undefined),
-  value,
-});
-
 const CASES: readonly Case[] = [
-  {
-    name: 'death drops withholding a seat twice',
-    ops: () => [module('deathDrops', { withheldSeats: [1, 1] })],
-    refused: 'identity.repeatedSeat',
-  },
-  {
-    name: 'a gear schedule for a seat twice',
-    ops: () => [module('gearSchedule', { ...GEAR, seats: [1, 1] })],
-    refused: 'identity.repeatedSeat',
-  },
-  { name: 'a gear schedule', ops: () => [module('gearSchedule', GEAR)] },
   {
     name: 'a plan switching one part off twice',
     ops: (ports) => {

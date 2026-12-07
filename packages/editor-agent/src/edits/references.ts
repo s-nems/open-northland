@@ -72,7 +72,6 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
   'contentNames.notWeapon': () => "Name goods a soldier fights with, as a figure's weapon names one.",
   'contentNames.notChest': () => 'Lay a closed chest with placeChest, or another object with placeObject.',
   'fit.offMap': () => 'Use a node of the map; read_terrain gives its size.',
-  'fit.unlistedModuleSeat': () => 'Name only seats the scope lists.',
   'fit.pageTextTooLong': (refusal) => {
     const max = refusal.reason === 'fit.pageTextTooLong' ? refusal.params.max : 0;
     return `Write at most ${max} paragraphs in each language, or spread the words over more pages.`;
@@ -152,7 +151,6 @@ function entityAt(map: MapContent, refusal: MapRefusal): { readonly entity: stri
     entity === undefined
       ? { entity: String(list ?? ''), rest: namesOf(refusal.path.slice(1)) }
       : { entity, rest: namesOf(refusal.path.slice(depth)) };
-  if (list === 'modules' && typeof at === 'string') return named(`module ${at}`, 2);
   if (scope === undefined || typeof list !== 'string' || typeof at !== 'number') return named(undefined, 0);
   const { script, briefing } = scope;
   if (refusal.document === 'briefing' && list === 'pages')

@@ -65,7 +65,6 @@ export function scriptDocument(mapId: string, fields: Partial<ScriptDocument> = 
     tributes: [],
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
-    modules: {},
     units: [],
     families: [],
     ...fields,

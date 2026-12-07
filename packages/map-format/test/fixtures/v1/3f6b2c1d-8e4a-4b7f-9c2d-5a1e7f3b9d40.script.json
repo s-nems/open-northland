@@ -947,42 +947,6 @@
       "tasks": []
     }
   ],
-  "modules": {
-    "gearSchedule": {
-      "seats": [
-        1,
-        2
-      ],
-      "steps": [
-        {
-          "atSeconds": 300,
-          "notice": {
-            "title": "t24"
-          },
-          "grants": [
-            {
-              "goods": [
-                "axe"
-              ],
-              "chancePct": 50,
-              "extraChancePct": 10
-            }
-          ],
-          "weaponUpgrades": [
-            {
-              "from": "axe",
-              "to": "flint"
-            }
-          ]
-        }
-      ]
-    },
-    "deathDrops": {
-      "withheldSeats": [
-        1
-      ]
-    }
-  },
   "units": [
     {
       "id": "u1",

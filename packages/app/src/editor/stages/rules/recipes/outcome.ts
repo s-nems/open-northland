@@ -61,7 +61,7 @@ export function revealFields(
       draft().area = choice;
     },
   });
-  const root = element('div', 'editor-addon__grid');
+  const root = element('div', 'editor-form__grid');
   root.append(what.element, area.element);
   return {
     element: root,
@@ -204,9 +204,9 @@ export function outcomeFields(
             draft().body = text;
           },
         });
-  const revealing = element('div', 'editor-addon__grid');
+  const revealing = element('div', 'editor-form__grid');
   revealing.append(reveal.element, to.element);
-  const nexting = element('div', 'editor-addon__grid');
+  const nexting = element('div', 'editor-form__grid');
   nexting.append(next.element, rule.element);
   const root = element('div', 'editor-recipe__fields');
   if (parts.reveal === true) root.append(revealing, revealed.element);

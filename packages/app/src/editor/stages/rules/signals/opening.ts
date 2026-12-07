@@ -27,9 +27,7 @@ import { createNote, NOTE_CLASS, noteLine } from '../../../controls/note.js';
 import type { TributeGoodChoice } from '../../../reading/choices.js';
 import type { MapNames } from '../../../reading/names.js';
 import { type Control, field, numberControl, selectControl } from '../form/fields.js';
-import { goodsToAdd } from '../form/lists.js';
-import { rangedLabel, typedTexts } from '../form/parts.js';
-import { tableHead } from '../form/tables.js';
+import { goodsToAdd, rangedLabel, tableHead, typedTexts } from '../form/parts.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 
@@ -99,7 +97,7 @@ export interface OpeningSection {
 export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   const { words, names } = deps;
   const own = words.signals.opening;
-  const form = words.addons.form;
+  const form = words.form;
   const amounts = amountBounds();
   const drafts = new Map<TributeId, Draft>();
   const dropped = new WeakMap<Tribute, Draft>();
@@ -158,12 +156,12 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   const receiver = seatField('receiver', own.receiver);
   // A seat's hint stands under its field, the line its refusal keeps under the hint.
   const hinted = (seat: HTMLElement, hint: string): void =>
-    seat.querySelector(`.${NOTE_CLASS}`)?.before(noteLine(hint, 'editor-note editor-addon__hint'));
+    seat.querySelector(`.${NOTE_CLASS}`)?.before(noteLine(hint, 'editor-note editor-form__hint'));
   hinted(payer, own.payerHint);
   hinted(receiver, own.receiverHint);
 
   const textLabel = formatMessage(own.text, { language: deps.languageTag });
-  const text = quietTextField(element('input', 'editor-addon__input editor-addon__text'));
+  const text = quietTextField(element('input', 'editor-form__input editor-form__text'));
   text.type = 'text';
   text.setAttribute(KEY_ATTRIBUTE, 'opening.text');
   text.setAttribute('aria-label', textLabel);
@@ -174,10 +172,10 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   });
   const description = field(textLabel, text, null, createNote()).element;
 
-  const goodsCaption = element('h5', 'editor-addon__caption');
+  const goodsCaption = element('h5', 'editor-form__caption');
   write(goodsCaption, formatMessage(own.goods, { count: MISSION_TRIBUTE_GOODS }));
   const goodsBody = element('tbody', '');
-  const goodsTable = element('table', 'editor-addon__table');
+  const goodsTable = element('table', 'editor-form__table');
   const amountHeading = rangedLabel(form, own.amount, amounts, false);
   goodsTable.append(tableHead([{ label: own.good }, { label: amountHeading }]), goodsBody);
   const pick = dropdownControl<string>({
@@ -192,13 +190,13 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     },
   });
   pick.button.setAttribute(KEY_ATTRIBUTE, 'opening.goods.add');
-  const pickField = element('span', 'on-res-field editor-addon__select editor-addon__pick');
+  const pickField = element('span', 'on-res-field editor-form__select editor-form__pick');
   pickField.append(pick.root);
   const full = noteLine(formatMessage(own.goodsFull, { count: MISSION_TRIBUTE_GOODS }));
   // One note under the goods tells what an amount field refused.
   const amountNote = createNote(true);
   amountNote.clearsOnLeaving(goodsTable);
-  const goods = element('div', 'editor-addon__rows');
+  const goods = element('div', 'editor-form__rows');
   goods.append(goodsCaption, goodsTable, amountNote.element, pickField, full);
 
   const folderField = field(
@@ -236,7 +234,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     write(missing, '');
     written();
   });
-  const grid = element('div', 'editor-addon__grid');
+  const grid = element('div', 'editor-form__grid');
   grid.append(payer, receiver);
   const fields = element('div', 'editor-thing__fields');
   fields.append(lead, grid, description, goods, folderField, missing, add);
@@ -323,9 +321,9 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
       amountFields.push(amount);
       const amountCell = element('td', '');
       amountCell.append(amount.element);
-      const removeCell = element('td', 'editor-addon__remove-cell');
+      const removeCell = element('td', 'editor-form__remove-cell');
       const label = formatMessage(form.goods.remove, { name: shown });
-      const remove = button('editor-addon__remove', GLYPH.close);
+      const remove = button('editor-form__remove', GLYPH.close);
       remove.setAttribute(KEY_ATTRIBUTE, `opening.goods.${at}.remove`);
       remove.setAttribute('aria-label', label);
       setTip(remove, label);

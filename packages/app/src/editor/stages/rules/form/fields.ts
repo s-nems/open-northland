@@ -1,28 +1,17 @@
-import type { MapNode } from '@open-northland/data';
 import type { Bounds } from '@open-northland/editor/rules';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import {
-  button,
-  element,
-  setAttribute,
-  setHidden,
-  setTip,
-  setValue,
-  write,
-} from '../../../../hud/dom/parts/dom.js';
+import { element, setAttribute, setHidden, setTip, setValue, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { Note } from '../../../controls/note.js';
 import { shownValue, typedNumber } from '../../../rule-lines/inputs.js';
-import { createShowOnMap } from '../../../shell/map/show-on-map.js';
+import './form.css';
 
 /**
- * A control of an add-on form: it shows a value of the module, and writes the author's change as one
- * edit. Typed values commit on Enter or when the focus leaves them, the first Esc puts back what the
+ * A control of a form of the Rules stage: it shows a value of the map, and writes the author's change
+ * as one edit. Typed values commit on Enter or when the focus leaves them, the first Esc puts back what the
  * map holds and the next one leaves the field for the form, and a value outside its bounds takes the
  * nearest bound and says so.
  */
@@ -42,13 +31,13 @@ export function field(
   unit: string | null,
   note: Note,
 ): { readonly element: HTMLElement; readonly label: HTMLElement } {
-  const root = element('div', 'editor-addon__field');
-  const caption = element('span', 'editor-addon__label');
+  const root = element('div', 'editor-form__field');
+  const caption = element('span', 'editor-form__label');
   write(caption, label);
-  const line = element('span', 'editor-addon__line');
+  const line = element('span', 'editor-form__line');
   line.append(control);
   if (unit !== null) {
-    const after = element('span', 'editor-addon__unit');
+    const after = element('span', 'editor-form__unit');
     write(after, unit);
     line.append(after);
   }
@@ -64,7 +53,7 @@ function typedInput(
   className: string,
   settle: (input: HTMLInputElement) => void,
 ): HTMLInputElement {
-  const input = quietTextField(element('input', `editor-addon__input ${className}`));
+  const input = quietTextField(element('input', `editor-form__input ${className}`));
   input.type = 'text';
   input.setAttribute(KEY_ATTRIBUTE, key);
   input.setAttribute('aria-label', label);
@@ -90,8 +79,6 @@ function showText(input: HTMLInputElement, text: string, enabled: boolean): void
 }
 
 const clamp = (value: number, { min, max }: Bounds): number => Math.min(max, Math.max(min, value));
-/** Two whole numbers apart, as a pasted „x, y” holds them. */
-const PAIR = /^\s*(\d+)\s*[,;\s]\s*(\d+)\s*$/;
 
 /** What a number field says about a typed value: `clamped` filled with `{value}`, and `unread`. */
 export interface TypedTexts {
@@ -113,13 +100,11 @@ export interface NumberOptions<Value> {
   readonly clock?: boolean;
   /** How a time shows where the game prints it otherwise than the match clock, as a countdown. */
   readonly format?: (seconds: number) => string;
-  /** Takes two numbers typed or pasted at once, as a point's „x, y”. */
-  readonly pair?: (first: number, second: number) => void;
   /** The author confirmed a value, the one the field held included. */
   readonly settled?: () => void;
 }
 
-/** A number of the module. */
+/** A whole number or a match time, cut to its bounds as the author confirms it. */
 export function numberControl<Value>(
   options: NumberOptions<Value>,
 ): Control<Value> & { readonly input: HTMLInputElement } {
@@ -131,15 +116,9 @@ export function numberControl<Value>(
   const input = typedInput(
     options.key,
     options.label,
-    clock ? 'editor-addon__clock' : 'editor-addon__number',
+    clock ? 'editor-form__clock' : 'editor-form__number',
     (node) => {
       const text = node.value;
-      const both = options.pair === undefined ? null : PAIR.exec(text);
-      if (options.pair !== undefined && both !== null) {
-        node.value = show(held);
-        options.pair(Number(both[1]), Number(both[2]));
-        return;
-      }
       const typed = typedNumber(text, clock);
       if (typed === null) {
         const shown = show(held);
@@ -168,118 +147,6 @@ export function numberControl<Value>(
   };
 }
 
-export interface PointOptions<Value> {
-  readonly key: string;
-  readonly label: string;
-  readonly read: (value: Value) => MapNode | undefined;
-  /** The largest node of the map on each axis. */
-  readonly last: MapNode;
-  readonly tip: string;
-  readonly note: Note;
-  readonly texts: TypedTexts;
-  readonly write: (point: MapNode) => void;
-  /** Whether the form filled the point in and the author has not set it yet, and the mark that says
-   *  so. */
-  readonly unset: () => boolean;
-  readonly unsetMark: UnsetMark;
-  readonly settled: () => void;
-  /** The unit after the two fields, before the tag of a point to set. */
-  readonly unit?: string;
-  readonly pick: PointPick;
-}
-
-/** „Wskaż na mapie” of a point: its label, and the pick that writes the node clicked and gives the
- *  keyboard `back` once it ended. */
-export interface PointPick {
-  readonly label: string;
-  readonly run: (write: (point: MapNode) => void, back: () => void) => void;
-  /** „Pokaż na mapie” of the point, which a form the author cannot change offers too. */
-  readonly show: (point: MapNode) => void;
-  readonly shell: EditorMessages['shell'];
-}
-
-/** The tag of a value the form filled in that the author has not set yet, and its tooltip. */
-export interface UnsetMark {
-  readonly text: string;
-  readonly tip: string;
-}
-
-/** The two fields of a point as the form names them, and the field of the node each edits. */
-type Axis = 'x' | 'y';
-const AXIS_FIELDS = { x: 'hx', y: 'hy' } as const satisfies Readonly<Record<Axis, keyof MapNode>>;
-
-/** A node of the map, x and y in hexes; either field takes a pasted „x, y”, and „Wskaż na mapie” the
- *  node clicked. */
-export function pointControl<Value>(options: PointOptions<Value>): Control<Value> {
-  const root = element('span', 'editor-addon__point');
-  const mark = element('span', 'editor-addon__unset');
-  write(mark, options.unsetMark.text);
-  setTip(mark, options.unsetMark.tip);
-  let held: MapNode | undefined;
-  const lastOf = (name: Axis): Bounds => ({ min: 0, max: options.last[AXIS_FIELDS[name]] });
-  const put = (point: MapNode) => {
-    options.write(point);
-    options.settled();
-  };
-  const axis = (name: Axis) => {
-    const control = numberControl<Value>({
-      key: `${options.key}.${name}`,
-      label: `${options.label}: ${name}`,
-      read: (value) => options.read(value)?.[AXIS_FIELDS[name]],
-      bounds: () => lastOf(name),
-      tip: options.tip,
-      note: options.note,
-      texts: options.texts,
-      write: (value) => {
-        if (held !== undefined) options.write({ ...held, [AXIS_FIELDS[name]]: value });
-      },
-      pair: (x, y) => {
-        const point = { hx: clamp(x, lastOf('x')), hy: clamp(y, lastOf('y')) };
-        put(point);
-        if (point.hx !== x || point.hy !== y)
-          options.note.say(formatMessage(options.texts.clamped, { value: `${point.hx}, ${point.hy}` }));
-      },
-      settled: options.settled,
-    });
-    const caption = element('span', 'editor-addon__axis');
-    write(caption, name);
-    root.append(caption, control.element);
-    return control;
-  };
-  const x = axis('x');
-  const y = axis('y');
-  if (options.unit !== undefined) {
-    const unit = element('span', 'editor-addon__unit');
-    write(unit, options.unit);
-    root.append(unit);
-  }
-  const pick = button('on-button editor-addon__pick', GLYPH.crosshair);
-  pick.setAttribute('aria-label', options.pick.label);
-  setTip(pick, options.pick.label);
-  pick.addEventListener('click', () => {
-    if (!pick.disabled) options.pick.run(put, () => pick.focus({ preventScroll: true }));
-  });
-  const shown = createShowOnMap(options.pick.shell);
-  root.append(shown.element, pick, mark);
-  const tip = formatMessage(options.tip, { x: options.last.hx, y: options.last.hy });
-  return {
-    element: root,
-    show(value, enabled) {
-      const point = options.read(value);
-      held = point;
-      shown.set(point === undefined ? null : () => options.pick.show(point), options.label);
-      x.show(value, enabled);
-      y.show(value, enabled);
-      setTip(x.input, tip);
-      setTip(y.input, tip);
-      pick.disabled = !enabled;
-      const unset = options.unset();
-      setAttribute(root, 'data-unset', String(unset));
-      setHidden(mark, !unset);
-    },
-  };
-}
-
 export interface SelectOptions<Value> {
   readonly key: string;
   readonly label: string;
@@ -294,7 +161,7 @@ export interface SelectOptions<Value> {
 export function selectControl<Value>(
   options: SelectOptions<Value>,
 ): Control<Value> & { readonly button: HTMLButtonElement } {
-  const root = element('span', 'on-res-field editor-addon__select');
+  const root = element('span', 'on-res-field editor-form__select');
   const dropdown = dropdownControl<string>({
     label: options.label,
     className: 'on-res-select',
@@ -339,7 +206,7 @@ export interface TextOptions<Value> {
 /** A line of the map's own text, written in the map's language. */
 export function textControl<Value>(options: TextOptions<Value>): Control<Value> {
   let held = '';
-  const input = typedInput(options.key, options.label, 'editor-addon__text', (node) => {
+  const input = typedInput(options.key, options.label, 'editor-form__text', (node) => {
     if (node.value.trim() !== held) options.write(node.value);
   });
   const { note } = options;

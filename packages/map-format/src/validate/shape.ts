@@ -70,9 +70,8 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
     if (subMap !== null) subMaps.set(id, subMap);
   }
   if (meta === null || main === null || !refusals.empty) return refusals;
-  const ownRefusals = meta.origin.kind === 'original' ? editorOnlyRefusals : originalOnlyRefusals;
   for (const [id, { script }] of [[null, main] as const, ...subMaps]) {
-    ownRefusals(refusals, script, id);
+    if (meta.origin.kind === 'original') editorOnlyRefusals(refusals, script, id);
     ruleCountRefusal(refusals, script, id);
   }
   if (!refusals.empty) return refusals;
@@ -93,17 +92,6 @@ function ruleCountRefusal(
         max: MAX_SCRIPT_RULES,
       }),
     );
-}
-
-/** A siege is today's reconstruction of the original's, free to change with the game: only a map of
- *  origin `original`, which each content build converts or checks again, holds one. */
-export function originalOnlyRefusals(
-  refusals: Findings<MapRefusal>,
-  script: ScriptDocument,
-  subMap: SubMapId | null,
-): void {
-  if (script.modules.siege !== undefined)
-    refusals.push(refusal('shape.originalOnly', { document: 'script', subMap }, ['modules', 'siege'], {}));
 }
 
 const OWN_RESULTS: ReadonlySet<string> = new Set(OWN_RESULT_NAMES);

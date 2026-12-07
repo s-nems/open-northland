@@ -106,7 +106,7 @@ export const help = {
     once: 'A rule fires once. It fires again when something enables it: "{repeat}" or another rule.',
     clock: "A rule's clock counts from when it was enabled, not from the start of the game.",
     promise:
-      'A map promises what happens and when: who plays, what each starts with, which rules, computer plans and mechanics run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
+      'A map promises what happens and when: who plays, what each starts with, which rules and computer plans run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
     clipboard: 'The clipboard stays when you open another map.',
     mac: 'On a Mac press Cmd instead of Ctrl.',
   },

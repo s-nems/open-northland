@@ -25,8 +25,8 @@ import {
   setConvertedText,
   startPageTranslation,
 } from '../../src/texts/index.js';
-import { SUB_MAP } from '../fixtures/map.js';
-import { TEXTS_CONTENT, textsFixture } from '../fixtures/texts.js';
+import { CONTENT_NAMES, SUB_MAP } from '../fixtures/map.js';
+import { textsFixture } from '../fixtures/texts.js';
 
 const PICTURE = '0123456789abcdef';
 const VOICE_PL = '1111111111111111';
@@ -72,7 +72,7 @@ function valid(model: MapModel, stored: ReturnType<typeof textsFixture>['stored'
         briefing: writeMapDocument(BriefingDocument, model.main.briefing),
       },
     },
-    TEXTS_CONTENT,
+    CONTENT_NAMES,
   ).ok;
 }
 

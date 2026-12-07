@@ -21,15 +21,6 @@ const LONG_TITLE_CHARS = 3000;
 const LONG_NAME_CHARS = 120;
 const MANY_TEXTS = 400;
 
-/** A gear schedule the module write switches on. */
-const GEAR = { seats: [1], steps: [{ atSeconds: 600, grants: [{ goods: ['sword'] }] }] };
-
-/** The fixture's ports with the good the gear schedule hands out; the fixture's pack lists none. */
-function gearPorts(): TestPorts {
-  const ports = portsOf();
-  return { ...ports, content: { ...ports.content, names: { ...ports.content.names, goods: ['sword'] } } };
-}
-
 const endingEtagOf = (map: MapPort) =>
   endingEtag({ editor: map.model.editor, script: map.model.main.script });
 
@@ -400,10 +391,10 @@ describe('apply_edits', () => {
       ],
     ],
     [
-      'a module',
-      gearPorts,
+      'the mode',
+      portsOf,
       () => [
-        { op: 'replace', type: 'module', id: 'gearSchedule', if_match: settingEtag(undefined), value: GEAR },
+        { op: 'replace', type: 'mode', if_match: settingEtag(undefined), value: { title: { pol: 'Zima' } } },
       ],
     ],
     [

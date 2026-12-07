@@ -19,7 +19,7 @@ to and back from, with its own terrain, script, texts and briefing.
 | time | seconds of game time |
 | characters | UTF-16 code units, as JavaScript `length` counts |
 
-An on-map coordinate (unit, fish swarm, module point) is 0..4096 (`MAX_MAP_POINT`). A coordinate the
+An on-map coordinate (unit, fish swarm) is 0..4096 (`MAX_MAP_POINT`). A coordinate the
 game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 ### Version
@@ -79,7 +79,6 @@ height 0, no overlay.
 "folders":[{"id":"f1","rules":[
 {"id":"r1","active":true,"require":"all","conditions":[{"kind":"timePassed","seconds":5}],"actions":[{"kind":"showInfoText","seat":"every","infoLine":0,"text":"t1"}]}]}],
 "computer":[],
-"modules":{},
 "units":[
 {"id":"u1","kind":"person","hx":1,"hy":1,"seat":0,"profession":"carrier"}],
 "families":[]
@@ -101,14 +100,14 @@ height 0, no overlay.
 
 | Promised in every later release | Free to change in any release |
 | --- | --- |
-| What the map states, and this file's defaults for what it leaves out: seat control and lobby filling, tribes, colors, names, relations, teams, start units, stock, papers, bans; rules as "Rule semantics" runs them; plans as "What a plan promises" reads them; the match end ("How a match ends"); module times, counts, chances and seats | Every content number (hit points, damage, costs, production and walking times, yields); how well the computer plays; the game's own rules where the map sets nothing (drops without `deathDrops`, the lobby's choices, what a room setting multiplies); how soon the game notices something within the times this file states |
+| What the map states, and this file's defaults for what it leaves out: seat control and lobby filling, tribes, colors, names, relations, teams, start units, stock, papers, bans; rules as "Rule semantics" runs them; plans as "What a plan promises" reads them; the match end ("How a match ends") | Every content number (hit points, damage, costs, production and walking times, yields); how well the computer plays; the game's own rules where the map sets nothing (the lobby's choices, what a room setting multiplies); how soon the game notices something within the times this file states |
 
 ## Files of a map
 
 | Served path `/maps/<mapId><suffix>` | Document |
 | --- | --- |
 | `.terrain.json` | terrain: size, ground, heights, roads, landscape objects, fish |
-| `.script.json` | script: seats, start, places, groups, rules, computer plans, modules, units |
+| `.script.json` | script: seats, start, places, groups, rules, computer plans, units |
 | `.meta.json` | meta: id, title, author, listing, sub-maps, asset list |
 | `.texts.json` | texts: every text the player reads, per language |
 | `.briefing.json` | briefing: mission book pages |
@@ -238,7 +237,7 @@ pattern's smallest `GfxPattern` edit group).
   An **identity** is these fields without `tribe`; a **figure** is an identity with the optional
   `tribe`, or `{ species }` for a monster. A monster's species is the name the pack gives one form of a
   monster tribe ([DATA-PACK.md "Monster tribes"](../DATA-PACK.md#monster-tribes)).
-- Modules use the same slugs. A content name holds 1..256 characters (`MAX_NAME_CHARS`).
+- A content name holds 1..256 characters (`MAX_NAME_CHARS`).
 - `chests` (`MapContentNames.chests`) is no space of its own: the `landscape` names a closed chest
   stands as ("Chests"), renamed with them.
 - A name is never renamed or removed. A rename adds the old name to `CONTENT_NAME_ALIASES`
@@ -264,19 +263,18 @@ lane width.
   `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`), as is a condition's `not`; `false` is
   refused. A rule line `flag` takes both values.
 - Required lists are always written. Optional lists refused empty: `lobby.hidden`, `switchedOff`,
-  `counters`, a group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`,
-  `equipment.misc`, a siege target's `landings`, a gear step's `grants` and `weaponUpgrades`.
-- Value defaults ("Defaults") are left out, as is an empty `civilians`. Exception: parsing writes out
-  the module defaults `chancePct`, `extraChancePct` and `revealNodes`.
+  `counters`, a group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`, and
+  `equipment.misc`.
+- Value defaults ("Defaults") are left out, as is an empty `civilians`.
 - A person, vehicle, ban or figure of its seat's own people holds no `tribe`: one equal to the seat's
   is refused (`references.ownTribeNamed`), but a hero's. A grown civilian holds no `stage`, a man no
   `sex`, an unarmed soldier no weapon. A monster is a `monster` unit or a `{ species }` figure, never
   a person.
-- Sets parse sorted: `seats`, `computer`, `lobby.offers` by seat; `lobby.hidden`, a gear schedule's
-  `seats` and `withheldSeats` ascending; a seat's `allowed`, `switchedOff`, `listing.types` and a `setParts` task's `parts` in schema
-  order; `relations` by `from`, `to`; `relationFlags` by `kind`,
-  `a`, `b`; mask names by bit. Id-keyed records ascend by number; language records as "Texts and
-  languages". Other lists keep the author's order.
+- Sets parse sorted: `seats`, `computer`, `lobby.offers` by seat; `lobby.hidden` ascending; a seat's
+  `allowed`, `switchedOff`, `listing.types` and a `setParts` task's `parts` in schema order;
+  `relations` by `from`, `to`; `relationFlags` by `kind`, `a`, `b`; mask names by bit. Id-keyed
+  records ascend by number; language records as "Texts and languages". Other lists keep the author's
+  order.
 - Lanes at narrowest width, sets gap-coded, a `tints` of no cell, an `objects.tints` and a `roads.kinds`
   of no node left out; a stored tint is never the neutral `0x808080`, which an untinted cell or
   object is. `shade` and `roughness` hold
@@ -295,10 +293,10 @@ every optional field one meaning:
 
 | Meaning | Absence stands for | Lowering writes |
 | --- | --- | --- |
-| a value (`civilians.target` 80, a grant's `chancePct` 100, a building's `stage` 0) | that value; written out is accepted too | the value |
-| none | nothing: no name, label, cap, flag, entry, place or module part | the game's form of nothing |
+| a value (`civilians.target` 80, a building's `stage` 0) | that value; written out is accepted too | the value |
+| none | nothing: no name, label, cap, flag, entry or place | the game's form of nothing |
 | own people | the people of the seat it stands on or is made for (`tribe` of a person, vehicle, ban or figure) | that seat's tribe |
-| standard | the game's standard rules or the room (absent module, seat without idle post, room setting, a person's own hit points); only for fields that configure nothing, free to change in any release | |
+| standard | the game's standard rules or the room (seat without idle post, room setting, a person's own hit points); only for fields that configure nothing, free to change in any release | |
 
 - A default belongs to the format version. Changing one is a format change whose step writes the old
   value into maps that left the field out.
@@ -319,7 +317,6 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
 | a name dictionary; `transitions.names` | 65,536; 10,922 | 927 patterns |
 | `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions; a `patrol` task's points | 512; 500; 19; 8; 10; 16 | |
 | a language record | 16 | 7 |
-| a module's lists | as "Modules" states | |
 | every other list (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page |
 
 - Every rule is judged on every pass, so these caps bound one pass's work; the game may further budget
@@ -459,7 +456,6 @@ Schema: `script/document.ts`. Keys follow this order:
 | `counters` | none | `{ id, label?, start }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19) |
 | `folders` | required | at least one ("Rules") |
 | `computer` | required | a set by seat |
-| `modules` | required | `{}` for none |
 | `units` | required | placement order |
 | `families` | required | `{ kind: 'couple', woman, man }` or `{ kind: 'child', child, mother }`, person unit ids |
 
@@ -532,7 +528,7 @@ other seat a person may take).
 | `square` | `sq<n>` | the square of half-side `range` nodes along each axis round the node; only `setWeather` reads it |
 
 Place coordinates are 32-bit integers; a node off the lattice warns. Rules and computer tasks name
-locations only through places. Modules, pages and weather rectangles hold nodes inline.
+locations only through places. Pages and weather rectangles hold nodes inline.
 
 | Group field | Rule |
 | --- | --- |
@@ -898,8 +894,8 @@ MISSIONS.md's goal and result tables give.
     world holds 500. Its swarms are fished, fed and grow as the terrain's own (`fish`).
     `removeFishInArea` empties every swarm within its area, as fishing one out does. Which node a swarm
     is laid on among nodes of one distance is free to change.
-27. **`showNotice`** shows its notice in the middle of the screen once, to its seat or every seat, as a
-    map module's notice; a save keeps no notice. `highlightControl` and `highlightBuilding` make a
+27. **`showNotice`** shows its notice in the middle of the screen once, to its seat or every seat; a
+    save keeps no notice. `highlightControl` and `highlightBuilding` make a
     control, or a building's card in the construction window, pulse for their seat or every seat while it
     is on screen, and `highlightPeople` sets the screen marker's arrows over each human of the group as
     it stands when the line runs, at most 12, following them as they walk; `clearHighlights` takes the
@@ -1066,52 +1062,6 @@ build takes, which archers man a tower and how many it holds during a raid, the 
 town and family work, guarding its center when no soldier task holds, and everything the computer
 player does beside the plan.
 
-### Modules
-
-`modules` holds the mechanics a map adds, the editor's „Mechaniki”. A present module is on; an absent
-one leaves the game's standard rules. Schemas: `modules/schema.ts`, bounds `map-modules/limits.ts`
-(data); a change to the game's module rows changes no map.
-
-- Times: seconds from match start, 0..360000. Seats 0..15. Slugs 1..256 characters. Lists 1..50
-  unless stated.
-- A notice is `{ title: text id, description?: text id }`, shown centre-screen at its event.
-- A module node is `{ hx, hy }`, on the map ("Validation" stage 8). A `range` is in hexes; a node
-  distance ends in `Nodes`.
-- Lowering (`lowerModules`) writes this build's game rows under the game's names (`landMen`, `x`/`y`,
-  `building`, `vehicle`, `radius`, `slots`, a notice's `detail`), the names `opennorthland.json` uses
-  ([MAP-FOLDER.md](MAP-FOLDER.md#modules)).
-
-**`gearSchedule`**: gear over time for the soldiers of `seats` (1..16, each once). `steps` (ascending by
-`atSeconds`) reach every current and later soldier of those seats. A step has an optional `notice`,
-`grants` and `weaponUpgrades` (`{ from, to }`), at least one of the two. A grant is `{ goods,
-chancePct 1..100 (default 100), extraChancePct 0..100 (default 0) }`: each soldier draws `chancePct`
-for one of `goods`, then `extraChancePct` for a different one more. A `glows` soldier keeps what he was
-placed with.
-
-**`deathDrops`**: `{ withheldSeats }` (1..16, each once): fallen characters of those seats drop nothing; what
-they wore and carried stays.
-
-**`siege`**: a stronghold seat grows its garrison and attacks every occupied target seat on a fixed
-schedule. It reconstructs the original's siege and is free to change with it. Only a map of origin
-`original` holds one, which each content build converts or checks again: a converted original, or such
-a map the data pack ships in the format ([DATA-PACK.md](../DATA-PACK.md#maps-in-the-map-format)). Any
-other origin is refused (`shape.originalOnly`), and the editor and a room's copy from a peer
-(`outsideCopyRefusal`) drop or refuse it. One attack sends at most 1000 people on foot. Each
-target and raider appears once; no raider is the stronghold or a target.
-
-| Field | Rule |
-| --- | --- |
-| `stronghold` | `{ seat, houseType, at, range }`: a finished `houseType` building within `range` hexes (0..4096) of `at` |
-| `soldierMix` | `{ weapon?, weight 1..100 }[]`, the raiders: soldiers of `tribe`, each of the class of its weapon good, unarmed without one |
-| `attacks.launches` | `{ landPeople 0..500, ships 0..5, atSeconds, notice? }[]`, 1..200, ascending |
-| `attacks.repeat` | `{ everySeconds 60..360000, waves: { landPeople, ships }[] }` |
-| `attacks.endDeadPct`, `endAfterSeconds` | 1..100, share of an attack's men whose death ends it; 1..360000 |
-| `attacks.targets` | `{ seat, raider, at, landings? }[]`, 1..16; `landings` 1..5 `{ spawn, at }`, where each ship appears and lands |
-| `guard` | `{ base 0..2000, perSeatStep 0..500, stepSeconds 1..360000, perSeatMax 0..500, refill: { everySeconds 10..360000, basePeople, stepPeople, stepSeconds, maxPeople } }`, `basePeople` ≤ `maxPeople` |
-| `landings` | `{ vehicleType, peoplePerShip 0..500, notice?, revealNodes 0..50 (default 0) }` |
-| `catapults`; `builders`; `towerGarrison` | `{ respawnSeconds 1..360000 }`; `{ count 0..50 }`; `{ posts: { weapon?, count 1..50 }[] }`, soldiers as in `soldierMix` |
-| `porters` | `{ count 0..50, vehicleType, at, rangeNodes 0..4096 }`: their flag, whose work area reaches `rangeNodes` along lattice rows and columns |
-
 ## Meta document
 
 Schema: `meta.ts`. Strict: an unknown field refuses the map.
@@ -1160,7 +1110,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 ## Texts document
 
 `texts` is a record of text id (`t<n>`) to language record of strings, at most 65,536. One record per
-text; the script, meta and modules never copy one. A record may hold no language (the importer writes
+text; the script and meta never copy one. A record may hold no language (the importer writes
 one for a text the script names and the tables lack): the game shows a missing string, the record warns
 as untranslated and refuses nothing.
 
@@ -1311,16 +1261,14 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
-   to the game's, seconds to ticks, condition, signal and tribute ids to their slots. A siege's
-   `soldierMix` and tower posts become the soldier's job with each weapon good. Absent flags become
-   false, absent lists empty, value defaults explicit: the game never interprets absence.
+   to the game's, seconds to ticks, condition, signal and tribute ids to their slots. Absent flags
+   become false, absent lists empty, value defaults explicit: the game never interprets absence.
 5. **Terrain**: decode lanes; compute continents, brightness, roughness; apply exceptions; place fish;
    lay walkable `roads` nodes into the road network before the first tick.
-6. **Texts, pages, modules**: `t<n>` to string id `n`, `pg<n>` to cutscene `n`; modules to this
-   build's game rows. A page lowers in the reader's language: an editor page from its texts; a
-   converted page in the first language along the reader's text order that has blocks. Voice blocks
-   share one recording table by language and clip, numbered from 1 in document order
-   (`briefingVoices`).
+6. **Texts and pages**: `t<n>` to string id `n`, `pg<n>` to cutscene `n`. A page lowers in the
+   reader's language: an editor page from its texts; a converted page in the first language along the
+   reader's text order that has blocks. Voice blocks share one recording table by language and clip,
+   numbered from 1 in document order (`briefingVoices`).
 
    | Block | Lowered |
    | --- | --- |
@@ -1344,11 +1292,11 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 1. Size | every asset file within its type's cap; the map's and sub-maps' documents together at most 64 MiB (`MAX_MAP_DOCUMENT_BYTES`) |
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
-| 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
-| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts`, a list of rules and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
+| 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`) |
+| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts` and a list of rules once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. A person, vehicle, ban or figure that names no `tribe` stands on a seat `seats` lists (`references.noSeatTribe`), and one that names a tribe names another than its seat's, a hero excepted (`references.ownTribeNamed`). A family, a home, a work place and a crew name persons, never a monster. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). A person or figure whose names exist is checked as one: a tribe that is a monster's or an animal's (`contentNames.notAPeople`), none named on a seat whose tribe is no people (`contentNames.noOwnPeople`), an identity his people has no job for or a weapon it fights as no class, and an identity or a banned profession no job plays (`contentNames.unofferedFigure`, once per identity). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `replacePeopleWeapon` good that is no weapon (`contentNames.notWeapon`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked. The rules of what a person may hold and be (`unfitEquipment`, `unfitBody`, `notEquipment`, `notWeapon`) are the game's; a holder of the names without them (the asset pipeline) leaves those checks out |
-| 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language; a `lobby` only on the main script of a map listed for multiplayer (`fit.lobbyOffMultiplayer`); no weapon on a line that permits, discovers or asks of a profession (`fit.armedProfessionLine`) |
+| 8. Fit | units on the lattice; an editor page's text at most 4096 paragraphs per language; a `lobby` only on the main script of a map listed for multiplayer (`fit.lobbyOffMultiplayer`); no weapon on a line that permits, discovers or asks of a profession (`fit.armedProfessionLine`) |
 | 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit, never dies (`neverDies`), or is made a unit or handed one by an action of a rule the game plays (`spawn*`, `transfer*`) |
 
@@ -1518,7 +1466,7 @@ Until release the current format changes in place and `write.ts` reruns. Once re
 
 | Change | What it takes |
 | --- | --- |
-| Add a kind, enum value, block kind, module part or optional field | Raise `MAP_FORMAT_VERSION`; the step is the identity with the new header. An optional field's absence means the old behavior; its default goes into `defaults.ts`, a rule line field's into `ADDED_FIELDS`. The coverage test asks for the new part in a corpus map or `corpus-lines.json` |
+| Add a kind, enum value, block kind or optional field | Raise `MAP_FORMAT_VERSION`; the step is the identity with the new header. An optional field's absence means the old behavior; its default goes into `defaults.ts`, a rule line field's into `ADDED_FIELDS`. The coverage test asks for the new part in a corpus map or `corpus-lines.json` |
 | Rename, remove or narrow (lower a limit, tighten a check) | Raise the version; the step rewrites every older document into the new accept set, total over any JSON, or the change is not made |
 | Widen (raise a limit, loosen a check) | Raise the version, so an older release reads a newer map as newer, not damaged |
 | Change what a stored field means | Raise the version; the step writes the old meaning out. The corpus test fails with "behavior of existing maps changed" |

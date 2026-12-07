@@ -67,8 +67,17 @@
   color: var(--bronze-hi);
 }
 
-/* „Mapy podrzędne” under the add-ons: a row per sub-map with its name, size and actions, and its
-   description under them. */
+/* „Mapy podrzędne”: a row per sub-map with its name, size and actions, and its description under them. */
+.on-hud .editor-submaps {
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-submaps li {
+  padding: 5px 8px;
+  border-bottom: 1px solid #ffffff12;
+  color: var(--text-hi);
+}
 .on-hud .editor-submaps__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto;

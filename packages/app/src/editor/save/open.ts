@@ -1,10 +1,5 @@
 import type { Language } from '@open-northland/data';
-import {
-  type CopyStamp,
-  copyAsEditorMap,
-  copyLeavesOutSiege,
-  type SaveStamp,
-} from '@open-northland/editor/io';
+import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland/editor/io';
 import {
   type CellSize,
   type EditorDocumentDrop,
@@ -50,8 +45,6 @@ export interface OpenedMap {
   /** False for a copy the editor made of another map, which no store holds until its first save. */
   readonly stored: boolean;
   readonly copyOf: CopyOf;
-  /** A copy of a map with a siege, which the copy left out. */
-  readonly siegeLeftOut?: true;
   /** The editor's document the store holds, which this build does not read, by why it was left out. */
   readonly editorDropped?: EditorDocumentDrop;
   /** A stored map without a picture of its own whose row names no terrain preview, as a restore leaves
@@ -121,8 +114,7 @@ export async function openMapForEditing(
         ? 'missionWithSubMaps'
         : 'mission';
   const model = openMapModel(copyAsEditorMap(map, copy), loaded.assets);
-  const siege = copyLeavesOutSiege(map) ? { siegeLeftOut: true as const } : {};
-  return { model, stored: false, copyOf, ...siege, ...dropped };
+  return { model, stored: false, copyOf, ...dropped };
 }
 
 /** How a map stands for the editor's open: `ready` where no zip in the desktop's maps folder holds it

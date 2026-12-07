@@ -4,10 +4,8 @@ import { createHistory } from '../../src/history/index.js';
 import { type MapModel, NO_OBJECT, openMapModel } from '../../src/model/index.js';
 import { commitSeatDeletion, deleteSeat } from '../../src/players/delete-seat.js';
 import { openedFixture } from '../fixtures/map.js';
-import { modulesScript } from '../fixtures/modules.js';
 import { heldPlan, seatRow } from '../fixtures/players.js';
 import { rulesScript } from '../fixtures/rules.js';
-import { siegeScript } from '../fixtures/siege.js';
 import { canonicalScript } from '../support/canonical-script.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -163,32 +161,6 @@ describe('deleteSeat', () => {
       { id: 'gb1', kind: 'buildings' },
       { id: 'gb2', kind: 'buildings', trades: [trade] },
     ]);
-  });
-
-  it('takes the seat out of the siege, or switches the siege off with its stronghold or last target', () => {
-    const target = deleted(mapWith(siegeScript()), 0);
-    expect(target.modules.siege?.attacks.targets.map(({ seat, raider }) => [seat, raider])).toEqual([[1, 4]]);
-    const raider = mapWith(siegeScript());
-    expect(deleteSeat(raider.main, 4).lost.modules).toEqual([{ module: 'siege', off: false, count: 1 }]);
-    expect(deleted(mapWith(siegeScript()), 5).modules.siege).toBeUndefined();
-    const lastTarget = mapWith(target);
-    expect(deleteSeat(lastTarget.main, 4).lost.modules).toEqual([{ module: 'siege', off: true, count: 1 }]);
-    expect(deleted(lastTarget, 4).modules.siege).toBeUndefined();
-  });
-
-  it('leaves it out of the gear and the death drops, each add-on off with its last', () => {
-    const model = mapWith(modulesScript());
-    expect(deleteSeat(model.main, 2).lost.modules).toEqual([
-      { module: 'gearSchedule', off: false, count: 1 },
-      { module: 'deathDrops', off: false, count: 1 },
-    ]);
-    const next = deleted(model, 2);
-    expect(next.modules.gearSchedule?.seats).toEqual([1]);
-    expect(next.modules.deathDrops).toEqual({ withheldSeats: [1] });
-    const last = deleted(model, 1);
-    expect(last.modules.gearSchedule).toBeUndefined();
-    expect(last.modules.deathDrops).toBeUndefined();
-    expect(canonicalScript(last)).toEqual(last);
   });
 
   it('takes its walls and gates off the map in the same step, which an undo puts back', () => {

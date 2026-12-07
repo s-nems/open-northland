@@ -218,9 +218,9 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       draft.body = text;
     },
   });
-  const who = element('div', 'editor-addon__grid');
+  const who = element('div', 'editor-form__grid');
   who.append(seat.element, tribeField.element, arrival.element);
-  const sea = element('div', 'editor-addon__grid');
+  const sea = element('div', 'editor-form__grid');
   sea.append(shipField.element, at.element, board.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(

@@ -102,7 +102,6 @@ export const chsRefusedMap = {
       '地图上有东西属于地图上不存在的玩家（编辑器中为玩家 {seat}），它也没有指明自己的部族。',
     noPeopleNamed: '地图的某条规则创建了人，却没有指明其部族。',
     offMap: '地图上有东西位于地图边界之外。',
-    unlistedModuleSeat: '地图的某个机制指向了玩家 {seat}，但地图上没有这位玩家。',
     pageTextTooLong: '某个简报页面的文字太长。',
     lobbyOffMultiplayer: '地图设置了大厅，但它不是多人地图，或者是一张子地图。',
     armedProfessionLine: '地图的某条规则在许可或职业上指定了武器，而这里不能指定武器。',
@@ -112,6 +111,5 @@ export const chsRefusedMap = {
     unnamedSeatWithoutUnit: '玩家 {seat} 没有任何单位。',
     editorSeatWithoutUnit: '玩家“{name}”（编辑器中为玩家 {seat}）没有任何单位。',
     unnamedEditorSeatWithoutUnit: '编辑器中的玩家 {seat} 没有任何单位。',
-    editorUnlistedModuleSeat: '地图的某个机制指向了地图上不存在的玩家（编辑器中为玩家 {seat}）。',
   },
 } as const;

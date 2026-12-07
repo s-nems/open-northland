@@ -108,7 +108,6 @@ export const ruRefusedMap = {
       'Что-то на карте принадлежит игроку, которого на карте нет (в редакторе: игрок {seat}), и племя у него не указано.',
     noPeopleNamed: 'Правило карты создаёт человека, не указывая его племя.',
     offMap: 'Что-то на карте стоит за её краем.',
-    unlistedModuleSeat: 'Дополнение карты указывает игрока {seat}, которого на карте нет.',
     pageTextTooLong: 'Текст страницы брифинга слишком длинный.',
     lobbyOffMultiplayer: 'Карта задаёт лобби, хотя она не сетевая или это вложенная карта.',
     armedProfessionLine:
@@ -119,7 +118,5 @@ export const ruRefusedMap = {
     unnamedSeatWithoutUnit: 'У игрока {seat} нет ни одного юнита.',
     editorSeatWithoutUnit: 'У игрока «{name}» (в редакторе: игрок {seat}) нет ни одного юнита.',
     unnamedEditorSeatWithoutUnit: 'В редакторе у игрока {seat} нет ни одного юнита.',
-    editorUnlistedModuleSeat:
-      'Дополнение карты указывает игрока, которого на карте нет (в редакторе: игрок {seat}).',
   },
 } as const;

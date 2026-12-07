@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
-import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
@@ -134,7 +133,7 @@ export const rules = {
       places: 'Места',
       groups: 'Группы',
       signals: 'Дани, сигналы и счётчики',
-      addons: 'Механики',
+      subMaps: 'Вложенные карты',
     },
     toolsLabel: 'Инструменты списка правил',
     seatWords: 'игрок, игрока, игроку, игроком, игроке',
@@ -1478,7 +1477,19 @@ export const rules = {
       },
     },
   },
-  addons,
+  form: {
+    ranges: { to: '{label} (до {max})', from: '{label} (от {min})', between: '{label} ({min} до {max})' },
+    units: { hexes: 'гексов' },
+    bounds: 'От {min} до {max}',
+    timeTip: 'Время игры как мм:сс, ч:мм:сс или в секундах, от {min} до {max}',
+    input: {
+      clamped: 'Ограничено до {value}.',
+      number: 'Введите целое число, например 40.',
+      time: 'Введите время как мм:сс, ч:мм:сс или в секундах, например 30:00.',
+    },
+    missingName: '{name} (нет в игре)',
+    goods: { add: 'Добавить товар', remove: 'Удалить: {name}' },
+  },
   ending,
   slots,
   signals,

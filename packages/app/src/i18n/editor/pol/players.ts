@@ -51,18 +51,6 @@ export const players = {
       'Plany komputera innych graczy wskazują go w {count} wierszach. Te wiersze zostaną i będą wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
       'Plany komputera innych graczy wskazują go w {count} wierszach. Te wiersze zostaną i będą wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
     ),
-    modules: {
-      siegeOff:
-        'Mechanika „{name}” się wyłącza: ten gracz ma w niej twierdzę albo jest jej ostatnim celem. Na razie nie da się jej włączyć z powrotem; przywróci ją tylko cofnięcie.',
-      siege: plural(
-        'Mechanika „{name}” traci {count} cel, w którym ten gracz atakuje albo jest atakowany.',
-        'Mechanika „{name}” traci {count} cele, w których ten gracz atakuje albo jest atakowany.',
-        'Mechanika „{name}” traci {count} celów, w których ten gracz atakuje albo jest atakowany.',
-      ),
-      gearSchedule: 'Mechanika „{name}” przestaje dostarczać uzbrojenie temu graczowi.',
-      deathDrops: 'Mechanika „{name}” przestaje dotyczyć tego gracza.',
-      off: 'Mechanika „{name}” się wyłącza: bez tego gracza nie zostaje w niej nikt.',
-    },
     lastPerson:
       'Na mapie nie zostanie żaden gracz, którym może zagrać człowiek: gra nie wczyta mapy, dopóki takiego nie dodasz.',
     confirm: 'Usuń gracza',

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { MapAuthor, OriginalGame } from '../../map-modules/additions.js';
-import { RoomDefaults } from '../../map-modules/meta-fields.js';
+import { MapAuthor, OriginalGame } from '../../map-folder/additions.js';
+import { RoomDefaults } from '../../map-folder/meta-fields.js';
 import { MapProvenance } from './provenance.js';
 import { MapText } from './strings.js';
 

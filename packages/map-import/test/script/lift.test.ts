@@ -1,4 +1,4 @@
-import { buildingLooks, MapScript, peopleTable } from '@open-northland/data';
+import { buildingLooks, peopleTable } from '@open-northland/data';
 import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
   decodeTerrain,
@@ -148,30 +148,12 @@ describe('liftScript in a conversion', () => {
 });
 
 describe('liftScript names', () => {
-  it("writes a palette and a module's slug the pack renamed as the pack spells them now", () => {
+  it('writes a palette slug the pack renamed as the pack spells it now', () => {
     const { script } = scriptOf(
       '[misc_humannames]\nsetname 30 100\n[misc_humangraphics]\nsetpalette 30 "nword"\n',
     );
-    const gearSchedule = {
-      version: 1,
-      seats: [1],
-      steps: [
-        {
-          atSeconds: 60,
-          grants: [{ goods: ['sword_shord'] }],
-          weaponUpgrades: [{ from: 'sword_shord', to: 'sword_long' }],
-        },
-      ],
-    };
-    const { document } = liftScript(
-      { id: 'wyspa', script: MapScript.parse({ ...script, modules: { gearSchedule } }), lattice: LATTICE },
-      TABLES.script,
-    );
+    const { document } = liftScript({ id: 'wyspa', script, lattice: LATTICE }, TABLES.script);
     expect(document.groups[0]).toMatchObject({ palettes: ['dark skin'] });
-    expect(document.modules.gearSchedule?.steps[0]).toMatchObject({
-      grants: [{ goods: ['sword_short'] }],
-      weaponUpgrades: [{ from: 'sword_short', to: 'sword_long' }],
-    });
   });
 
   it("converts an original's tailor's workshop, spelt sewery, to the pack's tailor", async () => {

@@ -113,7 +113,6 @@ const script = {
       ],
     },
   ],
-  modules: {},
   units: [
     {
       id: 'u1',

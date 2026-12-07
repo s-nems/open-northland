@@ -111,7 +111,6 @@ export const enRefusedMap = {
       'Something on the map belongs to a player the map does not have (player {seat} in the editor) and does not say which tribe it is of.',
     noPeopleNamed: 'A rule of the map makes a person without saying which tribe he is of.',
     offMap: 'Something on the map stands outside its edges.',
-    unlistedModuleSeat: 'An add-on of the map names player {seat}, whom the map does not have.',
     pageTextTooLong: 'A briefing page’s text is too long.',
     lobbyOffMultiplayer: 'The map sets up a lobby, yet it is no multiplayer map or it is a sub-map.',
     armedProfessionLine: 'A map rule names a weapon with a permit or a profession, which takes none.',
@@ -121,7 +120,5 @@ export const enRefusedMap = {
     unnamedSeatWithoutUnit: 'Player {seat} has no unit.',
     editorSeatWithoutUnit: 'Player “{name}” (player {seat} in the editor) has no unit.',
     unnamedEditorSeatWithoutUnit: 'In the editor, player {seat} has no unit.',
-    editorUnlistedModuleSeat:
-      'An add-on of the map names a player the map does not have (player {seat} in the editor).',
   },
 } as const;

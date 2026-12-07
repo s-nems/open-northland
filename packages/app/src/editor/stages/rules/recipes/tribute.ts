@@ -167,7 +167,7 @@ export function createTributeForm(ctx: RecipeContext): RecipeView {
     label: said.when,
   });
   const offer = offerFields(ctx, { recipe: own.names.tribute, draft: () => draft, buyer, seller });
-  const seats = element('div', 'editor-addon__grid');
+  const seats = element('div', 'editor-form__grid');
   seats.append(buyerField.element, sellerField.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(seats, noteLine(said.sellerHint), sameSeat, trigger.element, offer.element);

@@ -1218,37 +1218,6 @@
               "visible": true
             }
           ],
-          "modules": {
-            "deathDrops": {
-              "version": 1,
-              "withheldSeats": [1]
-            },
-            "gearSchedule": {
-              "seats": [1, 2],
-              "steps": [
-                {
-                  "atSeconds": 300,
-                  "grants": [
-                    {
-                      "chancePct": 50,
-                      "extraChancePct": 10,
-                      "goods": ["axe"]
-                    }
-                  ],
-                  "notice": {
-                    "title": 24
-                  },
-                  "weaponUpgrades": [
-                    {
-                      "from": "axe",
-                      "to": "flint"
-                    }
-                  ]
-                }
-              ],
-              "version": 1
-            }
-          },
           "multiplayer": {
             "fixedColors": true,
             "hiddenSlots": [2],
@@ -9706,35 +9675,6 @@
               "visible": false
             }
           ],
-          "modules": {
-            "gearSchedule": {
-              "seats": [1],
-              "steps": [
-                {
-                  "atSeconds": 30,
-                  "grants": [
-                    {
-                      "chancePct": 100,
-                      "extraChancePct": 0,
-                      "goods": ["axe"]
-                    }
-                  ],
-                  "weaponUpgrades": []
-                },
-                {
-                  "atSeconds": 60,
-                  "grants": [],
-                  "weaponUpgrades": [
-                    {
-                      "from": "axe",
-                      "to": "mail"
-                    }
-                  ]
-                }
-              ],
-              "version": 1
-            }
-          },
           "players": [
             {
               "colorId": 0,
@@ -10239,125 +10179,6 @@
           "humanPalettes": [],
           "misc": [],
           "missions": [],
-          "modules": {
-            "siege": {
-              "attacks": {
-                "endAfterSeconds": 3600,
-                "endDeadPct": 60,
-                "launches": [
-                  {
-                    "atSeconds": 600,
-                    "landMen": 4,
-                    "notice": {
-                      "detail": 2,
-                      "title": 1
-                    },
-                    "ships": 1
-                  },
-                  {
-                    "atSeconds": 1200,
-                    "landMen": 4,
-                    "ships": 0
-                  }
-                ],
-                "notice": {
-                  "title": 3
-                },
-                "repeat": {
-                  "everySeconds": 900,
-                  "waves": [
-                    {
-                      "landMen": 4,
-                      "ships": 1
-                    }
-                  ]
-                },
-                "targets": [
-                  {
-                    "landings": [
-                      {
-                        "spawnX": 0,
-                        "spawnY": 6,
-                        "x": 2,
-                        "y": 4
-                      }
-                    ],
-                    "raider": 2,
-                    "seat": 0,
-                    "x": 2,
-                    "y": 2
-                  }
-                ]
-              },
-              "builders": {
-                "count": 2
-              },
-              "catapults": {
-                "respawnSeconds": 600
-              },
-              "guard": {
-                "base": 10,
-                "perSeatMax": 20,
-                "perSeatStep": 2,
-                "refill": {
-                  "baseMen": 2,
-                  "everySeconds": 60,
-                  "maxMen": 6,
-                  "stepMen": 1,
-                  "stepSeconds": 300
-                },
-                "stepSeconds": 300
-              },
-              "jobMix": [
-                {
-                  "job": "soldier_unarmed",
-                  "weapon": "pike",
-                  "weight": 2
-                },
-                {
-                  "job": "soldier_unarmed",
-                  "weight": 1
-                }
-              ],
-              "landings": {
-                "menPerShip": 6,
-                "notice": {
-                  "title": 4
-                },
-                "revealNodes": 5,
-                "vehicle": "skiff"
-              },
-              "porters": {
-                "count": 3,
-                "radius": 8,
-                "vehicle": "barrow",
-                "x": 6,
-                "y": 6
-              },
-              "stronghold": {
-                "building": "keep",
-                "range": 3,
-                "seat": 1,
-                "x": 4,
-                "y": 4
-              },
-              "towerGarrison": {
-                "slots": [
-                  {
-                    "count": 2,
-                    "job": "soldier_unarmed",
-                    "weapon": "pike"
-                  },
-                  {
-                    "count": 1,
-                    "job": "soldier_unarmed"
-                  }
-                ]
-              },
-              "tribe": "marshfolk",
-              "version": 1
-            }
-          },
           "players": [
             {
               "colorId": 0,
@@ -10696,73 +10517,6 @@
           "humanPalettes": [],
           "misc": [],
           "missions": [],
-          "modules": {
-            "siege": {
-              "attacks": {
-                "endAfterSeconds": 3600,
-                "endDeadPct": 60,
-                "launches": [
-                  {
-                    "atSeconds": 600,
-                    "landMen": 4,
-                    "ships": 0
-                  }
-                ],
-                "repeat": {
-                  "everySeconds": 900,
-                  "waves": [
-                    {
-                      "landMen": 4,
-                      "ships": 0
-                    }
-                  ]
-                },
-                "targets": [
-                  {
-                    "landings": [],
-                    "raider": 2,
-                    "seat": 0,
-                    "x": 2,
-                    "y": 2
-                  }
-                ]
-              },
-              "guard": {
-                "base": 10,
-                "perSeatMax": 20,
-                "perSeatStep": 2,
-                "refill": {
-                  "baseMen": 2,
-                  "everySeconds": 60,
-                  "maxMen": 6,
-                  "stepMen": 1,
-                  "stepSeconds": 300
-                },
-                "stepSeconds": 300
-              },
-              "jobMix": [
-                {
-                  "job": "soldier_unarmed",
-                  "weapon": "pike",
-                  "weight": 1
-                }
-              ],
-              "landings": {
-                "menPerShip": 6,
-                "revealNodes": 0,
-                "vehicle": "skiff"
-              },
-              "stronghold": {
-                "building": "keep",
-                "range": 3,
-                "seat": 1,
-                "x": 4,
-                "y": 4
-              },
-              "tribe": "marshfolk",
-              "version": 1
-            }
-          },
           "players": [
             {
               "colorId": 0,
@@ -10879,68 +10633,6 @@
           "humanPalettes": [],
           "misc": [],
           "missions": [],
-          "modules": {
-            "siege": {
-              "attacks": {
-                "endAfterSeconds": 3600,
-                "endDeadPct": 60,
-                "launches": [
-                  {
-                    "atSeconds": 600,
-                    "landMen": 4,
-                    "ships": 0
-                  }
-                ],
-                "repeat": {
-                  "everySeconds": 900,
-                  "waves": [
-                    {
-                      "landMen": 4,
-                      "ships": 0
-                    }
-                  ]
-                },
-                "targets": [
-                  {
-                    "landings": [],
-                    "raider": 2,
-                    "seat": 0,
-                    "x": 2,
-                    "y": 2
-                  }
-                ]
-              },
-              "guard": {
-                "base": 10,
-                "perSeatMax": 20,
-                "perSeatStep": 2,
-                "refill": {
-                  "baseMen": 2,
-                  "everySeconds": 60,
-                  "maxMen": 6,
-                  "stepMen": 1,
-                  "stepSeconds": 300
-                },
-                "stepSeconds": 300
-              },
-              "jobMix": [
-                {
-                  "job": "soldier_unarmed",
-                  "weapon": "pike",
-                  "weight": 1
-                }
-              ],
-              "stronghold": {
-                "building": "keep",
-                "range": 3,
-                "seat": 1,
-                "x": 4,
-                "y": 4
-              },
-              "tribe": "marshfolk",
-              "version": 1
-            }
-          },
           "players": [
             {
               "colorId": 0,

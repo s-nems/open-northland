@@ -129,7 +129,7 @@ export function createSubMapForm(ctx: RecipeContext): RecipeView {
   const noExit = noteLine(said.noExit);
   const lands = noteLine(said.lands);
   const busy = element('p', 'editor-fieldnote');
-  const grid = element('div', 'editor-addon__grid');
+  const grid = element('div', 'editor-form__grid');
   grid.append(reacher.element, entrance.element, subMap.element, exitField.element, leaver.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(none, grid, busy, noExit, lands);

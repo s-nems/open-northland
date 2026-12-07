@@ -189,7 +189,6 @@ describe('roster', () => {
       tributes: [],
       folders: [{ id: 'f1', rules: [] }],
       computer: [],
-      modules: {},
       units: [],
       families: [],
     });

@@ -111,7 +111,6 @@ export const slots = {
       vehicles: 'Klicke, was zur Gruppe {group} kommt. Esc beendet.',
       animals: 'Klicke, was zur Gruppe {group} kommt. Esc beendet.',
     },
-    formPoint: 'Auf der Karte wählen: {point}',
   },
   bannerTips: {
     point: 'Einen Punkt wählen für: {sentence}',

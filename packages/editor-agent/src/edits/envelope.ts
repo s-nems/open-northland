@@ -98,7 +98,7 @@ const ROW_OPS: ReadonlySet<string> = new Set<RowOpName>([
 export const isRowOp = (op: string): op is RowOpName => ROW_OPS.has(op);
 const PLAN_TYPE = 'plan';
 /** The types of which a map holds one entity, whose id may be left out, and that id. */
-const SINGLE_IDS: Readonly<Record<string, string>> = { ending: 'ending' };
+const SINGLE_IDS: Readonly<Record<string, string>> = { ending: 'ending', mode: 'mode' };
 export const SINGLE_ID_TYPES: readonly string[] = Object.keys(SINGLE_IDS);
 /** The ops only a rule takes, whose `type` may be left out, and the type they write then. */
 const RULE_ONLY_OPS: ReadonlySet<string> = new Set<OpName>([

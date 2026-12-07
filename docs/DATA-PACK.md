@@ -229,12 +229,11 @@ zip is not served, and the editor opens the map as a copy, as it opens every shi
   the pack, in every document's `header.map` and in every file name; the asset ids stay.
 - **Origin.** `meta.origin` stays as the map names it, and the map is checked by that kind's rules.
   An editor export is `editor`: every content name, and that a person can play it, are checked. A
-  map kept from its conversion is `original`, the only kind that may hold a `modules.siege`; it has no
-  `identity.created`, `identity.saved` or `checkedAgainst`, and the map list shows its `game`. The
-  game checks few of its names, as each build converts an original again over its pack; this one is
-  not, so the run also refuses a ground pattern or object type its terrain names and the pack lacks,
-  and a script that does not lower. A transition the pack lacks stays a warning, as a conversion keeps
-  one too.
+  map kept from its conversion is `original`; it has no `identity.created`, `identity.saved` or
+  `checkedAgainst`, and the map list shows its `game`. The game checks few of its names, as each build
+  converts an original again over its pack; this one is not, so the run also refuses a ground pattern
+  or object type its terrain names and the pack lacks, and a script that does not lower. A transition
+  the pack lacks stays a warning, as a conversion keeps one too.
 - **Texts.** Its texts document carries every language it shows. The repository's translation
   overlays and map string corrections apply to converted maps only; a correction in
   `corrections/strings/maps.json` naming such a map fails the run as never read. Fix its text in the

@@ -2,7 +2,6 @@ import {
   MAP_ADDITIONS_FILE,
   MAP_ADDITIONS_VERSION,
   MAX_ROOM_FACTOR,
-  MapModules,
   MISSION_BEHAVIOUR,
 } from '@open-northland/data';
 import { idNumber, lowerScript } from '@open-northland/map-format';
@@ -11,7 +10,7 @@ import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
 import { mapIdFromFolderName } from '../src/folders.js';
 import { treeOf } from './support/folder.js';
-import { loweredScript, mapDat, plaintextMap, TABLES } from './support/maps.js';
+import { plaintextMap, TABLES } from './support/maps.js';
 import { testOpus } from './support/opus.js';
 
 const NAME = 'Forteca Ragnarok';
@@ -29,20 +28,6 @@ const ORE_YIELD = 3;
 const GAME = 'northland';
 const AUTHOR = 'Jozenkow';
 
-const MODULES = {
-  deathDrops: { version: 1, withheldSeats: [AI_SEAT] },
-  gearSchedule: {
-    version: 1,
-    seats: [AI_SEAT],
-    steps: [
-      {
-        atSeconds: 60,
-        notice: { title: NAME_STRING, detail: DESCRIPTION_STRING },
-        grants: [{ goods: ['wood'] }],
-      },
-    ],
-  },
-};
 /** A defender the file adds: a named swordsman of the computer's, beyond orders and glowing as a hero. */
 const PERSON = {
   seat: AI_SEAT,
@@ -64,7 +49,6 @@ function additions(over: Record<string, unknown> = {}) {
     game: GAME,
     author: AUTHOR,
     roomDefaults: { oreYield: ORE_YIELD },
-    modules: MODULES,
     ...over,
   };
 }
@@ -88,12 +72,11 @@ async function refusal(promise: Promise<unknown>): Promise<MapImportError> {
 }
 
 describe('a map folder with opennorthland.json', () => {
-  it('puts the modules into the script and the mode, game, author and room defaults into meta and the index', async () => {
+  it('puts the mode, game, author and room defaults into meta and the index', async () => {
     const map = await convert(additions());
     const of = mapIdFromFolderName(BASE_FOLDER);
     const mode = { of, title: { pol: NAME }, description: { pol: 'Opis' } };
 
-    expect(loweredScript(map).modules).toEqual(MapModules.parse(MODULES));
     const { meta } = map.documents;
     expect(meta.listing).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
     expect([meta.origin, meta.author]).toMatchObject([{ kind: 'original', game: GAME }, { name: AUTHOR }]);
@@ -154,23 +137,9 @@ describe('a map folder with opennorthland.json', () => {
   });
 
   it('fails the map on a file it cannot take', async () => {
-    const unknownString = {
-      ...MODULES,
-      gearSchedule: {
-        ...MODULES.gearSchedule,
-        steps: [{ ...MODULES.gearSchedule.steps[0], notice: { title: UNKNOWN_STRING } }],
-      },
-    };
-    const scriptless = { 'map.dat': mapDat(), 'text/pol/strings.ini': `[text]\nstring "${NAME}"\n` };
     const bad: [Promise<unknown>, string][] = [
       [convert(additions({ version: MAP_ADDITIONS_VERSION + 1 })), 'version'],
       [convert(additions({ mode: { of: BASE_FOLDER, name: UNKNOWN_STRING } })), `string ${UNKNOWN_STRING}`],
-      [convert(additions({ modules: unknownString })), `string ${UNKNOWN_STRING}`],
-      [
-        convert(additions({ modules: { deathDrops: { version: 1, withheldSeats: [MISSING_SEAT] } } })),
-        `seat ${MISSING_SEAT}`,
-      ],
-      [convert({ version: MAP_ADDITIONS_VERSION, modules: MODULES }, scriptless), 'script'],
       [convert(additions({ people: [{ ...PERSON, hx: 4000 }] })), 'people.0 at (4000, 0) lies off the map'],
       [convert(additions({ people: [{ ...PERSON, seat: MISSING_SEAT }] })), `seat ${MISSING_SEAT}`],
       [convert(additions({ people: [{ ...PERSON, job: 'pirate' }] })), 'people.0.job'],
@@ -224,7 +193,6 @@ describe('a map folder with opennorthland.json', () => {
       tables: TABLES,
       provenance: 'mod',
     });
-    expect(loweredScript(map).modules).toBeUndefined();
     expect(map.documents.meta.listing.mode).toBeUndefined();
     expect(map.index.mode).toBeUndefined();
   });

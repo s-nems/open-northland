@@ -302,7 +302,7 @@ export async function rebuildViews(page: Page): Promise<void> {
   await openStage(page, STAGE_TABS.rules);
   await page
     .locator('.editor-rules')
-    .getByRole('tab', { name: /^Mechaniki/ })
+    .getByRole('tab', { name: /^Mapy podrzędne/ })
     .click();
   await page.locator('.editor-submaps__add').click();
   await page.locator('dialog[open] .editor-first__nameinput').waitFor();

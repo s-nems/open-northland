@@ -15,9 +15,9 @@
   render, browser, or Node I/O code.
 - Any change to a schema the IR holds bumps `IR_VERSION`, a new lane included; the map format and
   the base types only it reads follow `MAP_FORMAT_VERSION` (`packages/map-format/AGENTS.md`).
-- The bounds and base types the map format shares with the IR's module rows, `opennorthland.json`
-  and the map listing live here (`map-modules/limits.ts`, `map-modules/meta-fields.ts`,
-  `schema/maps/ids.ts`, `schema/maps/values.ts`).
+- The bounds and base types the map format shares with `opennorthland.json` and the map listing live
+  here (`map-folder/limits.ts`, `map-folder/meta-fields.ts`, `schema/maps/ids.ts`,
+  `schema/maps/values.ts`).
 
 ## Layout
 
@@ -29,8 +29,8 @@
   `src/catalog/`: committed tables no source file supplies.
 - `src/script-lines/`: a map script's section lines as rows (`ScriptRows`), read by the extractor and
   filled by the format's lowering.
-- `src/map-modules/`: a map's script modules (siege, gear schedule, death drops), each versioned on
-  its own, the `opennorthland.json` schema and the module fit check.
+- `src/map-folder/`: the `opennorthland.json` schema a map folder holds beside the original's own
+  files, and the bounds it shares with the map format.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
   through, building looks (`building-looks.ts`), the people table between a map's names and the
   content's tribe and job (`people-table.ts`), the played job (`played-job.ts`), the own-people rule

@@ -396,8 +396,8 @@ export function isArmedClass(rows: PlayedJobRows, job: number): boolean {
 }
 
 /** The armed class `weaponGood` plays `profession` as, of whatever tribe: the class of the good's first
- *  row in file order. Undefined when that row arms no class of `profession`. What a post, a script line
- *  and a siege slot name a class by, so a tribe arming the class with another good still matches it. */
+ *  row in file order. Undefined when that row arms no class of `profession`. What a post and a script
+ *  line name a class by, so a tribe arming the class with another good still matches it. */
 export function weaponClassOf(
   rows: PlayedJobRows,
   profession: number,

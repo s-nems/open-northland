@@ -3,7 +3,6 @@
 import type { Group, Unit } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
-import { siegeScript } from '../../../../editor/test/fixtures/siege.js';
 import { memberAt } from '../../../src/editor/rule-lines/map-picks.js';
 import {
   buttonNamed,
@@ -229,28 +228,6 @@ describe('members picked on the map', () => {
     expect(toasts.at(-1)).toBe('Usunięto z grupy „Bjarni”.');
     expect(history.nextUndo?.name.key).toBe('rules.steps.leaveGroup');
     expect(map.armed()).not.toBeNull();
-  });
-});
-
-describe('the map of the Mechaniki tab', () => {
-  it('draws the siege points while the tab shows, and offers no point to pick for the locked siege', async () => {
-    const { map } = await openRulesStage(siegeScript());
-    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
-    click(tabs.at(-1) as HTMLButtonElement);
-    const labels = () => map.marks()?.places.map((place) => `${place.label} ${place.hx},${place.hy}`);
-    expect(labels()).toEqual([
-      'Punkt twierdzy 4,2',
-      'Chorągiewka tragarzy 4,2',
-      'Dokąd maszeruje 1 1,1',
-      'Na morzu 1.1 0,0',
-      'Na brzegu 1.1 1,0',
-      'Dokąd maszeruje 2 5,3',
-    ]);
-    const picks = [...document.querySelectorAll<HTMLButtonElement>('button[aria-label="Wskaż na mapie"]')];
-    expect(picks.length).toBeGreaterThan(0);
-    expect(picks.every((pick) => pick.disabled)).toBe(true);
-    click(tabs[0] as HTMLButtonElement);
-    expect(map.marks()?.places).toEqual([]);
   });
 });
 

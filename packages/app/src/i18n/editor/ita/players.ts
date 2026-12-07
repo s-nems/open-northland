@@ -44,17 +44,6 @@ export const players = {
       'I piani del computer di altri giocatori lo indicano in {count} riga. Resta e indica un giocatore che la mappa non ha; il gioco carica comunque la mappa.',
       'I piani del computer di altri giocatori lo indicano in {count} righe. Restano e indicano un giocatore che la mappa non ha; il gioco carica comunque la mappa.',
     ),
-    modules: {
-      siegeOff:
-        "La meccanica «{name}» si disattiva: questo giocatore vi ha la fortezza o ne è l'ultimo bersaglio. Per ora non si può riattivare; solo annullare la riporta.",
-      siege: plural(
-        'La meccanica «{name}» perde {count} bersaglio in cui questo giocatore attacca o viene attaccato.',
-        'La meccanica «{name}» perde {count} bersagli in cui questo giocatore attacca o viene attaccato.',
-      ),
-      gearSchedule: 'La meccanica «{name}» non fornisce più equipaggiamento a questo giocatore.',
-      deathDrops: 'La meccanica «{name}» non riguarda più questo giocatore.',
-      off: 'La meccanica «{name}» si disattiva: senza questo giocatore non vi resta nessuno.',
-    },
     lastPerson:
       'Sulla mappa non resta alcun giocatore che una persona possa prendere: il gioco non la carica finché non ne aggiungi uno.',
     confirm: 'Elimina il giocatore',

@@ -120,10 +120,6 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       }
       seatSet(at, ['lobby', 'hidden'], script.lobby.hidden ?? []);
     }
-    const { gearSchedule, deathDrops } = script.modules;
-    if (gearSchedule !== undefined) seatSet(at, ['modules', 'gearSchedule', 'seats'], gearSchedule.seats);
-    if (deathDrops !== undefined)
-      seatSet(at, ['modules', 'deathDrops', 'withheldSeats'], deathDrops.withheldSeats);
     unique(
       at,
       ['relations'],

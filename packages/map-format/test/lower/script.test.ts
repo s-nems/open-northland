@@ -555,7 +555,6 @@ describe('lowerScript, roster', () => {
     expect(roster.multiplayer).toBeUndefined();
     expect(roster.multiplayerGoals).toBeUndefined();
     expect(roster.permissions).toBeUndefined();
-    expect(roster.modules).toBeUndefined();
   });
 
   it('lowers the rows a group carries to the rows of their sections', () => {
@@ -962,37 +961,6 @@ describe('lowerScript, units', () => {
         { kind: 'marry', woman: { hx: 11, hy: 13 }, man: { hx: 12, hy: 13 } },
         { kind: 'childOfWoman', child: { hx: 12, hy: 13 }, woman: { hx: 11, hy: 13 } },
       ],
-    });
-  });
-});
-
-describe('lowerScript, modules', () => {
-  it('gives each module this build revision and its texts as string ids', () => {
-    const document = script({
-      modules: {
-        deathDrops: { withheldSeats: [0] },
-        gearSchedule: {
-          seats: [0],
-          steps: [
-            { atSeconds: 60, notice: { title: 't21', description: 't22' }, grants: [{ goods: ['shoes'] }] },
-          ],
-        },
-      },
-    });
-    expect(lowered(document).script.modules).toEqual({
-      deathDrops: { version: 1, withheldSeats: [0] },
-      gearSchedule: {
-        version: 1,
-        seats: [0],
-        steps: [
-          {
-            atSeconds: 60,
-            notice: { title: 21, detail: 22 },
-            grants: [{ goods: ['shoes'], chancePct: 100, extraChancePct: 0 }],
-            weaponUpgrades: [],
-          },
-        ],
-      },
     });
   });
 });

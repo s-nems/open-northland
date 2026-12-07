@@ -550,7 +550,7 @@ describe('the opened rule', () => {
   it('writes the objective text in place with the rule as one step, and leads to its row in the texts', async () => {
     const { model, history, opens, words } = await openRulesStage();
     click(ruleRow(2));
-    expect(control('objective')?.closest<HTMLElement>('.editor-addon__field')?.hidden).toBe(true);
+    expect(control('objective')?.closest<HTMLElement>('.editor-form__field')?.hidden).toBe(true);
     click(control('visible') as Element);
     // Switched on, the keyboard is in the new field; the way to the texts waits for a text.
     const field = control('objective') as HTMLInputElement;
@@ -563,7 +563,7 @@ describe('the opened rule', () => {
     ]);
     expect(control('goalTexts')?.closest('p')?.textContent).toContain(words.rules.opened.otherLanguages);
     expect(control('goalTexts')?.hidden).toBe(true);
-    expect(field.closest('.editor-addon__field')?.textContent).toContain('Tekst celu (PL)');
+    expect(field.closest('.editor-form__field')?.textContent).toContain('Tekst celu (PL)');
     field.focus();
     field.value = ' Zbuduj osadę ';
     key(field, { key: 'Enter' });
@@ -744,7 +744,7 @@ describe('the opened rule', () => {
     field.value = 'Cel';
     key(field, { key: 'Enter' });
     expect(rulesOf(model)[1]?.objective).toBeUndefined();
-    const note = field.closest('.editor-addon__field')?.querySelector<HTMLElement>('.editor-fieldnote');
+    const note = field.closest('.editor-form__field')?.querySelector<HTMLElement>('.editor-fieldnote');
     expect([note?.hidden, note?.textContent]).toEqual([false, words.shell.noFreeId]);
     expect(document.activeElement).toBe(field);
   });

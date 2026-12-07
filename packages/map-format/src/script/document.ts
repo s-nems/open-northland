@@ -43,7 +43,6 @@ import {
   UnitId,
   VehicleGroupId,
 } from '../ids.js';
-import { Modules } from '../modules/schema.js';
 import { buildingIdentity } from './building.js';
 import { ComputerSeat } from './computer.js';
 import {
@@ -506,7 +505,6 @@ export const ScriptShape = z.strictObject({
   /** Rules in run order: the folders' rules one after another. */
   folders: z.array(Folder).min(1),
   computer: setOf(ComputerSeat, bySeat),
-  modules: Modules,
   units: z.array(Unit).max(MAX_LONG_LIST_ENTRIES),
   families: z.array(Family).max(MAX_LONG_LIST_ENTRIES),
 });

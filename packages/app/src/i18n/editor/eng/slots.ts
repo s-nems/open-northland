@@ -110,7 +110,6 @@ export const slots = {
       vehicles: 'Click what joins the group {group}. Esc ends.',
       animals: 'Click what joins the group {group}. Esc ends.',
     },
-    formPoint: 'Pick on the map: {point}',
   },
   bannerTips: {
     point: 'Click a point for: {sentence}',

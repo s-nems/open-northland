@@ -47,7 +47,7 @@ import { createLanguages } from './languages/languages.js';
 import { createMapTab, mapTabView } from './map-tab.js';
 import { createPagesTab, type RuleLineAt } from './pages/tab.js';
 import type { RowContext } from './row-words.js';
-import { type AddonWithTexts, placeKey } from './rows.js';
+import { placeKey } from './rows.js';
 import { createRuleTexts } from './rule-texts.js';
 import { createStaleMarks } from './stale.js';
 import './texts.css';
@@ -87,7 +87,7 @@ export interface TextsStageDeps {
   readonly arm: (pick: MapPick) => void;
   /** End the armed pick without calling it cancelled: the row it waited for shows otherwise or went. */
   readonly release: () => void;
-  /** Open the Rules stage on a people group or an add-on of the main map, leaving the trail `trail`
+  /** Open the Rules stage on a people group or the recipes of the main map, leaving the trail `trail`
    *  back here. */
   readonly openInRules: (thing: RulesThing, trail: string) => void;
   /** Open the Players stage on the name of `seat` of the main map, leaving the trail `trail` back
@@ -105,11 +105,10 @@ export interface TextsStageDeps {
   readonly maps: readonly MapChoice[];
 }
 
-/** What else of the Rules stage a text belongs to, a people group's name or an add-on's text, or the
- *  recipes it opens from a button of its own. */
+/** What else of the Rules stage a text belongs to, a people group's name, or the recipes it opens from
+ *  a button of its own. */
 export type RulesThing =
   | { readonly kind: 'group'; readonly group: GroupId }
-  | { readonly kind: 'addon'; readonly addon: AddonWithTexts }
   | { readonly kind: 'recipes'; readonly recipe: RecipeId | null };
 
 /** Where a rule opens and the trail that leads back. */

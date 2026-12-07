@@ -22,7 +22,6 @@ const NOTHING: ResizeLosses = {
   offers: 0,
   places: [],
   weather: { clipped: 0, removed: 0 },
-  siege: null,
   views: 0,
   mapViews: 0,
   marks: 0,
@@ -59,7 +58,6 @@ describe('the lines of a resize', () => {
         { place: point, rules: ['r3'], planFields: 1 },
         { place: area, rules: [], planFields: 0 },
       ],
-      siege: { off: true, targets: 0, landings: 0, porters: false },
       views: 3,
       weather: { clipped: 1, removed: 0 },
     };
@@ -79,7 +77,6 @@ describe('the lines of a resize', () => {
       'punkt Plaża: używa go 1 reguła (#3), jej pole zostanie puste',
       'punkt Plaża: wskazuje go 1 pole planu komputera, zostanie puste',
       'obszar Wioska: żadna reguła go nie używa',
-      'oblężenie: wyłączy się, bo jego twierdza albo każdy cel leży w uciętej części, a na razie nie da się go włączyć z powrotem',
       '3 przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',
       'obszary pogody przycięte do nowej mapy: 1',
       'rośliny: 5',

@@ -133,7 +133,6 @@ function scriptDocument(subMap?: string) {
     start: { papers: [], bans: [], weather: [] },
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
-    modules: {},
   });
 }
 

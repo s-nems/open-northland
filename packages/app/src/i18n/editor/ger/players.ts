@@ -44,17 +44,6 @@ export const players = {
       'Computerpläne anderer Spieler nennen ihn in {count} Zeile. Sie bleibt und nennt einen Spieler, den die Karte nicht hat; das Spiel lädt die Karte trotzdem.',
       'Computerpläne anderer Spieler nennen ihn in {count} Zeilen. Sie bleiben und nennen einen Spieler, den die Karte nicht hat; das Spiel lädt die Karte trotzdem.',
     ),
-    modules: {
-      siegeOff:
-        'Die Mechanik „{name}“ wird ausgeschaltet: Dieser Spieler hält darin die Festung oder ist ihr letztes Ziel. Vorerst lässt sie sich nicht wieder einschalten; nur Rückgängig holt sie zurück.',
-      siege: plural(
-        'Die Mechanik „{name}“ verliert {count} Ziel, in dem dieser Spieler angreift oder angegriffen wird.',
-        'Die Mechanik „{name}“ verliert {count} Ziele, in denen dieser Spieler angreift oder angegriffen wird.',
-      ),
-      gearSchedule: 'Die Mechanik „{name}“ liefert diesem Spieler keine Ausrüstung mehr.',
-      deathDrops: 'Die Mechanik „{name}“ gilt nicht mehr für diesen Spieler.',
-      off: 'Die Mechanik „{name}“ wird ausgeschaltet: Ohne diesen Spieler bleibt niemand darin.',
-    },
     lastPerson:
       'Auf der Karte bleibt kein Spieler, den ein Mensch übernehmen kann: Das Spiel lädt sie erst, wenn du einen hinzufügst.',
     confirm: 'Spieler löschen',
