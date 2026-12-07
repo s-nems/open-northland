@@ -592,7 +592,7 @@ export function contentNameRefusals(
       if (line.kind === REARMING.kind)
         for (const field of REARMING.fields) {
           const weapon = line[field];
-          if (weapon !== null && index.goods.has(weapon) && index.equipSlots.get(weapon) !== WEAPON_SLOT)
+          if (weapon !== null && index.goods.has(weapon) && slots !== undefined && slots.get(weapon) !== WEAPON_SLOT)
             refusals.push(refusal('contentNames.notWeapon', at, [...path, field], { good: weapon }));
         }
       if (line.kind !== 'placeChest') return;
