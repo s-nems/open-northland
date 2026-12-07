@@ -1,13 +1,7 @@
 import type { AssetId } from '@open-northland/data';
 import { assetUses } from '@open-northland/editor/assets';
 import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
-import {
-  copyAsEditorMap,
-  copyLeavesOutSiege,
-  type SaveStamp,
-  saveMap,
-  storedMapOf,
-} from '@open-northland/editor/io';
+import { copyAsEditorMap, copyLeavesOutSiege, type SaveStamp, saveMap } from '@open-northland/editor/io';
 import {
   type EditableMeta,
   type EditorDocument,
@@ -28,6 +22,7 @@ import {
   type MapFileSuffix,
   type MetaDocument,
   placedTextDocument,
+  storedMapOf,
   subMapDocumentOfSuffix,
   validateMap,
 } from '@open-northland/map-format';

@@ -3,10 +3,11 @@ import {
   assetIdOf,
   type MapFileSuffix,
   MetaDocument,
+  storedMapOf,
   validateMap,
 } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { type MapSave, type SavedMap, saveMap, storedMapOf, storedTexts } from '../../src/io/save.js';
+import { type MapSave, type SavedMap, saveMap, storedTexts } from '../../src/io/save.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { CONTENT_NAMES, MAP_ID, openedFixture, SUB_MAP } from '../fixtures/map.js';
 import { SAVE_STAMP } from '../support/save-stamps.js';

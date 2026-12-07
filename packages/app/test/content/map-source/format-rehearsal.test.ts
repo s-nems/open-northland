@@ -1,4 +1,3 @@
-import { storedMapOf } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import {
   documentOfSuffix,
@@ -8,6 +7,7 @@ import {
   MAP_FORMAT_VERSION,
   type MapFileSuffix,
   mapRulesFingerprint,
+  storedMapOf,
   validateMap,
   versionEnvelope,
 } from '@open-northland/map-format';

@@ -1,5 +1,5 @@
 import type { History } from '@open-northland/editor/history';
-import { copyAsEditorMap, storedMapOf } from '@open-northland/editor/io';
+import { copyAsEditorMap } from '@open-northland/editor/io';
 import {
   type EditorDocument,
   type MapModel,
@@ -12,6 +12,7 @@ import {
   type MapFileSuffix,
   type MapFiles,
   type MetaDocument,
+  storedMapOf,
   validateMap,
 } from '@open-northland/map-format';
 import { CONTENT_NAMES, openedFixture } from '../../../../editor/test/fixtures/map.js';

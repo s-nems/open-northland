@@ -171,3 +171,22 @@ export function documentOfSuffix(
   const document = MAP_DOCUMENTS.find((kind) => MAP_DOCUMENT_SUFFIXES[kind] === suffix);
   return document === undefined ? subMapDocumentOfSuffix(suffix) : { subMap: null, document };
 }
+
+/** The document texts of a whole map, its sub-maps' and the editor's among them, before any of them
+ *  is trusted. */
+export type StoredDocuments = Omit<Extract<MapFiles, { readonly copy: 'whole' }>, 'copy' | 'assets'>;
+
+/** The documents of a stored map from their texts by suffix, as a store serves them or a map's zip
+ *  holds them; a suffix that names no document is passed over. */
+export function storedMapOf(texts: ReadonlyMap<MapFileSuffix, string>): StoredDocuments {
+  const documents: { [Kind in MapDocumentKind]?: string } = {};
+  const subMaps = new Map<string, { [Kind in SubMapDocumentKind]?: string }>();
+  for (const [suffix, text] of texts) {
+    const place = documentOfSuffix(suffix);
+    if (place === null) continue;
+    if (place.subMap === null) documents[place.document] = text;
+    else subMaps.set(place.subMap, { ...subMaps.get(place.subMap), [place.document]: text });
+  }
+  const editor = texts.get(editorDocumentSuffix(null));
+  return { documents, subMaps, ...(editor === undefined ? {} : { editor }) };
+}

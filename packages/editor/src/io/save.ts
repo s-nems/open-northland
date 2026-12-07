@@ -4,19 +4,16 @@ import {
   assetIdOf,
   assetOfSuffix,
   assetSuffix,
-  documentOfSuffix,
   editorDocumentSuffix,
   isMapFileSuffix,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
   type MapAssetFile,
-  type MapDocumentKind,
   type MapFileSuffix,
   MetaDocument,
   mapRulesFingerprint,
   SUB_MAP_DOCUMENTS,
-  type SubMapDocumentKind,
   subMapDocumentSuffix,
   textLanguages,
 } from '@open-northland/map-format';
@@ -159,21 +156,6 @@ function previewOf(
   const suffix = assetSuffix({ id: assetIdOf(brought.bytes), type: brought.type });
   if (!isMapFileSuffix(suffix)) throw new Error(`save: ${suffix} names no asset file`);
   return { suffix, bytes: brought.bytes };
-}
-
-/** The documents of a stored map from their texts by suffix, as a store serves them; a suffix that
- *  names no document is passed over. */
-export function storedMapOf(texts: ReadonlyMap<MapFileSuffix, string>): StoredMap {
-  const documents: { [Kind in MapDocumentKind]?: string } = {};
-  const subMaps = new Map<string, { [Kind in SubMapDocumentKind]?: string }>();
-  for (const [suffix, text] of texts) {
-    const place = documentOfSuffix(suffix);
-    if (place === null) continue;
-    if (place.subMap === null) documents[place.document] = text;
-    else subMaps.set(place.subMap, { ...subMaps.get(place.subMap), [place.document]: text });
-  }
-  const editor = texts.get(editorDocumentSuffix(null));
-  return { documents, subMaps, ...(editor === undefined ? {} : { editor }) };
 }
 
 /** The suffix one document of a map is stored under. */

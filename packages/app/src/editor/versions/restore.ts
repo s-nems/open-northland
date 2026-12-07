@@ -1,5 +1,5 @@
 import type { AssetId } from '@open-northland/data';
-import { restoredIdentity, type SaveStamp, saveMap, storedMapOf } from '@open-northland/editor/io';
+import { restoredIdentity, type SaveStamp, saveMap } from '@open-northland/editor/io';
 import { editableMeta, openMapModel, readEditorDocument } from '@open-northland/editor/model';
 import {
   assetOfSuffix,
@@ -10,6 +10,7 @@ import {
   type MapAssetFile,
   type MapFileSuffix,
   MetaDocument,
+  storedMapOf,
   validateMap,
   versionEnvelope,
 } from '@open-northland/map-format';

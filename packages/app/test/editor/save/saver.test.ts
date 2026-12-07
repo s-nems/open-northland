@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import type { SubMapId } from '@open-northland/data';
 import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
-import { storedMapOf } from '@open-northland/editor/io';
 import {
   type EditorDocument,
   type MapModel,
@@ -18,6 +17,7 @@ import {
   type MapFileSuffix,
   type MetaDocument,
   mapStageRefusals,
+  storedMapOf,
   subMapDocumentSuffix,
   validateMap,
 } from '@open-northland/map-format';

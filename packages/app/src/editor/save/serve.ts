@@ -7,7 +7,6 @@ import {
   type SavedMap,
   type StoredMap,
   saveMap,
-  storedMapOf,
   storedTexts,
   type VersionName,
 } from '@open-northland/editor/io';
@@ -27,6 +26,7 @@ import {
   type MapFileSuffix,
   MetaDocument,
   mayHoldRenamedName,
+  storedMapOf,
 } from '@open-northland/map-format';
 import type { VersionKind } from '@open-northland/map-import/map-versions';
 import { mapZip } from '@open-northland/map-import/map-zip';
