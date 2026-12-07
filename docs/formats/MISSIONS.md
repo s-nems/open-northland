@@ -1283,7 +1283,10 @@ and offers retry or an explicit choice to remain without completing the transiti
 The pair comes from `[misc_maptype] mapcampaignid` in readable `misc.inc` or `map.ini`, falling back
 to decoded `map.cif`. Owned `CnModMaps/Boso_Przez_Swiat/mission.inc` starts pair `0 52190`;
 `Boso_Przez_Swiat_sub2/misc.inc` declares that pair. This is also a custom-map mechanism, even though
-the parameter is named campaign. Only maps present in generated content can be selected.
+the parameter is named campaign. Only maps present in generated content can be selected. A pair
+number past 32 bits, which catalogue maps write (`0 150320251905`), wraps to a signed 32-bit number on
+both sides, so it may read negative. Approximation: the original's overflow is unverified, but those
+maps pair distinct numbers that a saturating read would merge.
 
 Save format 7 embeds optional `parent` envelopes recursively. Each includes its own map identity,
 commands, RNG, fog and mission state. The app session retains that envelope on subsequent saves;

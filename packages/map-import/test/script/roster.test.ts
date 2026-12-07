@@ -128,6 +128,12 @@ describe('roster', () => {
     expect(report.dropped).toEqual({ undecodedLine: 1 });
   });
 
+  it('reads name and flag lines in any key case, as catalogue maps write them', () => {
+    const { document } = liftIni(`${ROSTER}[playermisc]\nNameTribe 0 50\nPlayerNeverDies 1\n`);
+    expect(document.seats[0]).toMatchObject({ seat: 0, name: 't50' });
+    expect(document.seats[1]).toMatchObject({ seat: 1, neverDies: true });
+  });
+
   it('counts a flag of a pair with a player that is no seat as it counts such a relation', () => {
     const { document, report } = liftIni(`${ROSTER}[playermisc]\nrelationhide 0 20\n`);
     expect(document.relationFlags).toEqual([]);

@@ -7,6 +7,12 @@ export function isInt32(value: number): boolean {
   return Number.isInteger(value) && value >= INT32_MIN && value <= INT32_MAX;
 }
 
+/** A campaign pair number as `mapcampaignid` reads it (formats `ini/map-type.ts`): one past 32 bits
+ *  wraps, so both sides of a pair agree. Anything but an integer stays for the format to refuse. */
+export function campaignNumber(value: number): number {
+  return Number.isSafeInteger(value) ? value | 0 : value;
+}
+
 /** Whether `value` is a count, range or time the format stores: an integer from 0. */
 export function isCount(value: number): boolean {
   return isInt32(value) && value >= 0;

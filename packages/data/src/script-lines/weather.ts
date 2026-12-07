@@ -14,7 +14,7 @@ const RECTANGLE_KINDS: Readonly<Record<string, MapWeatherRectangle['weather']>> 
  * axis as the original swaps them (the corpus authors some right-to-left or bottom-to-top).
  */
 export function weatherRectangle(line: ScriptLine): MapWeatherRectangle | undefined {
-  const weather = ownEntry(RECTANGLE_KINDS, line.key);
+  const weather = ownEntry(RECTANGLE_KINDS, line.key.toLowerCase());
   if (weather === undefined) return undefined;
   const [x1, y1, x2, y2, density] = line.values.map(safeInt);
   if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined || density === undefined)

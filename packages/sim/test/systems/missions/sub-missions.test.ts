@@ -67,6 +67,15 @@ describe('sub-mission transitions', () => {
     });
   });
 
+  it('requests a pair whose mission number is negative, as a wrapped catalogue number reads', () => {
+    const sim = firingSim([{ opcode: 'StartSubMission', campaignId: 0, mapId: -3603455 }]);
+    sim.run(LOAD_PASS);
+    expect(sim.events.current()).toContainEqual({
+      kind: 'missionSubMission',
+      transition: { kind: 'start', campaignId: 0, mapId: -3603455, mission: 0 },
+    });
+  });
+
   it('rejects cyclic and excessively nested parent envelopes', () => {
     const base = exportSaveGame(firingSim([]));
     const cyclic: { parent?: unknown } = { ...base };

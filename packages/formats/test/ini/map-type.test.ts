@@ -47,4 +47,13 @@ describe('extractMapTypes', () => {
       multiplayerOnly: false,
     });
   });
+
+  it('reads keys in any case and wraps a pair number past 32 bits', () => {
+    const sections = parseIniSections('[misc_maptype]\nMapType 1\nMapCampaignId 0 150320251905\n');
+    expect(extractMapTypes(sections)).toEqual({
+      types: [1],
+      multiplayerOnly: false,
+      campaign: { campaignId: 0, missionId: -3603455 },
+    });
+  });
 });

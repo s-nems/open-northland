@@ -56,6 +56,9 @@ const MUSIC_TYPE_CODES: Readonly<Record<string, number>> = {
  */
 export function extractMusicType(sections: readonly RuleSection[]): number | undefined {
   const section = sections.find((s) => s.name === 'misc_music');
-  const code = codeOf(section?.props.find((p) => p.key === 'musictype')?.values[0], MUSIC_TYPE_CODES);
+  const code = codeOf(
+    section?.props.find((p) => p.key.toLowerCase() === 'musictype')?.values[0],
+    MUSIC_TYPE_CODES,
+  );
   return code === undefined || code < 0 || code >= MUSIC_TYPE_LIMIT ? undefined : code;
 }

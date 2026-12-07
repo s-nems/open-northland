@@ -155,6 +155,16 @@ describe('joinSubMaps', () => {
     expect(validateMap(storedFiles(renamedMap(valley, 'kopia')), NO_NAMES)).toMatchObject({ ok: true });
   });
 
+  it('joins by a pair past 32 bits that a capitalized key names, as catalogue maps write it', async () => {
+    const pair = '0 150320251905';
+    const cave = {
+      ...reachedBy('Jaskinia', pair),
+      'misc.inc': `[misc_maptype]\nmaptype 1\nMapCampaignId ${pair}\n`,
+    };
+    const { maps } = await joined({ valley: starting('Dolina', pair), cave });
+    expect(maps.map((map) => [map.id, map.documents.meta.subMaps.length])).toEqual([['valley', 1]]);
+  });
+
   it('numbers the sub-maps in the order the script first starts them', async () => {
     const { maps } = await joined({
       valley: starting('Dolina', '0 92', CAVE_PAIR, '0 92'),
