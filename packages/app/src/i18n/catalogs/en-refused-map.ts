@@ -112,6 +112,8 @@ export const enRefusedMap = {
     offMap: 'Something on the map stands outside its edges.',
     unlistedModuleSeat: 'An add-on of the map names player {seat}, whom the map does not have.',
     pageTextTooLong: 'A briefing page’s text is too long.',
+    lobbyOffMultiplayer: 'The map sets up a lobby, yet it is no multiplayer map or it is a sub-map.',
+    armedProfessionLine: 'A map rule names a weapon with a permit or a profession, which takes none.',
     assets: 'A picture or recording of the map is missing or damaged.',
     noPersonSeat: 'The map has no player a person can play.',
     seatWithoutUnit: 'Player {seat} ({name}) has no unit.',

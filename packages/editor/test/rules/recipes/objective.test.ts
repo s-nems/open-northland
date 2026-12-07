@@ -66,6 +66,14 @@ describe('„Cel do wykonania”', () => {
         { kind: 'discoverProfession', seat: 0, figure: { profession: 'druid' } },
       ],
     ]);
+    // A soldier class unlocks the soldier's one job, which no weapon names.
+    const soldiers = asked({
+      reward: { kind: 'unlock', tribe: 'viking', thing: { kind: 'job', job: 'soldier_sword_short' } },
+    });
+    expect(soldiers?.actions.slice(0, 2)).toEqual([
+      { kind: 'allowProfession', seat: 0, figure: { profession: 'soldier' } },
+      { kind: 'discoverProfession', seat: 0, figure: { profession: 'soldier' } },
+    ]);
     const people = asked({
       ask: { kind: 'people', amount: 30 },
       reward: {

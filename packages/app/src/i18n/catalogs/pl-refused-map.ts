@@ -108,6 +108,10 @@ export const plRefusedMap = {
     offMap: 'Coś na mapie stoi poza jej brzegiem.',
     unlistedModuleSeat: 'Dodatek mapy wskazuje gracza {seat}, którego na mapie nie ma.',
     pageTextTooLong: 'Tekst strony odprawy jest za długi.',
+    lobbyOffMultiplayer:
+      'Mapa ma ustawienia lobby, choć nie jest mapą wieloosobową albo jest mapą podrzędną.',
+    armedProfessionLine:
+      'Reguła mapy podaje broń przy pozwoleniu albo zawodzie, a ta linia broni nie przyjmuje.',
     assets: 'Brakuje obrazu albo nagrania mapy albo plik jest uszkodzony.',
     noPersonSeat: 'Na mapie nie ma gracza, którym może grać człowiek.',
     seatWithoutUnit: 'Gracz {seat} ({name}) nie ma żadnej jednostki.',

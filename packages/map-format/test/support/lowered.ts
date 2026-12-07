@@ -7,7 +7,7 @@ import { briefingVoices, lowerBriefingPage } from '../../src/lower/page.js';
 import { ScriptNotLowered } from '../../src/lower/refusal.js';
 import { type LoweredScript, lowerScript } from '../../src/lower/script.js';
 import { lowerTerrain } from '../../src/lower/terrain.js';
-import type { MetaDocument } from '../../src/meta.js';
+import { listedForMultiplayer, type MetaDocument } from '../../src/meta.js';
 import { validateMap } from '../../src/validate/validate.js';
 import { buildingRows } from './building-rows.js';
 import {
@@ -54,13 +54,14 @@ const GROUNDS = groundTable({
 /** The readers each page is set for: one of the corpus's main languages and one it never writes. */
 const READERS: readonly Language[] = ['pol', 'ger'];
 
-/** A scope as the world build reads it: its script, or why it cannot be built, its terrain, and every
- *  page as each reader's book sets it. */
-function loweredScope(scope: MapScope, meta: MetaDocument) {
+/** A scope as the world build reads it: its script, the main one of a map listed for multiplayer with
+ *  its lobby, or why it cannot be built, its terrain, and every page as each reader's book sets it. */
+function loweredScope(scope: MapScope, meta: MetaDocument, main: boolean) {
   const subMaps = meta.subMaps.map((subMap) => subMap.id);
+  const multiplayer = main && listedForMultiplayer(meta.listing.types);
   let script: unknown;
   try {
-    script = lowerScript(scope.script, ROWS, { texts: scope.texts.texts, subMaps });
+    script = lowerScript(scope.script, ROWS, { texts: scope.texts.texts, subMaps, multiplayer });
   } catch (error) {
     if (!(error instanceof ScriptNotLowered)) throw error;
     script = { refused: error.reason, where: error.where };
@@ -138,9 +139,9 @@ export function loweredCorpus(directory: URL): string {
     const { map } = read;
     if (map === null) return [stored.mapId, { verdict }];
     const subMaps = Object.fromEntries(
-      [...map.subMaps].map(([id, scope]) => [id, loweredScope(scope, map.meta)]),
+      [...map.subMaps].map(([id, scope]) => [id, loweredScope(scope, map.meta, false)]),
     );
-    return [stored.mapId, { verdict, main: loweredScope(map.main, map.meta), subMaps }];
+    return [stored.mapId, { verdict, main: loweredScope(map.main, map.meta, true), subMaps }];
   });
   return formatJson(Object.fromEntries(maps), true);
 }

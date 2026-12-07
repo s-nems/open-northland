@@ -4,6 +4,7 @@ import {
   briefing,
   draft,
   meta,
+  multiplayerMeta,
   PERSON,
   picture,
   rule,
@@ -48,10 +49,11 @@ describe('map warnings', () => {
     ]);
   });
 
-  it('warns of victory rows on a map without a lobby table, which the game does not read', () => {
+  it('warns of victory rows on a map not listed for multiplayer, which the game does not read', () => {
     const victory = [{ kind: 'wonByRule' }];
     expect(warned({ victory })).toEqual(['script.victoryOffMultiplayer @ script victory']);
-    expect(warned({ victory, lobby: { offers: [] } })).toEqual([]);
+    const listed = draft({ script: script({ victory, lobby: { offers: [] } }), meta: multiplayerMeta() });
+    expect(warningsOf(listed)).toEqual([]);
   });
 
   it('warns once of each seat the roster does not list, wherever the script names it', () => {

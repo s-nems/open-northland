@@ -112,6 +112,10 @@ export const deRefusedMap = {
     offMap: 'Etwas auf der Karte steht außerhalb ihres Randes.',
     unlistedModuleSeat: 'Eine Spielmechanik der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',
     pageTextTooLong: 'Der Text einer Einleitungsseite ist zu lang.',
+    lobbyOffMultiplayer:
+      'Die Karte legt eine Lobby fest, obwohl sie keine Mehrspielerkarte oder eine Unterkarte ist.',
+    armedProfessionLine:
+      'Eine Kartenregel nennt eine Waffe bei einer Erlaubnis oder einem Beruf, wo keine stehen darf.',
     assets: 'Ein Bild oder eine Tonaufnahme der Karte fehlt oder ist beschädigt.',
     noPersonSeat: 'Die Karte hat keinen Spieler, den ein Mensch spielen kann.',
     seatWithoutUnit: 'Spieler {seat} ({name}) hat keine einzige Einheit.',

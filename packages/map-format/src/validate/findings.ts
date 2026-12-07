@@ -162,6 +162,11 @@ export interface RefusalParams {
   'fit.unlistedModuleSeat': OfSeat;
   /** A language of an editor page's text holds more paragraphs than the book sets. */
   'fit.pageTextTooLong': { readonly paragraphs: number; readonly max: number };
+  /** A lobby table on a script that does not play as multiplayer: a sub-map's, or the main script of a
+   *  map its meta document does not list for multiplayer. */
+  'fit.lobbyOffMultiplayer': None;
+  /** A line that permits, discovers or asks of a profession names a weapon (`UNARMED_FIGURE_LINES`). */
+  'fit.armedProfessionLine': None;
   'assets.missing': OfAsset;
   'assets.wrongLength': OfAsset & { readonly expected: number; readonly found: number };
   /** `found` is the id the file's bytes give. */
@@ -233,6 +238,8 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'fit.offMap': true,
   'fit.unlistedModuleSeat': true,
   'fit.pageTextTooLong': true,
+  'fit.lobbyOffMultiplayer': true,
+  'fit.armedProfessionLine': true,
   'assets.missing': true,
   'assets.wrongLength': true,
   'assets.wrongHash': true,

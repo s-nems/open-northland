@@ -3,9 +3,8 @@ import { OWN_RESULT_NAMES } from '@open-northland/data';
 import type { z } from 'zod';
 import { listRefusalOf } from '../bounded.js';
 import type { MapDocuments, MapScope } from '../files.js';
-import { listedForMultiplayer, MetaDocument } from '../meta.js';
+import { MetaDocument } from '../meta.js';
 import { MAX_SCRIPT_RULES, ScriptDocument, scriptRuleCount } from '../script/document.js';
-import { PROFESSION_LINE_ARMED, UNARMED_FIGURE_LINES } from '../script/identity.js';
 import { RESULT_PICKS } from '../script/lines.js';
 import { type DecodedTerrain, decodeTerrain } from '../terrain/decoded.js';
 import { TerrainDocument } from '../terrain/document.js';
@@ -75,13 +74,6 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
   for (const [id, { script }] of [[null, main] as const, ...subMaps]) {
     ownRefusals(refusals, script, id);
     ruleCountRefusal(refusals, script, id);
-    armedProfessionRefusals(refusals, script, id);
-    if (script.lobby !== undefined && !(id === null && listedForMultiplayer(meta.listing.types)))
-      refusals.push(
-        refusal('shape.invalid', { document: 'script', subMap: id }, ['lobby'], {
-          detail: LOBBY_OFF_MULTIPLAYER,
-        }),
-      );
   }
   if (!refusals.empty) return refusals;
   return { meta, main, subMaps };
@@ -101,39 +93,6 @@ function ruleCountRefusal(
         max: MAX_SCRIPT_RULES,
       }),
     );
-}
-
-/** The lobby table sets up the seats of a map its meta document lists for multiplayer, which alone
- *  makes a map one; on any other script it would say otherwise. */
-const LOBBY_OFF_MULTIPLAYER = 'is for the main script of a map listed for multiplayer';
-
-function armedProfessionRefusals(
-  refusals: Findings<MapRefusal>,
-  script: ScriptDocument,
-  subMap: SubMapId | null,
-): void {
-  const at: FindingDocument = { document: 'script', subMap };
-  for (const [folderAt, folder] of script.folders.entries()) {
-    for (const [ruleAt, rule] of folder.rules.entries()) {
-      for (const list of ['conditions', 'actions'] as const) {
-        for (const [lineAt, line] of rule[list].entries()) {
-          if (!UNARMED_FIGURE_LINES.has(line.kind) || !('figure' in line)) continue;
-          const { figure } = line;
-          if (figure !== null && 'weapon' in figure && figure.weapon !== undefined)
-            refusals.push(
-              refusal(
-                'shape.invalid',
-                at,
-                ['folders', folderAt, 'rules', ruleAt, list, lineAt, 'figure', 'weapon'],
-                {
-                  detail: PROFESSION_LINE_ARMED,
-                },
-              ),
-            );
-        }
-      }
-    }
-  }
 }
 
 /** A siege is today's reconstruction of the original's, free to change with the game: only a converted

@@ -206,9 +206,22 @@ interface ControlChange {
  * the seat's plan away; „AI mapy” keeps the plan it holds or writes a blank one. „Zamknięte” changes
  * the type alone, so the lobby row and the plan come back with the control. „Człowiek” on a scenario
  * turns every other seat that reads as a person's over to the computer, keeping its plan. The same
- * script when the seat already reads as `control`, or the roster lacks it.
+ * script when the seat already reads as `control`, or the roster lacks it. A scenario's scope reads no
+ * lobby table, so a change there also drops one an earlier build left (`fit.lobbyOffMultiplayer`).
  */
 export function setControl(
+  script: ScriptDocument,
+  kind: MapKind,
+  seat: Seat,
+  control: WrittenControl,
+): ControlChange {
+  const change = controlChange(script, kind, seat, control);
+  if (kind === 'skirmish' || change.script === script || change.script.lobby === undefined) return change;
+  const { lobby: _stray, ...unlobbied } = change.script;
+  return { ...change, script: unlobbied };
+}
+
+function controlChange(
   script: ScriptDocument,
   kind: MapKind,
   seat: Seat,

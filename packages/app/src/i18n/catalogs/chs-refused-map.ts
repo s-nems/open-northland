@@ -103,6 +103,8 @@ export const chsRefusedMap = {
     offMap: '地图上有东西位于地图边界之外。',
     unlistedModuleSeat: '地图的某个机制指向了玩家 {seat}，但地图上没有这位玩家。',
     pageTextTooLong: '某个简报页面的文字太长。',
+    lobbyOffMultiplayer: '地图设置了大厅，但它不是多人地图，或者是一张子地图。',
+    armedProfessionLine: '地图的某条规则在许可或职业上指定了武器，而这里不能指定武器。',
     assets: '地图的某张图片或某段录音缺失或已损坏。',
     noPersonSeat: '地图上没有可由真人操控的玩家。',
     seatWithoutUnit: '玩家 {seat}（{name}）没有任何单位。',

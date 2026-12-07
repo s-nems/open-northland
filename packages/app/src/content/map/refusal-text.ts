@@ -226,6 +226,10 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
       );
     case 'fit.pageTextTooLong':
       return reasons.pageTextTooLong;
+    case 'fit.lobbyOffMultiplayer':
+      return reasons.lobbyOffMultiplayer;
+    case 'fit.armedProfessionLine':
+      return reasons.armedProfessionLine;
     case 'assets.missing':
     case 'assets.wrongLength':
     case 'assets.wrongHash':

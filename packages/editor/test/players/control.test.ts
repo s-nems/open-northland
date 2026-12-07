@@ -155,6 +155,12 @@ describe('setControl', () => {
     ]);
   });
 
+  it("drops a lobby table an earlier build left in a scenario's scope, and keeps a skirmish's", () => {
+    const stray = twoSeats({ lobby: { offers: [{ seat: 1, allowed: ['computer'] }] } });
+    expect(setControl(stray, 'scenario', 1, 'closed').script.lobby).toBeUndefined();
+    expect(setControl(stray, 'skirmish', 1, 'closed').script.lobby).toEqual(stray.lobby);
+  });
+
   it('a person given back on a scenario turns the other person over to the computer', () => {
     const script = twoSeats();
     const closed = setControl(

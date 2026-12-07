@@ -75,8 +75,6 @@ export const UNARMED_FIGURE_LINES: ReadonlySet<string> = new Set([
   'discoverProfession',
   'professionDiscovered',
 ]);
-export const PROFESSION_LINE_ARMED =
-  'names a weapon on a line that permits, discovers or asks of a profession';
 
 /** What a placed person holds from the start: the pack's slots, and a soldier's weapon good. */
 export const PersonKit = z

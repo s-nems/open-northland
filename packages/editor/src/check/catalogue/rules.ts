@@ -309,7 +309,7 @@ export const endingFolderGone: Check<MapModel> = {
 };
 
 /**
- * Whether anybody can win: a map with a lobby table plays by its goal
+ * Whether anybody can win: a map listed for multiplayer plays by its goal
  * table, and the game adds the last one standing where nothing else decides it. A scenario is won by
  * the rule its choice wrote, or under „Własne reguły” by a rule the game plays that declares a win;
  * a choice that waits for players, or whose rule names players the map no longer has, is a row of

@@ -127,7 +127,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
       name: 'ending',
       sentence: 'winMatch and loseMatch decide their seat for good; a seat that dies out loses.',
       facts: [
-        'On a map with a lobby, while no played rule holds a winMatch or loseMatch and the victory table counts no goods or inhabitants, the seats left standing win once every rival is out, if they are all friends both ways.',
+        'On a map listed for multiplayer, while no played rule holds a winMatch or loseMatch and the victory table counts no goods or inhabitants, the seats left standing win once every rival is out, if they are all friends both ways.',
         'One winMatch or loseMatch in any rule that is not skipped turns that default off: the map then ends only by its rules, its victory table and seats dying out.',
       ],
       terms: ['win', 'lose', 'victory', 'defeat', 'end', 'last', 'standing', 'winMatch', 'loseMatch'],

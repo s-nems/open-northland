@@ -21,3 +21,11 @@ export function figureFor(
 export function vehicleTribe(script: ScriptDocument, seat: Seat, tribe: string): { tribe?: string } {
   return seatTribes(script)(seat) === tribe ? {} : { tribe };
 }
+
+/** `figure` as a line that permits, discovers or asks of a profession names it: a soldier is one job
+ *  whatever weapon his class fights with, so the weapon is left out. */
+export function professionFigure(figure: Figure): Figure {
+  if (!('weapon' in figure)) return figure;
+  const { weapon: _class, ...profession } = figure;
+  return profession;
+}

@@ -1,6 +1,7 @@
 import { currentNames } from '../content/aliases.js';
 import type { MapContentNames } from '../content/names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
+import { listedForMultiplayer } from '../meta.js';
 import { FORMAT_STEPS, type FormatStep } from '../migrate/steps.js';
 import type { ScriptDocument } from '../script/document.js';
 import { assetRefusals } from './assets.js';
@@ -147,7 +148,7 @@ function* refusingStages(
       'contentNames',
       () => (original ? ownFieldContentRefusals(scopes, index) : contentNameRefusals(map, scopes, index)),
     ],
-    ['fit', () => fitRefusals(scopes)],
+    ['fit', () => fitRefusals(scopes, listedForMultiplayer(map.meta.listing.types))],
     ['assets', () => (assets === null ? new Findings() : assetRefusals(map.meta.assets, assets))],
     ['playable', () => playableRefusals(map.main)],
   ];

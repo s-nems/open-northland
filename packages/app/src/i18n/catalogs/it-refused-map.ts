@@ -111,6 +111,10 @@ export const itRefusedMap = {
     offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
     unlistedModuleSeat: "Un'aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c'è.",
     pageTextTooLong: 'Il testo di una pagina del briefing è troppo lungo.',
+    lobbyOffMultiplayer:
+      'La mappa imposta una lobby, ma non è una mappa multigiocatore oppure è una mappa secondaria.',
+    armedProfessionLine:
+      "Una regola della mappa indica un'arma per un permesso o una professione, che non ne prevede.",
     assets: "Un'immagine o una registrazione della mappa manca o è danneggiata.",
     noPersonSeat: "Sulla mappa non c'è nessun giocatore che una persona possa controllare.",
     seatWithoutUnit: 'Il giocatore {seat} ({name}) non ha nessuna unità.',

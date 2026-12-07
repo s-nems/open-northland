@@ -55,7 +55,7 @@ export function createVictoryForm(ctx: RecipeContext): RecipeView {
       draft.body = text;
     },
   });
-  // On a map with a lobby the win changes how the whole room's match ends.
+  // On a map listed for multiplayer the win changes how the whole room's match ends.
   const lobby = element('div', 'editor-recipe__lobby');
   const root = element('div', 'editor-recipe__fields');
   root.append(seat.element, trigger.element, page.element, lobby);

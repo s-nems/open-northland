@@ -59,6 +59,8 @@ export const EDIT_CODES = {
   'fit.offMap': 'A unit or module node the batch leaves off the map.',
   'fit.unlistedModuleSeat': 'A seat a module names that the scope does not list.',
   'fit.pageTextTooLong': "A briefing page's text with more paragraphs than the book shows.",
+  'fit.lobbyOffMultiplayer': 'A lobby table on a sub-map, or on a map not listed for multiplayer.',
+  'fit.armedProfessionLine': 'A weapon on a line that permits, discovers or asks of a profession.',
   stale: 'if_match is not the etag of the stored entity: it changed since it was read.',
   inUse: 'A deleted entity is named by rules, plans, pages or seats that stay.',
   useMove: 'A replace or patch that names another folder than the rule stands in.',

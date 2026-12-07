@@ -103,6 +103,8 @@ export const chtRefusedMap = {
     offMap: '地圖上有東西位於地圖邊界之外。',
     unlistedModuleSeat: '地圖的某個機制指向了玩家 {seat}，但地圖上沒有這位玩家。',
     pageTextTooLong: '某個簡報頁面的文字太長。',
+    lobbyOffMultiplayer: '地圖設定了大廳，但它不是多人地圖，或者是一張子地圖。',
+    armedProfessionLine: '地圖的某條規則在許可或職業上指定了武器，而這裡不能指定武器。',
     assets: '地圖的某張圖片或某段錄音缺失或已損壞。',
     noPersonSeat: '地圖上沒有可由真人操控的玩家。',
     seatWithoutUnit: '玩家 {seat}（{name}）沒有任何單位。',

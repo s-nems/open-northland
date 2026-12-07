@@ -1,12 +1,58 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PAGE_PARAGRAPHS } from '../../src/lower/page.js';
-import { briefing, draft, PERSON, refusalsOf, SEAT, script, textsDocument, warningsOf } from './fixture.js';
+import {
+  briefing,
+  draft,
+  meta,
+  multiplayerMeta,
+  PERSON,
+  refusalsOf,
+  rule,
+  SEAT,
+  script,
+  scriptWithRules,
+  subMap,
+  textsDocument,
+  warningsOf,
+} from './fixture.js';
 
 /** The fixture map is 2 x 2 cells, so its lattice ends at node 3. */
 const EDGE = 3;
 const PAST = 4;
 
 describe('fit stage', () => {
+  it('takes a lobby table only on the main script of a map listed for multiplayer', () => {
+    const lobby = { offers: [] };
+    expect(refusalsOf(draft({ script: script({ lobby }), meta: multiplayerMeta() }))).toEqual([]);
+    expect(refusalsOf(draft({ script: script({ lobby }) }))).toEqual([
+      'fit.lobbyOffMultiplayer @ script lobby',
+    ]);
+    const listed = meta({
+      listing: { types: ['userMultiplayer'] },
+      subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }],
+    });
+    const cave = { s1: subMap('s1', { script: script({ lobby }, 's1') }) };
+    expect(refusalsOf(draft({ meta: listed, subMaps: cave }))).toEqual([
+      'fit.lobbyOffMultiplayer @ s1/script lobby',
+    ]);
+  });
+
+  it('refuses a weapon on a line that permits, discovers or asks of a profession, and only there', () => {
+    const armed = { profession: 'soldier', weapon: 'sword_short' };
+    const allow = rule('r0', [], [{ kind: 'allowProfession', seat: 0, figure: armed }]);
+    expect(refusalsOf(draft({ script: scriptWithRules([allow]) }))).toEqual([
+      'fit.armedProfessionLine @ script folders.0.rules.0.actions.0.figure.weapon',
+    ]);
+    const spawn = rule(
+      'r0',
+      [],
+      [{ kind: 'spawnPeople', seat: 0, figure: armed, count: 1, point: 'p1', into: 'none' }],
+    );
+    expect(refusalsOf(draft({ script: scriptWithRules([spawn]) }))).not.toContain(
+      'fit.armedProfessionLine @ script folders.0.rules.0.actions.0.figure.weapon',
+    );
+  });
+
   it('keeps every unit on the lattice of its own terrain', () => {
     const units = [
       { ...PERSON, hx: EDGE, hy: EDGE },

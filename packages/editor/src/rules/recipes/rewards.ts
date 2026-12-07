@@ -3,7 +3,7 @@ import type { ActionLine, AreaId } from '@open-northland/map-format';
 import type { Stance } from '../../players/relations.js';
 import { NO_GROUP } from '../catalogue.js';
 import { shortcutLines } from '../script/shortcuts.js';
-import { figureFor, vehicleTribe } from './figures.js';
+import { figureFor, professionFigure, vehicleTribe } from './figures.js';
 import type { PlaceChoice, RecipeWriter } from './writer.js';
 
 /** A spawned man takes no behaviour trait and no group, nor does a vehicle, which comes with its
@@ -123,7 +123,7 @@ function unlockLines(
       return shortcutLines('unlockJob', {
         kind: 'allowProfession',
         seat: player,
-        figure: figureFor(writer.script(), player, tribe, thing.job, people),
+        figure: professionFigure(figureFor(writer.script(), player, tribe, thing.job, people)),
       });
     case 'good':
       return shortcutLines('unlockGood', { kind: 'allowGood', seat: player, tribe, good: thing.good });

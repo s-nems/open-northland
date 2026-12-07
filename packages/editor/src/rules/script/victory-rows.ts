@@ -95,7 +95,7 @@ export function declaresVerdict(rule: Rule, verdict?: Verdict): boolean {
   return rule.actions.some((line) => kinds.includes(line.kind));
 }
 
-/** Whether a match on a map with a lobby ends with the game's last-one-standing rule, as the game reads
+/** Whether a match on a map listed for multiplayer ends with the game's last-one-standing rule, as the game reads
  *  the script: no rule it plays declares a player won or lost, and no victory table row counts goods
  *  or people. */
 export function endsByLastStanding(script: ScriptDocument): boolean {

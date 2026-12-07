@@ -76,6 +76,10 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
     const max = refusal.reason === 'fit.pageTextTooLong' ? refusal.params.max : 0;
     return `Write at most ${max} paragraphs in each language, or spread the words over more pages.`;
   },
+  'fit.lobbyOffMultiplayer': () =>
+    "Change a seat's control in that scope: a scenario's seats are written without a lobby table.",
+  'fit.armedProfessionLine': () =>
+    'Name the profession without a weapon: a soldier is one job whatever he carries.',
 };
 
 const isChecked = (reason: RefusalReason): reason is CheckedReason => reason in HINTS;
