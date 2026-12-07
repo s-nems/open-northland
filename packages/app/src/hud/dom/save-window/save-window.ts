@@ -8,7 +8,7 @@ import {
 } from '../../../view/runtime/save-load/list-model.js';
 import type { SaveSlotInfo } from '../../../view/runtime/save-load/store.js';
 import { worldNameIndex } from '../../../view/runtime/save-load/world-names.js';
-import { AUTOSAVE_COUNTS, type AutosaveMinutes } from '../../../view/settings/store.js';
+import { AUTOSAVE_COUNTS, AUTOSAVE_MINUTES, type AutosaveMinutes } from '../../../view/settings/store.js';
 import { GLYPH } from '../icons.js';
 import { button, element, setTip } from '../parts/dom.js';
 import { quietTextField } from '../parts/text-field.js';
@@ -32,7 +32,6 @@ export function createSaveWindow(
   autosave.setAttribute('role', 'group');
   autosave.setAttribute('aria-labelledby', autoLabel.id);
   const autoOptions = element('div', 'on-saves__auto-options');
-  const choices: readonly AutosaveMinutes[] = [0, 5, 10, 15, 30];
   const autoButtons = new Map<AutosaveMinutes, HTMLButtonElement>();
   const countButtons = new Map<number, HTMLButtonElement>();
   const press = (choice: HTMLButtonElement, selected: boolean): void => {
@@ -40,16 +39,16 @@ export function createSaveWindow(
     choice.classList.toggle('on-button--primary', selected);
   };
   const refreshAutosave = (): void => {
-    const { autosaveMinutes, autosaveCount } = deps.settings.current();
-    for (const [minutes, choice] of autoButtons) press(choice, minutes === autosaveMinutes);
+    const { autosaveEveryMinutes, autosaveCount } = deps.settings.current();
+    for (const [minutes, choice] of autoButtons) press(choice, minutes === autosaveEveryMinutes);
     for (const [count, choice] of countButtons) press(choice, count === autosaveCount);
   };
-  for (const minutes of choices) {
+  for (const minutes of AUTOSAVE_MINUTES) {
     const choice = button('on-button', '');
     choice.textContent = minutes === 0 ? copy.autosaveOff : formatMessage(copy.autosaveEvery, { n: minutes });
     setTip(choice, copy.autosaveHint);
     choice.addEventListener('click', () => {
-      void deps.settings.update({ autosaveMinutes: minutes }).then(refreshAutosave);
+      void deps.settings.update({ autosaveEveryMinutes: minutes }).then(refreshAutosave);
     });
     autoButtons.set(minutes, choice);
     autoOptions.append(choice);

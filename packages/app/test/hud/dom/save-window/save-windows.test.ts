@@ -142,11 +142,11 @@ describe('save window', () => {
       ),
     ];
     expect(options).toHaveLength(5);
-    expect(options[0]?.getAttribute('aria-pressed')).toBe('true');
+    expect(options[1]?.getAttribute('aria-pressed')).toBe('true');
     options[3]?.focus();
     options[3]?.click();
     await Promise.resolve();
-    expect(readStoredSettings().autosaveMinutes).toBe(15);
+    expect(readStoredSettings().autosaveEveryMinutes).toBe(15);
     expect(options[3]?.getAttribute('aria-pressed')).toBe('true');
     expect(document.activeElement).toBe(options[3]);
     first.menu.dispose();

@@ -311,7 +311,7 @@ describe('saveLoadSession save flow', () => {
   it('automatically stores a restorable session without pausing its shared clock', async () => {
     const sim = demoSim();
     const h = harness(sim, { sessionMetadata: () => ({ roster: ['Ania', 'Jan'] }) });
-    const preference = { autosaveMinutes: 5, autosaveCount: 1 } as const;
+    const preference = { autosaveEveryMinutes: 5, autosaveCount: 1 } as const;
     const scheduler = createAutosave(h.session, sim.tick, preference, new AbortController().signal);
     scheduler.update(sim.tick + 5 * 60 * TICKS_PER_SECOND, preference);
     const id = autosaveSlots(WORLD_TOKEN)[0];

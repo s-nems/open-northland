@@ -16,8 +16,8 @@ const settle = async () => {
   await Promise.resolve();
 };
 
-const every = (autosaveMinutes: 0 | 5 | 10, autosaveCount: AutosaveCount = 3) => ({
-  autosaveMinutes,
+const every = (autosaveEveryMinutes: 0 | 5 | 10, autosaveCount: AutosaveCount = 3) => ({
+  autosaveEveryMinutes,
   autosaveCount,
 });
 
@@ -53,14 +53,22 @@ function fixture(minutes: 0 | 5 = 5, initialTick = 0, count: AutosaveCount = 3) 
 }
 
 describe('autosave', () => {
-  it('defaults off and persists only supported intervals', () => {
-    expect(defaultSettings().autosaveMinutes).toBe(0);
+  it('defaults to every five minutes and persists only supported intervals', () => {
+    expect(defaultSettings().autosaveEveryMinutes).toBe(5);
     for (const minutes of [0, 5, 10, 15, 30]) {
-      expect(parseStoredSettings(JSON.stringify({ autosaveMinutes: minutes })).autosaveMinutes).toBe(minutes);
+      expect(
+        parseStoredSettings(JSON.stringify({ autosaveEveryMinutes: minutes })).autosaveEveryMinutes,
+      ).toBe(minutes);
     }
     for (const value of [null, -1, 2, 60, '5']) {
-      expect(parseStoredSettings(JSON.stringify({ autosaveMinutes: value })).autosaveMinutes).toBe(0);
+      expect(parseStoredSettings(JSON.stringify({ autosaveEveryMinutes: value })).autosaveEveryMinutes).toBe(
+        5,
+      );
     }
+  });
+
+  it('ignores the interval an earlier build stored, so its old default off gives way', () => {
+    expect(parseStoredSettings(JSON.stringify({ autosaveMinutes: 0 })).autosaveEveryMinutes).toBe(5);
   });
 
   it('keeps one autosave by default and persists only the offered counts', () => {

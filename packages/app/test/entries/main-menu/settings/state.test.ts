@@ -116,7 +116,7 @@ describe('parseStoredSettings', () => {
       originalGameVerified: true,
       originalGameLabel: 'Cultures: Northland (PL)',
       originalGameFolder: 'Cultures Northland',
-      autosaveMinutes: 15,
+      autosaveEveryMinutes: 15,
       autosaveCount: 3,
       editorAutosave: false,
       editorMinimapSize: 'l',

@@ -62,12 +62,14 @@ import { NO_RULE_PRESETS, parseRulePresets, type RulePresets } from '../match-ru
  */
 
 /** Zero disables autosaving; other values count minutes of simulation time. */
-export type AutosaveMinutes = 0 | 5 | 10 | 15 | 30;
+export const AUTOSAVE_MINUTES = [0, 5, 10, 15, 30] as const;
+export type AutosaveMinutes = (typeof AUTOSAVE_MINUTES)[number];
 
 /** How many autosaves of one map rotate before the oldest is overwritten. */
 export const AUTOSAVE_COUNTS = [1, 2, 3] as const;
 export type AutosaveCount = (typeof AUTOSAVE_COUNTS)[number];
 const DEFAULT_AUTOSAVE_COUNT: AutosaveCount = 1;
+const DEFAULT_AUTOSAVE_MINUTES: AutosaveMinutes = 5;
 
 /** Drawn-frame cap in frames per second; `null` follows the display's own refresh rate. */
 export type FpsLimit = 30 | 60 | null;
@@ -257,7 +259,7 @@ export interface MenuSettings {
   readonly originalGameLabel: string | null;
   /** The name of the folder the player picked in a browser, which never learns its path. */
   readonly originalGameFolder: string | null;
-  readonly autosaveMinutes: AutosaveMinutes;
+  readonly autosaveEveryMinutes: AutosaveMinutes;
   readonly autosaveCount: AutosaveCount;
   /** The map editor saves a map of the library on its own after each change („Autozapis”). */
   readonly editorAutosave: boolean;
@@ -358,7 +360,7 @@ export function defaultSettings(): MenuSettings {
     originalGameVerified: false,
     originalGameLabel: null,
     originalGameFolder: null,
-    autosaveMinutes: 0,
+    autosaveEveryMinutes: DEFAULT_AUTOSAVE_MINUTES,
     autosaveCount: DEFAULT_AUTOSAVE_COUNT,
     editorAutosave: true,
     editorMinimapSize: 's',
@@ -497,13 +499,8 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
   if (typeof data !== 'object' || data === null) return defaults;
   const record = data as Record<string, unknown>;
   return {
-    autosaveMinutes:
-      record.autosaveMinutes === 5 ||
-      record.autosaveMinutes === 10 ||
-      record.autosaveMinutes === 15 ||
-      record.autosaveMinutes === 30
-        ? record.autosaveMinutes
-        : 0,
+    autosaveEveryMinutes:
+      AUTOSAVE_MINUTES.find((minutes) => minutes === record.autosaveEveryMinutes) ?? DEFAULT_AUTOSAVE_MINUTES,
     autosaveCount: AUTOSAVE_COUNTS.find((count) => count === record.autosaveCount) ?? DEFAULT_AUTOSAVE_COUNT,
     editorAutosave:
       typeof record.editorAutosave === 'boolean' ? record.editorAutosave : defaults.editorAutosave,

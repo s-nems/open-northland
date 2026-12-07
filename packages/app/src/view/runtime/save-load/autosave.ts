@@ -5,7 +5,7 @@ import { autosaveSlots } from './autosave-slots.js';
 import type { SaveLoadSession } from './controller.js';
 
 /** Read straight off the live settings each frame, so the frame allocates nothing for it. */
-export type AutosavePreference = Pick<MenuSettings, 'autosaveMinutes' | 'autosaveCount'>;
+export type AutosavePreference = Pick<MenuSettings, 'autosaveEveryMinutes' | 'autosaveCount'>;
 
 /** A local preference also captures relayed sessions through their normal save hooks. */
 export function createAutosave(
@@ -15,7 +15,7 @@ export function createAutosave(
   signal: AbortSignal,
 ) {
   const allIds = autosaveSlots(session.worldToken);
-  let minutes = initial.autosaveMinutes;
+  let minutes = initial.autosaveEveryMinutes;
   let count = initial.autosaveCount;
   let revision = 0;
   let lastTick = initialTick;
@@ -51,9 +51,9 @@ export function createAutosave(
     update(tick: number, next: AutosavePreference): void {
       if (signal.aborted) return;
       count = next.autosaveCount;
-      if (next.autosaveMinutes !== minutes || tick < lastTick) {
+      if (next.autosaveEveryMinutes !== minutes || tick < lastTick) {
         revision++;
-        minutes = next.autosaveMinutes;
+        minutes = next.autosaveEveryMinutes;
         due = tick + minutes * 60 * TICKS_PER_SECOND;
       }
       lastTick = tick;
