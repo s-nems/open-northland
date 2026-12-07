@@ -3,6 +3,7 @@ import type { EditorDocument, MapModel, MapScopeModel } from '@open-northland/ed
 import {
   type SeatHoldings,
   type Start,
+  scopeKind,
   seatHoldings,
   startOf,
   teamsOf,
@@ -98,7 +99,7 @@ export function createViewReader(
       editor,
       script,
       texts,
-      kind: editor.kind,
+      kind: scopeKind(editor.kind, scope.subMap),
       language: meta.language,
       holdings,
       unitless,

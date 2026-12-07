@@ -8,7 +8,7 @@ import {
   type MetaDocument,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import { type ConvertedMap, type ConvertedSubMap, reheadedSubMap } from './convert.js';
+import { type ConvertedMap, type ConvertedSubMap, reheadedSubMap, withoutLobby } from './convert.js';
 import { mapsIndexEntry } from './index-entry.js';
 import type { ConversionTables } from './tables.js';
 
@@ -171,7 +171,12 @@ function joinedMap(
     subMaps.set(
       id,
       reheadedSubMap(
-        { terrainDocument, scriptDocument, texts: documents.texts, briefing: documents.briefing },
+        {
+          terrainDocument,
+          scriptDocument: withoutLobby(scriptDocument),
+          texts: documents.texts,
+          briefing: documents.briefing,
+        },
         { map: parent.id, subMap: id },
       ),
     );

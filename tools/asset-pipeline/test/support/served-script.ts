@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { LoweredMapScript } from '@open-northland/data';
 import {
   type LoweringRows,
+  listedForMultiplayer,
   lowerScript,
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
@@ -23,6 +24,10 @@ export async function servedScript(
     JSON.parse(await readFile(join(outDir, MAPS_DIR, `${id}${suffix}`), 'utf8'));
   const { texts } = TextsDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.texts));
   const document = ScriptDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.script));
-  const { subMaps } = MetaDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.meta));
-  return lowerScript(document, rows, { texts, subMaps: subMaps.map((subMap) => subMap.id) }).script;
+  const { subMaps, listing } = MetaDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.meta));
+  return lowerScript(document, rows, {
+    texts,
+    subMaps: subMaps.map((subMap) => subMap.id),
+    multiplayer: listedForMultiplayer(listing.types),
+  }).script;
 }

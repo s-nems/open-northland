@@ -90,7 +90,7 @@ function overviewLines(call: Call, scope: MapScopeModel): string[] {
     `Stances (from->to, neutral unless written; the format has no teams; write with type "stance", id "from->to"): ${stancesText(script)}.`,
     ...(flags === null ? [] : [`Relation flags (read only; concept "fighting"): ${flags}.`]),
     main
-      ? endingLine({ editor: model.editor, script })
+      ? endingLine({ editor: model.editor, script, meta: model.meta })
       : `Ending: the main map's; read_players with scope "${MAIN_SCOPE}" prints it.`,
     'Modules (type "module", id its name):',
     ...moduleLines({ script, meta: model.meta }, main).map((line) => `  ${line}`),

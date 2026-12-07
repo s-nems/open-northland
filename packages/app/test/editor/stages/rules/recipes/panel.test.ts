@@ -13,6 +13,7 @@ import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import {
   buttonNamed,
   click,
+  listForMultiplayer,
   NO_CHOICES,
   openRulesStage,
   pickChoice,
@@ -73,7 +74,8 @@ const entryNamed = (entries: readonly HTMLButtonElement[], start: string) => {
   if (found === undefined) throw new Error(`no rule ${start}`);
   return found;
 };
-/** A lobby that lets a person or the computer take seat 1, and no rule that ends the match. */
+/** A lobby that lets a person or the computer take seat 1, read once the map is listed for multiplayer,
+ *  and no rule that ends the match. */
 const roomScript = () =>
   ScriptSchema.parse({
     ...rulesScript(),
@@ -379,6 +381,7 @@ describe('„Gotowe reguły”', () => {
 
   it('write an attitude both ways, and say on a map with a room that friends left alone win', async () => {
     const { model } = await openRulesStage(roomScript(), CHOICES);
+    listForMultiplayer(model);
     click(card('attitude'));
     const friends = () =>
       [...panel().querySelectorAll<HTMLElement>('.editor-note')].some(
@@ -401,7 +404,8 @@ describe('„Gotowe reguły”', () => {
   it('say the village that joins is out of the game, the match may end in a room, and a person may play it', async () => {
     const script = roomScript();
     const seats = script.seats.map((row) => (row.seat === 2 ? { ...row, neverDies: true as const } : row));
-    await openRulesStage(ScriptSchema.parse({ ...script, seats }), CHOICES);
+    const { model } = await openRulesStage(ScriptSchema.parse({ ...script, seats }), CHOICES);
+    listForMultiplayer(model);
     click(card('village'));
     const notes = () =>
       [...panel().querySelectorAll<HTMLElement>('.editor-recipe__fields > .editor-note')]

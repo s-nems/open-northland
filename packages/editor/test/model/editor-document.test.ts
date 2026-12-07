@@ -28,6 +28,9 @@ import {
 
 const OTHER_MAP = 'kraina_lodu';
 const LOBBY = { offers: [] };
+/** The lists a skirmish shows in, multiplayer among them. */
+const SKIRMISH_LISTS = ['userSinglePlayer', 'userMultiplayer'] as const;
+const SCENARIO_LISTS = ['userSinglePlayer'] as const;
 
 /** A skirmish script whose victory table is `victory` and whose one rule ends with `verdict`, if any. */
 const skirmish = (victory: readonly object[], verdict?: string) =>
@@ -50,7 +53,7 @@ const skirmish = (victory: readonly object[], verdict?: string) =>
     ],
   });
 const endingOf = (victory: readonly object[], verdict?: string) =>
-  defaultEditorDocument(MAP_ID, skirmish(victory, verdict)).ending.choice;
+  defaultEditorDocument(MAP_ID, SKIRMISH_LISTS, skirmish(victory, verdict)).ending.choice;
 
 describe('the editor document', () => {
   it('reads back what it wrote, marks and the ending folder included', () => {
@@ -81,8 +84,11 @@ describe('the editor document', () => {
     });
   });
 
-  it('makes a map without a lobby a scenario ending on its own rules', () => {
-    expect(defaultEditorDocument(MAP_ID, playersScript())).toEqual({
+  it('makes a map not listed for multiplayer a scenario ending on its own rules, a lobby or not', () => {
+    expect(defaultEditorDocument(MAP_ID, SCENARIO_LISTS, playersScript({ lobby: LOBBY })).kind).toBe(
+      'scenario',
+    );
+    expect(defaultEditorDocument(MAP_ID, SCENARIO_LISTS, playersScript())).toEqual({
       editorFormat: EDITOR_FORMAT,
       map: MAP_ID,
       kind: 'scenario',
@@ -92,7 +98,7 @@ describe('the editor document', () => {
   });
 
   it('reads a skirmish`s ending off its first victory row, or the last one standing where no rule decides', () => {
-    expect(defaultEditorDocument(MAP_ID, skirmish([])).kind).toBe('skirmish');
+    expect(defaultEditorDocument(MAP_ID, SKIRMISH_LISTS, playersScript()).kind).toBe('skirmish');
     expect(endingOf([{ kind: 'goods', goods: [{ good: 'wood', amount: 1 }] }])).toBe('goods');
     expect(endingOf([{ kind: 'inhabitants', count: 50, soldiers: true }])).toBe('soldiers');
     expect(endingOf([{ kind: 'inhabitants', count: 50 }])).toBe('inhabitants');

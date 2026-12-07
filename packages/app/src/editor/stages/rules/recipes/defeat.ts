@@ -1,4 +1,5 @@
 import type { Seat } from '@open-northland/data';
+import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { defeatOnDeath, endsByLastStanding } from '@open-northland/editor/rules';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
@@ -78,7 +79,7 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
       loser.show();
       page.show();
       const { script } = ctx.scope;
-      const room = script.lobby !== undefined;
+      const room = playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap);
       lobby.replaceChildren(
         ...(room && endsByLastStanding(script) ? [noteLine(said.lobbyLastStanding)] : []),
         ...(room ? [noteLine(own.field.lobbyDisable)] : []),

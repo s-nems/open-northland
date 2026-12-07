@@ -1,6 +1,6 @@
 import { jsonFingerprint, type Seat } from '@open-northland/data';
 import type { EditorDocument } from '@open-northland/editor/model';
-import { stanceOf } from '@open-northland/editor/players';
+import { playsAsMultiplayer, stanceOf } from '@open-northland/editor/players';
 import {
   declaresVerdict,
   type EndingReading,
@@ -9,13 +9,14 @@ import {
   endsByLastStanding,
   readEnding,
 } from '@open-northland/editor/rules';
-import type { ScriptDocument } from '@open-northland/map-format';
+import type { MetaDocument, ScriptDocument } from '@open-northland/map-format';
 import { ETAG_LENGTH } from '../script/index.js';
 
 /** What the ending is read from: the editor's document, which holds the choice, and the main script. */
 export interface EndingDocuments {
   readonly editor: EditorDocument;
   readonly script: ScriptDocument;
+  readonly meta: Pick<MetaDocument, 'listing'>;
 }
 
 const SECONDS_PER_MINUTE = 60;
@@ -137,10 +138,11 @@ function stateText(reading: EndingReading): string | null {
   }
 }
 
-/** On a skirmish with a lobby, where the game's last-one-standing rule differs from the choice's name. */
+/** On a skirmish the game plays as multiplayer, where the game's last-one-standing rule differs from the
+ *  choice's name. */
 function lobbyText(reading: EndingReading, documents: EndingDocuments): string | null {
-  const { editor, script } = documents;
-  if (editor.kind !== 'skirmish' || script.lobby === undefined) return null;
+  const { editor, script, meta } = documents;
+  if (editor.kind !== 'skirmish' || !playsAsMultiplayer(meta, null)) return null;
   const lastStanding = endsByLastStanding(script);
   if (reading.choice === 'eliminate' && !lastStanding)
     return "A played rule declares a win or a loss, so the game's last-one-standing rule is off: the match ends by those rules, the victory table and seats dying out.";
@@ -161,7 +163,7 @@ export interface EndingView {
 
 /** The ending's etag: its choice, the folder the editor wrote, that folder's rules and the victory
  *  table, so a player's change of any of them makes a replace stale. */
-export function endingEtag({ editor, script }: EndingDocuments): string {
+export function endingEtag({ editor, script }: Pick<EndingDocuments, 'editor' | 'script'>): string {
   const folder = script.folders.find((each) => each.id === editor.ending.folder);
   return jsonFingerprint({ ending: editor.ending, folder, victory: script.victory }).slice(0, ETAG_LENGTH);
 }

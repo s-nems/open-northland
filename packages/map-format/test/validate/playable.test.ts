@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { draft, meta, PERSON, refusalsOf, rule, SEAT, script, subMap } from './fixture.js';
+import { draft, meta, multiplayerMeta, PERSON, refusalsOf, rule, SEAT, script, subMap } from './fixture.js';
 
 const seat = (number: number, control: string) => ({ ...SEAT, seat: number, control });
 const lobby = (offers: object[]) => ({ offers });
-const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: script(fields) }));
+const refused = (fields: Record<string, unknown>) =>
+  refusalsOf(draft({ script: script(fields), ...('lobby' in fields ? { meta: multiplayerMeta() } : {}) }));
 
 describe('playable stage', () => {
   it('needs a seat a person may take', () => {

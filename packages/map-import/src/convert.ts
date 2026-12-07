@@ -24,6 +24,7 @@ import { DecodeLimitError } from '@open-northland/formats/limit';
 import {
   type BriefingDocument,
   decodeTerrain,
+  listedForMultiplayer,
   type MapAssetFile,
   type ScriptDocument,
   ScriptNotLowered,
@@ -314,6 +315,15 @@ function liftFolderScript(
   return lifted;
 }
 
+/** `document` without its lobby table, which only a map listed for multiplayer reads; `dropped` hears
+ *  of one left out. */
+export function withoutLobby(document: ScriptDocument, dropped: () => void = () => {}): ScriptDocument {
+  if (document.lobby === undefined) return document;
+  dropped();
+  const { lobby: _lobby, ...rest } = document;
+  return rest;
+}
+
 /** The listing row of `source`; a script its content cannot lower refuses the map as `decode-failed`. */
 function listingRow(folder: MapFolder, source: MapsIndexSource): MapsIndexEntry {
   try {
@@ -509,11 +519,16 @@ export async function convertMapFolder(
     },
     folder,
   );
+  const scriptDocument = listedForMultiplayer(documents.meta.listing.types)
+    ? lifted.document
+    : withoutLobby(lifted.document, () =>
+        folder.warn('the lobby table of a map no multiplayer list shows is left out'),
+      );
   return {
     id,
     folder: folder.path,
     terrainDocument,
-    scriptDocument: lifted.document,
+    scriptDocument,
     scriptReport: lifted.report,
     documents,
     assets,
@@ -522,7 +537,7 @@ export async function convertMapFolder(
     index: listingRow(folder, {
       provenance,
       terrain: decodeTerrain(terrainDocument),
-      script: lifted.document,
+      script: scriptDocument,
       documents,
       subMaps: [],
       content: options.tables.lowering,

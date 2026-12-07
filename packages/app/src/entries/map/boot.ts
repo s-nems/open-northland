@@ -343,7 +343,9 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     // A script lowers over the content, so the session it seats waits for the content too. A
     // roster-less map keeps the defaults: seat 0, and colour = slot id.
     const lowered =
-      scriptDocument === null || ir === null ? null : lowerMapScript(scriptDocument, ir, { texts, meta });
+      scriptDocument === null || ir === null
+        ? null
+        : lowerMapScript(scriptDocument, ir, { texts, meta, room: plan.multiplayer === true });
     const script = lowered?.script ?? null;
     if (plan.multiplayer) assertMultiplayerMap(script);
     const session = plan.sessionFor(script === null ? [] : mapLobbySlots(script));

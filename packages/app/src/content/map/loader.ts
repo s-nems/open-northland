@@ -2,6 +2,7 @@ import type { SubMapId } from '@open-northland/data';
 import {
   type DecodedTerrain,
   type LoweredScript,
+  listedForMultiplayer,
   lowerScript,
   MAP_DOCUMENT_SUFFIXES,
   type MapContentNames,
@@ -181,6 +182,9 @@ export async function loadScriptDocument(
 interface ScriptNeighbours {
   readonly texts?: TextsDocument | null;
   readonly meta?: MetaDocument | null;
+  /** A network room plays the map: without a meta document to list it, its main script plays as
+   *  multiplayer. A listing present decides alone, so an unlisted map stays single-player. */
+  readonly room?: boolean;
 }
 
 /**
@@ -191,12 +195,14 @@ interface ScriptNeighbours {
 export function lowerMapScript(
   document: ScriptDocument,
   ir: ContentIr,
-  { texts, meta }: ScriptNeighbours = {},
+  { texts, meta, room = false }: ScriptNeighbours = {},
 ): LoweredScript {
+  const listed = meta != null ? listedForMultiplayer(meta.listing.types) : room;
   try {
     return lowerScript(document, ir, {
       ...(texts == null ? {} : { texts: texts.texts }),
       ...(meta == null ? {} : { subMaps: meta.subMaps.map((subMap) => subMap.id) }),
+      multiplayer: document.header.subMap === undefined && listed,
     });
   } catch (err) {
     if (!(err instanceof ScriptNotLowered)) throw err;

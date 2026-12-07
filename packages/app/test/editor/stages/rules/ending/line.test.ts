@@ -7,6 +7,7 @@ import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import {
   buttonNamed,
   click,
+  listForMultiplayer,
   NO_CHOICES,
   openRulesStage,
   pickChoice,
@@ -217,9 +218,10 @@ describe('the ending line', () => {
     expect(detail()?.textContent).not.toContain('Wygrywa tylko');
   });
 
-  it('says on a map with a lobby what the game does, read from its rules as the game reads them', async () => {
+  it('says on a multiplayer map what the game does, read from its rules as the game reads them', async () => {
     const lobby = { offers: [] };
     const { model } = await openRulesStage(ScriptSchema.parse({ ...rulesScript(), lobby }), GOODS);
+    listForMultiplayer(model);
     model.setEditor({ ...model.editor, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
     const state = () => line().querySelector('.editor-rules__ending-state')?.textContent;
     // Rule r4 declares a win, so the game adds no last-one-standing rule.

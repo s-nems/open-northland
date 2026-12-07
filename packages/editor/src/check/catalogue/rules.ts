@@ -3,6 +3,7 @@ import {
   type ActionLine,
   type ConditionLine,
   type LineValue,
+  listedForMultiplayer,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -318,7 +319,7 @@ export const matchEnding: Check<MapModel> = {
   ids: ['rules.noWayToWin', 'rules.endingWaiting', 'rules.endingOutdated'],
   run(model) {
     const { script } = model.main;
-    if (script.lobby !== undefined) return [];
+    if (listedForMultiplayer(model.meta.listing.types)) return [];
     const reading = readEnding(model.editor, script);
     const row = (check: 'rules.noWayToWin' | 'rules.endingWaiting' | 'rules.endingOutdated') =>
       finding(model, check, MAP_SUBJECT, { key: check }, { kind: 'ending' });

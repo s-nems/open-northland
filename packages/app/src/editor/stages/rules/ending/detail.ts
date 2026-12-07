@@ -1,4 +1,5 @@
 import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
+import { playsAsMultiplayer } from '@open-northland/editor/players';
 import {
   blankGoal,
   duration,
@@ -177,8 +178,8 @@ export function createEndingDetail(deps: EndingDetailDeps): EndingDetail {
         }),
       )
       .join(words.shell.listJoiner);
-    // On a map with a lobby the game decides by its goal table, as it reads the rules.
-    const lobby = script.lobby !== undefined;
+    // On a multiplayer map the game decides by its goal table, as it reads the rules.
+    const lobby = playsAsMultiplayer(model.meta, null);
     const lastStanding = endsByLastStanding(script);
     const lines: Record<EndingEntry, string> = {
       eliminate: skirmish

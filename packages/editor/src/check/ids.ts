@@ -37,7 +37,7 @@ export const CHECKS = {
   'rules.noWayToWin': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
   'rules.endingWaiting': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
   'rules.endingOutdated': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
-  'rules.victoryWithoutLobby': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.victoryOffMultiplayer': { severity: 'warning', reads: WHOLE_MAP },
   'players.addPlayers': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
   'players.placeStarts': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
   'players.subMapWithoutPlayers': { severity: 'todo', reads: ['seats'] },

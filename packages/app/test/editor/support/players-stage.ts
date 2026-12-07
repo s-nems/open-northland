@@ -16,7 +16,7 @@ import type { PlayersMap } from '../../../src/editor/stages/players/context.js';
 import { createPlayersStage, type PlayersStage } from '../../../src/editor/stages/players/stage.js';
 import type { PlayerChoices } from '../../../src/editor/units/choices.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { type FakeMap, fakeMap, NO_CHOICES, STORED_NAMES } from './rules-stage.js';
+import { type FakeMap, fakeMap, NO_CHOICES, SKIRMISH_LISTS, STORED_NAMES } from './rules-stage.js';
 
 // The Gracze stage over a fixture map in jsdom: its words, model and history, and what it asked of the
 // map and the toasts.
@@ -215,6 +215,14 @@ export async function openPlayersStage(
     openMapModel({
       ...map,
       editor,
+      // A skirmish lists for multiplayer, which makes the game read its lobby.
+      meta: {
+        ...map.meta,
+        listing: {
+          ...map.meta.listing,
+          types: [...(kind === 'skirmish' ? SKIRMISH_LISTS : ['userSinglePlayer' as const])],
+        },
+      },
       main: { ...map.main, terrain, script: playersScript(fields) },
     });
   const history = options.on?.history ?? createHistory();

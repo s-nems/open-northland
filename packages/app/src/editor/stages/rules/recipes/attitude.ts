@@ -1,4 +1,5 @@
 import type { Seat } from '@open-northland/data';
+import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { attitudeChange, endsByLastStanding } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
@@ -122,7 +123,9 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
       const { script } = ctx.scope;
       setHidden(
         friends,
-        draft.stance !== 'friend' || script.lobby === undefined || !endsByLastStanding(script),
+        draft.stance !== 'friend' ||
+          !playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap) ||
+          !endsByLastStanding(script),
       );
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),

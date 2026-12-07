@@ -1,5 +1,6 @@
 import { HALF_CELLS_PER_CELL, mapHoldsNode } from '@open-northland/data';
 import type { MapDocuments } from '../files.js';
+import { listedForMultiplayer } from '../meta.js';
 import { computerSeats } from '../script/computer.js';
 import type { ScriptDocument } from '../script/document.js';
 import { holdsTime, SEAT_VALUES, storedIn } from '../script/lines.js';
@@ -86,7 +87,8 @@ export function mapWarnings(
         warnings.push(warning('texts.missingMainLanguage', at, ['texts', id], { id, language }));
       }
     }
-    scriptWarnings(script, ids, { document: 'script', subMap }, terrain, warnings);
+    const multiplayer = subMap === null && listedForMultiplayer(meta.listing.types);
+    scriptWarnings(script, ids, { document: 'script', subMap }, terrain, multiplayer, warnings);
   }
   return warnings;
 }
@@ -127,6 +129,7 @@ function scriptWarnings(
   ids: ScopeIds,
   at: FindingDocument,
   size: { readonly width: number; readonly height: number },
+  multiplayer: boolean,
   warnings: Findings<MapWarning>,
 ): void {
   const unlisted = new Set<number>();
@@ -147,8 +150,8 @@ function scriptWarnings(
     seat(['relationFlags', row, 'a'], flag.a);
     seat(['relationFlags', row, 'b'], flag.b);
   }
-  if (script.lobby === undefined && script.victory.length > 0) {
-    warnings.push(warning('script.victoryWithoutLobby', at, ['victory'], {}));
+  if (!multiplayer && script.victory.length > 0) {
+    warnings.push(warning('script.victoryOffMultiplayer', at, ['victory'], {}));
   }
   for (const [row, place] of script.places.entries()) {
     if (!mapHoldsNode(size, place.hx, place.hy)) {

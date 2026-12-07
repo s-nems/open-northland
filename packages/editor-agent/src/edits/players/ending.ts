@@ -1,4 +1,5 @@
 import type { EditorDocument } from '@open-northland/editor/model';
+import { playsAsMultiplayer } from '@open-northland/editor/players';
 import {
   type EditedEnding,
   type Ending,
@@ -92,7 +93,7 @@ function endingNotes(
     notes.push(`Victory table rows that counted goods or people were removed: ${edit.removed.rows}.`);
   const verdicts = verdictNote(draft);
   if (verdicts !== null) notes.push(verdicts);
-  if (draft.editor.kind === 'skirmish' && draft.script.lobby !== undefined)
+  if (draft.editor.kind === 'skirmish' && playsAsMultiplayer(draft.meta, null))
     notes.push(
       endsByLastStanding(draft.script)
         ? "The game's last-one-standing rule decides the match: no played rule declares a win or a loss and no victory row counts goods or people."

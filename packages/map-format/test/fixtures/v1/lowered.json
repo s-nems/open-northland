@@ -1249,21 +1249,6 @@
               "version": 1
             }
           },
-          "multiplayer": {
-            "fixedColors": true,
-            "hiddenSlots": [2],
-            "other": [],
-            "slotOptions": [
-              {
-                "allowed": ["human", "ai"],
-                "player": 1
-              },
-              {
-                "allowed": ["ai"],
-                "player": 2
-              }
-            ]
-          },
           "multiplayerGoals": [
             {
               "goods": [
@@ -9550,16 +9535,6 @@
           "humanPalettes": [],
           "misc": [],
           "missions": [],
-          "multiplayer": {
-            "hiddenSlots": [],
-            "other": [],
-            "slotOptions": [
-              {
-                "allowed": ["human"],
-                "player": 0
-              }
-            ]
-          },
           "players": [
             {
               "colorId": 0,

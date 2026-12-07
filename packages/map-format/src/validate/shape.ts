@@ -3,7 +3,7 @@ import { OWN_RESULT_NAMES } from '@open-northland/data';
 import type { z } from 'zod';
 import { listRefusalOf } from '../bounded.js';
 import type { MapDocuments, MapScope } from '../files.js';
-import { MetaDocument } from '../meta.js';
+import { listedForMultiplayer, MetaDocument } from '../meta.js';
 import { MAX_SCRIPT_RULES, ScriptDocument, scriptRuleCount } from '../script/document.js';
 import { PROFESSION_LINE_ARMED, UNARMED_FIGURE_LINES } from '../script/identity.js';
 import { RESULT_PICKS } from '../script/lines.js';
@@ -76,6 +76,12 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
     ownRefusals(refusals, script, id);
     ruleCountRefusal(refusals, script, id);
     armedProfessionRefusals(refusals, script, id);
+    if (script.lobby !== undefined && !(id === null && listedForMultiplayer(meta.listing.types)))
+      refusals.push(
+        refusal('shape.invalid', { document: 'script', subMap: id }, ['lobby'], {
+          detail: LOBBY_OFF_MULTIPLAYER,
+        }),
+      );
   }
   if (!refusals.empty) return refusals;
   return { meta, main, subMaps };
@@ -96,6 +102,10 @@ function ruleCountRefusal(
       }),
     );
 }
+
+/** The lobby table sets up the seats of a map its meta document lists for multiplayer, which alone
+ *  makes a map one; on any other script it would say otherwise. */
+const LOBBY_OFF_MULTIPLAYER = 'is for the main script of a map listed for multiplayer';
 
 function armedProfessionRefusals(
   refusals: Findings<MapRefusal>,

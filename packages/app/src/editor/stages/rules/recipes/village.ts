@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import { seatEligibility } from '@open-northland/editor/players';
+import { playsAsMultiplayer, seatEligibility } from '@open-northland/editor/players';
 import { type PlaceChoice, type Taken, takeOver } from '@open-northland/editor/rules';
 import type { GroupId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -191,10 +191,10 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
         whole ? formatMessage(mortal ? said.out : said.stays, { village: names.seatText(from) }) : '',
       );
       setHidden(left, !whole);
-      setHidden(ends, !whole || !mortal || script.lobby === undefined);
+      setHidden(ends, !whole || !mortal || !playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap));
       const claimable =
         whole &&
-        script.lobby !== undefined &&
+        playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap) &&
         entry !== undefined &&
         seatEligibility(script, entry).claimable;
       write(

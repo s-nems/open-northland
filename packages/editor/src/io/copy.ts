@@ -90,7 +90,7 @@ export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocu
     briefing: under(copied.briefing),
   });
   const { meta } = map;
-  const editor = map.editor ?? defaultEditorDocument(meta.header.map, map.main.script);
+  const editor = map.editor ?? defaultEditorDocument(meta.header.map, meta.listing.types, map.main.script);
   return {
     meta: {
       ...under(meta),

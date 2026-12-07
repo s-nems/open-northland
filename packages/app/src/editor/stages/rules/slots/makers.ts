@@ -1,5 +1,5 @@
 import { freeLabel, type ModelPart } from '@open-northland/editor/model';
-import { addSeats, freeSeats, playerStep } from '@open-northland/editor/players';
+import { addSeats, freeSeats, playerStep, scopeKind } from '@open-northland/editor/players';
 import {
   addCounter,
   addGroup,
@@ -196,7 +196,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         const addPlayer = (): void => {
           const seat = freeSeats(scope.script)[0];
           if (seat === undefined) return;
-          const script = addSeats(scope.script, deps.model.editor.kind, 1);
+          const script = addSeats(scope.script, scopeKind(deps.model.editor.kind, scope.subMap), 1);
           const step = playerStep('addPlayer', { seat });
           editing.put({ [target.field]: seat }, { base: scope.script, script, step, parts: SEAT_PARTS });
         };

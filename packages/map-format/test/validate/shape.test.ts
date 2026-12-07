@@ -12,6 +12,7 @@ import { encodeLane } from '../../src/terrain/lanes.js';
 import {
   draft,
   meta,
+  multiplayerMeta,
   originalMeta,
   PERSON,
   refusalsOf,
@@ -27,6 +28,12 @@ describe('shape stage', () => {
     expect(refusalsOf(draft({ script: script({ typeIds: [] }) }))).toEqual(['shape.invalid @ script']);
     const tooTall = script({ units: [{ id: 'u1', kind: 'signpost', hx: 1, hy: 1, seat: 16 }] });
     expect(refusalsOf(draft({ script: tooTall }))).toEqual(['shape.invalid @ script units.0.seat']);
+  });
+
+  it('refuses a lobby table on a map not listed for multiplayer and on a sub-map', () => {
+    const lobby = { offers: [] };
+    expect(refusalsOf(draft({ script: script({ lobby }), meta: multiplayerMeta() }))).toEqual([]);
+    expect(refusalsOf(draft({ script: script({ lobby }) }))).toEqual(['shape.invalid @ script lobby']);
   });
 
   it('refuses a weapon on a line that permits, discovers or asks of a profession, and on a permit', () => {

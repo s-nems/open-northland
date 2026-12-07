@@ -42,6 +42,9 @@ export interface ScriptSurroundings {
   readonly texts?: TextsDocument['texts'];
   /** The ids of the map's sub-maps, in the order of its meta document. */
   readonly subMaps?: readonly string[];
+  /** The script is the main one of a map its meta document lists for multiplayer
+   *  (`listedForMultiplayer`): it lowers a lobby table, the lobby document's or an empty one. */
+  readonly multiplayer?: boolean;
 }
 
 /** A script document as the world build reads it. */
@@ -64,7 +67,7 @@ function lowerRoster(
   document: ScriptDocument,
   names: LoweringNames,
   seatTribe: SeatTribe,
-  texts: TextsDocument['texts'] | undefined,
+  { texts, multiplayer }: ScriptSurroundings,
   rows: ScriptRows,
 ): void {
   const seatLine = (key: string, ...values: number[]): void => {
@@ -92,15 +95,15 @@ function lowerRoster(
     else rows.relationFlags.push({ kind: RELATION_FLAG_ROW_KINDS[kind], a, b });
   }
 
-  const { lobby } = document;
-  if (lobby !== undefined) {
+  if (multiplayer === true) {
+    const { offers = [], hidden = [], fixedColors } = document.lobby ?? {};
     rows.multiplayer = {
-      slotOptions: lobby.offers.map(({ seat, allowed }) => ({
+      slotOptions: offers.map(({ seat, allowed }) => ({
         player: seat,
         allowed: allowed.map((control) => SEAT_PLAYER_TYPES[control]),
       })),
-      hiddenSlots: [...(lobby.hidden ?? [])],
-      ...(lobby.fixedColors === true ? { fixedColors: true } : {}),
+      hiddenSlots: [...hidden],
+      ...(fixedColors === true ? { fixedColors: true } : {}),
       other: [],
     };
   }
@@ -251,7 +254,7 @@ export function lowerScript(
   const names = loweringNames(content);
   const rows = emptyScriptRows();
   const seatTribe = seatTribes(document);
-  lowerRoster(document, names, seatTribe, surroundings.texts, rows);
+  lowerRoster(document, names, seatTribe, surroundings, rows);
   lowerGroupRows(document.groups, names, rows);
 
   const rules = document.folders.flatMap((folder) => folder.rules);

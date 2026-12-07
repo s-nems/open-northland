@@ -11,10 +11,13 @@ import { CONVERSION_VIEW, TABLES } from '../support/maps.js';
 import { LATTICE, liftIni, ruleOf, scriptOf } from '../support/script.js';
 
 /** The script the game reads of the lifted document of `ini`, over the test content, and the lift's
- *  report. */
+ *  report; a script with a lobby table as a map listed for multiplayer's. */
 function relowered(ini: string) {
   const { document, report } = liftIni(ini);
-  return { ...lowerScript(document, CONVERSION_VIEW.joins), report };
+  return {
+    ...lowerScript(document, CONVERSION_VIEW.joins, { multiplayer: document.lobby !== undefined }),
+    report,
+  };
 }
 
 const lines = (rows: readonly { readonly key: string; readonly values: readonly string[] }[]) =>

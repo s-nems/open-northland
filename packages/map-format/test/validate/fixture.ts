@@ -172,6 +172,9 @@ export function meta(fields: Fields = {}) {
   };
 }
 
+/** The meta document of a skirmish: listed for multiplayer, which a lobby table needs. */
+export const multiplayerMeta = () => meta({ listing: { types: ['userSinglePlayer', 'userMultiplayer'] } });
+
 /** The meta document of a converted original from `folder`: no stamps and no checked pack. */
 export function originalMeta(folder?: string) {
   const { checkedAgainst: _checked, ...made } = meta();

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { mapLobbySlots, PLAYER_COLOR_NAMES } from '@open-northland/data';
-import { lowerScript } from '@open-northland/map-format';
+import { listedForMultiplayer, lowerScript } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { seatRow } from '../../../../../editor/test/fixtures/players.js';
 import { siegeScript } from '../../../../../editor/test/fixtures/siege.js';
@@ -148,7 +148,10 @@ describe('the Players stage', () => {
         label,
         tab: label === 'AI mapy' ? 'Komputer' : 'Gracz',
       });
-      const slot = mapLobbySlots(lowerScript(model.main.script, ROWS).script).find((row) => row.player === 1);
+      const slot = mapLobbySlots(
+        lowerScript(model.main.script, ROWS, { multiplayer: listedForMultiplayer(model.meta.listing.types) })
+          .script,
+      ).find((row) => row.player === 1);
       if (slot === undefined) throw new Error('seat 1 left the lobby slots');
       expect({ label, shows: shown('seat.1.control') }).toEqual({ label, shows: label });
       expect({
@@ -172,7 +175,10 @@ describe('the Players stage', () => {
     click(control('seat.1.computer') as Element);
     await drawn();
     const offers = () => {
-      const slot = mapLobbySlots(lowerScript(model.main.script, ROWS).script).find((row) => row.player === 1);
+      const slot = mapLobbySlots(
+        lowerScript(model.main.script, ROWS, { multiplayer: listedForMultiplayer(model.meta.listing.types) })
+          .script,
+      ).find((row) => row.player === 1);
       if (slot === undefined) throw new Error('seat 1 left the lobby slots');
       return vacantOffers(slot);
     };

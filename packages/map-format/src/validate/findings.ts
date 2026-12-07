@@ -258,8 +258,9 @@ export interface WarningParams {
   'script.repeatWithoutTime': OfId;
   /** A `switchOnRandomRules` line asking for more rules than it lists, which switches every one on. */
   'script.randomCountPastRules': { readonly count: number; readonly rules: number };
-  /** Goal table rows on a map without a lobby table, which the game does not read. */
-  'script.victoryWithoutLobby': None;
+  /** Goal table rows on a script that is not the main one of a map listed for multiplayer, which the
+   *  game does not read. */
+  'script.victoryOffMultiplayer': None;
   'texts.missingMainLanguage': OfId & { readonly language: string };
   'meta.missingMainLanguage': { readonly language: string };
   'meta.unreferencedAsset': OfAsset;

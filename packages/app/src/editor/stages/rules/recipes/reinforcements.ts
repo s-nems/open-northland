@@ -8,6 +8,7 @@ import {
   MISSION_SPAWN_HUMANS,
 } from '@open-northland/data';
 import { groundKindAt } from '@open-northland/editor/objects';
+import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -291,7 +292,7 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       setHidden(seats, carried === undefined);
       write(tooMany, stranded() ? said.notAboard : formatMessage(said.tooMany, { max: most() }));
       setHidden(tooMany, fits());
-      setHidden(room, !draft.camera || ctx.scope.script.lobby === undefined);
+      setHidden(room, !draft.camera || !playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap));
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {

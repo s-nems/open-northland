@@ -10,7 +10,12 @@ import {
   packMapLayer,
   packX6elLayer,
 } from '@open-northland/formats/mapdat/index';
-import { type DecodedTerrain, lowerScript, type MapConversionView } from '@open-northland/map-format';
+import {
+  type DecodedTerrain,
+  listedForMultiplayer,
+  lowerScript,
+  type MapConversionView,
+} from '@open-northland/map-format';
 import { encodeStringList } from '../../../formats/test/fixtures/mapdat.js';
 import type { ConvertedMap } from '../../src/convert.js';
 import { type ConversionTables, conversionTables } from '../../src/tables.js';
@@ -231,6 +236,7 @@ export function loweredScript(map: Pick<ConvertedMap, 'scriptDocument' | 'docume
   return lowerScript(map.scriptDocument, TABLES.lowering, {
     texts: texts.texts,
     subMaps: meta.subMaps.map((subMap) => subMap.id),
+    multiplayer: listedForMultiplayer(meta.listing.types),
   }).script;
 }
 

@@ -162,6 +162,15 @@ describe('loadScriptDocument and lowerMapScript', () => {
     ]);
     expect(() => lowerMapScript(seated('goths'), IR)).toThrow(MapScriptUnreadable);
   });
+
+  it('plays a room map as multiplayer only where its listing says so, or where no meta lists it', () => {
+    const script = scriptDocument('cn_1');
+    const multiplayer = (meta: ReturnType<typeof metaDocument> | null) =>
+      lowerMapScript(script, IR, { meta, room: true }).script.multiplayer !== undefined;
+    expect(multiplayer(metaDocument('cn_1', { listing: { types: ['multiplayer'] } }))).toBe(true);
+    expect(multiplayer(metaDocument('cn_1', { listing: { types: ['singlePlayer'] } }))).toBe(false);
+    expect(multiplayer(null)).toBe(true);
+  });
 });
 
 describe('a sub-map of a map', () => {

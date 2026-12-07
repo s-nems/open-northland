@@ -163,7 +163,7 @@ export const check = {
         'How the match ends waits for players: its rule is written once the map has a human player and somebody to play against.',
       endingOutdated:
         'The rules of how the match ends were written for another kind of map or other players than this map has now: choose the ending again.',
-      victoryWithoutLobby:
+      victoryOffMultiplayer:
         'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: '{count} rule is off at the start and no other rule switches it on: it never fires.',

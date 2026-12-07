@@ -319,8 +319,10 @@ describe('the meaning a condition keeps', () => {
 
 describe('how a match ends', () => {
   const WON = { kind: 'winMatch', seat: 0 };
+  /** The match end of a map with `fields`, one with a lobby table listed for multiplayer. */
   const ending = (fields: Fields) => {
-    const world = mapScriptWorld(lowerScript(stored(fields), IR).script, IR);
+    const multiplayer = 'lobby' in fields;
+    const world = mapScriptWorld(lowerScript(stored(fields), IR, { multiplayer }).script, IR);
     return { victory: world.victory, goals: world.goals?.map((goal) => goal.kind) };
   };
   const ruled = (actions: readonly Fields[], fields: Fields = {}) => ({

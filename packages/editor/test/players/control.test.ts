@@ -7,12 +7,14 @@ import {
   reopenedControl,
   reopenSeat,
   roomOffers,
+  scopeKind,
   seatControl,
   setControl,
   setRoomOffers,
   shownControl,
   type WrittenControl,
 } from '../../src/players/control.js';
+import { addSeats } from '../../src/players/seats.js';
 import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
 
 const ROWS: LoweringRows = { tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }] };
@@ -30,8 +32,13 @@ function written(script: ScriptDocument) {
 /** What the game's lobby shows for seat 1 once the script is lowered: a person's seat, one a person
  *  may take that the computer plays when nobody does and the room may leave empty, one reserved for the
  *  map's computer („AI mapy”), or none. */
+/** `script` as the game reads it, its lobby table read as an editor skirmish's, whose listing names
+ *  multiplayer exactly when the table is there. */
+const lowered = (script: ScriptDocument) =>
+  lowerScript(script, ROWS, { multiplayer: script.lobby !== undefined }).script;
+
 function lobbyShows(script: ScriptDocument) {
-  const slot = mapLobbySlots(lowerScript(script, ROWS).script).find((row) => row.player === 1);
+  const slot = mapLobbySlots(lowered(script)).find((row) => row.player === 1);
   if (slot === undefined || slot.type === 'none') return 'absent';
   if (!slot.claimable) return slot.aiAllowed ? 'mapAi' : 'idle';
   return slot.type === 'ai' && slot.aiAllowed && slot.noneAllowed ? 'room' : 'person';
@@ -198,10 +205,19 @@ describe('setControl', () => {
   });
 });
 
+describe('scopeKind', () => {
+  it('writes a skirmish sub-map’s seats as a scenario’s, so no lobby table lands off the main script', () => {
+    const kind = scopeKind('skirmish', 's1');
+    expect(kind).toBe('scenario');
+    expect(addSeats(playersScript({ seats: [] }), kind, 2).lobby).toBeUndefined();
+    expect(addSeats(playersScript({ seats: [] }), scopeKind('skirmish', null), 1).lobby).toBeDefined();
+  });
+});
+
 describe('setRoomOffers', () => {
   /** What the lobby lets the room do with seat 1 when nobody takes it, once the script is lowered. */
   const lobbyLets = (script: ScriptDocument) => {
-    const slot = mapLobbySlots(lowerScript(script, ROWS).script).find((row) => row.player === 1);
+    const slot = mapLobbySlots(lowered(script)).find((row) => row.player === 1);
     return { claimable: slot?.claimable, computer: slot?.aiAllowed, empty: slot?.noneAllowed };
   };
   const roomSeat = () => setControl(twoSeats(), 'skirmish', 1, 'room').script;

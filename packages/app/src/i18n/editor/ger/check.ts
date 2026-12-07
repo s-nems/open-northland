@@ -173,7 +173,7 @@ export const check = {
         'Das Spielende wartet auf Spieler: Seine Regel entsteht, sobald die Karte einen menschlichen Spieler und einen Gegner hat.',
       endingOutdated:
         'Die Regeln des Spielendes wurden für eine andere Kartenart oder andere Spieler geschrieben, als diese Karte jetzt hat: Wähle das Spielende neu.',
-      victoryWithoutLobby:
+      victoryOffMultiplayer:
         'Diese Karte ist kein Gefecht, hat aber Zeilen in der Zieltabelle: Das Spiel liest sie nur im Gefecht, deshalb entscheiden hier allein die Regeln, wie die Partie endet.',
       neverSwitchedOn: {
         one: '{count} Regel ist zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greift nie.',

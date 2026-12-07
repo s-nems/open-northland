@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_REFUSED_ENTRIES } from '../../src/bounded.js';
 import { computerSeat } from '../computer-seat.js';
-import { briefing, draft, meta, PERSON, picture, refusalsOf, rule, SEAT, script, subMap } from './fixture.js';
+import {
+  briefing,
+  draft,
+  meta,
+  multiplayerMeta,
+  PERSON,
+  picture,
+  refusalsOf,
+  rule,
+  SEAT,
+  script,
+  subMap,
+} from './fixture.js';
 
-const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: script(fields) }));
+const refused = (fields: Record<string, unknown>) =>
+  refusalsOf(draft({ script: script(fields), ...('lobby' in fields ? { meta: multiplayerMeta() } : {}) }));
 
 describe('identity stage', () => {
   it('lists a seat once in the roster, the lobby table and the computer seats', () => {

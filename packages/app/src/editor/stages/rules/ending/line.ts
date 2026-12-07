@@ -13,7 +13,7 @@ import {
   type SentenceContext,
   setEnding,
 } from '@open-northland/editor/rules';
-import type { FolderId, ScriptDocument } from '@open-northland/map-format';
+import { type FolderId, listedForMultiplayer, type ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
@@ -282,7 +282,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     if (reading.waiting) return own.waiting;
     if (unwritten(model.editor.kind, reading)) return own.unwritten;
     const { script } = model.main;
-    if (model.editor.kind !== 'skirmish' || script.lobby === undefined) return '';
+    if (model.editor.kind !== 'skirmish' || !listedForMultiplayer(model.meta.listing.types)) return '';
     const lastStanding = endsByLastStanding(script);
     if (reading.choice === 'eliminate' && !lastStanding) return own.byRules;
     if (reading.choice === 'ownRules' && lastStanding) return own.byLastStanding;

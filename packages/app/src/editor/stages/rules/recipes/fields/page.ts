@@ -1,3 +1,4 @@
+import { playsAsMultiplayer } from '@open-northland/editor/players';
 import type { PageChoice } from '@open-northland/editor/rules';
 import type { PageId } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
@@ -76,7 +77,10 @@ export function pageField(
     element: holder,
     show() {
       select.show();
-      setHidden(room, ctx.scope.script.lobby === undefined || options.read().page === 'none');
+      setHidden(
+        room,
+        !playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap) || options.read().page === 'none',
+      );
       const fresh = options.read().page === 'new';
       setHidden(title.element, !fresh);
       setHidden(body.element, !fresh);

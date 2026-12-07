@@ -450,7 +450,7 @@ Schema: `script/document.ts`. Keys follow this order:
 | Field | Absent | Rule |
 | --- | --- | --- |
 | `seats` | required | a set by seat ("Seats and the lobby") |
-| `lobby` | none | present on a multiplayer map |
+| `lobby` | none: no seat offers, none hidden, colors free | only on the main script of a map `listing.types` lists for multiplayer (`multiplayer` or `userMultiplayer`), which alone makes a map multiplayer; elsewhere refused (`shape.invalid`) |
 | `victory` | required | at most 19 rows |
 | `relations` | required | `{ from, to, stance }`, a set; one row per `(from, to)`, `from ≠ to`; a pair without a row starts neutral |
 | `relationFlags` | required | `{ kind, a, b }`, a set; `a < b`, one row per `(kind, a, b)` |
@@ -475,8 +475,9 @@ A seat: `seat` 0..15, `control` (`'human' | 'computer' | 'none'`, `none` closed)
 optional `name` and `shortName` (text ids) and `neverDies: true` (never counts as dead). `color` is one
 of the 24 `PLAYER_COLOR_NAMES`, the original's ten first (`blue` .. `black`).
 
-The lobby table: `offers` (`{ seat, allowed }[]`, a set by seat, `allowed` in the order `human`,
-`computer`, `none`), optional `hidden` (seats the lobby and map card leave out) and `fixedColors: true`.
+The lobby table sets up the seats of a multiplayer map (`listing.types`, "Meta document"): `offers`
+(`{ seat, allowed }[]`, a set by seat, `allowed` in the order `human`, `computer`, `none`), optional
+`hidden` (seats the lobby and map card leave out) and `fixedColors: true`.
 
 The lobby reads `control` and the seat's `offers` row (`mapSlotEligibility`,
 `packages/data/src/map-lobby.ts`):
@@ -512,14 +513,14 @@ other seat a person may take).
 | `inhabitants` | `count` 1..2147483647; `soldiers: true` counts soldiers only | it has that many people |
 | `wonByRule`, `lostByRule` | | a rule's `winMatch` or `loseMatch` named it |
 
-- With a `lobby` table the map plays by `victory`. The first row holding for a seat decides it for
+- A multiplayer map plays by `victory`. The first row holding for a seat decides it for
   good. A seat that dies out loses. `winMatch` and `loseMatch` decide their seat with or without a
   `wonByRule` or `lostByRule` row.
 - Last one standing: when no played rule (not `skip`) has `winMatch` or `loseMatch` and no row counts
   goods or inhabitants, once one of two or more seats is out, the remaining seats win if every pair is
   friends both ways. A `neverDies` seat is no rival. No map stores this default.
-- Without a `lobby` table the map ends by its rules and by seats dying out; `victory` rows warn
-  (`script.victoryWithoutLobby`).
+- Any other map, and every sub-map, ends by its rules and by seats dying out; `victory` rows warn
+  (`script.victoryOffMultiplayer`).
 - When a seat counts as dead is free to change.
 
 ### Places, groups, units
@@ -1219,7 +1220,7 @@ set to the new id); room copies and the map catalogue do not. Editor behavior ar
 | Field | Rule |
 | --- | --- |
 | `editorFormat` | `1` (`EDITOR_FORMAT`, `packages/editor/src/model/editor-document.ts`); a newer one, one over 1 MiB or an unreadable one is dropped at open with a notice |
-| `kind` | `'skirmish' \| 'scenario'`, editor defaults only; without the document, a `lobby` table means skirmish |
+| `kind` | `'skirmish' \| 'scenario'`, editor defaults only; without the document, a map listed for multiplayer is a skirmish |
 | `ending.choice` | `'eliminate' \| 'goods' \| 'inhabitants' \| 'soldiers' \| 'timeLimit' \| 'ownRules'` („Jak kończy się gra”) |
 | `ending.folder` | the folder holding the ending's rules; absent when the choice writes none |
 | `intended` | at most 4,096 warnings marked „Tak ma być”: `{ check, subMap?, target }`, check id 1..64 characters; `target` a `map`, `seat`, `cell` (terrain cell index), `id` (1..64 characters) or `asset` |
@@ -1306,7 +1307,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
   never throws.
 
 Warnings never stop a load. The validator's (`<document>.<camelCase>`): `script.unlistedSeat`,
-`script.placeOffMap`, `script.repeatWithoutTime`, `script.randomCountPastRules`, `script.victoryWithoutLobby`,
+`script.placeOffMap`, `script.repeatWithoutTime`, `script.randomCountPastRules`, `script.victoryOffMultiplayer`,
 `texts.missingMainLanguage`, `meta.missingMainLanguage`, `meta.unreferencedAsset`,
 `terrain.unknownMaterial`, `terrain.unknownPattern`, `terrain.unknownTransition`,
 `terrain.unknownObjectType`, `terrain.chestWithoutContents`, `script.chestWithoutContents`. Warnings and the editor's own checks (`packages/editor/src/check/ids.ts`)
@@ -1385,7 +1386,9 @@ the import makes of each file and line. Format facts:
   paths past 1,024 characters not named; `map.dat` dictionary entries without a name named `unnamed`;
   fish swarms off the lattice left out, above 30 fish started with 30; a `goalwonwhengoods` row naming
   no goods lost (`goalOfNoGoods`); a `[misc_music]` code without segments of its own (no music, the
-  culture mission, a jingle) left out, so the map plays its player's nation's music as the code did.
+  culture mission, a jingle) left out, so the map plays its player's nation's music as the code did;
+  a `[multiplayer]` lobby section on a map no multiplayer list shows left out, and on a joined
+  sub-map without a warning.
 - **Sub-maps**: `StartSubMission` pairs resolve within the map's source (data pack, catalogue archive,
   local folder or archive). A target joins as sub-map `s<k>`, `k` in order of first start
   (`joinSubMaps`, `packages/map-import/src/sub-maps.ts`), when the pair names exactly it, no other

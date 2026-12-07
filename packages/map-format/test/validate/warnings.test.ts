@@ -50,7 +50,7 @@ describe('map warnings', () => {
 
   it('warns of victory rows on a map without a lobby table, which the game does not read', () => {
     const victory = [{ kind: 'wonByRule' }];
-    expect(warned({ victory })).toEqual(['script.victoryWithoutLobby @ script victory']);
+    expect(warned({ victory })).toEqual(['script.victoryOffMultiplayer @ script victory']);
     expect(warned({ victory, lobby: { offers: [] } })).toEqual([]);
   });
 

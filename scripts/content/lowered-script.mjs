@@ -33,15 +33,20 @@ export async function servedDocument(mapId, kind) {
  * script document. Throws when the document is not the format's or does not lower.
  */
 export async function loweredScript(mapId) {
-  const { ScriptDocument, lowerScript } = await builtMapFormat();
+  const { ScriptDocument, listedForMultiplayer, lowerScript } = await builtMapFormat();
   const raw = await servedDocument(mapId, 'script');
   if (raw === undefined) return undefined;
   const texts = (await servedDocument(mapId, 'texts'))?.texts;
   // A map id holds no dot, so a sub-map's name starts with its map's.
   const [map] = mapId.split('.');
-  const subMaps = (await servedDocument(map, 'meta'))?.subMaps?.map((subMap) => subMap.id);
+  const meta = await servedDocument(map, 'meta');
   return lowerScript(ScriptDocument.parse(raw), contentRows(), {
     ...(texts === undefined ? {} : { texts }),
-    ...(subMaps === undefined ? {} : { subMaps }),
+    ...(meta === undefined
+      ? {}
+      : {
+          subMaps: meta.subMaps.map((subMap) => subMap.id),
+          multiplayer: map === mapId && listedForMultiplayer(meta.listing.types),
+        }),
   });
 }

@@ -2,6 +2,7 @@ import { buildingLooks, MapScript, peopleTable } from '@open-northland/data';
 import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
   decodeTerrain,
+  LISTING_TYPE_CODES,
   lowerScript,
   MAP_FORMAT_VERSION,
   MAX_LIST_ENTRIES,
@@ -60,6 +61,9 @@ function mapFilesOf(sections: string, objects = ''): Record<string, string | Uin
     'staticobjects.inc': `[StaticObjects]\n${objects}`,
   };
 }
+
+/** A `misc.inc` listing the map for multiplayer, where a lobby table is read. */
+const MULTIPLAYER_LISTING = `[misc_maptype]\nmaptype ${LISTING_TYPE_CODES.multiplayer}\n`;
 
 const OPTIONS = { tables: TABLES, opus: testOpus, provenance: 'user', rootName: 'Wyspa' } as const;
 
@@ -203,10 +207,27 @@ describe('liftScript on hostile scripts', () => {
   async function hostile(
     sections: string,
     objects?: string,
+    listing = '',
   ): Promise<{ map: ConvertedMap; refusals: string[] }> {
-    const map = await convertMapFolder(treeOf(mapFilesOf(sections, objects)), '', OPTIONS);
+    const files = { ...mapFilesOf(sections, objects), ...(listing === '' ? {} : { 'misc.inc': listing }) };
+    const map = await convertMapFolder(treeOf(files), '', OPTIONS);
     return { map, refusals: refusalsOf(map) };
   }
+
+  it('leaves out the lobby table of a map no multiplayer list shows, with a warning', async () => {
+    const warnings: string[] = [];
+    const lobby = '[playerdata]\nplayer 0 1 1 0\n[multiplayer]\nplayeroption 0 1 1\n';
+    const files = treeOf(mapFilesOf(lobby));
+    const map = await convertMapFolder(files, '', {
+      ...OPTIONS,
+      onWarning: (message) => warnings.push(message),
+    });
+    expect(map.scriptDocument.lobby).toBeUndefined();
+    expect(warnings).toEqual([
+      expect.stringContaining('the lobby table of a map no multiplayer list shows is left out'),
+    ]);
+    expect((await hostile(lobby, undefined, MULTIPLAYER_LISTING)).map.scriptDocument.lobby).toBeDefined();
+  });
 
   it('reads a rule with more lines than a rule holds as no valid document', () => {
     const full = new Array(MAX_RULE_LINES).fill('goal "TimeGone" 1');
@@ -296,6 +317,7 @@ describe('liftScript on hostile scripts', () => {
         `${ruleOf('goal "PayTribute" 3', 'goal "PayTribute" 3', 'goal "HousesDied" 6', 'goal "AnimalsDied" 6')}`,
       'sethouse 0 "viking home" 0 1 4 4 6\naddgoods "wood" 1\naddgoods "WOOD" 2\n' +
         'setanimal 20 "cattle" "adult" 6 6 7 0\n',
+      MULTIPLAYER_LISTING,
     );
     const { scriptDocument: script } = map;
     // The roster of the map's own `player.inc` holds seats 0 and 1 first.

@@ -153,7 +153,7 @@ export const check = {
       noWayToWin: '遊戲執行的規則中沒有一條會帶來勝利：遊戲會載入地圖，但沒有人能贏。',
       endingWaiting: '遊戲結束方式在等待玩家：等地圖上有了真人玩家和對手，它的規則才會寫入。',
       endingOutdated: '遊戲結束的規則是為另一種地圖或與現在不同的玩家寫的：請重新選擇結束方式。',
-      victoryWithoutLobby:
+      victoryOffMultiplayer:
         '這張地圖不是遭遇戰，卻有目標表中的行：遊戲只在遭遇戰中讀取這些行，所以這裡只由規則決定對局如何結束。',
       neverSwitchedOn: {
         one: '{count} 條規則開局時未啟用，也沒有其他規則啟用：永遠不會觸發。',

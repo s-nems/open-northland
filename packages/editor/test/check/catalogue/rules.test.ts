@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { type ListingType, MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { mapChecks } from '../../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../../src/check/checker.js';
@@ -331,9 +331,11 @@ describe('the way to win', () => {
     expect(noWin([rule('r1', {})])).toEqual([{ kind: 'ending' }]);
   });
 
-  it('leaves a map with a lobby table to the game, which adds the last one standing', () => {
-    const lobby = { offers: [] };
-    expect(ruleRows([rule('r1', {})], { lobby }).map((row) => row.check)).not.toContain('rules.noWayToWin');
+  it('leaves a map listed for multiplayer to the game, which adds the last one standing', () => {
+    const model = mapOf(scriptWith([rule('r1', {})], { lobby: { offers: [] } }));
+    const types: ListingType[] = ['userSinglePlayer', 'userMultiplayer'];
+    model.setMeta({ ...model.meta, listing: { ...model.meta.listing, types } }, ['seats']);
+    expect(checked(model).map((row) => row.check)).not.toContain('rules.noWayToWin');
   });
 
   it('says a choice waits for players while the map has too few', () => {

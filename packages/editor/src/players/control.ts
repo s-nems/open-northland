@@ -1,5 +1,11 @@
 import { mapSlotEligibility, type Seat } from '@open-northland/data';
-import { type ComputerSeat, type ScriptDocument, SEAT_PLAYER_TYPES } from '@open-northland/map-format';
+import {
+  type ComputerSeat,
+  listedForMultiplayer,
+  type MetaDocument,
+  type ScriptDocument,
+  SEAT_PLAYER_TYPES,
+} from '@open-northland/map-format';
 import type { EditorDocument } from '../model/index.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
@@ -24,6 +30,18 @@ export const OFFERED_CONTROLS: Readonly<Record<MapKind, readonly WrittenControl[
   skirmish: ['room', 'computer', 'mapAi', 'closed'],
   scenario: ['human', 'computer', 'mapAi', 'closed'],
 };
+
+/** The kind whose seats a scope writes: a sub-map is one player's world with no lobby, a scenario's
+ *  whatever the map's kind. */
+export function scopeKind(kind: MapKind, subMap: string | null): MapKind {
+  return subMap === null ? kind : 'scenario';
+}
+
+/** Whether the scope plays as a multiplayer map: the main script of a map its meta lists for
+ *  multiplayer, the one place that decides it. */
+export function playsAsMultiplayer(meta: Pick<MetaDocument, 'listing'>, subMap: string | null): boolean {
+  return subMap === null && listedForMultiplayer(meta.listing.types);
+}
 
 /** The lobby row a room's choice writes: a person, the computer or nobody. */
 const ROOM_OFFERS: readonly LobbyControl[] = ['human', 'computer', 'none'];

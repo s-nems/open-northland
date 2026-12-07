@@ -490,7 +490,7 @@ describe('lowerScript, roster', () => {
         weather: [{ kind: 'snow', min: { hx: 1, hy: 2 }, max: { hx: 3, hy: 4 }, density: 5000 }],
       },
     });
-    const { script: roster } = lowered(document, { texts });
+    const { script: roster } = lowered(document, { texts, multiplayer: true });
     expect(roster.players).toEqual([
       { player: 0, type: 'human', tribeId: 1, colorId: 7, name: { pol: 'Wikingowie', eng: 'Vikings' } },
       { player: 2, type: 'ai', tribeId: 2, colorId: 0 },
@@ -542,12 +542,15 @@ describe('lowerScript, roster', () => {
     ]);
   });
 
-  it('lowers a lobby table without hidden seats or fixed colors to an empty list and no flag', () => {
-    const { multiplayer } = lowered(script({ lobby: { offers: [] } })).script;
-    expect(multiplayer).toEqual({ slotOptions: [], hiddenSlots: [], other: [] });
+  it('lowers a multiplayer map without a lobby table, or with an empty one, to an empty table', () => {
+    const empty = { slotOptions: [], hiddenSlots: [], other: [] };
+    expect(lowered(script({ lobby: { offers: [] } }), { multiplayer: true }).script.multiplayer).toEqual(
+      empty,
+    );
+    expect(lowered(script(), { multiplayer: true }).script.multiplayer).toEqual(empty);
   });
 
-  it('gives a map without a lobby table, victory rows or bans none', () => {
+  it('gives a map not listed for multiplayer, without victory rows or bans none', () => {
     const { script: roster } = lowered(script());
     expect(roster.multiplayer).toBeUndefined();
     expect(roster.multiplayerGoals).toBeUndefined();

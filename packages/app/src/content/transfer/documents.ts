@@ -272,7 +272,7 @@ export function lowerVerifiedMapScript(
   mapId: string = handle.mapId,
 ): LoweredScript | null {
   const { script, texts, meta } = readVerifiedMapDocuments(handle, mapId);
-  return script === null ? null : lowerMapScript(script, ir, { texts, meta });
+  return script === null ? null : lowerMapScript(script, ir, { texts, meta, room: true });
 }
 
 async function readDocument(path: string, fetchImpl: ContentFetch): Promise<unknown> {

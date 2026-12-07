@@ -1,6 +1,8 @@
 import { AssetId, addsLastStanding, Seat, SubMapId } from '@open-northland/data';
 import {
   FolderId,
+  type ListingType,
+  listedForMultiplayer,
   MAX_EDITOR_DOCUMENT_BYTES,
   MAX_LIST_ENTRIES,
   MapId,
@@ -114,14 +116,18 @@ export function writeEditorDocument(document: EditorDocument): string {
 }
 
 /**
- * The editor document of map `map`, whose script is `script`, that holds none: a map with a lobby is a
- * skirmish, any other a scenario. A skirmish's ending is read off its victory table and its rules: a first
+ * The editor document of map `map`, listed in `types`, whose script is `script`, that holds none: a map
+ * listed for multiplayer is a skirmish, any other a scenario. A skirmish's ending is read off its victory table and its rules: a first
  * goods or people row names its choice; the game lets the last seats standing win only where no rule
  * declares a player won or lost and no row counts goods or people, its own last-one-standing rule, any
  * other the author's own. A scenario's ending is the author's own rules.
  */
-export function defaultEditorDocument(map: MapId, script: ScriptDocument): EditorDocument {
-  const kind = script.lobby === undefined ? 'scenario' : 'skirmish';
+export function defaultEditorDocument(
+  map: MapId,
+  types: readonly ListingType[],
+  script: ScriptDocument,
+): EditorDocument {
+  const kind = listedForMultiplayer(types) ? 'skirmish' : 'scenario';
   return {
     editorFormat: EDITOR_FORMAT,
     map,

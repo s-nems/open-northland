@@ -1,7 +1,7 @@
 import type { Seat, SubMapId } from '@open-northland/data';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
-import { groundTable, type Rule, type ScriptDocument } from '@open-northland/map-format';
+import { groundTable, type ListingType, type Rule, type ScriptDocument } from '@open-northland/map-format';
 import { vi } from 'vitest';
 import { PEOPLE } from '../../../../editor/test/fixtures/people.js';
 import { openWithScript, rulesScript } from '../../../../editor/test/fixtures/rules.js';
@@ -438,3 +438,11 @@ export function searchRules(text: string): void {
 }
 export const rulesOf = (model: MapModel): Rule[] =>
   model.main.script.folders.flatMap((folder) => folder.rules);
+
+/** The lists a skirmish shows in, a multiplayer one among them, which makes the game read its lobby. */
+export const SKIRMISH_LISTS: readonly ListingType[] = ['userSinglePlayer', 'userMultiplayer'];
+
+/** `model`'s map listed for multiplayer, as a skirmish of the editor is. */
+export function listForMultiplayer(model: MapModel): void {
+  model.setMeta({ ...model.meta, listing: { ...model.meta.listing, types: [...SKIRMISH_LISTS] } }, ['seats']);
+}
