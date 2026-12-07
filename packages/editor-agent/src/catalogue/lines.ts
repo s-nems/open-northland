@@ -124,6 +124,8 @@ const EXAMPLE_COUNT = 8;
 const EXAMPLE_CHANCE_PCT = 25;
 /** An example health share: half the full hit points. */
 const EXAMPLE_HEALTH_PCT = 50;
+/** An example share of a group: one member in ten. */
+const EXAMPLE_SHARE_PCT = 10;
 const EXAMPLE_RANGE = 6;
 const EXAMPLE_SECONDS = 600;
 const EXAMPLE_DENSITY = 800;
@@ -157,6 +159,9 @@ const SECOND_GROUPS: Readonly<Record<Group['kind'], string>> = {
 const OTHER_GROUP = 'otherGroup';
 /** The line that lays a closed chest. */
 const CHEST_LINE = 'placeChest';
+/** The line whose goods are weapons: the one it replaces, then the one it gives. */
+const REARMING_LINE = 'replacePeopleWeapon';
+const NEW_WEAPON_FIELD = 'newWeapon';
 
 /** Example content names, each used where the data pack has it. */
 const PREFERRED = {
@@ -226,6 +231,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     counterComparison: LINE_CHOICES.counterComparison[0],
     chance: EXAMPLE_CHANCE_PCT,
     healthShare: EXAMPLE_HEALTH_PCT,
+    share: EXAMPLE_SHARE_PCT,
     hitpointUnit: LINE_CHOICES.hitpointUnit[0],
     // An example of fish: one full swarm.
     fishCount: MAX_FISH_PER_SWARM,
@@ -271,8 +277,8 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
 }
 
 /** The example's value of field `field` of kind `kind`, a field the blank line leaves unfilled: a field
- *  of several kinds of group names a group of its first kind, a second one of its last, and the chest
- *  line a closed chest. */
+ *  of several kinds of group names a group of its first kind, a second one of its last, the chest line a
+ *  closed chest and the weapon line two weapons. */
 function exampleOf(
   line: string,
   field: LineField,
@@ -281,6 +287,11 @@ function exampleOf(
 ) {
   if (field.name === 'species') return pick(names.species, PREFERRED.species);
   if (line === CHEST_LINE && field.value === 'landscape') return names.chests[0] ?? ANY_OBJECT;
+  if (line === REARMING_LINE && field.value === 'good') {
+    const weapons = names.equipment.goods.flatMap(({ good, slot }) => (slot === 'weapon' ? [good] : []));
+    const [first = values.good, second = first] = weapons;
+    return field.name === NEW_WEAPON_FIELD ? second : first;
+  }
   if (field.name === 'level') return EXAMPLE_LEVEL;
   if (SECOND_SEATS.has(field.name)) return OTHER_SEAT;
   const kind = field.name === OTHER_GROUP ? field.groups?.at(-1) : field.groups?.[0];

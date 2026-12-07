@@ -2823,6 +2823,12 @@
               "kind": "equipPeople",
               "people": "gp1",
               "good": "axe"
+            },
+            {
+              "kind": "equipPeople",
+              "people": "gp1",
+              "good": "mead",
+              "sharePct": 10
             }
           ]
         },
@@ -3523,6 +3529,46 @@
           ]
         },
         {
+          "id": "r193",
+          "label": "replacePeopleWeapon",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "replacePeopleWeapon",
+              "people": "gp1",
+              "weapon": "pike",
+              "newWeapon": "pike"
+            }
+          ]
+        },
+        {
+          "id": "r194",
+          "label": "setSeatLootless",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setSeatLootless",
+              "seat": 0,
+              "lootless": true
+            },
+            {
+              "kind": "setSeatLootless",
+              "seat": 1,
+              "lootless": false
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -4130,7 +4176,7 @@
           ]
         },
         {
-          "id": "r194",
+          "id": "r196",
           "label": "playMusic every piece",
           "require": "all",
           "conditions": [
@@ -5558,6 +5604,14 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

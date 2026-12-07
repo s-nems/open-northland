@@ -239,6 +239,7 @@ describe('typed-line table', () => {
         | 'untaggedAnimals'
         | null;
       readonly good: string | null;
+      readonly sharePct?: number | null;
     }>();
     expectTypeOf<Line<'never'>>().toEqualTypeOf<{ readonly kind: 'never'; readonly not?: true }>();
     expectTypeOf<Line<'travelToMap'>['map']>().toEqualTypeOf<

@@ -8,6 +8,7 @@ import {
   setAiExternalFlag,
   setDiplomacyLock,
   setDiplomacyStance,
+  setSeatLootless,
 } from '../../../components/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
@@ -36,6 +37,19 @@ export function lockScriptedStance(
     return;
   }
   setDiplomacyLock(pass.world, op.player, op.otherPlayer, op.flag);
+}
+
+/** Make the fallen humans of a seat drop nothing, or drop what they wore and carried again. */
+export function setScriptedLootless(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'SetPlayerLootless' }>,
+): void {
+  if (!isValidPlayer(op.player)) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  setSeatLootless(pass.world, op.player, op.lootless);
 }
 
 /** Announce every scripted verdict immediately, including repeated fires. In goals mode the table

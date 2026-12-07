@@ -142,6 +142,8 @@ export const SUPPORTED_RESULTS = [
   'ClearHighlights',
   'HighlightHumans',
   'PlayMusic',
+  'ReplaceHumansWeapon',
+  'SetPlayerLootless',
   'DamageHumansInArea',
   'RepairHouses',
   'SetHousesHitpoints',

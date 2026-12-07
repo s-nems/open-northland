@@ -247,6 +247,7 @@ export {
   RESULT_KINDS,
   RESULT_PICKS,
   SEAT_VALUES,
+  SHARE_WHOLE_PCT,
   storedIn,
   UNTAGGED_GROUPS,
   type UntaggedGroup,

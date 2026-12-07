@@ -39,6 +39,7 @@ export * from './needs.js';
 export * from './pace.js';
 export * from './palisade.js';
 export * from './players/barracks-coin.js';
+export * from './players/lootless.js';
 export * from './players/ownership.js';
 export * from './players/papers.js';
 export * from './players/placement.js';

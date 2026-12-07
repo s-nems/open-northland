@@ -643,7 +643,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 "Goals", "Results").
 
 - Every field of a kind is written, neutral values too (`[]`, `'none'`, `false`), but a field with a
-  default, left out while it holds it (`stage: buildingStage = 0`), and the two fields a line holds
+  default, left out while it holds it (`stage: buildingStage = 0`, `sharePct: share = 100`), and the two fields a line holds
   or leaves out and never `null`: `spawnBuilding`'s `variant` (`variant?: buildingVariant`) and
   `spawnVehicle`'s `tribe`, absent for the people of the line's seat.
 - An unfilled field holds `null`: the editor saves it, the loader refuses it at "References"
@@ -654,8 +654,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
-  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea` and `playMusic`
-  stands for an original goal or result (`groupPeopleInArea` for two).
+  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
+  `replacePeopleWeapon` and `setSeatLootless` stands for an original goal or result (`groupPeopleInArea`
+  for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -736,6 +737,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `fightPoints` | points of a person's one fight counter, 0..100 (`FIGHT_EXPERIENCE_FULL`); a placed person's `fight` experience counts the same points | |
 | `chance` | 1..100 (`CHANCE_MAX_PCT`), percent | |
 | `healthShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a unit's full hit points | |
+| `share` | 1..100 (`SHARE_WHOLE_PCT`), percent of a group's members, each drawn alone; 100 is the whole group | nothing for 100 |
 | `hitpointUnit` | `'points' \| 'percent'`: hit points, or a share in percent of each target's full hit points; in `'percent'` the line's hit points field (`HITPOINT_QUANTITIES`) holds 1..100 (`HEALTH_SHARE_MAX_PCT`), in `'points'` its own value's bounds | `percent: true` for `'percent'`; nothing for `'points'` |
 | `fishCount` | 1..300 (`FISH_PER_LINE_MAX`, ten full swarms) | |
 
@@ -760,6 +762,9 @@ Fields with a meaning their name does not give:
 | `damagePeopleInArea`, `repairBuildings` | `amount`, `unit` | hit points taken or given, in points or percent |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct` | the share of full hit points the group's weakest living member is at most |
+| `equipPeople` | `sharePct` | the chance each member who could take the good gets it ("Rule semantics" 30) |
+| `replacePeopleWeapon` | `weapon`, `newWeapon` | the weapon good a member fights with; the fresh one he takes up instead |
+| `setSeatLootless` | `lootless` | state after the line; false lets the seat's fallen drop their goods again |
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
@@ -910,6 +915,15 @@ MISSIONS.md's goal and result tables give.
     the music plays one pass over what the seat hears, which plays on after it; it changes no choice,
     and a save keeps nothing of it, as of a sound. `mapMusic` played once on a map that lists no
     music plays nothing.
+30. **Gear.** `equipPeople` with a `sharePct` below 100 draws once from the match's seeded generator for
+    each living member who could take the good, in arrival order (clause 13), and gives it where the
+    draw falls within the share; at 100 every such member gets it and nothing is drawn. Which members a
+    seed draws is free to change. `replacePeopleWeapon` gives each living member whose weapon is
+    `weapon` a fresh `newWeapon`, taken up as at a store: his class follows it, his stance and its anchor
+    stay, the old weapon is gone. A man posted to a tower keeps his weapon, since each post of a tower
+    takes one bow class and another class would take him off it. `setSeatLootless` with
+    `lootless: true` makes a fallen person of its seat drop nothing of what he wore or carried, until a
+    line sets it false; a save keeps it.
 
 ### Computer seats
 
@@ -1314,7 +1328,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
 | 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts`, a list of rules and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. A person, vehicle, ban or figure that names no `tribe` stands on a seat `seats` lists (`references.noSeatTribe`), and one that names a tribe names another than its seat's, a hero excepted (`references.ownTribeNamed`). A family, a home, a work place and a crew name persons, never a monster. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
-| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). A person or figure whose names exist is checked as one: a tribe that is a monster's or an animal's (`contentNames.notAPeople`), none named on a seat whose tribe is no people (`contentNames.noOwnPeople`), an identity his people has no job for or a weapon it fights as no class, and an identity or a banned profession no job plays (`contentNames.unofferedFigure`, once per identity). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
+| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). A person or figure whose names exist is checked as one: a tribe that is a monster's or an animal's (`contentNames.notAPeople`), none named on a seat whose tribe is no people (`contentNames.noOwnPeople`), an identity his people has no job for or a weapon it fights as no class, and an identity or a banned profession no job plays (`contentNames.unofferedFigure`, once per identity). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `replacePeopleWeapon` good that is no weapon (`contentNames.notWeapon`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language; a `lobby` only on the main script of a map listed for multiplayer (`fit.lobbyOffMultiplayer`); no weapon on a line that permits, discovers or asks of a profession (`fit.armedProfessionLine`) |
 | 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit, never dies (`neverDies`), or is made a unit or handed one by an action of a rule the game plays (`spawn*`, `transfer*`) |

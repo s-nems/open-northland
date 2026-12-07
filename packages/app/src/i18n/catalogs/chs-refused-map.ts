@@ -89,6 +89,7 @@ export const chsRefusedMap = {
     unfitEquipment: '某个人（“{job}”）持有“{good}”，但他不能在这个装备栏携带它。',
     unfitBody: '儿童有自己的生命值或大小，但儿童的生命值和大小取决于其年龄。',
     notEquipment: '某条规则给人员“{good}”，但他们的任何装备栏都放不下它。',
+    notWeapon: '某条更换人员武器的规则指定了“{good}”，但它不是武器。',
     notChest: '地图为“{name}”指定了箱子内容，但它不是箱子。',
     unofferedFigure: '地图使用了部族“{tribe}”的“{who}”，但此版本游戏中该部族没有这种人。',
     unofferedIdentity: '地图使用了“{who}”，但此版本游戏中没有任何部族有这种人。',

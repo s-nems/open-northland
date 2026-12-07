@@ -49,6 +49,7 @@ const ACTION_VERBS = [
   'repair',
   'damage',
   'equip',
+  'replace',
   'name',
   'stop',
   'select',

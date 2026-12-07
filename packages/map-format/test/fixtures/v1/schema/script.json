@@ -5806,6 +5806,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "sharePct": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.chance"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "people", "good"],
@@ -6563,6 +6573,71 @@
                           }
                         },
                         "required": ["kind", "seat", "music"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "replacePeopleWeapon"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "weapon": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Label"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "newWeapon": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Label"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "people", "weapon", "newWeapon"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "setSeatLootless"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Seat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "lootless": {
+                            "type": ["boolean", "null"]
+                          }
+                        },
+                        "required": ["kind", "seat", "lootless"],
                         "additionalProperties": false
                       },
                       {

@@ -570,6 +570,9 @@ export const rules = {
       comparison: 'confronto',
       chancePct: 'probabilità in percentuale',
       healthPct: 'quota dei punti di salute in percentuale',
+      sharePct: 'quota del gruppo in percentuale',
+      weapon: 'arma',
+      newWeapon: 'nuova arma',
       unit: 'unità',
       title: 'titolo',
       description: 'seconda riga',
@@ -923,6 +926,10 @@ export const rules = {
         on: "blocca le modifiche all'atteggiamento tra i giocatori {a} e {b}",
         off: "sblocca le modifiche all'atteggiamento tra i giocatori {a} e {b}",
       },
+      setSeatLootless: {
+        on: 'i caduti del giocatore {seat} non lasciano nulla di ciò che portavano',
+        off: 'i caduti del giocatore {seat} lasciano di nuovo ciò che portavano',
+      },
       setGateOpen: {
         on: 'apri la porta del giocatore {seat} nel punto {point}',
         off: 'chiudi la porta del giocatore {seat} nel punto {point}',
@@ -942,7 +949,10 @@ export const rules = {
       stopPeople: 'ferma tutte le persone in cammino del giocatore {seat}',
       spawnAnimal:
         'nel punto {point} compare un animale: {species}[, proprietario: giocatore {seat}][, gruppo: {into}][, età: {age}][, comportamento: {behavior}]',
-      equipPeople: 'equipaggia il gruppo {people} con: {good}',
+      equipPeople:
+        'equipaggia il gruppo {people} con: {good}[, ciascuno con una probabilità del {sharePct}%]',
+      replacePeopleWeapon:
+        'chi del gruppo {people} combatte con: {weapon} ne riceve in cambio una nuova: {newWeapon}',
       healPeopleInArea: "cura tutti nell'area {area}",
       damagePeopleInArea: {
         points: plural(
@@ -1394,6 +1404,8 @@ export const rules = {
         removeFishInArea: 'pesce pesca svuota',
         switchOffRule: 'disattiva ferma',
         equipPeople: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
+        replacePeopleWeapon: 'arma riarma potenzia sostituisci scambia arco spada lancia',
+        setSeatLootless: 'bottino lascia caduti morte equipaggiamento',
         setPeopleHitpoints: 'salute vita punti hp resistenza',
         setPeopleScale: 'dimensione altezza statura scala gigante nano',
         setPeopleFightExperience: 'esperienza combattimento veterano addestramento xp',

@@ -10,6 +10,7 @@ import {
   missionRecords,
   PlayerAttacks,
   ScriptVerdicts,
+  seatLootless,
   wasAttackedBy,
 } from '../../../../src/components/index.js';
 import { playerCommand, type Simulation } from '../../../../src/index.js';
@@ -121,6 +122,35 @@ describe('SetDiplomacyNotChangeableFlag', () => {
     const sim = firingSim([lock(OWNER, RIVAL, true)]);
     sim.run(LOAD_PASS);
     expect(diplomacyLocked(roundTrip(sim).world, RIVAL, OWNER)).toBe(true);
+  });
+});
+
+describe('SetPlayerLootless', () => {
+  const lootless = (player: number, on: boolean): MissionResultOp => ({
+    opcode: 'SetPlayerLootless',
+    player,
+    lootless: on,
+  });
+
+  it("sets the seat's table and clears it again, leaving every other seat", () => {
+    const sim = firingSim([lootless(RIVAL, true)]);
+    sim.run(LOAD_PASS);
+    expect(seatLootless(sim.world, RIVAL)).toBe(true);
+    expect(seatLootless(sim.world, OWNER)).toBe(false);
+    const cleared = firingSim([lootless(RIVAL, true), lootless(RIVAL, false)]);
+    cleared.run(LOAD_PASS);
+    expect(seatLootless(cleared.world, RIVAL)).toBe(false);
+  });
+
+  it('carries the lootless seat through the save round trip', () => {
+    const sim = firingSim([lootless(RIVAL, true)]);
+    sim.run(LOAD_PASS);
+    expect(seatLootless(roundTrip(sim).world, RIVAL)).toBe(true);
+  });
+
+  it('reports a slot the sim has no seat for', () => {
+    const sim = firingSim([lootless(WILD, true)]);
+    expect(failedResultsUntil(sim, LOAD_PASS)).toEqual(['SetPlayerLootless']);
   });
 });
 

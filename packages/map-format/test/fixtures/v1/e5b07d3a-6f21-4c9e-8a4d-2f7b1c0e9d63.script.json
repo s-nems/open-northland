@@ -841,7 +841,8 @@
             {
               "kind": "equipPeople",
               "people": null,
-              "good": null
+              "good": null,
+              "sharePct": null
             },
             {
               "kind": "setPeopleHitpoints",
@@ -955,6 +956,17 @@
               "seat": null,
               "music": null,
               "play": null
+            },
+            {
+              "kind": "replacePeopleWeapon",
+              "people": null,
+              "weapon": null,
+              "newWeapon": null
+            },
+            {
+              "kind": "setSeatLootless",
+              "seat": null,
+              "lootless": null
             }
           ]
         }

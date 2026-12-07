@@ -499,6 +499,9 @@ export const rules = {
       comparison: '比较方式',
       chancePct: '概率百分比',
       healthPct: '生命值百分比',
+      sharePct: '群组比例百分比',
+      weapon: '武器',
+      newWeapon: '新武器',
       unit: '单位',
       title: '标题',
       description: '第二行',
@@ -755,6 +758,10 @@ export const rules = {
         on: '禁止更改玩家 {a} 与玩家 {b} 之间的立场',
         off: '允许更改玩家 {a} 与玩家 {b} 之间的立场',
       },
+      setSeatLootless: {
+        on: '玩家 {seat} 阵亡的人不留下身上携带的任何东西',
+        off: '玩家 {seat} 阵亡的人重新留下身上携带的东西',
+      },
       setGateOpen: {
         on: '打开玩家 {seat} 位于点 {point} 的栅门',
         off: '关闭玩家 {seat} 位于点 {point} 的栅门',
@@ -774,7 +781,8 @@ export const rules = {
       stopPeople: '让玩家 {seat} 所有正在行走的人停下',
       spawnAnimal:
         '在点 {point} 出现一只动物：{species}[，所有者：玩家 {seat}][，群组：{into}][，年龄：{age}][，行为：{behavior}]',
-      equipPeople: '给群组 {people}装备：{good}',
+      equipPeople: '给群组 {people}装备：{good}[，每人有 {sharePct}% 的机会]',
+      replacePeopleWeapon: '群组 {people}中使用武器：{weapon}的人换成新的：{newWeapon}',
       healPeopleInArea: '治疗区域 {area} 内的所有人',
       damagePeopleInArea: {
         points: plural('使玩家 {seat} 在区域 {area} 内的人失去 {amount} 点生命值'),
@@ -1186,6 +1194,8 @@ export const rules = {
         removeFishInArea: '鱼 捕光 清空',
         switchOffRule: '关闭 停止',
         equipPeople: '装备 武装 盔甲 护甲 武器 药水 护符 蜂蜜酒 鞋',
+        replacePeopleWeapon: '武器 换装 升级 替换 弓 剑 矛',
+        setSeatLootless: '掉落 战利品 阵亡 死亡 装备',
         setPeopleHitpoints: '生命值 生命 血量 hp',
         setPeopleScale: '大小 身高 体型 缩放 巨人',
         setPeopleFightExperience: '经验 战斗 老兵 训练 xp',

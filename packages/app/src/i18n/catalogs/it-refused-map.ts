@@ -94,6 +94,7 @@ export const itRefusedMap = {
     unfitBody:
       'Un bambino ha punti di salute o una dimensione propri, ma un bambino ha quelli della sua età.',
     notEquipment: 'Una regola dà alle persone «{good}», che nessun posto del loro equipaggiamento accetta.',
+    notWeapon: "Una regola che sostituisce l'arma delle persone indica «{good}», che non è un'arma.",
     notChest: 'La mappa indica il contenuto di una cassa per «{name}», che non è una cassa.',
     unofferedFigure:
       'La mappa usa «{who}» della tribù «{tribe}», che in questa versione del gioco quella tribù non ha.',

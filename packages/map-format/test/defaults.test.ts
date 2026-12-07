@@ -143,12 +143,16 @@ describe('format defaults', () => {
       { seat: 1, conditions: [], tasks: [patrol, build] },
       { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
     ];
-    // A casualty count and a house damage, so the fields added to their kinds are written.
+    // A casualty count, a house damage and an equip line, so the defaulted fields of their kinds are
+    // written.
     const casualties = {
       id: 'r1',
       require: 'all',
       conditions: [{ kind: 'casualtyCount', seat: 0, count: 1, tally: 'peopleLost' }],
-      actions: [{ kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 100, except: 'none' }],
+      actions: [
+        { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 100, except: 'none' },
+        { kind: 'equipPeople', people: 'untaggedPeople', good: 'axe' },
+      ],
     };
     // A building and a line that puts one up, each at the first stage of its look.
     const home = { houseType: 'home', set: 'frank' };

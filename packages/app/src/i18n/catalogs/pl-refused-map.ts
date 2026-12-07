@@ -91,6 +91,7 @@ export const plRefusedMap = {
     unfitEquipment: 'Osoba („{job}”) ma przedmiot „{good}”, którego nie może nosić w tym miejscu.',
     unfitBody: 'Dziecko ma własne punkty życia albo rozmiar, a dziecko ma takie jak każde w jego wieku.',
     notEquipment: 'Reguła daje ludziom „{good}”, czego nie da się nosić w żadnym miejscu ekwipunku.',
+    notWeapon: 'Reguła wymiany broni ludzi podaje „{good}”, a to nie jest broń.',
     notChest: 'Mapa podaje zawartość skrzyni dla „{name}”, a to nie jest skrzynia.',
     unofferedFigure:
       'Mapa używa postaci „{who}” z plemienia „{tribe}”, a w tej wersji gry to plemię takiej nie ma.',

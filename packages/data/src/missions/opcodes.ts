@@ -232,7 +232,13 @@ interface InPercent {
   readonly percent?: true;
 }
 export interface OwnResultArgs {
-  readonly EquipHumans: { readonly humanId: number; readonly good: MissionNameRef };
+  /** Give group `humanId` a fresh `good`; with `sharePct` each member draws whether he gets it, with that
+   *  chance. */
+  readonly EquipHumans: {
+    readonly humanId: number;
+    readonly good: MissionNameRef;
+    readonly sharePct?: number;
+  };
   readonly SetHumansHitpoints: { readonly humanId: number; readonly hitpoints: number };
   readonly SetHumansScale: { readonly humanId: number; readonly scalePct: number };
   readonly SetHumansFightExperience: { readonly humanId: number; readonly fightPoints: number };
@@ -296,6 +302,14 @@ export interface OwnResultArgs {
   /** Change the music `player` hears, until another line changes it again; with `once`, play it one
    *  pass instead, and the music the seat heard before plays on. */
   readonly PlayMusic: { readonly player: number; readonly music: ScriptMusic; readonly once?: true };
+  /** Every member of group `humanId` who fights with `weapon` takes up a fresh `newWeapon` instead. */
+  readonly ReplaceHumansWeapon: {
+    readonly humanId: number;
+    readonly weapon: MissionNameRef;
+    readonly newWeapon: MissionNameRef;
+  };
+  /** While `lootless`, a fallen human of `player` drops nothing. */
+  readonly SetPlayerLootless: { readonly player: number; readonly lootless: boolean };
 }
 
 /** The music a script plays: the music the map or sub-map lists again, a piece of the original's
@@ -334,6 +348,8 @@ export const OWN_RESULT_NAMES = [
   'ClearHighlights',
   'HighlightHumans',
   'PlayMusic',
+  'ReplaceHumansWeapon',
+  'SetPlayerLootless',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

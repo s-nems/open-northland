@@ -205,6 +205,9 @@
       "folders.rules.actions[kind=discoverProfession].figure.stage": "none",
       "folders.rules.actions[kind=discoverProfession].figure.tribe": "ownPeople",
       "folders.rules.actions[kind=discoverProfession].figure.weapon": "none",
+      "folders.rules.actions[kind=equipPeople].sharePct": {
+        "value": 100
+      },
       "folders.rules.actions[kind=playMusic].play": {
         "value": "loop"
       },
@@ -557,7 +560,7 @@
       "embarkPeople": ["people: people", "vehicles: vehicles"],
       "endMap": [],
       "endMapWithFilm": ["film: film"],
-      "equipPeople": ["people: people", "good: good"],
+      "equipPeople": ["people: people", "good: good", "sharePct: share = 100"],
       "groupPeopleInArea": ["seat: seat", "area: area", "into: newPeople"],
       "groupPeopleOfSeat": ["seat: seat", "into: newPeople"],
       "groupVehiclesInArea": ["seat: seat", "into: newVehicles", "area: area"],
@@ -584,6 +587,7 @@
       "removePeopleInArea": ["area: area"],
       "removeVehiclesCapped": ["vehicles: vehicles", "withCrew: flag"],
       "repairBuildings": ["buildings: buildings", "amount: atLeastOne", "unit: hitpointUnit"],
+      "replacePeopleWeapon": ["people: people", "weapon: good", "newWeapon: good"],
       "returnToMainMap": [],
       "revealArea": ["seat: seat", "area: areaOrWholeMap"],
       "selectPerson": ["people: people"],
@@ -602,6 +606,7 @@
       "setPeopleScale": ["people: people", "scalePct: personScale"],
       "setRuleVisible": ["rule: rule", "visible: flag"],
       "setScreenMarker": ["marker: marker", "point: pointOrClear"],
+      "setSeatLootless": ["seat: seat", "lootless: flag"],
       "setSeatPeopleBehavior": ["seat: seat", "behavior: personTraits", "active: flag"],
       "setSignal": ["seat: seat", "signal: signal", "raised: flag"],
       "setStance": ["from: seat", "to: seat", "stance: stance"],
@@ -777,8 +782,8 @@
     "assets.wrongType", "contentNames.buildingNotInSet", "contentNames.buildingNotStaged",
     "contentNames.buildingStageOutOfRange", "contentNames.buildingVariantRequired",
     "contentNames.missing", "contentNames.noOwnPeople", "contentNames.notAPeople",
-    "contentNames.notChest", "contentNames.notEquipment", "contentNames.unfitBody",
-    "contentNames.unfitEquipment", "contentNames.unknownBuildingVariant",
+    "contentNames.notChest", "contentNames.notEquipment", "contentNames.notWeapon",
+    "contentNames.unfitBody", "contentNames.unfitEquipment", "contentNames.unknownBuildingVariant",
     "contentNames.unofferedFigure", "fit.armedProfessionLine", "fit.lobbyOffMultiplayer",
     "fit.offMap", "fit.pageTextTooLong", "fit.unlistedModuleSeat", "identity.repeatedAsset",
     "identity.repeatedGood", "identity.repeatedId", "identity.repeatedPageLabel",

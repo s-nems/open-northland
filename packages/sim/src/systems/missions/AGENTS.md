@@ -29,8 +29,8 @@ format and the execution semantics live in [`docs/formats/MISSIONS.md`](../../..
   `switchOnMissionOutsidePass`, which records the activation as `setMissionActive` does, at the clock
   of its tick; the next pass judges it.
 - Randomness comes from `ctx.rng` alone, drawn only where the original draws or a line of our own
-  says it draws (`Chance` once per judging, `ActivateRandomMissions` once per pick), so a run and its
-  replay fire on the same ticks.
+  says it draws (`Chance` once per judging, `ActivateRandomMissions` once per pick, `EquipHumans` with
+  a share once per member who could take its good), so a run and its replay fire on the same ticks.
 - An opcode with no evaluator reports through the `missionUnsupported` event and never throws. A goal
   that cannot be judged is unknown. A rule fires only when its known goals establish success, so
   negation never turns an unavailable answer into success. A result that does run but cannot act on the world reports `missionResultFailed`, which is
@@ -68,9 +68,9 @@ qualifications live on `SettlerProgress`. The common progression contract is in
 ## The player tables
 
 A result that changes a player's standing writes a player table beside the world, never an entity: a
-stance, a lock, a verdict, an AI flag, an attacked-by mark. A verdict is read by the match outcome
-and announced through the match events, and a lock by a seat's own `declareDiplomacy`; the rest are
-read here or not yet at all. A reveal goes
+stance, a lock, a verdict, an AI flag, an attacked-by mark, a lootless seat. A verdict is read by the
+match outcome and announced through the match events, a lock by a seat's own `declareDiplomacy` and a
+lootless seat by the reaper; the rest are read here or not yet at all. A reveal goes
 through `FogState` like the vision system's own stamps. A scripted map declares its mortal seats
 with `setMatchParticipants` in script-victory mode: death checks run for even one seat, while only
 script results award victory. A multiplayer map declares goals mode instead: a verdict result announces immediately and

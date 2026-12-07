@@ -13,6 +13,7 @@ import {
   Settler,
   SettlerNeeds,
   type SettlerNeedsView,
+  seatLootless,
   Vehicle,
   Wedding,
   YoungAnimal,
@@ -62,8 +63,10 @@ export function reap(world: World, ctx: SystemContext, e: Entity): void {
     layAnimalRemains(world, ctx, e, settler.tribe, pos);
   releaseHaulingCart(world, ctx, e); // the cart stands where its carrier fell, the load in its hold
   const dropsNothing =
-    owner !== undefined && ctx.mapModules?.deathDrops?.withheldSeats.includes(owner.player);
-  const loot = dropsNothing === true ? null : droppedOnDeathOf(world, ctx.content, e);
+    owner !== undefined &&
+    (seatLootless(world, owner.player) ||
+      ctx.mapModules?.deathDrops?.withheldSeats.includes(owner.player) === true);
+  const loot = dropsNothing ? null : droppedOnDeathOf(world, ctx.content, e);
   removeSettlerSilently(world, e);
   scatterSpilledStock(world, ctx, loot);
 }

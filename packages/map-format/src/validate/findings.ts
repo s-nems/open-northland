@@ -156,6 +156,8 @@ export interface RefusalParams {
   'contentNames.unfitBody': { readonly job: string };
   /** A line gives people a good no slot takes. */
   'contentNames.notEquipment': { readonly good: string };
+  /** A line replaces people's weapon with, or by, a good that is no weapon. */
+  'contentNames.notWeapon': { readonly good: string };
   /** The terrain names contents for an object of graphic `name`, which is no chest. */
   'contentNames.notChest': { readonly name: string };
   'fit.offMap': { readonly hx: number; readonly hy: number };
@@ -234,6 +236,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'contentNames.unfitEquipment': true,
   'contentNames.unfitBody': true,
   'contentNames.notEquipment': true,
+  'contentNames.notWeapon': true,
   'contentNames.notChest': true,
   'fit.offMap': true,
   'fit.unlistedModuleSeat': true,

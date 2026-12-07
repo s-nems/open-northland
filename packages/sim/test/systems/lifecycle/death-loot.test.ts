@@ -10,6 +10,7 @@ import {
   Owner,
   Position,
   Stockpile,
+  setSeatLootless,
   Vehicle,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -297,6 +298,33 @@ describe("a map's withheld death drops", () => {
         [MAIL, 1],
         [STRENGTH_AMULET, 1],
         [HEAL_DRAUGHT, 1],
+      ]),
+    );
+  });
+});
+
+describe('a lootless seat', () => {
+  const LOOTLESS_SIDE = 6;
+  const KIT: Gear = { weapon: worn(SWORD), armor: worn(MAIL) };
+
+  /** What a soldier of the lootless side wearing the kit drops, once the side was made lootless and then
+   *  set to `lootless`. */
+  function dropsWhile(lootless: boolean): Map<number, number> {
+    const sim = mappedSim();
+    setSeatLootless(sim.world, LOOTLESS_SIDE, true);
+    setSeatLootless(sim.world, LOOTLESS_SIDE, lootless);
+    const soldier = doomedWearing(sim, KIT);
+    sim.world.add(soldier, Owner, { player: LOOTLESS_SIDE });
+    cleanupSystem(sim.world, ctxOf(sim));
+    return droppedUnits(sim);
+  }
+
+  it('drops nothing while the seat is lootless and its kit again once that is switched off', () => {
+    expect(dropsWhile(true)).toEqual(new Map());
+    expect(dropsWhile(false)).toEqual(
+      new Map([
+        [SWORD, 1],
+        [MAIL, 1],
       ]),
     );
   });

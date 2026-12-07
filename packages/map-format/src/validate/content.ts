@@ -170,6 +170,9 @@ const MODULE_NAMES: Readonly<Record<ModuleSlugKind, ContentNameKind>> = {
 };
 /** The line that gives people a good, which must be one a slot takes. */
 const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
+/** The line that trades people's weapon for another, both goods of the weapon slot. */
+const REARMING = { kind: 'replacePeopleWeapon', fields: ['weapon', 'newWeapon'] } as const;
+const WEAPON_SLOT: EquipCategory = 'weapon';
 /** The field of the graphic a line lays: a closed chest's on the line that names its contents, any
  *  other graphic's on the line that lays objects. */
 export const LAID_OBJECT = 'object';
@@ -575,6 +578,12 @@ export function contentNameRefusals(
       const good = line.kind === EQUIPPING.kind ? line[EQUIPPING.field] : undefined;
       if (typeof good === 'string' && index.goods.has(good) && !index.equipSlots.has(good))
         refusals.push(refusal('contentNames.notEquipment', at, [...path, EQUIPPING.field], { good }));
+      if (line.kind === REARMING.kind)
+        for (const field of REARMING.fields) {
+          const weapon = line[field];
+          if (weapon !== null && index.goods.has(weapon) && index.equipSlots.get(weapon) !== WEAPON_SLOT)
+            refusals.push(refusal('contentNames.notWeapon', at, [...path, field], { good: weapon }));
+        }
       if (line.kind !== 'placeChest') return;
       const name = line[LAID_OBJECT];
       if (name !== null && index.landscape.has(name) && !index.chests.has(name))

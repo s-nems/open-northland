@@ -592,6 +592,9 @@ export const rules = {
       comparison: 'porównanie',
       chancePct: 'szansa w procentach',
       healthPct: 'część punktów zdrowia w procentach',
+      sharePct: 'część grupy w procentach',
+      weapon: 'broń',
+      newWeapon: 'nowa broń',
       unit: 'jednostka',
       title: 'tytuł',
       description: 'drugi wiersz',
@@ -938,6 +941,10 @@ export const rules = {
         on: 'zablokuj zmianę stosunku między graczami {a} i {b}',
         off: 'odblokuj zmianę stosunku między graczami {a} i {b}',
       },
+      setSeatLootless: {
+        on: 'polegli ludzie gracza {seat} nie zostawiają niczego, co mieli przy sobie',
+        off: 'polegli ludzie gracza {seat} znów zostawiają to, co mieli przy sobie',
+      },
       setGateOpen: {
         on: 'otwórz bramę gracza {seat} w punkcie {point}',
         off: 'zamknij bramę gracza {seat} w punkcie {point}',
@@ -957,7 +964,8 @@ export const rules = {
       stopPeople: 'zatrzymaj wszystkich idących ludzi gracza {seat}',
       spawnAnimal:
         'w punkcie {point} pojawia się zwierzę: {species}[, właściciel: gracz {seat}][, grupa: {into}][, wiek: {age}][, zachowanie: {behavior}]',
-      equipPeople: 'wyposaż grupę {people} w przedmiot: {good}',
+      equipPeople: 'wyposaż grupę {people} w przedmiot: {good}[, każdego z szansą {sharePct}%]',
+      replacePeopleWeapon: 'kto z grupy {people} walczy bronią: {weapon}, dostaje w zamian nową: {newWeapon}',
       healPeopleInArea: 'ulecz wszystkich w obszarze {area}',
       damagePeopleInArea: {
         points: plural('zrań ludzi gracza {seat} w obszarze {area} o {amount} pkt zdrowia'),
@@ -1396,6 +1404,8 @@ export const rules = {
         removeFishInArea: 'ryby wyłów puste łowisko',
         switchOffRule: 'wyłącz zatrzymaj',
         equipPeople: 'wyposaż uzbrój ekwipunek wyposażenie zbroja broń mikstura amulet miód buty',
+        replacePeopleWeapon: 'broń wymień zamień ulepsz uzbrój przezbrój łuk miecz włócznia',
+        setSeatLootless: 'łup łupy zostawiają upuszczają polegli śmierć ekwipunek',
         setPeopleHitpoints: 'zdrowie życie punkty hp wytrzymałość',
         setPeopleScale: 'wzrost rozmiar wielkość skala olbrzym karzeł',
         setPeopleFightExperience: 'doświadczenie walka weteran trening wprawa xp',

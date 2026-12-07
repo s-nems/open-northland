@@ -109,6 +109,13 @@ describe('the equipment of a line that gives people', () => {
       [1, 1],
       [2, 1],
     ]);
+    // So does one that reaches a share of the group, and the group's other equip lines with it.
+    const share = { kind: 'equipPeople', people: 'gp9', good: 'mead', sharePct: 10 } as const;
+    expect(rows(withActions([ten('gp9'), equip('gp9', 'mail'), share]))).toEqual([
+      [0, 1],
+      [1, 1],
+      [2, 1],
+    ]);
   });
 
   it("deletes and moves a line of a shared group alone, leaving the other people's goods", () => {

@@ -42,7 +42,7 @@ const everySound = {
 };
 /** A rule that plays every piece of music a line can name, so each name stands in the corpus. */
 const everyMusic = {
-  id: 'r194',
+  id: 'r196',
   label: 'playMusic every piece',
   require: 'all',
   conditions: [{ kind: 'always' }],

@@ -13,8 +13,8 @@ import { ZERO } from '../../core/fixed.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
-import { towerPostFor } from '../conflict/tower-post.js';
 import type { SystemContext } from '../context.js';
+import { replaceWeapon } from '../missions/results/equipment.js';
 import { isSoldier, mayChangeEquipment } from '../readviews/index.js';
 import { wieldWeaponGoodInPlace } from '../settlers/atomics/effects/goods/weapon-class.js';
 
@@ -87,11 +87,9 @@ function isGearedSoldier(world: World, ctx: SystemContext, e: Entity): boolean {
 
 /** The step's weapon upgrades, then its grants: each grant draws its chance, then one of its goods, then
  *  its extra chance for a different one. The good's equip category names the slot. A misc good takes the
- *  first free misc slot and is lost when none is free; a good without one is skipped. A man posted to a
- *  tower keeps his weapon, so the tower's split between its bow classes holds. */
+ *  first free misc slot and is lost when none is free; a good without one is skipped. */
 function grantStep(world: World, ctx: SystemContext, e: Entity, step: GearStep): void {
-  const posted = towerPostFor(world, ctx, e) !== null;
-  if (!posted) for (const upgrade of step.weaponUpgrades) upgradeWeapon(world, ctx, e, upgrade);
+  for (const upgrade of step.weaponUpgrades) upgradeWeapon(world, ctx, e, upgrade);
   for (const grant of step.grants) {
     if (!rolls(ctx, grant.chancePct)) continue;
     const first = drawGood(ctx, grant.goods, undefined);
@@ -130,16 +128,10 @@ function giveGood(world: World, ctx: SystemContext, e: Entity, slug: string | un
   else writeEquipSlot(world, e, category, slot, { goodType, degreeOfUse: ZERO });
 }
 
-/**
- * Swap the soldier's weapon `from` for a fresh `to` and take it up as a soldier equipping it at a store
- * does: the trade that weapon arms and the combat weapon follow. The old weapon is gone. The soldier
- * keeps the stance and anchor it had, so a guard stays posted.
- */
+/** One weapon upgrade of a step, by the rule the script's weapon replacement keeps (`replaceWeapon`). */
 function upgradeWeapon(world: World, ctx: SystemContext, e: Entity, upgrade: WeaponUpgrade): void {
   const index = contentIndex(ctx.content);
   const from = index.goodTypeBySlug.get(upgrade.from);
   const to = index.goodTypeBySlug.get(upgrade.to);
-  if (from === undefined || to === undefined || world.tryGet(e, Equipment)?.weapon?.goodType !== from) return;
-  ensureEquipment(world, e);
-  wieldWeaponGoodInPlace(world, ctx, e, to);
+  if (from !== undefined && to !== undefined) replaceWeapon(world, ctx, e, from, to);
 }

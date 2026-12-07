@@ -324,6 +324,17 @@ describe('content name stage', () => {
     ]);
   });
 
+  it('refuses a weapon line that names a good no soldier fights with', () => {
+    const actions = [
+      { kind: 'replacePeopleWeapon', people: 'untaggedPeople', weapon: 'sword_short', newWeapon: 'mead' },
+      { kind: 'replacePeopleWeapon', people: 'untaggedPeople', weapon: 'wood', newWeapon: 'sword_short' },
+    ];
+    expect(refusalsOf(draft({ script: scriptWithRules([rule('r1', [], actions)]) }))).toEqual([
+      'contentNames.notWeapon @ script folders.0.rules.0.actions.0.newWeapon',
+      'contentNames.notWeapon @ script folders.0.rules.0.actions.1.weapon',
+    ]);
+  });
+
   it('refuses a rule that lays contents for an object that is no chest, and warns of a chest laid without them', () => {
     const places = [{ id: 'p1', kind: 'point', hx: 2, hy: 2 }];
     const drafted = (actions: readonly Readonly<Record<string, unknown>>[]) =>

@@ -11,7 +11,7 @@ import { setScriptedHumansHitpoints, setScriptedHumansScale } from './body.js';
 import { allowCampaignMap, playCampaignVideo } from './campaign.js';
 import { setRandomChest } from './chests.js';
 import { writeScriptCounter } from './counters.js';
-import { equipScriptedHumans } from './equipment.js';
+import { equipScriptedHumans, replaceScriptedWeapon } from './equipment.js';
 import { setScriptedHumansFightExperience } from './experience.js';
 import { addFishInArea, removeFishInArea } from './fish.js';
 import {
@@ -73,6 +73,7 @@ import {
   exploreScriptedArea,
   lockScriptedStance,
   setScriptedAiFlag,
+  setScriptedLootless,
   setScriptedStance,
 } from './standing.js';
 import { grantUnlock } from './tech.js';
@@ -261,7 +262,10 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       healHumansInArea(pass, result.point, result.range);
       return;
     case 'EquipHumans':
-      equipScriptedHumans(pass, index, result.humanId, result.good);
+      equipScriptedHumans(pass, index, result);
+      return;
+    case 'ReplaceHumansWeapon':
+      replaceScriptedWeapon(pass, index, result);
       return;
     case 'SetHumansHitpoints':
       setScriptedHumansHitpoints(pass, result.humanId, result.hitpoints);
@@ -350,6 +354,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'SetDiplomacyNotChangeableFlag':
       lockScriptedStance(pass, index, result);
+      return;
+    case 'SetPlayerLootless':
+      setScriptedLootless(pass, index, result);
       return;
     case 'MissionWon':
     case 'MissionFailed':

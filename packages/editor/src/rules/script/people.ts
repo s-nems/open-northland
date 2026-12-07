@@ -14,6 +14,7 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
+  SHARE_WHOLE_PCT,
   storedIn,
 } from '@open-northland/map-format';
 import type { EquipmentPlace } from '../../objects/equipment.js';
@@ -37,6 +38,8 @@ export const EQUIPMENT_FIELD = 'equipment';
 /** The fewest and the most people one line gives: the game places no more than its cap. */
 export const PEOPLE_COUNT = { min: ONE_PERSON, max: MISSION_SPAWN_HUMANS } as const;
 const EQUIP = 'equipPeople';
+/** The share of the group an equip line reaches. */
+const SHARE_FIELD = 'sharePct';
 const STEP: RuleStep = 'equipment';
 
 export function isPeopleLine(line: ConditionLine | ActionLine): line is PeopleLine {
@@ -48,9 +51,13 @@ export function peopleGroup(line: PeopleLine): GroupId | null {
   return line.into === null || line.into === NO_GROUP ? null : line.into;
 }
 
-/** Whether `line` gives a good to group `group`. */
+/** Whether `line` gives a good to every member of group `group`; one that gives it to a share of them
+ *  stays a line of its own. */
 const equips = (line: ActionLine | undefined, group: GroupId): boolean =>
-  line?.kind === EQUIP && line.people === group && line.good !== null;
+  line?.kind === EQUIP &&
+  line.people === group &&
+  line.good !== null &&
+  storedIn(line, SHARE_FIELD) === SHARE_WHOLE_PCT;
 
 /** The field each line that puts people into a group names it in, the line that gives people among
  *  them. */

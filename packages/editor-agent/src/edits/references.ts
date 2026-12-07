@@ -69,6 +69,7 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
   'contentNames.unfitEquipment': () => 'Give the person goods his job may hold, each in the slot it fills.',
   'contentNames.unfitBody': () => 'Leave hit points and size to the body his job keeps.',
   'contentNames.notEquipment': () => 'Give a good that fills an equipment slot.',
+  'contentNames.notWeapon': () => "Name goods a soldier fights with, as a figure's weapon names one.",
   'contentNames.notChest': () => 'Lay a closed chest with placeChest, or another object with placeObject.',
   'fit.offMap': () => 'Use a node of the map; read_terrain gives its size.',
   'fit.unlistedModuleSeat': () => 'Name only seats the scope lists.',

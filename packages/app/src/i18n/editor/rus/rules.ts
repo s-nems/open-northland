@@ -596,6 +596,9 @@ export const rules = {
       comparison: 'сравнение',
       chancePct: 'шанс в процентах',
       healthPct: 'доля очков здоровья в процентах',
+      sharePct: 'доля группы в процентах',
+      weapon: 'оружие',
+      newWeapon: 'новое оружие',
       unit: 'единица',
       title: 'заголовок',
       description: 'вторая строка',
@@ -958,6 +961,10 @@ export const rules = {
         on: 'запрети менять настрой между игроками {a} и {b}',
         off: 'разреши менять настрой между игроками {a} и {b}',
       },
+      setSeatLootless: {
+        on: 'павшие люди игрока {seat} ничего не оставляют из того, что несли',
+        off: 'павшие люди игрока {seat} снова оставляют то, что несли',
+      },
       setGateOpen: {
         on: 'открой ворота игрока {seat} в точке {point}',
         off: 'закрой ворота игрока {seat} в точке {point}',
@@ -977,7 +984,9 @@ export const rules = {
       stopPeople: 'останови всех идущих людей игрока {seat}',
       spawnAnimal:
         'в точке {point} появляется животное: {species}[, владелец: игрок {seat}][, группа: {into}][, возраст: {age}][, поведение: {behavior}]',
-      equipPeople: 'выдай группе {people} снаряжение: {good}',
+      equipPeople: 'выдай группе {people} снаряжение: {good}[, каждому с шансом {sharePct}%]',
+      replacePeopleWeapon:
+        'кто из группы {people} сражается оружием: {weapon}, получает взамен новое: {newWeapon}',
       healPeopleInArea: 'вылечи всех в области {area}',
       damagePeopleInArea: {
         points: plural(
@@ -1427,6 +1436,8 @@ export const rules = {
         removeFishInArea: 'рыба выловить пусто',
         switchOffRule: 'выключить остановить',
         equipPeople: 'снарядить вооружить снаряжение экипировка доспех оружие зелье амулет мёд обувь',
+        replacePeopleWeapon: 'оружие перевооружить улучшить заменить обменять лук меч копьё',
+        setSeatLootless: 'добыча трофеи оставляют павшие смерть снаряжение',
         setPeopleHitpoints: 'здоровье жизнь очки hp живучесть',
         setPeopleScale: 'размер рост масштаб великан карлик',
         setPeopleFightExperience: 'опыт боевой бой ветеран тренировка xp',

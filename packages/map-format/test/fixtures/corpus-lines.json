@@ -132,7 +132,7 @@
     {"id":"r161","label":"regroupVehicles","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"regroupVehicles","vehicles":"gv3","into":"gv3"}]},
     {"id":"r162","label":"dropChest","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"dropChest","chestContents":["soldiers","tower","catapult","goods","buildingsAndPapers","empty","potions","amulets","wolves","armor","lions","bit11"],"point":"p1"},{"kind":"dropChest","chestContents":["soldiers","tower","catapult","goods","buildingsAndPapers","empty","potions","amulets","wolves","armor","lions","bit11"],"point":"anywhere"}]},
     {"id":"r163","label":"setAreaMarkers","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setAreaMarkers","area":"a1","placed":true,"step":1,"style":"plain"},{"kind":"setAreaMarkers","area":"a1","placed":true,"step":1,"style":"magicCircle"}]},
-    {"id":"r165","label":"equipPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"equipPeople","people":"gp1","good":"axe"}]},
+    {"id":"r165","label":"equipPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"equipPeople","people":"gp1","good":"axe"},{"kind":"equipPeople","people":"gp1","good":"mead","sharePct":10}]},
     {"id":"r168","label":"setPeopleHitpoints","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleHitpoints","people":"gp1","hitpoints":800}]},
     {"id":"r169","label":"setPeopleScale","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleScale","people":"untaggedPeople","scalePct":150},{"kind":"setPeopleScale","people":"gp1","scalePct":100}]},
     {"id":"r170","label":"setPeopleFightExperience","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setPeopleFightExperience","people":"gp1","fightPoints":100},{"kind":"setPeopleFightExperience","people":"untaggedPeople","fightPoints":0}]},
@@ -156,7 +156,9 @@
     {"id":"r189","label":"highlightBuilding","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"highlightBuilding","seat":0,"houseType":"hall","text":"t1"},{"kind":"highlightBuilding","seat":"every","houseType":"hall","text":"none"}]},
     {"id":"r190","label":"clearHighlights","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"clearHighlights","seat":0},{"kind":"clearHighlights","seat":"every"}]},
     {"id":"r191","label":"highlightPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"highlightPeople","seat":0,"people":"gp1","text":"t1"},{"kind":"highlightPeople","seat":"every","people":"gp1","text":"none"}]},
-    {"id":"r192","label":"playMusic","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"playMusic","seat":0,"music":{"recording":"9f6a6127fd36cf91"}},{"kind":"playMusic","seat":"every","music":"cultureViking"},{"kind":"playMusic","seat":"every","music":"mapMusic"}]}
+    {"id":"r192","label":"playMusic","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"playMusic","seat":0,"music":{"recording":"9f6a6127fd36cf91"}},{"kind":"playMusic","seat":"every","music":"cultureViking"},{"kind":"playMusic","seat":"every","music":"mapMusic"}]},
+    {"id":"r193","label":"replacePeopleWeapon","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"replacePeopleWeapon","people":"gp1","weapon":"pike","newWeapon":"pike"}]},
+    {"id":"r194","label":"setSeatLootless","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setSeatLootless","seat":0,"lootless":true},{"kind":"setSeatLootless","seat":1,"lootless":false}]}
   ],
   "unfilled": {
     "conditions": [
@@ -298,7 +300,7 @@
       {"kind":"regroupVehicles","vehicles":null,"into":null},
       {"kind":"dropChest","chestContents":null,"point":null},
       {"kind":"setAreaMarkers","area":null,"placed":null,"step":null,"style":null},
-      {"kind":"equipPeople","people":null,"good":null},
+      {"kind":"equipPeople","people":null,"good":null,"sharePct":null},
       {"kind":"setPeopleHitpoints","people":null,"hitpoints":null},
       {"kind":"setPeopleScale","people":null,"scalePct":null},
       {"kind":"setPeopleFightExperience","people":null,"fightPoints":null},
@@ -318,7 +320,9 @@
       {"kind":"highlightBuilding","seat":null,"houseType":null,"text":null},
       {"kind":"clearHighlights","seat":null},
       {"kind":"highlightPeople","seat":null,"people":null,"text":null},
-      {"kind":"playMusic","seat":null,"music":null,"play":null}
+      {"kind":"playMusic","seat":null,"music":null,"play":null},
+      {"kind":"replacePeopleWeapon","people":null,"weapon":null,"newWeapon":null},
+      {"kind":"setSeatLootless","seat":null,"lootless":null}
     ]
   }
 }

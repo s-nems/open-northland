@@ -565,6 +565,9 @@ export const rules = {
       comparison: 'Vergleich',
       chancePct: 'Chance in Prozent',
       healthPct: 'Anteil der Lebenspunkte in Prozent',
+      sharePct: 'Anteil der Gruppe in Prozent',
+      weapon: 'Waffe',
+      newWeapon: 'neue Waffe',
       unit: 'Einheit',
       title: 'Titel',
       description: 'zweite Zeile',
@@ -914,6 +917,10 @@ export const rules = {
         on: 'sperre Änderungen des Verhältnisses zwischen den Spielern {a} und {b}',
         off: 'gib Änderungen des Verhältnisses zwischen den Spielern {a} und {b} frei',
       },
+      setSeatLootless: {
+        on: 'gefallene Menschen von Spieler {seat} lassen nichts von dem zurück, was sie trugen',
+        off: 'gefallene Menschen von Spieler {seat} lassen wieder zurück, was sie trugen',
+      },
       setGateOpen: {
         on: 'öffne das Tor von Spieler {seat} am Punkt {point}',
         off: 'schließe das Tor von Spieler {seat} am Punkt {point}',
@@ -933,7 +940,9 @@ export const rules = {
       stopPeople: 'halte alle Menschen von Spieler {seat} an, die unterwegs sind',
       spawnAnimal:
         'am Punkt {point} erscheint ein Tier: {species}[, Besitzer: Spieler {seat}][, Gruppe: {into}][, Alter: {age}][, Verhalten: {behavior}]',
-      equipPeople: 'statte Gruppe {people} aus mit: {good}',
+      equipPeople: 'statte Gruppe {people} aus mit: {good}[, jeden mit einer Chance von {sharePct} %]',
+      replacePeopleWeapon:
+        'wer aus Gruppe {people} mit der Waffe: {weapon} kämpft, bekommt dafür eine neue: {newWeapon}',
       healPeopleInArea: 'heile alle im Gebiet {area}',
       damagePeopleInArea: {
         points: plural(
@@ -1380,6 +1389,8 @@ export const rules = {
         removeFishInArea: 'Fisch leerfischen',
         switchOffRule: 'ausschalten stoppen',
         equipPeople: 'ausstatten ausrüsten bewaffnen ausrüstung rüstung waffe trank amulett met schuhe',
+        replacePeopleWeapon: 'waffe umrüsten aufrüsten ersetzen tauschen bogen schwert speer',
+        setSeatLootless: 'beute fallenlassen zurücklassen gefallen tod ausrüstung',
         setPeopleHitpoints: 'Lebenspunkte Gesundheit Leben hp Zähigkeit',
         setPeopleScale: 'Größe Wuchs Körpergröße Maßstab Riese Zwerg',
         setPeopleFightExperience: 'Kampferfahrung Erfahrung Kampf Veteran Training xp',

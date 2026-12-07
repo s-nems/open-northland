@@ -82,6 +82,7 @@ const EXAMPLE_VALUES = {
   counterComparison: 'atLeast',
   chance: 25,
   healthShare: 50,
+  share: 10,
   hitpointUnit: 'points',
   fishCount: 30,
   text: 't1',

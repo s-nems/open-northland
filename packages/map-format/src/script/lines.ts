@@ -88,6 +88,9 @@ export const CHANCE_MAX_PCT = 100;
 /** The whole of a unit's hit points, in percent: the most a health condition asks for, and the most a
  *  hit point line counts in `percent`. */
 export const HEALTH_SHARE_MAX_PCT = 100;
+/** The whole of a group, in percent: a line that reaches this share of it reaches every member without
+ *  a draw. */
+export const SHARE_WHOLE_PCT = 100;
 /** How a line counts the hit points it takes, gives or sets: in points, or in percent of each target's
  *  full hit points. */
 export const HITPOINT_UNITS = ['points', 'percent'] as const;
@@ -303,6 +306,9 @@ export const LINE_VALUES = {
   chance: z.number().int().min(1).max(CHANCE_MAX_PCT),
   /** A share of a unit's full hit points, in percent. */
   healthShare: z.number().int().min(1).max(HEALTH_SHARE_MAX_PCT),
+  /** The share of a group's members a line reaches, in percent, each member drawn alone; the whole
+   *  group draws nothing. */
+  share: z.number().int().min(1).max(SHARE_WHOLE_PCT),
   hitpointUnit: z.enum(HITPOINT_UNITS),
   /** Fish a line adds to the water of an area. */
   fishCount: z.number().int().min(1).max(FISH_PER_LINE_MAX),
@@ -725,6 +731,7 @@ const OWN_RESULT_FIELDS = {
   EquipHumans: [
     { field: 'people', value: 'people', into: 'humanId' },
     { field: 'good', value: 'good', into: 'good' },
+    { field: 'sharePct', value: 'share', into: 'sharePct', default: SHARE_WHOLE_PCT },
   ],
   SetHumansHitpoints: [
     { field: 'people', value: 'people', into: 'humanId' },
@@ -796,6 +803,15 @@ const OWN_RESULT_FIELDS = {
     OWN_EVERY_SEAT,
     { field: 'music', value: 'music', into: 'music' },
     { field: 'play', value: 'musicPlay', into: 'once', default: 'loop' },
+  ],
+  ReplaceHumansWeapon: [
+    { field: 'people', value: 'people', into: 'humanId' },
+    { field: 'weapon', value: 'good', into: 'weapon' },
+    { field: 'newWeapon', value: 'good', into: 'newWeapon' },
+  ],
+  SetPlayerLootless: [
+    { field: 'seat', value: 'seat', into: 'player' },
+    { field: 'lootless', value: 'flag', into: 'lootless' },
   ],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>

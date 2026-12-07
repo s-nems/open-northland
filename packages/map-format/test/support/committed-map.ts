@@ -94,6 +94,7 @@ export const COMMITTED_MAP_NAMES: MapContentNames = {
       { good: 'mead', slot: 'misc' },
       { good: 'mail', slot: 'armor' },
       { good: 'shoes', slot: 'boots' },
+      { good: 'pike', slot: 'weapon' },
     ],
     holders: [
       { job: 'warden', goods: ['axe', 'mead', 'mail', 'shoes'] },

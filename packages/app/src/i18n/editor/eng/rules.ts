@@ -562,6 +562,9 @@ export const rules = {
       comparison: 'comparison',
       chancePct: 'chance in percent',
       healthPct: 'share of hit points in percent',
+      sharePct: 'share of the group in percent',
+      weapon: 'weapon',
+      newWeapon: 'new weapon',
       unit: 'unit',
       title: 'title',
       description: 'second line',
@@ -898,6 +901,10 @@ export const rules = {
         on: 'lock attitude changes between players {a} and {b}',
         off: 'unlock attitude changes between players {a} and {b}',
       },
+      setSeatLootless: {
+        on: 'fallen people of player {seat} leave nothing of what they carried',
+        off: 'fallen people of player {seat} leave what they carried again',
+      },
       setGateOpen: {
         on: 'open the gate of player {seat} at point {point}',
         off: 'close the gate of player {seat} at point {point}',
@@ -917,7 +924,9 @@ export const rules = {
       stopPeople: 'stop every walking person of player {seat}',
       spawnAnimal:
         'an animal appears at point {point}: {species}[, owner: player {seat}][, group: {into}][, age: {age}][, behaviour: {behavior}]',
-      equipPeople: 'equip group {people} with: {good}',
+      equipPeople: 'equip group {people} with: {good}[, each with a chance of {sharePct}%]',
+      replacePeopleWeapon:
+        'whoever of group {people} fights with: {weapon} gets a fresh one instead: {newWeapon}',
       healPeopleInArea: 'heal everyone in area {area}',
       damagePeopleInArea: {
         points: plural(
@@ -1360,6 +1369,8 @@ export const rules = {
         removeFishInArea: 'fish overfishing empty',
         switchOffRule: 'stop disable',
         equipPeople: 'equip arm gear equipment armour weapon potion amulet mead shoes',
+        replacePeopleWeapon: 'weapon rearm upgrade replace swap bow sword spear',
+        setSeatLootless: 'loot drop dead fallen death gear spoils',
         setPeopleHitpoints: 'health life hp toughness',
         setPeopleScale: 'size height growth scale giant dwarf',
         setPeopleFightExperience: 'experience combat fight veteran training xp',

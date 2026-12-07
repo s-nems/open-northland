@@ -95,6 +95,7 @@ export const enRefusedMap = {
     unfitEquipment: 'A person (“{job}”) holds “{good}”, which such a person cannot hold in that place.',
     unfitBody: 'A child has hit points or a size of its own, but a child has those of its age.',
     notEquipment: 'A rule gives people “{good}”, which no slot of their equipment takes.',
+    notWeapon: 'A rule that replaces people’s weapons names “{good}”, which is no weapon.',
     notChest: 'The map names chest contents for “{name}”, which is no chest.',
     unofferedFigure:
       'The map uses “{who}” of the tribe “{tribe}”, which that tribe does not have in this version of the game.',

@@ -94,6 +94,7 @@ export const deRefusedMap = {
     unfitBody:
       'Ein Kind hat eigene Lebenspunkte oder eine eigene Größe, aber ein Kind hat die seines Alters.',
     notEquipment: 'Eine Regel gibt Leuten „{good}“, das in keinen Platz ihrer Ausrüstung passt.',
+    notWeapon: 'Eine Regel, die die Waffe von Leuten austauscht, nennt „{good}“, und das ist keine Waffe.',
     notChest: 'Die Karte nennt einen Kisteninhalt für „{name}“, das keine Kiste ist.',
     unofferedFigure:
       'Die Karte verwendet „{who}“ vom Stamm „{tribe}“, was es bei diesem Stamm in dieser Spielversion nicht gibt.',

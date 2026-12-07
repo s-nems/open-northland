@@ -43,6 +43,7 @@ import {
   RESULT_FIELDS,
   RESULT_PICKS,
   SEAT_VALUES,
+  SHARE_WHOLE_PCT,
   storedIn,
   untaggedKind,
   WEATHER_DENSITY_STEP,
@@ -297,6 +298,10 @@ function lowerField(
     case 'hitpointUnit':
       // Points are the original's hit points, which say nothing of their own.
       if (value === 'percent') params[first] = true;
+      return;
+    case 'share':
+      // The whole group is every member, which draws nothing and says nothing of its own.
+      if (value !== SHARE_WHOLE_PCT) params[first] = value;
       return;
     case 'textOrNone':
       if (value !== 'none') params[first] = idNumber(String(value));

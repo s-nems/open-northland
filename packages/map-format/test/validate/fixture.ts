@@ -62,6 +62,7 @@ export const NAMES: MapContentNames = {
       { good: 'shoes', slot: 'boots' },
       { good: 'mead', slot: 'misc' },
       { good: 'armor_leather', slot: 'armor' },
+      { good: 'sword_short', slot: 'weapon' },
     ],
     holders: [
       { job: 'carrier', goods: ['shoes', 'mead'] },

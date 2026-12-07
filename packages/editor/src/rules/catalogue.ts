@@ -15,6 +15,7 @@ import {
   LINE_CHOICES,
   type PERSON_TRAITS,
   RESULT_KINDS,
+  SHARE_WHOLE_PCT,
   storedIn,
   untaggedKind,
 } from '@open-northland/map-format';
@@ -411,6 +412,11 @@ export const RESULT_ROWS = {
 
   setStance: { category: 'players', aliases: ['diplomacy', 'alliance', 'war', 'peace'] },
   setStanceLocked: { category: 'players', readings: byFlag('locked'), aliases: ['diplomacy'] },
+  setSeatLootless: {
+    category: 'players',
+    readings: byFlag('lootless'),
+    aliases: ['loot', 'drop', 'death', 'fallen', 'gear', 'spoils'],
+  },
   transferEverything: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
   transferEverythingInArea: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
   setSignal: {
@@ -476,7 +482,12 @@ export const RESULT_ROWS = {
   },
   equipPeople: {
     category: 'people',
-    aliases: ['equip', 'gear', 'arm', 'weapon', 'armour', 'armor', 'potion', 'amulet', 'mead'],
+    optional: { sharePct: SHARE_WHOLE_PCT },
+    aliases: ['equip', 'gear', 'arm', 'weapon', 'armour', 'armor', 'potion', 'amulet', 'mead', 'share'],
+  },
+  replacePeopleWeapon: {
+    category: 'people',
+    aliases: ['weapon', 'rearm', 'upgrade', 'replace', 'swap', 'arm'],
   },
   setPeopleHitpoints: { category: 'people', aliases: ['hitpoints', 'health', 'life', 'hp', 'body'] },
   setPeopleScale: { category: 'people', aliases: ['size', 'scale', 'height', 'growth', 'body', 'giant'] },

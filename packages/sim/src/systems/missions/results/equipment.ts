@@ -3,7 +3,8 @@ import { Equipment, ensureEquipment, Health, writeEquipSlot } from '../../../com
 import { contentIndex } from '../../../core/content-index.js';
 import { ZERO } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import type { ContentContext } from '../../context.js';
+import { towerPostFor } from '../../conflict/tower-post.js';
+import type { ContentContext, SystemContext } from '../../context.js';
 import {
   canEquipCategory,
   heroMayCarry,
@@ -12,8 +13,13 @@ import {
   trySettlerIdentity,
 } from '../../readviews/index.js';
 import { wieldWeaponGoodInPlace } from '../../settlers/atomics/effects/goods/weapon-class.js';
+import { chanceHolds } from '../goals/counters.js';
 import type { MissionPass } from '../pass.js';
+import type { MissionResultOp } from '../script.js';
 import { missionHumans } from '../targets.js';
+
+/** The first misc place of a person who wears nothing yet. */
+const FIRST_MISC_PLACE = 0;
 
 /**
  * Our line, not the original's: give every living member of group `humanId` a fresh `good` in the slot
@@ -21,23 +27,61 @@ import { missionHumans } from '../targets.js';
  * replaces it; a carried good takes the first free place and is lost on a person with none. A weapon is
  * taken up as at a store, so a soldier's class follows it, but he keeps his stance and post. A member who
  * may not hold the good, a woman, a child or a hero outside his bag, is left as he is. A good no slot
- * takes acts on nobody.
+ * takes acts on nobody. With `sharePct` each member who could take the good draws once, in member order,
+ * whether he gets it; without it nobody draws.
  */
-export function equipScriptedHumans(pass: MissionPass, index: number, humanId: number, good: number): void {
+export function equipScriptedHumans(
+  pass: MissionPass,
+  index: number,
+  op: Extract<MissionResultOp, { opcode: 'EquipHumans' }>,
+): void {
   const { world, ctx } = pass;
+  const { good, sharePct } = op;
   const category = contentIndex(ctx.content).goods.get(good)?.equip?.category;
   if (category === undefined) {
-    pass.reportFailed(index, 'EquipHumans');
+    pass.reportFailed(index, op.opcode);
     return;
   }
-  for (const e of missionHumans(world, humanId)) {
+  for (const e of missionHumans(world, op.humanId)) {
     if (!isLiving(world, e) || !mayTake(world, ctx, e, good, category)) continue;
-    ensureEquipment(world, e);
-    const place = category === 'misc' ? world.get(e, Equipment).misc.indexOf(null) : 0;
+    const place =
+      category === 'misc' ? (world.tryGet(e, Equipment)?.misc.indexOf(null) ?? FIRST_MISC_PLACE) : 0;
     if (place < 0) continue;
+    if (sharePct !== undefined && !chanceHolds(ctx.rng, sharePct)) continue;
+    ensureEquipment(world, e);
     if (category === 'weapon') wieldWeaponGoodInPlace(world, ctx, e, good);
     else writeEquipSlot(world, e, category, place, { goodType: good, degreeOfUse: ZERO });
   }
+}
+
+/**
+ * Our line: every living member of group `humanId` whose weapon is `weapon` takes up a fresh `newWeapon`
+ * ({@link replaceWeapon}). A good that is no weapon reports the line failed.
+ */
+export function replaceScriptedWeapon(
+  pass: MissionPass,
+  index: number,
+  op: Extract<MissionResultOp, { opcode: 'ReplaceHumansWeapon' }>,
+): void {
+  const { world, ctx } = pass;
+  const goods = contentIndex(ctx.content).goods;
+  const isWeapon = (good: number) => goods.get(good)?.equip?.category === 'weapon';
+  if (!isWeapon(op.weapon) || !isWeapon(op.newWeapon)) {
+    pass.reportFailed(index, op.opcode);
+    return;
+  }
+  for (const e of missionHumans(world, op.humanId))
+    if (isLiving(world, e)) replaceWeapon(world, ctx, e, op.weapon, op.newWeapon);
+}
+
+/**
+ * Swap `e`'s weapon `from` for a fresh `to`, taken up as at a store, so his class and combat weapon
+ * follow it, while he keeps his stance and its anchor; the old weapon is gone. A man posted to a tower
+ * keeps his weapon: each of its posts takes one bow class, so another class would take him off it.
+ */
+export function replaceWeapon(world: World, ctx: SystemContext, e: Entity, from: number, to: number): void {
+  if (world.tryGet(e, Equipment)?.weapon?.goodType !== from || towerPostFor(world, ctx, e) !== null) return;
+  wieldWeaponGoodInPlace(world, ctx, e, to);
 }
 
 /** A person whose life pool is not drained: one the reaper has yet to take holds nothing new. */

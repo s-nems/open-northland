@@ -469,7 +469,9 @@ never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveH
 
 | Result | Kind | Parameters | Effect | Layer |
 | --- | --- | --- | --- | --- |
-| `EquipHumans` | `equipPeople` | 10, 6 | put a fresh good in each living member's equip-class slot, replacing the old: grown non-heroes get what their trade may wear, heroes only carried goods working without needs, women and children nothing. A carried good takes the first free place or is lost. A weapon is taken up as at a store, so a soldier's class follows. A slotless good reports `missionResultFailed` | sim |
+| `EquipHumans` | `equipPeople` | 10, 6, share | put a fresh good in each living member's equip-class slot, replacing the old: grown non-heroes get what their trade may wear, heroes only carried goods working without needs, women and children nothing. A carried good takes the first free place or is lost. A weapon is taken up as at a store, so a soldier's class follows. With a share, each member who could take the good draws once from the match's generator, in member order, and gets it below the share; without one nobody draws. A slotless good reports `missionResultFailed` | sim |
+| `ReplaceHumansWeapon` | `replacePeopleWeapon` | 10, 6, 6 | each living member whose weapon is the first good takes up a fresh second one as at a store, his class following it, his stance and its anchor kept; the old weapon is gone. A man posted to a tower keeps his weapon, so the tower's split between its bow classes holds. A good that is no weapon reports `missionResultFailed` | sim |
+| `SetPlayerLootless` | `setSeatLootless` | 1, flag | while set, a fallen human of the player drops nothing of what he wore or carried; a player table, saved and hashed | sim |
 | `SetHumansHitpoints` | `setPeopleHitpoints` | 10, hit points | give each living grown member a life pool of his own of that many hit points, filled, as a person a map places with them starts; he heals up to it from then on. Babies and children keep their stage's pool | sim |
 | `SetHumansScale` | `setPeopleScale` | 10, percent | draw each living grown member at that size, as a placed person's `scalePct`; 100 gives back his look's own size. Only the look and picking box change. Babies and children keep their stage's size | sim |
 | `SetHumansFightExperience` | `setPeopleFightExperience` | 10, points | set each living member's one fight counter to that many points of the full 100, as a placed person's `fight` experience; 0 takes it away. Heroes keep their own, as a map gives a placed hero none | sim |
@@ -490,7 +492,7 @@ never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveH
 | `RemoveFishInArea` | `removeFishInArea` | 16, 17, 9 | empty every fish swarm within `range`, as fishing it out does | sim |
 
 A counter write (`SetCounter`, `AddToCounter`) naming a counter outside the script reports
-`missionResultFailed`, as does a notice or a highlight for a player outside the table, a highlight of
+`missionResultFailed`, as does a notice, a highlight or a lootless switch for a player outside the table, a highlight of
 a house type the content lacks or of a group nobody carries, and a fish line on a world without terrain. `ShowInfoCounter` prints 0 for such a counter, and `ActivateRandomMissions` skips
 a listed index outside the script, still spending its draw. The counters are saved and
 hashed with the mission records.

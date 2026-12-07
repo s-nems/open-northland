@@ -5876,6 +5876,15 @@
                   },
                   "humanId": 1,
                   "opcode": "EquipHumans"
+                },
+                {
+                  "good": {
+                    "name": "mead",
+                    "ref": "name"
+                  },
+                  "humanId": 1,
+                  "opcode": "EquipHumans",
+                  "sharePct": 10
                 }
               ],
               "successfullIf": 0,
@@ -6642,6 +6651,58 @@
                   },
                   "opcode": "PlayMusic",
                   "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "replacePeopleWeapon",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "humanId": 1,
+                  "newWeapon": {
+                    "name": "pike",
+                    "ref": "name"
+                  },
+                  "opcode": "ReplaceHumansWeapon",
+                  "weapon": {
+                    "name": "pike",
+                    "ref": "name"
+                  }
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "setSeatLootless",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "lootless": true,
+                  "opcode": "SetPlayerLootless",
+                  "player": 0
+                },
+                {
+                  "lootless": false,
+                  "opcode": "SetPlayerLootless",
+                  "player": 1
                 }
               ],
               "successfullIf": 0,
@@ -9534,6 +9595,14 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

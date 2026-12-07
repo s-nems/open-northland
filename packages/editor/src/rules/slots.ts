@@ -29,6 +29,7 @@ import {
   MASK_BITS,
   RESULT_FIELDS,
   type ScriptDocument,
+  SHARE_WHOLE_PCT,
   storedIn,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
@@ -53,6 +54,8 @@ import { goalRow, type RowView, resultRow } from './sentences/line.js';
 export const RANGE_MAX = 2047;
 /** The good `equipPeople` gives, which a slot of a person's equipment takes. */
 const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
+/** The line whose goods are both weapons: the one it replaces and the one it gives. */
+const REARMING_KIND = 'replacePeopleWeapon';
 /** The time an info line counts down from, which runs for at least a second. */
 const COUNTDOWN_FIELD = { kind: 'showInfoCountdown', field: 'seconds' } as const;
 /** The graphic `placeChest` lays, which a slot of the closed chests takes. */
@@ -121,7 +124,10 @@ export type SlotPick =
     }
   // Who a line makes or names: a figure of any people or a monster, or an identity of the seat's people.
   | { readonly kind: 'figure' | 'identity' }
-  | { readonly kind: 'content'; readonly content: 'vehicleType' | 'good' | 'equipment' | 'houseType' }
+  | {
+      readonly kind: 'content';
+      readonly content: 'vehicleType' | 'good' | 'equipment' | 'weapon' | 'houseType';
+    }
   | NumberPick
   // A limit also takes `all`.
   // A countdown is a time that runs for some.
@@ -241,6 +247,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'identity':
       return { kind: field.value };
     case 'good':
+      if (slot.line.kind === REARMING_KIND) return { kind: 'content', content: 'weapon' };
       return slot.line.kind === EQUIP_FIELD.kind && name === EQUIP_FIELD.field
         ? { kind: 'content', content: 'equipment' }
         : { kind: 'content', content: 'good' };
@@ -307,6 +314,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return number(FIRST_COUNT, CHANCE_MAX_PCT);
     case 'healthShare':
       return number(FIRST_COUNT, HEALTH_SHARE_MAX_PCT);
+    case 'share':
+      return number(FIRST_COUNT, SHARE_WHOLE_PCT);
     case 'fishCount':
       return number(FIRST_COUNT, FISH_PER_LINE_MAX);
     case 'stance':
