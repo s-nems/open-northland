@@ -2,9 +2,10 @@ import { LEGACY_HOUSE_NAMES } from './catalog/legacy-house-names.js';
 import { LEGACY_JOBS, LEGACY_UNITS } from './catalog/legacy-unit-names.js';
 
 /** The pack's name spaces a map names content in, as the names view lists them; an animal species is a
- *  tribe. */
+ *  tribe, a monster species a monster tribe's form. */
 export type ContentNameSpace =
   | 'tribes'
+  | 'monsters'
   | 'jobs'
   | 'goods'
   | 'vehicles'

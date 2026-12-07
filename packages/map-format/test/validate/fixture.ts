@@ -27,6 +27,7 @@ const VEHICLES = ['handcart'];
 export const NAMES: MapContentNames = {
   tribes: TRIBES,
   species: ['bears'],
+  monsters: ['werewolf'],
   jobs: JOBS,
   people: peopleTable(
     peopleRows({

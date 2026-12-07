@@ -1,6 +1,6 @@
 import type { SimEvent } from '@open-northland/sim';
 import { smoothUnit } from './blood.js';
-import { type BloodPalette, bloodAppearance } from './blood-appearance.js';
+import { type BloodPalette, bloodAppearance, type TribeMarkLookup } from './blood-appearance.js';
 import { bloodLoss, isBloodHit } from './blood-damage.js';
 
 /** Authored appearance: clothing dries, then clears over 150 game seconds without changing health. */
@@ -24,7 +24,7 @@ export class BloodCoats {
     if (!enabled) this.coats.clear();
   }
 
-  ingest(events: readonly SimEvent[], tick: number): void {
+  ingest(events: readonly SimEvent[], tick: number, marks?: TribeMarkLookup): void {
     if (!this.enabled) return;
     for (const [ref, coat] of this.coats) {
       if (tick - coat.tick < BLOOD_COAT_LIFETIME) break;
@@ -32,7 +32,7 @@ export class BloodCoats {
     }
     for (const event of events) {
       if (!isBloodHit(event)) continue;
-      const appearance = bloodAppearance(event.targetIdentity);
+      const appearance = bloodAppearance(event.targetIdentity, marks);
       const loss = Math.min(1, bloodLoss(event) * appearance.volume);
       this.add(event.target, tick, loss * 0.55, appearance.palette);
       if (event.kind === 'combatHit')

@@ -126,7 +126,7 @@ describe('loadScriptDocument and lowerMapScript', () => {
 
   const served = (body: unknown, ok = true) =>
     vi.fn(async () => jsonResponse(body, ok, ok ? 200 : 404)) as unknown as typeof fetch;
-  const IR = { tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }] };
+  const IR = { tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' as const }] };
 
   it('reads the script document, and nothing from a 404', async () => {
     const document = scriptDocument('cn_1');

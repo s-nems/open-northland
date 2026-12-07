@@ -67,6 +67,7 @@ describe('content names', () => {
     expect(mapContentNames(rows, { equipment, bodies: ['carrier'] })).toEqual({
       tribes: ['viking', 'bears', 'butterflies'],
       species: ['bears', 'butterflies'],
+      monsters: [],
       jobs: ['vehicle_cart', 'carrier', 'soldier_unarmed', 'soldier_sword'],
       // A vehicle's crew is no person, and a soldier's class is named by its weapon.
       people: {

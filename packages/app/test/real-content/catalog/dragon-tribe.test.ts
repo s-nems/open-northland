@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { type AuthoredJoinRows, DRAGON_HITPOINTS } from '@open-northland/data';
+import type { AuthoredJoinRows } from '@open-northland/data';
 import { components, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { ATTACK_ATOMIC } from '../../../src/catalog/atomics.js';
@@ -27,6 +27,8 @@ const DRAGON_WEAPON = {
   damage: { '0': 500, '1': 250, '2': 320, '3': 125, '4': 125, '6': 85, '7': 215, '8': 375, '9': 500 },
 };
 const DRAGON_SLUG = 'dragon';
+/** The dragon's pool the pack gives it (`monsterHitpoints`). */
+const DRAGON_HITPOINTS = 20000;
 const DRAGON_ATTACK_TICKS = 59;
 const DRAGON_BLOWS = 5;
 

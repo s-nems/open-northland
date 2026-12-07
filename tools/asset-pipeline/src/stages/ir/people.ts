@@ -6,7 +6,6 @@ import {
   type HeroType,
   type JobPlays,
   type JobType,
-  MONSTER_RULES,
   type PeopleRows,
   type PersonJob,
   type PlayedJobRows,
@@ -40,14 +39,11 @@ export interface PersonLanes {
   readonly buildings: BuildingType[];
 }
 
-/**
- * What `tribe` is: wildlife when an `[animaltype]` record names it, a monster tribe when it permits jobs
- * but no house, else a people.
- */
+/** What `tribe` is: wildlife when an `[animaltype]` record names it, a monster tribe when it has monster
+ *  forms, else a people. */
 function tribeKind(tribe: TribeRecord, animals: ReadonlySet<number>): TribeKind {
   if (animals.has(tribe.typeId)) return 'animal';
-  const permissions = tribe.permissions;
-  return permissions !== undefined && permissions.house.length === 0 ? 'monster' : 'civilization';
+  return tribe.monster === undefined ? 'civilization' : 'monster';
 }
 
 /**
@@ -93,13 +89,14 @@ export function withPersonLanes(rows: PersonLaneRows): PersonLanes {
     const tribeRow = tribeBySlug.get(tribe);
     if (tribeRow === undefined)
       throw new Error(`species "${id}" names tribe "${tribe}", which the content lacks`);
+    const { forms: _forms, ...rules } = tribeRow.monster ?? {};
     return {
       typeId: i + 1,
       id,
       tribe: tribeRow.typeId,
       playedJob: jobNumber(job),
       fights: personJobs.get(job)?.profession === SOLDIER_PROFESSION,
-      ...MONSTER_RULES.get(tribe),
+      ...rules,
     };
   });
   const played = { jobs, heroes, species, weapons: rows.weapons };

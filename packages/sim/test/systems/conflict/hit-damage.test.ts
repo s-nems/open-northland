@@ -180,14 +180,15 @@ describe('landedDamage - animals and buildings', () => {
     const DRAGON = 42;
     const SOLDIER_JOB = 31;
     const [SNAKE_SPECIES, DRAGON_SPECIES] = [1, 2];
+    const formOf = (species: string) => ({ forms: [{ jobType: SOLDIER_JOB, species }] });
     const base = combatCadenceContent();
     const content = parseContentSet(
       withLooks({
         ...base,
         tribes: [
           ...base.tribes,
-          { typeId: WERESNAKE, id: 'weresnake', kind: 'monster' },
-          { typeId: DRAGON, id: 'dragon', kind: 'monster' },
+          { typeId: WERESNAKE, id: 'weresnake', kind: 'monster', monster: formOf('weresnake') },
+          { typeId: DRAGON, id: 'dragon', kind: 'monster', monster: formOf('dragon') },
         ],
         species: [
           {

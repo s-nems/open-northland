@@ -28,6 +28,7 @@ const CAVE_MUSIC = MAP_MUSIC_CODES.missionViking1;
 const NO_NAMES: MapContentNames = {
   tribes: [],
   species: [],
+  monsters: [],
   jobs: [],
   people: peopleTable({}),
   goods: [],

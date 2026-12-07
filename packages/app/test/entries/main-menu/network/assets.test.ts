@@ -86,7 +86,7 @@ async function settle(): Promise<void> {
 }
 
 /** The content a verified map's script lowers over. */
-const CONTENT = { tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' }] };
+const CONTENT = { tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' as const }] };
 
 function harness(
   verify = vi.fn(async () => SAVE),

@@ -43,8 +43,8 @@ repository's `ita` overlays per map, per object-table id, for the history book a
 The pack's combat rules differ from the original data in these ways:
 
 - Every row of `rules/types/weapons.ini` has `damagevalue` columns past the armour materials: column 8
-  is what a wild animal takes, column 9 what a monster with a hide (the weresnake and the werewolf)
-  takes. A row without column 8 hits an animal with its leather column; one without column 9 hits such a
+  is what a wild animal takes, column 9 what a monster with a hide (`monsterHideFlag`, the weresnake and
+  the werewolf) takes. A row without column 8 hits an animal with its leather column; one without column 9 hits such a
   monster with the column of the material it wears. The dragon has no hide and takes the column of the
   material it wears, as a person does. Column 9 holds each row's bare column 0, so such a monster takes
   what an unarmoured person takes.
@@ -62,10 +62,41 @@ The pack's combat rules differ from the original data in these ways:
   werewolf (6): fighter job 31, natural weapon at weapon type 1, no trade it can be trained into.
   A map placement or script spawn of a Byzantine `soldier_spear_wooden` (tribe 3, job 32) joins as
   the dragon; a trade opcode naming job 32 still means the trainable Byzantine wooden spearman.
-  The dragon's hitpoints and every monster's starting stance are engine rules in
-  `packages/app/src/catalog/creatures.ts`.
+  Its rules and looks are the keys of [Monster tribes](#monster-tribes).
 - The sabre and axe soldier trades (jobs 36 to 39) and the axe hero (46) are absent. A map naming
   them gets the short or long sword soldier and Bjarni (`packages/data/src/catalog/legacy-unit-names.ts`).
+
+## Monster tribes
+
+A `[tribetype]` record in `rules/tribes/tribetypes.ini` is a monster tribe when it holds a
+`monsterForm` line; its people then build nothing, fight with the natural weapon at weapon type 1 and
+are placed by species. A new monster needs these keys, its records and its graphics, and no engine
+change. Every key below is the pack's; the original keeps these rules in its engine.
+
+| Key | Holds |
+| --- | --- |
+| `monsterForm <job> "<species>"` | one per form, in species order: the job the tribe plays the form as, which an `allowjob` line permits, and the species name a map places it by ([MAP-FORMAT.md "Content names"](formats/MAP-FORMAT.md#content-names)). A species name is unique across all monster tribes |
+| `monsterHideFlag 1` | a blow takes the weapons' monster column (column 9 above) |
+| `monsterAttackStanceFlag 1` | it starts in the ATTACK stance; without it, in DEFEND as a person |
+| `monsterHitpoints <n>` | its hitpoint pool; without it, a person's |
+
+The three rule keys on a record without a `monsterForm` fail the content build.
+
+Any tribe may carry these looks:
+
+| Key | Holds |
+| --- | --- |
+| `ownSkinFlag 1` | its people are drawn in their own colours, never the player's |
+| `bloodColor "<colour>"` | `red` (absent), `darkred`, `slateblue` or `burgundy` |
+| `bloodVolume <percent>` | how much it bleeds, in percent of a person's; absent, 100 |
+| `noFootprintsFlag 1` | its steps leave no print in snow, on a beach or in sand dust |
+
+The pack gives the weresnake (5) six forms (`weresnake_sheep`, `weresnake_chicken`, `weresnake`,
+`weresnake_lion`, `weresnake_wolf`, `weresnake_bear`), a hide, the attack stance, its own skin,
+slate-blue blood and no footprints; the werewolf (6) one form, the hide, the attack stance, its own skin
+and dark red blood at 150 percent; the dragon (42) one form, 20000 hitpoints and burgundy blood at 250
+percent. The forms, hides, stances and the weresnake's missing footprints are the original's behavior;
+the dragon, the blood and the skins are ours.
 
 ## Map-facing names
 
@@ -103,7 +134,7 @@ publication; the engine reads only the pack layout.
 
 The root manifest has exactly these fields:
 
-- `format`: `open-northland-data`; `version`: `6`; `base`: `base`.
+- `format`: `open-northland-data`; `version`: `7`; `base`: `base`.
 - `components`: records with a stable `id`, `kind` (`base` or `animation`) and source `sha256`.
   Exactly one component is the base. An animation is included only by an explicit release selection.
 - `campaigns`: unique campaign ids; empty until campaign sources are prepared.

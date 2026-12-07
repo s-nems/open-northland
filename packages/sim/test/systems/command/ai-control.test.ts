@@ -1,4 +1,3 @@
-import { WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiControl,
@@ -20,6 +19,9 @@ import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
 const PLAYER = 1;
+/** The test content's monster tribe. */
+const TEST_MONSTER_TRIBE = 16;
+
 function fixture() {
   const sim = new Simulation({ seed: 1, content: testContent() });
   const unit = sim.world.create();
@@ -128,22 +130,21 @@ describe('AI control transitions', () => {
     expect(aiControlEntity(sim.world, PLAYER)).toBeNull();
   });
 
-  it.each([WERESNAKE_TRIBE, WEREWOLF_TRIBE])(
-    'keeps monster tribe %i under map control on takeover',
-    (tribe) => {
-      const { sim, ctx } = fixture();
-      sim.world.add(sim.world.create(), PlayerPlacementRules, { tribes: new Map([[PLAYER, [tribe]]]) });
-      setAiControl(sim.world, ctx, {
-        kind: 'setAiControl',
-        player: PLAYER,
-        enabled: true,
-        computerEnabled: true,
-      });
-      const carrier = aiControlEntity(sim.world, PLAYER);
-      if (carrier === null) throw new Error('missing machine identity');
-      expect(sim.world.get(carrier, AiControl)).toMatchObject({ computerEnabled: false, mapAiEnabled: true });
-    },
-  );
+  it('keeps a monster tribe under map control on takeover', () => {
+    const { sim, ctx } = fixture();
+    sim.world.add(sim.world.create(), PlayerPlacementRules, {
+      tribes: new Map([[PLAYER, [TEST_MONSTER_TRIBE]]]),
+    });
+    setAiControl(sim.world, ctx, {
+      kind: 'setAiControl',
+      player: PLAYER,
+      enabled: true,
+      computerEnabled: true,
+    });
+    const carrier = aiControlEntity(sim.world, PLAYER);
+    if (carrier === null) throw new Error('missing machine identity');
+    expect(sim.world.get(carrier, AiControl)).toMatchObject({ computerEnabled: false, mapAiEnabled: true });
+  });
 
   it('stops colony decisions when any toggle the colony needs turns off', () => {
     const { sim, unit, ctx } = fixture();

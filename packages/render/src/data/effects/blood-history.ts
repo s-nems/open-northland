@@ -7,6 +7,7 @@ import {
   MAX_BLOOD_PER_NODE,
   makeBloodMarks,
 } from './blood.js';
+import type { TribeMarkLookup } from './blood-appearance.js';
 
 /** Ordered expiry and node budgets change only with impacts/removals; queries visit visible buckets. */
 export class BloodHistory {
@@ -33,9 +34,10 @@ export class BloodHistory {
     tick: number,
     snapshot?: WorldSnapshot,
     origins?: ReadonlyMap<number, { readonly hx: number; readonly hy: number }>,
+    marks?: TribeMarkLookup,
   ): void {
     this.expire(tick);
-    for (const mark of makeBloodMarks(events, tick, snapshot, origins)) {
+    for (const mark of makeBloodMarks(events, tick, snapshot, origins, marks)) {
       const key = nodeKey(mark);
       let sameNode = this.perNode.get(key);
       if (sameNode === undefined) {

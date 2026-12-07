@@ -158,6 +158,7 @@ export const societyContent = {
       typeId: 16,
       id: 'test_monster',
       kind: 'monster',
+      monster: { forms: [{ jobType: 31, species: 'test_monster' }] },
       atomicBindings: [{ jobType: 31, atomicId: 81, animation: 'monster_attack' }],
     },
   ],

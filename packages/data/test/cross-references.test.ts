@@ -168,7 +168,13 @@ describe('validateCrossReferences', () => {
   });
 
   it('requires a natural weapon to resolve within its own tribe', () => {
-    const tribe = { typeId: 5, id: 'monster', kind: 'monster', naturalWeaponType: 1 };
+    const tribe = {
+      typeId: 5,
+      id: 'monster',
+      kind: 'monster',
+      naturalWeaponType: 1,
+      monster: { forms: [{ jobType: 1, species: 'monster' }] },
+    };
     const foreignWeapon = { typeId: 1, id: 'other claw', tribeType: 6 };
     expect(() => parseWith({ tribes: [tribe], weapons: [foreignWeapon] })).toThrow(
       /tribe "monster" naturalWeaponType 1 has no scoped weapon/,
@@ -573,6 +579,39 @@ describe('validateCrossReferences', () => {
         species: [{ typeId: 1, id: 'werewolf', tribe: 1, playedJob: 1, fights: true }],
       },
       error: /species "werewolf" is of tribe 1, which is no monster tribe/,
+    },
+    {
+      name: 'a monster tribe without forms',
+      overrides: { tribes: [{ typeId: 5, id: 'werewolf', kind: 'monster' }] },
+      error: /tribe "werewolf" is of kind monster without monster forms/,
+    },
+    {
+      name: 'a form played as a job its tribe does not allow',
+      overrides: {
+        tribes: [
+          {
+            typeId: 5,
+            id: 'werewolf',
+            kind: 'monster',
+            permissions: { job: [0], house: [], good: [] },
+            monster: { forms: [{ jobType: 1, species: 'werewolf' }] },
+          },
+        ],
+      },
+      error: /tribe "werewolf" plays species "werewolf" as jobType 1, which it does not allow/,
+    },
+    {
+      name: 'two species of one name',
+      overrides: {
+        tribes: [
+          { typeId: 5, id: 'werewolf', kind: 'monster', monster: { forms: [{ jobType: 1, species: 'w' }] } },
+        ],
+        species: [
+          { typeId: 1, id: 'w', tribe: 5, playedJob: 1, fights: true },
+          { typeId: 2, id: 'w', tribe: 5, playedJob: 1, fights: true },
+        ],
+      },
+      error: /species "w" is named twice/,
     },
     // job experience
     {

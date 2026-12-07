@@ -1,4 +1,4 @@
-import type { JobEnables, JobRequirement, TribeKind } from '@open-northland/data';
+import type { JobEnables, JobRequirement, TribeKind, TribeRecord } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import {
   ATTACK_ATOMIC,
@@ -84,7 +84,8 @@ import { SANDBOX_JOB_ENABLES } from './tech-graph.js';
 /** `logicdefines.inc` MAKE_LOVE. The sim pins the same decoded define, so neither can drift alone. */
 const MAKE_LOVE_ATOMIC = 78;
 
-export interface SandboxTribe {
+export interface SandboxTribe
+  extends Pick<TribeRecord, 'monster' | 'ownSkin' | 'bloodColor' | 'bloodVolumePct' | 'noFootprints'> {
   readonly typeId: number;
   readonly id: string;
   readonly kind: TribeKind;
@@ -224,16 +225,13 @@ export function buildSandboxTribes(
       },
     ],
   });
-  const creatures = [
+  const creatures: readonly Omit<SandboxTribe, 'atomicBindings'>[] = [
     ...SANDBOX_ANIMAL_TRIBES.map((tribe) => ({ ...tribe, kind: 'animal' as const })),
     ...SANDBOX_MONSTER_TRIBES.map((tribe) => ({ ...tribe, kind: 'monster' as const })),
   ];
   for (const tribe of creatures) {
     tribes.set(tribe.typeId, {
-      typeId: tribe.typeId,
-      id: tribe.id,
-      kind: tribe.kind,
-      ...('naturalWeaponType' in tribe ? { naturalWeaponType: tribe.naturalWeaponType } : {}),
+      ...tribe,
       atomicBindings: CREATURE_ATTACKS.filter((attack) => attack.tribeType === tribe.typeId).map(
         (attack) => ({
           jobType: attack.jobType,

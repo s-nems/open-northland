@@ -161,6 +161,19 @@ function checkTribes(set: ContentSet, ids: IdSets): string[] {
       );
     if (t.naturalWeaponType !== undefined && !weaponTypesByTribe.get(t.typeId)?.has(t.naturalWeaponType))
       errors.push(`tribe "${t.id}" naturalWeaponType ${t.naturalWeaponType} has no scoped weapon`);
+    // A monster tribe plays each form as a job it permits, and only a monster tribe has forms.
+    if ((t.kind === 'monster') !== (t.monster !== undefined))
+      errors.push(
+        `tribe "${t.id}" is of kind ${t.kind} ${t.monster === undefined ? 'without' : 'with'} monster forms`,
+      );
+    for (const { jobType, species } of t.monster?.forms ?? []) {
+      if (!jobIds.has(jobType))
+        errors.push(`tribe "${t.id}" plays species "${species}" as unknown jobType ${jobType}`);
+      else if (t.permissions !== undefined && !t.permissions.job.includes(jobType))
+        errors.push(
+          `tribe "${t.id}" plays species "${species}" as jobType ${jobType}, which it does not allow`,
+        );
+    }
     // Atomic ids resolve against no extracted table (see `AtomicId`), so only the binding's job is checked.
     for (const b of t.atomicBindings) {
       if (!jobIds.has(b.jobType))
@@ -384,8 +397,11 @@ function checkPeople(set: ContentSet, { jobIds, tribeIds }: IdSets): string[] {
   }
   const species = firstByTypeId(set.species);
   const tribes = firstByTypeId(set.tribes);
+  const speciesByName = new Map<string, number>();
   for (const row of set.species) {
     if (species.get(row.typeId) !== row) errors.push(`species "${row.id}" repeats species ${row.typeId}`);
+    if (speciesByName.has(row.id)) errors.push(`species "${row.id}" is named twice`);
+    speciesByName.set(row.id, row.typeId);
     if (!jobIds.has(row.playedJob))
       errors.push(`species "${row.id}" is played as unknown jobType ${row.playedJob}`);
     if (!tribeIds.has(row.tribe)) errors.push(`species "${row.id}" references unknown tribe ${row.tribe}`);

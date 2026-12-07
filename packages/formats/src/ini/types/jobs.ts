@@ -7,6 +7,7 @@ import {
   type JobRequirementKind,
   type JobRequirementTarget,
   JobType,
+  MonsterTribe,
   TribeRecord,
 } from '@open-northland/data';
 import type { RuleSection } from '../grammar.js';
@@ -126,11 +127,36 @@ function extractJobRequirements(sec: RuleSection): JobRequirement[] {
  *  across all five body-form job changes is not traced; keeping it there is an approximation. */
 const MONSTER_INITIAL_WEAPON_TYPE = 1;
 
-/** Whether a `tribetype` record is a monster's: it allows equipment but no house. In the pack's
- *  `tribetypes.ini` that holds for the weresnake (5), the werewolf (6) and the dragon (42) alone; the
- *  playable tribes allow houses, the animal tribes no equipment. */
-function isMonsterRecord(sec: RuleSection): boolean {
-  return findProps(sec, 'allowequip').length > 0 && findProps(sec, 'allowhouse').length === 0;
+/** A record's `<key> 1` flag, absent unless it is set. */
+function setFlag(sec: RuleSection, key: string): true | undefined {
+  return getInt(sec, key) === 1 ? true : undefined;
+}
+
+/** A record's monster tribe from its `monsterForm <job> "<species>"` lines and `monster*` rules; undefined
+ *  for a record without a form. A form line without a job number and a species name throws. */
+/** The keys that rule a monster tribe, which only a tribe with a form may carry. */
+const MONSTER_RULE_KEYS = ['monsterHitpoints', 'monsterAttackStanceFlag', 'monsterHideFlag'] as const;
+
+function extractMonster(sec: RuleSection, src: SourceRef): MonsterTribe | undefined {
+  const forms = findProps(sec, 'monsterForm').map((p) => {
+    const jobType = Number.parseInt(p.values[0] ?? '', 10);
+    const species = p.values[1];
+    if (Number.isNaN(jobType) || species === undefined || species === '')
+      throw new Error(`ini: \`monsterForm\` without a job and a species in ${src.file}`);
+    return { jobType, species };
+  });
+  if (forms.length === 0) {
+    const stray = MONSTER_RULE_KEYS.find((key) => findProps(sec, key).length > 0);
+    if (stray !== undefined)
+      throw new Error(`ini: \`${stray}\` on a tribe without a \`monsterForm\` in ${src.file}`);
+    return undefined;
+  }
+  return MonsterTribe.parse({
+    forms,
+    hitpoints: getInt(sec, 'monsterHitpoints'),
+    startsInAttack: setFlag(sec, 'monsterAttackStanceFlag'),
+    hide: setFlag(sec, 'monsterHideFlag'),
+  });
 }
 
 /** The readable mod `tribetypes.ini` covers the playable tribes and the animal tribes alike. */
@@ -148,12 +174,18 @@ export function extractTribes(sections: readonly RuleSection[], src: SourceRef):
       if (Number.isNaN(jobType) || Number.isNaN(atomicId) || animation === undefined) continue;
       atomicBindings.push({ jobType, atomicId, animation });
     }
+    const monster = extractMonster(sec, src);
     tribes.push(
       TribeRecord.parse({
         typeId,
         id: name ? slug(name) : `tribe_${typeId}`,
         name,
-        naturalWeaponType: isMonsterRecord(sec) ? MONSTER_INITIAL_WEAPON_TYPE : undefined,
+        naturalWeaponType: monster === undefined ? undefined : MONSTER_INITIAL_WEAPON_TYPE,
+        monster,
+        ownSkin: setFlag(sec, 'ownSkinFlag'),
+        bloodColor: getStr(sec, 'bloodColor'),
+        bloodVolumePct: getInt(sec, 'bloodVolume'),
+        noFootprints: setFlag(sec, 'noFootprintsFlag'),
         atomicBindings,
         permissions: {
           job: getIntList(sec, 'allowjob'),

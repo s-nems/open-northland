@@ -73,6 +73,7 @@ export function tribeContent(): ContentSet {
           typeId: 6,
           id: 'werewolf',
           kind: 'monster',
+          monster: { forms: [{ jobType: 0, species: 'werewolf' }] },
           atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'ww_walk' }],
         },
       ],

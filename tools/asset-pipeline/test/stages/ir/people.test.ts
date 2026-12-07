@@ -1,4 +1,4 @@
-import { type BuildingType, DRAGON_HITPOINTS, type JobType, type TribeRecord } from '@open-northland/data';
+import type { BuildingType, JobType, MonsterTribe, TribeRecord } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { withPersonLanes } from '../../../src/stages/ir/people.js';
 
@@ -15,7 +15,10 @@ const tribe = (
   id: string,
   jobs: number[],
   houses: number[],
-  rules: Pick<TribeRecord, 'jobEnables' | 'jobRequirements'> = { jobEnables: [], jobRequirements: [] },
+  rules: Pick<TribeRecord, 'jobEnables' | 'jobRequirements'> & { monster?: MonsterTribe } = {
+    jobEnables: [],
+    jobRequirements: [],
+  },
 ): TribeRecord => ({
   typeId,
   id,
@@ -43,6 +46,8 @@ const HERO_UNARMED = 42;
 const XENA = 47;
 const BOW_CLASS = 41;
 const PERSON_JOBS = [1, 5, CIVILIAN, BREEDER, SOLDIER, SPEAR_CLASS, BOW_CLASS, HERO_UNARMED, XENA];
+const DRAGON_HITPOINTS = 20000;
+const NO_TECH = { jobEnables: [], jobRequirements: [] };
 const SPEAR = 1;
 const BOW = 2;
 const TOWER = 40;
@@ -76,8 +81,22 @@ const ROWS = {
       ],
       jobRequirements: [need(SPEAR_CLASS), need(1), need(XENA), need(MASON)],
     }),
-    tribe(5, 'weresnake', [BREEDER, SOLDIER, SPEAR_CLASS], []),
-    tribe(42, 'dragon', [SOLDIER], []),
+    tribe(5, 'weresnake', [BREEDER, SOLDIER, SPEAR_CLASS], [], {
+      ...NO_TECH,
+      monster: {
+        startsInAttack: true,
+        hide: true,
+        forms: [
+          { jobType: BREEDER, species: 'weresnake_sheep' },
+          { jobType: SOLDIER, species: 'weresnake' },
+          { jobType: SPEAR_CLASS, species: 'weresnake_lion' },
+        ],
+      },
+    }),
+    tribe(42, 'dragon', [SOLDIER], [], {
+      ...NO_TECH,
+      monster: { hitpoints: DRAGON_HITPOINTS, forms: [{ jobType: SOLDIER, species: 'dragon' }] },
+    }),
     tribe(8, 'bears', [48], []),
   ],
   weapons: [

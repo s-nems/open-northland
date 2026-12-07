@@ -181,7 +181,7 @@ export class WorldMarks {
   ) {
     this.mapPings = new MapPingLayer(mapPingPin);
     this.rallyBanners = new RallyBannerLayer(rallyBanner);
-    this.blood = new BloodLayer(spriteLayer);
+    this.blood = new BloodLayer(spriteLayer, sheet?.tribeMarks);
     this.effects = new CombatEffectsLayer((sprite, id, groundY, lift) =>
       this.blood.surfaces.restore(sprite, id, groundY, lift),
     );

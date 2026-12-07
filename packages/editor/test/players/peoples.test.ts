@@ -7,8 +7,8 @@ import { PEOPLE } from '../fixtures/people.js';
 import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
 
 const TRIBES = [
-  { typeId: 1, id: 'viking' },
-  { typeId: 5, id: 'weresnake' },
+  { typeId: 1, id: 'viking', kind: 'civilization' },
+  { typeId: 5, id: 'weresnake', kind: 'monster' },
 ];
 const ROWS: LoweringRows = { tribes: TRIBES };
 const content = { isMonster: monsterTest(TRIBES), people: PEOPLE };

@@ -68,6 +68,7 @@ export const COMMITTED_PEOPLE_ROWS = peopleRows({
 export const COMMITTED_MAP_NAMES: MapContentNames = {
   tribes: TRIBES,
   species: SPECIES,
+  monsters: peopleTable(COMMITTED_PEOPLE_ROWS).monsters.map((monster) => monster.species),
   jobs: JOBS,
   people: peopleTable(COMMITTED_PEOPLE_ROWS),
   goods: GOODS,

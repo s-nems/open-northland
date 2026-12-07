@@ -1,4 +1,3 @@
-import { WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
 import {
   AiControl,
   AssistantFoundsFamilies,
@@ -28,6 +27,7 @@ import { forgetAllOffenders } from '../conflict/offenders.js';
 import type { SystemContext } from '../context.js';
 import { followSeatControl } from '../match/strength-rules.js';
 import { defaultStance, MILITARY_MODE, seatLeftToMapAi } from '../readviews/stances.js';
+import { isMonsterTribe } from '../readviews/tribes/monsters.js';
 import { retireComputerCampaign, standDownAutonomousSorties, withdrawAiOrders } from './ai-lifecycle.js';
 import {
   clearAssistantWeaponVetoes,
@@ -127,8 +127,9 @@ function applyAiControl(
   const modules = computerModuleEnables(command.modules);
   const mapAiEnabled = command.mapAiEnabled ?? true;
   const tribe = playerPlacementTribes(world, command.player)?.[0];
+  // A monster tribe's seat has no computer player, only the map's plan.
   const computerEnabled =
-    (command.computerEnabled ?? true) && tribe !== WEREWOLF_TRIBE && tribe !== WERESNAKE_TRIBE;
+    (command.computerEnabled ?? true) && (tribe === undefined || !isMonsterTribe(ctx.content, tribe));
   if (carrier === null) {
     const created = world.create();
     const difficulty = command.difficulty ?? 'hard';

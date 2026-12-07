@@ -1,6 +1,6 @@
 import { entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
 import { halfCellToScreen, halfCellToScreenX, ONE, TILE_HALF_H, tileToScreen } from '../projection/index.js';
-import { type BloodPalette, bloodAppearance } from './blood-appearance.js';
+import { type BloodPalette, bloodAppearance, type TribeMarkLookup } from './blood-appearance.js';
 import { type BloodHit, bloodLoss, isBloodHit } from './blood-damage.js';
 import { frac } from './random.js';
 
@@ -47,6 +47,7 @@ export function makeBloodMarks(
   tick: number,
   snapshot?: WorldSnapshot,
   projectileOrigins?: ReadonlyMap<number, { readonly hx: number; readonly hy: number }>,
+  marks?: TribeMarkLookup,
 ): readonly BloodMark[] {
   if (!events.some(isBloodHit)) return [];
   const next: BloodMark[] = [];
@@ -81,7 +82,7 @@ export function makeBloodMarks(
     const dy = from === undefined ? 0 : event.at.hy * TILE_HALF_H - from.y * 2;
     next.push({
       ...event.at,
-      ...bloodAppearance(event.targetIdentity),
+      ...bloodAppearance(event.targetIdentity, marks),
       target: event.target,
       spawnTick: tick,
       amount:

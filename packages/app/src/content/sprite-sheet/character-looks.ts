@@ -1,5 +1,4 @@
 import type { SpriteLayer } from '@open-northland/render';
-import { OWN_SKIN_TRIBES } from '../../catalog/creatures.js';
 import { INDEXED_CHARACTER_PALETTE } from '../../catalog/roster.js';
 import { diag } from '../../diag/index.js';
 import { servedShadowStem } from '../ir/joins.js';
@@ -57,8 +56,9 @@ export function resolveLooks(
   palette: string | undefined,
 ): Map<number, Map<CharacterSpecId, ResolvedLook[]>> {
   const byTribe = new Map<number, Map<CharacterSpecId, ResolvedLook[]>>();
+  const ownSkins = new Set(ir?.tribes?.flatMap((row) => (row.ownSkin === true ? [row.typeId] : [])));
   for (const tribe of tribes) {
-    const skin = OWN_SKIN_TRIBES.has(tribe) ? undefined : palette;
+    const skin = ownSkins.has(tribe) ? undefined : palette;
     const resolved = new Map<CharacterSpecId, ResolvedLook[]>();
     for (const [specId, chain] of tribeLooks(ir, tribe)) {
       resolved.set(

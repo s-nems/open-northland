@@ -1,4 +1,4 @@
-import { MONSTER_RULES, type SpeciesType } from '@open-northland/data';
+import type { MonsterTribe, SpeciesType, TribeRecord } from '@open-northland/data';
 import {
   ANIMAL_TRIBE_BEARS,
   ANIMAL_TRIBE_LIONESSES,
@@ -13,63 +13,90 @@ import {
   JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SPEAR_WOODEN,
   JOB_SOLDIER_UNARMED,
+  SOLDIER_JOB_MAX,
+  SOLDIER_JOB_MIN,
 } from './jobs.js';
 
 export const MONSTER_TRIBE_WERESNAKE = 5;
 export const MONSTER_TRIBE_WEREWOLF = 6;
 /** The dragon's own `[tribetype]` in our data pack. */
 export const MONSTER_TRIBE_DRAGON = 42;
-export const MONSTER_TRIBES: ReadonlySet<number> = new Set([
-  MONSTER_TRIBE_WERESNAKE,
-  MONSTER_TRIBE_WEREWOLF,
-  MONSTER_TRIBE_DRAGON,
-]);
-/** The monsters drawn in their own skins instead of the player colour; the dragon's body takes the player
- *  colour like a person's. */
-export const OWN_SKIN_TRIBES: ReadonlySet<number> = new Set([
-  MONSTER_TRIBE_WERESNAKE,
-  MONSTER_TRIBE_WEREWOLF,
-]);
 
 /** `weapontype` id 1, the claw/fist slot a monster's natural weapon binds at (tribe-scoped, extracted). */
 export const NATURAL_WEAPON_TYPE = 1;
 
-export const SANDBOX_MONSTER_TRIBES = [
-  { typeId: MONSTER_TRIBE_WERESNAKE, id: 'weresnake', naturalWeaponType: NATURAL_WEAPON_TYPE },
-  { typeId: MONSTER_TRIBE_WEREWOLF, id: 'werewolf', naturalWeaponType: NATURAL_WEAPON_TYPE },
-  { typeId: MONSTER_TRIBE_DRAGON, id: 'dragon' },
-] as const;
+/** The dragon's hitpoint pool, as the pack gives it. */
+const DRAGON_HITPOINTS = 20000;
+/** How much the werewolf and the dragon bleed, in percent of a person's, as the pack gives it. */
+const WEREWOLF_BLOOD_PCT = 150;
+const DRAGON_BLOOD_PCT = 250;
 
-/** The sandbox's monster species, as the pack's species lane names them: each monster tribe in the unarmed
- *  soldier's job, and the weresnake's other forms. A form played as a soldier's job fights. */
-const SANDBOX_SPECIES_FORMS = [
-  { id: 'weresnake', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_SOLDIER_UNARMED, fights: true },
+type SandboxMonsterTribe = Pick<TribeRecord, 'ownSkin' | 'bloodColor' | 'bloodVolumePct' | 'noFootprints'> & {
+  readonly typeId: number;
+  readonly id: string;
+  readonly naturalWeaponType?: number;
+  readonly monster: MonsterTribe;
+};
+
+/** The sandbox's monster tribes with the keys the pack gives theirs. The weresnake's forms follow the
+ *  unarmed soldier's, so its species number from 1 as the sandbox's scenes name them. */
+export const SANDBOX_MONSTER_TRIBES: readonly SandboxMonsterTribe[] = [
   {
-    id: 'weresnake_lion',
-    tribe: SANDBOX_MONSTER_TRIBES[0],
-    playedJob: JOB_SOLDIER_SPEAR_WOODEN,
-    fights: true,
+    typeId: MONSTER_TRIBE_WERESNAKE,
+    id: 'weresnake',
+    naturalWeaponType: NATURAL_WEAPON_TYPE,
+    ownSkin: true,
+    bloodColor: 'slateblue',
+    noFootprints: true,
+    monster: {
+      hide: true,
+      startsInAttack: true,
+      forms: [
+        { jobType: JOB_SOLDIER_UNARMED, species: 'weresnake' },
+        { jobType: JOB_SOLDIER_SPEAR_WOODEN, species: 'weresnake_lion' },
+        { jobType: JOB_SOLDIER_SPEAR, species: 'weresnake_wolf' },
+        { jobType: JOB_SOLDIER_BROADSWORD, species: 'weresnake_bear' },
+        { jobType: JOB_BREEDER, species: 'weresnake_sheep' },
+        { jobType: JOB_FARMER, species: 'weresnake_chicken' },
+      ],
+    },
   },
-  { id: 'weresnake_wolf', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_SOLDIER_SPEAR, fights: true },
-  { id: 'weresnake_bear', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_SOLDIER_BROADSWORD, fights: true },
-  { id: 'weresnake_sheep', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_BREEDER, fights: false },
-  { id: 'weresnake_chicken', tribe: SANDBOX_MONSTER_TRIBES[0], playedJob: JOB_FARMER, fights: false },
-  { id: 'werewolf', tribe: SANDBOX_MONSTER_TRIBES[1], playedJob: JOB_SOLDIER_UNARMED, fights: true },
-  { id: 'dragon', tribe: SANDBOX_MONSTER_TRIBES[2], playedJob: JOB_SOLDIER_UNARMED, fights: true },
-] as const;
+  {
+    typeId: MONSTER_TRIBE_WEREWOLF,
+    id: 'werewolf',
+    naturalWeaponType: NATURAL_WEAPON_TYPE,
+    ownSkin: true,
+    bloodColor: 'darkred',
+    bloodVolumePct: WEREWOLF_BLOOD_PCT,
+    monster: {
+      hide: true,
+      startsInAttack: true,
+      forms: [{ jobType: JOB_SOLDIER_UNARMED, species: 'werewolf' }],
+    },
+  },
+  {
+    typeId: MONSTER_TRIBE_DRAGON,
+    id: 'dragon',
+    bloodColor: 'burgundy',
+    bloodVolumePct: DRAGON_BLOOD_PCT,
+    monster: { hitpoints: DRAGON_HITPOINTS, forms: [{ jobType: JOB_SOLDIER_UNARMED, species: 'dragon' }] },
+  },
+];
 
-/** {@link SANDBOX_SPECIES_FORMS} as `species[]` rows, numbered in list order, each with its tribe's
- *  monster rules. */
-export const SANDBOX_SPECIES: readonly SpeciesType[] = SANDBOX_SPECIES_FORMS.map(
-  ({ id, tribe, playedJob, fights }, at) => ({
-    typeId: at + 1,
-    id,
-    tribe: tribe.typeId,
-    playedJob,
-    fights,
-    ...MONSTER_RULES.get(tribe.id),
-  }),
-);
+/** {@link SANDBOX_MONSTER_TRIBES}' forms as `species[]` rows, numbered in list order, each with its tribe's
+ *  rules; a form played as a soldier's job fights. */
+export const SANDBOX_SPECIES: readonly SpeciesType[] = SANDBOX_MONSTER_TRIBES.flatMap(
+  ({ typeId, monster }) => {
+    const { forms, ...rules } = monster;
+    return forms.map(({ jobType, species }) => ({
+      id: species,
+      tribe: typeId,
+      playedJob: jobType,
+      fights: jobType >= SOLDIER_JOB_MIN && jobType <= SOLDIER_JOB_MAX,
+      ...rules,
+    }));
+  },
+).map((row, at) => ({ typeId: at + 1, ...row }));
 
 // Readable setatomic and atomicanimation rows. Event 25 lands a blow, 34 cues sound, and 26 moves
 // the animal forward. The two monster clips author three blows each.

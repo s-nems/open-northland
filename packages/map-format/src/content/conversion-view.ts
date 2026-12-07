@@ -62,6 +62,7 @@ export interface ConversionJoinRows {
   readonly tribes: readonly (ConversionNamedType & {
     readonly kind: TribeKind;
     readonly permissions?: ConversionPermissions;
+    readonly monster?: ConversionMonster;
   })[];
   readonly goods: readonly ConversionNamedType[];
   readonly vehicles: readonly (ConversionNamedType & { readonly jobId?: number })[];
@@ -81,6 +82,11 @@ export interface ConversionJoinRows {
 export interface ConversionPermissions {
   readonly job: readonly number[];
   readonly house: readonly number[];
+}
+
+/** A monster tribe's forms: the job each species is played as. */
+export interface ConversionMonster {
+  readonly forms: readonly { readonly jobType: number; readonly species: string }[];
 }
 
 /** The content rows a converter lifts an original map with, plain JSON and small enough to hand to a
@@ -140,6 +146,9 @@ export const MapConversionView = z.strictObject({
       namedType.extend({
         kind: TribeKind,
         permissions: z.strictObject({ job: z.array(id), house: z.array(id) }).exactOptional(),
+        monster: z
+          .strictObject({ forms: z.array(z.strictObject({ jobType: id, species: z.string() })) })
+          .exactOptional(),
       }),
     ),
     goods: z.array(namedType),
@@ -215,6 +224,7 @@ export interface ConversionRows extends GroundRows, ChestRows {
   readonly tribes: readonly (NamedTypeRow & {
     readonly kind: TribeKind;
     readonly permissions?: ConversionPermissions | undefined;
+    readonly monster?: ConversionMonster | undefined;
   })[];
   readonly goods: readonly NamedTypeRow[];
   readonly vehicles: readonly (NamedTypeRow & { readonly jobId?: number | undefined })[];
@@ -297,11 +307,14 @@ export function mapConversionView(ir: ConversionRows): MapConversionView {
           : [{ typeId, id: slug, ...(kind === undefined ? {} : { kind }) }],
       ),
       jobs: namedTypes(ir.jobs, ({ baseJob }) => (baseJob === undefined ? {} : { baseJob })),
-      tribes: namedTypes(ir.tribes, ({ kind, permissions }) => ({
+      tribes: namedTypes(ir.tribes, ({ kind, permissions, monster }) => ({
         kind,
         ...(permissions === undefined
           ? {}
           : { permissions: { job: [...permissions.job], house: [...permissions.house] } }),
+        ...(monster === undefined
+          ? {}
+          : { monster: { forms: monster.forms.map(({ jobType, species }) => ({ jobType, species })) } }),
       })),
       goods: namedTypes(ir.goods),
       vehicles: namedTypes(ir.vehicles, ({ jobId }) => (jobId === undefined ? {} : { jobId })),

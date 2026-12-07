@@ -1,6 +1,6 @@
-import { WERESNAKE_TRIBE } from '@open-northland/data';
 import { cellOfNode } from '@open-northland/sim';
 import type { SceneGround } from '../scene/index.js';
+import type { TribeMarkLookup } from './blood-appearance.js';
 
 /**
  * What an adult human leaves where it steps onto a node, by the ground of that node's cell.
@@ -91,9 +91,14 @@ export function footfallAt(ground: FootfallGround, hx: number, hy: number): Foot
   return KIND_BY_CODE[ground.cells[cy * ground.width + cx] ?? NO_FOOTFALL];
 }
 
-/** Original behavior: every adult human but a weresnake marks the ground where it steps. */
-export function marksGround(walker: { readonly young?: boolean; readonly tribe?: number }): boolean {
-  return walker.young !== true && walker.tribe !== WERESNAKE_TRIBE;
+/** Original behavior: every adult human marks the ground where it steps, but a tribe whose steps print
+ *  nothing, as the weresnake's (`noFootprintsFlag`). */
+export function marksGround(
+  walker: { readonly young?: boolean; readonly tribe?: number },
+  marks: TribeMarkLookup | undefined,
+): boolean {
+  if (walker.young === true) return false;
+  return walker.tribe === undefined || marks?.(walker.tribe)?.footprints !== false;
 }
 
 /** A node's column on the lattice, each odd row's stagger counted: a column step keeps it. */

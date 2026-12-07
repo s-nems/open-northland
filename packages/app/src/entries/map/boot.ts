@@ -27,7 +27,6 @@ import {
 } from '@open-northland/render';
 import type { MatchRulesView, SaveGame, SaveGameHeader } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
-import { MONSTER_TRIBES } from '../../catalog/creatures.js';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../content/map/content-names.js';
@@ -387,7 +386,12 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     await boot.begin('sprites');
     const goods = realContent?.content.goods ?? sandboxGoods();
     const adminCharacterTribes = adminTools
-      ? [...MONSTER_TRIBES, ...HERO_PRESETS.map((preset) => preset.tribe)]
+      ? [
+          ...(ir?.tribes ?? []).flatMap(({ typeId, kind }) =>
+            kind === 'monster' && typeId !== undefined ? [typeId] : [],
+          ),
+          ...HERO_PRESETS.map((preset) => preset.tribe),
+        ]
       : [];
     const content = realContent?.content ?? null;
     const looks =

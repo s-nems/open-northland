@@ -135,24 +135,69 @@ describe('extractJobExperience', () => {
 });
 
 describe('extractTribes', () => {
-  it('gives every tribe that equips but builds nothing, the monsters, its initial natural weapon type', () => {
+  it('reads a monster tribe off its forms, with its rules, looks and initial natural weapon type', () => {
     const tribes = extractTribes(
       parseIniSections(
         [
           '[tribetype]\ntype 1\nallowjob 31\nallowhouse 3\nallowequip 30\n', // a playable tribe
-          '[tribetype]\ntype 6\nallowjob 31\nallowequip 30\nallowequip 33\n', // the werewolf
-          '[tribetype]\ntype 42\nname "dragon"\nallowjob 31\nallowequip 30\n', // its copy, the dragon
-          '[tribetype]\ntype 8\nallowjob 34\nallowjob 48\n', // an animal tribe
+          '[tribetype]\ntype 5\nname "weresnake"\nmonsterForm 16 "weresnake_sheep"\nmonsterForm 31 "weresnake"\n' +
+            'monsterHideFlag 1\nmonsterAttackStanceFlag 1\nownSkinFlag 1\nbloodColor "slateblue"\n' +
+            'noFootprintsFlag 1\nallowjob 16\nallowjob 31\nallowequip 30\n',
+          '[tribetype]\ntype 42\nname "dragon"\nmonsterForm 31 "dragon"\nmonsterHitpoints 20000\n' +
+            'bloodColor "burgundy"\nbloodVolume 250\nallowjob 31\nallowequip 30\n',
+          // Equipment without a house no longer makes a monster: only a form does.
+          '[tribetype]\ntype 6\nallowjob 31\nallowequip 30\n',
         ].join(''),
       ),
       { file: 'synthetic.ini' },
     );
-    expect(tribes.map((tribe) => [tribe.typeId, tribe.naturalWeaponType])).toEqual([
-      [1, undefined],
-      [6, 1],
-      [42, 1],
-      [8, undefined],
+    expect(
+      tribes.map(
+        ({ typeId, naturalWeaponType, monster, ownSkin, bloodColor, bloodVolumePct, noFootprints }) => ({
+          typeId,
+          naturalWeaponType,
+          monster,
+          ownSkin,
+          bloodColor,
+          bloodVolumePct,
+          noFootprints,
+        }),
+      ),
+    ).toEqual([
+      { typeId: 1 },
+      {
+        typeId: 5,
+        naturalWeaponType: 1,
+        monster: {
+          hide: true,
+          startsInAttack: true,
+          forms: [
+            { jobType: 16, species: 'weresnake_sheep' },
+            { jobType: 31, species: 'weresnake' },
+          ],
+        },
+        ownSkin: true,
+        bloodColor: 'slateblue',
+        noFootprints: true,
+      },
+      {
+        typeId: 42,
+        naturalWeaponType: 1,
+        monster: { hitpoints: 20000, forms: [{ jobType: 31, species: 'dragon' }] },
+        bloodColor: 'burgundy',
+        bloodVolumePct: 250,
+      },
+      { typeId: 6 },
     ]);
+  });
+
+  it('throws on a monster form without a job and a species, and on monster rules without a form', () => {
+    expect(() =>
+      extractTribes(parseIniSections('[tribetype]\ntype 5\nmonsterForm "weresnake"\n'), { file: 'f.ini' }),
+    ).toThrow(/`monsterForm` without a job and a species/);
+    expect(() =>
+      extractTribes(parseIniSections('[tribetype]\ntype 5\nmonsterHitpoints 9000\n'), { file: 'f.ini' }),
+    ).toThrow(/`monsterHitpoints` on a tribe without a `monsterForm`/);
   });
   it('maps `setatomic` triples to (jobType, atomicId, animation) bindings in file order', () => {
     const tribes = extractTribes(parseIniSections(TRIBETYPES_INI), {

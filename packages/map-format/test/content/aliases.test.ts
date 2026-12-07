@@ -37,6 +37,7 @@ const FORMAT_JOBS: ReadonlySet<string> = new Set([
 const jobNow = (job: string): string => (FORMAT_JOBS.has(job) ? job : now(job));
 const SPACES: Readonly<Record<ContentNameSpace, readonly string[]>> = {
   tribes: PACK.tribes,
+  monsters: PACK.monsters,
   jobs: PACK.jobs.filter((job) => !FORMAT_JOBS.has(job)),
   goods: PACK.goods,
   vehicles: PACK.vehicles,
@@ -63,7 +64,17 @@ const peopleRows = (renamed: boolean) => {
   const { tribes, jobs, goods, vehicles } = COMMITTED_PEOPLE_ROWS;
   return {
     ...COMMITTED_PEOPLE_ROWS,
-    tribes: tribes.map(spelled(now)),
+    // A monster tribe's forms name their species, which the rename spells anew too.
+    tribes: tribes.map(spelled(now)).map((tribe) =>
+      renamed && 'monster' in tribe
+        ? {
+            ...tribe,
+            monster: {
+              forms: tribe.monster.forms.map((form) => ({ ...form, species: now(form.species) })),
+            },
+          }
+        : tribe,
+    ),
     jobs: jobs.map(spelled(jobNow)),
     goods: goods.map(spelled(now)),
     vehicles: vehicles.map(spelled(now)),
@@ -75,6 +86,7 @@ const RENAMED: MapContentNames = {
   ...PACK,
   tribes: PACK.tribes.map(now),
   species: PACK.species.map(now),
+  monsters: PACK.monsters.map(now),
   jobs: PACK.jobs.map(jobNow),
   people: peopleTable(peopleRows(true)),
   goods: PACK.goods.map(now),

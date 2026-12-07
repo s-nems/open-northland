@@ -23,7 +23,7 @@ export const CONTENT_NAME_ALIASES: ContentNameAliases = {};
 export const NAME_SPACE: Readonly<Record<ContentNameKind, ContentNameSpace | null>> = {
   tribe: 'tribes',
   species: 'tribes',
-  monster: 'tribes',
+  monster: 'monsters',
   profession: 'jobs',
   hero: null,
   good: 'goods',

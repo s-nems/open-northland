@@ -518,7 +518,7 @@ export class SpritePool {
   }
 
   ingestBlood(events: readonly SimEvent[], tick: number): void {
-    this.bloodCoats.ingest(events, tick);
+    this.bloodCoats.ingest(events, tick, this.sheet?.tribeMarks);
     if (events.length > 0) this.coatsIngested = true;
   }
 
@@ -1116,7 +1116,8 @@ export class SpritePool {
     for (const item of items) {
       const kind = item.kind;
       if (kind === 'settler') {
-        if (standsOnMapGround(item)) this.walkers.push({ ref: item.ref, marksGround: marksGround(item) });
+        if (standsOnMapGround(item))
+          this.walkers.push({ ref: item.ref, marksGround: marksGround(item, this.sheet?.tribeMarks) });
       } else if (kind === 'building' || kind === 'palisade') {
         if (item.hpFrac !== undefined)
           this.damaged.push({

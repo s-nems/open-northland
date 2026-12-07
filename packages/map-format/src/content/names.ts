@@ -49,6 +49,8 @@ export interface MapContentNames {
   readonly tribes: readonly string[];
   /** The tribes with an animal record, living or not. */
   readonly species: readonly string[];
+  /** The monster species, each a monster tribe's form ({@link people}' `monsters`). */
+  readonly monsters: readonly string[];
   /** Every job, which the people rules below are keyed by; a map names a person by {@link people}. */
   readonly jobs: readonly string[];
   /** Who a map may place: each person job with the identity that names it, the soldier class each
@@ -113,11 +115,13 @@ export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): Ma
   const animalTribes = new Set<number | undefined>();
   for (const { tribeType } of ir.animals) if (tribeType !== undefined) animalTribes.add(tribeType);
   const looks = buildingLooks(ir);
+  const table = peopleTable(ir);
   return {
     tribes: slugs(ir.tribes),
     species: slugs(ir.tribes.filter((tribe) => animalTribes.has(tribe.typeId))),
+    monsters: table.monsters.map((monster) => monster.species),
     jobs: slugs(ir.jobs),
-    people: peopleTable(ir),
+    people: table,
     goods: slugs(ir.goods),
     vehicles: slugs(ir.vehicles),
     buildings: slugs(ir.buildings),

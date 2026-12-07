@@ -107,6 +107,7 @@ export const TINY_CATALOG_FINGERPRINT = servedFingerprint(TINY_MAP, scriptDocume
 export const CATALOG_CONTENT_NAMES: MapContentNames = {
   tribes: [],
   species: [],
+  monsters: [],
   jobs: [],
   people: peopleTable({}),
   goods: [],

@@ -10,6 +10,7 @@ import {
   GROUND_SQUASH,
   smoothUnit,
 } from '../../data/effects/blood.js';
+import type { TribeMarkLookup } from '../../data/effects/blood-appearance.js';
 import { BloodHistory } from '../../data/effects/blood-history.js';
 import {
   halfCellToScreenX,
@@ -112,7 +113,10 @@ export class BloodLayer {
     visible: false,
   };
 
-  constructor(private readonly spriteLayer: Container) {}
+  constructor(
+    private readonly spriteLayer: Container,
+    private readonly tribeMarks?: TribeMarkLookup,
+  ) {}
 
   /** Diagnostic snapshot; rendering reads the spatial index instead. */
   get marks(): readonly BloodMark[] {
@@ -151,7 +155,7 @@ export class BloodLayer {
         if (oldest !== undefined) this.launches.delete(oldest);
       }
     }
-    this.history.ingest(events, tick, snapshot, this.launches);
+    this.history.ingest(events, tick, snapshot, this.launches, this.tribeMarks);
     for (const event of events)
       if (
         event.kind === 'projectileHit' ||

@@ -2,7 +2,6 @@ import { hexDistanceBetween } from '@open-northland/data';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { VIKING } from '../../../catalog/buildings.js';
 import { FRANK, SARACEN } from '../../../catalog/civilizations.js';
-import { MONSTER_TRIBE_DRAGON } from '../../../catalog/creatures.js';
 import {
   CLOSED_GATE_LOGIC_ID,
   POST_STRENGTH,
@@ -374,9 +373,7 @@ export const COMBAT_FACTS: Readonly<Record<string, Fact>> = {
   'tower2.mead': whole((base) => stockOf(base, 'tower_01', 'mead')),
   'tower2.food': whole((base) => stockOf(base, 'tower_01', 'food_simple')),
   'tower2.weapon': whole((base) => stockOf(base, 'tower_01', 'bow_short')),
-  'dragon.hitpoints': whole(
-    (base) => base.content.species.find((row) => row.tribe === MONSTER_TRIBE_DRAGON)?.hitpoints,
-  ),
+  'dragon.hitpoints': whole((base) => base.content.species.find((row) => row.id === 'dragon')?.hitpoints),
   'catapult.searchRadius': whole(systems.VEHICLE_SCAN_RADIUS_POINTS),
   'catapult.leash': whole(systems.VEHICLE_DEFENCE_LEASH_POINTS),
   'catapult.priorityReach': whole((base) => {

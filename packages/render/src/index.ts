@@ -1,4 +1,5 @@
 export type { TextureSource } from 'pixi.js';
+export { type TribeMarkLookup, tribeMarkLookup } from './data/effects/blood-appearance.js';
 export {
   type FootfallGround,
   type FootfallPattern,

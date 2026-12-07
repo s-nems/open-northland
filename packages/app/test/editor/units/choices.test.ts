@@ -65,18 +65,8 @@ describe('playerChoices', () => {
       expect(people).not.toContain(left);
   });
 
-  it('offers the life stages youngest first, babies too, and each monster as its people’s unarmed fighter', () => {
-    const base = sandboxContent();
-    // A monster people is one the pack permits jobs and no house; the sandbox permits nothing.
-    const monsterPeoples = new Set(['weresnake', 'werewolf', 'dragon']);
-    const content: ContentSet = {
-      ...base,
-      tribes: base.tribes.map((tribe) =>
-        monsterPeoples.has(tribe.id)
-          ? { ...tribe, permissions: { job: [JOB_SOLDIER], house: [], good: [] } }
-          : tribe,
-      ),
-    };
+  it('offers the life stages youngest first, babies too, and each monster form as its people’s fighter', () => {
+    const content = sandboxContent();
     const choices = playerChoices(content, names);
     expect(choices.lifeStages.map((choice) => choice.slug)).toEqual([
       'baby_female',
@@ -90,8 +80,13 @@ describe('playerChoices', () => {
       ['weresnake', 'weresnake', 'soldier_unarmed'],
       ['werewolf', 'werewolf', 'soldier_unarmed'],
       ['dragon', 'dragon', 'soldier_unarmed'],
+      ['weresnake_lion', 'weresnake', 'soldier_spear_wooden'],
+      ['weresnake_wolf', 'weresnake', 'soldier_spear'],
+      ['weresnake_bear', 'weresnake', 'soldier_broadsword'],
+      ['weresnake_sheep', 'weresnake', 'breeder'],
+      ['weresnake_chicken', 'weresnake', 'farmer'],
     ]);
-    expect(choices.monsterPeoples).toEqual(choices.monsters);
+    expect(choices.monsterPeoples).toEqual(choices.monsters.slice(0, 3));
   });
 
   it('offers each people the heroes it draws with their own figure, never the Frankish heroine’s Santa, and names a figure by its look', () => {

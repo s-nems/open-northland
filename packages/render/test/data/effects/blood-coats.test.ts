@@ -6,6 +6,7 @@ import {
   MAX_BLOOD_COAT_AMOUNT,
   MAX_BLOOD_COATS,
 } from '../../../src/data/effects/blood-coats.js';
+import { MONSTER_MARKS } from '../../support/tribe-marks.js';
 
 const hit: SimEvent = {
   kind: 'combatHit',
@@ -115,13 +116,13 @@ it('neither bloodies nor refreshes a coat from protected hits, and lets old stai
 
 it('transfers the victim pigment to the melee attacker and retains it through drying', () => {
   const coats = new BloodCoats();
-  coats.ingest([{ ...hit, targetIdentity: systems.playedIdentity(5, 30) }], 0);
+  coats.ingest([{ ...hit, targetIdentity: systems.playedIdentity(5, 30) }], 0, MONSTER_MARKS);
   const palette = (ref: number, tick: number) => Math.floor(coats.packed(ref, tick) / 4194304);
   expect(palette(1, 0)).toBe(2);
   expect(palette(2, 0)).toBe(2);
   expect(palette(2, 600)).toBe(2);
   // A minor red splash cannot recolour the stronger existing navy coat.
-  coats.ingest([{ ...hit, damage: 1 }], 1);
+  coats.ingest([{ ...hit, damage: 1 }], 1, MONSTER_MARKS);
   expect(palette(2, 1)).toBe(2);
   for (const ref of [1, 2]) {
     const packed = coats.packed(ref, 1);

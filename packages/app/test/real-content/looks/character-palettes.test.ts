@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { HumanPalettes } from '@open-northland/data';
 import type { SettlerCharacter } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
-import { OWN_SKIN_TRIBES } from '../../../src/catalog/creatures.js';
+import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '../../../src/catalog/creatures.js';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
@@ -41,6 +41,15 @@ const VIKING_SOLDIER_BODY = 'cr_hum_body_05';
 const GRIZZLY_BODY = 'cr_hum_body_72';
 const INDEXED_SUFFIX = `.${INDEXED_CHARACTER_PALETTE}`;
 
+/** The tribes the pack draws in their own skins (`ownSkinFlag`). */
+function ownSkinTribes(ir: ContentIr): ReadonlySet<number> {
+  return new Set(
+    (ir.tribes ?? []).flatMap(({ typeId, ownSkin }) =>
+      ownSkin === true && typeId !== undefined ? [typeId] : [],
+    ),
+  );
+}
+
 function atlasServed(stem: string): boolean {
   return servedAtlasManifest(stem) !== undefined;
 }
@@ -48,8 +57,9 @@ function atlasServed(stem: string): boolean {
 /** Every look of every civilization that authors `[jobbasegraphics]` records, as the LUT-loaded sheet
  *  resolves it. */
 function everyLook(ir: ContentIr): ResolvedLook[] {
+  const own = ownSkinTribes(ir);
   const tribes = [...new Set((ir.jobGraphics ?? []).map((row) => row.tribe))].filter(
-    (tribe) => !OWN_SKIN_TRIBES.has(tribe),
+    (tribe) => !own.has(tribe),
   );
   return [
     ...[...resolveLooks(ir, tribes, INDEXED_CHARACTER_PALETTE).values()].flatMap((bySpec) =>
@@ -82,9 +92,13 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'bobs')))('charac
     }
   });
 
-  it('keeps every weresnake and werewolf look in its authored skin', () => {
+  it('keeps every look of a tribe the pack draws in its own skin, the weresnake and the werewolf, authored', () => {
     const ir = rawIrUnderTest() as ContentIr;
-    const looks = [...resolveLooks(ir, [...OWN_SKIN_TRIBES], INDEXED_CHARACTER_PALETTE).values()].flatMap(
+    expect([...ownSkinTribes(ir)].sort((a, b) => a - b)).toEqual([
+      MONSTER_TRIBE_WERESNAKE,
+      MONSTER_TRIBE_WEREWOLF,
+    ]);
+    const looks = [...resolveLooks(ir, [...ownSkinTribes(ir)], INDEXED_CHARACTER_PALETTE).values()].flatMap(
       (bySpec) => [...bySpec.values()].flat(),
     );
     expect(looks.length).toBeGreaterThan(0);

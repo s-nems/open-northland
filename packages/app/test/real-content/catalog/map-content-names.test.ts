@@ -16,6 +16,7 @@ type PinnedList = Exclude<keyof MapContentNames, 'equipment' | 'bodies' | 'alias
 const PINNED_LISTS: readonly PinnedList[] = [
   'tribes',
   'species',
+  'monsters',
   'jobs',
   'goods',
   'vehicles',
@@ -45,16 +46,14 @@ const SPACE_OF: Readonly<Record<PinnedList, ContentNameSpace | null>> = {
   people: null,
 };
 
-/** The words of one person or monster a map may name: a monster's species, or a people with the
- *  identity of one job it offers. */
+/** The words of one person a map may name: a people with the identity of one job it offers. */
 type PersonWords = readonly string[];
 const PERSON_WORD_SPACES: readonly ContentNameSpace[] = ['tribes', 'jobs', 'goods'];
 
-/** Every monster species, and every person each people offers: its tribe, profession, hero, stage, sex
- *  and weapon. */
+/** Every person each people offers: its tribe, profession, hero, stage, sex and weapon. */
 function personWords(names: MapContentNames): PersonWords[] {
   const people = peopleIndex(names.people);
-  const offered = names.people.peoples.flatMap(({ tribe, offers }) =>
+  return names.people.peoples.flatMap(({ tribe, offers }) =>
     offers.flatMap((job) => {
       const who = people.identityOf(job, tribe);
       if (who === undefined) return [];
@@ -62,7 +61,6 @@ function personWords(names: MapContentNames): PersonWords[] {
       return [[tribe, who.profession, ...details]];
     }),
   );
-  return [...names.people.monsters.map(({ species }) => ['species', species]), ...offered];
 }
 
 /** `words` as the pack spelled them before each rename of one of them. */

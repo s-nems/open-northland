@@ -178,6 +178,7 @@ export function editorDocument(): EditorDocument {
 export const CONTENT_NAMES: MapContentNames = {
   tribes: ['viking'],
   species: [],
+  monsters: [],
   jobs: ['carrier'],
   people: PEOPLE_TABLE,
   goods: [],

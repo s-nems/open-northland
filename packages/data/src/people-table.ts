@@ -3,7 +3,6 @@ import {
   CIVILIAN_PROFESSION,
   HERO_JOBS,
   HERO_PROFESSION,
-  MONSTER_FORMS,
   type PersonSex,
   type PersonStage,
   SOLDIER_PROFESSION,
@@ -71,6 +70,10 @@ export interface PeopleRows {
      *  none of them. */
     readonly kind?: string | undefined;
     readonly permissions?: { readonly job: readonly number[]; readonly house: readonly number[] } | undefined;
+    /** A monster tribe's forms, each the job it plays a species as. */
+    readonly monster?:
+      | { readonly forms: readonly { readonly jobType: number; readonly species: string }[] }
+      | undefined;
   }[];
   readonly jobs?: readonly {
     readonly typeId?: number | undefined;
@@ -98,7 +101,7 @@ interface NumberedJob {
 
 /**
  * The people table of `rows`, by each tribe's kind. A people without permissions offers every person
- * job; a monster tribe's species are the jobs it permits. A soldier class is a job descending from the
+ * job; a monster tribe's species are its forms. A soldier class is a job descending from the
  * unarmed soldier that a people's weapon row binds a good to; a trade is any person job left: no
  * vehicle's crew, no animal's age, no named civilian, soldier or hero.
  */
@@ -130,8 +133,8 @@ export function peopleTable(rows: PeopleRows): PeopleTable {
     return false;
   };
 
-  const tribes = (rows.tribes ?? []).flatMap(({ typeId, id, kind, permissions }) =>
-    typeId === undefined || id === undefined ? [] : [{ typeId, id, kind, permissions }],
+  const tribes = (rows.tribes ?? []).flatMap(({ typeId, id, kind, permissions, monster }) =>
+    typeId === undefined || id === undefined ? [] : [{ typeId, id, kind, permissions, monster }],
   );
   const ofKind = (kind: TribeKind) => tribes.filter((tribe) => tribe.kind === kind);
   const peoples = ofKind('civilization');
@@ -177,16 +180,12 @@ export function peopleTable(rows: PeopleRows): PeopleTable {
       ? jobs
       : jobs.filter((row) => permitted.includes(jobBySlug.get(row.job)?.typeId ?? Number.NaN));
 
-  const monsters: (PlayedPair & { species: string })[] = [];
-  for (const tribe of ofKind('monster')) {
-    for (const { job } of permittedJobs(tribe.permissions?.job ?? [])) {
-      const species =
-        job === UNARMED_SOLDIER_JOB
-          ? tribe.id
-          : MONSTER_FORMS.find((form) => form.tribe === tribe.id && form.job === job)?.species;
-      if (species !== undefined) monsters.push({ species, tribe: tribe.id, job });
-    }
-  }
+  const monsters = ofKind('monster').flatMap((tribe) =>
+    (tribe.monster?.forms ?? []).flatMap(({ jobType, species }) => {
+      const job = jobById.get(jobType)?.id;
+      return job === undefined ? [] : [{ species, tribe: tribe.id, job }];
+    }),
+  );
   return {
     jobs,
     classes: classes.map(({ tribe, weapon, job }) => ({ tribe, weapon, job })),

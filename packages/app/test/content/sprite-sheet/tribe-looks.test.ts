@@ -97,6 +97,7 @@ describe('tribeLooks', () => {
 
   it('keeps an animal-body look assigned to a monster soldier job, and every monster look its own skin', () => {
     const monsterIr: ContentIr = {
+      tribes: [{ typeId: 5, ownSkin: true }],
       jobGraphics: [
         row(5, JOB_SOLDIER_UNARMED, 'cr_hum_body_70', { bodyPalette: 'house_byzantine01' }),
         row(5, 35, 'cr_ani_body_00', { bodyPalette: 'bear01' }),

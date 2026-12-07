@@ -21,6 +21,7 @@ import { LATTICE, liftIni, ruleOf, scriptOf } from '../support/script.js';
 const NO_NAMES: MapContentNames = {
   tribes: [],
   species: [],
+  monsters: [],
   jobs: [],
   people: peopleTable({}),
   goods: [],

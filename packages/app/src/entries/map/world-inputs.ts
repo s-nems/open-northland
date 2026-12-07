@@ -229,6 +229,7 @@ export function buildRelayedMapWorld(
             player: seat.player,
             enabled: seat.mode === 'computer' || seat.mode === 'map-ai',
             ...resolveAiControlPolicy(
+              world.sim.content,
               seat.player,
               seated.script?.players ?? [],
               seated.world,

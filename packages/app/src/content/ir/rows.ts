@@ -1,4 +1,5 @@
 import type {
+  BloodColor,
   BuildingChimneyPoint,
   BuildingHolyFirePoint,
   BuildingLandscapeOverlay,
@@ -17,6 +18,7 @@ import type {
   SoundBank,
   TerrainPattern,
   TrianglePatternType,
+  TribeKind,
   VehicleGraphics,
 } from '@open-northland/data';
 
@@ -318,6 +320,14 @@ export interface ContentIr {
     /** What the tribe is allowed: a people builds houses, a monster has the jobs of its forms alone. */
     permissions?: { readonly job: readonly number[]; readonly house: readonly number[] };
     atomicBindings?: readonly { jobType: number; atomicId: number; animation: string }[];
+    kind?: TribeKind;
+    /** A monster tribe's forms, each the job it plays a species as. */
+    monster?: { readonly forms: readonly { readonly jobType: number; readonly species: string }[] };
+    /** Drawn in its own colours, never the player's. */
+    ownSkin?: boolean;
+    bloodColor?: BloodColor;
+    bloodVolumePct?: number;
+    noFootprints?: boolean;
   }[];
   /** The experience tracks, narrowed to the slug a placed settler's experience names one by. */
   readonly jobExperience?: readonly { typeId?: number; id?: string }[];

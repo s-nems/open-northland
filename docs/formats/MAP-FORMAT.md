@@ -213,7 +213,7 @@ A seat missing from `seats` warns (`script.unlistedSeat`).
 
 A map names pack records by name, never by type id. Each space (`mapContentNames`, `content/names.ts`;
 `contentNameSpaces` in `contract.json`) is format API from release 0.9.0: `tribes` (an animal's
-species and a monster's tribe too), `jobs` (a trade's slug is its job's), `goods`, `vehicles`,
+species too), `monsters` (a monster's species), `jobs` (a trade's slug is its job's), `goods`, `vehicles`,
 `buildings` (house types, in `houseType`), `experienceTracks` (`jobExperience` slugs), `palettes`
 (`randompalette.ini` recipes), `landscape` (`[GfxLandscape]` EditNames), `patterns` (`GfxPattern`
 EditNames, `ground.names`), `transitions` (`GfxPatternTransition` EditNames) and `materials` (a
@@ -236,8 +236,8 @@ pattern's smallest `GfxPattern` edit group).
   | `tribe` | his people. Absent: the people of the seat he is made for, by the seat's `seats` row. A hero always names it |
 
   An **identity** is these fields without `tribe`; a **figure** is an identity with the optional
-  `tribe`, or `{ species }` for a monster. A monster's species is its tribe's slug, or a committed name
-  for another form (`MONSTER_FORMS`).
+  `tribe`, or `{ species }` for a monster. A monster's species is the name the pack gives one form of a
+  monster tribe ([DATA-PACK.md "Monster tribes"](../DATA-PACK.md#monster-tribes)).
 - Modules use the same slugs. A content name holds 1..256 characters (`MAX_NAME_CHARS`).
 - `chests` (`MapContentNames.chests`) is no space of its own: the `landscape` names a closed chest
   stands as ("Chests"), renamed with them.

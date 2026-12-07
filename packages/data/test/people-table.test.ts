@@ -36,7 +36,20 @@ const ROWS: PeopleRows = {
       kind: 'civilization',
       permissions: { job: PERSON_JOBS.filter((job) => job !== 7), house: [1] },
     },
-    { typeId: 5, id: 'weresnake', kind: 'monster', permissions: { job: [31, 32, 16, 34], house: [] } },
+    // The weresnake permits the short swordsman too, but plays no form as him.
+    {
+      typeId: 5,
+      id: 'weresnake',
+      kind: 'monster',
+      permissions: { job: [31, 32, 16, 34], house: [] },
+      monster: {
+        forms: [
+          { jobType: 16, species: 'weresnake_sheep' },
+          { jobType: 31, species: 'weresnake' },
+          { jobType: 32, species: 'weresnake_lion' },
+        ],
+      },
+    },
     { typeId: 8, id: 'bears', kind: 'animal', permissions: { job: [48, 49], house: [] } },
   ],
   weapons: [

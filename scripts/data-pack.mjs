@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export const DATA_PACK_VERSION = 6;
+export const DATA_PACK_VERSION = 7;
 export const DATA_PACK_FORMAT = 'open-northland-data';
 /** The languages the pack ships text in (the engine's `PACK_LANGUAGES`), spelled as the original's
  *  `text/<language>/` folders. */

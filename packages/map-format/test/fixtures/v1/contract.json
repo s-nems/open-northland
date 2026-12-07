@@ -55,7 +55,7 @@
     "hero": null,
     "houseType": "buildings",
     "landscape": "landscape",
-    "monster": "tribes",
+    "monster": "monsters",
     "palette": "palettes",
     "pattern": "patterns",
     "profession": "jobs",

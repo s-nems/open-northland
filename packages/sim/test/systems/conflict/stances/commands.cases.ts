@@ -35,6 +35,9 @@ const SOLDIER_JOB = 31;
 /** The original's long bow class, which the test content declares no job for. */
 const UNDECLARED_BOW_JOB = 41;
 
+/** A monster tribe's one form, played as the soldier. */
+const formOf = (species: string) => ({ forms: [{ jobType: SOLDIER_JOB, species }] });
+
 /** The fixture plus the monster tribes and their species with the pack's rules. */
 function monsterContent(): ContentSet {
   const base = testContent();
@@ -44,9 +47,9 @@ function monsterContent(): ContentSet {
       ...base,
       tribes: [
         ...base.tribes,
-        { typeId: WERESNAKE_TRIBE, id: 'weresnake', kind: 'monster' },
-        { typeId: WEREWOLF_TRIBE, id: 'werewolf', kind: 'monster' },
-        { typeId: DRAGON_TRIBE, id: 'dragon', kind: 'monster' },
+        { typeId: WERESNAKE_TRIBE, id: 'weresnake', kind: 'monster', monster: formOf('weresnake') },
+        { typeId: WEREWOLF_TRIBE, id: 'werewolf', kind: 'monster', monster: formOf('werewolf') },
+        { typeId: DRAGON_TRIBE, id: 'dragon', kind: 'monster', monster: formOf('dragon') },
       ],
       species: [
         ...base.species,

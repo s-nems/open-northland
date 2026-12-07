@@ -52,19 +52,34 @@ export const JobRequirement = z.strictObject({
 });
 export type JobRequirement = z.infer<typeof JobRequirement>;
 
-/** A monster species' rules (`species[]`). Unset fields keep the common person's hitpoints, DEFEND start
- *  and bare hide. */
+/** A monster's fight rules, the same for every form of its tribe. Unset fields keep the common person's
+ *  hitpoints, DEFEND start and bare hide. */
 export const MonsterRules = z.strictObject({
+  /** `monsterHitpoints`. */
   hitpoints: z.number().int().positive().optional(),
+  /** `monsterAttackStanceFlag 1`: it starts in ATTACK. */
   startsInAttack: z.boolean().optional(),
-  /** A blow against a monster with a hide takes the weapon's monster column; one without takes the column
-   *  of the material it wears, as on a person. */
+  /** `monsterHideFlag 1`: a blow takes the weapon's monster column; one without a hide takes the column of
+   *  the material it wears, as on a person. */
   hide: z.boolean().optional(),
 });
 export type MonsterRules = z.infer<typeof MonsterRules>;
 
-/** What a tribe is: a people that builds, wildlife with an `[animaltype]` record, or a monster people
- *  with jobs and no houses. */
+/** One body a monster tribe plays its people as (`monsterForm <job> "<species>"`): the job it takes and
+ *  the species a map names it by. */
+export const MonsterForm = z.strictObject({ jobType: TypeId, species: z.string().min(1) });
+export type MonsterForm = z.infer<typeof MonsterForm>;
+
+/** What makes a `[tribetype]` record a monster tribe: its forms, in species order, and its rules. */
+export const MonsterTribe = MonsterRules.extend({ forms: z.array(MonsterForm).min(1) });
+export type MonsterTribe = z.infer<typeof MonsterTribe>;
+
+/** The colour of a tribe's blood (`bloodColor`); a tribe without one bleeds a person's red. */
+export const BloodColor = z.enum(['red', 'darkred', 'slateblue', 'burgundy']);
+export type BloodColor = z.infer<typeof BloodColor>;
+
+/** What a tribe is: a people that builds, wildlife with an `[animaltype]` record, or a monster tribe, one
+ *  with {@link MonsterTribe} forms. */
 export const TribeKind = z.enum(['civilization', 'animal', 'monster']);
 export type TribeKind = z.infer<typeof TribeKind>;
 
@@ -76,6 +91,15 @@ export const TribeRecord = z.strictObject({
   /** Reset weapon type (original behavior: a person's weapon resets to type 1). Keeping it equipped
    *  across a monster's body-form job changes is an approximation, not traced for all five body jobs. */
   naturalWeaponType: TypeId.optional(),
+  /** Present exactly on a monster tribe. */
+  monster: MonsterTribe.optional(),
+  /** `ownSkinFlag 1`: its people are drawn in their own colours, never the player's. */
+  ownSkin: z.boolean().optional(),
+  bloodColor: BloodColor.optional(),
+  /** `bloodVolume`: how much it bleeds, in percent of a person's. */
+  bloodVolumePct: z.number().int().positive().optional(),
+  /** `noFootprintsFlag 1`: its steps leave no mark on the ground. */
+  noFootprints: z.boolean().optional(),
   /** `setatomic` bindings in file order - a tribe's atomic→animation vocabulary, per job. */
   atomicBindings: z.array(AtomicBinding).default([]),
   /** `jobEnables*` tech-graph edges in file order, repeated triples included. */

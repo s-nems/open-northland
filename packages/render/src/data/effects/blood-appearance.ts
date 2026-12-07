@@ -1,3 +1,4 @@
+import type { BloodColor } from '@open-northland/data';
 import type { components } from '@open-northland/sim';
 
 export type BloodPalette = 0 | 1 | 2 | 3;
@@ -6,22 +7,54 @@ export interface BloodAppearance {
   readonly volume: number;
 }
 
-/** The monster `[tribetype]` ids, as the data pack numbers them. */
-const WERESNAKE_TRIBE = 5;
-const WEREWOLF_TRIBE = 6;
-const DRAGON_TRIBE = 42;
+/** How a tribe's people mark the world: the blood they shed and whether their steps print the ground. */
+export interface TribeMarks {
+  readonly blood: BloodAppearance;
+  readonly footprints: boolean;
+}
+/** The {@link TribeMarks} of a tribe the content gives any; undefined for a tribe that marks as a person. */
+export type TribeMarkLookup = (tribe: number) => TribeMarks | undefined;
 
-/** Authored presentation: red humans, dark red werewolves, slate-blue weresnakes and burgundy dragons. */
-const CREATURE_BLOOD: readonly (BloodAppearance & { readonly tribe: number })[] = [
-  { tribe: WERESNAKE_TRIBE, palette: 2, volume: 1 },
-  { tribe: WEREWOLF_TRIBE, palette: 1, volume: 1.5 },
-  { tribe: DRAGON_TRIBE, palette: 3, volume: 2.5 },
-];
-const HUMAN_BLOOD: BloodAppearance = { palette: 0, volume: 1 };
+/** The palette each blood colour is drawn through, an index into {@link BLOOD_PALETTES}. */
+const PALETTE_OF: Readonly<Record<BloodColor, BloodPalette>> = {
+  red: 0,
+  darkred: 1,
+  slateblue: 2,
+  burgundy: 3,
+};
+const PERCENT = 100;
+const HUMAN_BLOOD: BloodAppearance = { palette: PALETTE_OF.red, volume: 1 };
 
-export function bloodAppearance(identity: components.SettlerIdentity | undefined): BloodAppearance {
+/** The {@link TribeMarkLookup} of the content's tribes (`bloodColor`, `bloodVolume`, `noFootprintsFlag`). */
+export function tribeMarkLookup(
+  tribes: readonly {
+    readonly typeId?: number | undefined;
+    readonly bloodColor?: BloodColor | undefined;
+    readonly bloodVolumePct?: number | undefined;
+    readonly noFootprints?: boolean | undefined;
+  }[],
+): TribeMarkLookup {
+  const marks = new Map<number, TribeMarks>();
+  for (const { typeId, bloodColor, bloodVolumePct, noFootprints } of tribes) {
+    if (typeId === undefined) continue;
+    if (bloodColor === undefined && bloodVolumePct === undefined && noFootprints !== true) continue;
+    marks.set(typeId, {
+      blood: {
+        palette: PALETTE_OF[bloodColor ?? 'red'],
+        volume: (bloodVolumePct ?? PERCENT) / PERCENT,
+      },
+      footprints: noFootprints !== true,
+    });
+  }
+  return (tribe) => marks.get(tribe);
+}
+
+export function bloodAppearance(
+  identity: components.SettlerIdentity | undefined,
+  marks: TribeMarkLookup | undefined,
+): BloodAppearance {
   if (identity === undefined) return HUMAN_BLOOD;
-  return CREATURE_BLOOD.find((rule) => rule.tribe === identity.tribe) ?? HUMAN_BLOOD;
+  return marks?.(identity.tribe)?.blood ?? HUMAN_BLOOD;
 }
 
 /** Linear transforms shared by textures and procedural stains. Neutral adds an achromatic

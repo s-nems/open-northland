@@ -31,7 +31,12 @@ export function peopleRows(names: InventedPeople) {
   return {
     tribes: typed(tribes).map((tribe) => {
       if (monsters.includes(tribe.id))
-        return { ...tribe, kind: 'monster', permissions: { job: [unarmed], house: [] } };
+        return {
+          ...tribe,
+          kind: 'monster',
+          permissions: { job: [unarmed], house: [] },
+          monster: { forms: [{ jobType: unarmed, species: tribe.id }] },
+        };
       return { ...tribe, kind: animals.includes(tribe.id) ? 'animal' : 'civilization' };
     }),
     jobs: typed(jobs).map((job) => (classJobs.has(job.id) ? { ...job, baseJob: unarmed } : job)),

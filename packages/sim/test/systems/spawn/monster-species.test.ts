@@ -51,7 +51,22 @@ function formContent(): ContentSet {
         { typeId: SPEAR_CLASS, id: 'soldier_spear_wooden', baseJob: SOLDIER },
         { typeId: BREEDER, id: 'breeder' },
       ],
-      tribes: [...base.tribes, { typeId: WERESNAKE_TRIBE, id: 'weresnake', kind: 'monster' }],
+      tribes: [
+        ...base.tribes,
+        {
+          typeId: WERESNAKE_TRIBE,
+          id: 'weresnake',
+          kind: 'monster',
+          monster: {
+            forms: [
+              { jobType: SOLDIER, species: 'weresnake' },
+              { jobType: SPEAR_CLASS, species: 'weresnake_lion' },
+              { jobType: BREEDER, species: 'weresnake_sheep' },
+              { jobType: FARMER, species: 'weresnake_chicken' },
+            ],
+          },
+        },
+      ],
       species: [
         ...base.species,
         { typeId: SPECIES.weresnake, id: 'weresnake', playedJob: SOLDIER, fights: true, ...snake },

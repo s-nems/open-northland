@@ -22,6 +22,7 @@ import * as alphaMasks from '../../../src/gpu/sprite-pool/picking/alpha-mask.js'
 import { cameraViewport, makeElevationField, TILE_HALF_W } from '../../../src/index.js';
 import { snapshotOf } from '../../support/fixtures.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
+import { MONSTER_MARKS } from '../../support/tribe-marks.js';
 
 const hit = (target = 2, weaponMainType = 3, hx = 4, hy = 6): SimEvent => ({
   kind: 'combatHit',
@@ -691,6 +692,8 @@ it('keeps creature pigment at death and sizes 20000 HP dragon wounds without sup
     ],
     0,
     snapshotOf([]),
+    undefined,
+    MONSTER_MARKS,
   );
   if (!human || !wolf || !snake || !beast || !graze || !fatal) throw new Error('Missing creature wounds');
   expect([human.palette, wolf.palette, snake.palette, beast.palette]).toEqual([0, 1, 2, 3]);

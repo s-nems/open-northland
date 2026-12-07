@@ -1,4 +1,10 @@
-import type { CartDriveBinding, PlayedJobOf, SpriteLayer, SpriteSheet } from '@open-northland/render';
+import {
+  type CartDriveBinding,
+  type PlayedJobOf,
+  type SpriteLayer,
+  type SpriteSheet,
+  tribeMarkLookup,
+} from '@open-northland/render';
 import { Texture } from 'pixi.js';
 import { JOB_CARRIER, JOB_TRADER } from '../../catalog/jobs.js';
 import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
@@ -307,6 +313,7 @@ export async function loadGrowingHumanSpriteSheet(
     shotShapes: shotShapeLookup(ir),
     playedJobOf: playedJobLookup(ir),
     chimneys: chimneyLookup(ir),
+    tribeMarks: tribeMarkLookup(ir?.tribes ?? []),
     ...(characters !== undefined ? { characters } : {}),
     ...(vehicles.palette !== undefined ? { vehiclePalette: vehicles.palette } : {}),
     // Human palette LUT: present ⇒ the characters are the indexed atlas and the pool paints each through

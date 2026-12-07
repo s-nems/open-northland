@@ -229,6 +229,7 @@ function applySessionRules(sim: Simulation, options: MapWorldOptions): void {
   const computerDisabled = new Set<number>();
   for (const seat of options.machineSeats) {
     const control = resolveAiControlPolicy(
+      sim.content,
       seat,
       options.playerRoster ?? [],
       options.script,

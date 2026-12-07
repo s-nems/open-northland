@@ -1,5 +1,3 @@
-import type { MonsterRules } from '../schema/actors/tribes.js';
-
 /** The professions a map names by the format's own word; every other profession is a trade's slug. */
 export const CIVILIAN_PROFESSION = 'civilian';
 export const SOLDIER_PROFESSION = 'soldier';
@@ -70,32 +68,3 @@ export const PROFESSION_JOBS: Readonly<Record<string, string>> = {
   [SOLDIER_PROFESSION]: UNARMED_SOLDIER_JOB,
   [HERO_PROFESSION]: 'hero_unarmed',
 };
-/**
- * The species a monster people's other forms are named as: a monster in its unarmed soldier job is
- * named as its people, and a form in another job the people offers takes the name here.
- */
-export const MONSTER_FORMS: readonly {
-  readonly tribe: string;
-  readonly job: string;
-  readonly species: string;
-}[] = [
-  { tribe: 'weresnake', job: 'soldier_spear_wooden', species: 'weresnake_lion' },
-  { tribe: 'weresnake', job: 'soldier_spear_iron', species: 'weresnake_wolf' },
-  { tribe: 'weresnake', job: 'soldier_sword_long', species: 'weresnake_bear' },
-  { tribe: 'weresnake', job: 'breeder', species: 'weresnake_sheep' },
-  { tribe: 'weresnake', job: 'farmer', species: 'weresnake_chicken' },
-];
-
-/** Original behavior: the dragon's hitpoint pool. */
-export const DRAGON_HITPOINTS = 20000;
-
-/**
- * The monster tribes by `[tribetype]` slug, and their rules. Original behavior: a weresnake or werewolf
- * fighter starts in ATTACK and wears a leather hide; the dragon starts in DEFEND like a person and wears
- * nothing.
- */
-export const MONSTER_RULES: ReadonlyMap<string, MonsterRules> = new Map([
-  ['weresnake', { startsInAttack: true, hide: true }],
-  ['werewolf', { startsInAttack: true, hide: true }],
-  ['dragon', { hitpoints: DRAGON_HITPOINTS }],
-]);
