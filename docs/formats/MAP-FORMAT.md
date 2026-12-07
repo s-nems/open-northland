@@ -15,7 +15,7 @@ to and back from, with its own terrain, script, texts and briefing.
 | --- | --- |
 | cell | one diamond of the `W x H` grid; cell lanes are row-major, index `y * W + x` |
 | node | one node of the `2W x 2H` half-cell lattice; every `hx`, `hy` is a node; cell `(c, r)` is node `(2c + (r & 1), 2r)`; node lanes index `hy * 2W + hx` |
-| hex | one step between neighbouring nodes in the hexagon metric (the Knowledge articles' "hex"); every `range` is in hexes |
+| hex | one step between neighbouring nodes in the hexagon metric (the Knowledge articles' "hex"); every `range` is in hexes, but a square's (`sq<n>`), which counts nodes along each axis |
 | time | seconds of game time |
 | characters | UTF-16 code units, as JavaScript `length` counts |
 
@@ -528,7 +528,7 @@ other seat a person may take).
 | --- | --- | --- |
 | `point` | `p<n>` | the node `hx`, `hy` |
 | `area` | `a<n>` | hexes within `range` (0..2147483647) of the node; 0 is the node alone |
-| `square` | `sq<n>` | the square of half-side `range` round the node; only `setWeather` reads it |
+| `square` | `sq<n>` | the square of half-side `range` nodes along each axis round the node; only `setWeather` reads it |
 
 Place coordinates are 32-bit integers; a node off the lattice warns. Rules and computer tasks name
 locations only through places. Modules, pages and weather rectangles hold nodes inline.
