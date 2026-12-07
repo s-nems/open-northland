@@ -550,6 +550,36 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[2]?.conditions[1]).toEqual({ kind: 'timePassed', seconds: 120 });
   });
 
+  it('gives each piece and recording of the music list a play button, and says where recordings are added', async () => {
+    stubMedia();
+    const { model, words, stage } = await openRulesStage(
+      withActions({ kind: 'playMusic', seat: 0, music: null }),
+    );
+    const play = (name: string) =>
+      entry(name).parentElement?.querySelector<HTMLButtonElement>('.editor-preview') ?? null;
+    const hint = () =>
+      [...(menu()?.querySelectorAll('.editor-note') ?? [])].some(
+        (note) => note.textContent === words.rules.slots.addRecordings,
+      );
+    click(ruleRow(1));
+    click(control('actions:3:slot:music'));
+    expect([hint(), play('Wikingowie: muzyka pokoju') !== null, play('muzyka mapy')]).toEqual([
+      true,
+      true,
+      null,
+    ]);
+    stage.openPopover()?.close();
+    // A recording the session holds no bytes of cannot play, and says so.
+    model.setMeta({ ...model.meta, assets: [{ id: '1111111111111111', type: 'audio/ogg', bytes: 1 }] }, []);
+    click(control('actions:3:slot:music'));
+    const recording = play('nagranie nr 1');
+    expect([hint(), recording?.getAttribute('aria-disabled'), recording?.dataset.tip]).toEqual([
+      false,
+      'true',
+      words.texts.files.noBytes,
+    ]);
+  });
+
   it('plays a sound of its list from the entry’s button, and stops it as the popover goes or the stage is left', async () => {
     const media = stubMedia();
     const sounds = [

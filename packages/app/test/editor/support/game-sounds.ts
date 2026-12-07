@@ -1,5 +1,5 @@
 import type { MusicManifest } from '@open-northland/audio';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import type { SoundChoice } from '../../../src/editor/reading/choices.js';
 import {
   createGameSoundPlayer,
@@ -38,4 +38,25 @@ export function stubMedia(refuse = false): { readonly playing: () => HTMLMediaEl
     if (playing === this) playing = null;
   });
   return { playing: () => playing };
+}
+
+/** Object URLs, which jsdom lacks, for the rest of the test: each made one is `blob:<n>`; the URLs
+ *  made and given back are listed. */
+export function stubObjectUrls(): { readonly made: string[]; readonly revoked: string[] } {
+  const made: string[] = [];
+  const revoked: string[] = [];
+  const urls = URL as Partial<Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>>;
+  urls.createObjectURL = () => {
+    const url = `blob:${made.length}`;
+    made.push(url);
+    return url;
+  };
+  urls.revokeObjectURL = (url: string) => {
+    revoked.push(url);
+  };
+  onTestFinished(() => {
+    delete urls.createObjectURL;
+    delete urls.revokeObjectURL;
+  });
+  return { made, revoked };
 }

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { editorDocument, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
 import { editorText } from '../../../../src/i18n/editor/index.js';
-import { musicTrack, stubMedia, testSoundPlayer } from '../../support/game-sounds.js';
+import { musicTrack, stubMedia, stubObjectUrls, testSoundPlayer } from '../../support/game-sounds.js';
 import {
   buttonNamed,
   click,
@@ -623,14 +623,10 @@ describe('the „Mapa” tab', () => {
     const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
     proto.showPopover = () => {};
     proto.hidePopover = () => {};
-    vi.stubGlobal(
-      'URL',
-      Object.assign(URL, { createObjectURL: () => 'blob:recording', revokeObjectURL: () => {} }),
-    );
+    stubObjectUrls();
     onTestFinished(() => {
       delete proto.showPopover;
       delete proto.hidePopover;
-      vi.unstubAllGlobals();
     });
     const recording = { type: 'audio/ogg' as const, bytes: new Uint8Array([1]) };
     const { model, history } = await openTextsStage(
@@ -654,7 +650,7 @@ describe('the „Mapa” tab', () => {
     expect(note).toContain('w kółko');
     click(line.querySelector('.editor-preview') as Element);
     await new Promise((resolve) => setTimeout(resolve));
-    expect(media.playing()?.getAttribute('src')).toBe('blob:recording');
+    expect(media.playing()?.getAttribute('src')).toBe('blob:0');
   });
 
   it('changes the kind after asking, as one step whose undo gives back the very documents', async () => {

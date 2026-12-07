@@ -597,7 +597,7 @@ export const rules = {
       description: 'drugi wiersz',
       control: 'przycisk',
       rules: 'reguły',
-      play: 'jak grać',
+      play: 'odtwarzanie',
       since: 'od kiedy liczyć',
       into: 'grupa',
       except: 'oszczędzona grupa',

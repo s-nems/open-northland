@@ -908,7 +908,8 @@ MISSIONS.md's goal and result tables give.
     lists. `mapMusic` plays that listed music again under the player's choice. A save keeps the
     choices; a recording loops with a short fade and a breath between its passes. With `play: 'once'`
     the music plays one pass over what the seat hears, which plays on after it; it changes no choice,
-    and a save keeps nothing of it, as of a sound.
+    and a save keeps nothing of it, as of a sound. `mapMusic` played once on a map that lists no
+    music plays nothing.
 
 ### Computer seats
 

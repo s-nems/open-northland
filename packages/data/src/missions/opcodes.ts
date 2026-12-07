@@ -300,8 +300,8 @@ export interface OwnResultArgs {
     readonly recording: number;
     readonly point?: MissionPoint;
   };
-  /** Change the music `player` hears, until another line changes it again. */
-  /** With `once` the music plays one pass, and the seat's music before it plays on. */
+  /** Change the music `player` hears, until another line changes it again; with `once`, play it one
+   *  pass instead, and the music the seat heard before plays on. */
   readonly PlayMusic: { readonly player: number; readonly music: ScriptMusic; readonly once?: true };
 }
 

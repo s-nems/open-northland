@@ -7,7 +7,7 @@ import {
   type GameSound,
 } from '../../../src/editor/shell/game-sound.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { musicTrack, stubMedia, testSoundPlayer } from '../support/game-sounds.js';
+import { musicTrack, stubMedia, stubObjectUrls, testSoundPlayer } from '../support/game-sounds.js';
 
 const HORN: GameSound = { kind: 'sound', sound: 'openWoodenChest' };
 const BELL: GameSound = { kind: 'sound', sound: 'openMagicalChest' };
@@ -51,18 +51,7 @@ describe("the editor's player of the game's sounds", () => {
   });
 
   it("plays a map's recording from the bytes the session holds, and gives its URL back once it stops", () => {
-    const made: string[] = [];
-    const revoked: string[] = [];
-    vi.stubGlobal(
-      'URL',
-      Object.assign(URL, {
-        createObjectURL: () => {
-          made.push(`blob:${made.length}`);
-          return made.at(-1);
-        },
-        revokeObjectURL: (url: string) => revoked.push(url),
-      }),
-    );
+    const { revoked } = stubObjectUrls();
     const held = '1111111111111111';
     const sounds = testSoundPlayer([], {}, (asset) =>
       asset === held ? { type: 'audio/ogg', bytes: new Uint8Array([1]) } : undefined,
@@ -76,7 +65,6 @@ describe("the editor's player of the game's sounds", () => {
     expect(media.playing()?.getAttribute('src')).toBe('blob:0');
     sounds.stop();
     expect(revoked).toEqual(['blob:0']);
-    vi.unstubAllGlobals();
   });
 
   it('ends a sound when its clip ends, and tells its listeners each change', () => {

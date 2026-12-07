@@ -601,7 +601,7 @@ export const rules = {
       description: 'вторая строка',
       control: 'элемент интерфейса',
       rules: 'правила',
-      play: 'как играть',
+      play: 'воспроизведение',
       since: 'считать с',
       into: 'группа',
       except: 'щадимая группа',
