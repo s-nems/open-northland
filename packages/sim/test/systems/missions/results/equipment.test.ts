@@ -1,4 +1,4 @@
-import { parseContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -11,6 +11,7 @@ import {
   Position,
   Settler,
   Stance,
+  setMissionBehaviour,
 } from '../../../../src/components/index.js';
 import { fx, ONE } from '../../../../src/core/fixed.js';
 import { Rng } from '../../../../src/core/rng.js';
@@ -231,6 +232,23 @@ describe('EquipHumans', () => {
     expect(playedJobOf(sim.world, sim.content, soldier)).toBe(BOWMAN);
     expect(sim.world.get(soldier, Equipment).weapon?.goodType).toBe(BOW);
     expect(sim.world.get(soldier, Stance)).toEqual({ mode: MILITARY_MODE.IGNORE, anchorCell: post });
+  });
+});
+
+describe('the hero glow', () => {
+  it('keeps what a glowing soldier was placed with, his weapon included, while the rest of his group changes', () => {
+    const { sim, people } = placed([SOLDIER, SOLDIER]);
+    const [champion, soldier] = people;
+    if (champion === undefined || soldier === undefined) throw new Error('unplaced');
+    for (const e of [champion, soldier]) {
+      ensureEquipment(sim.world, e);
+      wieldWeaponGoodInPlace(sim.world, ctxOf(sim), e, BOW);
+    }
+    setMissionBehaviour(sim.world, champion, MISSION_BEHAVIOUR.GLOWS, true);
+    equip(sim, [MAIL, MEAD]);
+    replace(sim, BOW, LONG_BOW);
+    expect([held(sim, champion), weaponOf(sim, champion)]).toEqual([{ armor: null, misc: [] }, BOW]);
+    expect([held(sim, soldier), weaponOf(sim, soldier)]).toEqual([{ armor: MAIL, misc: [MEAD] }, LONG_BOW]);
   });
 });
 

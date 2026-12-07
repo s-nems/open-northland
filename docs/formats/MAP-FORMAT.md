@@ -921,7 +921,8 @@ MISSIONS.md's goal and result tables give.
     seed draws is free to change. `replacePeopleWeapon` gives each living member whose weapon is
     `weapon` a fresh `newWeapon`, taken up as at a store: his class follows it, his stance and its anchor
     stay, the old weapon is gone. A man posted to a tower keeps his weapon, since each post of a tower
-    takes one bow class and another class would take him off it. `setSeatLootless` with
+    takes one bow class and another class would take him off it. Neither line touches a person with
+    the hero glow (`glows`), who keeps what the map placed him with. `setSeatLootless` with
     `lootless: true` makes a fallen person of its seat drop nothing of what he wore or carried, until a
     line sets it false; a save keeps it.
 

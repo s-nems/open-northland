@@ -1,5 +1,11 @@
-import type { EquipCategory } from '@open-northland/data';
-import { Equipment, ensureEquipment, Health, writeEquipSlot } from '../../../components/index.js';
+import { type EquipCategory, MISSION_BEHAVIOUR } from '@open-northland/data';
+import {
+  Equipment,
+  ensureEquipment,
+  Health,
+  hasMissionBehaviour,
+  writeEquipSlot,
+} from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import { ZERO } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -26,7 +32,8 @@ const FIRST_MISC_PLACE = 0;
  * its equip class names, by the rules a person takes goods by. The good in a slot goes, as a gear step
  * replaces it; a carried good takes the first free place and is lost on a person with none. A weapon is
  * taken up as at a store, so a soldier's class follows it, but he keeps his stance and post. A member who
- * may not hold the good, a woman, a child or a hero outside his bag, is left as he is. A good no slot
+ * may not hold the good, a woman, a child or a hero outside his bag, is left as he is, and so is one the
+ * map marks with the hero glow, who keeps what he was placed with. A good no slot
  * takes acts on nobody. With `sharePct` each member who could take the good draws once, in member order,
  * whether he gets it; without it nobody draws.
  */
@@ -56,7 +63,7 @@ export function equipScriptedHumans(
 
 /**
  * Our line: every living member of group `humanId` whose weapon is `weapon` takes up a fresh `newWeapon`
- * ({@link replaceWeapon}). A good that is no weapon reports the line failed.
+ * ({@link replaceWeapon}), but for one with the hero glow. A good that is no weapon reports the line failed.
  */
 export function replaceScriptedWeapon(
   pass: MissionPass,
@@ -71,7 +78,7 @@ export function replaceScriptedWeapon(
     return;
   }
   for (const e of missionHumans(world, op.humanId))
-    if (isLiving(world, e)) replaceWeapon(world, ctx, e, op.weapon, op.newWeapon);
+    if (isLiving(world, e) && !glows(world, e)) replaceWeapon(world, ctx, e, op.weapon, op.newWeapon);
 }
 
 /**
@@ -89,6 +96,11 @@ function isLiving(world: World, e: Entity): boolean {
   return (world.tryGet(e, Health)?.hitpoints ?? 0) > 0;
 }
 
+/** A person the map marks with the hero glow, as a map's chosen champion. */
+function glows(world: World, e: Entity): boolean {
+  return hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.GLOWS);
+}
+
 /** Whether `e` may take `good` into its `category` slot: a grown man who is no hero what his trade may
  *  wear, a hero what he may carry. */
 function mayTake(
@@ -99,7 +111,7 @@ function mayTake(
   category: EquipCategory,
 ): boolean {
   const settler = trySettlerIdentity(world, ctx.content, e);
-  if (settler === undefined) return false;
+  if (settler === undefined || glows(world, e)) return false;
   if (!mayChangeEquipSlot(world, e, category)) return false;
   return isHero(world, e)
     ? heroMayCarry(ctx.content, good)
