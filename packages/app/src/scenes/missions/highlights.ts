@@ -1,6 +1,6 @@
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
 import type { MissionDefinition, MissionResultOp, MissionScript, Simulation } from '@open-northland/sim';
-import { SUCCESSFUL_IF, systems } from '@open-northland/sim';
+import { cellAnchorNode, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_BUILDER, JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -9,11 +9,12 @@ import type { SceneDefinition } from '../types.js';
 
 /**
  * A tutorial that walks through every kind of interface highlight, one step at a time, each step
- * clearing the last one's highlights for every seat and naming itself on the info line. First the
- * settler's orders medallion and the ring's "change profession" order, each with a bubble, until the
- * man is a builder. Then the beam's build button and the home's card in the construction window, then
- * the road tool for every seat without a bubble, then three beam buttons one after another. The script
- * cannot see a construction site or a road, so the steps past the first move on after a while.
+ * clearing the last one's highlights for every seat and naming itself on the info line. First a GUI
+ * marker over the man, then the settler's orders medallion and the ring's "change profession" order,
+ * each with a bubble, until the man is a builder. Then the beam's build button and the home's card in
+ * the construction window, then the road tool for every seat without a bubble, then three beam buttons
+ * one after another. The script cannot see a construction site or a road, so the steps past the first
+ * move on after a while.
  */
 
 const MAP_W = 20;
@@ -35,6 +36,9 @@ const BEAM_STEP_TEXT = 13;
 const DONE_TEXT = 14;
 
 const INFO_LINE = 0;
+/** The GUI marker slot that points at the man until he is a builder. */
+const MAN_MARKER = 0;
+const MAN_NODE = cellAnchorNode(MAN_AT.x, MAN_AT.y);
 /** "Any human never given a mission id" in `CheckHumanJob`: the scene's one man. */
 const ANY_HUMAN = 0;
 
@@ -86,6 +90,7 @@ const missions: MissionScript = {
       [],
       [
         info(ORDERS_STEP_TEXT),
+        { opcode: 'SetGuiMarker', objectId: MAN_MARKER, point: MAN_NODE, clear: false },
         { opcode: 'HighlightControl', player: HUMAN_PLAYER, control: 'settlerOrders', stringId: ORDERS_TEXT },
         {
           opcode: 'HighlightControl',
@@ -100,6 +105,7 @@ const missions: MissionScript = {
       [{ opcode: 'CheckHumanJob', humanId: ANY_HUMAN, job: JOB_BUILDER }],
       [
         info(BUILD_STEP_TEXT),
+        { opcode: 'SetGuiMarker', objectId: MAN_MARKER, point: MAN_NODE, clear: true },
         { opcode: 'HighlightControl', player: HUMAN_PLAYER, control: 'buildMenu', stringId: BUILD_TEXT },
         {
           opcode: 'HighlightBuilding',
