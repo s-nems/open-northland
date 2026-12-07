@@ -13,7 +13,7 @@ import { bakeIconPage, type IconPage } from './icon-page.js';
 const CORNER_PX = 3;
 const MIN_CORNER_PX = 2;
 /** The name a map script highlights an order by; the rest take none. */
-const ORDER_CONTROLS: Readonly<Partial<Record<ActionCommandId, UiControl>>> = {
+export const ORDER_CONTROLS: Readonly<Partial<Record<ActionCommandId, UiControl>>> = {
   changeProfession: 'orderChangeProfession',
   assignWorkPlace: 'orderAssignWorkPlace',
   assignHome: 'orderAssignHome',

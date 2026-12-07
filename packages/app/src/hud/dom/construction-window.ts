@@ -57,7 +57,7 @@ const TOOL_GLYPH: Readonly<Record<ConstructionTool, string>> = {
   wallDemolish: GLYPH.demolish,
 };
 /** The name a map script highlights a quick-row tool by; the wall brush takes none. */
-const TOOL_CONTROLS: Readonly<Partial<Record<ConstructionTool, UiControl>>> = {
+export const TOOL_CONTROLS: Readonly<Partial<Record<ConstructionTool, UiControl>>> = {
   road: 'roadTool',
   palisade: 'palisadeTool',
   gate: 'gateTool',

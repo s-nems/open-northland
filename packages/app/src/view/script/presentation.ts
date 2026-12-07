@@ -58,8 +58,9 @@ export interface ScriptPresentationDeps {
   readonly centerOn: (worldX: number, worldY: number) => void;
   readonly camera: () => Camera;
   readonly screen: () => { readonly width: number; readonly height: number };
-  /** The surface the world draws on: a pointed-at human's bubble shows only where it is not covered. */
-  readonly canvas: HTMLElement;
+  /** Whether the world shows at a client-px point, not covered by the HUD: a pointed-at human's bubble
+   *  shows only there. */
+  readonly worldShowsAt: (x: number, y: number) => boolean;
   /** Whether the viewer sees the cell of a half-cell node; absent, everything is seen. */
   readonly seesNode?: (hx: number, hy: number) => boolean;
   readonly elevation?: ElevationField;
@@ -125,7 +126,10 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
         text: text === undefined ? null : (deps.mapText(text) ?? null),
       })),
     );
-    markers.follow(seen.flatMap(({ target }) => (target.kind === 'people' ? target.entities : [])));
+    // One group highlighted for the seat and for every seat is one set of arrows.
+    markers.follow([
+      ...new Set(seen.flatMap(({ target }) => (target.kind === 'people' ? target.entities : []))),
+    ]);
   };
   /** Where a pointed-at human stands, world px, while the viewer sees its ground: a highlight never
    *  shows a human the fog hides. */
@@ -151,7 +155,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       const x = anchor.x * zoom + camera.offsetX;
       const y = anchor.y * zoom + camera.offsetY;
       if (x < 0 || y < 0 || x > screen.width || y > screen.height) continue;
-      if (document.elementFromPoint(x, y) !== deps.canvas) continue;
+      if (!deps.worldShowsAt(x, y)) continue;
       const width = PERSON_BOX_WIDTH * zoom;
       return { left: x - width / 2, top: y - PERSON_BOX_HEIGHT * zoom, width, bottom: y };
     }

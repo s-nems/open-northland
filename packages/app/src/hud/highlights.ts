@@ -46,6 +46,9 @@ export interface HighlightOverlay extends HudControls {
 export interface HighlightOverlayDeps {
   /** The HUD's scale, which the bubble's text follows. */
   readonly scale: () => number;
+  /** Whether a camera drag is under way: it takes every element out of hit-testing, so a control's
+   *  bubble keeps where it stood until the drag ends. */
+  readonly dragScrolling: () => boolean;
 }
 
 interface Bubble {
@@ -76,8 +79,8 @@ function keyOf(target: HighlightTarget): string {
 
 /**
  * The script highlights on the HUD. A marked control carries the pulse class while it is highlighted,
- * so it pulses exactly while it is drawn; the bubbles stand on a layer of their own above the HUD and
- * the ring, placed each frame for the few highlights that have text.
+ * so it pulses exactly while it is drawn; the bubbles stand on a layer of their own over the HUD's panels
+ * and under the orders ring, placed each frame for the few highlights that have text.
  */
 export function createHighlightOverlay(deps: HighlightOverlayDeps): HighlightOverlay {
   const marked = new Map<string, Set<HTMLElement>>();
@@ -195,8 +198,11 @@ export function createHighlightOverlay(deps: HighlightOverlayDeps): HighlightOve
         bubble.element.style.fontSize = `calc(${scale} * var(--highlight-bubble-size))`;
       }
       // Every read before any write, so the frame forces one layout however many bubbles stand.
+      const dragging = deps.dragScrolling();
       const placements = [...bubbles].map(([key, bubble]) => {
         const target = shown.get(key)?.target;
+        // A drag pans the world under the HUD, whose controls stay where they were.
+        if (dragging && target?.kind !== 'people') return { bubble, next: bubble.placed };
         const rect = target?.kind === 'people' ? peopleBox(target) : seen(key);
         return { bubble, next: rect === null ? null : placementOf(bubble.element, rect, scale) };
       });

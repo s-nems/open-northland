@@ -122,6 +122,7 @@ import { assistantCountersSeam } from '../assistant/counters.js';
 import { assistantArmorSeam, assistantWeaponSeam } from '../assistant/gear-lines.js';
 import { assistantGrantsSeam } from '../assistant/grants.js';
 import { assistantShortagesOf } from '../assistant/shortages.js';
+import { DRAG_SCROLL_CLASS } from '../camera/drag-capture.js';
 import type { CameraController } from '../camera/index.js';
 import { cameraCenteredOnWorld, clientToScreen as clientToScreenPx } from '../camera/index.js';
 import { clearCanvasCursors } from '../cursors/element.js';
@@ -783,7 +784,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const hudDom = mountHudDomRoot(uiscale);
     cleanup.push(() => hudDom.dispose());
     // The script's highlights: the HUD parts mark their controls here, the script presentation shows them.
-    const highlights = createHighlightOverlay({ scale: () => hudDom.currentScale() });
+    const dragScrolling = (): boolean => document.body.classList.contains(DRAG_SCROLL_CLASS);
+    const highlights = createHighlightOverlay({ scale: () => hudDom.currentScale(), dragScrolling });
     cleanup.push(() => highlights.dispose());
     // The system bar's debug corner: the frame-rate counter and the debug tools' toggle stand here.
     const barLead = document.createElement('div');
@@ -1471,7 +1473,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       controls,
       centerOn: jumpToWorld,
       screen: () => app.screen,
-      canvas: app.canvas,
+      // A camera drag takes the canvas out of hit-testing; the HUD it pans under stays where it was.
+      worldShowsAt: (x, y) => dragScrolling() || document.elementFromPoint(x, y) === app.canvas,
       seesNode: fogGates.seesNode,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
       markers: createScriptMarkers(

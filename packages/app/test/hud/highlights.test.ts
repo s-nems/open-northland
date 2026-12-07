@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
+
+import { UI_CONTROLS } from '@open-northland/data';
 import { afterEach, describe, expect, it } from 'vitest';
+import { TOOL_CONTROLS } from '../../src/hud/dom/construction-window.js';
 import { createHighlightOverlay } from '../../src/hud/highlights.js';
+import { NAV_CONTROLS } from '../../src/hud/tool-panel/nav-effects.js';
+import { ORDER_CONTROLS } from '../../src/view/unit-controls/action-ring/action-ring-visuals.js';
 
 const PULSE = 'on-highlighted';
 const BUILD = { kind: 'control', control: 'buildMenu' } as const;
@@ -20,7 +25,7 @@ function controlElement(): HTMLElement {
 
 describe('createHighlightOverlay', () => {
   it('pulses every element of a shown target, a later mark too, until the target goes', () => {
-    const overlay = createHighlightOverlay({ scale: () => 1 });
+    const overlay = createHighlightOverlay({ scale: () => 1, dragScrolling: () => false });
     const beam = controlElement();
     const ownCard = controlElement();
     overlay.mark(BUILD, beam);
@@ -45,7 +50,7 @@ describe('createHighlightOverlay', () => {
   });
 
   it('takes the pulse off an unmarked element and off every element when disposed', () => {
-    const overlay = createHighlightOverlay({ scale: () => 1 });
+    const overlay = createHighlightOverlay({ scale: () => 1, dragScrolling: () => false });
     const beam = controlElement();
     const card = controlElement();
     const unmark = overlay.mark(BUILD, beam);
@@ -67,7 +72,7 @@ describe('createHighlightOverlay', () => {
   });
 
   it('keeps a bubble for each shown highlight with text alone', () => {
-    const overlay = createHighlightOverlay({ scale: () => 1 });
+    const overlay = createHighlightOverlay({ scale: () => 1, dragScrolling: () => false });
     overlay.show([
       { target: BUILD, text: 'Kliknij tutaj' },
       { target: HALL, text: null },
@@ -81,7 +86,7 @@ describe('createHighlightOverlay', () => {
   });
 
   it("stands a group's bubble over the box the frame gives for it, and away while there is none", () => {
-    const overlay = createHighlightOverlay({ scale: () => 1 });
+    const overlay = createHighlightOverlay({ scale: () => 1, dragScrolling: () => false });
     overlay.show([{ target: MAN, text: 'Kliknij go' }]);
     const bubble = document.querySelector<HTMLElement>('.on-highlight-bubble');
     if (bubble === null) throw new Error('no bubble');
@@ -102,5 +107,16 @@ describe('createHighlightOverlay', () => {
     box = null;
     overlay.frame(() => box);
     expect(bubble.classList.contains(AWAY)).toBe(true);
+  });
+
+  it('marks every control a map may name, each in one place', () => {
+    const marked = [
+      ...Object.values(NAV_CONTROLS),
+      ...Object.values(TOOL_CONTROLS),
+      // The settler and group panels mark their medallion by this name.
+      'settlerOrders',
+      ...Object.values(ORDER_CONTROLS),
+    ];
+    expect([...marked].sort()).toEqual([...UI_CONTROLS].sort());
   });
 });

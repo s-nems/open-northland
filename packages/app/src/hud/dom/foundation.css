@@ -7156,7 +7156,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
     box-shadow: 0 0 2px 0 #efd28f33;
   }
 }
-/* Its bubble stands on a client-px layer above the HUD and the ring; the overlay scales its text. */
+/* Its bubble stands on a client-px layer over the HUD's panels and under the orders ring; the overlay
+   scales its text. */
 .on-highlight-bubble {
   --highlight-bubble-size: 14px;
   position: absolute;
