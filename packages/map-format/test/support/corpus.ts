@@ -12,6 +12,7 @@ import { TerrainDocument } from '../../src/terrain/document.js';
 import { encodeIndexSet, encodeLane } from '../../src/terrain/lanes.js';
 import { BriefingDocument } from '../../src/texts/briefing.js';
 import { TextsDocument } from '../../src/texts/document.js';
+import { tintColour } from '../../src/tint.js';
 import { MAP_FORMAT_VERSION } from '../../src/version.js';
 import { corpusDirectories } from './committed-map.js';
 
@@ -62,8 +63,9 @@ export function headerOf(map: string) {
   });
 }
 
-/** The palette index the corpus tints a cell with, and a rule tints an area with. */
-export const TINT = 17;
+/** The colour the corpus tints a cell and an object with, and as a rule writes it, which tints an area. */
+export const TINT = 0x675e57;
+export const TINT_COLOUR = tintColour(TINT);
 /** The last rows and columns of a terrain are shallows, the rest heath. */
 const SHALLOWS_CELLS = 2;
 /** Shades the shading rule never gives, as it gives 0 or 4 to 255, so the exceptions differ from the
@@ -154,7 +156,7 @@ export function terrainOf(
     elevation: cellLane((x, y) =>
       shallows(x, y) ? 0 : LAND_ELEVATION.base + x * LAND_ELEVATION.perColumn + y * LAND_ELEVATION.perRow,
     ),
-    ...(everyLane ? { tints: cellLane((x, y) => (x === 1 && y === 1 ? TINT : 0)) } : {}),
+    ...(everyLane ? { tints: { cells: encodeIndexSet([cell(1, 1)]), values: encodeLane([TINT]) } } : {}),
     shade: everyLane
       ? { cells: encodeIndexSet([cell(2, 1), cell(3, 2)]), values: encodeLane(UNCOMPUTED_SHADES) }
       : { cells: empty, values: encodeLane([]) },

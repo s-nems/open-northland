@@ -1,8 +1,7 @@
-import { type NodeBox, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
+import { NEUTRAL_TINT, type NodeBox } from '@open-northland/data';
 import { type LightGrade, shownGrade } from '@open-northland/render/data';
 import { type LandscapeEditView, TICKS_PER_SECOND } from '@open-northland/sim';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as vertexPalette from '../../../src/content/vertex-palette.js';
+import { describe, expect, it, vi } from 'vitest';
 import type { SessionHost } from '../../../src/session/index.js';
 import {
   cellColorsToCorners,
@@ -13,36 +12,23 @@ import {
 
 /** 40 minutes past daybreak: the cycle's long night. */
 const NIGHT_TICK = 2400 * TICKS_PER_SECOND;
-const NEUTRAL = 0;
-const DARK = 5;
-const TORCH = 9;
-const WARM = 11;
-const DIM = 13;
-/** The cycle's night in the game's own chain. */
-const CYCLE_NIGHT = 58;
-const palette: readonly number[] = Array.from({ length: VERTEX_PALETTE_ENTRIES }, (_, index) => {
-  if (index === DARK) return 0x404040;
-  if (index === TORCH) return 0xc08040;
-  if (index === WARM) return 0xac9373;
-  if (index === DIM || index === CYCLE_NIGHT) return 0x606060;
-  return 0x808080;
-});
-
-const loadVertexPalette = vi.fn(async () => [...palette]);
-beforeEach(() => {
-  vi.spyOn(vertexPalette, 'loadVertexPalette').mockImplementation(loadVertexPalette);
-});
-afterEach(() => vi.restoreAllMocks());
+const NEUTRAL = NEUTRAL_TINT;
+const DARK = 0x404040;
+const TORCH = 0xc08040;
+const WARM = 0xac9373;
+const DIM = 0x606060;
+/** Ten cells, none tinted. */
+const untinted = (): Uint32Array => new Uint32Array(10).fill(NEUTRAL);
 
 /** Seven dark cells (70%, a whole-map tint), one never tinted, two under a torch. */
-const tints = Uint8Array.from([DARK, DARK, DARK, DARK, DARK, DARK, DARK, NEUTRAL, TORCH, TORCH]);
+const tints = Uint32Array.from([DARK, DARK, DARK, DARK, DARK, DARK, DARK, NEUTRAL, TORCH, TORCH]);
 
 const rgbAt = (colors: Float32Array, node: number): number[] =>
   Array.from(colors.slice(node * 3, node * 3 + 3));
 
 describe('splitScriptTints', () => {
   it('grades the scene with the dominant tint as written and softens a torch glow under its darkness', () => {
-    const { table, colors } = splitScriptTints(tints, palette);
+    const { table, colors } = splitScriptTints(tints);
     expect(table.scene).toEqual([0.5, 0.5, 0.5]);
     for (const node of [0, 6, 7]) expect(rgbAt(colors, node)).toEqual([1, 1, 1]);
     // (1.5, 1, 0.5) asked: a fifth of its excess over 1, not divided by the scene.
@@ -50,8 +36,8 @@ describe('splitScriptTints', () => {
   });
 
   it('divides a dimming local tint by the scene as the scene light shows it', () => {
-    const dimmed = Uint8Array.from([DARK, DARK, DARK, DARK, DARK, DARK, DARK, NEUTRAL, DIM, DIM]);
-    const { colors } = splitScriptTints(dimmed, palette);
+    const dimmed = Uint32Array.from([DARK, DARK, DARK, DARK, DARK, DARK, DARK, NEUTRAL, DIM, DIM]);
+    const { colors } = splitScriptTints(dimmed);
     const shown = shownGrade([0.5, 0.5, 0.5], [1, 1, 1]);
     // 0x606060 asked: its 0.75 over the shown night's multiply, so the product is what the script asked.
     expect(rgbAt(colors, 8).map((c) => Number(c.toFixed(3)))).toEqual(
@@ -60,55 +46,54 @@ describe('splitScriptTints', () => {
   });
 
   it('treats a tint under the whole-map share, or a neutral one, as no scene tint', () => {
-    const half = Uint8Array.from([DARK, DARK, DARK, DARK, DARK, NEUTRAL, NEUTRAL, NEUTRAL, TORCH, TORCH]);
-    const split = splitScriptTints(half, palette);
+    const half = Uint32Array.from([DARK, DARK, DARK, DARK, DARK, NEUTRAL, NEUTRAL, NEUTRAL, TORCH, TORCH]);
+    const split = splitScriptTints(half);
     expect(split.table.scene).toBeNull();
     expect(rgbAt(split.colors, 0)).toEqual([0.5, 0.5, 0.5]);
     expect(rgbAt(split.colors, 9)).toEqual([1.5, 1, 0.5]);
-    const reset = new Uint8Array(10).fill(NEUTRAL);
+    const reset = new Uint32Array(10).fill(NEUTRAL);
     reset.set([TORCH, TORCH, TORCH], 7);
-    expect(splitScriptTints(reset, palette).table.scene).toBeNull();
+    expect(splitScriptTints(reset).table.scene).toBeNull();
   });
 
   it('passes a brightening tint through above 1 and reuses a fitting buffer', () => {
-    const warm = new Uint8Array(10).fill(WARM);
+    const warm = new Uint32Array(10).fill(WARM);
     warm[9] = TORCH;
     const out = new Float32Array(30);
-    const split = splitScriptTints(warm, palette, out);
+    const split = splitScriptTints(warm, out);
     const rounded = (values: number[]) => values.map((c) => Number(c.toFixed(3)));
     expect(rounded([...(split.table.scene ?? [])])).toEqual([1.344, 1.148, 0.898]);
     expect(rgbAt(split.colors, 0)).toEqual([1, 1, 1]);
-    // A torch under it shows its own colour: its palette over the scene's (1, 1, 0.898) multiply.
+    // A torch under it shows its own colour: its colour over the scene's (1, 1, 0.898) multiply.
     expect(rounded(rgbAt(split.colors, 9))).toEqual([1.5, 1, 0.557]);
     expect(split.colors).toBe(out);
   });
 
-  it('holds a pinned index as the whole-map tint', () => {
-    const split = splitScriptTints(tints, palette, undefined, () => WARM);
+  it('holds a pinned colour as the whole-map tint', () => {
+    const split = splitScriptTints(tints, undefined, () => WARM);
     expect(split.table.scene?.[0]).toBeGreaterThan(1);
     // 0x40 grey over the scene's (1, 1, 0.898) multiply.
     expect(rgbAt(split.colors, 0).map((c) => Number(c.toFixed(3)))).toEqual([0.5, 0.5, 0.557]);
   });
 
   it('darkens with a cycle of its own: local tints undivided on a neutral dominant', () => {
-    const NEUTRAL_TWIN = 53;
-    const cells = Uint8Array.from([...new Array<number>(9).fill(NEUTRAL_TWIN), DIM]);
-    const split = splitScriptTints(cells, palette, undefined, undefined, [0.5, 0.5, 0.5]);
+    const cells = Uint32Array.from([...new Array<number>(9).fill(NEUTRAL), DIM]);
+    const split = splitScriptTints(cells, undefined, undefined, [0.5, 0.5, 0.5]);
     expect(split.table.scene).toEqual([0.5, 0.5, 0.5]);
     expect(rgbAt(split.colors, 9)).toEqual([0.75, 0.75, 0.75]);
   });
 
   it("lets a map's tint darken the cycle and never brighten it", () => {
     const cycle: LightGrade = [0.5, 0.5, 0.5];
-    const dark = splitScriptTints(new Uint8Array(10).fill(DARK), palette, undefined, undefined, cycle);
+    const dark = splitScriptTints(new Uint32Array(10).fill(DARK), undefined, undefined, cycle);
     expect(dark.table.scene).toEqual([0.25, 0.25, 0.25]);
     expect(rgbAt(dark.colors, 0)).toEqual([1, 1, 1]);
-    const sun = splitScriptTints(new Uint8Array(10).fill(TORCH), palette, undefined, undefined, cycle);
+    const sun = splitScriptTints(new Uint32Array(10).fill(TORCH), undefined, undefined, cycle);
     expect(sun.table.scene).toEqual([0.5, 0.5, 0.25]);
   });
 
-  it('holds daylight over the dominant index, the ground included', () => {
-    const split = splitScriptTints(tints, palette, undefined, () => NEUTRAL);
+  it('holds daylight over the dominant colour, the ground included', () => {
+    const split = splitScriptTints(tints, undefined, () => NEUTRAL);
     expect(split.table.scene).toBeNull();
     expect(rgbAt(split.colors, 0)).toEqual([1, 1, 1]);
   });
@@ -156,7 +141,7 @@ function tintingHost(answers: LandscapeEditView[]): Pick<SessionHost, 'missions'
 }
 
 /** The tints as one row of cells. */
-const edits = (values: Uint8Array): LandscapeEditView => ({
+const edits = (values: Uint32Array): LandscapeEditView => ({
   revision: 1,
   removed: [],
   added: [],
@@ -186,7 +171,7 @@ describe('mountScriptTints', () => {
   it('follows the script: the loaded state snaps, a step fades, and only the latest answer lands', async () => {
     const drawn = surface();
     const scriptTints = await mountScriptTints(
-      tintingHost([edits(tints), edits(new Uint8Array(10)), edits(new Uint8Array(10).fill(WARM))]),
+      tintingHost([edits(tints), edits(untinted()), edits(new Uint32Array(10).fill(WARM))]),
       drawn,
     );
     await landed();
@@ -204,7 +189,7 @@ describe('mountScriptTints', () => {
 
   it('snaps the loaded state even when a first-tick write stales the first answer', async () => {
     const drawn = surface();
-    const host = tintingHost([edits(new Uint8Array(10)), edits(tints)]);
+    const host = tintingHost([edits(untinted()), edits(tints)]);
     // The first answer is still in flight when the script's first write arrives.
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
@@ -226,7 +211,7 @@ describe('mountScriptTints', () => {
 
   describe('day and night', () => {
     const WHOLE_MAP = 900;
-    const cycling = (tintState: Uint8Array) =>
+    const cycling = (tintState: Uint32Array) =>
       ({
         ...tintingHost([edits(tintState), edits(tintState), edits(tintState)]),
         missions: {
@@ -271,7 +256,7 @@ describe('mountScriptTints', () => {
 
     it("steps the game's own cycle on a map without one, and only on a step's change", async () => {
       const drawn = surface();
-      const clear = new Uint8Array(10);
+      const clear = untinted();
       const host = { missions: undefined, landscapeEdits: () => Promise.resolve(edits(clear)) };
       const scriptTints = await mountScriptTints(host, drawn, { dayNight: 'on' });
       await landed();
@@ -291,23 +276,24 @@ describe('mountScriptTints', () => {
       const host = { missions: undefined, landscapeEdits: () => Promise.resolve(edits(tints)) };
       const scriptTints = await mountScriptTints(host, drawn, { dayNight: 'on', tick: NIGHT_TICK });
       await landed();
-      expect(drawn.lights).toEqual([[0.375, 0.375, 0.375]]);
+      // The cycle's night, 0x484848 (0.5625), under the map's 0x404040 (0.5).
+      expect(drawn.lights).toEqual([[0.28125, 0.28125, 0.28125]]);
       scriptTints.dispose();
     });
 
     it('holds a pinned tint over the rule and the cycle', async () => {
       const drawn = surface();
       const scriptTints = await mountScriptTints(cycling(tints), drawn, {
-        pinnedIndex: DIM,
+        pinnedTint: DIM,
         dayNight: 'off',
       });
       await landed();
       expect(drawn.lights).toEqual([[0.75, 0.75, 0.75]]);
       scriptTints.dispose();
       const own = surface();
-      const clear = { missions: undefined, landscapeEdits: () => Promise.resolve(edits(new Uint8Array(10))) };
+      const clear = { missions: undefined, landscapeEdits: () => Promise.resolve(edits(untinted())) };
       const pinned = await mountScriptTints(clear, own, {
-        pinnedIndex: DIM,
+        pinnedTint: DIM,
         dayNight: 'on',
         tick: NIGHT_TICK,
       });
@@ -363,11 +349,11 @@ describe('mountScriptTints', () => {
 
   describe('a changed box of cells', () => {
     /** A map of two rows of five cells whose tints the host answers live. */
-    const live = (lane: Uint8Array) => ({
+    const live = (lane: Uint32Array) => ({
       missions: undefined,
       landscapeEdits: () => Promise.resolve({ ...edits(lane), tintColumns: 5 }),
     });
-    const mounted = async (lane: Uint8Array) => {
+    const mounted = async (lane: Uint32Array) => {
       const drawn = surface();
       const scriptTints = await mountScriptTints(live(lane), drawn);
       await landed();
@@ -398,30 +384,41 @@ describe('mountScriptTints', () => {
       scriptTints.dispose();
     });
 
+    it('returns to daylight when the last whole-map tint is erased, and shows a later one', async () => {
+      const lane = tints.slice();
+      const { drawn, scriptTints } = await mounted(lane);
+      lane.fill(NEUTRAL);
+      scriptTints.cellsChanged(lane, { minCol: 0, maxCol: 4, minRow: 0, maxRow: 1 });
+      await landed();
+      lane.fill(DARK);
+      scriptTints.cellsChanged(lane, { minCol: 0, maxCol: 4, minRow: 0, maxRow: 1 });
+      await landed();
+      expect(drawn.lights).toEqual([[0.5, 0.5, 0.5], null, [0.5, 0.5, 0.5]]);
+      scriptTints.dispose();
+    });
+
     it('shows the first tint of a map that had none', async () => {
-      const lane = new Uint8Array(10);
+      const lane = untinted();
       const { drawn, scriptTints } = await mounted(lane);
       expect(drawn.colors).toHaveLength(0);
       lane[0] = TORCH;
       scriptTints.cellsChanged(lane, { minCol: 0, maxCol: 0, minRow: 0, maxRow: 0 });
       await landed();
       expect(rgbAt(drawn.colors.at(-1) ?? new Float32Array(0), 0)).toEqual(
-        rgbAt(splitScriptTints(lane, palette).colors, 0),
+        rgbAt(splitScriptTints(lane).colors, 0),
       );
       scriptTints.dispose();
     });
   });
 
-  it('fetches no palette for a map that neither its author nor its script tints', async () => {
-    loadVertexPalette.mockClear();
+  it('draws nothing for a map that neither its author nor its script tints', async () => {
     const drawn = surface();
-    const landscapeEdits = vi.fn(() => Promise.resolve(edits(new Uint8Array(10))));
+    const landscapeEdits = vi.fn(() => Promise.resolve(edits(untinted())));
     const scriptTints = await mountScriptTints({ missions: undefined, landscapeEdits }, drawn);
     await landed();
     scriptTints.onEvents([{ kind: 'missionVertexColor' }]);
     await landed();
     expect(landscapeEdits).toHaveBeenCalledTimes(1);
-    expect(loadVertexPalette).not.toHaveBeenCalled();
     expect(drawn.lights).toEqual([]);
   });
 });
@@ -429,15 +426,15 @@ describe('mountScriptTints', () => {
 describe('worldCanShowNight', () => {
   const WHOLE_MAP = 900;
   const LOCAL = 3;
-  const scripted = (tintState: Uint8Array, writes: readonly [range: number, index: number][]) => ({
+  const scripted = (tintState: Uint32Array, writes: readonly [range: number, colour: number][]) => ({
     missions: {
       missions: [{ results: writes.map(([range, amount]) => ({ opcode: 'SetVertexColor', range, amount })) }],
     } as unknown as SessionHost['missions'],
     landscapeEdits: () => Promise.resolve(edits(tintState)),
     mapEscalation: () => null,
   });
-  const clear = new Uint8Array(10);
-  const warm = new Uint8Array(10).fill(WARM);
+  const clear = untinted();
+  const warm = new Uint32Array(10).fill(WARM);
 
   it('answers whether a tint the world can take lights the lamps, where the lit mask draws', async () => {
     const cases: [string, ReturnType<typeof scripted>, Parameters<typeof worldCanShowNight>[1], boolean][] = [
@@ -464,8 +461,8 @@ describe('worldCanShowNight', () => {
         { dayNight: 'off' },
         false,
       ],
-      ['a pinned dim tint', scripted(clear, []), { pinnedIndex: DIM }, true],
-      ['a pinned neutral tint over a dark map', scripted(tints, []), { pinnedIndex: NEUTRAL }, false],
+      ['a pinned dim tint', scripted(clear, []), { pinnedTint: DIM }, true],
+      ['a pinned neutral tint over a dark map', scripted(tints, []), { pinnedTint: NEUTRAL }, false],
       ['a dark map with day and night turned off', scripted(tints, []), { dayNightShown: false }, false],
     ];
     const answers = await Promise.all(cases.map(([, host, options]) => worldCanShowNight(host, options)));
@@ -474,11 +471,9 @@ describe('worldCanShowNight', () => {
     );
   });
 
-  it("counts a siege's attack night, and fetches no palette for a map without tints", async () => {
-    loadVertexPalette.mockClear();
+  it("counts a siege's attack night, and no night for a map without tints", async () => {
     const siege = { ...scripted(clear, []), mapEscalation: () => ({}) as never };
     expect(await worldCanShowNight(siege, {})).toBe(true);
     expect(await worldCanShowNight(scripted(clear, []), {})).toBe(false);
-    expect(loadVertexPalette).not.toHaveBeenCalled();
   });
 });

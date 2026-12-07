@@ -497,10 +497,6 @@
         "max": 255,
         "min": 1
       },
-      "objectTint": {
-        "max": 255,
-        "min": 1
-      },
       "ownerSeat": {
         "max": 15
       },
@@ -510,8 +506,8 @@
       "shade": {
         "max": 255
       },
-      "tints": {
-        "max": 255
+      "tint": {
+        "max": 16777215
       }
     },
     "transitionRecords": 10922,

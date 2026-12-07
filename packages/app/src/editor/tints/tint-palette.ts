@@ -1,4 +1,4 @@
-import { NO_TINT } from '@open-northland/editor/terrain';
+import { NEUTRAL_TINT } from '@open-northland/data';
 import {
   button,
   element,
@@ -23,7 +23,7 @@ import './tints.css';
 /** The swatches a row of the palette holds. An editor design value. */
 const TINT_COLUMNS = 10;
 /** The colour a tint swatch is multiplied over where its sample has none: a meadow's. */
-const FALLBACK_SAMPLE = 0x6f9a48;
+export const FALLBACK_SAMPLE = 0x6f9a48;
 /** The samples the row offers at most, and how far apart in colour (the length between two `0xRRGGBB`
  *  points, per channel 0..255) two must stand to both be offered. Editor design values. */
 export const OFFERED_SAMPLES = 8;
@@ -66,8 +66,8 @@ export function sampleGrounds(common: readonly string[], painted: readonly strin
 }
 
 export interface TintPaletteEvents {
-  /** Paint with the table's `entry`. */
-  pick(entry: number): void;
+  /** Paint with `colour`, `NEUTRAL_TINT` taking the tint off. */
+  pick(colour: number): void;
   /** Show the swatches on the sample `key`: a ground, or a kind of thing. */
   showOn(key: string): void;
 }
@@ -95,15 +95,15 @@ export interface TintPalette {
   readonly element: HTMLElement;
   /** Light the swatch of `chosen` and list `recent` under „Ostatnie”. */
   show(chosen: number, recent: readonly number[]): void;
-  /** The game's colour table, null when the content has none. */
-  setTable(palette: readonly number[] | null): void;
+  /** The game's colour table, empty when the content has none. */
+  setTable(palette: readonly number[]): void;
   /** Each sample's colour and picture: a ground's as the map's pages give them, or a thing's. */
   setSwatches(swatches: ReadonlyMap<string, TintSample>): void;
   /** Multiply each swatch over the sample `key`, as the game multiplies the lit ground, and offer the
    *  few of `samples`, the commonest first, that differ in colour to show them on. Only this changes the
    *  swatches' sample. */
   showOn(key: string, samples: readonly string[]): void;
-  /** The entry the palette offers first, `NO_TINT` before the table is read. */
+  /** The colour the palette offers first, `NEUTRAL_TINT` when it offers none. */
   first(): number;
 }
 
@@ -112,7 +112,7 @@ export interface TintPalette {
  * on with a few of the map's grounds, or kinds of `things`, that differ in colour to change it, for
  * `things` „Próbnik”, which takes the next one clicked on the map, and a swatch per colour of the game's
  * table in groups by what it does, each its colour multiplied over that sample, named by what it does
- * with the entry in its tooltip. The table is one for every sample, so the sample changes how a swatch
+ * with its colour in its tooltip. The table is one for every sample, so the sample changes how a swatch
  * looks and never which swatches there are. The swatches are one tab stop walked with the arrows, the
  * samples another.
  */
@@ -135,7 +135,7 @@ export function createTintPalette(
   const none = button('on-button editor-tints__none');
   write(none, own.none);
   setTip(none, things?.noneTip ?? own.noneTip);
-  none.addEventListener('click', () => pick(NO_TINT));
+  none.addEventListener('click', () => pick(NEUTRAL_TINT));
   recentLine.append(recentLabel, recentRow, recentEmpty, none);
   const sampleLine = element('div', 'editor-tints__sample');
   const sampleLabel = element('h4', 'editor-palette__label');
@@ -160,37 +160,35 @@ export function createTintPalette(
   const note = element('p', 'editor-note');
   root.append(recentLine, sampleLine, sampleRow, list, note);
 
-  let colours: readonly number[] = [];
-  let offered: readonly { readonly entry: number; readonly effect: TintEffect }[] = [];
+  let offered: readonly { readonly colour: number; readonly effect: TintEffect }[] = [];
   let samples: ReadonlyMap<string, TintSample> = new Map();
   let shown = '';
   let offeredSamples: readonly string[] = [];
   let candidates: readonly string[] = [];
   const sampleColour = (): number => samples.get(shown)?.colour ?? FALLBACK_SAMPLE;
-  let chosen = NO_TINT;
+  let chosen = NEUTRAL_TINT;
   let recent: readonly number[] = [];
-  const labelOf = (entry: number): string => tintName(own, colours[entry] ?? 0, entry);
   const paint = (swatch: HTMLElement): void => {
-    const entry = Number(swatch.dataset.tint);
+    const colour = Number(swatch.dataset.tint);
     const chip = swatch.firstElementChild;
     if (chip instanceof HTMLElement)
       setColourVar(
         chip,
         '--editor-ground',
-        tintedSample(sampleColour(), colours[entry] ?? 0, samples.get(shown)?.brightens ?? true),
+        tintedSample(sampleColour(), colour, samples.get(shown)?.brightens ?? true),
       );
   };
-  const swatchOf = (entry: number): HTMLButtonElement => {
+  const swatchOf = (colour: number): HTMLButtonElement => {
     const swatch = button('editor-swatch editor-swatch--tint');
-    swatch.dataset.tint = String(entry);
+    swatch.dataset.tint = String(colour);
     swatch.tabIndex = -1;
-    const label = labelOf(entry);
+    const label = tintName(own, colour);
     swatch.setAttribute('aria-label', label);
     setTip(swatch, label);
     swatch.append(element('i', 'editor-swatch__chip'));
     paint(swatch);
-    setAttribute(swatch, 'aria-pressed', String(entry === chosen));
-    swatch.addEventListener('click', () => pick(entry));
+    setAttribute(swatch, 'aria-pressed', String(colour === chosen));
+    swatch.addEventListener('click', () => pick(colour));
     return swatch;
   };
   const sampleChip = (material: string): HTMLButtonElement => {
@@ -221,7 +219,7 @@ export function createTintPalette(
   };
   const writeNote = (): void => {
     write(note, own.unavailable);
-    setHidden(note, colours.length > 0);
+    setHidden(note, offered.length > 0);
   };
   const draw = (): void => {
     const held =
@@ -229,7 +227,7 @@ export function createTintPalette(
     const inRecent = held !== undefined && recentRow.contains(document.activeElement);
     recentRow.replaceChildren(...recent.map(swatchOf));
     setHidden(recentEmpty, recent.length > 0);
-    setAttribute(none, 'aria-pressed', String(chosen === NO_TINT));
+    setAttribute(none, 'aria-pressed', String(chosen === NEUTRAL_TINT));
     for (const swatch of list.querySelectorAll<HTMLButtonElement>('.editor-swatch'))
       setAttribute(swatch, 'aria-pressed', String(swatch.dataset.tint === String(chosen)));
     enter();
@@ -267,15 +265,14 @@ export function createTintPalette(
       draw();
     },
     setTable(palette) {
-      colours = palette ?? [];
-      offered = palette === null ? [] : tintSwatches(palette);
+      offered = tintSwatches(palette);
       const sections = TINT_GROUPS.flatMap((group) => {
         const entries = offered.filter((swatch) => swatch.effect.group === group);
         if (entries.length === 0) return [];
         const title = element('h4', 'editor-palette__label');
         write(title, own.groups[group]);
         const holder = element('div', 'editor-palette__swatches editor-tints__grid');
-        holder.append(...entries.map(({ entry }) => swatchOf(entry)));
+        holder.append(...entries.map(({ colour }) => swatchOf(colour)));
         const section = element('section', 'editor-tints__group');
         section.append(title, holder);
         return [section];
@@ -293,6 +290,6 @@ export function createTintPalette(
       candidates = offer;
       drawSample();
     },
-    first: () => offered[0]?.entry ?? NO_TINT,
+    first: () => offered[0]?.colour ?? NEUTRAL_TINT,
   };
 }

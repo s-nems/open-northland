@@ -1269,7 +1269,7 @@ export const rules = {
       namedRule: '#{number} {name}',
       numbered: '№ {number}',
       density: '{percent} %',
-      tint: '№ {index} из палитры оттенков',
+      tint: '{colour}',
       noTint: 'нет, собственный цвет земли',
       emptyChest: 'ничего (пустой сундук)',
       campaignMap: '{mission} из кампании {campaign}',

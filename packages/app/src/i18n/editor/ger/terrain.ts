@@ -217,7 +217,7 @@ export const terrain = {
     palette: 'Tönungen',
     none: 'Ohne Tönung',
     noneTip: 'Der Pinsel nimmt die Tönung weg: Der Boden bekommt seine eigene Farbe zurück',
-    swatch: '{effect} (Tönung {entry})',
+    swatch: '{effect} ({colour})',
     sample: 'Vorschau auf Boden:',
     sampleTip:
       'Eine Tönung wird mit der Farbe des Bodens multipliziert, deshalb sieht dieselbe Tönung auf Gras anders aus als auf Wasser. Hier wählst du den Boden, auf dem die Palette die Tönungen zeigt. Malen kannst du jede Tönung auf jedem Boden. Alt + Klick auf die Karte nimmt Tönung und Boden unter dem Zeiger',
@@ -661,7 +661,7 @@ export const terrain = {
     smooth: 'Glätten des Geländes',
     level: 'Setzen der Höhe ({height})',
     noise: 'Unebenheiten des Geländes',
-    tint: 'Malen der Tönung ({entry})',
+    tint: 'Malen der Tönung ({colour})',
     untint: 'Wegnehmen der Tönung',
     road: 'Legen der Straße',
     roadRemoved: 'Entfernen der Straße',

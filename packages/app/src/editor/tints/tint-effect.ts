@@ -1,4 +1,5 @@
-import { NO_TINT } from '@open-northland/editor/terrain';
+import { NEUTRAL_TINT } from '@open-northland/data';
+import { tintColour } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { tintMultipliers } from '../layers/tints.js';
@@ -77,42 +78,31 @@ function tintEffectText(words: TintWords, { light, hue }: TintEffect): string {
     : formatMessage(words.effect, { light: words.light[light], hue: words.hues[hue] });
 }
 
-/** A tint as the palette names it: what table colour `colour` does, and its entry `entry`. */
-export function tintName(words: TintWords, colour: number, entry: number): string {
-  return formatMessage(words.swatch, { effect: tintEffectText(words, tintEffect(colour)), entry });
+/** A tint as the palette names it: what colour `colour` does, and the colour as `#rrggbb`. */
+export function tintName(words: TintWords, colour: number): string {
+  return formatMessage(words.swatch, {
+    effect: tintEffectText(words, tintEffect(colour)),
+    colour: tintColour(colour),
+  });
 }
 
 /**
- * The entries the palette offers: one per colour of entries 1 to 255 other
- * than the neutral colour of entry 0, each the lowest entry of its colour, by their group and, in a
- * group, the equally light first, then the darker, then the brighter, each from the mildest to the
- * strongest and round the hues.
+ * The colours the palette offers: each colour of the game's table `palette` once, but the neutral one,
+ * by their group and, in a group, the equally light first, then the darker, then the brighter, each
+ * from the mildest to the strongest and round the hues.
  */
 export function tintSwatches(
   palette: readonly number[],
-): readonly { readonly entry: number; readonly effect: TintEffect }[] {
-  const neutral = palette[NO_TINT];
-  const seen = new Set<number | undefined>([neutral]);
-  const swatches: { entry: number; effect: TintEffect }[] = [];
-  for (let entry = NO_TINT + 1; entry < palette.length; entry++) {
-    const colour = palette[entry];
-    if (colour === undefined || seen.has(colour)) continue;
-    seen.add(colour);
-    swatches.push({ entry, effect: tintEffect(colour) });
-  }
-  return swatches.sort(
-    (a, b) =>
-      TINT_GROUPS.indexOf(a.effect.group) - TINT_GROUPS.indexOf(b.effect.group) ||
-      TINT_LIGHTS.indexOf(a.effect.light) - TINT_LIGHTS.indexOf(b.effect.light) ||
-      Math.abs(a.effect.mean) - Math.abs(b.effect.mean) ||
-      a.effect.angle - b.effect.angle,
-  );
-}
-
-/** The swatch that stands for the colour of `entry`: the lowest entry of that colour, or `NO_TINT`
- *  for the neutral one. */
-export function swatchEntryOf(palette: readonly number[], entry: number): number {
-  const colour = palette[entry];
-  if (colour === undefined || colour === palette[NO_TINT]) return NO_TINT;
-  return palette.indexOf(colour);
+): readonly { readonly colour: number; readonly effect: TintEffect }[] {
+  const colours = new Set(palette);
+  colours.delete(NEUTRAL_TINT);
+  return [...colours]
+    .map((colour) => ({ colour, effect: tintEffect(colour) }))
+    .sort(
+      (a, b) =>
+        TINT_GROUPS.indexOf(a.effect.group) - TINT_GROUPS.indexOf(b.effect.group) ||
+        TINT_LIGHTS.indexOf(a.effect.light) - TINT_LIGHTS.indexOf(b.effect.light) ||
+        Math.abs(a.effect.mean) - Math.abs(b.effect.mean) ||
+        a.effect.angle - b.effect.angle,
+    );
 }

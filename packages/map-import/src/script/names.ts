@@ -9,9 +9,11 @@ import {
   type PeopleIndex,
   peopleIndex,
   peopleTable,
+  type VertexPalette,
 } from '@open-northland/data';
 import { CONTENT_NAME_ALIASES, type ConversionJoinRows } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '../legacy-spellings.js';
+import { vertexColourOf } from '../terrain/vertex-colours.js';
 import { Unstorable } from './report.js';
 
 /** A content record as a document names it, with the type id the game knows it by. */
@@ -76,6 +78,8 @@ export interface ScriptNames {
   species(name: string): string | undefined;
   /** The `jobExperience` slug of track `typeId`. */
   experienceTrack(typeId: number): string | undefined;
+  /** The colour vertex colour index `entry` tints by, undefined for one the palette lacks. */
+  tint(entry: number): number | undefined;
   /** The tribe and trade a settler placed or spawned as `tribe` and `job` plays as; throws
    *  {@link Unstorable} where no slug names one of them. */
   unit(tribe: NamedRecord, job: NamedRecord): UnitNames;
@@ -88,7 +92,11 @@ export interface ScriptNames {
 
 /** The names of `rows`, built once for every map a conversion lifts; `chests` are the EditNames of the
  *  closed chests. */
-export function scriptNames(rows: ConversionJoinRows, chests: readonly string[]): ScriptNames {
+export function scriptNames(
+  rows: ConversionJoinRows,
+  chests: readonly string[],
+  palette: VertexPalette,
+): ScriptNames {
   const chestNames = new Set(chests);
   // An original spells a record as the original or as an older pack did.
   const joins = contentJoins(rows, LEGACY_SPELLINGS, CONTENT_NAME_ALIASES);
@@ -131,6 +139,7 @@ export function scriptNames(rows: ConversionJoinRows, chests: readonly string[])
       return faithful(slug !== undefined && animal(slug) === typeId ? slug : undefined);
     },
     experienceTrack: (typeId) => tracks.get(typeId),
+    tint: (entry) => vertexColourOf(palette, entry),
     unit: (authoredTribe, authoredJob) => {
       const played = joins.unit(authoredTribe.typeId, authoredJob.typeId);
       return { tribe: faithful(tribe.typed(played.tribe)).slug, job: faithful(job.typed(played.job)).slug };

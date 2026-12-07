@@ -45,6 +45,7 @@ const CHOICES: ContentChoices = {
   landscapes: [],
   chests: [],
   sounds: [],
+  tintPalette: [],
   offersOf: () => ({ professions: [], weapons: [], unarmed: false, heroes: [], civilians: [] }),
   monsters: [],
   equipSlot: () => undefined,

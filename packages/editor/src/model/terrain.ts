@@ -1,10 +1,12 @@
 import {
   CHEST_TYPES,
   HALF_CELLS_PER_CELL,
+  NEUTRAL_TINT,
   nameOfChestType,
   ROUGHNESS_MAX,
   SEAT_MAX,
   SHADE_MAX,
+  TINT_COLOUR_MAX,
 } from '@open-northland/data';
 import { type DecodedTerrain, type TerrainDocument, TRANSITION_VARIANTS } from '@open-northland/map-format';
 import type { ModelPart } from './parts.js';
@@ -17,8 +19,6 @@ export const NO_OWNER = 0xff;
 export const NO_ROAD_KIND = 0xffff;
 /** No chest type has number 0. */
 export const NO_CHEST = 0;
-/** The `vertexcolors` entry of an untinted object, which the document leaves out. */
-export const NO_OBJECT_TINT = 0;
 /** A road node or a hand-picked cell, and one outside the set. */
 export const IN_SET = 1;
 export const OUT_OF_SET = 0;
@@ -41,8 +41,8 @@ export interface TerrainLanes {
   readonly transitionsA2: Uint16Array;
   readonly transitionsB2: Uint16Array;
   readonly elevation: Uint8Array;
-  /** The `vertexcolors` palette index, 0 untinted. */
-  readonly tints: Uint8Array;
+  /** The cell's tint colour, `NEUTRAL_TINT` untinted. */
+  readonly tints: Uint32Array;
   /** The cell's shade where it differs from the shading rule's, else `NO_SHADE_EXCEPTION`. */
   readonly shade: Uint16Array;
   /** `IN_SET` where the author picked the cell's transition overlays by hand. */
@@ -57,13 +57,13 @@ export interface TerrainLanes {
   /** The landscape object at the node, an index into `names.objects`, or `NO_OBJECT`. */
   readonly objectType: Uint32Array;
   /** The level, the owning seat (or `NO_OWNER`), the contents of a chest, the number of its
-   *  `CHEST_TYPES` name (or `NO_CHEST`), and the `vertexcolors` entry (or `NO_OBJECT_TINT`) of the
-   *  object at the node; 0, `NO_OWNER`, `NO_CHEST` and `NO_OBJECT_TINT` where no object stands, so a
-   *  removed object leaves nothing for the next. */
+   *  `CHEST_TYPES` name (or `NO_CHEST`), and the tint colour (or `NEUTRAL_TINT`) of the object at the
+   *  node; 0, `NO_OWNER`, `NO_CHEST` and `NEUTRAL_TINT` where no object stands, so a removed object
+   *  leaves nothing for the next. */
   readonly objectLevel: Uint8Array;
   readonly objectOwner: Uint8Array;
   readonly objectChest: Uint8Array;
-  readonly objectTint: Uint8Array;
+  readonly objectTint: Uint32Array;
 }
 
 export type TerrainLane = keyof TerrainLanes;
@@ -144,7 +144,7 @@ export interface TerrainState extends EditorTerrain {
 
 /**
  * Whether `lane` may hold `value` under the terrain's dictionaries as they stand. The lane's width
- * bounds the rest: elevation, tints and levels take any value their array holds.
+ * bounds the rest: elevation and levels take any value their array holds.
  */
 export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: number): boolean {
   const { names } = terrain;
@@ -174,10 +174,11 @@ export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: nu
       return value <= SEAT_MAX || value === NO_OWNER;
     case 'objectChest':
       return value === NO_CHEST || nameOfChestType(value) !== undefined;
-    case 'elevation':
     case 'tints':
-    case 'objectLevel':
     case 'objectTint':
+      return value <= TINT_COLOUR_MAX;
+    case 'elevation':
+    case 'objectLevel':
       return true;
   }
 }
@@ -189,7 +190,7 @@ export function strayObjectFields({ lanes }: EditorTerrain, node: number): boole
     (lanes.objectLevel[node] !== 0 ||
       lanes.objectOwner[node] !== NO_OWNER ||
       lanes.objectChest[node] !== NO_CHEST ||
-      lanes.objectTint[node] !== NO_OBJECT_TINT)
+      lanes.objectTint[node] !== NEUTRAL_TINT)
   );
 }
 
@@ -225,7 +226,7 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
       transitionsA2: decoded.transitions.layers[1].a,
       transitionsB2: decoded.transitions.layers[1].b,
       elevation: decoded.elevation,
-      tints: decoded.tints ?? new Uint8Array(cells),
+      tints: decoded.tints ?? new Uint32Array(cells).fill(NEUTRAL_TINT),
       shade: spread(
         new Uint16Array(cells).fill(NO_SHADE_EXCEPTION),
         decoded.shade.cells,
@@ -248,9 +249,9 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
       objectOwner: spread(new Uint8Array(nodes).fill(NO_OWNER), objects.owners.nodes, objects.owners.seats),
       objectChest,
       objectTint: spread(
-        new Uint8Array(nodes),
+        new Uint32Array(nodes).fill(NEUTRAL_TINT),
         objects.tints?.nodes ?? new Uint32Array(0),
-        objects.tints?.values ?? NO_OBJECT_TINT,
+        objects.tints?.values ?? NEUTRAL_TINT,
       ),
     },
     fish: [...decoded.fish],
@@ -306,7 +307,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
       ...(tintedNodes.length > 0 && {
         tints: {
           nodes: tintedNodes,
-          values: valuesAt(lanes.objectTint, tintedNodes, new Uint8Array(tintedNodes.length)),
+          values: valuesAt(lanes.objectTint, tintedNodes, new Uint32Array(tintedNodes.length)),
         },
       }),
       chests: chestsOf(objectNodes, lanes.objectChest, terrain.width * HALF_CELLS_PER_CELL),
@@ -365,8 +366,8 @@ function ownedOf(objectNodes: Uint32Array, owners: Uint8Array): Uint32Array {
 }
 
 /** The object nodes whose object is tinted. */
-function tintedOf(objectNodes: Uint32Array, tints: Uint8Array): Uint32Array {
-  return objectNodes.filter((node) => tints[node] !== NO_OBJECT_TINT);
+function tintedOf(objectNodes: Uint32Array, tints: Uint32Array): Uint32Array {
+  return objectNodes.filter((node) => tints[node] !== NEUTRAL_TINT);
 }
 
 /** The contents of the chests among the object nodes, in node order, on a lattice `nodeWidth` across. */
@@ -385,7 +386,7 @@ function chestsOf(
 }
 
 /** Fills `values` with the value of `lane` at each of `indexes`, and returns it. */
-function valuesAt<Values extends Uint8Array | Uint16Array>(
+function valuesAt<Values extends Uint8Array | Uint16Array | Uint32Array>(
   lane: ArrayLike<number>,
   indexes: Uint32Array,
   values: Values,

@@ -564,7 +564,7 @@
             {
               "kind": "tintArea",
               "area": "a2",
-              "tint": 17,
+              "tint": "#675e57",
               "landOnly": false
             },
             {

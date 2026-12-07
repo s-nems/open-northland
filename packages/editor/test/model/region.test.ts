@@ -1,3 +1,4 @@
+import { NEUTRAL_TINT } from '@open-northland/data';
 import { cellNode } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import {
@@ -81,7 +82,7 @@ function taggedRegion(shape: RegionShape): Region {
         level: Uint8Array.from(objects, (_, index) => index % TAGS),
         owner: new Uint8Array(objects.length),
         chest: new Uint8Array(objects.length),
-        tint: new Uint8Array(objects.length),
+        tint: new Uint32Array(objects.length).fill(NEUTRAL_TINT),
       },
     },
     fish: [],

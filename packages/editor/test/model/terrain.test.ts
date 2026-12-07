@@ -1,4 +1,4 @@
-import { CHEST_TYPES } from '@open-northland/data';
+import { CHEST_TYPES, NEUTRAL_TINT } from '@open-northland/data';
 import { decodeTerrain, encodeTerrain, TerrainDocument, writeMapDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
@@ -12,7 +12,13 @@ import {
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
 } from '../../src/model/terrain.js';
-import { plainTerrainDocument, ROAD_KINDS, terrainDocument } from '../fixtures/map.js';
+import {
+  FIXTURE_TINT,
+  FIXTURE_TINT_CELL,
+  plainTerrainDocument,
+  ROAD_KINDS,
+  terrainDocument,
+} from '../fixtures/map.js';
 
 const textOf = (document: TerrainDocument) => writeMapDocument(TerrainDocument, document);
 
@@ -37,7 +43,7 @@ describe('editor terrain', () => {
     expect([5, 4].map((node) => lanes.roughness[node])).toEqual([3, NO_ROUGHNESS_EXCEPTION]);
     expect([4, 3].map((cell) => lanes.shade[cell])).toEqual([200, NO_SHADE_EXCEPTION]);
     expect([1, 2].map((cell) => lanes.picks[cell])).toEqual([IN_SET, 0]);
-    expect(lanes.tints[2]).toBe(7);
+    expect([FIXTURE_TINT_CELL, 0].map((cell) => lanes.tints[cell])).toEqual([FIXTURE_TINT, NEUTRAL_TINT]);
   });
 
   it('writes a road kind only where a road lies, and no kinds once no kinded road is left', () => {

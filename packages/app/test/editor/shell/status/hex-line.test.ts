@@ -1,7 +1,8 @@
+import { NEUTRAL_TINT } from '@open-northland/data';
 import type { RoughnessException } from '@open-northland/editor/terrain';
 import { describe, expect, it } from 'vitest';
 import type { Hex } from '../../../../src/editor/layers/hexes.js';
-import { type CellTint, hexLineText } from '../../../../src/editor/shell/status/hex-line.js';
+import { hexLineText } from '../../../../src/editor/shell/status/hex-line.js';
 import type { HexNames } from '../../../../src/editor/view/hex-names.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
@@ -9,6 +10,8 @@ const BARRACKS = 3;
 const SWORDSMAN = 4;
 const TREE = 5;
 const AT = { col: 224, row: 264 };
+/** A tint that darkens the ground evenly. */
+const DARK = 0x404040;
 
 /** The ground is meadow, deep water at row 0. */
 const NAMES: HexNames = {
@@ -34,12 +37,7 @@ function hex(state: Hex['state'], take: Hex['take'], id: number | null, road = f
 describe('the hex line', () => {
   it('says what stands on the hex with its owner, else its ground, then what it allows', async () => {
     const words = await loadEditorMessages('pol');
-    const line = (
-      of: Hex,
-      at = AT,
-      tint: CellTint = { entry: 0, colour: 0x808080 },
-      rough: RoughnessException | null = null,
-    ) => {
+    const line = (of: Hex, at = AT, tint = NEUTRAL_TINT, rough: RoughnessException | null = null) => {
       const { what, state } = hexLineText(of, at, NAMES, words, tint, rough);
       return `${what}${state}`;
     };
@@ -50,15 +48,12 @@ describe('the hex line', () => {
     expect(line(hex('build', 'holds', SWORDSMAN))).toBe(' · Miecznik, gracz 1 (żółty) · chodzenie i budowa');
     expect(line(hex('build', null, null, true))).toBe(' · Droga, Łąka · chodzenie i budowa');
     expect(line(hex('water', null, null), { col: 3, row: 0 })).toBe(' · Głęboka woda · woda, tylko statki');
-    // A tint by number until the table is read, then as the palette names it.
-    expect(line(hex('build', null, null), AT, { entry: 37, colour: null })).toBe(
-      ' · Łąka, barwa 37 · chodzenie i budowa',
-    );
-    expect(line(hex('build', null, null), AT, { entry: 37, colour: 0x404040 })).toBe(
-      ' · Łąka, ciemniejsza (barwa 37) · chodzenie i budowa',
+    // A tint as the palette names it.
+    expect(line(hex('build', null, null), AT, DARK)).toBe(
+      ' · Łąka, ciemniejsza (#404040) · chodzenie i budowa',
     );
     // A pace the map sets apart from the ground's, after what the hex allows.
-    expect(line(hex('walk', null, null), AT, { entry: 0, colour: null }, 'slower')).toBe(
+    expect(line(hex('walk', null, null), AT, NEUTRAL_TINT, 'slower')).toBe(
       ' · Łąka · tylko chodzenie · wolniejszy krok niż na tym podłożu (z mapy)',
     );
   });

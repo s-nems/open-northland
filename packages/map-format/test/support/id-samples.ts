@@ -8,6 +8,7 @@ import {
 import type { z } from 'zod';
 import { LanguageCode } from '../../src/canonical.js';
 import * as ids from '../../src/ids.js';
+import { TintColour } from '../../src/tint.js';
 
 /** Texts of one id family the reader accepts and refuses, which its published pattern must agree on. */
 export interface IdSamples {
@@ -111,5 +112,10 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
     schema: LanguageCode,
     accepted: ['pol', 'fra', 'xyz'],
     refused: ['', 'po', 'pols', 'Pol', 'p1l'],
+  },
+  'line.tint': {
+    schema: TintColour,
+    accepted: ['#000000', '#675e57', '#ffffff'],
+    refused: ['', '675e57', '#675E57', '#675e5', '#675e570', '#675e5g', 'rgb(1,2,3)', '#675e57 '],
   },
 };

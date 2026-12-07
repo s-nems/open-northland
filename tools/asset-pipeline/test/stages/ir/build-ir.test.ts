@@ -1,9 +1,15 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
+import { encodePcx } from '@open-northland/formats/pcx';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif, sampleMapLines } from '../../../../../packages/formats/test/fixtures/cif.js';
+import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
 import { buildIr, resolveIniSources } from '../../../src/stages/ir/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
+
+/** Where the pack keeps the vertex colour table. */
+const VERTEX_PALETTE_DIR = 'Data/engine2d/bin/palettes/misc';
 
 describe('buildIr / resolveIniSources', () => {
   let game: string;
@@ -57,6 +63,12 @@ describe('buildIr / resolveIniSources', () => {
       join(game, 'rules/buildings', 'building-sets.json'),
       JSON.stringify({ version: 1, sets: [], tribes: [] }),
     );
+    // The pack's required vertex colour table.
+    await mkdir(join(game, VERTEX_PALETTE_DIR), { recursive: true });
+    await writeFile(
+      join(game, VERTEX_PALETTE_DIR, 'vertexcolors.pcx'),
+      encodePcx({ width: 1, height: 1, pixels: Uint8Array.of(0), palette: rampPalette() }),
+    );
     await mkdir(join(game, 'maps/community', 'tutorial_002'), { recursive: true });
     await writeFile(
       join(game, 'maps/community', 'tutorial_002', 'map.cif'),
@@ -83,6 +95,7 @@ describe('buildIr / resolveIniSources', () => {
     expect(set.vehicles.map((v) => v.id)).toEqual(['handcart']);
     expect(set.vehicles[0]).toMatchObject({ typeId: 1, stockSlots: 15, passengerSlots: 0, logicSize: 0 });
     expect(set.vehicles[0]?.source?.layer).toBe('base');
+    expect(set.vertexPalette).toHaveLength(VERTEX_PALETTE_ENTRIES);
     expect(set.armor.map((a) => a.id)).toEqual(['leather_armor']);
     expect(set.armor[0]).toMatchObject({ typeId: 2, goodType: 7, materialType: 2, blockingValue: 5 });
     expect(set.armor[0]?.source?.layer).toBe('base');

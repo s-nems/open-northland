@@ -1,4 +1,11 @@
-import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY, type MapNode } from '@open-northland/data';
+import {
+  HEX_EDGE_COUNT,
+  hexEdgeNeighbourX,
+  hexEdgeNeighbourY,
+  type MapNode,
+  NEUTRAL_TINT,
+  VERTEX_PALETTE_ENTRIES,
+} from '@open-northland/data';
 // @vitest-environment jsdom
 
 import { createHistory } from '@open-northland/editor/history';
@@ -43,12 +50,13 @@ const WIDTH = 12;
 const MEADOW = RULES.rankOf('meadow green');
 const HOUSE_GROUND = RULES.rankOf('house all');
 const WATER = RULES.rankOf('water shallow');
-const DARK = 5;
-const DARK_AGAIN = 7;
-const TORCH = 9;
-/** A colour table of neutral grey but for a dark colour at 5 and 7 and a warm one at 9. */
-const TINT_TABLE = Array.from({ length: 256 }, (_, entry) =>
-  entry === DARK || entry === DARK_AGAIN ? 0x404040 : entry === TORCH ? 0xc08040 : 0x808080,
+const DARK = 0x404040;
+const TORCH = 0xc08040;
+/** A colour table of neutral grey but for the dark colour at two entries and the warm one at one. */
+const DARK_ENTRIES: readonly number[] = [5, 7];
+const TORCH_ENTRY = 9;
+const TINT_TABLE = Array.from({ length: VERTEX_PALETTE_ENTRIES }, (_, entry) =>
+  DARK_ENTRIES.includes(entry) ? DARK : entry === TORCH_ENTRY ? TORCH : NEUTRAL_TINT,
 );
 
 /** The grounds' colours, each far from the others. */
@@ -119,7 +127,7 @@ async function stage(tool: ToolId = 'ground') {
       gfxPatterns: GROUND_VIEW.patterns,
       trianglePatternTypes: GROUND_VIEW.triangleTypes,
     }),
-    tintTable: Promise.resolve(TINT_TABLE),
+    tintPalette: TINT_TABLE,
     groundArt: null,
     busy: () => false,
     say(text) {
@@ -560,23 +568,23 @@ describe('the Terrain stage', () => {
     const { view, terrain, key, click, chosenTool, stepName } = await stage();
     key('c');
     expect(chosenTool()).toBe('tint');
-    // One swatch a colour: 7 repeats 5, and the neutral entries have none.
+    // One swatch a colour: the dark entries share one, and the neutral entries have none.
     const swatches = [...view.element.querySelectorAll<HTMLElement>('.editor-tints__groups .editor-swatch')];
     expect(swatches.map((swatch) => swatch.dataset.tint)).toEqual([String(DARK), String(TORCH)]);
     swatches[1]?.click();
     click(4, 4);
     expect(terrain.lanes.tints[4 * WIDTH + 4]).toBe(TORCH);
-    expect(stepName()).toBe('malowanie barwy (9)');
+    expect(stepName()).toBe('malowanie barwy (#c08040)');
     view.element.querySelector<HTMLElement>('.editor-tints__none')?.click();
     click(4, 4);
-    expect(terrain.lanes.tints[4 * WIDTH + 4]).toBe(0);
+    expect(terrain.lanes.tints[4 * WIDTH + 4]).toBe(NEUTRAL_TINT);
     expect(stepName()).toBe('zdjęcie barwy');
   });
 
-  it("takes with Alt the swatch of a cell's colour, and keeps the chosen one where the cell has none", async () => {
+  it("takes with Alt a cell's colour, and keeps the chosen one where the cell has none", async () => {
     const { view, model, key, click, seen } = await stage();
     const edit = model.editTerrain(null);
-    edit.set('tints', 3 * WIDTH + 3, DARK_AGAIN);
+    edit.set('tints', 3 * WIDTH + 3, DARK);
     edit.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
     key('c');
     const chosen = () =>
@@ -1331,7 +1339,7 @@ describe('the Terrain stage', () => {
           level: new Uint8Array(slant.length),
           owner: new Uint8Array(slant.length),
           chest: new Uint8Array(slant.length),
-          tint: new Uint8Array(slant.length),
+          tint: new Uint32Array(slant.length).fill(NEUTRAL_TINT),
         },
       },
     };
@@ -1380,7 +1388,7 @@ describe('the Terrain stage', () => {
           level: new Uint8Array(1),
           owner: Uint8Array.of(lacking),
           chest: new Uint8Array(1),
-          tint: new Uint8Array(1),
+          tint: new Uint32Array(1).fill(NEUTRAL_TINT),
         },
       },
     };

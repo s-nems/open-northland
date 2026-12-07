@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { UINT32_MAX } from '@open-northland/data';
-import { CHEST_CONTENTS, maskNames } from '@open-northland/map-format';
+import { NEUTRAL_TINT, UINT32_MAX } from '@open-northland/data';
+import { CHEST_CONTENTS, maskNames, NEUTRAL_TINT_COLOUR, tintColour } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import type { SoundChoice } from '../../../../../src/editor/reading/choices.js';
@@ -412,6 +412,24 @@ describe('a slot of the opened rule', () => {
     stage.openPopover()?.close();
     expect(document.querySelector('.editor-line-options')).toBeNull();
     expect(document.activeElement).toBe(control('actions:3:options'));
+  });
+
+  it('offers „Bez barwy” and the game colours on a tint slot, writing the one picked as #rrggbb', async () => {
+    const DARK = 0x404040;
+    const tint = { kind: 'tintArea', area: 'a1', tint: NEUTRAL_TINT_COLOUR, landOnly: false };
+    const choices = { ...NO_CHOICES, tintPalette: [NEUTRAL_TINT, DARK, DARK] };
+    const { model } = await openRulesStage(withActions(tint), choices);
+    click(ruleRow(1));
+    const last = (rulesOf(model)[0]?.actions.length ?? 0) - 1;
+    click(control(`actions:${last}:slot:tint`));
+    const labels = entries();
+    // The neutral colour is „Bez barwy” alone, and a colour the table repeats is offered once.
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toBe('Bez barwy');
+    const dark = [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])].at(1);
+    if (dark === undefined) throw new Error('no colour');
+    click(dark);
+    expect(rulesOf(model)[0]?.actions.at(-1)).toMatchObject({ kind: 'tintArea', tint: tintColour(DARK) });
   });
 
   it('switches a weather line between snow and rain as one step an undo takes back', async () => {

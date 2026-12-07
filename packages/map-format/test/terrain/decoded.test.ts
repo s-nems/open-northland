@@ -1,3 +1,4 @@
+import { NEUTRAL_TINT, TINT_COLOUR_MAX } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   type DecodedTerrain,
@@ -10,6 +11,9 @@ import {
 import { TerrainDocument } from '../../src/terrain/document.js';
 import { encodeIndexSet, encodeLane, LaneError } from '../../src/terrain/lanes.js';
 import { MAP_FORMAT_VERSION } from '../../src/version.js';
+
+/** A tint colour, the shipped maps' evening dusk. */
+const DUSK = 0x675e57;
 
 /** A 2 x 2 map: 4 cells, 16 nodes. */
 function terrain(): DecodedTerrain {
@@ -106,11 +110,13 @@ describe('terrain lanes', () => {
   });
 
   it('writes each lane at its narrowest width and leaves an untinted tints lane out', () => {
-    const untinted = encodeTerrain({ ...terrain(), tints: new Uint8Array(4) });
+    const untinted = encodeTerrain({ ...terrain(), tints: new Uint32Array(4).fill(NEUTRAL_TINT) });
     expect(untinted.tints).toBeUndefined();
     expect(untinted.ground.a.encoding).toBe('u8');
-    const tinted = encodeTerrain({ ...terrain(), tints: new Uint8Array([0, 0, 255, 0]) });
-    expect(tinted.tints).toEqual(encodeLane([0, 0, 255, 0]));
+    const tints = new Uint32Array([NEUTRAL_TINT, NEUTRAL_TINT, DUSK, NEUTRAL_TINT]);
+    const tinted = encodeTerrain({ ...terrain(), tints });
+    expect(tinted.tints).toEqual({ cells: encodeIndexSet([2]), values: encodeLane([DUSK]) });
+    expect(decodeTerrain(TerrainDocument.parse(tinted)).tints).toEqual(tints);
     const wide = { ...terrain(), ground: { ...terrain().ground, a: new Uint16Array([0, 1, 2, 300]) } };
     expect(encodeTerrain(wide).ground.a.encoding).toBe('u16');
   });
@@ -138,10 +144,14 @@ describe('terrain lanes', () => {
     expect(refusal({ ...stored, objects })).toBe('objects.types[1]: value 2 is outside 0..1');
   });
 
-  it('bounds tints by the palette, roughness by its widest value, levels from 1 and owners by the seats', () => {
+  it('bounds tints to a colour but the neutral one, roughness by its widest value, levels from 1 and owners by the seats', () => {
     const stored = encodeTerrain(terrain());
-    expect(refusal({ ...stored, tints: encodeLane([0, 0, 256, 0]) })).toBe(
-      'tints[2] (x 0, y 1): value 256 is outside 0..255',
+    const tints = (values: readonly number[]) => ({ cells: encodeIndexSet([2]), values: encodeLane(values) });
+    expect(refusal({ ...stored, tints: tints([TINT_COLOUR_MAX + 1]) })).toBe(
+      `tints.values[0]: value ${TINT_COLOUR_MAX + 1} is outside 0..${TINT_COLOUR_MAX}`,
+    );
+    expect(refusal({ ...stored, tints: tints([NEUTRAL_TINT]) })).toBe(
+      'tints.values[0]: holds the neutral tint, which is left out instead',
     );
     const levels = { ...stored.objects, levels: encodeLane([3, 0, 100]) };
     expect(refusal({ ...stored, objects: levels })).toBe('objects.levels[1]: value 0 is outside 1..255');
@@ -169,16 +179,20 @@ describe('terrain lanes', () => {
     );
   });
 
-  it('bounds object tints by the palette from 1 and puts each on an object', () => {
+  it('bounds object tints to a colour but the neutral one and puts each on an object', () => {
     const stored = encodeTerrain(terrain());
     const tinted = (nodes: readonly number[], values: readonly number[]) =>
       refusal({
         ...stored,
         objects: { ...stored.objects, tints: { nodes: encodeIndexSet(nodes), values: encodeLane(values) } },
       });
-    expect(tinted([9], [0])).toBe('objects.tints.values[0]: value 0 is outside 1..255');
-    expect(tinted([9], [256])).toBe('objects.tints.values[0]: value 256 is outside 1..255');
-    expect(tinted([10], [17])).toBe('objects.tints.nodes[0]: node 10 holds no object');
+    expect(tinted([9], [NEUTRAL_TINT])).toBe(
+      'objects.tints.values[0]: holds the neutral tint, which is left out instead',
+    );
+    expect(tinted([9], [TINT_COLOUR_MAX + 1])).toBe(
+      `objects.tints.values[0]: value ${TINT_COLOUR_MAX + 1} is outside 0..${TINT_COLOUR_MAX}`,
+    );
+    expect(tinted([10], [DUSK])).toBe('objects.tints.nodes[0]: node 10 holds no object');
   });
 
   it('reads road kinds back, leaves them out when every road is stone, and puts each on a road', () => {

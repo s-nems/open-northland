@@ -261,7 +261,6 @@ export const shell = {
     road: '道路，{ground}',
     level: '{building}，{level} 級',
     landscape: '地貌物件',
-    tint: '色調 {entry}',
     joint: '，',
   },
   minimapHide: '隱藏小地圖',

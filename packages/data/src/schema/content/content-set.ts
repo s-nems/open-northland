@@ -37,6 +37,7 @@ import {
   GfxPatternTransition,
   TrianglePatternType,
 } from '../landscape/terrain.js';
+import { VertexPalette } from '../landscape/vertex-palette.js';
 import { MapInfo } from '../maps/info.js';
 import { IR_VERSION } from './ir-version.js';
 
@@ -80,6 +81,9 @@ export const ContentSet = z.strictObject({
   /** The `[pointtype]` terrain families of the same file, in file order: each family's pattern group. */
   gfxPatternPointTypes: z.array(GfxPatternPointType).default([]),
   terrainPatterns: z.array(TerrainPattern).default([]),
+  /** The vertex colour table an original map's tints index; read only to convert maps and by the
+   *  editor. */
+  vertexPalette: VertexPalette.default([]),
   /** The per-logicType ground classes (`trianglepatterntypes.cif`): the walk/build/water flags the
    *  map-collision join classes real ground by. */
   trianglePatternTypes: z.array(TrianglePatternType).default([]),

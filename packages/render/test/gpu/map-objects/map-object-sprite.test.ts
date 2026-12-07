@@ -1,7 +1,7 @@
+import { NEUTRAL_TINT as NEUTRAL, TINT_NEUTRAL_CHANNEL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { objectSpriteColour, TINT_NEUTRAL_CHANNEL } from '../../../src/gpu/map-objects/map-object-sprite.js';
+import { objectSpriteColour } from '../../../src/gpu/map-objects/map-object-sprite.js';
 
-const NEUTRAL = TINT_NEUTRAL_CHANNEL * 0x010101;
 const WHITE = 0xffffff;
 
 describe('objectSpriteColour', () => {

@@ -1,16 +1,13 @@
-import { GROUND_LAND, HALF_CELLS_PER_CELL, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
+import { GROUND_LAND, HALF_CELLS_PER_CELL, TINT_COLOUR_MAX } from '@open-northland/data';
 import type { GroundTable } from '@open-northland/map-format';
 import type { EditorTerrain, TerrainEdit } from '../model/index.js';
 import type { BrushStamp } from './brush.js';
 import { groundKindsIn } from './ground-kinds.js';
 
-/** The entry of the vertex colour table a cell holds untinted, which „Bez barwy” writes. */
-export const NO_TINT = 0;
-
-/** „Barwa”: the table entry it writes, and „Tylko ląd”. */
+/** „Barwa”: the colour it writes, `NEUTRAL_TINT` for „Bez barwy”, and „Tylko ląd”. */
 export interface TintTool {
   readonly kind: 'tint';
-  readonly entry: number;
+  readonly colour: number;
   /** On, a cell whose vertex is not land keeps its tint, as a rule's tint of the land only leaves it. */
   readonly landOnly: boolean;
 }
@@ -20,18 +17,17 @@ interface TintStroke {
 }
 
 /**
- * „Barwa” over one terrain edit: each covered cell takes the entry. With „Tylko ląd” a cell whose
+ * „Barwa” over one terrain edit: each covered cell takes the colour. With „Tylko ląd” a cell whose
  * vertex node the ground lattice does not give the land kind is left, as a `tintArea` line of the
- * land only reads the kind of a cell's vertex node. Throws for an entry the table does not hold.
+ * land only reads the kind of a cell's vertex node. Throws for a value that is no `0xRRGGBB` colour.
  */
 export function tintStroke(
   terrain: EditorTerrain,
   edit: TerrainEdit,
   grounds: GroundTable,
-  { entry, landOnly }: TintTool,
+  { colour, landOnly }: TintTool,
 ): TintStroke {
-  if (!Number.isInteger(entry) || entry < NO_TINT || entry >= VERTEX_PALETTE_ENTRIES)
-    throw new RangeError(`tint stroke: no entry ${entry} in the vertex colour table`);
+  assertTintColour(colour, 'tint stroke');
   const { width, lanes } = terrain;
   return {
     stamp({ cells, box }) {
@@ -44,15 +40,21 @@ export function tintStroke(
           })
         : null;
       for (const cell of cells) {
-        if (lanes.tints[cell] === entry) continue;
+        if (lanes.tints[cell] === colour) continue;
         if (kinds !== null) {
           const column = cell % width;
           const row = (cell - column) / width;
           const hx = column * HALF_CELLS_PER_CELL + (row & 1);
           if (kinds.kindAt(hx, row * HALF_CELLS_PER_CELL) !== GROUND_LAND) continue;
         }
-        edit.set('tints', cell, entry);
+        edit.set('tints', cell, colour);
       }
     },
   };
+}
+
+/** Throws, naming `what`, unless `colour` is a `0xRRGGBB` colour. */
+export function assertTintColour(colour: number, what: string): void {
+  if (!Number.isInteger(colour) || colour < 0 || colour > TINT_COLOUR_MAX)
+    throw new RangeError(`${what}: ${colour} is no 0xRRGGBB colour`);
 }

@@ -23,6 +23,10 @@ describe('picker examples', () => {
     );
   });
 
+  it('tints with a colour a line can hold', () => {
+    expect(example(entryExample({ table: 'results', kind: 'tintArea' }, context))).toContain('tint=#675e57');
+  });
+
   it('reads a shortcut from its first line', () => {
     expect(example(entryExample({ table: 'shortcuts', kind: 'unlockHouse' }, context))).toBe(
       'unlockHouse seat=2 houseType=houseType:barracks',

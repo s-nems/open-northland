@@ -73,8 +73,9 @@ export const TerrainShape = z.strictObject({
     layers: z.tuple([TransitionLayer, TransitionLayer]),
   }),
   elevation: StoredLane,
-  /** The `vertexcolors` palette index of each cell, 0 untinted; written only when a cell is tinted. */
-  tints: StoredLane.optional(),
+  /** The tinted cells, each with the `0xRRGGBB` colour its ground is multiplied by, channel / 128;
+   *  left out when no cell is tinted. */
+  tints: z.strictObject({ cells: StoredSet, values: StoredLane }).optional(),
   /** Cells whose slope shade differs from the shading rule: imported deviations and hand picks. */
   shade: z.strictObject({ cells: StoredSet, values: StoredLane }),
   /** Nodes whose walking roughness differs from the roughness rule. */
@@ -96,9 +97,8 @@ export const TerrainShape = z.strictObject({
      *  count, a wall's condition. */
     levels: StoredLane,
     owners: z.strictObject({ nodes: StoredSet, seats: StoredLane }),
-    /** The colour of each tinted object, by its node: a `vertexcolors` palette index 1..255 that
-     *  multiplies the object's picture as the same entry multiplies the ground; only the renderer reads
-     *  it. Left out when no object is tinted. */
+    /** The tinted objects, each with the colour its picture is multiplied by, as a cell's tint
+     *  multiplies its ground; only the renderer reads it. Left out when no object is tinted. */
     tints: z.strictObject({ nodes: StoredSet, values: StoredLane }).optional(),
     /** The contents of each chest, by its node, in node order. */
     chests: setOf(

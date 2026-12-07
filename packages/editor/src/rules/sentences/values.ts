@@ -26,6 +26,7 @@ import {
   type LineWeather,
   type MarkerStyle,
   type MaskTable,
+  NEUTRAL_TINT_COLOUR,
   namesMask,
   PERSON_TRAITS,
   type Place,
@@ -34,7 +35,6 @@ import {
   WEATHER_DENSITY_STEP,
 } from '@open-northland/map-format';
 import { jobOfIdentity, pairOfFigure } from '../../objects/played.js';
-import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { NO_GROUP, TRAIT_PRESETS } from '../catalogue.js';
 import { SECONDS_PER_MINUTE } from '../modules/module.js';
 import { fill } from './template.js';
@@ -304,9 +304,9 @@ function mapText(value: unknown, context: SentenceContext): string {
   return title === undefined ? id : quoted(title, context);
 }
 
-function tintText(value: number, context: SentenceContext): string {
+function tintText(value: string, context: SentenceContext): string {
   const { values } = context.vocabulary;
-  return value === NO_TINT ? values.noTint : fill(values.tint, { index: value });
+  return value === NEUTRAL_TINT_COLOUR ? values.noTint : fill(values.tint, { colour: value });
 }
 
 /** A sound by the sound bank's name of its group, else the one the script stores. */
@@ -356,8 +356,6 @@ export function slotText(
         return String(value + FIRST_INFO_LINE);
       case 'count':
         return String(style.fromOne ? value + 1 : value);
-      case 'tint':
-        return tintText(value, context);
       case 'seat':
       case 'wildSeat':
       case 'everySeat':
@@ -441,6 +439,8 @@ export function slotText(
       return names.chestType(value as ChestTypeName, object) ?? context.vocabulary.values.emptyChest;
     case 'stance':
       return value === 'friend' || value === 'neutral' || value === 'enemy' ? names.stance(value) : value;
+    case 'tint':
+      return tintText(value, context);
     default:
       return value;
   }

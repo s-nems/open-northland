@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   type EditorTerrain,
@@ -20,6 +20,9 @@ import { openedFixture } from '../fixtures/map.js';
 import { randomBelow } from '../support/ground.js';
 
 const SIZE = { width: 80, height: 70 } as const;
+/** A tint colour: a lane's random pick `n` stands for this colour plus `n`, 0 for no tint. */
+const DUSK = 0x675e57;
+const tintOf = (pick: number): number => (pick === 0 ? NEUTRAL_TINT : DUSK + pick);
 
 /** A terrain of `SIZE` whose every lane holds a value of its own at each cell or node. */
 function filledTerrain(): EditorTerrain {
@@ -46,7 +49,7 @@ function filledTerrain(): EditorTerrain {
       transitionsA2: filled(new Uint16Array(cells), 7),
       transitionsB2: filled(new Uint16Array(cells), 7),
       elevation: filled(new Uint8Array(cells), 250),
-      tints: filled(new Uint8Array(cells), 9),
+      tints: Uint32Array.from(filled(new Uint8Array(cells), 9), tintOf),
       shade: filled(new Uint16Array(cells), 3).map((at) => (at === 0 ? NO_SHADE_EXCEPTION : at * 40)),
       picks: filled(new Uint8Array(cells), 2),
       roughness: filled(new Uint8Array(nodes), 4),
@@ -56,7 +59,7 @@ function filledTerrain(): EditorTerrain {
       objectLevel: objects.map((type) => (type === NO_OBJECT ? 0 : 1)) as unknown as Uint8Array,
       objectOwner: new Uint8Array(nodes).fill(0xff),
       objectChest: new Uint8Array(nodes),
-      objectTint: objects.map((type) => (type === NO_OBJECT ? 0 : random(9))) as unknown as Uint8Array,
+      objectTint: objects.map((type) => (type === NO_OBJECT ? NEUTRAL_TINT : tintOf(random(9)))),
     },
     fish: [
       { hx: 0, hy: 0, count: 3 },
@@ -187,7 +190,7 @@ describe('moved terrain and its losses', () => {
       ]),
     );
     expect(lost.roads).toBe(count(lanes.roads, keptNode, (road) => road === IN_SET));
-    expect(lost.tinted).toBe(count(lanes.tints, keptCell, (tint) => tint !== 0));
+    expect(lost.tinted).toBe(count(lanes.tints, keptCell, (tint) => tint !== NEUTRAL_TINT));
     const fixed = Array.from(lanes.picks).filter(
       (pick, cell) => !keptCell(cell) && (pick === IN_SET || lanes.shade[cell] !== NO_SHADE_EXCEPTION),
     ).length;

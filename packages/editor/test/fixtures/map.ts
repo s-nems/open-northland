@@ -25,6 +25,10 @@ import {
 import { STORED_STAMP } from '../support/save-stamps.js';
 import { PEOPLE_TABLE } from './people.js';
 
+/** The one tinted cell of the fixture's terrain, and its colour. */
+export const FIXTURE_TINT_CELL = 2;
+export const FIXTURE_TINT = 0x675e57;
+
 export const MAP_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 export const SUB_MAP: SubMapId = 's1';
 /** The fixture terrain: 3 x 2 cells, so a node row holds 6 nodes and the lattice 24. */
@@ -65,7 +69,7 @@ export function terrainDocument(subMap?: string): TerrainDocument {
       ],
     },
     elevation: encodeLane([0, 10, 20, 30, 40, 250]),
-    tints: encodeLane([0, 0, 7, 0, 0, 0]),
+    tints: { cells: encodeIndexSet([FIXTURE_TINT_CELL]), values: encodeLane([FIXTURE_TINT]) },
     shade: { cells: encodeIndexSet([4]), values: encodeLane([200]) },
     roughness: { nodes: encodeIndexSet([5]), values: encodeLane([3]) },
     roads: {

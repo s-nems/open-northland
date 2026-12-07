@@ -92,7 +92,7 @@ export const slots = {
     'Wo der Countdown beginnt: Minuten und Sekunden, zum Beispiel 10:00, oder reine Sekunden (600). Er zählt ab der Ausführung der Aktion bis 00:00 herunter.',
   rangeNote: 'In Hexfeldern, wie die Regeln und „Position“ zählen. Von 0 bis {max}.',
   tintNote:
-    '0 nimmt die Tönung weg: Der Boden zeigt wieder seine eigene Farbe. 1 bis {max}: eine Farbe der Palette.',
+    'Jede Tönung multipliziert den Boden mit ihrer Farbe. „Ohne Tönung“ nimmt die Tönung weg: Der Boden zeigt wieder seine eigene Farbe.',
   picks: {
     point: 'Neuen Punkt auf der Karte wählen',
     area: 'Neues Gebiet auf der Karte wählen',

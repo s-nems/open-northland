@@ -1,8 +1,14 @@
 import type { SubMapId } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { ActionLine, AreaId, Place, SquareId } from '@open-northland/map-format';
+import {
+  type ActionLine,
+  type AreaId,
+  NEUTRAL_TINT_COLOUR,
+  type Place,
+  type SquareId,
+  type TintColour,
+} from '@open-northland/map-format';
 import { type MapContent, scopeOf } from '../../model/index.js';
-import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { RANGE_MAX } from '../slots.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import {
@@ -15,18 +21,18 @@ import {
 } from './writer.js';
 
 /**
- * The light over the whole map, by the vertex colour entry the shipped scripts use for that mood
- * (docs/formats/SCRIPT-TINTS.md): an editor design table of observed entries, `normal` the neutral
- * entry the corpus's resets write.
+ * The light over the whole map, by the colour the shipped scripts write for that mood
+ * (docs/formats/SCRIPT-TINTS.md): an editor design table of observed colours, `normal` the neutral
+ * one the corpus's resets write.
  */
 export const LIGHT_MOODS = {
-  normal: NO_TINT,
-  sunlight: 125,
-  overcast: 55,
-  sunset: 64,
-  evening: 133,
-  night: 58,
-} as const;
+  normal: NEUTRAL_TINT_COLOUR,
+  sunlight: '#968a79',
+  overcast: '#727272',
+  sunset: '#806759',
+  evening: '#675e57',
+  night: '#484848',
+} as const satisfies Readonly<Record<string, TintColour>>;
 export type LightMood = keyof typeof LIGHT_MOODS;
 
 /** The weather a square takes: rain or snow at a density as the line stores it, or none. */
@@ -123,8 +129,8 @@ export function weatherChange(
               ? { kind: 'setWeather', square, weather: 'rain', density: 0 }
               : { kind: 'setWeather', square, weather: to.kind, density: to.density },
           ];
-    const tint = (entry: number): ActionLine[] =>
-      area === undefined ? [] : [{ kind: 'tintArea', area, tint: entry, landOnly: false }];
+    const tint = (colour: TintColour): ActionLine[] =>
+      area === undefined ? [] : [{ kind: 'tintArea', area, tint: colour, landOnly: false }];
     const changed: ActionLine[] = [
       ...(sky === null ? [] : weather(sky)),
       ...(light === null ? [] : tint(LIGHT_MOODS[light])),

@@ -1,6 +1,7 @@
+import { NEUTRAL_TINT, TINT_COLOUR_MAX } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import { NO_OBJECT, NO_OBJECT_TINT } from '../../src/model/index.js';
+import { NO_OBJECT } from '../../src/model/index.js';
 import {
   beginObjectTintStroke,
   commitSetEdit,
@@ -11,8 +12,9 @@ import {
 } from '../../src/objects/index.js';
 import { checksOf, copiedOf, FITS, node, opened, STEP, TREE, textsOf, WALL } from '../fixtures/object-set.js';
 
-const TINT = 17;
-const OTHER_TINT = 42;
+/** The colours the objects are tinted with. */
+const TINT = 0x675e57;
+const OTHER_TINT = 0x968a79;
 const TREE_NODE = node(TREE.hx, TREE.hy);
 const WALL_NODE = node(WALL.hx, WALL.hy);
 /** A node of the fixture's map that holds no object. */
@@ -32,7 +34,7 @@ describe('a stroke of „Barwa” on objects', () => {
     expect([objectTint[TREE_NODE], objectTint[WALL_NODE], objectTint[BARE_NODE]]).toEqual([
       TINT,
       TINT,
-      NO_OBJECT_TINT,
+      NEUTRAL_TINT,
     ]);
     expect(textsOf(model)).not.toEqual(before);
     history.undo();
@@ -49,14 +51,17 @@ describe('a stroke of „Barwa” on objects', () => {
     cancelled.stamp([TREE_NODE]);
     cancelled.cancel();
     expect(model.main.terrain.lanes.objectTint[TREE_NODE]).toBe(TINT);
-    const untinted = beginObjectTintStroke(model, history, null, NO_OBJECT_TINT, STEP.name);
+    const untinted = beginObjectTintStroke(model, history, null, NEUTRAL_TINT, STEP.name);
     untinted.stamp([TREE_NODE]);
     untinted.end();
-    expect(model.main.terrain.lanes.objectTint[TREE_NODE]).toBe(NO_OBJECT_TINT);
+    expect(model.main.terrain.lanes.objectTint[TREE_NODE]).toBe(NEUTRAL_TINT);
   });
 
-  it('refuses an entry the colour table does not hold', () => {
-    expect(() => beginObjectTintStroke(opened(), createHistory(), null, 256, STEP.name)).toThrow(RangeError);
+  it('refuses a value that is no colour', () => {
+    const tooLarge = TINT_COLOUR_MAX + 1;
+    expect(() => beginObjectTintStroke(opened(), createHistory(), null, tooLarge, STEP.name)).toThrow(
+      RangeError,
+    );
   });
 });
 
@@ -72,7 +77,7 @@ function treeTintsAfter(request: (model: ReturnType<typeof opened>) => SetReques
   commitSetEdit(model, history, edit);
   const { lanes, names } = model.main.terrain;
   return [...lanes.objectType].flatMap((type, at) =>
-    names.objects[type] === 'tree' ? [lanes.objectTint[at] ?? NO_OBJECT_TINT] : [],
+    names.objects[type] === 'tree' ? [lanes.objectTint[at] ?? NEUTRAL_TINT] : [],
   );
 }
 
@@ -105,6 +110,6 @@ describe('a tinted object', () => {
       { nodes: new Set([TREE_NODE]), shoals: new Set(), units: new Set() },
       STEP,
     );
-    expect(model.main.terrain.lanes.objectTint[TREE_NODE]).toBe(NO_OBJECT_TINT);
+    expect(model.main.terrain.lanes.objectTint[TREE_NODE]).toBe(NEUTRAL_TINT);
   });
 });

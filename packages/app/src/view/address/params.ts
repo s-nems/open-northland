@@ -2,7 +2,6 @@
  * The one home for `window.location.search` handling, shared by the app entries and the menu-to-game
  * launch, so no entry re-declares its own parser.
  */
-import { VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
 import { diag } from '../../diag/log.js';
 
 /** The player-facing settings that survive a menu/game switch; every other param is dropped. The
@@ -149,13 +148,14 @@ const WEATHER_PARAM_AMBIENT_PERCENT = 100;
 const WEATHER_PARAM_AMBIENT_MAX_PERCENT = 300;
 export const PERCENT_FULL = 100;
 
-/** `?tint=<palette index>` holds a map script's whole-map vertex tint in this view only, for captures and
- *  visual review; null when absent or not a palette index. */
+const TINT_PARAM = /^[0-9a-fA-F]{6}$/;
+const HEX_RADIX = 16;
+
+/** `?tint=<rrggbb>` holds a whole-map tint colour in this view only, for captures and visual review; null
+ *  when absent or no colour. */
 export function tintParam(params: URLSearchParams): number | null {
   const raw = params.get('tint');
-  if (raw === null) return null;
-  const index = Number.parseInt(raw, 10);
-  return Number.isInteger(index) && index >= 0 && index < VERTEX_PALETTE_ENTRIES ? index : null;
+  return raw !== null && TINT_PARAM.test(raw) ? Number.parseInt(raw, HEX_RADIX) : null;
 }
 
 /** `?weather=<rain|snow|sand|clear|ambient>[:<percent>]` overrides the map's weather in this view only, for

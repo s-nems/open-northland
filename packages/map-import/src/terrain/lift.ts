@@ -1,4 +1,9 @@
-import { HALF_CELLS_PER_CELL, MIN_OBJECT_LEVEL, nameOfChestType } from '@open-northland/data';
+import {
+  HALF_CELLS_PER_CELL,
+  MIN_OBJECT_LEVEL,
+  nameOfChestType,
+  type VertexPalette,
+} from '@open-northland/data';
 import {
   type DecodedTerrain,
   decodeTerrain,
@@ -24,6 +29,7 @@ import {
 import { spelledNow } from '../legacy-spellings.js';
 import type { MapDatTerrainFile } from './index.js';
 import { PLACEMENT_FIELDS } from './objects.js';
+import { cellColours } from './vertex-colours.js';
 
 /** The lanes of a decoded `map.dat` the lift reads. */
 type LiftedLanes = Pick<
@@ -65,11 +71,18 @@ export interface TerrainTables {
   readonly grounds: GroundTable;
   /** The landscape names a closed chest stands as. */
   readonly chests: ReadonlySet<string>;
+  /** The colour of each vertex colour index. */
+  readonly palette: VertexPalette;
 }
 
 /** The tables of `view`, built once for every map a conversion lifts. */
 export function terrainTables(view: MapConversionView): TerrainTables {
-  return { materials: materialTable(view), grounds: groundTable(view), chests: new Set(view.chests) };
+  return {
+    materials: materialTable(view),
+    grounds: groundTable(view),
+    chests: new Set(view.chests),
+    palette: view.vertexPalette,
+  };
 }
 
 /** One original map's decoded terrain, its objects already corrected and edited. */
@@ -86,12 +99,13 @@ export interface TerrainSource {
  * `roughness` hold the cells and nodes whose stored `embr` and `lmpr` values differ from
  * the rules', over `tables.grounds`; a map without either lane holds none. A map without elevation
  * lifts flat; a ground pattern of no material, a dictionary entry without a name and a fish swarm off
- * the lattice go to `warn`. Throws (`mapdat:` prefix) on a map
+ * the lattice go to `warn`, as does a vertex colour the palette lacks. Each authored vertex colour
+ * index becomes its colour. Throws (`mapdat:` prefix) on a map
  * without ground, objects without levels, or lanes the document refuses.
  */
 export function liftTerrain(
   { id, terrain, roads }: TerrainSource,
-  { materials, grounds, chests }: TerrainTables,
+  { materials, grounds, chests, palette }: TerrainTables,
   warn: (message: string) => void,
 ): TerrainDocument {
   const { width, height, ground, transitions } = terrain;
@@ -128,7 +142,7 @@ export function liftTerrain(
       ],
     },
     elevation: terrain.elevation === undefined ? new Uint8Array(cells) : Uint8Array.from(terrain.elevation),
-    ...(terrain.tints === undefined ? {} : { tints: Uint8Array.from(terrain.tints) }),
+    ...(terrain.tints === undefined ? {} : { tints: cellColours(terrain.tints, palette, warn) }),
     shade: { cells: new Uint32Array(0), values: new Uint8Array(0) },
     roughness: { nodes: new Uint32Array(0), values: new Uint8Array(0) },
     roads: { nodes: roads },

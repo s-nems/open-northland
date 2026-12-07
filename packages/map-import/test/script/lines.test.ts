@@ -1,8 +1,14 @@
 import { UINT32_MAX } from '@open-northland/data';
-import { CHEST_CONTENTS, lowerScript, MAX_LABEL_CHARS, maskNames } from '@open-northland/map-format';
+import {
+  CHEST_CONTENTS,
+  lowerScript,
+  MAX_LABEL_CHARS,
+  maskNames,
+  tintColour,
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftWarnings, type ResolvedLine, type UntypedReason } from '../../src/script/report.js';
-import { CONVERSION_VIEW } from '../support/maps.js';
+import { CONVERSION_VIEW, DUSK, DUSK_ENTRY } from '../support/maps.js';
 import { liftIni, ruleOf } from '../support/script.js';
 
 /** The rules of the lifted document, in run order. */
@@ -207,7 +213,7 @@ describe('typed lines', () => {
         'result "RemoveHPsOfHousesInArea" 0 4 4 3 50',
         // Original behavior: group 0 spares every building never given a group.
         'result "RemoveHPsOfHousesInAreaX" 0 4 4 3 50 0',
-        'result "SetVertexColorOnLand" 4 4 3 2',
+        `result "SetVertexColorOnLand" 4 4 3 ${DUSK_ENTRY}`,
         'result "SetMapAreaMarkerMagic" 4 4 3 1 2',
         'result "RemoveFX1LandscapeInArea" 4 4 3',
         // Original behavior: the line clears one ring short of its range, the circle stored.
@@ -225,7 +231,7 @@ describe('typed lines', () => {
       { kind: 'setPeopleBehavior', people: 'gp5', behavior: ['imported'], active: true },
       damage,
       { ...damage, except: 'untaggedBuildings' },
-      { kind: 'tintArea', area: 'a1', tint: 2, landOnly: true },
+      { kind: 'tintArea', area: 'a1', tint: tintColour(DUSK), landOnly: true },
       { kind: 'setAreaMarkers', area: 'a1', placed: true, step: 2, style: 'magicCircle' },
       { kind: 'removeObjectsInArea', area: 'a1', objects: 'fogAndWaterfalls' },
       { kind: 'removeObjectsInArea', area: 'a2', objects: 'all' },

@@ -362,7 +362,7 @@ GPU and tool they were read with.
 | Session | Views | Rows (each on against off) |
 | --- | --- | --- |
 | `day` | densest town at zoom 1 and 0.5, the coast nearest it at zoom 1 | town: `xbr` against art filter off, and at zoom 1 `xbrz`, `superxbr`, `mmpx` against off; `softShadows`, `enhancedWater`, `environmentMotion`, `groundedBuildings`, `buildingDamage`, `postFx` (the vignette quad), `occlusionFill`, `occlusionOutline` (each with the other mark on), `seeThrough` (the see-through view, switched with its key). Coast: `environmentMotion` (the shore waves), `enhancedWater` |
-| `night` (`?tint=58`, the cycle's night step) | town at zoom 1 and 0.5 | `dayNight`: the lit night against the flat night grade |
+| `night` (`?tint=484848`, the cycle's night step) | town at zoom 1 and 0.5 | `dayNight`: the lit night against the flat night grade |
 | `rain`, `snow`, `sand`, `storm` (a thunderstorm), `blizzard` | town at zoom 1, and at zoom 0.5 only when named | `weather` |
 | `smoothing-off`, `scale1.5`, `native-backing` | town at zoom 1 and 0.5, at zoom 1, at zoom 1 | `control` only. Sprite smoothing, render scale and backing density apply as a map starts, so these are separate loads read against the `day` session's control rows, not interleaved. Every other session's `auto` density upscales the world through the offscreen pass from a device scale of 1.5; `native-backing` draws every device pixel, so it pairs with `day` under `ON_BENCH_DEVICE_SCALE=2` and equals it at device scale 1 |
 

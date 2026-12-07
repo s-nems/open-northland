@@ -217,7 +217,7 @@ export const terrain = {
     palette: 'Tinte',
     none: 'Senza tinta',
     noneTip: 'Il pennello toglie la tinta: il suolo torna al suo colore',
-    swatch: '{effect} (tinta {entry})',
+    swatch: '{effect} ({colour})',
     sample: 'Anteprima sul suolo:',
     sampleTip:
       "Una tinta moltiplica il colore del suolo, quindi la stessa tinta appare diversa sull'erba e sull'acqua. Qui scegli il suolo su cui la tavolozza mostra le tinte. Puoi dipingere ogni tinta su ogni suolo. Alt + clic sulla mappa prende la tinta e il suolo sotto il puntatore",
@@ -659,7 +659,7 @@ export const terrain = {
     smooth: 'levigatura del terreno',
     level: "impostazione dell'altezza ({height})",
     noise: 'irregolarità del terreno',
-    tint: 'pittura della tinta ({entry})',
+    tint: 'pittura della tinta ({colour})',
     untint: 'rimozione della tinta',
     road: 'posa della strada',
     roadRemoved: 'rimozione della strada',

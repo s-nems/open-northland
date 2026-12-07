@@ -49,7 +49,6 @@ import { convertSoundTree, loopedBedClips } from './stages/sounds/index.js';
 import { indexSourceAssets } from './stages/source-files.js';
 import { writeShippedMaps } from './stages/sub-maps.js';
 import { convertVehiclePaletteFamilies } from './stages/vehicle-colors.js';
-import { convertVertexPalette, VERTEX_PALETTE_FILE } from './stages/vertex-palette.js';
 import {
   loadMapStringCorrections,
   loadStringCorrections,
@@ -79,11 +78,6 @@ export async function runPipeline(args: Args): Promise<void> {
   // the format-to-decoder map.
   const pictures = await convertPcxTree(roots, args.out);
   console.log(`[pipeline] pcx -> png: converted ${pictures.length} picture(s) into ${args.out}`);
-  const vertexPalette = await convertVertexPalette(roots, args.out);
-  console.log(
-    `[pipeline] vertex palette: ${vertexPalette.length} entries -> ${join(args.out, VERTEX_PALETTE_FILE)}`,
-  );
-
   const ir = await writeIr(roots, args.out);
   console.log(
     `[pipeline] ini -> ir: ${ir.goods.length} goods, ${ir.jobs.length} jobs, ${ir.jobExperience.length} job-xp tracks, ` +

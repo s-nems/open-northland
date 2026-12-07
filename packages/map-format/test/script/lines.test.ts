@@ -11,7 +11,6 @@ import {
   MISSION_RESULTS,
   RESULTS_NOT_RUN,
   UNTAGGED_GROUP_NUMBER,
-  VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { type LineScope, lowerFields, lowerGoal, lowerLine, lowerResult } from '../../src/lower/lines.js';
@@ -42,9 +41,12 @@ import {
   nameOfBit,
   PERSON_TRAITS,
 } from '../../src/script/masks.js';
+import { NEUTRAL_TINT_COLOUR, tintColour } from '../../src/tint.js';
 
 type Line<Kind> = Extract<ConditionLine | ActionLine, { kind: Kind }>;
 
+/** A tint colour, the shipped maps' evening dusk. */
+const DUSK = '#675e57';
 const NO_PARTS = { overrides: {}, names: {}, own: {}, added: {}, picks: {} };
 const NOTHING: LineScope = {
   places: new Map(),
@@ -372,10 +374,12 @@ describe('typed-line table', () => {
       overlay(HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1),
       overlay(HOUSE_LANDSCAPE_OVERLAY_SLOTS),
     ]).toEqual([true, true, false]);
-    const tint = (value: number) => action({ kind: 'tintArea', area: 'a1', tint: value, landOnly: false });
-    expect([tint(0), tint(VERTEX_PALETTE_ENTRIES - 1), tint(VERTEX_PALETTE_ENTRIES)]).toEqual([
+    const tint = (value: unknown) => action({ kind: 'tintArea', area: 'a1', tint: value, landOnly: false });
+    expect([DUSK, NEUTRAL_TINT_COLOUR, DUSK.toUpperCase(), DUSK.slice(1), 0].map(tint)).toEqual([
       true,
       true,
+      false,
+      false,
       false,
     ]);
     const sound = (value: unknown) => action({ kind: 'playSound', sound: value, point: 'p1' });
@@ -784,6 +788,8 @@ describe('lowering a typed line', () => {
     buildingTrait: nameOfBit(BUILDING_TRAITS, NUMBER),
     sound: logicSoundName(NUMBER),
     casualtySince: 'start',
+    // A tint lowers to its colour: the colour whose value is the line's number.
+    tint: tintColour(NUMBER),
   };
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */
   const lineOf = (kind: string, fields: readonly { readonly name: string; readonly value: string }[]) =>

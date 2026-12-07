@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { NEUTRAL_TINT } from '@open-northland/data';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   createTintPalette,
@@ -17,14 +18,17 @@ describe('the palette of „Barwa”', () => {
     const palette = createTintPalette(words, { pick: () => undefined, showOn: () => undefined });
     document.body.append(palette.element);
     // Entry 0 is neutral; the rest are orange: as light, brighter, darker, brighter, darker.
-    palette.setTable([0x808080, 0xc08040, 0xa89070, 0x907050, 0xc0a080, 0x806040]);
+    const [asLight, brighter, darker, brightest, darkest] = [
+      0xc08040, 0xa89070, 0x907050, 0xc0a080, 0x806040,
+    ];
+    palette.setTable([NEUTRAL_TINT, asLight, brighter, darker, brightest, darkest]);
     const warmer = [...palette.element.querySelectorAll<HTMLElement>('.editor-tints__group')].find(
       (group) => group.querySelector('h4')?.textContent === words.tint.groups.warmer,
     );
-    const entries = [...(warmer?.querySelectorAll<HTMLElement>('.editor-swatch') ?? [])].map((swatch) =>
+    const colours = [...(warmer?.querySelectorAll<HTMLElement>('.editor-swatch') ?? [])].map((swatch) =>
       Number(swatch.dataset.tint),
     );
-    expect(entries).toEqual([1, 3, 5, 2, 4]);
+    expect(colours).toEqual([asLight, darker, darkest, brighter, brightest]);
   });
 });
 

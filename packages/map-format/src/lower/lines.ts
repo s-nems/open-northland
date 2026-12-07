@@ -54,6 +54,7 @@ import {
   namesMask,
   PERSON_TRAITS,
 } from '../script/masks.js';
+import { type TintColour, tintValue } from '../tint.js';
 import type { LoweringNames } from './names.js';
 import { filled, named, ScriptNotLowered } from './refusal.js';
 
@@ -321,6 +322,9 @@ function lowerField(
     case 'chestType':
       params[first] = CHEST_TYPES[value as ChestTypeName];
       return;
+    case 'tint':
+      params[first] = tintValue(value as TintColour);
+      return;
     case 'building':
     case 'buildingSet':
     case 'buildingVariant':
@@ -340,7 +344,6 @@ function lowerField(
     case 'infoLine':
     case 'film':
     case 'overlay':
-    case 'tint':
     case 'personHitpoints':
     case 'personScale':
     case 'fightPoints':

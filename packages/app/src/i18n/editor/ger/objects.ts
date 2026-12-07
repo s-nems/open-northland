@@ -1662,7 +1662,7 @@ export const objects = {
     places: 'Setzen: {kind} ({count})',
     shoal: 'Fischschwarm ({count})',
     erase: 'Objekte entfernen ({count})',
-    tint: 'Tönen von Objekten ({entry})',
+    tint: 'Tönen von Objekten ({colour})',
     untint: 'Wegnehmen der Tönung von Objekten',
     paste: 'Objekte einfügen ({count})',
     move: 'Objekte verschieben ({count})',

@@ -1,4 +1,9 @@
-import { HALF_CELLS_PER_CELL, type LoweredMapScript } from '@open-northland/data';
+import {
+  HALF_CELLS_PER_CELL,
+  type LoweredMapScript,
+  NEUTRAL_TINT,
+  VERTEX_PALETTE_ENTRIES,
+} from '@open-northland/data';
 import {
   encodeMapDat,
   encodeMapSize,
@@ -108,6 +113,14 @@ const CART_CREW = 60;
 
 /** The content rows of {@link liftableMapDat}'s patterns: the border, and meadow and snow on land;
  *  and a handful of records a test script names. */
+/** The vertex colour entry a test map tints with, and its colour in {@link VERTEX_PALETTE}. */
+export const DUSK_ENTRY = 2;
+export const DUSK = 0x675e57;
+/** The content's vertex colour table: neutral but for {@link DUSK_ENTRY}. */
+const VERTEX_PALETTE: number[] = Array.from({ length: VERTEX_PALETTE_ENTRIES }, (_, entry) =>
+  entry === DUSK_ENTRY ? DUSK : NEUTRAL_TINT,
+);
+
 export const CONVERSION_VIEW: MapConversionView = {
   patterns: [
     { editName: 'border', editGroups: ['misc'], logicType: 0 },
@@ -198,6 +211,7 @@ export const CONVERSION_VIEW: MapConversionView = {
     ],
     jobExperience: [{ typeId: 3, id: 'collector_wood' }],
   },
+  vertexPalette: VERTEX_PALETTE,
 };
 
 /** The tables of {@link CONVERSION_VIEW}; its terrain tables rank snow over meadow, void last, land

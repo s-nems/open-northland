@@ -113,7 +113,7 @@ const EXAMPLE_VALUES = {
   uiControl: 'buildMenu',
   film: 0,
   overlay: 1,
-  tint: 8,
+  tint: '#675e57',
   animalAge: 'adult',
   chestType: 'smallHealingPotion',
   personHitpoints: 800,

@@ -1631,7 +1631,7 @@ export const objects = {
     places: 'placing: {kind} ({count})',
     shoal: 'fish shoal ({count})',
     erase: 'removing objects ({count})',
-    tint: 'tinting objects ({entry})',
+    tint: 'tinting objects ({colour})',
     untint: 'taking the tint off objects',
     paste: 'pasting objects ({count})',
     move: 'moving objects ({count})',

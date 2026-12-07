@@ -1095,7 +1095,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         : null;
     // Assembled below, once the controls and the camera it steers exist.
     const scriptTints = await mountScriptTints(host, renderer, {
-      pinnedIndex: tintParam(params),
+      pinnedTint: tintParam(params),
       dayNight: deps.dayNightMode ?? DEFAULT_DAY_NIGHT_MODE,
       dayNightShown: storedSettings.dayNight,
       weatherShown: storedSettings.weather && weatherAllowed,

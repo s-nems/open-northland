@@ -52,7 +52,7 @@ const EXPECTED: Expected = {
     male: ['figure'],
     numbered: ['number'],
     density: ['percent'],
-    tint: ['index'],
+    tint: ['colour'],
     noTint: [],
     emptyChest: [],
     point: ['x', 'y'],

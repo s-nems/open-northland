@@ -1588,7 +1588,7 @@ export const objects = {
     places: '放置：{kind}（{count}）',
     shoal: '鱼群（{count}）',
     erase: '移除物体（{count}）',
-    tint: '物体着色（{entry}）',
+    tint: '物体着色（{colour}）',
     untint: '去除物体的色调',
     paste: '粘贴物体（{count}）',
     move: '移动物体（{count}）',

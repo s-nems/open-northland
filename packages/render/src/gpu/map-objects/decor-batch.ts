@@ -1,3 +1,4 @@
+import { NEUTRAL_TINT } from '@open-northland/data';
 import { FOG_STATE } from '@open-northland/sim';
 import { Container, Mesh, MeshGeometry, type Shader, Texture, type TextureSource } from 'pixi.js';
 import { aabbIntersects, screenToCell, TILE_HALF_W, type Viewport } from '../../data/projection/index.js';
@@ -9,12 +10,7 @@ import { SHADOW_BLUR_PADDING } from '../textures/soft-shadow-cache.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
 import { CLIP_FLOATS, CLIP_SCALE, type DecorClipBinding, NO_CLIP } from './decor-clip.js';
 import { type DecorShadowUniforms, makeDecorShadowShader } from './decor-shadow-shader.js';
-import {
-  type MapObjectSprite,
-  NEUTRAL_TINT,
-  objectFrameAt,
-  objectFrameIndexAt,
-} from './map-object-sprite.js';
+import { type MapObjectSprite, objectFrameAt, objectFrameIndexAt } from './map-object-sprite.js';
 
 /**
  * Flat ground decor batched into per-block quad meshes, a block's pages sharing its draw calls.

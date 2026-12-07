@@ -149,7 +149,7 @@ export interface RuleVocabulary {
     readonly numbered: string;
     /** A weather density, as the `{percent}` of the full density it gives. */
     readonly density: string;
-    /** A tint, by its `{index}` in the palette of tints. */
+    /** A tint, by its `{colour}` as `#rrggbb`. */
     readonly tint: string;
     /** The tint that takes a tint off, the ground showing its own colour. */
     readonly noTint: string;

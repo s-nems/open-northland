@@ -181,7 +181,7 @@ const STROKE_CELLS = 11;
 const BRUSH = { size: 7, shape: 'circle' } as const;
 const BRUSH_STROKES_APART = 5;
 /** The tint, the road and the weather area the tools' test lays at the map's middle. */
-const TINT_ENTRY = 37;
+const TINT_COLOUR = 0x675e57;
 const ROAD_WIDTH_NODES = 3;
 const ROAD_NODES = 12;
 const WEATHER_NODES = 20;
@@ -580,7 +580,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         history,
         null,
         rules,
-        { kind: 'tint', entry: TINT_ENTRY, landOnly: true },
+        { kind: 'tint', colour: TINT_COLOUR, landOnly: true },
         { protectHandPicked: true },
         STEP.name,
       );
@@ -616,7 +616,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       // The tint lane the scene lights the ground by, the road the walk graph holds and the weather
       // the mission starts with.
       expect(Array.from(loaded.landscapeEdits.tints)).toEqual(Array.from(terrain.lanes.tints));
-      expect(loaded.landscapeEdits.tints).toContain(TINT_ENTRY);
+      expect(loaded.landscapeEdits.tints).toContain(TINT_COLOUR);
       const laid = loaded.snapshot.entities.flatMap((entity) => {
         const shard = entity.components.RoadShard as { readonly nodes?: readonly number[] } | undefined;
         return shard?.nodes ?? [];

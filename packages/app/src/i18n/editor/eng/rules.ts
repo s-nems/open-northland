@@ -1202,7 +1202,7 @@ export const rules = {
       namedRule: '#{number} {name}',
       numbered: 'no. {number}',
       density: '{percent}%',
-      tint: 'tint palette entry {index}',
+      tint: '{colour}',
       noTint: 'none, the ground’s own colour',
       emptyChest: 'nothing (an empty chest)',
       campaignMap: '{mission} of campaign {campaign}',

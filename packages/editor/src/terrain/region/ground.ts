@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import { NO_OVERLAY, overlayValue } from '@open-northland/map-format';
 import { type CellBox, growBox, PAIR_BY_CORNERS } from '@open-northland/render/data';
 import {
@@ -9,7 +9,6 @@ import {
   interiorTriangle,
   NO_CHEST,
   NO_OBJECT,
-  NO_OBJECT_TINT,
   NO_OWNER,
   NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
@@ -154,7 +153,7 @@ export function writeRegion(
       cellOf[at] = index;
       put('materials', index, material(region.vertices.materials[at] ?? 0));
       put('elevation', index, region.vertices.elevation[at] ?? 0);
-      put('tints', index, region.vertices.tints[at] ?? 0);
+      put('tints', index, region.vertices.tints[at] ?? NEUTRAL_TINT);
       put('shade', index, region.vertices.shade[at] ?? 0);
       // A mirror parts a cell's triangles: either keeps its cell picked, so no hand pick is lost.
       const picked =
@@ -296,7 +295,7 @@ function writeNodes(
     put('objectLevel', node, region.nodes.objects.level[thing] ?? 0);
     put('objectOwner', node, region.nodes.objects.owner[thing] ?? NO_OWNER);
     put('objectChest', node, region.nodes.objects.chest[thing] ?? NO_CHEST);
-    put('objectTint', node, region.nodes.objects.tint[thing] ?? NO_OBJECT_TINT);
+    put('objectTint', node, region.nodes.objects.tint[thing] ?? NEUTRAL_TINT);
   });
 }
 

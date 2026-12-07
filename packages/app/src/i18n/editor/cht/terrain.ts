@@ -216,7 +216,7 @@ export const terrain = {
     palette: '色調',
     none: '無色調',
     noneTip: '畫筆去除色調：地面恢復原本的顏色',
-    swatch: '{effect}（色調 {entry}）',
+    swatch: '{effect}（{colour}）',
     sample: '預覽地面：',
     sampleTip:
       '色調會與地面顏色相乘，所以同一種色調在草地上和水面上看起來不同。這裡選擇調色盤展示色調所用的地面。任何色調都可以畫在任何地面上。在地圖上 Alt + 點擊會拾取游標下的色調和地面',
@@ -630,7 +630,7 @@ export const terrain = {
     smooth: '平滑地形',
     level: '設定高度（{height}）',
     noise: '地形起伏',
-    tint: '繪製色調（{entry}）',
+    tint: '繪製色調（{colour}）',
     untint: '去除色調',
     road: '鋪設道路',
     roadRemoved: '移除道路',

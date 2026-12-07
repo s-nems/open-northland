@@ -159,9 +159,9 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
   naming the lane's path and both counts.
 - **A set** (`IndexSet`) carries `coding: 'gaps'`, refused on any other lane. It lists node or cell
   indexes strictly ascending as gaps: the first index, then each difference (at least 1); the running
-  sum stays below the grid's size. The eight terrain sets: `roads.nodes`, `roads.kinds.nodes`,
-  `shade.cells`, `roughness.nodes`, `objects.nodes`, `objects.owners.nodes`, `objects.tints.nodes`,
-  `picks.transitions`.
+  sum stays below the grid's size. The nine terrain sets: `roads.nodes`, `roads.kinds.nodes`,
+  `tints.cells`, `shade.cells`, `roughness.nodes`, `objects.nodes`, `objects.owners.nodes`,
+  `objects.tints.nodes`, `picks.transitions`.
 
 ### Identifiers
 
@@ -277,8 +277,9 @@ lane width.
   order; `relations` by `from`, `to`; `relationFlags` by `kind`,
   `a`, `b`; mask names by bit. Id-keyed records ascend by number; language records as "Texts and
   languages". Other lists keep the author's order.
-- Lanes at narrowest width, sets gap-coded, an all-zero `tints`, an `objects.tints` and a `roads.kinds`
-  of no node left out. `shade` and `roughness` hold
+- Lanes at narrowest width, sets gap-coded, a `tints` of no cell, an `objects.tints` and a `roads.kinds`
+  of no node left out; a stored tint is never the neutral `0x808080`, which an untinted cell or
+  object is. `shade` and `roughness` hold
   only values differing from the computed ones, ascending (`laneExceptions`, `derive/`). A terrain
   document is canonical only as `encodeTerrain` (`terrain/decoded.ts`) writes its decoded lanes.
 - Numbers are JSON integers; the format has no fractions.
@@ -338,13 +339,13 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 | `materials` | required | editor-only `{ names, cells }`: the ground material at each cell's vertex (the corner `elevation` lifts) |
 | `ground` | required | `{ names, a, b }`: pattern of each cell's top (`a`) and bottom (`b`) triangle |
 | `transitions` | required | `{ names, layers: [{ a, b }, { a, b }] }`: two overlays per triangle, the first drawn over the second |
-| `tints` | none: untinted | `vertexcolors` palette index per cell, 0..255 (`VERTEX_PALETTE_ENTRIES - 1`), 0 untinted |
+| `tints` | none: untinted | `{ cells: set, values }`: the tinted cells, each with its colour ("Tints") |
 | `shade` | required | `{ cells: set, values }`: cells whose slope shade differs from the computed one |
 | `roughness` | required | `{ nodes: set, values }`: nodes whose walking roughness differs from the computed one |
 | `roads` | required | `{ nodes: set, kinds? }`: the road; a stored node no walker can stand on stays and is not laid |
 | `roads.kinds` | none: every road stone | `{ names, nodes: set, values }`: the road kind of each road node not of the game's own stone road, by ground pattern (`overlay road earth`); a node off the road refuses the map. Only the ground draws it, and every kind walks as the stone road. The kind belongs to the node: a road the game lays again there shows it, one laid elsewhere is stone |
 | `objects` | required | `{ names, nodes: set, types, levels, owners: { nodes: set, seats }, tints?, chests }`: one landscape object per node; `chests` is `{ hx, hy, contents }[]`, a set by node ("Chests") |
-| `objects.tints` | none: no object tinted | `{ nodes: set, values }`: the `vertexcolors` palette index each tinted object's picture is multiplied by, as the same entry multiplies the ground. Only the renderer reads it |
+| `objects.tints` | none: no object tinted | `{ nodes: set, values }`: the colour each tinted object's picture is multiplied by, as the same colour multiplies the ground ("Tints"). Only the renderer reads it |
 | `fish` | required | `{ hx, hy, count }[]`, at most 500, on the lattice, 1..30 fish; a swarm belongs to the water of the computed continent at its node |
 | `picks` | required | editor-only `{ transitions: set }`: cells whose overlays the author picked by hand ([MAP-GROUND.md](MAP-GROUND.md)) |
 
@@ -356,7 +357,7 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 | `shade.values`, `roughness.values` | shade 0..255; roughness 0..15 (`ROUGHNESS_MAX`) | u8 |
 | `objects.types`, `objects.levels` | index into `objects.names`; level 1..255 | u8, u16 past 256 types; u8 |
 | `objects.owners.seats` | seat 0..15; `owners.nodes` ⊆ `objects.nodes` | u8 |
-| `objects.tints.values` | 1..255 (`VERTEX_PALETTE_ENTRIES - 1`); `tints.nodes` ⊆ `objects.nodes` | u8 |
+| `tints.values`, `objects.tints.values` | a colour `0xRRGGBB`, never `0x808080`; `objects.tints.nodes` ⊆ `objects.nodes` | u32 for most colours |
 | every set | gap-coded indexes | u32 or narrower |
 
 - **Dictionaries** (`names`) hold each name once (a repeat refuses the map), none empty; limits in
@@ -382,9 +383,12 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
   | chest | nothing; its contents are its `objects.chests` entry | 1 |
   | wall or gate | condition 1..100, starting share of hit points; a damaged post stands lower | 1..100 |
 
-  The loader checks 1..255 only; a level past a class's range draws the highest stage. Maps index the
-  `vertexcolors` palette (`tints`, the tint actions) by number: rows are added, never renumbered or
-  removed, and tests pin it.
+  The loader checks 1..255 only; a level past a class's range draws the highest stage.
+- **Tints** are colours `0xRRGGBB` (`TINT_COLOUR_MAX`): the lit ground, or an object's picture, is
+  multiplied by each channel / 128, so `0x808080` (`NEUTRAL_TINT`) changes nothing and is never
+  stored. A standing object is never brightened: a channel over 128 leaves it as drawn. An original
+  map's tint numbers index the pack's `vertexcolors` table; conversion stores the colour of each, so a
+  map does not depend on that table.
 - **Chests**: `objects.chests` names the contents of each closed chest, one entry on the node of each
   object whose graphic is a chest kind's (`[GfxLandscape]` of the `chest_wooden` or `chest_magical`
   landscape type), none on another object. A chest without one, or laid by a `placeObject` line, still
@@ -714,9 +718,9 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `density` | 0..10000 in steps of 100 (the game reads whole hundredths); 0 clears | divided by 100 |
 | `landscapeSize` | 0..255; 0 clears the point | |
 | `marker`, `infoLine` | 0..9, 0..4 | |
-| `tint` | 0..255 (`VERTEX_PALETTE_ENTRIES - 1`), a row of the pack's `vertexcolors` palette; 0 takes the tint off | |
+| `tint` | a colour as `'#rrggbb'`, lowercase ("Tints"); `'#808080'` takes the tint off | its `0xRRGGBB` value |
 | `film` | 0..15 (`CAMPAIGN_FILM_SLOTS - 1`) | |
-| `overlay` | 0..9 (`HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1`) | |
+| `overlay` | 0..9 (`HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1`): the slot number of the house graphic's `gfxoverlaylandscape` lines in the pack, a key the pack owns as it owns a slug | |
 | `sound` | a name of `LOGIC_SOUND_NAMES` (`packages/data/src/missions/sounds.ts`): the tail of a `logicdefines.inc` sound define in camelCase, `'horn'` for `..._HORN` | its code, 1..119 |
 | `uiControl` | a name of `UI_CONTROLS` (`packages/data/src/missions/ui-controls.ts`): a button of the beam, a tool of the construction window, the orders medallion of the settler or group panel or an order of the ring | the name |
 | `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |

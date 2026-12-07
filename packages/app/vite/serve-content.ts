@@ -20,7 +20,6 @@ const CONTENT_ROOTS = new Set([
   'music',
   'gui',
   'goods',
-  'terrain-palettes',
   'map-conversion-view',
 ]);
 

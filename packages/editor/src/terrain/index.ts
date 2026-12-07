@@ -81,7 +81,6 @@ export {
 export { beginRoadStroke, ROAD_WIDTH, type RoadMode, type RoadStroke, roadFootprint } from './road-stroke.js';
 export { type RoughnessException, roughnessExceptionAt } from './roughness-exception.js';
 export { shadeReachOfElevation, shadeReachOfGround } from './terrain-upkeep.js';
-export { NO_TINT } from './tint-stroke.js';
 export {
   BARE_LAYER,
   LAYERS_PER_CELL,

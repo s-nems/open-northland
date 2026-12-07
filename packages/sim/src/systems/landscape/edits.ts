@@ -4,6 +4,7 @@ import {
   GROUND_LAND,
   GROUND_WATER,
   hexDistanceBetween,
+  TINT_COLOUR_MAX,
 } from '@open-northland/data';
 import { Palisade, Position, ResourceFootprint, type ResourceFootprintData } from '../../components/index.js';
 import { landscapeEditState, writeLandscapeEdits } from '../../components/landscape.js';
@@ -421,8 +422,6 @@ export function setBuildForbidden(
   });
 }
 
-/** A script's palette index is stored in one byte: the original keeps the value's low byte. */
-const PALETTE_INDEX_MASK = 0xff;
 /** Original behavior: an `OnLand` write paints a cell off the map border whose anchor node is land. */
 function isLandCell(terrain: TerrainGraph, cx: number, cy: number): boolean {
   if (isBorderCell(terrain, cx, cy)) return false;
@@ -431,7 +430,7 @@ function isLandCell(terrain: TerrainGraph, cx: number, cy: number): boolean {
 }
 
 /**
- * Original behavior: the point's cell takes the index, and so do `range >> 1` less one rings of cells
+ * Original behavior: the point's cell takes the colour, and so do `range >> 1` less one rings of cells
  * around it, so a range under 4 paints one cell and 900 the whole map; a point off the map still paints
  * the cells of its disc that lie on it. A write replaces the map author's own tint, which a cell reads
  * until a script writes it.
@@ -445,7 +444,7 @@ export function setVertexColors(
   onLand: boolean,
 ): boolean {
   if (onLand && terrain.groundKinds === undefined) return false;
-  const value = amount & PALETTE_INDEX_MASK;
+  const value = amount & TINT_COLOUR_MAX;
   const current = landscapeEditState(world);
   const centre = cellOfNode(point.hx, point.hy);
   const radius = Math.max(0, (range >> 1) - 1);

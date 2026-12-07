@@ -5,7 +5,6 @@ import { createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { installedMapStore } from '../../content/map-source/index.js';
-import { loadVertexPalette } from '../../content/vertex-palette.js';
 import { createGoodIconPainter } from '../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
@@ -270,7 +269,7 @@ function mountMapView(
     groundSwatches: scene.groundSwatches,
     groundPlays: scene.groundPlays,
     groundArt: scene.groundArt,
-    tintTable: loadVertexPalette(),
+    tintPalette: scene.content.vertexPalette,
     camera,
     history,
     model,

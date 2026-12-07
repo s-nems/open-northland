@@ -1,4 +1,4 @@
-import { LOGIC_SOUND_NAMES } from '@open-northland/data';
+import { LOGIC_SOUND_NAMES, NEUTRAL_TINT } from '@open-northland/data';
 import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
   EQUIPMENT_FIELD,
@@ -29,6 +29,7 @@ import {
   ANIMAL_TRAITS,
   CHEST_CONTENTS,
   maskNames,
+  NEUTRAL_TINT_COLOUR,
   namesMask,
   type PageId,
   PERSON_TRAITS,
@@ -37,6 +38,7 @@ import {
   storedIn,
   TextId,
   type TributeId,
+  tintColour,
 } from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -45,6 +47,7 @@ import { createNote, noteLine } from '../../../controls/note.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
 import { revealWithin } from '../../../controls/scroll.js';
 import type { NodeGrid } from '../../../layers/range.js';
+import { tintedSample } from '../../../layers/tints.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
@@ -57,6 +60,8 @@ import {
   type GameSoundPlayer,
   type PreviewButtons,
 } from '../../../shell/game-sound.js';
+import { tintName, tintSwatches } from '../../../tints/tint-effect.js';
+import { FALLBACK_SAMPLE } from '../../../tints/tint-palette.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
 import type { HousePicture } from '../../objects/picker/kind-picker.js';
 import { createSharedTextLine } from '../opened/shared-text.js';
@@ -406,6 +411,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         if (named !== null) parts.push(wide(words.rules.opened.writeInTexts, () => toTexts(editing)));
         break;
       }
+      case 'tint':
+        parts.push(...listOf(editing, tintChoices(words.terrain.tint, deps.choices.tintPalette), pick));
+        parts.push(noteLine(slots.tintNote));
+        break;
       case 'stance':
         parts.push(
           wordRow(
@@ -604,4 +613,20 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       closeMenu();
     },
   };
+}
+
+/** A tint slot's entries: „Bez barwy”, then each colour of the game's table by what it does, its swatch
+ *  multiplied over a meadow as the palette of „Barwa” shows it. */
+function tintChoices(words: EditorMessages['terrain']['tint'], palette: readonly number[]): SlotChoice[] {
+  // A sample colour as `#rrggbb`, which CSS reads.
+  const swatchOf = (colour: number): string => tintColour(tintedSample(FALLBACK_SAMPLE, colour));
+  return [
+    { label: words.none, value: NEUTRAL_TINT_COLOUR, swatch: swatchOf(NEUTRAL_TINT) },
+    ...tintSwatches(palette).map(({ colour, effect }) => ({
+      label: tintName(words, colour),
+      section: words.groups[effect.group],
+      swatch: swatchOf(colour),
+      value: tintColour(colour),
+    })),
+  ];
 }

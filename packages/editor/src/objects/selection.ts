@@ -4,13 +4,13 @@ import {
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
   type MapNode,
+  NEUTRAL_TINT,
 } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import {
   type MapScopeModel,
   NO_CHEST,
   NO_OBJECT,
-  NO_OBJECT_TINT,
   NO_OWNER,
   placedNode,
   type RegionPlace,
@@ -148,13 +148,13 @@ export interface CopiedLandscape {
 export function copiedLandscape(lanes: TerrainLanes, name: string, node: number): CopiedLandscape {
   const owner = lanes.objectOwner[node] ?? NO_OWNER;
   const chest = lanes.objectChest[node] ?? NO_CHEST;
-  const tint = lanes.objectTint[node] ?? NO_OBJECT_TINT;
+  const tint = lanes.objectTint[node] ?? NEUTRAL_TINT;
   return {
     name,
     level: lanes.objectLevel[node] ?? 0,
     owner: owner === NO_OWNER ? null : owner,
     chest: chest === NO_CHEST ? null : chest,
-    tint: tint === NO_OBJECT_TINT ? null : tint,
+    tint: tint === NEUTRAL_TINT ? null : tint,
   };
 }
 

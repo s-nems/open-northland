@@ -1,3 +1,4 @@
+import { NEUTRAL_TINT } from '@open-northland/data';
 import {
   edgeEnds,
   emptyRegionLanes,
@@ -53,7 +54,7 @@ export function quarterTurnedRegion(region: Region): Region {
     const to = row * shape.columns + column;
     lanes.vertices.materials[to] = vertices.materials[at] ?? 0;
     lanes.vertices.elevation[to] = vertices.elevation[at] ?? 0;
-    lanes.vertices.tints[to] = vertices.tints[at] ?? 0;
+    lanes.vertices.tints[to] = vertices.tints[at] ?? NEUTRAL_TINT;
   }
   for (let row = 0; row < shape.rows; row++) {
     for (let column = 0; column < shape.columns; column++) {

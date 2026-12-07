@@ -1,3 +1,4 @@
+import { NEUTRAL_TINT } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   emptyRegionLanes,
@@ -49,7 +50,7 @@ function taggedRegion(shape: RegionShape): Region {
         level: Uint8Array.from(nodes, (_, index) => index % TAGS),
         owner: new Uint8Array(nodes.length),
         chest: new Uint8Array(nodes.length),
-        tint: new Uint8Array(nodes.length),
+        tint: new Uint32Array(nodes.length).fill(NEUTRAL_TINT),
       },
     },
     fish: [],

@@ -38,6 +38,7 @@ import {
   SEAT_VALUES,
   type SeatTribe,
   TextId,
+  tintColour,
   UNTAGGED_GROUPS,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
@@ -434,8 +435,12 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       // A film past the campaign's slots is the plain end `filmlessEnd` makes of the line; one below 0
       // is refused by the line's schema.
       return numberOf(value);
+    case 'tint': {
+      const colour = names.tint(numberOf(value));
+      if (colour === undefined) throw new Unstorable('valueOutOfRange');
+      return tintColour(colour);
+    }
     case 'overlay':
-    case 'tint':
     // Only lines of our own hold a person's body or fight experience, a counter, a chance, a list of
     // rules, a health share, an optional text, fish or an interface control, which no original script
     // spells.

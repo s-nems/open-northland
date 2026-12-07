@@ -16,7 +16,7 @@ import { type TerrainUpkeep, terrainUpkeep } from './terrain-upkeep.js';
 import { type TintTool, tintStroke } from './tint-stroke.js';
 
 /** What a brush does at each stamp: „Podłoże” and „Woda” with their material, a height tool, or
- *  „Barwa” with its entry. */
+ *  „Barwa” with its colour. */
 export type BrushTool =
   | { readonly kind: 'ground'; readonly material: string }
   | { readonly kind: 'water'; readonly material: string }

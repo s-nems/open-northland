@@ -1637,7 +1637,7 @@ export const objects = {
     places: 'установка: {kind} ({count})',
     shoal: 'косяк рыбы ({count})',
     erase: 'удаление объектов ({count})',
-    tint: 'окрашивание объектов ({entry})',
+    tint: 'окрашивание объектов ({colour})',
     untint: 'снятие оттенка с объектов',
     paste: 'вставка объектов ({count})',
     move: 'перенос объектов ({count})',

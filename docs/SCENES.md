@@ -58,8 +58,8 @@ See [`TESTING.md`](TESTING.md) for test layers and [`DEVELOPMENT.md`](DEVELOPMEN
 entries.
 
 The `farm-construction` scene starts at ×2 and places a working construction crew beside a finished farm.
-The `terrain-edits` scene exercises saved terrain palette edits and a scripted build ban. Its western
-patch uses a brown vertex palette entry and its eastern patch a green entry from the owned content.
+The `terrain-edits` scene exercises saved terrain tint edits and a scripted build ban. Its western
+patch is tinted brown and its eastern patch green.
 
 `?scene=wonder-levels` stands every wonder in its own row, one finished house per level from level 0
 in the west to the top level in the east. The bar at the top moves the view to one wonder. Each level

@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import { NO_ROUGHNESS_EXCEPTION } from '@open-northland/editor/model';
 import {
   type ElevationField,
@@ -68,7 +68,7 @@ function layers() {
     counted: () => '{count} × {name}',
     ownerColour: () => 0,
     amounts: (range) => asked.push(range),
-    tints: { lane: new Uint8Array(CELLS * CELLS), table: () => null },
+    tints: new Uint32Array(CELLS * CELLS).fill(NEUTRAL_TINT),
     starts: () => [],
     handFixed: { picks: new Uint8Array(CELLS * CELLS), shade: new Uint16Array(CELLS * CELLS).fill(0xffff) },
     roughness: new Uint8Array((CELLS * HALF_CELLS_PER_CELL) ** 2).fill(NO_ROUGHNESS_EXCEPTION),

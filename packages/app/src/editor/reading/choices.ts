@@ -124,6 +124,8 @@ export interface ContentChoices {
   readonly chests: readonly string[];
   /** The ids a group of the sound bank binds, in order. */
   readonly sounds: readonly SoundChoice[];
+  /** The game's vertex colour table, whose colours a tint slot offers; empty when the content has none. */
+  readonly tintPalette: readonly number[];
 }
 
 /**
@@ -308,5 +310,6 @@ export function contentChoices(
         const sound = logicSoundName(code);
         return sound === undefined ? [] : [{ sound, label: names.sound(sound) ?? sound, clips }];
       }),
+    tintPalette: content.vertexPalette,
   };
 }

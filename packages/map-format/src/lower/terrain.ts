@@ -2,6 +2,7 @@ import type { ContentNameAliases } from '@open-northland/data';
 import {
   CHEST_TYPES,
   HALF_CELLS_PER_CELL,
+  NEUTRAL_TINT,
   PLACEMENT_STRIDE,
   type TerrainMapFile,
   type TerrainObjects,
@@ -84,10 +85,10 @@ function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
   const tinted = objects.tints;
   if (tinted === undefined || tinted.nodes.length === 0)
     return { types: objects.names, placements, levels, owners };
-  const tints = new Array<number>(count).fill(0);
+  const tints = new Array<number>(count).fill(NEUTRAL_TINT);
   for (let i = 0; i < tinted.nodes.length; i++) {
     const at = objectIndexAt(objects.nodes, tinted.nodes[i] ?? 0);
-    if (at !== -1) tints[at] = tinted.values[i] ?? 0;
+    if (at !== -1) tints[at] = tinted.values[i] ?? NEUTRAL_TINT;
   }
   return { types: objects.names, placements, levels, owners, tints };
 }

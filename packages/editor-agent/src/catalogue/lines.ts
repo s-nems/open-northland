@@ -132,8 +132,8 @@ const EXAMPLE_INFO_LINE = 0;
 const ANY_OBJECT = 'object';
 const EXAMPLE_FILM = 0;
 const EXAMPLE_OVERLAY = 0;
-/** A tint of the palette; 0 takes a tint off. */
-const EXAMPLE_TINT = 1;
+/** A dusk tint, as the shipped maps' evening writes it. */
+const EXAMPLE_TINT = '#675e57';
 /** A person's own pool and drawn size in percent: a tough one, half again as large. */
 const EXAMPLE_HITPOINTS = 800;
 const EXAMPLE_SCALE_PCT = 150;

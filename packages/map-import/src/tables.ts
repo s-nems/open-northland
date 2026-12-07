@@ -13,5 +13,9 @@ export interface ConversionTables {
 
 /** The tables of `view`, built once per conversion. */
 export function conversionTables(view: MapConversionView): ConversionTables {
-  return { terrain: terrainTables(view), script: scriptNames(view.joins, view.chests), lowering: view.joins };
+  return {
+    terrain: terrainTables(view),
+    script: scriptNames(view.joins, view.chests, view.vertexPalette),
+    lowering: view.joins,
+  };
 }

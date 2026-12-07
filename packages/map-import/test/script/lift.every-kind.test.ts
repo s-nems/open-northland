@@ -12,7 +12,7 @@ import {
 } from '@open-northland/data';
 import { type LinePick, lowerScript, RESULT_IMPORTS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { CONVERSION_VIEW } from '../support/maps.js';
+import { CONVERSION_VIEW, DUSK, DUSK_ENTRY } from '../support/maps.js';
 import { liftIni, ruleOf } from '../support/script.js';
 
 /** The results a line is imported from and lowered as another result of its kind, which the game
@@ -70,7 +70,12 @@ const TOKENS: Readonly<Record<MissionParamKind, readonly string[]>> = {
 /** The tokens of a line that stores another value than the kind's token: an animal's age is its job. */
 const ROW_TOKENS: Readonly<Record<string, Partial<Record<MissionParamKind, readonly string[]>>>> = {
   SetAnimal: { jobName: [ANIMAL_AGE_JOBS.adult] },
+  SetVertexColor: { amount: [String(DUSK_ENTRY)] },
+  SetVertexColorOnLand: { amount: [String(DUSK_ENTRY)] },
 };
+/** The results that tint by a vertex colour entry, which the format stores and lowers as the entry's
+ *  colour in the content's palette. */
+const TINTS: ReadonlySet<string> = new Set(['SetVertexColor', 'SetVertexColorOnLand']);
 /** What the house of {@link TOKENS} at their level reaches the game as: the look of its record. */
 const HOUSE_LOOK = { ref: 'look', houseType: 'home_level_01', set: 'viking', stage: 0 };
 
@@ -119,8 +124,9 @@ describe('every kind of the original, lifted and lowered', () => {
       const unread = imports[decoded.opcode]?.unreadParams;
       const house = 'houseName' in decoded ? { houseName: HOUSE_LOOK } : {};
       const pinned = MAKES_PEOPLE.has(opcode) ? { pinned: true } : {};
+      const tint = TINTS.has(opcode) ? { amount: DUSK } : {};
       expect(throughTheFormat(line)?.results, line).toEqual([
-        { ...decoded, ...unread, opcode, ...house, ...pinned },
+        { ...decoded, ...unread, opcode, ...house, ...pinned, ...tint },
       ]);
     }
   });

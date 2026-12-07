@@ -1,5 +1,4 @@
-import type { NodeBox } from '@open-northland/data';
-import { NO_OBJECT_TINT } from '@open-northland/editor/model';
+import { NEUTRAL_TINT, type NodeBox } from '@open-northland/data';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -14,8 +13,10 @@ import type { ObjectTintOptions } from './tint-tool.js';
 export interface ObjectTintPanel {
   readonly element: HTMLElement;
   show(options: ObjectTintOptions): void;
-  /** A stroke tinted with `entry`: it joins „Ostatnie”. */
-  used(entry: number): void;
+  /** The tint the palette offers first, which „Barwa” holds until the author picks one. */
+  first(): number;
+  /** A stroke tinted with `colour`: it joins „Ostatnie”. */
+  used(colour: number): void;
   /** The map's objects changed in `box`: the kinds offered are listed again when the block next shows. */
   kindsChanged(box: NodeBox): void;
   /** Show the swatches on the kind `name`, as Alt + click on one of its objects asks. */
@@ -26,13 +27,11 @@ export interface ObjectTintPanel {
  * The block of „Barwa”: the sample kind's picture in the chosen tint, or in the tint under the pointer,
  * the palette of the game's vertex colour table with „Ostatnie”, „Bez barwy”, a few of the map's kinds to
  * show its swatches on and „Próbnik” to take another off the map, „Rozmiar pędzla”, and the line that
- * says what a stroke does. Before the table is read
- * the tool holds „Bez barwy”; once it is, an author who chose nothing yet gets its first tint, so a first
- * stroke paints.
+ * says what a stroke does.
  */
 export function createObjectTintOptions(
   words: EditorMessages,
-  table: Promise<readonly number[] | null>,
+  table: readonly number[],
   samples: ObjectTintSamples,
   onChange: (next: Partial<ObjectTintOptions>) => void,
   sample: () => void,
@@ -40,8 +39,7 @@ export function createObjectTintOptions(
   const own = words.objects.tint;
   const root = element('div', 'editor-objects__tint');
   let recent: readonly number[] = [];
-  let chosen = NO_OBJECT_TINT;
-  let colours: readonly number[] = [];
+  let chosen = NEUTRAL_TINT;
   let arts = new Map<string, ObjectSampleArt>();
   let offered: readonly string[] = [];
   let shown = '';
@@ -53,7 +51,7 @@ export function createObjectTintOptions(
 
   const palette = createTintPalette(
     words.terrain,
-    { pick: (entry) => onChange({ entry }), showOn: (name) => showKind(name) },
+    { pick: (colour) => onChange({ colour }), showOn: (name) => showKind(name) },
     {
       noneTip: own.noneTip,
       sample: own.sample,
@@ -76,17 +74,14 @@ export function createObjectTintOptions(
     const art = arts.get(shown);
     preview.hidden = art === undefined;
     if (art === undefined) return;
-    const entry = hovered ?? chosen;
+    const colour = hovered ?? chosen;
     canvas.width = art.pixels.width;
     canvas.height = art.pixels.height;
     canvas.style.width = `${SAMPLE_PX}px`;
     canvas.style.height = `${SAMPLE_PX}px`;
-    const pixels = entry === NO_OBJECT_TINT ? art.pixels : tintedPixels(art, colours[entry] ?? 0);
+    const pixels = colour === NEUTRAL_TINT ? art.pixels : tintedPixels(art, colour);
     canvas.getContext('2d')?.putImageData(pixels, 0, 0);
-    const tint =
-      entry === NO_OBJECT_TINT
-        ? words.terrain.tint.none
-        : tintName(words.terrain.tint, colours[entry] ?? 0, entry);
+    const tint = colour === NEUTRAL_TINT ? words.terrain.tint.none : tintName(words.terrain.tint, colour);
     write(caption, `${samples.label(shown)}: ${tint}`);
   };
   function showKind(name: string): void {
@@ -127,23 +122,19 @@ export function createObjectTintOptions(
     hovered = null;
     drawPreview();
   });
-  void table.then((read) => {
-    colours = read ?? [];
-    palette.setTable(read);
-    if (chosen === NO_OBJECT_TINT && recent.length === 0) onChange({ entry: palette.first() });
-    drawPreview();
-  });
+  palette.setTable(table);
   return {
     element: root,
+    first: () => palette.first(),
     show(options) {
-      chosen = options.entry;
-      palette.show(options.entry, recent);
+      chosen = options.colour;
+      palette.show(options.colour, recent);
       size.show(options.size);
       if (!root.hidden && stale) relist();
       drawPreview();
     },
-    used(entry) {
-      recent = withRecent(recent, entry);
+    used(colour) {
+      recent = withRecent(recent, colour);
       palette.show(chosen, recent);
     },
     kindsChanged(box) {

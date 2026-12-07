@@ -1,4 +1,5 @@
-import { NO_TINT, type RoadMode } from '@open-northland/editor/terrain';
+import { NEUTRAL_TINT } from '@open-northland/data';
+import type { RoadMode } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { ALT_NAME, ESC_NAME, LARGER_KEY, SMALLER_KEY } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/status/mouse-line.js';
@@ -80,8 +81,8 @@ export function toolMouse(
     };
   // „Bez barwy” takes a tint off, or says the cell under the pointer has none.
   const left =
-    tool === 'tint' && options.tint === NO_TINT
-      ? tintHere() === NO_TINT
+    tool === 'tint' && options.tint === NEUTRAL_TINT
+      ? tintHere() === NEUTRAL_TINT
         ? words.mouse.noTintHere
         : words.mouse.untint
       : words.tools[tool].mouse;

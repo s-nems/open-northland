@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import { transitionRef } from '@open-northland/map-format';
 import { type CellBox, growBox, PAIR_BY_CORNERS } from '@open-northland/render/data';
 import {
@@ -10,7 +10,6 @@ import {
   type MapScopeModel,
   NO_CHEST,
   NO_OBJECT,
-  NO_OBJECT_TINT,
   NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
   placedNode,
@@ -98,7 +97,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
       const cell = mapRow * width + mapColumn;
       region.vertices.materials[at] = materials.index(lanes.materials[cell] ?? 0);
       region.vertices.elevation[at] = lanes.elevation[cell] ?? 0;
-      region.vertices.tints[at] = lanes.tints[cell] ?? 0;
+      region.vertices.tints[at] = lanes.tints[cell] ?? NEUTRAL_TINT;
       region.vertices.shade[at] = lanes.shade[cell] ?? 0;
       for (const [slot, triangle] of (['a', 'b'] as const).entries()) {
         if (!interiorTriangle(shape, row, column, triangle)) continue;
@@ -162,7 +161,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
     objects.level.push(lanes.objectLevel[node] ?? 0);
     objects.owner.push(lanes.objectOwner[node] ?? 0);
     objects.chest.push(lanes.objectChest[node] ?? NO_CHEST);
-    objects.tint.push(lanes.objectTint[node] ?? NO_OBJECT_TINT);
+    objects.tint.push(lanes.objectTint[node] ?? NEUTRAL_TINT);
   });
   const inRegion = (hx: number, hy: number): boolean => holdsNode(shape, ...stepsOfNode(place, hx, hy));
   const fish = terrain.fish.flatMap((shoal) =>
@@ -200,7 +199,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
         level: Uint8Array.from(objects.level),
         owner: Uint8Array.from(objects.owner),
         chest: Uint8Array.from(objects.chest),
-        tint: Uint8Array.from(objects.tint),
+        tint: Uint32Array.from(objects.tint),
       },
     },
     fish,

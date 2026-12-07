@@ -118,7 +118,7 @@ export function createDrawnWorld(
   const paintedRoads = { has: (node: number): boolean => terrain.lanes.roads[node] === IN_SET };
   const settings = readStoredSettings();
   const lightOptions = {
-    pinnedIndex: tintParam(params),
+    pinnedTint: tintParam(params),
     dayNight: DEFAULT_DAY_NIGHT_MODE,
     dayNightShown: settings.dayNight,
   };

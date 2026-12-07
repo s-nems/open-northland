@@ -1222,7 +1222,7 @@ export const rules = {
       namedRule: '#{number} {name}',
       numbered: 'Nr. {number}',
       density: '{percent} %',
-      tint: 'Nr. {index} der Farbpalette',
+      tint: '{colour}',
       noTint: 'keine, die eigene Farbe des Bodens',
       emptyChest: 'nichts (eine leere Kiste)',
       campaignMap: '{mission} aus Kampagne {campaign}',

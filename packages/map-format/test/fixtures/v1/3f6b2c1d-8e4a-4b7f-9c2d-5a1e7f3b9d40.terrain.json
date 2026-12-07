@@ -64,8 +64,15 @@
     "data": "CAsOERQXGh0KDRATFhkcHwwPEhUYGx4hDhEUFxodICMQExYZHB8AABIVGBseIQAA"
   },
   "tints": {
-    "encoding": "u8",
-    "data": "AAAAAAAAAAAAEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "cells": {
+      "encoding": "u8",
+      "coding": "gaps",
+      "data": "CQ=="
+    },
+    "values": {
+      "encoding": "u32",
+      "data": "V15nAA=="
+    }
   },
   "shade": {
     "cells": {
@@ -148,8 +155,8 @@
         "data": "AA=="
       },
       "values": {
-        "encoding": "u8",
-        "data": "EQ=="
+        "encoding": "u32",
+        "data": "V15nAA=="
       }
     },
     "chests": [

@@ -161,8 +161,8 @@ export interface EditorShellDeps {
   readonly groundPlays: ReadonlyMap<string, GroundPlay>;
   /** The pages the ground is drawn from, for „Popraw pole”'s pictures; null under a presentation pack. */
   readonly groundArt: GroundArt | null;
-  /** The game's vertex colour table „Barwa” paints from, null when the content has none. */
-  readonly tintTable: Promise<readonly number[] | null>;
+  /** The game's vertex colour table, whose colours „Barwa” offers; empty when the content has none. */
+  readonly tintPalette: readonly number[];
   readonly camera: CameraController;
   readonly history: History;
   /** The map's documents open for editing. */
@@ -443,7 +443,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     rules: deps.groundRules,
     swatches: deps.groundSwatches,
     plays: deps.groundPlays,
-    tintTable: deps.tintTable,
+    tintPalette: deps.tintPalette,
     groundArt: deps.groundArt,
     busy: () => keys.openPopover() !== undefined,
     say: (text) => toasts.show(text),
@@ -550,7 +550,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text) => toasts.show(text),
     goodIcons: deps.goodIcons,
     busy: () => keys.openPopover() !== undefined,
-    tintTable: deps.tintTable,
+    tintPalette: deps.tintPalette,
     ...links.objects,
     clipboard: deps.objectClipboard,
     map: {
@@ -775,7 +775,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     world: deps.world,
     ownerColour: deps.ownerColour,
     scope: deps.scope,
-    tintTable: deps.tintTable,
     signposts: deps.signposts,
     words: shell,
     amounts: (range, visit) => objects.amounts(range, visit),

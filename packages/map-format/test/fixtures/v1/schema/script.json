@@ -4756,7 +4756,7 @@
                           "tint": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.buildingStage"
+                                "$ref": "#/$defs/line.tint"
                               },
                               {
                                 "type": "null"
@@ -9620,6 +9620,10 @@
           "const": "none"
         }
       ]
+    },
+    "line.tint": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$"
     },
     "line.uiControl": {
       "type": "string",

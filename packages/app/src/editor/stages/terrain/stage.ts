@@ -1,11 +1,10 @@
-import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapNode, NEUTRAL_TINT } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { IN_SET, type MapModel, type MapScopeModel, NO_ROAD_KIND } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   type Cell,
   type GroundRules,
-  NO_TINT,
   type RegionClipboard,
   roadFootprint,
 } from '@open-northland/editor/terrain';
@@ -24,7 +23,6 @@ import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import { type BannerPick, focusBack, type MapPick } from '../../shell/map/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { ToolMouse } from '../../shell/status/mouse-line.js';
-import { swatchEntryOf } from '../../tints/tint-effect.js';
 import { createTintPalette, sampleGrounds } from '../../tints/tint-palette.js';
 import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
@@ -111,8 +109,8 @@ export interface TerrainStageDeps {
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
   /** What the game does with each ground, which a swatch's tip says. */
   readonly plays: ReadonlyMap<string, GroundPlay>;
-  /** The game's vertex colour table, null when the content has none. */
-  readonly tintTable: Promise<readonly number[] | null>;
+  /** The game's vertex colour table, whose colours „Barwa” offers; empty when the content has none. */
+  readonly tintPalette: readonly number[];
   /** The pages the map's ground is drawn from, which „Popraw pole” pictures its variants with; null
    *  under a ground the content's pages do not draw. */
   readonly groundArt: GroundArt | null;
@@ -173,7 +171,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   let options: TerrainOptions = openingOptions(grounds[0] ?? '', waters[0] ?? '');
   let recent: readonly string[] = [];
   let recentTints: readonly number[] = [];
-  let tintTable: readonly number[] | null = null;
   let open = false;
   let hovered: Tile | null = null;
   /** The nodes the model changed since the stage last looked, which an undo brings into view. */
@@ -273,17 +270,13 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     tints.showOn(material, sampleGrounds(commonGrounds, [...painted]));
   }
   showTintsOn(tintsShownOn);
-  void Promise.all([deps.swatches, deps.tintTable]).then(([swatches, table]) => {
+  tints.setTable(deps.tintPalette);
+  // „Barwa” arms on a tint, so its first stroke paints.
+  options = { ...options, tint: tints.first() };
+  void deps.swatches.then((swatches) => {
     palette.setSwatches(swatches);
     waterKind.setSwatches(swatches);
     tints.setSwatches(swatches);
-    tintTable = table;
-    tints.setTable(table);
-    // „Barwa” arms on a tint, so its first stroke paints.
-    if (options.tint === NO_TINT && recentTints.length === 0) {
-      options = { ...options, tint: tints.first() };
-      show();
-    }
   });
   function paintedByCount(): readonly string[] {
     const counts = new Uint32Array(terrain.names.materials.length);
@@ -516,12 +509,11 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       return;
     }
     if (TOOL_PICKS[tool] === 'tint') {
-      const entry =
-        tintTable === null ? NO_TINT : swatchEntryOf(tintTable, terrain.lanes.tints[cell] ?? NO_TINT);
+      const colour = terrain.lanes.tints[cell] ?? NEUTRAL_TINT;
       showTintsOn(material);
       // A cell without a tint gives its ground alone: the tint the author holds stays.
-      if (entry === NO_TINT) say(words.tint.noTint);
-      else choose({ tint: entry });
+      if (colour === NEUTRAL_TINT) say(words.tint.noTint);
+      else choose({ tint: colour });
       return;
     }
     const paintedBy = rules.materials[rules.rankOf(material)]?.tool ?? null;
@@ -550,7 +542,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     quiet,
     began(tool) {
       if (tool === 'ground') recent = withRecent(recent, options.ground);
-      if (tool === 'tint' && options.tint !== NO_TINT) recentTints = withRecent(recentTints, options.tint);
+      if (tool === 'tint' && options.tint !== NEUTRAL_TINT)
+        recentTints = withRecent(recentTints, options.tint);
     },
     ended() {
       changed = null;
@@ -591,7 +584,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       drawOutline();
       // The camera moved the map under a still pointer.
       fix.follow();
-      if (node !== null && open && options.tool === 'tint' && options.tint === NO_TINT)
+      if (node !== null && open && options.tool === 'tint' && options.tint === NEUTRAL_TINT)
         map.setMouse(mouseOf());
     },
     armedChanged() {

@@ -39,7 +39,6 @@ content/
   music/                  rendered tracks and their manifest
   gui/                    decoded interface assets
   goods/                  decoded goods art
-  terrain-palettes/       the vertex colour palette map scripts index
   campaigns/<id>/         the files campaigns-index.json names: map backgrounds, title logos, route
                           overlays, silent film pictures and each language's sound track
 ```
@@ -100,7 +99,9 @@ are:
   into it), the named heroes and the monster species; `playedJob` (`packages/data/src/played-job.ts`)
   reads them. Worker posts, `jobEnables` and `{need,train}forjob` rows name a profession, never a
   weapon class, stage or sex; a soldier's post adds its weapon good;
-- landscape: logic types, graphics bindings, gathering joins, ground patterns, and transitions;
+- landscape: logic types, graphics bindings, gathering joins, ground patterns, transitions, and the
+  `vertexcolors` table (`vertexPalette`) that conversion turns an original map's tint numbers into
+  colours with;
 - buildings: bobs, construction layers, animated overlays, and the building sets with their looks,
   each with its footprint and hit points;
 - maps and sound-bank bindings.

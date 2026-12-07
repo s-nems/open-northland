@@ -50,7 +50,7 @@ Common options:
 | `childgrowth=50\|75\|200\|300` | How long a childhood lasts, in percent; default 100 |
 | `weather=rain\|snow\|sand\|clear[:percent]` | View-only weather; default intensity 30; leaves simulation weather unchanged |
 | `weather=ambient[:percent]` | Hold the game's weather; 100 is light, 300 is a storm |
-| `tint=<palette index>` | Hold a view-only map tint |
+| `tint=<rrggbb>` | Hold a view-only whole-map tint colour |
 | `originalGameCheck` | Enable the original-game gate on a dev server |
 
 An unrecognized value of `fog`, `weathermode`, `daynight`, `peace`, `storage`, `basicyield`, `oreyield`,

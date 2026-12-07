@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import {
   encodeTerrain,
   MAX_DICTIONARY_NAMES,
@@ -20,7 +20,6 @@ import {
   type MapModel,
   mirroredRegion,
   NO_OBJECT,
-  NO_OBJECT_TINT,
   NO_OWNER,
   placedBox,
   placedNode,
@@ -64,8 +63,8 @@ function commit(model: MapModel, history: History, request: RegionRequest) {
   return edit;
 }
 
-/** A palette entry the region's objects are tinted with. */
-const OBJECT_TINT = 17;
+/** The colour the region's objects are tinted with. */
+const OBJECT_TINT = 0x675e57;
 const paste = (region: Region, to: RegionPlace): RegionRequest => ({ region, from: null, to, objects: true });
 const near = (region: Region) => placeNear(region, ELSEWHERE.hx, ELSEWHERE.hy);
 /** The node index of `(hx, hy)` on the model's main map. */
@@ -311,7 +310,7 @@ describe('paste region', () => {
       if (type !== NO_OBJECT) tint.set('objectTint', node, OBJECT_TINT);
     });
     tint.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
-    const tinted = () => lanes.objectTint.filter((entry) => entry !== NO_OBJECT_TINT).length;
+    const tinted = () => lanes.objectTint.filter((tint) => tint !== NEUTRAL_TINT).length;
     const region = copyRegion(model.main, REGION_BOX, RULES);
     const copied = region.nodes.objects.at.length;
     expect(copied).toBeGreaterThan(0);

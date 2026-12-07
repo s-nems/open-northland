@@ -313,6 +313,7 @@ export {
   type TextDocumentKind,
   type TextDocuments,
 } from './texts/text-documents.js';
+export { NEUTRAL_TINT_COLOUR, TintColour, tintColour, tintValue } from './tint.js';
 export { assetRefusals } from './validate/assets.js';
 export { forEachScriptFigure, type ScriptFigure } from './validate/figures.js';
 export {

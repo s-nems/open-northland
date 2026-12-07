@@ -1235,7 +1235,7 @@ export const rules = {
       namedRule: '#{number} {name}',
       numbered: 'n. {number}',
       density: '{percent}%',
-      tint: 'n. {index} della tavolozza delle tinte',
+      tint: '{colour}',
       noTint: 'nessuna, il colore proprio del suolo',
       emptyChest: 'niente (una cassa vuota)',
       campaignMap: '{mission} della campagna {campaign}',

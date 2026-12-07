@@ -1,11 +1,10 @@
-import { HALF_CELLS_PER_CELL, mapHoldsNode, type NodeBox } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, mapHoldsNode, NEUTRAL_TINT, type NodeBox } from '@open-northland/data';
 import {
   type EditorTerrain,
   type FishShoal,
   IN_SET,
   NO_CHEST,
   NO_OBJECT,
-  NO_OBJECT_TINT,
   NO_OWNER,
   NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
@@ -177,7 +176,7 @@ const EMPTY: { readonly [Lane in keyof TerrainLanes]: number } = {
   transitionsA2: 0,
   transitionsB2: 0,
   elevation: 0,
-  tints: 0,
+  tints: NEUTRAL_TINT,
   shade: NO_SHADE_EXCEPTION,
   picks: OUT_OF_SET,
   roughness: NO_ROUGHNESS_EXCEPTION,
@@ -187,7 +186,7 @@ const EMPTY: { readonly [Lane in keyof TerrainLanes]: number } = {
   objectLevel: 0,
   objectOwner: NO_OWNER,
   objectChest: NO_CHEST,
-  objectTint: NO_OBJECT_TINT,
+  objectTint: NEUTRAL_TINT,
 };
 
 /**
@@ -259,7 +258,7 @@ export function terrainLosses(terrain: EditorTerrain, frame: ResizeFrame): Terra
   const kept = keptBox(overlapOf(terrain, frame), frame);
   let [tinted, handFixed] = [0, 0];
   forEachCut(width, height, kept.cells, (cell) => {
-    if ((lanes.tints[cell] ?? 0) !== 0) tinted++;
+    if ((lanes.tints[cell] ?? NEUTRAL_TINT) !== NEUTRAL_TINT) tinted++;
     if (lanes.picks[cell] === IN_SET || lanes.shade[cell] !== NO_SHADE_EXCEPTION) handFixed++;
   });
   const objects = new Map<string, number>();

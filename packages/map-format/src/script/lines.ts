@@ -33,7 +33,6 @@ import {
   Stance,
   SubMapId,
   UI_CONTROLS,
-  VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import { z } from 'zod';
 import {
@@ -50,6 +49,7 @@ import {
   TextId,
   TributeId,
 } from '../ids.js';
+import { TintColour } from '../tint.js';
 import { BuildingStage, FIRST_BUILDING_STAGE } from './building.js';
 import type { Group } from './document.js';
 import { Figure, Identity } from './identity.js';
@@ -277,12 +277,8 @@ export const LINE_VALUES = {
     .int()
     .min(0)
     .max(HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1),
-  /** A row of the data pack's `vertexcolors` palette; 0 takes the tint off, as in the terrain's tints. */
-  tint: z
-    .number()
-    .int()
-    .min(0)
-    .max(VERTEX_PALETTE_ENTRIES - 1),
+  /** The colour the ground is multiplied by; the neutral one takes the tint off. */
+  tint: TintColour,
   animalAge: z.enum(ANIMAL_AGES),
   chestType: ChestType,
   /** A person's own hit point pool, the bounds a placed person's takes. */

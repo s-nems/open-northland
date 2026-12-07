@@ -25,8 +25,8 @@ export interface TerrainMap {
   readonly roughness?: readonly number[];
   /** Original cell-resolution elevation lane (length `(width/2)*(height/2)`). */
   readonly elevation?: readonly number[];
-  /** The author's vertex colour palette index per cell (`emvc`, length `(width/2)*(height/2)`),
-   *  0 neutral: the tint state a script's writes start from. */
+  /** The author's tint colour per cell, `0xRRGGBB` (length `(width/2)*(height/2)`), `NEUTRAL_TINT`
+   *  untinted: the tint state a script's writes start from. */
   readonly tints?: readonly number[];
   /** Authored fish-manager rows, already addressed on this half-cell grid. */
   readonly fishSwarms?: readonly FishSwarmInput[] | undefined;

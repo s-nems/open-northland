@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { CellSize } from './resize.js';
@@ -76,8 +76,8 @@ interface RegionNodes {
     readonly owner: Uint8Array;
     /** A chest's contents (`objectChest`), or `NO_CHEST`. */
     readonly chest: Uint8Array;
-    /** The object's tint (`objectTint`), or `NO_OBJECT_TINT`. */
-    readonly tint: Uint8Array;
+    /** The object's tint (`objectTint`), or `NEUTRAL_TINT`. */
+    readonly tint: Uint32Array;
   };
 }
 
@@ -97,7 +97,7 @@ export interface Region extends RegionShape {
   readonly vertices: {
     readonly materials: Uint16Array;
     readonly elevation: Uint8Array;
-    readonly tints: Uint8Array;
+    readonly tints: Uint32Array;
     readonly shade: Uint16Array;
   };
   readonly a: RegionTriangles;
@@ -487,7 +487,7 @@ export function emptyRegionLanes(shape: RegionShape): Pick<Region, 'vertices' | 
     vertices: {
       materials: new Uint16Array(cells),
       elevation: new Uint8Array(cells),
-      tints: new Uint8Array(cells),
+      tints: new Uint32Array(cells).fill(NEUTRAL_TINT),
       shade: new Uint16Array(cells),
     },
     a: emptyTriangles(cells),
@@ -530,7 +530,7 @@ function flipped(region: Region, flip: Flip): Region {
       const to = indexOf(u, v);
       lanes.vertices.materials[to] = region.vertices.materials[from] ?? 0;
       lanes.vertices.elevation[to] = region.vertices.elevation[from] ?? 0;
-      lanes.vertices.tints[to] = region.vertices.tints[from] ?? 0;
+      lanes.vertices.tints[to] = region.vertices.tints[from] ?? NEUTRAL_TINT;
       lanes.vertices.shade[to] = region.vertices.shade[from] ?? 0;
       for (const triangle of ['a', 'b'] as const) {
         if (!interiorTriangle(region, row, column, triangle)) continue;

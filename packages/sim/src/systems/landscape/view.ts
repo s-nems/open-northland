@@ -635,9 +635,9 @@ export interface LandscapeEditView {
   /** Authored ids no longer standing, ascending: removed by a script or reaped as a resource. */
   readonly removed: readonly number[];
   readonly added: readonly ScriptLandscapePlacement[];
-  /** The vertex colour palette index per map cell, row-major over {@link tintColumns}: the script's
-   *  write, else the map author's; a cell neither tinted holds 0, the neutral entry. */
-  readonly tints: Uint8Array;
+  /** The tint colour per map cell, row-major over {@link tintColumns}: the script's write, else the
+   *  map author's; a cell neither tinted holds the neutral tint. */
+  readonly tints: Uint32Array;
   readonly tintColumns: number;
 }
 
@@ -648,7 +648,7 @@ export function landscapeEdits(world: World, terrain: TerrainGraph | undefined):
       revision: landscapeRevision(world),
       removed: [],
       added: [],
-      tints: new Uint8Array(0),
+      tints: new Uint32Array(0),
       tintColumns: 0,
     };
   const resources = landscapeResources(world);
@@ -658,7 +658,7 @@ export function landscapeEdits(world: World, terrain: TerrainGraph | undefined):
     const id = authored.placements.id(i);
     if (!resources.has(id)) removed.add(id);
   }
-  const tints = new Uint8Array(terrain.cellColumns * terrain.cellRows);
+  const tints = new Uint32Array(terrain.cellColumns * terrain.cellRows);
   terrain.copyAuthoredTints(tints);
   for (const [cell, value] of state.tints) tints[cell] = value;
   return {

@@ -216,7 +216,7 @@ export const terrain = {
     palette: 'Tints',
     none: 'No tint',
     noneTip: 'The brush takes the tint off: the ground goes back to its own colour',
-    swatch: '{effect} (tint {entry})',
+    swatch: '{effect} ({colour})',
     sample: 'Shown on ground:',
     sampleTip:
       'A tint multiplies the colour of the ground, so the same tint looks different on grass and on water. Here you choose the ground the palette shows the tints on. Any tint can be painted over any ground. Alt + click on the map takes the tint and the ground under the cursor',
@@ -650,7 +650,7 @@ export const terrain = {
     smooth: 'smoothing terrain',
     level: 'setting height ({height})',
     noise: 'roughening terrain',
-    tint: 'painting tint ({entry})',
+    tint: 'painting tint ({colour})',
     untint: 'taking the tint off',
     road: 'laying the road',
     roadRemoved: 'removing the road',

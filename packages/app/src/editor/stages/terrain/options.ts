@@ -1,3 +1,4 @@
+import { NEUTRAL_TINT } from '@open-northland/data';
 import type { CatalogueText } from '@open-northland/editor/model';
 import {
   BRUSH_SIZE,
@@ -6,13 +7,13 @@ import {
   type BrushTool,
   type GroundRules,
   HEIGHT_RANGE,
-  NO_TINT,
   ROAD_WIDTH,
   type RoadMode,
   type SmoothTarget,
   type Strength,
   steppedBrushSize,
 } from '@open-northland/editor/terrain';
+import { tintColour } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { StrokeButton } from '../../brush/brush-input.js';
 import { groundName } from '../../reading/grounds.js';
@@ -38,7 +39,7 @@ export interface TerrainOptions {
   readonly height: number;
   /** „Chroń ręcznie poprawione pola”: off until the author turns it on, then kept for the session. */
   readonly protect: boolean;
-  /** The entry of the colour table „Barwa” paints, and „Tylko ląd”. */
+  /** The colour „Barwa” paints, `NEUTRAL_TINT` taking a tint off, and „Tylko ląd”. */
   readonly tint: number;
   readonly landOnly: boolean;
   /** Whether „Droga” lays the road or lifts it, its width in nodes, and the road kind it lays by
@@ -67,7 +68,7 @@ export function openingOptions(ground: string, water: string): TerrainOptions {
     smoothTarget: 'mean',
     height: HEIGHT_RANGE.initial,
     protect: false,
-    tint: NO_TINT,
+    tint: NEUTRAL_TINT,
     landOnly: false,
     road: 'lay',
     roadWidth: ROAD_WIDTH.initial,
@@ -122,7 +123,7 @@ export function brushToolOf(
     case 'water':
       return { kind: 'water', material: options.water };
     case 'tint':
-      return { kind: 'tint', entry: options.tint, landOnly: options.landOnly };
+      return { kind: 'tint', colour: options.tint, landOnly: options.landOnly };
     case 'level':
       return { kind: 'level', height: options.height };
     case 'noise':
@@ -154,9 +155,9 @@ export function strokeName(
     case 'water':
       return { key: 'terrain.steps.water', params: { water: groundName(words, options.water) } };
     case 'tint':
-      return options.tint === NO_TINT
+      return options.tint === NEUTRAL_TINT
         ? { key: 'terrain.steps.untint', params: {} }
-        : { key: 'terrain.steps.tint', params: { entry: options.tint } };
+        : { key: 'terrain.steps.tint', params: { colour: tintColour(options.tint) } };
     case 'road':
       return {
         key: roadModeOf(options, button) === 'lay' ? 'terrain.steps.road' : 'terrain.steps.roadRemoved',

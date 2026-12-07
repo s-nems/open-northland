@@ -50,7 +50,7 @@ describe('mapRulesFingerprint', () => {
   it('reads a wider lane, an untinted tints lane and a set in any order as their canonical form', () => {
     const wide = { encoding: 'u16', data: bytesToBase64(new Uint8Array(CELLS * U16_BYTES)) };
     expect(fingerprint({ elevation: wide })).toBe(base);
-    expect(fingerprint({ tints: encodeLane(new Uint8Array(CELLS)) })).toBe(base);
+    expect(fingerprint({ tints: { cells: encodeIndexSet([]), values: encodeLane([]) } })).toBe(base);
     const seats = [SEAT, { ...SEAT, seat: 1, color: 'red' }];
     expect(fingerprint({}, { seats: [...seats].reverse() })).toBe(fingerprint({}, { seats }));
   });

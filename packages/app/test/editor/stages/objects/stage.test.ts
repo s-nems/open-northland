@@ -338,7 +338,7 @@ async function openedStage(
     toast: (text) => seen.toasts.push(text),
     goodIcons: () => {},
     busy: () => false,
-    tintTable: Promise.resolve(null),
+    tintPalette: [],
     openSeat,
     placeStart: () => {},
     openPlayers: () => {},

@@ -1,6 +1,6 @@
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, movedTerrain, resizeFrame, scopeOf } from '@open-northland/editor/model';
-import { type ActionLine, groundTable, type Rule } from '@open-northland/map-format';
+import { type ActionLine, groundTable, type Rule, tintColour } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { SUB_MAP } from '../../../../editor/test/fixtures/map.js';
@@ -12,8 +12,8 @@ import { worldDocumentsOf } from '../../../src/editor/view/world/documents.js';
 
 const WIDTH = 20;
 const HEIGHT = 16;
-/** A palette entry an object is tinted with. */
-const OBJECT_TINT = 17;
+/** A tint colour, painted on cells and on an object. */
+const DUSK = 0x675e57;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 
 /** A bridge over a flat meadow whose renderer, landscape, colours and world tell what they were asked;
@@ -156,7 +156,7 @@ describe('the bridge from the map model to the view', () => {
     const before = lags.length;
     told.length = 0;
     const tint = model.editTerrain(null);
-    tint.set('objectTint', node, OBJECT_TINT);
+    tint.set('objectTint', node, DUSK);
     tint.finish(STEP);
     await Promise.resolve();
     expect(told).toEqual(['objects 9..9 x 7..7']);
@@ -294,8 +294,8 @@ describe('the bridge from the map model to the view', () => {
   it("lights the tints of one task's cells before the next task, and asks for the world at the end", async () => {
     const { model, bridge, told } = bridged();
     const edit = model.editTerrain(null);
-    edit.set('tints', 3 * WIDTH + 2, 37);
-    edit.set('tints', 5 * WIDTH + 6, 37);
+    edit.set('tints', 3 * WIDTH + 2, DUSK);
+    edit.set('tints', 5 * WIDTH + 6, DUSK);
     edit.finish(STEP);
     await Promise.resolve();
     expect(told).toEqual(['tints 2..6 x 3..5']);
@@ -314,7 +314,7 @@ describe('the bridge from the map model to the view', () => {
     model.setDocument(
       null,
       'script',
-      withRule(model, [{ kind: 'tintArea', area: 'a1', tint: 53, landOnly: false }]),
+      withRule(model, [{ kind: 'tintArea', area: 'a1', tint: tintColour(DUSK), landOnly: false }]),
       ['rules'],
     );
     bridge.settle();

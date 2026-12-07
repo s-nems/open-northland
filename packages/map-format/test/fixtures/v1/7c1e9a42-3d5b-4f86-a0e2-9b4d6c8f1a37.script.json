@@ -2135,13 +2135,13 @@
             {
               "kind": "tintArea",
               "area": "a1",
-              "tint": 1,
+              "tint": "#675e57",
               "landOnly": false
             },
             {
               "kind": "tintArea",
               "area": "a1",
-              "tint": 1,
+              "tint": "#675e57",
               "landOnly": true
             }
           ]

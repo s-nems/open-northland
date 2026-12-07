@@ -1,13 +1,14 @@
 # Script vertex tints
 
-How a map's vertex colours reach the screen: the author's own `emvc` lane and a script's
-`SetVertexColor point range index` / `SetVertexColorOnLand` writes over it. Presentation only; the
-sim stores one palette index per map cell, as the original does, and never reads the look.
+How a map's vertex colours reach the screen: the author's own tints and a script's `tintArea` writes
+(the original's `SetVertexColor point range index` / `SetVertexColorOnLand`) over them. Presentation
+only; the sim stores one colour per map cell and never reads the look. The original stores a palette
+index there; conversion stores the index's colour instead ([MAP-FORMAT.md](MAP-FORMAT.md), "Tints").
 
 ## What the op does
 
 Original behavior (`packages/sim/src/systems/landscape/edits.ts`, `setVertexColors`): the point's
-cell takes the index, and so do `range >> 1` less one rings of cells around it, so a range under 4
+cell takes the colour, and so do `range >> 1` less one rings of cells around it, so a range under 4
 paints one cell, 6 paints 19 cells and 900 the whole map. The disc is clamped to the map, so a point
 off the map still paints what lies on it (piracka_utopia's chain, copied from a 500x500 map). The
 `OnLand` variant paints only land cells off the map border ([MISSIONS.md](MISSIONS.md#mutable-landscape-and-terrain)).
@@ -16,10 +17,11 @@ A cell's colour sits on its corner node and the ground shades each triangle betw
 
 ## What the shipped scripts do
 
-430 ops across 45 maps, read from `content/maps/*.script.json`. The index points into
-`content/terrain-palettes/vertexcolors.json` (channel / 128 is the multiplier, 128 neutral; entries
-0, 53, 54 and 255 are neutral). Every whole-map write is a disc of range 255..1000 from one point,
-covering 77..100% of the map; every local write is range 3..80. wielka_inwazja's day and night chain
+430 ops across 45 maps. Their numbers index the pack's `vertexcolors` table (channel / 128 is the
+multiplier, 128 neutral; entries 0, 53, 54, 127, 128 and 144..255 are neutral), and the table below
+names those original entries; a converted map holds each entry's colour, every neutral one as
+`#808080`. Every whole-map write is a disc of range 255..1000 from one point, covering 77..100% of
+the map; every local write is range 3..80. wielka_inwazja's day and night chain
 was written with point (0,0) and range 0, one cell in a corner, which
 `tools/asset-pipeline/corrections/wielka-inwazja-day-night-range.json` fixes.
 
@@ -36,11 +38,11 @@ No whole-map write is shorter than 15 s.
 
 ## What the map authors painted
 
-The `emvc` lane (`docs/formats/MAPDAT.md`) is the same palette per cell, written in the editor. 38 of
+The `emvc` lane (`docs/formats/MAPDAT.md`) is the same table's index per cell, written in the editor. 38 of
 the shipped maps tint a cell with it (39 `map.dat` files, one a duplicate the pipeline skips): whole
 caves and cursed lands (czarnoksieznik_z_szeolu 98%, straznicypolnocy_sub1 78%, mroczny_swiat 34%),
-local decor on the rest. A cell starts from its authored entry and a script write replaces it, so the
-victory resets of czarnoksieznik_z_szeolu and mroczny_swiat (a whole-map `0`, six discs of `0`) lift
+local decor on the rest. A cell starts from its authored colour and a script write replaces it, so the
+victory resets of czarnoksieznik_z_szeolu and mroczny_swiat (a whole-map entry `0`, six discs of `0`, all neutral) lift
 an authored darkness, which is what the resets read as (observation from the scripts, unconfirmed
 against the running original). A whole-map authored tint is a scene grade like a scripted one;
 czarnoksieznik_z_szeolu's four darks of 12..33% each stay on the ground.
@@ -50,8 +52,8 @@ czarnoksieznik_z_szeolu's four darks of 12..33% each stay on the ground.
 The original engine could tint only the ground mesh, so a scripted "night" left every building and
 settler in daylight. We read the author's intent instead:
 
-- The index covering at least 60% of the map's cells (`WHOLE_MAP_SHARE`,
-  `packages/app/src/view/script/tints.ts`) is the scene grade: its palette colour multiplied
+- The colour covering at least 60% of the map's cells (`WHOLE_MAP_SHARE`,
+  `packages/app/src/view/script/tints.ts`) is the scene grade: that colour multiplied
   over everything the stage draws below the HUD (`packages/render/src/gpu/lighting/scene-light.ts`).
   Cells the author's disc missed (the corners of wielka_kolonizacja and krwawa_rzeka) take the grade
   too, as their paired rain square does. An `OnLand` write that reaches the share grades the water
@@ -77,7 +79,7 @@ settler in daylight. We read the author's intent instead:
   glow follows the whole figure rather than its openings.
 - The graphics setting "Day and night cycle" (`dayNight`) turns the composite off: what night remains
   (a cave's mood, a siege attack) draws as the flat shown grade, with no pools, flames or lit figures.
-- Every other index stays on the terrain as its palette colour divided by the scene's multiply, so
+- Every other colour stays on the terrain divided by the scene's multiply, so
   the product on screen is what the script asked for. Under a darkening grade a brightening local
   tint (the glow under a fire) keeps a fifth of its excess instead (`LOCAL_GLOW_SHARE`): the fire's
   own light brightens that ground again, and the divided glow blew out under it.
@@ -85,7 +87,7 @@ settler in daylight. We read the author's intent instead:
   The terrain's local tints take their new divisor at once, so a glow runs a few seconds ahead of the
   scene it is divided by. An approximation: fading the ground too would be a per-frame pass over the
   map's nodes.
-- `?tint=<index>` holds an index as the whole-map tint for review (`docs/DEVELOPMENT.md`).
+- `?tint=<rrggbb>` holds a colour as the whole-map tint for review (`docs/BROWSER-DEVELOPMENT.md`).
 
 ## Day and night rule
 
@@ -108,5 +110,5 @@ only: the sim's tint state and the script keep running either way.
   dropped, so rain at night is darker than either alone. Local tints are divided by that tint alone
   and darken with the cycle.
 
-The tint state crosses the sim worker as one `Uint8Array` over map cells; the app spreads it over the
+The tint state crosses the sim worker as one `Uint32Array` of colours over map cells; the app spreads it over the
 mesh nodes and the renderer rewrites only the nodes whose colour changed.

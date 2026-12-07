@@ -1,4 +1,10 @@
-import { GROUND_VOID, GROUND_WATER, hexDistanceBetween } from '@open-northland/data';
+import {
+  GROUND_VOID,
+  GROUND_WATER,
+  hexDistanceBetween,
+  NEUTRAL_TINT,
+  TINT_COLOUR_MAX,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { LandscapeResource, Resource, ResourceFootprint, Stockpile } from '../../../src/components/index.js';
 import { landscapeEditState } from '../../../src/components/landscape.js';
@@ -33,16 +39,22 @@ import { fresh, map, POINT, terrainOf, WALL } from './support.js';
 
 /** The 16x16 node fixture's cells per side. */
 const CELLS = 8;
+/** Tint colours a script writes. */
+const DUSK = 0x675e57;
+const SUN = 0x968a79;
+const DARK = 0x484848;
+/** A cell lane with no cell tinted. */
+const untinted = (): Uint32Array => new Uint32Array(CELLS * CELLS).fill(NEUTRAL_TINT);
 
 describe('script landscape state and blockers', () => {
   it('does not invalidate collision views for tints or mutate repeated identical writes', () => {
     const sim = fresh();
     const terrain = terrainOf(sim);
     const before = landscapeBlocks(sim.world, terrain);
-    setVertexColors(sim.world, terrain, POINT, 2, 100, false);
+    setVertexColors(sim.world, terrain, POINT, 2, DUSK, false);
     expect(landscapeBlocks(sim.world, terrain)).toBe(before);
     const version = sim.world.mutationVersion;
-    setVertexColors(sim.world, terrain, POINT, 2, 100, false);
+    setVertexColors(sim.world, terrain, POINT, 2, DUSK, false);
     expect(sim.world.mutationVersion).toBe(version);
     setBuildForbidden(sim.world, terrain, POINT, 1, true);
     expect(landscapeBlocks(sim.world, terrain)).toBe(before);
@@ -198,44 +210,44 @@ describe('script landscape state and blockers', () => {
     expect(placementProbe(sim.world, sim.content, terrain, typeHouse(sim.content, HUT)).canPlace(3, 3)).toBe(
       true,
     );
-    setVertexColors(sim.world, terrain, POINT, 1_000_000_000, 100, false);
-    setVertexColors(sim.world, terrain, POINT, 1_000_000_000, 200, true);
+    setVertexColors(sim.world, terrain, POINT, 1_000_000_000, DUSK, false);
+    setVertexColors(sim.world, terrain, POINT, 1_000_000_000, SUN, true);
     // The fixture's west half is land; an OnLand write skips the two-cell map border and any cell
     // whose anchor node is water.
-    const expected = new Uint8Array(CELLS * CELLS);
+    const expected = untinted();
     for (let cy = 0; cy < CELLS; cy++) {
       for (let cx = 0; cx < CELLS; cx++) {
         const border = cx < 2 || cy < 2 || cx >= CELLS - 2 || cy >= CELLS - 2;
-        expected[cy * CELLS + cx] = !border && 2 * cx + (cy & 1) < 8 ? 200 : 100;
+        expected[cy * CELLS + cx] = !border && 2 * cx + (cy & 1) < 8 ? SUN : DUSK;
       }
     }
     expect(sim.landscapeEdits().tints).toEqual(expected);
   });
 
-  it('paints only land with an OnLand write, not void ground, and keeps the low byte of the index', () => {
+  it('paints only land with an OnLand write, not void ground, and keeps the 24 bits of the colour', () => {
     const kinds = map().groundKinds;
     if (kinds === undefined) throw new Error('fixture carries ground kinds');
     const groundKinds = kinds.map((kind) => (kind === GROUND_WATER ? GROUND_VOID : kind));
     const sim = new Simulation({ seed: 1, content: houseContent(), map: { ...map(), groundKinds } });
     const terrain = terrainOf(sim);
-    setVertexColors(sim.world, terrain, POINT, 1_000_000_000, 300, true);
+    setVertexColors(sim.world, terrain, POINT, 1_000_000_000, TINT_COLOUR_MAX + 1 + DARK, true);
     const tints = sim.landscapeEdits().tints;
-    expect(tints[2 * CELLS + 2]).toBe(300 & 0xff);
-    expect(tints[2 * CELLS + 5]).toBe(0);
+    expect(tints[2 * CELLS + 2]).toBe(DARK);
+    expect(tints[2 * CELLS + 5]).toBe(NEUTRAL_TINT);
   });
 
   it("paints a tint as cells: the point's cell plus range/2 less one rings, clamped to the map", () => {
     const sim = fresh();
     const terrain = terrainOf(sim);
-    const tinted = () => sim.landscapeEdits().tints.filter((value) => value !== 0).length;
+    const tinted = () => sim.landscapeEdits().tints.filter((value) => value !== NEUTRAL_TINT).length;
     // Every range under 4 is the centre cell alone.
-    setVertexColors(sim.world, terrain, POINT, 3, 100, false);
+    setVertexColors(sim.world, terrain, POINT, 3, DUSK, false);
     expect(tinted()).toBe(1);
     // Range 6: two rings, 1 + 6 + 12 cells.
-    setVertexColors(sim.world, terrain, POINT, 6, 100, false);
+    setVertexColors(sim.world, terrain, POINT, 6, DUSK, false);
     expect(tinted()).toBe(19);
     // A point off the map paints the part of its disc that lies on the map, here all of it.
-    setVertexColors(sim.world, terrain, { hx: -40, hy: 8 }, 900, 100, false);
+    setVertexColors(sim.world, terrain, { hx: -40, hy: 8 }, 900, DUSK, false);
     expect(tinted()).toBe(CELLS * CELLS);
   });
 
@@ -248,13 +260,13 @@ describe('script landscape state and blockers', () => {
     ] as const) {
       const sim = fresh();
       const terrain = terrainOf(sim);
-      setVertexColors(sim.world, terrain, point, range, 100, false);
+      setVertexColors(sim.world, terrain, point, range, DUSK, false);
       const centre = cellOfNode(point.hx, point.hy);
       const radius = (range >> 1) - 1;
-      const expected = new Uint8Array(CELLS * CELLS);
+      const expected = untinted();
       for (let cy = 0; cy < CELLS; cy++) {
         for (let cx = 0; cx < CELLS; cx++) {
-          if (hexDistanceBetween(cx, cy, centre.cx, centre.cy) <= radius) expected[cy * CELLS + cx] = 100;
+          if (hexDistanceBetween(cx, cy, centre.cx, centre.cy) <= radius) expected[cy * CELLS + cx] = DUSK;
         }
       }
       expect(sim.landscapeEdits().tints).toEqual(expected);
@@ -263,21 +275,22 @@ describe('script landscape state and blockers', () => {
 
   it("starts every cell from the author's tint, which a script write replaces and a save keeps", () => {
     // An 8x8 cell lane under the 16x16 node fixture: the top cell rows dark, the rest neutral.
-    const DARK = 58;
-    const tints = Array.from({ length: CELLS * CELLS }, (_, cell) => (cell < 2 * CELLS ? DARK : 0));
+    const tints = Array.from({ length: CELLS * CELLS }, (_, cell) =>
+      cell < 2 * CELLS ? DARK : NEUTRAL_TINT,
+    );
     const sim = new Simulation({ seed: 1, content: houseContent(), map: { ...map(), tints } });
     const terrain = terrainOf(sim);
-    expect(sim.landscapeEdits().tints).toEqual(Uint8Array.from(tints));
+    expect(sim.landscapeEdits().tints).toEqual(Uint32Array.from(tints));
     expect(sim.landscapeEdits().tintColumns).toBe(CELLS);
     expect(landscapeEditState(sim.world).tints.size).toBe(0);
-    // Writing the author's own index changes nothing; a reset over it is a real write.
+    // Writing the author's own colour changes nothing; a reset over it is a real write.
     const version = sim.world.mutationVersion;
     setVertexColors(sim.world, terrain, { hx: 2, hy: 2 }, 3, DARK, false);
     expect(sim.world.mutationVersion).toBe(version);
-    setVertexColors(sim.world, terrain, { hx: 2, hy: 2 }, 3, 0, false);
+    setVertexColors(sim.world, terrain, { hx: 2, hy: 2 }, 3, NEUTRAL_TINT, false);
     expect(landscapeEditState(sim.world).tints.size).toBe(1);
     const written = cellOfNode(2, 2);
-    expect(sim.landscapeEdits().tints[written.cy * CELLS + written.cx]).toBe(0);
+    expect(sim.landscapeEdits().tints[written.cy * CELLS + written.cx]).toBe(NEUTRAL_TINT);
     expect(sim.landscapeEdits().tints[1]).toBe(DARK);
     const saved = parseSaveGame(JSON.parse(JSON.stringify(exportSaveGame(sim))));
     const restored = restoreSimulation(saved, { content: sim.content, map: { ...map(), tints } });
@@ -293,14 +306,14 @@ describe('script landscape state and blockers', () => {
           visible: false,
           successfullIf: SUCCESSFUL_IF.all,
           goals: [],
-          results: [{ opcode: 'SetVertexColor', point: { hx: 255, hy: 255 }, range: 900, amount: 5 }],
+          results: [{ opcode: 'SetVertexColor', point: { hx: 255, hy: 255 }, range: 900, amount: DUSK }],
         },
       ],
       houseContent(),
       map(),
     );
     sim.run(LOAD_PASS);
-    expect(sim.landscapeEdits().tints.every((value) => value === 5)).toBe(true);
+    expect(sim.landscapeEdits().tints.every((value) => value === DUSK)).toBe(true);
     expect(sim.events.current().some((event) => event.kind === 'missionVertexColor')).toBe(true);
   });
 
@@ -309,7 +322,7 @@ describe('script landscape state and blockers', () => {
     const terrain = terrainOf(sim);
     setLandscape(sim.world, ctxOf(sim), POINT, 2, 1);
     setBuildForbidden(sim.world, terrain, POINT, 2, true);
-    setVertexColors(sim.world, terrain, POINT, 2, 90, false);
+    setVertexColors(sim.world, terrain, POINT, 2, DUSK, false);
     const saved = parseSaveGame(JSON.parse(JSON.stringify(exportSaveGame(sim))));
     const restored = restoreSimulation(saved, { content: sim.content, map: map() });
     expect(restored.hashState()).toBe(sim.hashState());

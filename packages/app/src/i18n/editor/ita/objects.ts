@@ -1659,7 +1659,7 @@ export const objects = {
     places: 'posa: {kind} ({count})',
     shoal: 'banco di pesci ({count})',
     erase: 'rimozione di oggetti ({count})',
-    tint: 'tinta degli oggetti ({entry})',
+    tint: 'tinta degli oggetti ({colour})',
     untint: 'rimozione della tinta dagli oggetti',
     paste: 'oggetti incollati ({count})',
     move: 'spostamento di oggetti ({count})',

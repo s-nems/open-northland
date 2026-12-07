@@ -1,4 +1,4 @@
-import { ROAD_RESISTANCE } from '@open-northland/data';
+import { NEUTRAL_TINT, ROAD_RESISTANCE } from '@open-northland/data';
 import { type Fixed, fx, ONE } from '../../core/fixed.js';
 import { NodeChangeStamps } from '../change-stamps.js';
 import { cellOfNode, type NodeArea } from '../halfcell.js';
@@ -27,9 +27,6 @@ export const DEFAULT_WATER_ROUGHNESS = 1;
 
 /** The {@link TerrainGraph.componentOf} label of a node no mover class enters. */
 export const NO_COMPONENT = -1;
-
-/** The `vertexcolors` palette entry of a cell no author or script ever tinted. */
-const NEUTRAL_TINT = 0;
 
 /**
  * The least resistance a land route step is weighed by. `lmpr` 0 marks the map border and a few void
@@ -100,9 +97,9 @@ export class TerrainGraph extends TerrainEdges {
   private componentBoxes: readonly ComponentBox[] | null = null;
   /** Per-node `lmpr` roughness, or undefined for the uniform default. */
   private readonly roughness: Uint8Array | undefined;
-  /** The map author's vertex colour palette index per cell, row-major over {@link cellColumns};
-   *  absent, every cell reads neutral. */
-  private readonly authoredTints: Uint8Array | undefined;
+  /** The map author's tint colour per cell, row-major over {@link cellColumns}; absent, every cell
+   *  reads neutral. */
+  private readonly authoredTints: Uint32Array | undefined;
   /** Cells per map row: the vertex colour lanes' row stride. */
   readonly cellColumns: number;
   readonly cellRows: number;
@@ -163,18 +160,18 @@ export class TerrainGraph extends TerrainEdges {
     if (tints !== undefined && tints.length !== cellCount) {
       throw new Error(`vertex colour lane has ${tints.length} cells, expected ${cellCount}`);
     }
-    this.authoredTints = tints === undefined ? undefined : Uint8Array.from(tints);
+    this.authoredTints = tints === undefined ? undefined : Uint32Array.from(tints);
     this.elevation = elevation === undefined ? undefined : compactLane(elevation);
     this.components = this.computeComponents();
   }
 
-  /** The author's vertex colour palette index of cell `cy * cellColumns + cx`, 0 for one never tinted. */
+  /** The author's tint colour of cell `cy * cellColumns + cx`, neutral for one never tinted. */
   authoredTintOfCell(cell: number): number {
     return this.authoredTints?.[cell] ?? NEUTRAL_TINT;
   }
 
-  /** Writes every cell's authored tint into `out` (one byte per cell), neutral without a lane. */
-  copyAuthoredTints(out: Uint8Array): void {
+  /** Writes every cell's authored tint into `out`, neutral without a lane. */
+  copyAuthoredTints(out: Uint32Array): void {
     if (this.authoredTints !== undefined) out.set(this.authoredTints);
     else out.fill(NEUTRAL_TINT);
   }

@@ -1029,7 +1029,7 @@ export const rules = {
       namedRule: '#{number}{name}',
       numbered: '{number} 號',
       density: '{percent}%',
-      tint: '色板中的 {index} 號',
+      tint: '{colour}',
       noTint: '無，地面本來的顏色',
       emptyChest: '無（空箱子）',
       campaignMap: '{mission}（戰役 {campaign}）',

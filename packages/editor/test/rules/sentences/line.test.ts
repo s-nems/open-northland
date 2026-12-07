@@ -1,5 +1,5 @@
 import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
-import type { ActionLine, ConditionLine } from '@open-northland/map-format';
+import { type ActionLine, type ConditionLine, NEUTRAL_TINT_COLOUR } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { TRAIT_PRESETS } from '../../../src/rules/catalogue.js';
 import { blankResult } from '../../../src/rules/script/blank.js';
@@ -115,15 +115,15 @@ describe('line sentences', () => {
     );
   });
 
-  it('reads a weather density as its percent, a tint by its row and a limit of all in words', () => {
+  it('reads a weather density as its percent, a tint by its colour and a limit of all in words', () => {
     const weather = { kind: 'setWeather', square: 'sq1', weather: 'snow' } as const;
     expect(result({ ...weather, density: 0 })).toContain('(clear)');
     expect(result({ ...weather, density: 5000 })).toContain('(snow)');
     // A density counts hundredths of the full one in hundreds.
     expect(result({ ...weather, density: 5000 })).toContain('density=50%');
-    const tint = { kind: 'tintArea', area: 'a1', tint: 53, landOnly: false } as const;
-    expect(result(tint)).toContain('tint=tint 53');
-    expect(result({ ...tint, tint: 0 })).toContain('tint=no tint');
+    const tint = { kind: 'tintArea', area: 'a1', tint: '#675e57', landOnly: false } as const;
+    expect(result(tint)).toContain('tint=#675e57');
+    expect(result({ ...tint, tint: NEUTRAL_TINT_COLOUR })).toContain('tint=no tint');
     const handover = {
       kind: 'transferAnimalsInArea',
       from: 'wild',

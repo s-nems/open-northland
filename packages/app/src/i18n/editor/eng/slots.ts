@@ -91,7 +91,7 @@ export const slots = {
     'Where the countdown starts: minutes and seconds, for example 10:00, or plain seconds (600). It counts down from when the action runs, to 00:00.',
   rangeNote: 'In hexes, as the rules and "Position" count them. From 0 to {max}.',
   tintNote:
-    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
+    'Each tint multiplies the ground by its colour. “No tint” takes the tint off: the ground shows its own colour again.',
   picks: {
     point: 'Pick a new point on the map',
     area: 'Pick a new area on the map',

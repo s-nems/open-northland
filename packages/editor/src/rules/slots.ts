@@ -11,7 +11,6 @@ import {
   PLACED_SCALE_MAX_PCT,
   PLACED_SCALE_MIN_PCT,
   Stance,
-  VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import {
   type ActionLine,
@@ -34,7 +33,6 @@ import {
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/map-format';
-import { NO_TINT } from '../terrain/tint-stroke.js';
 import {
   type ActionKind,
   type ConditionKind,
@@ -53,8 +51,6 @@ import { goalRow, type RowView, resultRow } from './sentences/line.js';
 /** The ranges a line's own distance field offers, in hexes. An editor design value: a place's size
  *  takes the game's whole range instead. */
 export const RANGE_MAX = 2047;
-/** The vertex colour table's entries a tint names, {@link NO_TINT} taking the tint off. */
-const TINT = { min: NO_TINT, max: VERTEX_PALETTE_ENTRIES - 1 } as const;
 /** The good `equipPeople` gives, which a slot of a person's equipment takes. */
 const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
 /** The time an info line counts down from, which runs for at least a second. */
@@ -128,7 +124,9 @@ export type SlotPick =
   | NumberPick
   // A limit also takes `all`.
   // A countdown is a time that runs for some.
-  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'countdown' | 'tint' | 'limit' })
+  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'countdown' | 'limit' })
+  // A tint colour, the neutral one taking the tint off.
+  | { readonly kind: 'tint' }
   // A weather density, stored in steps of `step` and typed as their count.
   | (Bounds & { readonly kind: 'density'; readonly step: number })
   | {
@@ -326,7 +324,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'overlay':
       return number(0, HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1);
     case 'tint':
-      return { kind: 'tint', ...TINT };
+      return { kind: 'tint' };
     case 'buildingTrait':
       return { kind: 'buildingTrait', min: 0, max: MASK_BITS - 1 };
     case 'infoLine':

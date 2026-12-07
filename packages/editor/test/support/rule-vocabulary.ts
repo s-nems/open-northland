@@ -217,7 +217,7 @@ export function testVocabulary(): RuleVocabulary {
       namedRule: '#{number} {name}',
       numbered: 'no. {number}',
       density: '{percent}%',
-      tint: 'tint {index}',
+      tint: '{colour}',
       noTint: 'no tint',
       emptyChest: 'an empty chest',
       campaignMap: '{mission} of {campaign}',

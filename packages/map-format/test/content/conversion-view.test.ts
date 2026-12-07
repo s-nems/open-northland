@@ -1,5 +1,9 @@
+import { NEUTRAL_TINT, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { MapConversionView, mapConversionView } from '../../src/content/conversion-view.js';
+
+/** A tint colour, the shipped maps' evening dusk. */
+const DUSK = 0x675e57;
 
 describe('map conversion view', () => {
   it('keeps of the content rows only the fields the lift reads', () => {
@@ -22,6 +26,10 @@ describe('map conversion view', () => {
       moveResistance: 2,
       source,
     };
+    // The vertex colour table, its entries all neutral but one dusk.
+    const palette = Array.from({ length: VERTEX_PALETTE_ENTRIES }, (_, entry) =>
+      entry === 1 ? DUSK : NEUTRAL_TINT,
+    );
     const content = {
       gfxPatterns: [border, unnamed],
       gfxPatternPointTypes: [meadow],
@@ -73,6 +81,7 @@ describe('map conversion view', () => {
       ],
       animals: [{ tribeType: 18, hitpointsAdult: 0, moveSpeed: 8 }, { id: 'animal_x' }],
       jobExperience: [{ typeId: 3, id: 'collector_wood', name: 'collector wood', jobType: 8 }],
+      vertexPalette: palette,
     };
     const view = mapConversionView(content);
     const served = JSON.parse(JSON.stringify(view));
@@ -122,6 +131,7 @@ describe('map conversion view', () => {
         weapons: [{ tribeType: 1, goodType: 20, jobType: 33 }],
         jobExperience: [{ typeId: 3, id: 'collector_wood' }],
       },
+      vertexPalette: palette,
     });
   });
 });

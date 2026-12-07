@@ -72,9 +72,9 @@ const STAMP_BOX_CELLS = (BRUSH.size - 1) / 2 + STAMP_REACH_CELLS;
 const RAISE: BrushTool = { kind: 'raise', strength: 3 };
 /** The highest height a raise writes, which a vertex there already keeps. */
 const RAISED_CAP = 250;
-/** Entries of the vertex colour table, not untinted: the stamp writes the first unless the middle
+/** Two tint colours, not untinted: the stamp writes the first unless the middle
  *  cell holds it already. */
-const TINT_ENTRIES = [5, 6] as const;
+const TINT_COLOURS = [0x675e57, 0x968a79] as const;
 /** Where the journey places a tree and starts its search for a free node: a share of the map each way. */
 const TREE_AT = 0.25;
 /** Rings of nodes searched round that place for one the tree stands on. */
@@ -217,11 +217,11 @@ export function makeJourneyEdits(
   const cell = middle.row * terrain.width + middle.column;
   const material = paintedMaterial(terrain, rules, cell);
   const height = terrain.lanes.elevation[cell] ?? 0;
-  const tint = TINT_ENTRIES.find((entry) => entry !== terrain.lanes.tints[cell]) ?? TINT_ENTRIES[0];
+  const tint = TINT_COLOURS.find((colour) => colour !== terrain.lanes.tints[cell]) ?? TINT_COLOURS[0];
   const stampBox = boxRound(middle.column, middle.row, STAMP_BOX_CELLS);
   stampMiddle(model, history, null, rules, { kind: 'ground', material });
   stampMiddle(model, history, null, rules, RAISE);
-  stampMiddle(model, history, null, rules, { kind: 'tint', entry: tint, landOnly: false });
+  stampMiddle(model, history, null, rules, { kind: 'tint', colour: tint, landOnly: false });
   const boxes: NodeBox[] = [stampBox];
 
   const tree = [...kinds.values()].find((kind) => kind.grows && kind.ground.land);

@@ -1,9 +1,9 @@
-import { MIN_OBJECT_LEVEL } from '@open-northland/data';
+import { MIN_OBJECT_LEVEL, NEUTRAL_TINT } from '@open-northland/data';
 import { decodeTerrain, MAP_FORMAT_VERSION, TerrainDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { mapDatRoads, mapDatToTerrain } from '../../src/terrain/index.js';
 import { liftTerrain } from '../../src/terrain/lift.js';
-import { liftableMapDat, TERRAIN_TABLES } from '../support/maps.js';
+import { DUSK, DUSK_ENTRY, liftableMapDat, TERRAIN_TABLES } from '../support/maps.js';
 
 const MAP_ID = 'synthetic';
 /** The level of the synthetic map's wall, and a number no chest type has. */
@@ -80,6 +80,23 @@ describe('liftTerrain', () => {
     expect(unknown.lifted.objects.levels).toEqual(Uint8Array.from([NO_CHEST_TYPE, WALL_LEVEL]));
     expect(unknown.warnings).toEqual([
       `chests of a type the chest table lacks keep the number and hand out nothing: ${NO_CHEST_TYPE}`,
+    ]);
+  });
+
+  it("lifts each tinted cell as its palette entry's colour, entry 0 and one the content lacks as no tint", () => {
+    const terrain = { ...mapDatToTerrain(liftableMapDat()), tints: [0, DUSK_ENTRY, 0, 0] };
+    const { lifted, warnings } = lift(terrain);
+    expect(lifted.tints).toEqual(Uint32Array.from([NEUTRAL_TINT, DUSK, NEUTRAL_TINT, NEUTRAL_TINT]));
+    expect(warnings).toEqual([]);
+    const lacking: string[] = [];
+    const bare = liftTerrain(
+      { id: MAP_ID, terrain, roads: new Uint32Array(0) },
+      { ...TERRAIN_TABLES, palette: [] },
+      (m) => lacking.push(m),
+    );
+    expect(bare.tints).toBeUndefined();
+    expect(lacking).toEqual([
+      `vertex colour entries the content's palette lacks, lifted untinted: ${DUSK_ENTRY}`,
     ]);
   });
 

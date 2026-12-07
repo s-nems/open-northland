@@ -1,7 +1,8 @@
-import type { MapNode } from '@open-northland/data';
+import { type MapNode, NEUTRAL_TINT } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OBJECT_TINT } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import { beginObjectTintStroke, brushNodes, nodeIndex } from '@open-northland/editor/objects';
+import { tintColour } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
@@ -10,13 +11,12 @@ import { stampSpacing, stampsAlong } from '../../../brush/path.js';
 import { ALT_NAME, LARGER_KEY, SMALLER_KEY } from '../../../shell/keys.js';
 import type { MapPick, MapPress } from '../../../shell/map/armed.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
-import { swatchEntryOf } from '../../../tints/tint-effect.js';
 import type { ObjectsMap } from '../map.js';
 
 /** What „Barwa” tints with now. */
 export interface ObjectTintOptions {
-  /** The entry of the game's vertex colour table, `NO_OBJECT_TINT` for „Bez barwy”. */
-  readonly entry: number;
+  /** The tint colour, `NEUTRAL_TINT` for „Bez barwy”. */
+  readonly colour: number;
   /** The brush's width in cells. */
   readonly size: number;
 }
@@ -28,17 +28,15 @@ export interface ObjectTintToolDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly map: ObjectsMap;
-  /** The game's vertex colour table, null when the content has none. */
-  readonly tintTable: Promise<readonly number[] | null>;
   readonly options: () => ObjectTintOptions;
   /** Whether the stage is open with „Barwa” chosen, and nothing else holds the keys. */
   readonly tints: () => boolean;
   /** Alt + click took the tint of an object: „Barwa” paints with it from now on. */
-  readonly took: (entry: number) => void;
+  readonly took: (colour: number) => void;
   /** Alt + click, or „Próbnik”, landed on an object of the kind `name`: the swatches show on it. */
   readonly sampled: (name: string) => void;
-  /** A stroke tinted with `entry`, which joins „Ostatnie”. */
-  readonly began: (entry: number) => void;
+  /** A stroke tinted with `colour`, which joins „Ostatnie”. */
+  readonly began: (colour: number) => void;
   readonly toast: (text: string) => void;
 }
 
@@ -59,7 +57,7 @@ export interface ObjectTintTool {
 
 /**
  * „Barwa” of Obiekty: a drag tints every landscape object whose node the brush passes with the chosen
- * entry of the game's vertex colour table, „Bez barwy” taking a tint off, as one undo step; Esc takes the
+ * colour, „Bez barwy” taking a tint off, as one undo step; Esc takes the
  * stroke back. Alt + click takes the tint of the object drawn under the pointer, else of the one on the
  * node there, and shows the swatches on its kind.
  */
@@ -71,12 +69,8 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
   let outlined = false;
   /** Where the last press began, which Alt + click reads the object drawn there from. */
   let pressed: { readonly x: number; readonly y: number } | null = null;
-  let table: readonly number[] | null = null;
   /** The pick „Próbnik” armed the map with while the map waits for it. */
   let sampler: MapPick | null = null;
-  void deps.tintTable.then((read) => {
-    table = read;
-  });
 
   const shapeOf = (): OutlineShape => brushOutlineShape({ size: deps.options().size, shape: 'circle' });
   const keys = (): readonly ToolHint[] => [
@@ -86,7 +80,7 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
   const refresh = (): void => {
     const tints = deps.tints();
     if (tints) {
-      const untints = deps.options().entry === NO_OBJECT_TINT;
+      const untints = deps.options().colour === NEUTRAL_TINT;
       map.setMouse({ left: untints ? words.mouse.untints : words.mouse.tints, keys: keys() });
     } else input.end();
     const shown = tints && !map.armed() && hovered !== null;
@@ -121,22 +115,18 @@ export function createObjectTintTool(deps: ObjectTintToolDeps): ObjectTintTool {
       const name = kindOn(node, words.tint.noObject);
       if (name === null) return;
       deps.sampled(name);
-      const { objectTint } = terrain.lanes;
-      // The swatch of the object's colour, so a twin entry of the table lights its swatch and a neutral
-      // one counts as no tint.
-      const entry =
-        table === null ? NO_OBJECT_TINT : swatchEntryOf(table, objectTint[node] ?? NO_OBJECT_TINT);
-      if (entry === NO_OBJECT_TINT) deps.toast(words.tint.noTint);
-      else deps.took(entry);
+      const colour = terrain.lanes.objectTint[node] ?? NEUTRAL_TINT;
+      if (colour === NEUTRAL_TINT) deps.toast(words.tint.noTint);
+      else deps.took(colour);
     },
     begin() {
-      const { entry, size } = deps.options();
+      const { colour, size } = deps.options();
       const name =
-        entry === NO_OBJECT_TINT
+        colour === NEUTRAL_TINT
           ? { key: 'objects.steps.untint', params: {} }
-          : { key: 'objects.steps.tint', params: { entry } };
-      const stroke = beginObjectTintStroke(deps.model, deps.history, scope.subMap, entry, name);
-      if (entry !== NO_OBJECT_TINT) deps.began(entry);
+          : { key: 'objects.steps.tint', params: { colour: tintColour(colour) } };
+      const stroke = beginObjectTintStroke(deps.model, deps.history, scope.subMap, colour, name);
+      if (colour !== NEUTRAL_TINT) deps.began(colour);
       // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a
       // brush one cell wide misses no node.
       const spacing = stampSpacing(size);

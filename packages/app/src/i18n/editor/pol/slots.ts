@@ -88,7 +88,8 @@ export const slots = {
   countdownNote:
     'Od ilu odliczanie liczy w dół: minuty i sekundy, na przykład 10:00, albo same sekundy (600). Liczy od chwili, gdy skutek się wykona, aż do 00:00.',
   rangeNote: 'W hexach, tak jak liczą reguły i „Pozycja”. Od 0 do {max}.',
-  tintNote: '0 zdejmuje barwę: ziemia ma znów własny kolor. Od 1 do {max}: barwa z palety.',
+  tintNote:
+    'Każda barwa mnoży kolor ziemi przez swój kolor. „Bez barwy” zdejmuje barwę: ziemia ma znów własny kolor.',
   picks: {
     point: 'Wskaż na mapie nowy punkt',
     area: 'Wskaż na mapie nowy obszar',

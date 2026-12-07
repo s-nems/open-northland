@@ -90,7 +90,8 @@ export const slots = {
   countdownNote:
     "Da dove parte il conto alla rovescia: minuti e secondi, per esempio 10:00, o i soli secondi (600). Scende da quando l'azione viene eseguita fino a 00:00.",
   rangeNote: 'In esagoni, come li contano le regole e «Posizione». Da 0 a {max}.',
-  tintNote: '0 toglie la tinta: il suolo torna al suo colore. Da 1 a {max}: un colore della tavolozza.',
+  tintNote:
+    'Ogni tinta moltiplica il suolo per il suo colore. «Senza tinta» toglie la tinta: il suolo torna al suo colore.',
   picks: {
     point: 'Indica sulla mappa un nuovo punto',
     area: 'Indica sulla mappa una nuova area',

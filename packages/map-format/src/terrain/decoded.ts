@@ -2,12 +2,13 @@ import {
   HALF_CELLS_PER_CELL,
   MAX_OBJECT_LEVEL,
   MIN_OBJECT_LEVEL,
+  NEUTRAL_TINT,
   ROUGHNESS_MAX,
   SEAT_MAX,
   SHADE_MAX,
+  TINT_COLOUR_MAX,
   TRANSITION_NONE,
   TRANSITION_PAIRS,
-  VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import type { TerrainDocument } from './document.js';
 import {
@@ -33,12 +34,13 @@ export const TERRAIN_LANE_MEMORY = {
   /** 0 or `record * TRANSITION_VARIANTS + pair + 1`: u16 past 42 records. */
   transitions: 'u16',
   elevation: 'u8',
-  tints: 'u8',
+  /** `0xRRGGBB` colours. */
+  tints: 'u32',
   shade: 'u8',
   roughness: 'u8',
   objectLevel: 'u8',
   ownerSeat: 'u8',
-  objectTint: 'u8',
+  objectTint: 'u32',
 } as const satisfies Readonly<Record<string, LaneEncoding>>;
 type Kept<Kind extends keyof typeof TERRAIN_LANE_MEMORY> = LaneArrays[(typeof TERRAIN_LANE_MEMORY)[Kind]];
 
@@ -84,13 +86,12 @@ export function transitionRef(value: number): { readonly record: number; readonl
 /** The values each lane of a fixed bound holds; a lane of indexes is bound by its dictionary instead. */
 export const TERRAIN_LANE_BOUNDS = {
   elevation: { max: 255 },
-  tints: { max: VERTEX_PALETTE_ENTRIES - 1 },
+  /** A stored tint is never {@link NEUTRAL_TINT}: an untinted cell or object is left out of its set. */
+  tint: { max: TINT_COLOUR_MAX },
   shade: { max: SHADE_MAX },
   roughness: { max: ROUGHNESS_MAX },
   objectLevel: { min: MIN_OBJECT_LEVEL, max: MAX_OBJECT_LEVEL },
   ownerSeat: { max: SEAT_MAX },
-  /** An untinted object is left out of the set, so a stored entry is never 0. */
-  objectTint: { min: 1, max: VERTEX_PALETTE_ENTRIES - 1 },
 } as const satisfies Readonly<Record<string, LaneBound>>;
 
 /** One overlay layer decoded: the transition value of each cell's top (a) and bottom (b) triangle. */
@@ -124,6 +125,7 @@ export interface DecodedTerrain {
     readonly layers: readonly [TransitionLayer, TransitionLayer];
   };
   readonly elevation: Kept<'elevation'>;
+  /** The tint of every cell, {@link NEUTRAL_TINT} where the document tints none. */
   readonly tints?: Kept<'tints'>;
   readonly shade: { readonly cells: Uint32Array; readonly values: Kept<'shade'> };
   readonly roughness: { readonly nodes: Uint32Array; readonly values: Kept<'roughness'> };
@@ -139,8 +141,8 @@ export interface DecodedTerrain {
     readonly types: Kept<'objectType'>;
     readonly levels: Kept<'objectLevel'>;
     readonly owners: { readonly nodes: Uint32Array; readonly seats: Kept<'ownerSeat'> };
-    /** The tinted objects, a subset of `nodes`, each with its palette index; absent where the document
-     *  leaves it out. */
+    /** The tinted objects, a subset of `nodes`, each with its colour; absent where the document leaves
+     *  it out. */
     readonly tints?: { readonly nodes: Uint32Array; readonly values: Kept<'objectTint'> };
     /** One per chest object at most, each on an object's node, in any order. */
     readonly chests: TerrainDocument['objects']['chests'];
@@ -209,9 +211,7 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
       TERRAIN_LANE_MEMORY.elevation,
       'elevation',
     ),
-    ...(tints !== undefined && {
-      tints: cellLane(tints, TERRAIN_LANE_BOUNDS.tints, TERRAIN_LANE_MEMORY.tints, 'tints'),
-    }),
+    ...(tints !== undefined && { tints: cellTints(tints, cellCount) }),
     shade: {
       cells: shadeCells,
       values: column(
@@ -296,7 +296,7 @@ export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
       ],
     },
     elevation: encodeLane(terrain.elevation),
-    ...(tints?.some((tint) => tint !== 0) === true && { tints: encodeLane(tints) }),
+    ...(tints !== undefined && tintedCells(tints)),
     shade: { cells: encodeIndexSet(shade.cells), values: encodeLane(shade.values) },
     roughness: { nodes: encodeIndexSet(roughness.nodes), values: encodeLane(roughness.values) },
     roads: {
@@ -425,7 +425,7 @@ function owners(
   };
 }
 
-/** The tinted objects: a subset of the object nodes, each with its palette index. */
+/** The tinted objects: a subset of the object nodes, each with its colour. */
 function objectTints(
   stored: NonNullable<TerrainDocument['objects']['tints']>,
   objectNodes: Uint32Array,
@@ -435,12 +435,42 @@ function objectTints(
   subsetOf(nodes, objectNodes, 'objects.tints.nodes', 'holds no object');
   return {
     nodes,
-    values: column(
-      stored.values,
-      nodes,
-      TERRAIN_LANE_BOUNDS.objectTint,
-      TERRAIN_LANE_MEMORY.objectTint,
-      'objects.tints.values',
-    ),
+    values: tintColumn(stored.values, nodes, TERRAIN_LANE_MEMORY.objectTint, 'objects.tints.values'),
   };
+}
+
+/** The tint of every one of `cellCount` cells, spread from the tinted ones. */
+function cellTints(stored: NonNullable<TerrainDocument['tints']>, cellCount: number): Kept<'tints'> {
+  const cells = decodeIndexSet(stored.cells, cellCount, 'tints.cells');
+  const values = tintColumn(stored.values, cells, TERRAIN_LANE_MEMORY.tints, 'tints.values');
+  const tints = new Uint32Array(cellCount).fill(NEUTRAL_TINT);
+  for (let i = 0; i < cells.length; i++) tints[cells[i] ?? 0] = values[i] ?? NEUTRAL_TINT;
+  return tints;
+}
+
+/** The stored tints of the cells `tints` gives a colour, left out when none does. */
+function tintedCells(tints: Kept<'tints'>): Pick<TerrainDocument, 'tints'> {
+  const cells: number[] = [];
+  const values: number[] = [];
+  for (let cell = 0; cell < tints.length; cell++) {
+    const tint = tints[cell] ?? NEUTRAL_TINT;
+    if (tint === NEUTRAL_TINT) continue;
+    cells.push(cell);
+    values.push(tint);
+  }
+  return cells.length === 0 ? {} : { tints: { cells: encodeIndexSet(cells), values: encodeLane(values) } };
+}
+
+/** A column of tint colours, one per index of `set`, none of them {@link NEUTRAL_TINT}. */
+function tintColumn<Memory extends LaneEncoding>(
+  lane: Lane,
+  set: Uint32Array,
+  memory: Memory,
+  path: string,
+): LaneArrays[Memory] {
+  const values = column(lane, set, TERRAIN_LANE_BOUNDS.tint, memory, path);
+  const neutral = values.indexOf(NEUTRAL_TINT);
+  if (neutral !== -1)
+    throw new LaneError(path, 'holds the neutral tint, which is left out instead', `[${neutral}]`);
+  return values;
 }

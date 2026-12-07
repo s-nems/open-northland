@@ -215,15 +215,40 @@
     "tints": {
       "type": "object",
       "properties": {
-        "encoding": {
-          "type": "string",
-          "enum": ["u8", "u16", "u32"]
+        "cells": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "coding": {
+              "type": "string",
+              "const": "gaps"
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "coding", "data"],
+          "additionalProperties": false
         },
-        "data": {
-          "type": "string"
+        "values": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "data"],
+          "additionalProperties": false
         }
       },
-      "required": ["encoding", "data"],
+      "required": ["cells", "values"],
       "additionalProperties": false
     },
     "shade": {

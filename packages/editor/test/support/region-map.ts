@@ -29,6 +29,10 @@ export const HEADQUARTERS_HOUSE = 'viking hq';
 export const isHeadquarters = ({ houseType }: { readonly houseType: string }): boolean =>
   houseType === HEADQUARTERS_HOUSE;
 
+/** The colours two of the region's cells are tinted with. */
+const DUSK = 0x675e57;
+const SUN = 0x968a79;
+
 /** The road kind of the road's middle node. */
 export const EARTH_ROAD = 'overlay road earth';
 
@@ -53,8 +57,8 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
     const row = Math.floor(cell / width);
     edit.set('elevation', cell, (column * COLUMN_STRIDE + row * ROW_STRIDE) % ELEVATION_SPAN);
   }
-  edit.set('tints', 11 * width + 12, 7);
-  edit.set('tints', 15 * width + 20, 20);
+  edit.set('tints', 11 * width + 12, DUSK);
+  edit.set('tints', 15 * width + 20, SUN);
   edit.set('shade', 10 * width + 12, 200);
   edit.set('shade', 14 * width + 20, 30);
   const record = edit.nameIndex('transitions', 'meadow 2');

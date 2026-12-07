@@ -248,7 +248,7 @@ export async function presentMapWorld(
     world.shaders,
     () =>
       worldCanShowNight(host, {
-        pinnedIndex: tintParam(params),
+        pinnedTint: tintParam(params),
         dayNight: session.rules.dayNight ?? DEFAULT_DAY_NIGHT_MODE,
         dayNightShown: readStoredSettings().dayNight,
       }),

@@ -1,10 +1,7 @@
+import { TINT_NEUTRAL_CHANNEL } from '@open-northland/data';
 import type { TextureSource } from 'pixi.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 
-/** The {@link MapObjectSprite.tint} channel that leaves a picture's channel as it is. */
-export const TINT_NEUTRAL_CHANNEL = 0x80;
-/** The {@link MapObjectSprite.tint} that leaves the picture as it is: neutral in every channel. */
-export const NEUTRAL_TINT = TINT_NEUTRAL_CHANNEL * 0x010101;
 const CHANNEL_MAX = 0xff;
 
 /** The colour a tall pooled object's sprite is tinted with: its shade and its tint per channel, each
@@ -65,7 +62,7 @@ export interface MapObjectSprite {
   readonly brightness?: number;
   /**
    * The colour the map's author gave the object, `0xRRGGBB` with each channel a multiplier of
-   * `channel / TINT_NEUTRAL_CHANNEL` over the picture, as a `vertexcolors` entry multiplies the ground;
+   * `channel / TINT_NEUTRAL_CHANNEL` over the picture, as a cell's tint multiplies the ground;
    * absent on an untinted object. Decor batches apply it whole; a tall pooled sprite folds it into its
    * Pixi tint, which clamps a channel above neutral at full - the same named approximation as
    * {@link brightness}.

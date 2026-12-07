@@ -1,6 +1,12 @@
-import type { ChestKind, FootprintCell, MapNode, Seat } from '@open-northland/data';
+import {
+  type ChestKind,
+  type FootprintCell,
+  type MapNode,
+  NEUTRAL_TINT,
+  type Seat,
+} from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, type MapScopeModel, NO_OBJECT_TINT } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type CensusKind,
   freeNodes,
@@ -169,8 +175,8 @@ export interface ObjectsStageDeps {
   readonly clipboard: ObjectClipboard;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
-  /** The game's vertex colour table „Barwa” tints with, null when the content has none. */
-  readonly tintTable: Promise<readonly number[] | null>;
+  /** The game's vertex colour table, whose colours „Barwa” offers; empty when the content has none. */
+  readonly tintPalette: readonly number[];
 }
 
 /** The Obiekty stage. */
@@ -281,7 +287,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let replace = true;
   const settings = createKindSettings(scope);
   let eraser: EraserOptions = { filter: 'all', size: ERASER_SIZE };
-  let tinting: ObjectTintOptions = { entry: NO_OBJECT_TINT, size: TINT_SIZE };
+  let tinting: ObjectTintOptions = { colour: NEUTRAL_TINT, size: TINT_SIZE };
 
   const tools = createToolRow(deps.words, (id) => chooseTool(id));
 
@@ -386,7 +392,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   );
   const tintOptions = createObjectTintOptions(
     deps.words,
-    deps.tintTable,
+    deps.tintPalette,
     // The owned kinds are read once the stage's owned units exist, at the first listing.
     tintSamples(scope, deps.content, kinds, (unit) => owned.kindOf(unit)),
     (next) => {
@@ -395,6 +401,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     () => tintTool.armSampler(),
   );
+  // „Barwa” holds the palette's first tint until the author picks one, so a first stroke paints.
+  tinting = { ...tinting, colour: tintOptions.first() };
   root.append(tools.element, block);
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
@@ -427,15 +435,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     scope,
     history: deps.history,
     map: deps.map,
-    tintTable: deps.tintTable,
     options: () => tinting,
     tints: () => open && tool === 'tint' && !deps.busy(),
-    took(entry) {
-      tinting = { ...tinting, entry };
+    took(colour) {
+      tinting = { ...tinting, colour };
       show();
     },
     sampled: (name) => tintOptions.showOn(name),
-    began: (entry) => tintOptions.used(entry),
+    began: (colour) => tintOptions.used(colour),
     toast: deps.toast,
   });
   const fishingEntry = presets.find((entry) => entry.preset.sows === 'shoals');

@@ -72,7 +72,7 @@ The simulation uses the half-cell lattice directly. Cell `(column, row)` maps to
 | `lmms` | half-cell | max moveable-unit size per the CulturesNation docs: distance from blocked nodes capped at 7 (range verified); collapsed to the cell `shore` lane |
 | `lmpr` | half-cell | walking roughness 0..5 per node: a human's step off a node costs `2·lmpr + 2` ticks shod and `2·lmpr + 4` barefoot (rested; two more once due for sleep, one more hauling), and the same value wears its shoes or, barefoot, its food bar. Every owned map carries it and every `lmro` road node holds 1 |
 | `lafm` | fixed records | authored fish swarms: each populated record's position and count become a persistent sim stock (below) |
-| `emvc` | cell | the author's `vertexcolors` palette index per cell, 0 neutral; emitted as `tints` only when a cell is tinted |
+| `emvc` | cell | the author's `vertexcolors` palette index per cell, 0 neutral; stored as the colours of `tints` only when a cell is tinted |
 | `emmi` | half-cell | the painted road: 0 none, 4 or 8 its two texture variants (the only values pack maps hold); the terrain lift keeps non-zero nodes as the road and warns on any other value |
 
 ### Verified `lafm` fish table
@@ -137,8 +137,8 @@ script's `SetVertexColor` also addresses; 0 is the neutral entry. Verified acros
 120 carry the chunk (`SPECJALNA- MOSTY NA RZECE`, `WALKA- NIEKONCZACE`, `tutorial_005` and
 `tutorial_006` lack it), and every carried lane matches its `lsiz` cell count. Most lanes are all
 zero; 39 tint at least one cell, from a 0.5% decor patch (`oasis_o_plenty`) to 98% of
-`Czarnoksieznik_z_Szeolu`. The pipeline emits a nonzero lane as `tints`; the sim starts each node's
-tint from its cell's entry, so a script write replaces the author's colour and a save restores it.
+`Czarnoksieznik_z_Szeolu`. Conversion stores each tinted cell's colour from that palette as `tints`;
+the sim starts each cell from it, so a script write replaces the author's colour and a save restores it.
 
 ## Lanes not imported
 

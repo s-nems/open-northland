@@ -1,5 +1,5 @@
 import type { Seat, SubMapId } from '@open-northland/data';
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import type { GroundTable, ScriptDocument } from '@open-northland/map-format';
 import { type Change, commitDocumentEdit, type History } from '../history/index.js';
 import {
@@ -9,7 +9,6 @@ import {
   type MapScopeModel,
   NO_CHEST,
   NO_OBJECT,
-  NO_OBJECT_TINT,
   NO_OWNER,
   scopeOf,
 } from '../model/index.js';
@@ -92,7 +91,7 @@ export function editLandscapeObject(
     edit.set('objectLevel', node, next.level);
     edit.set('objectOwner', node, next.owner ?? NO_OWNER);
     edit.set('objectChest', node, next.chest ?? NO_CHEST);
-    edit.set('objectTint', node, next.tint ?? NO_OBJECT_TINT);
+    edit.set('objectTint', node, next.tint ?? NEUTRAL_TINT);
   });
   return null;
 }

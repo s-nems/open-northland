@@ -24,6 +24,8 @@ const VIEW = {
     animals: [{ tribeType: 10, hitpointsAdult: 100 }],
     jobExperience: [{ typeId: 3, id: 'collector_wood' }],
   },
+  // An empty table: a map's tints convert to none.
+  vertexPalette: [],
 };
 const UNAVAILABLE = { name: 'LocalImportError', failure: 'worker-failed' };
 

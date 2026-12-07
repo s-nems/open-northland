@@ -217,7 +217,7 @@ export const terrain = {
     palette: 'Barwy',
     none: 'Bez barwy',
     noneTip: 'Pędzel zdejmuje barwę: podłoże wraca do swojego koloru',
-    swatch: '{effect} (barwa {entry})',
+    swatch: '{effect} ({colour})',
     sample: 'Podgląd na podłożu:',
     sampleTip:
       'Barwa mnoży kolor podłoża, więc ta sama barwa wygląda inaczej na trawie, a inaczej na wodzie. Tu wybierasz podłoże, na którym paleta pokazuje barwy. Malować można każdą barwą po każdym podłożu. Alt + kliknięcie na mapie bierze barwę i podłoże spod kursora',
@@ -651,7 +651,7 @@ export const terrain = {
     smooth: 'wygładzenie terenu',
     level: 'ustawienie wysokości ({height})',
     noise: 'nierówności terenu',
-    tint: 'malowanie barwy ({entry})',
+    tint: 'malowanie barwy ({colour})',
     untint: 'zdjęcie barwy',
     road: 'położenie drogi',
     roadRemoved: 'usunięcie drogi',

@@ -1,8 +1,8 @@
 import type { ContentSet } from '../schema/content/content-set.js';
 import { jsonFingerprint } from './json.js';
 
-/** Installation paths, display names, render-only palettes and the editor's landscape groups do not
- *  identify simulation content. */
+/** Installation paths, display names, render-only palettes, the editor's landscape groups and the vertex
+ *  colour table a map conversion reads do not identify simulation content. */
 export function contentFingerprint(content: ContentSet): string {
   const {
     manifest,
@@ -10,6 +10,7 @@ export function contentFingerprint(content: ContentSet): string {
     sounds: _sounds,
     humanPalettes: _humanPalettes,
     landscapeGroups: _landscapeGroups,
+    vertexPalette: _vertexPalette,
     ...tables
   } = content;
   return jsonFingerprint({

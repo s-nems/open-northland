@@ -411,7 +411,7 @@ of each.
 | 65 | `RemoveGoodsFromMapArea` | `removeGoodsInArea` | 6, 7, 16, 17, 9, 32, 1 | pick goods up the same way; with the flag, out of the player's houses' own stock first | sim | 31 |
 | 66 | `ChangeMissionIdOfHumanInRange` | `groupPeopleInArea` | 1, 10, 16, 17, 9 | give the player's humans within `range` the id | sim | 39 |
 | 67 | `ChangeMissionIdOfPlayer` | `groupPeopleOfSeat` | 1, 10 | give every human of the player the id | sim | 1 |
-| 68 | `SetVertexColor` | `tintArea` (`landOnly` false) | 16, 17, 9, 7 | save a palette index on the map cells within `range` and update the display (rules below) | both | 413 |
+| 68 | `SetVertexColor` | `tintArea` (`landOnly` false) | 16, 17, 9, 7 | save a tint on the map cells within `range` and update the display (rules below) | both | 413 |
 | 69 | `RemoveLandscapesInArea` | `removeObjectsInArea` (`all`, `range` + 1) | 16, 17, 9 | remove live landscape placements and their sprites strictly closer than `range` to the point (a range of 0 or 1 clears the point alone); the group removals below include the ring at `range` | both | 11 |
 | 70 | `MoveUnitsInArea` | `teleportSeatFromArea` | 1, 16, 17, 9, 36, 37 | teleport up to 20 free humans and up to 20 vehicles of the player from within `range` of the first point to near the second, when the second lies farther than `range`; a vehicle riding a carrier stays. Here: vehicles are placed on the destination even when occupied, then each receives the ordinary move order; a missing commander can refuse that order without undoing the teleport. Not yet verified against the running original | sim | 346 |
 | 71 | `SetHouseExtensionLevel` | `setBuildingLevel` | 14, 7 | remove up to 10 houses with the id and set each again on its anchor, finished at the new level, with the same owner and id; workers, residents and stock are lost. The level picks the type on the house's upgrade chain, or, for a wonder whose levels share one type, the drawn stage; a level the type does not reach fails the line. Original behavior, unconfirmed against the running original. Here: hitpoints and footprint stay per type, not per level | sim | 1 |
@@ -1131,7 +1131,7 @@ FX1 with small fire and smoke, and Smoke without small fire or land waves.
 | FX2 | `fx fire`, `fx fire 2`, `fx fire house 0`, `fx fire house 1`, `fx fire house 2`, `fx fire small`, `fx smoke` |
 | Smoke | `fx smoke`, `fx fire`, `fx fire 2`, `fx fire small`, `fx wave land`, `fx fire incense`, `fx fog`, `fx fog waterfall`, `fx fog waterfall00`, `fx waterfall` |
 
-Placement removals/additions, construction exclusions and vertex palette indices persist in the
+Placement removals/additions, construction exclusions and tint colours persist in the
 simulation save. Live resources own the lifetime of their associated landscape placement, so depletion
 cannot restore a removed tree or mineral deposit. Changing a landscape updates collision and its
 sprite; ordinary maps keep the existing collision path.
@@ -1167,8 +1167,10 @@ graphic the size is the chest's type, a number of the chest table, as a map ches
 and so do `range >> 1` less one rings of cells around it, clipped to the map; the index is the low
 byte of the value. `SetVertexColorOnLand` skips a cell in the two-cell map border and a cell whose
 own node is not land (original behavior). The index points into the owned
-`Data/engine2d/bin/palettes/misc/vertexcolors.pcx`, whose colour table the pipeline writes to
-`terrain-palettes/vertexcolors.json`. The ground multiplies its lit colour by each channel / 128,
+`Data/engine2d/bin/palettes/misc/vertexcolors.pcx`. A map of our format writes the colour instead
+(`tintArea`, [MAP-FORMAT.md](MAP-FORMAT.md)), conversion taking each index's colour from that table
+(`vertexPalette` of the IR), and the sim stores the colour's 24 bits per cell. The ground multiplies
+its lit colour by each channel / 128,
 clamped to 255, and shades each triangle between the colours of its three corner cells (original
 behavior). [SCRIPT-TINTS.md](SCRIPT-TINTS.md) covers how the shipped maps use it and how the scene
 draws it.

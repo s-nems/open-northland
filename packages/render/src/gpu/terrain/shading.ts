@@ -1,11 +1,10 @@
-import { BRIGHTNESS_NEUTRAL } from '@open-northland/data';
+import { BRIGHTNESS_NEUTRAL, TINT_NEUTRAL_CHANNEL } from '@open-northland/data';
 import { Shader, type TextureSource, UniformGroup } from 'pixi.js';
 import {
   DECOR_CLIP_HIDDEN_POSITION,
   DECOR_CLIP_VERTEX_DECLARATIONS,
   type DecorClipBinding,
 } from '../map-objects/decor-clip.js';
-import { TINT_NEUTRAL_CHANNEL } from '../map-objects/map-object-sprite.js';
 import { type GlslProgramSource, glProgramFor } from '../shaders/program-source.js';
 import { coverNoiseSource } from '../weather/cover-noise.js';
 import {

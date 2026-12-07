@@ -9,7 +9,7 @@ const DEFAULT_CYCLES = 10;
 const DENSE_ZOOM = 1;
 const WIDE_ZOOM = 0.5;
 /** The night step of the game's own day and night cycle (`view/script/day-night.ts`), held with `?tint=`. */
-const NIGHT_TINT = 58;
+const NIGHT_TINT = '484848';
 const SCALED_RENDER = 1.5;
 
 /** The weather sessions' `?weather=` values: the default heavy showers, a thunderstorm and a blizzard. */
@@ -105,7 +105,7 @@ export function settingsSessions() {
     },
     {
       id: 'night',
-      params: { tint: String(NIGHT_TINT) },
+      params: { tint: NIGHT_TINT },
       settings: {},
       views: [DENSE_ZOOM, WIDE_ZOOM].map((zoom) => ({
         id: 'town',

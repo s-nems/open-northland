@@ -273,7 +273,6 @@ export const shell = {
     road: 'Strada, {ground}',
     level: '{building}, livello {level}',
     landscape: 'Oggetto del paesaggio',
-    tint: 'tinta {entry}',
     joint: ', ',
   },
   minimapHide: 'Nascondi la minimappa',

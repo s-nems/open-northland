@@ -1,7 +1,7 @@
+import { NEUTRAL_TINT_COLOUR } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { LIGHT_MOODS, type WeatherChange, weatherChange } from '../../../src/rules/recipes/weather.js';
 import { RANGE_MAX } from '../../../src/rules/slots.js';
-import { NO_TINT } from '../../../src/terrain/tint-stroke.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -39,7 +39,7 @@ describe('„Pogoda i światło”', () => {
       conditions: [{ kind: 'timePassed', seconds: 300 }],
       actions: [
         { kind: 'setWeather', square: square?.id, weather: 'rain', density: 0 },
-        { kind: 'tintArea', area: area?.id, tint: NO_TINT, landOnly: false },
+        { kind: 'tintArea', area: area?.id, tint: NEUTRAL_TINT_COLOUR, landOnly: false },
       ],
     });
     // A second change over the whole map takes the places it made the first time.

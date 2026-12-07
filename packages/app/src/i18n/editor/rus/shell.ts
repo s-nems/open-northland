@@ -267,7 +267,6 @@ export const shell = {
     road: 'Дорога, {ground}',
     level: '{building}, уровень {level}',
     landscape: 'Объект ландшафта',
-    tint: 'оттенок {entry}',
     joint: ', ',
   },
   minimapHide: 'Скрыть мини-карту',

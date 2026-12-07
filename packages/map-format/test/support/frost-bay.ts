@@ -1,4 +1,4 @@
-import { type CorpusMap, headerOf, storedAsset, TINT, terrainOf } from './corpus.js';
+import { type CorpusMap, headerOf, storedAsset, TINT_COLOUR, terrainOf } from './corpus.js';
 
 /**
  * Frost Bay: a small two-seat skirmish made in the editor, read as an author would write one: every
@@ -342,7 +342,7 @@ const mainScript = {
               to: 0,
             },
             { kind: 'setGateOpen', seat: 0, point: 'p2', open: true },
-            { kind: 'tintArea', area: 'a2', tint: TINT, landOnly: false },
+            { kind: 'tintArea', area: 'a2', tint: TINT_COLOUR, landOnly: false },
             { kind: 'unlockMap', map: { campaign: 3, mission: 7 } },
             { kind: 'travelToMap', map: 's1' },
             { kind: 'travelToMap', map: { campaign: 0, mission: 52190 } },

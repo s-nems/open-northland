@@ -1,3 +1,4 @@
+import { NEUTRAL_TINT } from '@open-northland/data';
 import type { AtlasFrame, SpriteLayer, TextureSource } from '@open-northland/render';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr, LandscapeGfxRow } from '../../../src/content/ir/rows.js';
@@ -71,14 +72,8 @@ const FRAMES = new Map<number, AtlasFrame>([1, 2].map((bob) => [bob, frameAt(bob
 /** Each load of the trees' atlas, by the shadow stem asked with it. */
 const loads: (string | undefined)[] = [];
 
-/** The colour table: entry 1 a reddish brown, entry 2 the neutral grey that leaves a picture as it is. */
-const BROWN_ENTRY = 1;
-const NEUTRAL_ENTRY = 2;
+/** A reddish brown tint. */
 const BROWN = 0x604020;
-const NEUTRAL = 0x808080;
-vi.mock('../../../src/content/vertex-palette.js', () => ({
-  loadVertexPalette: () => Promise.resolve([0, BROWN, NEUTRAL]),
-}));
 
 vi.mock('../../../src/content/ir/load.js', async () => {
   class MissingAtlasError extends Error {}
@@ -136,13 +131,13 @@ describe('mapObjectLoader over stub atlases', () => {
     expect(shadowed).toEqual(together[0]);
   });
 
-  it('draws a tinted placement in its entry’s colour, a neutral or no entry untinted', async () => {
+  it('draws a tinted placement in its colour, a neutral one untinted', async () => {
     const { sprites } = await mapObjectLoader(IR)({
       types: ['fir'],
-      placements: [2, 4, 0, 6, 4, 0, 10, 4, 0],
-      tints: [BROWN_ENTRY, NEUTRAL_ENTRY, 0],
+      placements: [2, 4, 0, 6, 4, 0],
+      tints: [BROWN, NEUTRAL_TINT],
     });
-    expect(sprites.map((sprite) => sprite.tint)).toEqual([BROWN, undefined, undefined]);
+    expect(sprites.map((sprite) => sprite.tint)).toEqual([BROWN, undefined]);
   });
 
   it("picks an atlas's shadow from the types' own records before the records they rest as", async () => {

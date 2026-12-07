@@ -97,7 +97,7 @@ on its own clock, so the state does not change every second.
 A cutscene halts the pass after its mission.
 
 Landscape placements and type footprints are immutable numeric map input. Scripted replacements,
-removals, build bans and vertex palette indices are lazy `LandscapeEdits` state, saved and hashed.
+removals, build bans and tint colours are lazy `LandscapeEdits` state, saved and hashed.
 The ground graph excludes those placements; their collision is a derived overlay shared by routing
 and placement. Resource-backed objects use the existing resource lifecycle. The app reads detached
 edits after change events and on restore, then updates retained landscape sprites and terrain buffers.

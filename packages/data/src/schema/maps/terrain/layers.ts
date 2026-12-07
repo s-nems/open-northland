@@ -82,7 +82,7 @@ export interface TerrainObjects {
   /** Per-placement owner, a player slot below {@link MAP_PLAYER_SLOTS}, or null for a neutral object;
    *  absent, every object is neutral. Player colour is a roster property and is not represented here. */
   readonly owners?: readonly (number | null)[] | undefined;
-  /** Per-placement `vertexcolors` palette index the object's picture is multiplied by, 0 untinted;
+  /** Per-placement tint the object's picture is multiplied by, a colour (`NEUTRAL_TINT` untinted);
    *  absent when no object is tinted. Only the renderer reads it. */
   readonly tints?: readonly number[] | undefined;
 }

@@ -270,7 +270,6 @@ export const shell = {
     road: 'Road, {ground}',
     level: '{building}, level {level}',
     landscape: 'Landscape object',
-    tint: 'tint {entry}',
     joint: ', ',
   },
   minimapHide: 'Hide the minimap',

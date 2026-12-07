@@ -41,6 +41,9 @@ function blank() {
   };
 }
 
+/** A tint colour, the shipped maps' evening dusk. */
+const DUSK = 0x675e57;
+
 const names = (count: number) => Array.from({ length: count }, (_, index) => `name ${index}`);
 
 describe('terrain document', () => {
@@ -56,7 +59,8 @@ describe('terrain document', () => {
     expect(TerrainDocument.safeParse(withoutRoads).success).toBe(false);
     const { owners: _owners, ...unowned } = blank().objects;
     expect(TerrainDocument.safeParse({ ...blank(), objects: unowned }).success).toBe(false);
-    expect(TerrainDocument.safeParse({ ...blank(), tints: encodeLane([3]) }).success).toBe(true);
+    const tints = { cells: encodeIndexSet([0]), values: encodeLane([DUSK]) };
+    expect(TerrainDocument.safeParse({ ...blank(), tints }).success).toBe(true);
   });
 
   it('holds each dictionary name once, and no more names than a u16 lane indexes', () => {

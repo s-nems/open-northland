@@ -37,6 +37,7 @@ import { resolveIniSources } from './sources.js';
 import { extractIniTables } from './tables.js';
 import { buildTerrainPatterns } from './terrain-patterns.js';
 import { buildVehicleGraphics, loadVehicleGraphicsBindings } from './vehicle-graphics.js';
+import { loadVertexPalette } from './vertex-palette.js';
 
 /** The palette `editname` index the vehicle player-colour families are read from. */
 const PALETTES_INI = 'Data/engine2d/inis/palettes/palettes.ini';
@@ -77,6 +78,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
   } = await extractIniTables(roots, await resolveIniSources(roots));
   const { jobGraphics, jobChanges } = await loadJobGraphics(roots);
   const humanPalettes = await loadHumanPalettes(roots, jobGraphics, jobChanges, goods);
+  const vertexPalette = await loadVertexPalette(roots);
   const vehicleGraphics = buildVehicleGraphics({
     bindings: await loadVehicleGraphicsBindings(roots),
     vehicles,
@@ -182,6 +184,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     bobSequences,
     jobGraphics,
     humanPalettes,
+    vertexPalette,
     gfxAtomics,
     gfxWalkAtomics,
     gfxInHousePrograms,

@@ -1632,7 +1632,7 @@ export const objects = {
     places: 'postawienie: {kind} ({count})',
     shoal: 'ławica ryb ({count})',
     erase: 'usunięcie obiektów ({count})',
-    tint: 'barwienie obiektów ({entry})',
+    tint: 'barwienie obiektów ({colour})',
     untint: 'zdjęcie barwy z obiektów',
     paste: 'wklejenie obiektów ({count})',
     move: 'przeniesienie obiektów ({count})',

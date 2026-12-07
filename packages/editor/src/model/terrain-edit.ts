@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT, type SubMapId } from '@open-northland/data';
 import {
   MAX_DICTIONARY_NAMES,
   MAX_FISH_PER_SWARM,
@@ -18,7 +18,6 @@ import {
   laneAccepts,
   NO_CHEST,
   NO_OBJECT,
-  NO_OBJECT_TINT,
   NO_OWNER,
   strayObjectFields,
   TERRAIN_LANES,
@@ -220,7 +219,7 @@ export function createTerrainEdit(
         (lane === 'objectLevel' && value !== 0) ||
         (lane === 'objectOwner' && value !== NO_OWNER) ||
         (lane === 'objectChest' && value !== NO_CHEST) ||
-        (lane === 'objectTint' && value !== NO_OBJECT_TINT);
+        (lane === 'objectTint' && value !== NEUTRAL_TINT);
       if (fieldWithoutObject && terrain.lanes.objectType[index] === NO_OBJECT) {
         throw new RangeError(`terrain edit: ${lane} at node ${index}, where no object stands`);
       }
@@ -229,7 +228,7 @@ export function createTerrainEdit(
         write('objectLevel', index, 0);
         write('objectOwner', index, NO_OWNER);
         write('objectChest', index, NO_CHEST);
-        write('objectTint', index, NO_OBJECT_TINT);
+        write('objectTint', index, NEUTRAL_TINT);
       }
     },
     keep(lane, from, to) {

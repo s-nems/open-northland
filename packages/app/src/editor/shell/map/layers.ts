@@ -1,7 +1,6 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import type { ModelChange, NodeBox } from '@open-northland/editor/model';
 import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
-import { NO_TINT } from '@open-northland/editor/terrain';
 import type { Tile } from '../../../view/picking.js';
 import { patchStoredSettings, readStoredSettings } from '../../../view/settings/store.js';
 import { vertexOfNode } from '../../brush/path.js';
@@ -21,7 +20,6 @@ import type { NodeRange } from '../../layers/range.js';
 import { countRingedHexes } from '../../layers/walk.js';
 import type { HeldSignpost, SignpostSpot } from '../../view/signposts.js';
 import type { EditorShellDeps } from '../index.js';
-import type { CellTint } from '../status/hex-line.js';
 import { createViewBar, type ViewBar, type ViewBarDeps } from '../view-bar/bar.js';
 
 /** The rings the Gracze stage draws round its starts, which the legend explains while it is open. */
@@ -43,7 +41,6 @@ export interface MapLayersDeps
       | 'world'
       | 'ownerColour'
       | 'scope'
-      | 'tintTable'
       | 'signposts'
     >,
     Pick<ViewBarDeps, 'words' | 'bar' | 'frame' | 'view' | 'seeThroughKey'>,
@@ -57,8 +54,8 @@ export interface MapLayersDeps
 export interface MapLayers {
   readonly layers: ViewLayers;
   readonly bar: ViewBar;
-  /** The tint of the cell whose vertex lies nearest a node. */
-  tintAt(node: Tile): CellTint;
+  /** The tint colour of the cell whose vertex lies nearest a node, `NEUTRAL_TINT` for none. */
+  tintAt(node: Tile): number;
   /** A change of the map: the layers and the legend follow the lanes of the scope shown. */
   lanesChanged(change: ModelChange): void;
   /** The map's objects changed in `box`: the layers hear once a task. */
@@ -84,7 +81,6 @@ export function createMapLayers(deps: MapLayersDeps): MapLayers {
       flatOf = { patterns, colours, flat: flatColoursOf(deps.terrain, deps.patternColours) };
     return flatOf.flat;
   };
-  let tintTable: readonly number[] | null = null;
   const layers = createViewLayers({
     renderer: deps.renderer,
     terrain: deps.terrain,
@@ -97,14 +93,9 @@ export function createMapLayers(deps: MapLayersDeps): MapLayers {
     ownerColour: deps.ownerColour,
     amounts: deps.amounts,
     starts: () => deps.world().starts,
-    tints: { lane: terrain.lanes.tints, table: () => tintTable },
+    tints: terrain.lanes.tints,
     handFixed: terrain.lanes,
     roughness: terrain.lanes.roughness,
-  });
-  // „Barwy” follows the tints as a stroke paints them, once the game's table is read.
-  void deps.tintTable.then((table) => {
-    tintTable = table;
-    layers.changed('tints');
   });
   // „Rodzaje podłoża”'s legend says whether a cell of the map is fixed by hand.
   const fixedCount = countFixedByHand(terrain.lanes, terrain.width);
@@ -155,8 +146,7 @@ export function createMapLayers(deps: MapLayersDeps): MapLayers {
     tintAt(node) {
       const shown = deps.scope.terrain;
       const at = vertexOfNode(node.col, node.row, shown.width, shown.height);
-      const entry = shown.lanes.tints[at.row * shown.width + at.column] ?? NO_TINT;
-      return { entry, colour: tintTable === null ? null : (tintTable[entry] ?? null) };
+      return shown.lanes.tints[at.row * shown.width + at.column] ?? NEUTRAL_TINT;
     },
     lanesChanged(change) {
       if (change.subMap !== deps.scope.subMap) return;

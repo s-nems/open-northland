@@ -1,4 +1,4 @@
-import { CHEST_LANDSCAPE_SLUG, TribeKind } from '@open-northland/data';
+import { CHEST_LANDSCAPE_SLUG, TribeKind, VertexPalette } from '@open-northland/data';
 import { z } from 'zod';
 
 /** A ground pattern as the lift and the ground rules read it: `GfxPattern` narrowed to its name, edit
@@ -94,6 +94,9 @@ export interface MapConversionView {
   readonly triangleTypes: readonly ConversionTriangleType[];
   /** The `[GfxLandscape]` EditNames a closed chest stands as ({@link chestGraphicNames}). */
   readonly chests: readonly string[];
+  /** The `0xRRGGBB` colour of each vertex colour index an original map tints by; empty in a content
+   *  set without the table. */
+  readonly vertexPalette: VertexPalette;
   readonly joins: ConversionJoinRows;
 }
 
@@ -118,6 +121,7 @@ export const MapConversionView = z.strictObject({
     z.strictObject({ type: id, isWater: z.boolean(), humanCanWalkOn: z.boolean(), moveResistance: id }),
   ),
   chests: z.array(z.string()),
+  vertexPalette: VertexPalette,
   joins: z.strictObject({
     buildingBobs: z.array(z.strictObject({ editName: z.string(), level: id, typeId: id, tribeId: id })),
     buildingSets: z.array(z.strictObject({ id: z.string(), nation: id.exactOptional() })),
@@ -191,6 +195,7 @@ export function chestGraphicNames({ landscape, landscapeGfx }: ChestRows): strin
 
 /** The content lanes the conversion view is made from. */
 export interface ConversionRows extends GroundRows, ChestRows {
+  readonly vertexPalette: VertexPalette;
   readonly buildingBobs: readonly {
     readonly editName?: string | undefined;
     readonly level?: number | undefined;
@@ -268,6 +273,7 @@ export function mapConversionView(ir: ConversionRows): MapConversionView {
   return {
     ...groundView(ir),
     chests: chestGraphicNames(ir),
+    vertexPalette: [...ir.vertexPalette],
     joins: {
       buildingBobs: ir.buildingBobs.flatMap(({ editName, level, typeId, tribeId }) =>
         editName === undefined || typeId === undefined

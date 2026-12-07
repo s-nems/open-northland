@@ -25,8 +25,8 @@ export interface TerrainMapFile {
    * light and shadow plus the fade-to-black map border.
    */
   readonly brightness: readonly number[];
-  /** The map author's vertex colour, one `vertexcolors` palette index per cell, 0 neutral; absent when
-   *  no cell is tinted. The sim starts its tint state from it. */
+  /** The map author's tint of each cell, a colour (`NEUTRAL_TINT` untinted); absent when no cell is
+   *  tinted. The sim starts its tint state from it. */
   readonly tints?: readonly number[];
   /** Per node: 0 where no continent is, else the continent's number from 1. */
   readonly continents: readonly number[];

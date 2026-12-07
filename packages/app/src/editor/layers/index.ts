@@ -156,8 +156,8 @@ export interface ViewLayersDeps {
   readonly ownerColour: (player: number) => number;
   /** The deposits' and shoals' amounts, which „Zasoby złóż” writes beside them. */
   readonly amounts: AmountSource;
-  /** The map's tints, the lane the model edits, and the game's colour table, null until it is read. */
-  readonly tints: { readonly lane: Uint8Array; readonly table: () => readonly number[] | null };
+  /** The map's tint colours, the lane the model edits. */
+  readonly tints: Uint32Array;
   /** The starts of the world as it now stands. */
   readonly starts: () => readonly WorldStart[];
   /** The lanes the model edits that say which cells were fixed by hand. */
@@ -239,7 +239,7 @@ export function createViewLayers({
   const owners = createOwnersLayer(world, elevation, ownerColour);
   const amountNumbers = createAmountsLayer(amounts, elevation);
   const labels = createLabelsLayer({ world, labelOf, ownerColour, counted, elevation });
-  const tinted = createTintsLayer(cells, tints.lane, tints.table);
+  const tinted = createTintsLayer(cells, tints);
   const picked = createPicksLayer(cells, handFixed);
   const overSprites = new Container();
   overSprites.addChild(

@@ -1,5 +1,5 @@
-import { CHEST_TYPES, MIN_OBJECT_LEVEL } from '@open-northland/data';
-import { type EditorTerrain, type MapModel, NO_OBJECT, NO_OBJECT_TINT } from '@open-northland/editor/model';
+import { CHEST_TYPES, MIN_OBJECT_LEVEL, NEUTRAL_TINT } from '@open-northland/data';
+import { type EditorTerrain, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import { halfCellToScreenX, halfCellToScreenY, type MapObjectSprite } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { openGround, uniformGround } from '../../../../editor/test/support/ground.js';
@@ -64,8 +64,9 @@ function layer(terrain: EditorTerrain, typeOf: Map<MapObjectSprite, string>) {
         frames: [],
         decor: false,
         phase: 0,
-        // The palette entry stands in for its colour.
-        ...(objects.tints?.[ordinal] ? { tint: objects.tints[ordinal] } : {}),
+        ...(objects.tints === undefined || objects.tints[ordinal] === NEUTRAL_TINT
+          ? {}
+          : { tint: objects.tints[ordinal] }),
       } as unknown as MapObjectSprite;
       typeOf.set(sprite, name);
       byPlacement.set(ordinal, sprite);
@@ -108,7 +109,8 @@ function drawn() {
 
 const TREE = { hx: 2, hy: 2, type: 'tree', level: 0, lift: 0 };
 const STONE = { hx: 9, hy: 4, type: 'stone', level: 3, lift: 0 };
-const STONE_TINT = 17;
+/** The colour the stone is tinted with. */
+const STONE_TINT = 0x675e57;
 
 describe('the landscape objects of the editor terrain on the renderer', () => {
   it('draws every object of the map that has a picture, and lists them all in node order', async () => {
@@ -164,7 +166,7 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     edit.finish(STEP);
     await landscape.settled();
     expect([tintOf(TREE.hx), tintOf(STONE.hx)]).toEqual([undefined, STONE_TINT]);
-    expect((await landscape.load()).tints).toEqual([NO_OBJECT_TINT, STONE_TINT, NO_OBJECT_TINT]);
+    expect((await landscape.load()).tints).toEqual([NEUTRAL_TINT, STONE_TINT, NEUTRAL_TINT]);
   });
 
   it('removes an object whose node was emptied', async () => {

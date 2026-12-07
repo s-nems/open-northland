@@ -12,7 +12,6 @@ import {
   PLACED_SCALE_MIN_PCT,
   SEAT_MAX,
   UI_CONTROLS,
-  VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import {
   CHANCE_MAX_PCT,
@@ -24,6 +23,7 @@ import {
   LINE_CHOICES,
   type LineValue,
   MAX_FISH_PER_SWARM,
+  NEUTRAL_TINT_COLOUR,
   UNTAGGED_GROUPS,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
@@ -132,7 +132,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   uiControl: `${choices(UI_CONTROLS)}: a control of the game's interface, highlighted while it is on screen`,
   film: `a film of the map's campaign 0..${CAMPAIGN_FILM_SLOTS - 1}`,
   overlay: `an overlay slot of the building's graphics 0..${HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1}`,
-  tint: `a row of the tint palette 0..${VERTEX_PALETTE_ENTRIES - 1}; 0 takes the tint off`,
+  tint: `a colour "#rrggbb", lowercase, each channel / 128 multiplying the ground; "${NEUTRAL_TINT_COLOUR}" takes the tint off`,
   animalAge: choices(ANIMAL_AGES),
   chestType: 'a chest\'s contents name (search in "chestType")',
   personHitpoints: `hit points ${PLACED_HITPOINTS_MIN}..${PLACED_HITPOINTS_MAX}, a person's own pool`,
