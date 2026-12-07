@@ -270,8 +270,10 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
   type Rule = ScriptDocument['folders'][number]['rules'][number];
 
   /** A rule's one `timePassed`, or null. */
-  const timerOf = (rule: Rule): number | null =>
-    rule.conditions.find((c) => c.kind === 'timePassed' && c.not !== true)?.seconds ?? null;
+  const timerOf = (rule: Rule): number | null => {
+    for (const c of rule.conditions) if (c.kind === 'timePassed' && c.not !== true) return c.seconds;
+    return null;
+  };
 
   /** Whether a rule waits on the keep standing: a wave's. */
   const waitsOnKeep = (rule: Rule): boolean => rule.conditions.some((c) => c.kind === 'buildingCountInArea');
@@ -506,7 +508,7 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     const back = fortressCatapults().filter((e) => !catapults.includes(e));
     expect(back).toHaveLength(1);
     const at = sim.world.get(back[0] as Entity, components.Position);
-    const node = (p: { x: number; y: number }) => nodeOfPosition(p.x, p.y);
+    const node = (p: typeof at) => nodeOfPosition(p.x, p.y);
     expect(hexDistanceBetween(node(at).hx, node(at).hy, node(spot).hx, node(spot).hy)).toBeLessThanOrEqual(1);
   }, 300_000);
 

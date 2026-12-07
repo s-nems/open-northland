@@ -291,7 +291,9 @@ function exampleOf(
   if (field.name === 'species') return pick(names.species, PREFERRED.species);
   if (line === CHEST_LINE && field.value === 'landscape') return names.chests[0] ?? ANY_OBJECT;
   if (line === REARMING_LINE && field.value === 'good') {
-    const weapons = (names.equipment?.goods ?? []).flatMap(({ good, slot }) => (slot === 'weapon' ? [good] : []));
+    const weapons = (names.equipment?.goods ?? []).flatMap(({ good, slot }) =>
+      slot === 'weapon' ? [good] : [],
+    );
     const [first = values.good, second = first] = weapons;
     return field.name === NEW_WEAPON_FIELD ? second : first;
   }
