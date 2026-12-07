@@ -151,6 +151,16 @@ export function recountHerdRows(world: World, ctx: SystemContext, farm: Entity):
   }
 }
 
+/** Detach a dying `animal` from its farm's herd and recount that farm's rows at once, so a hunter's or a
+ *  fight's kill reads right while the breeder is away. The original rewrites the rows only per breeder
+ *  cycle and may lag there; unconfirmed against the running original. */
+export function releaseFromHerd(world: World, ctx: SystemContext, animal: Entity): void {
+  const held = world.tryGet(animal, FarmAnimal);
+  if (held === undefined) return;
+  world.remove(animal, FarmAnimal);
+  recountHerdRows(world, ctx, held.farm);
+}
+
 /** The species goods `farm` keeps a herd row for: the species its stock has a slot for. */
 function* herdRowGoodsOf(world: World, ctx: SystemContext, farm: Entity): IterableIterator<number> {
   for (const good of livestockSpeciesGoods(ctx.content)) {
