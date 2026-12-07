@@ -92,6 +92,16 @@ function concepts(checkSeconds: number): readonly Concept[] {
       terms: ['highlight', 'tutorial', 'button', 'control', 'pulse', 'hint', 'arrows'],
     },
     {
+      name: 'darkness',
+      sentence:
+        "setDarkness darkens the whole world toward a night for every seat, darknessPct of the way from the map's own light to a full night, until another setDarkness changes it; 0 lifts it.",
+      facts: [
+        "It changes no tint: tintArea's colours stay on the ground under it, and a map already as dark keeps its own darkness.",
+        'Over a map in daylight the lamps of houses and fires come up from about 35; 100 is as dark as a full night. Each change fades over three seconds of game time, and a save keeps the level.',
+      ],
+      terms: ['darkness', 'dark', 'night', 'dusk', 'evening', 'light', 'setDarkness'],
+    },
+    {
       name: 'repeat',
       sentence:
         'Without repeat a rule fires once, and again only when a rule switches it on; with repeat it is on again after each firing.',

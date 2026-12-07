@@ -967,6 +967,10 @@
               "kind": "setSeatLootless",
               "seat": null,
               "lootless": null
+            },
+            {
+              "kind": "setDarkness",
+              "darknessPct": null
             }
           ]
         }

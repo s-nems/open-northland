@@ -476,4 +476,15 @@ describe('worldCanShowNight', () => {
     expect(await worldCanShowNight(siege, {})).toBe(true);
     expect(await worldCanShowNight(scripted(clear, []), {})).toBe(false);
   });
+
+  it('counts a rule that darkens the world, not one that only lifts its darkness', async () => {
+    const darkening = (darknessPct: number) => ({
+      ...scripted(clear, []),
+      missions: {
+        missions: [{ results: [{ opcode: 'SetDarkness', darknessPct }] }],
+      } as unknown as SessionHost['missions'],
+    });
+    expect(await worldCanShowNight(darkening(60), {})).toBe(true);
+    expect(await worldCanShowNight(darkening(0), {})).toBe(false);
+  });
 });

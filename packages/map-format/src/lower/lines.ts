@@ -397,6 +397,7 @@ function lowerField(
     case 'counterComparison':
     case 'chance':
     case 'healthShare':
+    case 'darkness':
     case 'fishCount':
     case 'uiControl':
       params[first] = value;

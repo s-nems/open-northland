@@ -6722,6 +6722,33 @@
             },
             {
               "active": false,
+              "debugName": "setDarkness",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "darknessPct": 100,
+                  "opcode": "SetDarkness"
+                },
+                {
+                  "darknessPct": 40,
+                  "opcode": "SetDarkness"
+                },
+                {
+                  "darknessPct": 0,
+                  "opcode": "SetDarkness"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -9607,6 +9634,10 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

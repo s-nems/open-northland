@@ -1,6 +1,7 @@
 import {
   CAMPAIGN_FILM_SLOTS,
   FIGHT_EXPERIENCE_FULL,
+  FULL_DARKNESS_PCT,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   INT32_MAX,
   INT32_MIN,
@@ -316,6 +317,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return number(FIRST_COUNT, HEALTH_SHARE_MAX_PCT);
     case 'share':
       return number(FIRST_COUNT, SHARE_WHOLE_PCT);
+    case 'darkness':
+      return number(0, FULL_DARKNESS_PCT);
     case 'fishCount':
       return number(FIRST_COUNT, FISH_PER_LINE_MAX);
     case 'stance':

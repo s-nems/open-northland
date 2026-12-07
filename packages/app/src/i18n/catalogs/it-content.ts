@@ -726,6 +726,11 @@ export const itContent = {
       summary:
         "Apri il menu di costruzione: le abitazioni partono vietate. Lo script prima concede il permesso, poi il tuo estrattore le sblocca. L'estrattore rivale non può sbloccare le tue tecnologie.",
     },
+    darkness: {
+      title: 'Oscurità da script',
+      summary:
+        "Una regola della mappa oscura tutto il mondo fino a una notte piena, in cui si accendono le luci delle case, mentre una chiazza calda di terreno mantiene la tinta che le ha dato lo script. Dopo 15 secondi una seconda regola toglie l'oscurità e torna il giorno.",
+    },
     'terrain-edits': {
       title: 'Modifiche al terreno da script',
       summary:

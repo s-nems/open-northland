@@ -1,4 +1,4 @@
-import { NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
+import { FULL_DARKNESS_PCT, NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   infoLinesOf,
@@ -354,6 +354,45 @@ describe('the map recordings and music', () => {
     sim.run(LOAD_PASS);
     expect(sim.events.current()).toContainEqual({ kind: 'missionMusicOnce', seat: OWNER, music: piece });
     expect(sim.missionPresentation().music).toEqual([]);
+  });
+});
+
+describe('the darkness', () => {
+  /** A dusk, part of the way to a full night. */
+  const DUSK = 40;
+  /** A pass after the load pass, when the second rule lifts the darkness. */
+  const LIFT_SECONDS = 3;
+
+  it('falls for every seat and stays through a save until a level of 0 lifts it; a level past a full night is refused', () => {
+    const sim = missionSim([
+      mission({
+        results: [
+          { opcode: 'SetDarkness', darknessPct: DUSK },
+          { opcode: 'SetDarkness', darknessPct: FULL_DARKNESS_PCT + 1 },
+        ],
+      }),
+      mission({
+        goals: [{ opcode: 'TimeGone', seconds: LIFT_SECONDS }],
+        results: [{ opcode: 'SetDarkness', darknessPct: 0 }],
+      }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(sim.events.current()).toEqual([
+      { kind: 'missionDarkness', darknessPct: DUSK },
+      { kind: 'missionResultFailed', mission: 0, opcode: 'SetDarkness' },
+    ]);
+    expect(roundTrip(sim).missionPresentation().darknessPct).toBe(DUSK);
+
+    sim.run(LIFT_SECONDS * TICKS_PER_SECOND + PASS_TICKS);
+    expect(sim.missionPresentation().darknessPct).toBe(0);
+  });
+
+  it('is part of the hashed state', () => {
+    const dark = firingSim([{ opcode: 'SetDarkness', darknessPct: DUSK }]);
+    const light = firingSim([{ opcode: 'SetDarkness', darknessPct: 0 }]);
+    dark.run(LOAD_PASS);
+    light.run(LOAD_PASS);
+    expect(dark.hashState()).not.toBe(light.hashState());
   });
 });
 

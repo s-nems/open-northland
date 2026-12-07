@@ -666,6 +666,12 @@ export type SimEvent =
       readonly density: number;
     }
   | {
+      /** A `SetDarkness` result: the whole world's light falls toward a night, `darknessPct` of the way
+       *  to a full one, for every seat; 0 lifts it. */
+      readonly kind: 'missionDarkness';
+      readonly darknessPct: number;
+    }
+  | {
       /** A `StartEarthQuake` result: the view shakes for `seconds`. */
       readonly kind: 'missionEarthquake';
       readonly seconds: number;

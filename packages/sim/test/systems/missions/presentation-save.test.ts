@@ -20,6 +20,7 @@ describe('persistent mission presentation', () => {
       weather: [],
       highlights: [],
       music: [],
+      darknessPct: 0,
     });
     expect(sim.world.lowestEntityWith(MissionPresentation)).toBeNull();
     expect(sim.hashState()).toBe(before);
@@ -102,6 +103,7 @@ describe('persistent mission presentation', () => {
       weather: [],
       highlights: [],
       music: [],
+      darknessPct: 0,
     });
   });
 

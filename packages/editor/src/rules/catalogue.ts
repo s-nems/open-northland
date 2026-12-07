@@ -712,6 +712,7 @@ export const RESULT_ROWS = {
     }),
     aliases: ['weather', 'rain', 'snow'],
   },
+  setDarkness: { category: 'map', aliases: ['darkness', 'dark', 'night', 'dusk', 'light'] },
 
   showPage: { category: 'messages', readings: byFlag('current'), aliases: ['cutscene', 'briefing'] },
   setRuleVisible: {

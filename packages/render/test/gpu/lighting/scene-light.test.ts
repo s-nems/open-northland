@@ -190,6 +190,43 @@ describe('SceneLight attack night', () => {
   });
 });
 
+describe("SceneLight darkness of a map's rules", () => {
+  const camera = { offsetX: 0, offsetY: 0, scale: 1 };
+  const renderer = { resolution: 1, render: vi.fn() } as unknown as Renderer;
+  const frame = (gameSeconds: number) => ({ ...frameAt(gameSeconds), camera, renderer });
+  const DUSK = 0.4;
+
+  it("shows as the attack night at full, and the attack's night over a lighter one until the attack ends", () => {
+    const attack = new SceneLight();
+    attack.update(frame(0));
+    attack.setAttackNight(true);
+    attack.update(frame(4));
+    const ruled = new SceneLight();
+    ruled.update(frame(0));
+    ruled.setDarkness(1);
+    ruled.update(frame(4));
+    expect(ruled.drawnGrade()).toEqual(attack.drawnGrade());
+    expect(ruled.nightLevel()).toBe(1);
+
+    ruled.setDarkness(DUSK, true);
+    ruled.update(frame(4.1));
+    const dusk = [...ruled.drawnGrade()];
+    expect(dusk[0]).toBeGreaterThan(attack.drawnGrade()[0]);
+    expect(dusk[0]).toBeLessThan(1);
+    ruled.setAttackNight(true);
+    ruled.update(frame(8));
+    expect(ruled.drawnGrade()).toEqual(attack.drawnGrade());
+    ruled.setAttackNight(false);
+    ruled.update(frame(12));
+    expect([...ruled.drawnGrade()]).toEqual(dusk);
+    ruled.setDarkness(0);
+    ruled.update(frame(16));
+    expect(ruled.container.visible).toBe(false);
+    attack.destroy();
+    ruled.destroy();
+  });
+});
+
 describe('WorldRenderer scene light', () => {
   it('mounts over the world and the weather, under the chrome and the HUD', () => {
     const stage = new Container();

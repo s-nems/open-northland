@@ -597,6 +597,7 @@ export const rules = {
       chancePct: 'шанс в процентах',
       healthPct: 'доля очков здоровья в процентах',
       sharePct: 'доля группы в процентах',
+      darknessPct: 'темнота в процентах полной ночи',
       weapon: 'оружие',
       newWeapon: 'новое оружие',
       unit: 'единица',
@@ -1081,6 +1082,7 @@ export const rules = {
         snow: 'задай погоду в квадрате {square}: снег, сила {density}',
         clear: 'задай погоду в квадрате {square}: без осадков',
       },
+      setDarkness: 'задай темноту над всем миром: {darknessPct}% полной ночи',
       startEarthquake: 'вызови землетрясение на {seconds}',
       selectPerson: {
         untagged: 'выбери первого человека из группы {people} и следи за ним камерой',
@@ -1469,6 +1471,7 @@ export const rules = {
         removeObject: 'открыть проход валун камень убрать',
         transferGroup: 'переход измена',
         setWeather: 'погода дождь снег',
+        setDarkness: 'темнота тьма ночь сумерки вечер свет мрак',
         moveCamera: 'камера вид',
         startEarthquake: 'тряска толчки',
         showInfoText: 'сообщение надпись на экране',

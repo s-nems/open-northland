@@ -83,6 +83,7 @@ const EXAMPLE_VALUES = {
   chance: 25,
   healthShare: 50,
   share: 10,
+  darkness: 40,
   hitpointUnit: 'points',
   fishCount: 30,
   text: 't1',

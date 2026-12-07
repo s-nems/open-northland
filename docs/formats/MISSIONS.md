@@ -485,6 +485,7 @@ never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveH
 | `HighlightHumans` | `highlightPeople` | 1, 10, string or none | the `missionHighlight` event for the humans carrying the id as it runs, at most 12: the GUI marker's arrows stand over each of them for the player or every player and follow them as they walk, with the string in a bubble over the first one on screen. Kept with the game until cleared, as `HighlightControl`; a later member of the group is not pointed at | both |
 | `ClearHighlights` | `clearHighlights` | 1 | take away the highlights set for the player, or every highlight for every player (20); one set for every player stays when one player's are cleared | both |
 | `PlayMusic` | `playMusic` | 1, music | the `missionMusic` event: the player, or every player, hears the music from now on, a piece of the original's, a recording of the map looping, or the map's own listed music again; kept with the game, a choice for every player taking each player's own away. With `once` the `missionMusicOnce` event instead: one pass of the music over what the player hears, which plays on after it, kept nowhere | both |
+| `SetDarkness` | `setDarkness` | percent 0..100 | the `missionDarkness` event: the whole world's light falls for every player toward a full night, the percent of the way from the map's own light, fading over three game seconds; 0 lifts it. It never brightens a map already darker and changes no ground tint; at 100 the night lamps burn. Kept with the game until another line changes it | both |
 | `DamageHumansInArea` | `damagePeopleInArea` | 1, 16, 17, 9, amount, percent | wound every living human of the player, of every player for 20, within `range` as a blow wounds: a healing draught he carries is drunk, and one at 0 dies through the reaper, counted in his player's deaths and nobody's kills. With `percent` the amount is that share of each one's full hit points, rounded up. Invulnerable humans and children are spared, as from a blow; one aboard a vehicle is not reached | sim |
 | `RepairHouses` | `repairBuildings` | 14, amount, percent | give each standing house with the id the hit points, or the share of its full ones rounded up, up to full | sim |
 | `SetHousesHitpoints`, `SetVehiclesHitpoints` | `setBuildingHitpoints`, `setVehicleHitpoints` | 14 or 12, amount, percent | set each living house or vehicle with the id to the hit points, or the share of its full ones rounded down, kept between 1 and full | sim |
@@ -493,7 +494,7 @@ never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveH
 
 A counter write (`SetCounter`, `AddToCounter`) naming a counter outside the script reports
 `missionResultFailed`, as does a notice, a highlight or a lootless switch for a player outside the table, a highlight of
-a house type the content lacks or of a group nobody carries, and a fish line on a world without terrain. `ShowInfoCounter` prints 0 for such a counter, and `ActivateRandomMissions` skips
+a house type the content lacks or of a group nobody carries, a darkness outside 0..100, and a fish line on a world without terrain. `ShowInfoCounter` prints 0 for such a counter, and `ActivateRandomMissions` skips
 a listed index outside the script, still spending its draw. The counters are saved and
 hashed with the mission records.
 

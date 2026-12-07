@@ -53,6 +53,7 @@ function harness(
     weather: [],
     highlights: [],
     music: [],
+    darknessPct: 0,
   },
   seat: () => number | null = () => 0,
   showBriefings = true,
@@ -140,6 +141,7 @@ function harness(
     groundMarkers,
     effects,
     weather,
+    darkness: (darknessPct, snap) => calls.push(`darkness:${darknessPct}${snap ? ':snap' : ''}`),
     mapText: (id) => (id === 7 ? 'Held: %d of %d' : undefined),
     goodLabel: (typeId) => (typeId === WOOD ? 'Wood' : undefined),
     now: () => 0,
@@ -178,6 +180,7 @@ describe('createScriptPresentation', () => {
       ],
       highlights: [],
       music: [],
+      darknessPct: 40,
     });
     await landed();
     expect(calls).toEqual([
@@ -185,11 +188,12 @@ describe('createScriptPresentation', () => {
       'ground:restore:area,magic,import',
       'weather:rain',
       'weather:snow',
+      'darkness:40:snap',
       'highlights:',
       'music:0:',
     ]);
     presentation.frame(snapshotAt(0), CAMERA, 0);
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(7);
   });
 
   it("shows the watched seat's highlights beside every seat's, again for another seat and after a highlight result", async () => {
@@ -198,6 +202,7 @@ describe('createScriptPresentation', () => {
       guiMarkers: [],
       groundMarkers: [],
       weather: [],
+      darknessPct: 0,
       highlights: [
         { seat: 0, target: { kind: 'control', control: 'buildMenu' }, text: 7 },
         { seat: 1, target: { kind: 'control', control: 'knowledge' } },
@@ -245,6 +250,7 @@ describe('createScriptPresentation', () => {
       groundMarkers: [],
       weather: [],
       highlights: [],
+      darknessPct: 0,
       music: [{ seat: 1, music: piece }],
     });
     presentation.onEvents([{ kind: 'missionMusic', seat: 1, music: piece }]);
@@ -280,6 +286,7 @@ describe('createScriptPresentation', () => {
       { kind: 'missionGuiMarker', marker: 1, point: HERO_NODE, placed: true },
       { kind: 'missionAreaMarkers', points: [HERO_NODE], magic: false, placed: true },
       { kind: 'missionWeather', weather: 'snow', min: HERO_NODE, max: HERO_NODE, density: 100 },
+      { kind: 'missionDarkness', darknessPct: 60 },
       { kind: 'missionEarthquake', seconds: 3 },
       { kind: 'missionUnsupported', mission: 2, opcode: 'SetVehicle' },
     ];
@@ -290,6 +297,7 @@ describe('createScriptPresentation', () => {
       'marker:missionGuiMarker',
       'ground:missionAreaMarkers',
       'weather:snow',
+      'darkness:60',
       'quake:3',
     ]);
     // The camera moves on the frame, toward the last request: the human the script picked.

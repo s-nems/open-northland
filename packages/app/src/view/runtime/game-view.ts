@@ -1,6 +1,6 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
 import type { Campaign, MapText, ScriptMusic } from '@open-northland/data';
-import { BUILDING_KIND, jobCanPray, type MapRelationFlag } from '@open-northland/data';
+import { BUILDING_KIND, FULL_DARKNESS_PCT, jobCanPray, type MapRelationFlag } from '@open-northland/data';
 import {
   type DayNightMode,
   DEFAULT_DAY_NIGHT_MODE,
@@ -1509,6 +1509,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         weatherParam(params),
         deps.ambientWeather ?? null,
       ),
+      darkness: (darknessPct, snap) => renderer.setDarkness(darknessPct / FULL_DARKNESS_PCT, snap),
       // The info lines print through their `%d` placeholders, and a machine answer scrambles itself
       // around them, so they stay the map's own words even while the book translates.
       mapText,

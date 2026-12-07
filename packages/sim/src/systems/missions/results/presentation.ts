@@ -1,4 +1,5 @@
 import {
+  FULL_DARKNESS_PCT,
   MAP_WEATHER_DENSITY_FULL,
   MISSION_GUI_MARKERS,
   MISSION_WEATHER_DENSITY_SCALE,
@@ -185,6 +186,21 @@ export function setScriptedWeather(
   });
 }
 
+/** Our line: the whole world's light falls toward a night for every seat, kept until another line
+ *  changes it; a level outside none to a full night is the map's data being wrong. */
+export function setScriptedDarkness(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'SetDarkness' }>,
+): void {
+  const level = op.darknessPct;
+  if (!Number.isInteger(level) || level < 0 || level > FULL_DARKNESS_PCT) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  emitPersistent(pass, { kind: 'missionDarkness', darknessPct: level });
+}
+
 /** Our line: a centre-screen notice for one seat, or every seat for {@link NAMED_SEAT_PLAYER}, shown
  *  once as a map module's is; a seat outside the table is the map's data being wrong. */
 export function showScriptedNotice(
@@ -282,7 +298,8 @@ function emitPersistent(
         | 'missionWeather'
         | 'missionHighlight'
         | 'missionHighlightsCleared'
-        | 'missionMusic';
+        | 'missionMusic'
+        | 'missionDarkness';
     }
   >,
 ): void {

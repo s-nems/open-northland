@@ -41,6 +41,8 @@ export interface MissionPresentationView {
   readonly highlights: readonly ScriptHighlight[];
   /** At most one choice for every seat and one per seat. */
   readonly music: readonly ScriptMusicChoice[];
+  /** How far the world's light has fallen toward a full night, in percent; 0 is the map's own light. */
+  readonly darknessPct: number;
 }
 
 const presentation = defineWorldSingleton<{
@@ -49,12 +51,14 @@ const presentation = defineWorldSingleton<{
   weather: MissionWeatherRegion[];
   highlights: ScriptHighlight[];
   music: ScriptMusicChoice[];
+  darknessPct: number;
 }>('MissionPresentation', 'players', () => ({
   gui: new Map(),
   ground: new Map(),
   weather: [],
   highlights: [],
   music: [],
+  darknessPct: 0,
 }));
 
 export const MissionPresentation = presentation.component;
@@ -69,7 +73,8 @@ type PersistentEvent = Extract<
       | 'missionWeather'
       | 'missionHighlight'
       | 'missionHighlightsCleared'
-      | 'missionMusic';
+      | 'missionMusic'
+      | 'missionDarkness';
   }
 >;
 
@@ -136,6 +141,9 @@ export function retainMissionPresentation(world: World, event: PersistentEvent):
         state.music = event.seat === null ? [] : state.music.filter((each) => each.seat !== event.seat);
         state.music.push({ seat: event.seat, music: { ...event.music } });
         break;
+      case 'missionDarkness':
+        state.darknessPct = event.darknessPct;
+        break;
       case 'missionWeather': {
         // A repeated extent moves to the end: overlap follows write order, including zero-density clears.
         state.weather = state.weather.filter(
@@ -192,5 +200,6 @@ export function missionPresentation(world: World): MissionPresentationView {
       ...(text === undefined ? {} : { text }),
     })),
     music: state.music.map(({ seat, music }) => ({ seat, music: { ...music } })),
+    darknessPct: state.darknessPct,
   };
 }

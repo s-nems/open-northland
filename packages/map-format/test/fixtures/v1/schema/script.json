@@ -6645,6 +6645,27 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "setDarkness"
+                          },
+                          "darknessPct": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.fightPoints"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "darknessPct"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {

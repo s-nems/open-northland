@@ -126,6 +126,8 @@ const EXAMPLE_CHANCE_PCT = 25;
 const EXAMPLE_HEALTH_PCT = 50;
 /** An example share of a group: one member in ten. */
 const EXAMPLE_SHARE_PCT = 10;
+/** An example darkness: a dusk, its lamps just lit. */
+const EXAMPLE_DARKNESS_PCT = 40;
 const EXAMPLE_RANGE = 6;
 const EXAMPLE_SECONDS = 600;
 const EXAMPLE_DENSITY = 800;
@@ -232,6 +234,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     chance: EXAMPLE_CHANCE_PCT,
     healthShare: EXAMPLE_HEALTH_PCT,
     share: EXAMPLE_SHARE_PCT,
+    darkness: EXAMPLE_DARKNESS_PCT,
     hitpointUnit: LINE_CHOICES.hitpointUnit[0],
     // An example of fish: one full swarm.
     fishCount: MAX_FISH_PER_SWARM,

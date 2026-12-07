@@ -9,6 +9,10 @@ export const UNTAGGED_GROUP_NUMBER = 0;
  *  matches' ids alone for (reading), which `BuildHouses` and `BuildVehicles` follow here. */
 export const KEEP_GROUP_NUMBER = 12345;
 
+/** A darkness line's full night, in percent: the world as dark as the game's night grade; 0 darkens
+ *  nothing. */
+export const FULL_DARKNESS_PCT = 100;
+
 /** The ages a script spawns an animal at. */
 export const ANIMAL_AGES = ['adult', 'young'] as const;
 export type AnimalAge = (typeof ANIMAL_AGES)[number];

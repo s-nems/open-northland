@@ -3569,6 +3569,30 @@
           ]
         },
         {
+          "id": "r195",
+          "label": "setDarkness",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setDarkness",
+              "darknessPct": 100
+            },
+            {
+              "kind": "setDarkness",
+              "darknessPct": 40
+            },
+            {
+              "kind": "setDarkness",
+              "darknessPct": 0
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -5604,6 +5628,10 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

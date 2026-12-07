@@ -51,6 +51,7 @@ import {
   playScriptedSound,
   selectScriptedHuman,
   setScriptedAreaMarkers,
+  setScriptedDarkness,
   setScriptedGuiMarker,
   setScriptedImportMarker,
   setScriptedWeather,
@@ -400,6 +401,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'SetWeather':
       setScriptedWeather(pass, result);
+      return;
+    case 'SetDarkness':
+      setScriptedDarkness(pass, index, result);
       return;
     case 'StartEarthQuake':
       startScriptedEarthquake(pass, result);

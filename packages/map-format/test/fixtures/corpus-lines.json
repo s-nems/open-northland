@@ -158,7 +158,8 @@
     {"id":"r191","label":"highlightPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"highlightPeople","seat":0,"people":"gp1","text":"t1"},{"kind":"highlightPeople","seat":"every","people":"gp1","text":"none"}]},
     {"id":"r192","label":"playMusic","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"playMusic","seat":0,"music":{"recording":"9f6a6127fd36cf91"}},{"kind":"playMusic","seat":"every","music":"cultureViking"},{"kind":"playMusic","seat":"every","music":"mapMusic"}]},
     {"id":"r193","label":"replacePeopleWeapon","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"replacePeopleWeapon","people":"gp1","weapon":"pike","newWeapon":"pike"}]},
-    {"id":"r194","label":"setSeatLootless","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setSeatLootless","seat":0,"lootless":true},{"kind":"setSeatLootless","seat":1,"lootless":false}]}
+    {"id":"r194","label":"setSeatLootless","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setSeatLootless","seat":0,"lootless":true},{"kind":"setSeatLootless","seat":1,"lootless":false}]},
+    {"id":"r195","label":"setDarkness","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setDarkness","darknessPct":100},{"kind":"setDarkness","darknessPct":40},{"kind":"setDarkness","darknessPct":0}]}
   ],
   "unfilled": {
     "conditions": [
@@ -322,7 +323,8 @@
       {"kind":"highlightPeople","seat":null,"people":null,"text":null},
       {"kind":"playMusic","seat":null,"music":null,"play":null},
       {"kind":"replacePeopleWeapon","people":null,"weapon":null,"newWeapon":null},
-      {"kind":"setSeatLootless","seat":null,"lootless":null}
+      {"kind":"setSeatLootless","seat":null,"lootless":null},
+      {"kind":"setDarkness","darknessPct":null}
     ]
   }
 }

@@ -571,6 +571,7 @@ export const rules = {
       chancePct: 'probabilità in percentuale',
       healthPct: 'quota dei punti di salute in percentuale',
       sharePct: 'quota del gruppo in percentuale',
+      darknessPct: 'oscurità in percentuale di una notte piena',
       weapon: 'arma',
       newWeapon: 'nuova arma',
       unit: 'unità',
@@ -1049,6 +1050,7 @@ export const rules = {
         snow: 'imposta il meteo nel quadrato {square}: neve, intensità {density}',
         clear: 'imposta il meteo nel quadrato {square}: senza precipitazioni',
       },
+      setDarkness: "imposta l'oscurità su tutto il mondo: {darknessPct}% di una notte piena",
       startEarthquake: 'avvia un terremoto per {seconds}',
       selectPerson: {
         untagged: 'seleziona la prima persona del gruppo {people} e seguila con la telecamera',
@@ -1437,6 +1439,7 @@ export const rules = {
         removeObject: 'apri passaggio masso rimuovi',
         transferGroup: 'passa tradimento',
         setWeather: 'meteo pioggia neve',
+        setDarkness: 'oscurità buio notte crepuscolo sera tramonto luce',
         moveCamera: 'telecamera visuale vista',
         startEarthquake: 'terremoto scossa',
         showInfoText: 'messaggio scritta testo sullo schermo',

@@ -721,6 +721,11 @@ export const plContent = {
       summary:
         'Otwórz menu budowania: dom jest początkowo zabroniony. Skrypt najpierw daje zezwolenie, a później twój zbieracz odblokowuje budowę. Zbieracz rywala nie odblokowuje twoich technologii.',
     },
+    darkness: {
+      title: 'Ciemność ze skryptu',
+      summary:
+        'Reguła mapy zaciemnia cały świat do pełnej nocy, w której zapalają się światła domów, a ciepła plama ziemi zachowuje barwę nadaną przez skrypt. Po 15 sekundach druga reguła zdejmuje ciemność i wraca dzień.',
+    },
     'terrain-edits': {
       title: 'Zmiany terenu ze skryptu',
       summary:

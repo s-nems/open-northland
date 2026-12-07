@@ -722,6 +722,11 @@ export const enContent = {
       summary:
         'Open the building menu: housing starts forbidden. The script first grants permission, then your own extractor unlocks it. The rival extractor cannot unlock your technologies.',
     },
+    darkness: {
+      title: 'Scripted darkness',
+      summary:
+        'A map rule darkens the whole world to a full night, which lights the lamps of the houses, while a warm patch of ground keeps the tint the script gave it. After 15 seconds a second rule lifts the darkness and the day comes back.',
+    },
     'terrain-edits': {
       title: 'Scripted terrain edits',
       summary:

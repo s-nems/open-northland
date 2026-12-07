@@ -501,6 +501,7 @@ export const rules = {
       chancePct: '機率百分比',
       healthPct: '生命值百分比',
       sharePct: '群組比例百分比',
+      darknessPct: '黑暗程度百分比',
       weapon: '武器',
       newWeapon: '新武器',
       unit: '單位',
@@ -856,6 +857,7 @@ export const rules = {
         snow: '設定方形區域 {square} 的天氣：下雪，強度 {density}',
         clear: '設定方形區域 {square} 的天氣：無雨雪',
       },
+      setDarkness: '設定整個世界的黑暗程度：完全黑夜的 {darknessPct}%',
       startEarthquake: '引發持續 {seconds} 的地震',
       selectPerson: {
         untagged: '選取群組 {people}的第一個人，並讓視角跟隨此人',
@@ -1228,6 +1230,7 @@ export const rules = {
         removeObject: '開啟 通道 巨石 移除',
         transferGroup: '投靠 背叛',
         setWeather: '天氣 下雨 下雪',
+        setDarkness: '黑暗 天黑 夜晚 黃昏 傍晚 光線',
         moveCamera: '視角 鏡頭',
         startEarthquake: '震動 搖晃',
         showInfoText: '訊息 提示 字幕',

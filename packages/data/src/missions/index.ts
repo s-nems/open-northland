@@ -39,6 +39,7 @@ export {
   type AnimalAge,
   COUNTER_COMPARISONS,
   type CounterComparison,
+  FULL_DARKNESS_PCT,
   KEEP_GROUP_NUMBER,
   MISSION_PARAMS,
   type MissionDiplomacyState,

@@ -71,6 +71,8 @@ export interface ScriptPresentationDeps {
   readonly groundMarkers?: GroundMarkers;
   readonly effects: ScriptEffects;
   readonly weather: WeatherFeed;
+  /** The world's darkness, in percent of a full night; `snap` takes it at once, as the world was loaded. */
+  readonly darkness: (darknessPct: number, snap: boolean) => void;
   /** Where the script's highlights of the interface show. */
   readonly highlights: HighlightOverlay;
   /** Hears the script's music choices for the viewer's seat, on restore, on a change and when the
@@ -199,6 +201,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     }
     groundMarkers?.restore(saved.groundMarkers);
     weather.writeAll(saved.weather);
+    deps.darkness(saved.darknessPct, true);
     scriptHighlights = saved.highlights;
     showHighlights();
     scriptMusic = saved.music;
@@ -248,6 +251,9 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
             break;
           case 'missionWeather':
             weather.write(event);
+            break;
+          case 'missionDarkness':
+            deps.darkness(event.darknessPct, false);
             break;
           case 'missionHighlight':
           case 'missionHighlightsCleared':

@@ -203,6 +203,7 @@ export const ACTION_KINDS = {
   PlayMusic: 'playMusic',
   ReplaceHumansWeapon: 'replacePeopleWeapon',
   SetPlayerLootless: 'setSeatLootless',
+  SetDarkness: 'setDarkness',
   InfoCountGoodsInArea: 'showInfoGoodsAmountInArea',
   InfoCountHousesInArea: 'showInfoBuildingCountInArea',
   InfoCountHumenInArea: 'showInfoPersonCountInArea',

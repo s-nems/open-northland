@@ -310,6 +310,9 @@ export interface OwnResultArgs {
   };
   /** While `lootless`, a fallen human of `player` drops nothing. */
   readonly SetPlayerLootless: { readonly player: number; readonly lootless: boolean };
+  /** The whole world's light falls toward a night, `darknessPct` of the way to a full one, for every
+   *  player; 0 lifts it. */
+  readonly SetDarkness: { readonly darknessPct: number };
 }
 
 /** The music a script plays: the music the map or sub-map lists again, a piece of the original's
@@ -350,6 +353,7 @@ export const OWN_RESULT_NAMES = [
   'PlayMusic',
   'ReplaceHumansWeapon',
   'SetPlayerLootless',
+  'SetDarkness',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

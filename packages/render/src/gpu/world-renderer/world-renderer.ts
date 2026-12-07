@@ -490,6 +490,12 @@ export class WorldRenderer {
     this.sceneLight.setAttackNight(on);
   }
 
+  /** The map rules' darkness, 0 none to 1 a full night, faded toward on game time or taken at once with
+   *  `snap`; a siege attack's night shows over it. */
+  setDarkness(level: number, snap = false): void {
+    this.sceneLight.setDarkness(level, snap);
+  }
+
   brightnessField(): BrightnessField {
     return this.terrain.brightnessField();
   }

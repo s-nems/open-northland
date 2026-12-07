@@ -144,6 +144,7 @@ export const SUPPORTED_RESULTS = [
   'PlayMusic',
   'ReplaceHumansWeapon',
   'SetPlayerLootless',
+  'SetDarkness',
   'DamageHumansInArea',
   'RepairHouses',
   'SetHousesHitpoints',

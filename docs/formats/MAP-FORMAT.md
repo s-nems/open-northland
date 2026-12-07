@@ -655,8 +655,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
   `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
-  `replacePeopleWeapon` and `setSeatLootless` stands for an original goal or result (`groupPeopleInArea`
-  for two).
+  `replacePeopleWeapon`, `setSeatLootless` and `setDarkness` stands for an original goal or result
+  (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -738,6 +738,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `chance` | 1..100 (`CHANCE_MAX_PCT`), percent | |
 | `healthShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a unit's full hit points | |
 | `share` | 1..100 (`SHARE_WHOLE_PCT`), percent of a group's members, each drawn alone; 100 is the whole group | nothing for 100 |
+| `darkness` | 0..100 (`FULL_DARKNESS_PCT`), percent of the way from the map's own light to a full night | |
 | `hitpointUnit` | `'points' \| 'percent'`: hit points, or a share in percent of each target's full hit points; in `'percent'` the line's hit points field (`HITPOINT_QUANTITIES`) holds 1..100 (`HEALTH_SHARE_MAX_PCT`), in `'points'` its own value's bounds | `percent: true` for `'percent'`; nothing for `'points'` |
 | `fishCount` | 1..300 (`FISH_PER_LINE_MAX`, ten full swarms) | |
 
@@ -765,6 +766,7 @@ Fields with a meaning their name does not give:
 | `equipPeople` | `sharePct` | the chance each member who could take the good gets it ("Rule semantics" 30) |
 | `replacePeopleWeapon` | `weapon`, `newWeapon` | the weapon good a member fights with; the fresh one he takes up instead |
 | `setSeatLootless` | `lootless` | state after the line; false lets the seat's fallen drop their goods again |
+| `setDarkness` | `darknessPct` | how far the whole world's light falls toward a full night ("Rule semantics" 31); 0 lifts it |
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
@@ -925,6 +927,11 @@ MISSIONS.md's goal and result tables give.
     the hero glow (`glows`), who keeps what the map placed him with. `setSeatLootless` with
     `lootless: true` makes a fallen person of its seat drop nothing of what he wore or carried, until a
     line sets it false; a save keeps it.
+31. **`setDarkness`** darkens the whole world's light for every seat, `darknessPct` of the way from the
+    map's own light, its whole-map tint included, to a full night, until another `setDarkness` changes
+    it; a save keeps it. It never brightens: a map already as dark keeps its own darkness. It changes no
+    tint: `tintArea`'s colours stay on the ground under it. At 100 the night lamps burn as at a scripted
+    night; each change fades over three seconds of game time. How a level looks is free to change.
 
 ### Computer seats
 

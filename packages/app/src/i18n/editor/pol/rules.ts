@@ -593,6 +593,7 @@ export const rules = {
       chancePct: 'szansa w procentach',
       healthPct: 'część punktów zdrowia w procentach',
       sharePct: 'część grupy w procentach',
+      darknessPct: 'ciemność w procentach pełnej nocy',
       weapon: 'broń',
       newWeapon: 'nowa broń',
       unit: 'jednostka',
@@ -1047,6 +1048,7 @@ export const rules = {
         snow: 'ustaw pogodę w kwadracie {square}: śnieg, natężenie {density}',
         clear: 'ustaw pogodę w kwadracie {square}: bez opadów',
       },
+      setDarkness: 'ustaw ciemność nad całym światem: {darknessPct}% pełnej nocy',
       startEarthquake: 'wywołaj trzęsienie ziemi na {seconds}',
       selectPerson: {
         untagged: 'zaznacz pierwszą osobę z grupy {people} i śledź ją kamerą',
@@ -1437,6 +1439,7 @@ export const rules = {
         removeObject: 'otwórz przejście głaz usuń',
         transferGroup: 'przejmij przejęcie zdrada',
         setWeather: 'pogoda deszcz śnieg',
+        setDarkness: 'ciemność ciemno noc zmrok zmierzch wieczór światło mrok ściemnij',
         moveCamera: 'kamera widok',
         startEarthquake: 'wstrząs',
         showInfoText: 'komunikat napis na ekranie',

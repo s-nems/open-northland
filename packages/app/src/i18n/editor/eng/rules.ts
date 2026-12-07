@@ -563,6 +563,7 @@ export const rules = {
       chancePct: 'chance in percent',
       healthPct: 'share of hit points in percent',
       sharePct: 'share of the group in percent',
+      darknessPct: 'darkness in percent of a full night',
       weapon: 'weapon',
       newWeapon: 'new weapon',
       unit: 'unit',
@@ -1013,6 +1014,7 @@ export const rules = {
         snow: 'set the weather in square {square}: snow, density {density}',
         clear: 'set the weather in square {square}: no rain or snow',
       },
+      setDarkness: 'set the darkness over the whole world: {darknessPct}% of a full night',
       startEarthquake: 'start an earthquake for {seconds}',
       selectPerson: {
         untagged: 'select the first person of group {people} and follow them with the camera',
@@ -1402,6 +1404,7 @@ export const rules = {
         removeObject: 'open path boulder remove',
         transferGroup: 'take over betrayal defect',
         setWeather: 'weather rain snow',
+        setDarkness: 'darkness dark night dusk evening twilight light dim',
         moveCamera: 'camera view',
         startEarthquake: 'shake',
         showInfoText: 'message caption',

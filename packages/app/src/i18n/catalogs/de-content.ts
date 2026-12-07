@@ -724,6 +724,11 @@ export const deContent = {
       summary:
         'Öffne das Baufenster: Wohnhäuser sind anfangs verboten. Zuerst erteilt das Skript die Erlaubnis, dann schaltet dein eigener Abbauer sie frei. Der Abbauer des Gegners kann deine Technologien nicht freischalten.',
     },
+    darkness: {
+      title: 'Dunkelheit per Skript',
+      summary:
+        'Eine Regel der Karte verdunkelt die ganze Welt zu einer vollen Nacht, in der die Lichter der Häuser angehen, während ein warmer Fleck Boden die Färbung behält, die ihm das Skript gab. Nach 15 Sekunden hebt eine zweite Regel die Dunkelheit auf und der Tag kehrt zurück.',
+    },
     'terrain-edits': {
       title: 'Geländeänderungen per Skript',
       summary:

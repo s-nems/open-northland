@@ -7,7 +7,7 @@ import {
   Sprite,
   Texture,
 } from 'pixi.js';
-import { darkenToAttackNight, fadeAttackNight } from '../../data/lighting/attack-night.js';
+import { darkenGrade, fadeDarkness, restingDarkness, settleDarkness } from '../../data/lighting/darkness.js';
 import { fadeGrade } from '../../data/lighting/fade.js';
 import { nightLevel, shownGrade } from '../../data/lighting/grade.js';
 import { LIGHT_LOOKS, type LightSite, lightShare } from '../../data/lighting/light-sites.js';
@@ -24,8 +24,9 @@ import type { NightComposite } from '../world-renderer/offscreen-world.js';
  * multiplies by a light map cleared to the grade, with a warm pool round each house and fire, and what
  * a light-bearer marked lit (`lighting/night-mask.ts`) by {@link NIGHT_LIT_COLOUR}, so the settlers
  * and the lower walls of the houses keep part of their daylight colours with no light on the ground
- * round a walker, and each fire shows a flame. A siege attack darkens the script's grade into the
- * attack night (`data/lighting/attack-night.ts`) before any of this, so it lights the same lamps.
+ * round a walker, and each fire shows a flame. The darkness (`data/lighting/darkness.ts`), a siege
+ * attack's night or a map rule's level, darkens the script's grade before any of this, so it lights the
+ * same lamps.
  * Screen sprites, never a `Filter` on the world layer (see `world-renderer/post-fx.ts`).
  */
 
@@ -51,6 +52,8 @@ const CHANNEL_MAX = 255;
 const NIGHT_LIT_COLOUR: readonly [number, number, number] = [1, 0.94, 0.84];
 const RED_SHIFT = 16;
 const GREEN_SHIFT = 8;
+/** The darkness a siege attack brings: a full night. */
+const ATTACK_DARKNESS = 1;
 
 export interface SceneLightFrame {
   readonly screenW: number;
@@ -120,16 +123,18 @@ export class SceneLight {
   private target: LightGrade = NEUTRAL_GRADE;
   /** The script's grade after the fade; {@link shown} is what draws. */
   private readonly grade: [number, number, number] = [1, 1, 1];
-  /** {@link grade} darkened by the attack night, while it falls, stands or lifts. */
+  /** {@link grade} darkened, while a darkness falls, stands or lifts. */
   private readonly darkened: [number, number, number] = [1, 1, 1];
-  /** The grade the last frame lit by: {@link grade}, or {@link darkened} while the attack night shows. */
+  /** The grade the last frame lit by: {@link grade}, or {@link darkened} while a darkness shows. */
   private lit: LightGrade = this.grade;
   private readonly shown: [number, number, number] = [1, 1, 1];
   private readonly clearColor: [number, number, number, number] = [1, 1, 1, 1];
   private lastSeconds: number | null = null;
-  /** Whether a siege attack runs, and the attack night's linear level fading toward it. */
+  /** Whether a siege attack runs, and the map rules' darkness; the darker of the two shows. */
   private attackOn = false;
-  private attack = 0;
+  private ruleDarkness = 0;
+  /** The darkness shown, fading toward the darker of the two. */
+  private readonly darkness = restingDarkness();
   /** This frame's night composite, while the night lights the world. */
   private night: NightComposite | null = null;
   /** {@link night}'s record, refilled each night frame. */
@@ -156,9 +161,16 @@ export class SceneLight {
     }
   }
 
-  /** Whether the attack night (`data/lighting/attack-night.ts`) falls over the scene or lifts. */
+  /** Whether a siege attack's full night (`data/lighting/darkness.ts`) falls over the scene or lifts. */
   setAttackNight(on: boolean): void {
     this.attackOn = on;
+  }
+
+  /** The map rules' darkness, 0 none to 1 a full night, faded toward; `snap` takes it at once, as
+   *  {@link setTarget} does. */
+  setDarkness(level: number, snap = false): void {
+    this.ruleDarkness = level;
+    if (snap) settleDarkness(this.darkness, this.darknessTarget());
   }
 
   /** How strongly the night lights burn under the grade the last frame drew, 0 by day. */
@@ -189,11 +201,8 @@ export class SceneLight {
     this.lastSeconds = frame.gameSeconds;
     const dt = last === null ? Infinity : frame.gameSeconds - last;
     fadeGrade(this.grade, this.target, dt);
-    this.lit = this.grade;
-    if (this.attackOn || this.attack > 0) {
-      this.attack = fadeAttackNight(this.attack, this.attackOn, dt);
-      this.lit = darkenToAttackNight(this.grade, this.attack, this.darkened);
-    }
+    const darkness = fadeDarkness(this.darkness, this.darknessTarget(), dt);
+    this.lit = darkness > 0 ? darkenGrade(this.grade, darkness, this.darkened) : this.grade;
     shownGrade(this.lit, this.shown);
     const [r, g, b] = this.shown;
     const level = frame.dayNight === false ? 0 : nightLevel(this.lit);
@@ -247,6 +256,10 @@ export class SceneLight {
     this.map = null;
     this.glow?.destroy(true);
     this.glow = null;
+  }
+
+  private darknessTarget(): number {
+    return Math.max(this.attackOn ? ATTACK_DARKNESS : 0, this.ruleDarkness);
   }
 
   /** Place a pool in the light map per light, and a flame for a fire. */

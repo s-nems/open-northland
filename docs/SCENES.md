@@ -60,6 +60,9 @@ entries.
 The `farm-construction` scene starts at ×2 and places a working construction crew beside a finished farm.
 The `terrain-edits` scene exercises saved terrain tint edits and a scripted build ban. Its western
 patch is tinted brown and its eastern patch green.
+`?scene=darkness` lets a map rule's full night fall over a headquarters and a home beside a warm patch
+of ground, then lifts it after 15 seconds. The patch should keep its colour under the night, the
+houses' lamps should come up, and the day should come back in a soft fade.
 
 `?scene=wonder-levels` stands every wonder in its own row, one finished house per level from level 0
 in the west to the top level in the east. The bar at the top moves the view to one wonder. Each level

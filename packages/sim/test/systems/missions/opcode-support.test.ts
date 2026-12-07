@@ -270,6 +270,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   PlayMusic: { opcode: 'PlayMusic', player: 0, music: { kind: 'recording', recording: 0 } },
   ReplaceHumansWeapon: { opcode: 'ReplaceHumansWeapon', humanId: 7, weapon: 1, newWeapon: 2 },
   SetPlayerLootless: { opcode: 'SetPlayerLootless', player: 0, lootless: true },
+  SetDarkness: { opcode: 'SetDarkness', darknessPct: 60 },
   DamageHumansInArea: { opcode: 'DamageHumansInArea', player: 0, point: POINT, range: 2, amount: 10 },
   RepairHouses: { opcode: 'RepairHouses', objectId: 7, amount: 10, percent: true },
   SetHousesHitpoints: { opcode: 'SetHousesHitpoints', objectId: 7, amount: 10 },

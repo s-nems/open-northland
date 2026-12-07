@@ -602,6 +602,7 @@
       "setBuildingLevel": ["buildings: buildings", "level: count"],
       "setBuildingOverlay": ["buildings: buildings", "overlay: overlay", "shown: flag"],
       "setCounter": ["counter: counter", "value: counterValue"],
+      "setDarkness": ["darknessPct: darkness"],
       "setGateOpen": ["seat: seat", "point: point", "open: flag"],
       "setPeopleBehavior": ["people: people", "behavior: personTraits", "active: flag"],
       "setPeopleFightExperience": ["people: people", "fightPoints: fightPoints"],

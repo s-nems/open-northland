@@ -8,6 +8,7 @@ import {
   ContentName,
   Count,
   FightExperiencePoints,
+  FULL_DARKNESS_PCT,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   Int32,
   LOGIC_SOUND_NAMES,
@@ -309,6 +310,8 @@ export const LINE_VALUES = {
   /** The share of a group's members a line reaches, in percent, each member drawn alone; the whole
    *  group draws nothing. */
   share: z.number().int().min(1).max(SHARE_WHOLE_PCT),
+  /** How far the world's light falls toward a full night, in percent; 0 is the map's own light. */
+  darkness: z.number().int().min(0).max(FULL_DARKNESS_PCT),
   hitpointUnit: z.enum(HITPOINT_UNITS),
   /** Fish a line adds to the water of an area. */
   fishCount: z.number().int().min(1).max(FISH_PER_LINE_MAX),
@@ -813,6 +816,7 @@ const OWN_RESULT_FIELDS = {
     { field: 'seat', value: 'seat', into: 'player' },
     { field: 'lootless', value: 'flag', into: 'lootless' },
   ],
+  SetDarkness: [{ field: 'darknessPct', value: 'darkness', into: 'darknessPct' }],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;
