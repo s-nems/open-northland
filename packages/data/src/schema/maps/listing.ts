@@ -58,8 +58,11 @@ export const MapsIndexEntry = z.strictObject({
   campaign: MapMeta.shape.campaign,
   name: MapMeta.shape.name,
   description: MapMeta.shape.description,
-  /** The menu picture's asset, served as `maps/<id>.asset-<picture>.png`; absent without one. */
+  /** The menu picture's asset, served as `maps/<id>.asset-<picture>.png`, or `.webp` with
+   *  `pictureType`; absent without one. */
   picture: AssetId.optional(),
+  /** The menu picture's type where it is no PNG: a map made in the format may hold a WebP one. */
+  pictureType: z.literal('image/webp').optional(),
   /** Whether the terrain minimap `maps/<id>.map.png` exists. */
   minimap: z.boolean(),
   /** The languages the briefing's recordings speak, in registry order. Absent when it has none, as

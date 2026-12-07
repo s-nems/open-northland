@@ -141,12 +141,15 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     ...(tutorialStep !== undefined ? { tutorialStep } : {}),
     ...(description !== undefined ? { description } : {}),
     picture: entry.picture !== undefined,
-    // A shipped map's pictures are the importer's PNGs; `mapSourceItem` shows an installed map's own.
+    // A shipped map's picture is served beside it; `mapSourceItem` shows an installed map's own.
     ...(entry.picture === undefined
       ? {}
       : {
           pictureUrl: contentUrl(
-            mapFilePath(entry.id, assetFileSuffix({ id: entry.picture, type: 'image/png' })),
+            mapFilePath(
+              entry.id,
+              assetFileSuffix({ id: entry.picture, type: entry.pictureType ?? 'image/png' }),
+            ),
           ),
         }),
     minimap: entry.minimap,

@@ -180,7 +180,9 @@ carries `joined`: `mainFingerprint`, its fingerprint when converted without join
 sub-map's `id` with its separate `mapId` and `folder`, so a catalogue copy converted that way still
 matches it. A map whose meta document names a version (`identity.version`) carries `version`: its
 `label` and `changed`, set when the map's revision moved past the one the label was given at; the
-lists show it beside the title and nothing branches on it.
+lists show it beside the title and nothing branches on it. `picture` names the menu picture's asset,
+served as `maps/<id>.asset-<picture>.png`; a WebP one, which a map made in the format may hold, also
+carries `pictureType: "image/webp"` and is served with its own extension.
 
 The map's title and description (meta `title` and `description`, `/maps-index` `name` and
 `description`) and each roster seat's `name` (a texts-document text the script names, and

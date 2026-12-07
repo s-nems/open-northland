@@ -117,6 +117,7 @@ function listedMap(
   const relations = script === null ? [] : mapSeatRelations(script);
   const narration = narratedLanguages(briefing);
   const version = mapVersion(meta);
+  const pictureType = meta.assets.find((asset) => asset.id === meta.picture)?.type;
   return {
     id: meta.header.map,
     fingerprint,
@@ -127,6 +128,7 @@ function listedMap(
     name: servedText(meta.title),
     ...(meta.description === undefined ? {} : { description: servedText(meta.description) }),
     ...(meta.picture === undefined ? {} : { picture: meta.picture }),
+    ...(pictureType === 'image/webp' ? { pictureType } : {}),
     minimap: map.minimap,
     ...(narration.length > 0 ? { narration } : {}),
     ...(players.length > 0 ? { players } : {}),

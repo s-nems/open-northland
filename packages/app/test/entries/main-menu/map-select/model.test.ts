@@ -226,6 +226,8 @@ describe('map preview views', () => {
 
   it('names the menu picture asset and the minimap files apart', () => {
     expect(mapPreviewUrl(free, 'picture')).toBe(`/maps/kraina.asset-${MENU_PICTURE}.png`);
+    const webp = mapItem({ id: 'fiord', ...both, pictureType: 'image/webp' });
+    expect(mapPreviewUrl(webp, 'picture')).toBe(`/maps/fiord.asset-${MENU_PICTURE}.webp`);
     expect(mapPreviewUrl(free, 'map')).toBe('/maps/kraina.map.png');
     expect(mapPreviewUrl({ id: 'a b' }, 'map')).toBe('/maps/a%20b.map.png');
   });

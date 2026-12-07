@@ -61,21 +61,26 @@ describe('mapsIndexEntry', () => {
         pol: [{ kind: 'voice' as const, asset: ASSET }],
       },
     };
-    const row = mapsIndexEntry({
-      provenance: { kind: 'mod', folder: 'arena' },
-      terrain: decodeTerrain(map.terrainDocument),
-      script: map.scriptDocument,
-      documents: {
-        texts,
-        meta: { ...meta, picture: ASSET, listing },
-        briefing: { ...briefing, pages: [voiced] },
-      },
-      subMaps: [],
-      content: TABLES.lowering,
-      minimap: true,
-    });
+    const picture = { id: ASSET, bytes: 1, width: 1, height: 1 };
+    const rowOf = (type: 'image/png' | 'image/webp') =>
+      mapsIndexEntry({
+        provenance: { kind: 'mod', folder: 'arena' },
+        terrain: decodeTerrain(map.terrainDocument),
+        script: map.scriptDocument,
+        documents: {
+          texts,
+          meta: { ...meta, picture: ASSET, assets: [{ ...picture, type }], listing },
+          briefing: { ...briefing, pages: [voiced] },
+        },
+        subMaps: [],
+        content: TABLES.lowering,
+        minimap: true,
+      });
+    expect(rowOf('image/png').pictureType).toBeUndefined();
+    const row = rowOf('image/webp');
     expect(row).toMatchObject({
       picture: ASSET,
+      pictureType: 'image/webp',
       minimap: true,
       narration: ['pol', 'eng'],
       campaign: { campaignId: 2, missionId: 5 },
