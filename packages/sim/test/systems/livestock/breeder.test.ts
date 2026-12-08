@@ -5,6 +5,7 @@ import {
   CurrentAtomic,
   DraughtAnimal,
   FarmAnimal,
+  Health,
   MoveGoal,
   Position,
   Production,
@@ -18,6 +19,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import {
   ANIMAL_ADULT_AGE_TICKS,
+  cleanupSystem,
   LIVESTOCK_ASSIGN_PERIOD_TICKS,
   livestockAssignmentSystem,
   livestockGrowthSystem,
@@ -218,6 +220,21 @@ describe('the breeder cycle - adopt, take, flush, slaughter, breed', () => {
     livestockAssignmentSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.has(stranded, FarmAnimal)).toBe(false);
+    expect(herdRow(sim, farm)).toBe(1);
+  });
+
+  it('recounts a farm row when a hunter or a fight kills one of its animals', () => {
+    const sim = livestockSim();
+    const { farm } = farmWithBreeder(sim); // employed but not planning, as on a need errand
+    const killed = cowAt(sim, 22, 20, { owner: P0, farm });
+    cowAt(sim, 24, 20, { owner: P0, farm });
+    recountHerdRows(sim.world, ctxOf(sim), farm);
+    expect(herdRow(sim, farm)).toBe(2);
+
+    sim.world.mut(killed, Health).hitpoints = 0;
+    cleanupSystem(sim.world, ctxOf(sim));
+
+    expect(sim.world.isAlive(killed)).toBe(false);
     expect(herdRow(sim, farm)).toBe(1);
   });
 

@@ -29,6 +29,7 @@ import { removeWorkFlag } from '../economy/work-flag.js';
 import { isMinor } from '../family/households.js';
 import { releaseWidowedParentsOf, settleWidowhood } from '../family/widowhood.js';
 import { setLandscape } from '../landscape/edits.js';
+import { releaseFromHerd } from '../livestock/herd.js';
 import { animalRecord, firstLandscapeGfxOf, isSoldier, MEAT_LANDSCAPE_SLUG } from '../readviews/index.js';
 import { abandonCargoRun } from '../vehicles/cargo.js';
 import { abandonHaulingCart, releaseHaulingCart, releaseTradeShip } from '../vehicles/hauling-cart.js';
@@ -64,6 +65,7 @@ export function reap(world: World, ctx: SystemContext, e: Entity): void {
   releaseHaulingCart(world, ctx, e); // the cart stands where its carrier fell, the load in its hold
   const dropsNothing = owner !== undefined && seatLootless(world, owner.player);
   const loot = dropsNothing ? null : droppedOnDeathOf(world, ctx.content, e);
+  releaseFromHerd(world, ctx, e);
   removeSettlerSilently(world, e);
   scatterSpilledStock(world, ctx, loot);
 }
