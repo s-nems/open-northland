@@ -313,7 +313,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     words,
     owners: () => ownerChoices(scope, model.meta.language, deps.map),
     chestReward: content.chestReward,
-    // The options show only while a single kind is chosen.
+    // Level options show only while a single kind is chosen.
     onLevel(level) {
       const kind = kindOf(chosen);
       if (kind !== null) settings.keepLevel(kind, level);

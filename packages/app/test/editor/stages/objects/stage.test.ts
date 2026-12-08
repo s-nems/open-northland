@@ -2,7 +2,7 @@
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
-import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
+import { IN_SET, type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { type LandscapeGroup, landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import {
@@ -2907,6 +2907,64 @@ describe('a building’s set, look and stage', () => {
     pickIn(inspector(), 'unit.stage', '2: w budowie');
     expect(unit('u9')).toMatchObject({ stage: 1 });
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.stage');
+    stage.dispose();
+  });
+
+  it('places an infinite deposit from a deposit group on meadow with full level and ∞ badge', async () => {
+    const ironKind = landscapeKinds({
+      goods: [],
+      landscape: [{ typeId: 17, id: 'iron_mine', maxValency: 6, allowedOnEverything: true }],
+      landscapeGfx: [{ editName: 'iron 01', logicType: 17, maxValency: 6, frames: [0, 1, 2, 3, 4, 5] }],
+    }).get('iron 01');
+    if (ironKind === undefined) throw new Error('missing iron kind');
+    const ironEntry: LandscapeEntry = {
+      thing: 'landscape',
+      kind: ironKind,
+      label: 'Złoże żelaza 1',
+      gameName: null,
+      level: { kind: 'amount', good: 'Żelazo', goodId: 'iron' },
+      group: null,
+      rarelyPlaced: false,
+      size: null,
+      bodyCells: 0,
+      alike: null,
+      drawnAs: null,
+      wall: null,
+      search: { name: ['złoże', 'żelaza'], graphic: ['iron', '01'], category: [] },
+    };
+    const ironGroup: LandscapeGroup = {
+      name: 'Złoże żelaza',
+      category: 'deposits',
+      items: [{ kind: ironKind, level: 2, weight: 1 }],
+    };
+    const model = openMapModel(openedFixture().map);
+    const { stage, seen } = await openedStage(
+      model,
+      undefined,
+      undefined,
+      null,
+      CHOICES,
+      [ironEntry],
+      [ironGroup],
+    );
+    const depositsTab = [
+      ...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__categories button'),
+    ].find((button) => button.textContent?.includes('Złoża') === true);
+    depositsTab?.click();
+    chooseTile(stage.element, 'Złoże żelaza');
+    // Single placing of a deposit group shows the infinite toggle without switching to Graphics.
+    const infiniteSwitch = stage.element.querySelector<HTMLButtonElement>(
+      '.editor-objects__options [data-key="objects.infinite"]',
+    );
+    expect(infiniteSwitch).not.toBeNull();
+    expect(infiniteSwitch?.closest('[hidden]')).toBeNull();
+    infiniteSwitch?.click();
+    const { pick } = seen;
+    if (pick === null) throw new Error('the stage armed nothing');
+    pick.picked(FREE_NODE, 1, { alt: false, clientX: 0, clientY: 0 });
+    const at = FREE_NODE.row * model.main.terrain.width * HALF_CELLS_PER_CELL + FREE_NODE.col;
+    expect(model.main.terrain.lanes.objectInfinite[at]).toBe(IN_SET);
+    expect(model.main.terrain.lanes.objectLevel[at]).toBe(ironKind.highest);
     stage.dispose();
   });
 });
