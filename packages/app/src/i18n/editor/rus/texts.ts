@@ -38,6 +38,7 @@ export const texts = {
     removeFile: 'удаление файла «{name}»',
     removeUnused: 'удаление неиспользуемых файлов ({count})',
     replaceFile: 'замена файла «{name}»',
+    renameFile: 'переименование файла «{name}»',
     mapPicture: 'изображение карты: {name}',
     pagePicture: 'изображение брифинга: {name}',
     pageVoice: 'запись диктора: {name}',
@@ -431,6 +432,7 @@ export const texts = {
         'Сюда попадут изображение карты, изображения брифингов и записи диктора. Изображение карты можно добавить и прямо на вкладке «Карта».',
     },
     columns: { name: 'Файл', kind: 'Вид', size: 'Размер', uses: 'Где используется' },
+    nameField: 'Название файла',
     kinds: { picture: 'изображение', recording: 'запись' },
     unnamed: { picture: 'изображение № {number}', recording: 'запись № {number}' },
     named: {

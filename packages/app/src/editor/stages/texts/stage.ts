@@ -54,9 +54,9 @@ import './texts.css';
 
 /** The tabs of the stage, in their order. */
 const TEXTS_TABS = ['map', 'ruleTexts', 'pages', 'files'] as const;
-/** The steps of the list of files: a file added there, removed or put in another's place. */
+/** The steps of the list of files: a file added there, removed, renamed or put in another's place. */
 const FILE_STEPS: ReadonlySet<string> = new Set(
-  (['newFile', 'removeFile', 'removeUnused', 'replaceFile'] satisfies readonly AssetStep[]).map(
+  (['newFile', 'removeFile', 'removeUnused', 'replaceFile', 'renameFile'] satisfies readonly AssetStep[]).map(
     (step) => `texts.steps.${step}`,
   ),
 );

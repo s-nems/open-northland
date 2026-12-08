@@ -38,6 +38,7 @@ export const texts = {
     removeFile: 'usunięcie pliku „{name}”',
     removeUnused: 'usunięcie nieużywanych plików ({count})',
     replaceFile: 'zastąpienie pliku „{name}”',
+    renameFile: 'zmiana nazwy pliku „{name}”',
     mapPicture: 'obraz mapy: {name}',
     pagePicture: 'obraz odprawy: {name}',
     pageVoice: 'nagranie lektora: {name}',
@@ -426,6 +427,7 @@ export const texts = {
         'Tu trafią obraz mapy, obrazy odpraw i nagrania lektora. Obraz mapy dodasz też prosto z zakładki Mapa.',
     },
     columns: { name: 'Plik', kind: 'Rodzaj', size: 'Rozmiar', uses: 'Gdzie używany' },
+    nameField: 'Nazwa pliku',
     kinds: { picture: 'obraz', recording: 'nagranie' },
     unnamed: { picture: 'obraz nr {number}', recording: 'nagranie nr {number}' },
     named: {

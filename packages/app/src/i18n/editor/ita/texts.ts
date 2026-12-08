@@ -39,6 +39,7 @@ export const texts = {
     removeFile: 'rimozione del file «{name}»',
     removeUnused: 'rimozione dei file inutilizzati ({count})',
     replaceFile: 'sostituzione del file «{name}»',
+    renameFile: 'rinomina del file «{name}»',
     mapPicture: 'immagine della mappa: {name}',
     pagePicture: 'immagine del briefing: {name}',
     pageVoice: 'registrazione del narratore: {name}',
@@ -440,6 +441,7 @@ export const texts = {
         "Qui arrivano l'immagine della mappa, le immagini dei briefing e le registrazioni del narratore. L'immagine della mappa si aggiunge anche dalla scheda Mappa.",
     },
     columns: { name: 'File', kind: 'Tipo', size: 'Dimensione', uses: 'Usato in' },
+    nameField: 'Nome del file',
     kinds: { picture: 'immagine', recording: 'registrazione' },
     unnamed: { picture: 'immagine n. {number}', recording: 'registrazione n. {number}' },
     named: {

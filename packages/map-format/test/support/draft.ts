@@ -1,5 +1,7 @@
 import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { type CorpusMap, corpusLines, headerOf, smallScope, terrainOf } from './corpus.js';
+import { EVERY_KIND } from './every-kind.js';
+import { FROST_BAY } from './frost-bay.js';
 
 /**
  * A Draft: a scenario made in the editor and saved before it plays, so the game lists it as a draft.
@@ -150,6 +152,12 @@ const script = {
 };
 
 const SUB = 's1';
+const PNG_SIDE = 4;
+const WEBP_SIDE = 2;
+/** Unlabelled pictures from the other corpus maps, so both labelled and unlabelled pictures are tested. */
+const [png] = FROST_BAY.assets;
+const [webp] = EVERY_KIND.assets;
+if (png === undefined || webp === undefined) throw new Error('expected corpus pictures');
 
 export const DRAFT: CorpusMap = {
   id: MAP,
@@ -167,7 +175,10 @@ export const DRAFT: CorpusMap = {
     origin: { kind: 'editor', copyOf: { map: SOURCE_MAP } },
     listing: { types: ['userSinglePlayer'], roomDefaults: {} },
     subMaps: [{ id: SUB, title: { pol: 'Piwnica' } }],
-    assets: [],
+    assets: [
+      { id: png.id, type: 'image/png', bytes: png.bytes.length, width: PNG_SIDE, height: PNG_SIDE },
+      { id: webp.id, type: 'image/webp', bytes: webp.bytes.length, width: WEBP_SIDE, height: WEBP_SIDE },
+    ],
   },
   main: {
     terrain: terrainOf(header, SIDE, SIDE, undefined, { everyLane: false }),
@@ -176,5 +187,5 @@ export const DRAFT: CorpusMap = {
     briefing: { header: header('briefing'), pages: [] },
   },
   subMaps: new Map([[SUB, smallScope(header, SUB)]]),
-  assets: [],
+  assets: [png, webp],
 };

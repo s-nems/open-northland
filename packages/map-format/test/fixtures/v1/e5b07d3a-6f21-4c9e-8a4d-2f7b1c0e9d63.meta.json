@@ -46,5 +46,20 @@
       }
     }
   ],
-  "assets": []
+  "assets": [
+    {
+      "id": "852289ab919cd6d4",
+      "type": "image/png",
+      "bytes": 129,
+      "width": 4,
+      "height": 4
+    },
+    {
+      "id": "fc25a5eaae747296",
+      "type": "image/webp",
+      "bytes": 72,
+      "width": 2,
+      "height": 2
+    }
+  ]
 }

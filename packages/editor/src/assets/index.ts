@@ -6,9 +6,11 @@ export {
   addAsset,
   assetAt,
   assetBudget,
+  defaultAssetLabel,
   placeKind,
   removeAsset,
   removeUnusedAssets,
+  renameAsset,
   replaceAsset,
   setMapPicture,
 } from './edit.js';

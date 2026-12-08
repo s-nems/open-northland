@@ -146,13 +146,15 @@ const reviewedBinaryAssets = new Set([
 ]);
 
 // The map format corpus's assets, the same in the corpus of every format version: a 4 x 4 gradient
-// and a tenth of a second of a 440 Hz tone made by the project's own PNG and Ogg Opus encoders, the
-// tone held by two corpus maps, and a 2 x 2 colour grid made by libwebp's lossless encoder.
+// and a tenth of a second of a 440 Hz tone made by the project's own PNG and Ogg Opus encoders, and
+// a 2 x 2 colour grid made by libwebp's lossless encoder, each held by two corpus maps.
 const reviewedCorpusAssets = new Set([
   '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-852289ab919cd6d4.png',
   '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-9f6a6127fd36cf91.ogg',
   '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37.asset-9f6a6127fd36cf91.ogg',
   '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37.asset-fc25a5eaae747296.webp',
+  'e5b07d3a-6f21-4c9e-8a4d-2f7b1c0e9d63.asset-852289ab919cd6d4.png',
+  'e5b07d3a-6f21-4c9e-8a4d-2f7b1c0e9d63.asset-fc25a5eaae747296.webp',
 ]);
 const CORPUS_FILE = /^packages\/map-format\/test\/fixtures\/v[1-9][0-9]*\/([^/]+)$/;
 const isCorpusAsset = (file) => reviewedCorpusAssets.has(CORPUS_FILE.exec(file)?.[1]);

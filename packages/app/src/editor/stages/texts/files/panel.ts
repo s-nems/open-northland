@@ -6,6 +6,7 @@ import {
   placeKind,
   removeAsset,
   removeUnusedAssets,
+  renameAsset,
   setMapPicture,
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type DocumentEdit, type History } from '@open-northland/editor/history';
@@ -40,7 +41,7 @@ import {
 } from './session.js';
 import { createFileSlot, type FileSlotView } from './slot.js';
 import { createFilesTab, type FileRow, type FilesTabView } from './tab.js';
-import { type FileWordsContext, fileName, fileSize, sourceText, useText } from './words.js';
+import { type FileWordsContext, fallbackFileName, fileName, fileSize, sourceText, useText } from './words.js';
 
 /** A tab of the Texts stage that the files lead to. */
 export type FilesLeadTo = 'map' | 'pages' | 'files';
@@ -212,6 +213,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
     play: (id) => media.play(id),
     stop: () => media.stop(),
+    rename(row, label) {
+      commit(renameAsset(model, row.asset.id, label, row.fallback));
+      show();
+    },
     replace: (row, file) => session.replace(row.asset.id, file),
     remove,
     removeUnused() {
@@ -271,17 +276,24 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     return read;
   }
 
-  function nameOf(asset: Asset): string {
+  function namingOf(asset: Asset) {
     const { uses, numbers } = namers();
-    const naming = {
+    return {
       uploaded: session.source(asset.id)?.name,
       use: uses.get(asset.id)?.[0],
       number: numbers.get(asset.id) ?? 0,
     };
-    return fileName(asset, naming, context());
   }
 
-  /** The name `asset` was uploaded under, where its row is named by the place that uses it. */
+  function nameOf(asset: Asset): string {
+    return fileName(asset, namingOf(asset), context());
+  }
+
+  function fallbackOf(asset: Asset): string {
+    return fallbackFileName(asset, namingOf(asset), context());
+  }
+
+  /** The name `asset` was uploaded under, where its row is named otherwise. */
   function uploadedBeside(asset: Asset): string | null {
     const uploaded = session.source(asset.id)?.name;
     return uploaded === undefined || uploaded === nameOf(asset) ? null : uploaded;
@@ -299,6 +311,8 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       rows: model.meta.assets.map((asset) => ({
         asset,
         name: nameOf(asset),
+        fallback: fallbackOf(asset),
+        label: asset.label ?? '',
         uploaded: uploadedBeside(asset),
         source: sourceText(session.source(asset.id), asset, context()),
         uses: uses.get(asset.id) ?? [],
@@ -411,12 +425,19 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         return;
       }
       const kept = new Set(model.meta.assets.map((asset) => asset.id));
-      tab.focusRowAt(
-        Math.max(
-          0,
-          before.findIndex((asset) => !kept.has(asset.id)),
-        ),
+      const gone = before.findIndex((asset) => !kept.has(asset.id));
+      if (gone >= 0) {
+        tab.focusRowAt(gone);
+        return;
+      }
+      const renamed = model.meta.assets.find(
+        (asset) => before.find((each) => each.id === asset.id)?.label !== asset.label,
       );
+      if (renamed !== undefined) {
+        tab.focusName(renamed.id);
+        return;
+      }
+      tab.focusRowAt(0);
     },
     silence: () => media.stop(),
     pages: {

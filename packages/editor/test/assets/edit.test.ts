@@ -12,8 +12,10 @@ import { describe, expect, it } from 'vitest';
 import {
   addAsset,
   assetUses,
+  defaultAssetLabel,
   removeAsset,
   removeUnusedAssets,
+  renameAsset,
   replaceAsset,
 } from '../../src/assets/index.js';
 import { commitDocumentEdit, createHistory, type DocumentEdit } from '../../src/history/index.js';
@@ -330,5 +332,46 @@ describe('a map’s own audio', () => {
 
     commitDocumentEdit(model, history, removeAsset(model, voice.id, 'plik'));
     expect(audioLines(model)).toMatchObject([{ sound: null }, { music: null }]);
+  });
+});
+
+describe('naming a file', () => {
+  it('derives an initial label from an uploaded filename without its extension', () => {
+    expect(defaultAssetLabel('Bitwa o północ.mp3')).toBe('Bitwa o północ');
+    expect(defaultAssetLabel('01. Wioska.ogg')).toBe('01. Wioska');
+    expect(defaultAssetLabel('01. Wioska')).toBe('01. Wioska');
+    expect(defaultAssetLabel('.ogg')).toBe('.ogg');
+    expect(defaultAssetLabel('   ')).toBeUndefined();
+  });
+
+  it('renames and clears a file label in one undoable step, and keeps the label on replace', () => {
+    const { model, history, stored: files } = opened();
+    commitDocumentEdit(model, history, renameAsset(model, VOICE_PL, '  Muzyka bitwy  ', 'fallback'));
+    expect(model.meta.assets.find((asset) => asset.id === VOICE_PL)?.label).toBe('Muzyka bitwy');
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.renameFile',
+      params: { name: 'Muzyka bitwy' },
+    });
+    expect(revalidated(model, files).ok).toBe(true);
+
+    // An unchanged label leaves no step.
+    const before = history.state;
+    commitDocumentEdit(model, history, renameAsset(model, VOICE_PL, 'Muzyka bitwy', 'fallback'));
+    expect(history.state).toBe(before);
+
+    // Replacing the file preserves its authored label over the new file's own label.
+    const next: Asset = { ...stored(model, new Uint8Array([42]), 'audio/ogg'), label: 'export_v2' };
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, VOICE_PL, next, 'Muzyka bitwy')));
+    expect(model.meta.assets.find((asset) => asset.id === next.id)?.label).toBe('Muzyka bitwy');
+
+    // Clearing the label removes it and falls back on undo.
+    commitDocumentEdit(model, history, renameAsset(model, next.id, '   ', 'muzyka mapy'));
+    expect(model.meta.assets.find((asset) => asset.id === next.id)?.label).toBeUndefined();
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.renameFile',
+      params: { name: 'muzyka mapy' },
+    });
+    history.undo();
+    expect(model.meta.assets.find((asset) => asset.id === next.id)?.label).toBe('Muzyka bitwy');
   });
 });

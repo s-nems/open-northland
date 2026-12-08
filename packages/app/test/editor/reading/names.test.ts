@@ -99,4 +99,25 @@ describe("the map's names in a rule's sentence", () => {
     expect(names.place('p1')?.label).toBe('Plaża');
     expect(names.signal('sg1')).toEqual({ label: 'Atak', number: 1 });
   });
+
+  it('names a recording by its authored label (shown safely), else by its number among the map’s files', async () => {
+    const { names, model } = await namesOf('pol');
+    model.setMeta(
+      {
+        ...model.meta,
+        assets: [
+          { id: '1111111111111111', type: 'audio/ogg', bytes: 100, label: 'Muzyka bitwy' },
+          { id: '2222222222222222', type: 'audio/ogg', bytes: 100 },
+          { id: '3333333333333333', type: 'audio/ogg', bytes: 100, label: '‮Fanfara' },
+        ],
+      },
+      ['assets'],
+    );
+    expect([
+      names.recording('1111111111111111'),
+      names.recording('2222222222222222'),
+      names.recording('3333333333333333'),
+      names.recording('9999999999999999'),
+    ]).toEqual(['Muzyka bitwy', 'nagranie nr 2', '\uFFFDFanfara', undefined]);
+  });
 });

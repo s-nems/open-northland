@@ -42,7 +42,7 @@ export interface FileWordsContext {
 /** A use of a recording outside the briefing: a sub-map's music, or a rule. */
 export type PlaceUse = Extract<AssetUse, { readonly kind: 'music' | 'rule' }>;
 
-/** What names a file, which the map stores no name of. */
+/** What names a file when it carries no authored label of its own. */
 export interface FileNaming {
   /** The name it was uploaded under this session. */
   readonly uploaded: string | undefined;
@@ -90,12 +90,11 @@ export function recordingMinutes(profile: RecordingProfile): string {
 }
 
 /**
- * The name a file shows: the first place that uses it, with its place among that page's pictures or
- * recordings where the page holds several, so a file in use is named the same before and after
- * another takes its place; else the name it was uploaded under this session; else its kind and its
- * number among the map's files.
+ * The automatic name a file takes when it has no authored label: the first place that uses it, with
+ * its place among that page's pictures or recordings where the page holds several; else the name it
+ * was uploaded under this session; else its kind and its number among the map's files.
  */
-export function fileName(
+export function fallbackFileName(
   asset: Asset,
   { uploaded, use, number }: FileNaming,
   context: FileWordsContext,
@@ -119,6 +118,14 @@ export function fileName(
   };
   if (use.language === null) return formatMessage(several ? named.pictureOf : named.picture, place);
   return formatMessage(several ? named.recordingOf : named.recording, place);
+}
+
+/**
+ * The name a file shows across the editor: its authored label (shown safely) when set, else its
+ * automatic {@link fallbackFileName}.
+ */
+export function fileName(asset: Asset, naming: FileNaming, context: FileWordsContext): string {
+  return asset.label !== undefined ? shownMapText(asset.label) : fallbackFileName(asset, naming, context);
 }
 
 /** Where a file is used, as „Gdzie używany” names it; a page's name is shown safely. */

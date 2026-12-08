@@ -81,12 +81,14 @@
       "type": "image/png",
       "bytes": 129,
       "width": 4,
-      "height": 4
+      "height": 4,
+      "label": "Zatoka"
     },
     {
       "id": "9f6a6127fd36cf91",
       "type": "audio/ogg",
-      "bytes": 621
+      "bytes": 621,
+      "label": "Narracja"
     }
   ]
 }

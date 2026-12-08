@@ -907,7 +907,7 @@ describe('the slots of a page`s files', () => {
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageVoice', params: { name: 'lektor.wav' } });
     // The English recording before it still plays on the converted page.
     expect(toasts.at(-1)).toBe('Nagranie „lektor.wav” zapisano jako Ogg Opus: 1 KiB.');
-    expect(chosen(voiceSlot('English'))).toBe('Wstęp: nagranie (English) · 1 KiB');
+    expect(chosen(voiceSlot('English'))).toBe('lektor · 1 KiB');
 
     answers.set('fiord.png', Promise.resolve(picture(320, 200, { width: 320, height: 200 })));
     upload(pictureSlot(), 'fiord.png', 'image/png');
@@ -1032,14 +1032,14 @@ describe('the slots of a page`s files', () => {
     // A slot that gives up its recording, picked or uploaded over, stops it.
     click(play() as Element);
     pickIn(voiceSlot('English'), 'Wstęp: nagranie (Polski)');
-    pickIn(voiceSlot('English'), 'lektor.wav');
+    pickIn(voiceSlot('English'), 'lektor');
     expect(play()?.textContent).toBe('Odtwórz');
     click(play() as Element);
     answers.set('drugi.wav', Promise.resolve(recording(60)));
     upload(voiceSlot('English'), 'drugi.wav', 'audio/wav');
     await ticks();
-    expect(chosen(voiceSlot('English'))).toBe('Wstęp: nagranie (English) · 1 KiB');
-    pickIn(voiceSlot('English'), 'lektor.wav');
+    expect(chosen(voiceSlot('English'))).toBe('drugi · 1 KiB');
+    pickIn(voiceSlot('English'), 'lektor');
     expect(play()?.textContent).toBe('Odtwórz');
     // Nothing plays on out of view: another tab or another stage stops it.
     click(play() as Element);
@@ -1051,9 +1051,10 @@ describe('the slots of a page`s files', () => {
     expect(play()?.textContent).toBe('Odtwórz');
 
     click(tabNamed('Pliki'));
-    const row = [...document.querySelectorAll('.editor-files__row')].find(
-      (each) => each.querySelector('b')?.textContent === 'Wstęp: nagranie (Polski)',
-    );
+    const row = [...document.querySelectorAll('.editor-files__row')].find((each) => {
+      const input = each.querySelector<HTMLInputElement>('.editor-files__nameinput');
+      return (input?.value || input?.placeholder) === 'Wstęp: nagranie (Polski)';
+    });
     const link = [...(row?.querySelectorAll('button') ?? [])].find((each) =>
       each.textContent?.startsWith('odprawa „Wstęp”'),
     );

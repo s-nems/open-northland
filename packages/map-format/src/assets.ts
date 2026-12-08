@@ -2,6 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { ASSET_ID_HEX_DIGITS, AssetId } from '@open-northland/data';
 import { z } from 'zod';
+import { Label } from './ids.js';
 import { PNG_SIGNATURE } from './picture.js';
 
 const MIB = 1024 * 1024;
@@ -45,6 +46,7 @@ const picture = <Type extends string>(type: Type) =>
     bytes: z.number().int().min(1).max(MAX_PICTURE_BYTES),
     width: side,
     height: side,
+    label: Label.optional(),
   });
 
 /** A picture or recording of the map, named by its bytes. */
@@ -57,6 +59,7 @@ export const Asset = z.discriminatedUnion('type', [
     id: AssetId,
     type: z.literal('audio/ogg'),
     bytes: z.number().int().min(1).max(MAX_RECORDING_BYTES),
+    label: Label.optional(),
   }),
 ]);
 export type Asset = z.infer<typeof Asset>;

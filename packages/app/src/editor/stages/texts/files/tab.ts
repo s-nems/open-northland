@@ -1,7 +1,7 @@
 import type { AssetId } from '@open-northland/data';
 import type { AssetUse } from '@open-northland/editor/assets';
 import type { EditorDocument } from '@open-northland/editor/model';
-import type { Asset } from '@open-northland/map-format';
+import { type Asset, MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,
@@ -13,9 +13,11 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
+import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import { createFlash } from '../../../controls/flash.js';
 import { noteLine } from '../../../controls/note.js';
+import { showStored, writeStored } from '../../../controls/stored-text.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import type { RoomSizeState } from './room-size.js';
 import type { PendingUpload } from './session.js';
@@ -39,7 +41,12 @@ export const UPLOAD_ACCEPT = {
 /** One file of the map as the table lists it. */
 export interface FileRow {
   readonly asset: Asset;
+  /** The name shown across the editor: the authored label, else `fallback`. */
   readonly name: string;
+  /** The automatic name shown as placeholder when the file has no authored label. */
+  readonly fallback: string;
+  /** The authored label stored on the asset, or empty when unlabelled. */
+  readonly label: string;
   /** The name it was uploaded under this session, where the row is named otherwise. */
   readonly uploaded: string | null;
   /** What it was before it entered the map, for a file uploaded this session. */
@@ -79,6 +86,7 @@ export interface FilesTabEvents {
   preview(row: FileRow): void;
   play(id: AssetId): void;
   stop(): void;
+  rename(row: FileRow, label: string): void;
   replace(row: FileRow, file: File): void;
   remove(row: FileRow): void;
   removeUnused(): void;
@@ -99,6 +107,8 @@ export interface FilesTab {
   focusReplace(id: AssetId): void;
   /** Brings the row of file `id` into view and puts the keyboard on it. */
   focusRow(id: AssetId): void;
+  /** Brings the row of file `id` into view and puts the keyboard in its name field. */
+  focusName(id: AssetId): void;
   /** Puts the keyboard on the row now at `index`, the last row past the end, or on „Dodaj plik” when
    *  no row is left: on the row and on none of its buttons, so a key held down acts on no other file. */
   focusRowAt(index: number): void;
@@ -265,88 +275,152 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
           { root },
         );
 
-  function nameCell(glyph: string, name: string, second: string | null = null): HTMLTableCellElement {
-    const node = element('td', '');
-    const label = element('span', 'editor-files__name', glyph);
-    // The name and, under it, the name the file came under: beside the glyph and the thumbnail.
-    const names = element('span', 'editor-files__names');
-    const bold = element('b', 'editor-maptext');
-    write(bold, name);
-    names.append(bold);
-    if (second !== null) {
-      const line = element('small', 'editor-files__uploaded');
-      write(line, second);
-      names.append(line);
-    }
-    label.append(names);
-    node.append(label);
-    return node;
+  interface HeldRow {
+    row: FileRow;
+    readonly tr: HTMLTableRowElement;
+    readonly nameInput: HTMLInputElement;
+    readonly uploaded: HTMLElement;
+    readonly missing: HTMLElement;
+    readonly thumb: HTMLImageElement | null;
+    readonly kindCell: HTMLTableCellElement;
+    readonly sizeCell: HTMLTableCellElement;
+    readonly usesCell: HTMLTableCellElement;
+    readonly actionsCell: HTMLTableCellElement;
   }
+  /** Kept per listed asset while it stays in the table, so typing in its name field survives redraws. */
+  const heldRows = new Map<AssetId, HeldRow>();
 
-  function fileRow(row: FileRow, view: FilesTabView): HTMLTableRowElement[] {
-    const { words } = context();
+  function createHeldRow(row: FileRow): HeldRow {
     const recording = row.asset.type === 'audio/ogg';
     const tr = element('tr', 'editor-files__row');
     tr.tabIndex = -1;
     tr.dataset.asset = row.asset.id;
-    if (row.uses.length === 0) tr.dataset.unused = 'true';
-    const size = cell(
-      row.replacing ? words.converting : fileSize(row.asset.bytes, context()),
-      'editor-files__size',
+    const nameCellNode = element('td', '');
+    const labelWrap = element(
+      'span',
+      'editor-files__name',
+      recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture,
     );
+    let thumb: HTMLImageElement | null = null;
+    if (!recording) {
+      thumb = element('img', 'editor-files__rowthumb');
+      thumb.alt = '';
+      thumb.dataset.thumb = row.asset.id;
+      labelWrap.prepend(thumb);
+    }
+    const names = element('span', 'editor-files__names');
+    const nameInput = quietTextField(
+      element('input', 'editor-textfield editor-files__nameinput editor-maptext'),
+    );
+    nameInput.type = 'text';
+    nameInput.maxLength = MAX_LABEL_CHARS;
+    const uploaded = element('small', 'editor-files__uploaded');
+    names.append(nameInput, uploaded);
+    labelWrap.append(names);
+    const missing = element('small', 'editor-files__missing');
+    nameCellNode.append(labelWrap, missing);
+
+    const kindCell = element('td', '');
+    const sizeCell = element('td', 'editor-files__size');
+    const usesCell = element('td', 'editor-files__uses');
+    const actionsCell = element('td', 'editor-files__actions');
+    tr.append(nameCellNode, kindCell, sizeCell, usesCell, actionsCell);
+
+    const held: HeldRow = {
+      row,
+      tr,
+      nameInput,
+      uploaded,
+      missing,
+      thumb,
+      kindCell,
+      sizeCell,
+      usesCell,
+      actionsCell,
+    };
+    const commitName = (): void => {
+      events.rename(held.row, nameInput.value);
+      writeStored(nameInput, held.row.label);
+    };
+    nameInput.addEventListener('change', commitName);
+    nameInput.addEventListener('keydown', (event) => {
+      if (event.isComposing) return;
+      if (event.key === 'Enter') commitName();
+      if (event.key !== 'Escape' || nameInput.value === held.row.label) return;
+      event.preventDefault();
+      event.stopPropagation();
+      writeStored(nameInput, held.row.label);
+      nameInput.select();
+    });
+    return held;
+  }
+
+  function updateHeldRow(held: HeldRow, row: FileRow, view: FilesTabView): HTMLTableRowElement[] {
+    held.row = row;
+    const { words } = context();
+    const recording = row.asset.type === 'audio/ogg';
+    if (row.uses.length === 0) held.tr.dataset.unused = 'true';
+    else delete held.tr.dataset.unused;
+
+    held.nameInput.placeholder = row.fallback;
+    held.nameInput.setAttribute('aria-label', words.nameField);
+    setTip(held.nameInput, words.nameField);
+    showStored(held.nameInput, row.label);
+    setHidden(held.uploaded, row.uploaded === null);
+    write(held.uploaded, row.uploaded ?? '');
+    setHidden(held.missing, row.held);
+    write(held.missing, words.missing);
+    if (held.thumb !== null) {
+      setHidden(held.thumb, !row.held);
+      if (row.held && !held.thumb.hasAttribute('src')) inView?.observe(held.thumb);
+    }
+
+    write(held.kindCell, recording ? words.kinds.recording : words.kinds.picture);
+    write(held.sizeCell, row.replacing ? words.converting : fileSize(row.asset.bytes, context()));
     if (row.source !== null && !row.replacing) {
       const before = element('small', '');
       write(before, row.source);
-      size.append(before);
+      held.sizeCell.append(before);
     }
-    const uses = element('td', 'editor-files__uses');
+
     if (row.uses.length === 0) {
       const tag = element('span', 'editor-files__tag');
       write(tag, words.unused);
       const note = element('small', '');
       write(note, words.unusedNote);
-      uses.append(tag, note);
+      held.usesCell.replaceChildren(tag, note);
     } else {
+      const nodes: (Node | string)[] = [];
       for (const [at, use] of row.uses.entries()) {
-        if (at > 0) uses.append(context().listJoiner);
-        uses.append(action(useText(use, context()), () => events.open(row, use), 'editor-texts__link'));
+        if (at > 0) nodes.push(context().listJoiner);
+        nodes.push(action(useText(use, context()), () => events.open(held.row, use), 'editor-texts__link'));
       }
+      held.usesCell.replaceChildren(...nodes);
     }
-    const actions = element('td', 'editor-files__actions');
-    if (!row.replacing) {
+
+    if (row.replacing) {
+      held.actionsCell.replaceChildren();
+    } else {
       const playing = view.playing === row.asset.id;
       const look = recording
         ? action(playing ? words.stop : words.play, () =>
             playing ? events.stop() : events.play(row.asset.id),
           )
-        : action(words.preview, () => events.preview(row));
+        : action(words.preview, () => events.preview(held.row));
       setDisabled(look, !row.held);
       if (!row.held) setTip(look, words.noBytes);
       const replace = action(words.replace, () => {
-        replacing = row;
+        replacing = held.row;
         replacer.accept = recording ? UPLOAD_ACCEPT.recording : UPLOAD_ACCEPT.picture;
         replacer.click();
       });
       replace.dataset.action = 'replace';
       setTip(replace, words.replaceTip);
-      const remove = action(words.remove, () => events.remove(row), 'on-button editor-files__remove');
-      actions.append(look, replace, remove);
+      const remove = action(words.remove, () => events.remove(held.row), 'on-button editor-files__remove');
+      held.actionsCell.replaceChildren(look, replace, remove);
     }
-    const name = nameCell(recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture, row.name, row.uploaded);
-    if (!recording && row.held) {
-      const thumb = element('img', 'editor-files__rowthumb');
-      thumb.alt = '';
-      thumb.dataset.thumb = row.asset.id;
-      name.querySelector('.editor-files__name')?.prepend(thumb);
-      inView?.observe(thumb);
-    }
-    if (!row.held) {
-      const missing = element('small', 'editor-files__missing');
-      write(missing, words.missing);
-      name.append(missing);
-    }
-    tr.append(name, cell(recording ? words.kinds.recording : words.kinds.picture), size, uses, actions);
-    if (row.refusal === null) return [tr];
+
+    if (row.refusal === null) return [held.tr];
     const note = element('tr', 'editor-files__rowrefusal');
     note.dataset.refused = row.asset.id;
     const td = element('td', '');
@@ -356,7 +430,19 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     write(refused.dismiss, words.dismiss);
     td.append(refused.node);
     note.append(td);
-    return [tr, note];
+    return [held.tr, note];
+  }
+
+  function nameCell(glyph: string, name: string): HTMLTableCellElement {
+    const node = element('td', '');
+    const label = element('span', 'editor-files__name', glyph);
+    const names = element('span', 'editor-files__names');
+    const bold = element('b', 'editor-maptext');
+    write(bold, name);
+    names.append(bold);
+    label.append(names);
+    node.append(label);
+    return node;
   }
 
   function pendingRow(upload: PendingUpload): HTMLTableRowElement {
@@ -482,12 +568,36 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
                   }
                 : null,
           };
-      body.replaceChildren(...view.rows.flatMap((row) => fileRow(row, view)), ...ownRows.map(pendingRow));
+      const listedIds = new Set(view.rows.map((row) => row.asset.id));
+      for (const id of [...heldRows.keys()]) if (!listedIds.has(id)) heldRows.delete(id);
+      const nextRows = [
+        ...view.rows.flatMap((row) => {
+          const held = heldRows.get(row.asset.id) ?? createHeldRow(row);
+          heldRows.set(row.asset.id, held);
+          return updateHeldRow(held, row, view);
+        }),
+        ...ownRows.map(pendingRow),
+      ];
+      const selection =
+        inRow && focused instanceof HTMLInputElement
+          ? { start: focused.selectionStart, end: focused.selectionEnd }
+          : null;
+      const sameRows =
+        nextRows.length === body.children.length &&
+        nextRows.every((tr, index) => body.children[index] === tr);
+      if (!sameRows) body.replaceChildren(...nextRows);
       inView?.takeRecords();
       if (at?.refused !== undefined) {
         body.querySelector<HTMLButtonElement>(`tr[data-refused="${at.refused}"] button`)?.focus();
       }
-      if (at !== null && at.asset !== undefined) {
+      if (selection !== null && focused instanceof HTMLInputElement && body.contains(focused)) {
+        if (document.activeElement !== focused) {
+          focused.focus({ preventScroll: true });
+          if (selection.start !== null && selection.end !== null) {
+            focused.setSelectionRange(selection.start, selection.end);
+          }
+        }
+      } else if (at !== null && at.asset !== undefined) {
         const row = body.querySelector<HTMLTableRowElement>(`tr[data-asset="${at.asset}"]`);
         if (at.button === null) row?.focus();
         else row?.cells[at.button.cell]?.querySelectorAll('button')[at.button.index]?.focus();
@@ -516,6 +626,13 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       row?.scrollIntoView({ block: 'center' });
       row?.focus();
       flash.show(row);
+    },
+    focusName(id) {
+      const held = heldRows.get(id);
+      held?.nameInput.scrollIntoView({ block: 'center' });
+      held?.nameInput.focus();
+      held?.nameInput.select();
+      flash.show(held?.tr ?? null);
     },
     focusRowAt(index) {
       const rows = fileRows();

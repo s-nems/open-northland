@@ -121,10 +121,15 @@ export function mapNames(
       const entry = seat(number);
       return entry === undefined ? undefined : seatChipOf(entry.color);
     },
-    // A recording reads by its place among the map's files, as „Pliki” names a file nothing else names.
+    // A recording reads by its authored label, else by its place among the map's files.
     recording(id) {
-      const at = meta().assets.findIndex((asset) => asset.id === id);
-      return at < 0 ? undefined : formatMessage(words.texts.files.unnamed.recording, { number: at + 1 });
+      const assets = meta().assets;
+      const at = assets.findIndex((asset) => asset.id === id);
+      if (at < 0) return undefined;
+      return (
+        shownLabel(assets[at]?.label) ??
+        formatMessage(words.texts.files.unnamed.recording, { number: at + 1 })
+      );
     },
     music: (piece) => musicLabel(piece, words.texts.map.musicPieces),
     place: (id) => places(scope.script.places).get(id),

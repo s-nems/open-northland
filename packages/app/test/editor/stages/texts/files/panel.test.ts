@@ -86,13 +86,15 @@ function drop(...files: File[]): void {
   Object.defineProperty(event, 'dataTransfer', { value: { files } });
   area.dispatchEvent(event);
 }
-const names = () =>
-  [...document.querySelectorAll('.editor-files__row')].map((row) => row.querySelector('b')?.textContent);
+const rowName = (each: Element): string => {
+  const input = each.querySelector<HTMLInputElement>('.editor-files__nameinput');
+  if (input !== null) return input.value || input.placeholder;
+  return each.querySelector('b')?.textContent ?? '';
+};
+const names = () => [...document.querySelectorAll('.editor-files__row')].map(rowName);
 /** The row of the file shown as `name`. */
 const row = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>('.editor-files__row')].find(
-    (each) => each.querySelector('b')?.textContent === name,
-  );
+  [...document.querySelectorAll<HTMLElement>('.editor-files__row')].find((each) => rowName(each) === name);
 /** The button `label` of the row of `name`. */
 const rowButton = (name: string, label: string) => {
   const found = [...(row(name)?.querySelectorAll('button') ?? [])].find((each) => each.textContent === label);
@@ -126,7 +128,7 @@ describe('the „Pliki” tab', () => {
     drop(new File([new Uint8Array(4)], 'fanfara.wav', { type: 'audio/wav' }));
     expect(document.querySelector('dialog')).toBeNull();
     await settled();
-    expect(names()).toContain('fanfara.wav');
+    expect(names()).toContain('fanfara');
     expect(text('.editor-files__caps')).toContain(words.texts.files.rights);
   });
 
@@ -158,7 +160,7 @@ describe('the „Pliki” tab', () => {
     // The first file converts last, yet enters first.
     slow.settle(picture(64, 64, { width: 64, height: 64 }));
     await settled();
-    expect(names().slice(3)).toEqual(['wioska.png', 'wstep.wav', 'zdjecie.jpg']);
+    expect(names().slice(3)).toEqual(['wioska', 'wstep', 'zdjecie']);
     expect(
       [...document.querySelectorAll('.editor-files__errorlist li')].map((item) => item.textContent),
     ).toEqual([
@@ -166,8 +168,8 @@ describe('the „Pliki” tab', () => {
       'Nie umiem odczytać pliku „skan.tiff”. Zapisz go jako PNG albo JPG.',
     ]);
     expect(toasts).toEqual(['Dodano 3 z 5 plików.']);
-    expect(row('zdjecie.jpg')?.textContent).toContain('zmniejszony z 3000 × 2000 px');
-    expect(row('wstep.wav')?.textContent).toContain('przed konwersją 4 KiB');
+    expect(row('zdjecie')?.textContent).toContain('zmniejszony z 3000 × 2000 px');
+    expect(row('wstep')?.textContent).toContain('przed konwersją 4 KiB');
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.newFile', params: { name: 'zdjecie.jpg' } });
     const listed = document.querySelector<HTMLElement>('.editor-files__box > .editor-files__error');
     click(listed?.querySelector('button') ?? document.body);
@@ -273,12 +275,10 @@ describe('the „Pliki” tab', () => {
     expect(toasts.at(-1)).toBe(
       'Zastąpiono: miejsca pliku „Wstęp: nagranie (Polski)” używają teraz pliku „nowy.wav”.',
     );
-    // The file now in the place bears the place's name, over the name it came under.
-    expect(names()).not.toContain('nowy.wav');
-    expect(row('Wstęp: nagranie (Polski)')?.querySelector('.editor-files__uploaded')?.textContent).toBe(
-      'nowy.wav',
-    );
-    expect(document.activeElement).toBe(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
+    // The file keeps its authored label (derived from its uploaded filename) instead of being renamed by its place.
+    expect(names()).toContain('nowy');
+    expect(row('nowy')?.querySelector('.editor-files__uploaded')?.textContent).toBe('nowy.wav');
+    expect(document.activeElement).toBe(rowButton('nowy', 'Zastąp'));
     expect(history.nextUndo?.name).toEqual({
       key: 'texts.steps.replaceFile',
       params: { name: 'Wstęp: nagranie (Polski)' },
@@ -299,9 +299,9 @@ describe('the „Pliki” tab', () => {
     answers.set('wioska.png', Promise.resolve(picture(64, 64, { width: 64, height: 64 })));
     drop(new File([new Uint8Array(4)], 'wioska.png', { type: 'image/png' }));
     await settled();
-    expect(document.activeElement).toBe(row('wioska.png'));
+    expect(document.activeElement).toBe(row('wioska'));
     expect(scrolled.mock.contexts.map((node) => (node as HTMLElement).textContent)).toContain(
-      row('wioska.png')?.textContent,
+      row('wioska')?.textContent,
     );
   });
 
@@ -322,7 +322,7 @@ describe('the „Pliki” tab', () => {
     );
     slow.settle(recording(30));
     await settled();
-    expect(names()).toContain('nowy.wav');
+    expect(names()).toContain('nowy');
     expect(document.querySelector('.editor-files__row--pending')).toBeNull();
   });
 
@@ -342,10 +342,10 @@ describe('the „Pliki” tab', () => {
     answers.set('a.jpg', Promise.resolve(picture(10, 10, { width: 10, height: 10 })));
     drop(new File([new Uint8Array(1)], 'a.jpg', { type: 'image/jpeg' }));
     await settled();
-    expect(row('a.jpg')?.textContent).toContain('nieużywany');
+    expect(row('a')?.textContent).toContain('nieużywany');
     click(buttonNamed('Usuń nieużywane'));
     await settled();
-    expect(names()).not.toContain('a.jpg');
+    expect(names()).not.toContain('a');
     expect(toasts.at(-1)).toBe('Usunięto 1 nieużywany plik.');
   });
 
@@ -444,7 +444,7 @@ describe('the map picture slot', () => {
     choose(slot, new File([new Uint8Array(1)], 'druga.png', { type: 'image/png' }));
     await settled();
     expect(toasts.at(-1)).toBe(
-      'Obraz „druga.png” zapisano jako WebP: 1 KiB. Poprzedni obraz mapy „mapa.png” zostaje w zakładce Pliki jako nieużywany.',
+      'Obraz „druga.png” zapisano jako WebP: 1 KiB. Poprzedni obraz mapy „mapa” zostaje w zakładce Pliki jako nieużywany.',
     );
 
     answers.set('lektor.wav', Promise.resolve(recording(20)));
@@ -456,5 +456,50 @@ describe('the map picture slot', () => {
     );
     expect(document.activeElement?.textContent).toBe('Rozumiem');
     expect(model.meta.picture).toBeDefined();
+  });
+});
+
+describe('naming uploaded files', () => {
+  it('uses an uploaded music track’s filename instead of „muzyka mapy” and updates everywhere when renamed', async () => {
+    const { model, history, answers, stage } = await open();
+    const musicInput = '.editor-texts__musicrow input[type="file"]';
+    answers.set('bitwa_wikingow.mp3', Promise.resolve(recording(40)));
+    choose(musicInput, new File([new Uint8Array(4)], 'bitwa_wikingow.mp3', { type: 'audio/mpeg' }));
+    await settled();
+    const musicButton = () =>
+      document.querySelector('.editor-texts__musicrow .on-res-select-btn')?.textContent;
+    expect(musicButton()).toBe('bitwa_wikingow · 1 KiB');
+
+    click(tabNamed('Pliki'));
+    const input = row('bitwa_wikingow')?.querySelector<HTMLInputElement>('.editor-files__nameinput');
+    if (input === null || input === undefined) throw new Error('no file name input');
+    expect(input.value).toBe('bitwa_wikingow');
+    // Esc reverts uncommitted typing.
+    input.focus();
+    input.value = 'Tymczasowa';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(input.value).toBe('bitwa_wikingow');
+    // Committing a new name updates meta.assets and the music dropdown on „Mapa”.
+    input.value = '  Muzyka bitewna  ';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(model.meta.assets.at(-1)?.label).toBe('Muzyka bitewna');
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.renameFile',
+      params: { name: 'Muzyka bitewna' },
+    });
+    click(tabNamed('Mapa'));
+    expect(musicButton()).toBe('Muzyka bitewna · 1 KiB');
+    // Undoing from another tab returns to „Pliki” with focus in the renamed file's input.
+    stage.travelled(stepName(history.undo()));
+    expect(tabNamed('Pliki').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('bitwa_wikingow');
+    // Clearing the name falls back to the automatic place-based name in placeholder and pickers.
+    input.value = '';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(model.meta.assets.at(-1)?.label).toBeUndefined();
+    expect(input.placeholder).toBe('muzyka mapy');
+    click(tabNamed('Mapa'));
+    expect(musicButton()).toBe('muzyka mapy · 1 KiB');
   });
 });

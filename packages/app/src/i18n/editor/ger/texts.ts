@@ -39,6 +39,7 @@ export const texts = {
     removeFile: 'Entfernen der Datei „{name}“',
     removeUnused: 'Entfernen unbenutzter Dateien ({count})',
     replaceFile: 'Ersetzen der Datei „{name}“',
+    renameFile: 'Umbenennen der Datei „{name}“',
     mapPicture: 'Kartenbild: {name}',
     pagePicture: 'Bild der Einleitung: {name}',
     pageVoice: 'Sprecheraufnahme: {name}',
@@ -426,6 +427,7 @@ export const texts = {
         'Hierher kommen das Kartenbild, die Bilder der Einleitungen und die Sprecheraufnahmen. Das Kartenbild fügst du auch direkt im Reiter Karte hinzu.',
     },
     columns: { name: 'Datei', kind: 'Art', size: 'Größe', uses: 'Verwendet in' },
+    nameField: 'Dateiname',
     kinds: { picture: 'Bild', recording: 'Aufnahme' },
     unnamed: { picture: 'Bild Nr. {number}', recording: 'Aufnahme Nr. {number}' },
     named: {

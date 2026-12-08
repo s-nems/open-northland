@@ -74,6 +74,9 @@
       "pages.layout[kind=title|body].color": "none"
     },
     "meta": {
+      "assets[type=audio/ogg].label": "none",
+      "assets[type=image/png].label": "none",
+      "assets[type=image/webp].label": "none",
       "author": "none",
       "checkedAgainst": "none",
       "description": "none",

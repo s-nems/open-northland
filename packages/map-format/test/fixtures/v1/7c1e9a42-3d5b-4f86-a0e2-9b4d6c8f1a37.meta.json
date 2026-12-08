@@ -51,7 +51,8 @@
       "type": "image/webp",
       "bytes": 72,
       "width": 2,
-      "height": 2
+      "height": 2,
+      "label": "Herb"
     },
     {
       "id": "9f6a6127fd36cf91",

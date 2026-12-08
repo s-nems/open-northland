@@ -42,6 +42,7 @@ export const texts = {
     removeFile: 'removing the file "{name}"',
     removeUnused: 'removing unused files ({count})',
     replaceFile: 'replacing the file "{name}"',
+    renameFile: 'renaming the file "{name}"',
     mapPicture: 'map picture: {name}',
     pagePicture: 'briefing picture: {name}',
     pageVoice: 'narrator recording: {name}',
@@ -429,6 +430,7 @@ export const texts = {
         'The map picture, briefing pictures and voice recordings come here. You can add the map picture from the Map tab too.',
     },
     columns: { name: 'File', kind: 'Kind', size: 'Size', uses: 'Used in' },
+    nameField: 'File name',
     kinds: { picture: 'picture', recording: 'recording' },
     /** A file nothing uses and no upload of this session named, by its place among the map's files. */
     unnamed: { picture: 'picture no. {number}', recording: 'recording no. {number}' },

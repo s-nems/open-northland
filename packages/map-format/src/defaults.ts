@@ -214,6 +214,9 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   picture: 'none',
   'subMaps.description': 'none',
   'subMaps.music': 'standard',
+  'assets[type=image/png].label': 'none',
+  'assets[type=image/webp].label': 'none',
+  'assets[type=audio/ogg].label': 'none',
 };
 
 /** The terrain document's optional fields. An absent `tints` lane tints no cell, absent object tints

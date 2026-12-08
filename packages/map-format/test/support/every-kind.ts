@@ -356,6 +356,7 @@ const meta = {
       bytes: picture.bytes.length,
       width: PICTURE_SIDE,
       height: PICTURE_SIDE,
+      label: 'Herb',
     },
     { id: recording.id, type: 'audio/ogg', bytes: recording.bytes.length },
   ],

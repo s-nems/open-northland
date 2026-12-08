@@ -39,6 +39,7 @@ export const texts = {
     removeFile: '刪除檔案「{name}」',
     removeUnused: '刪除未使用的檔案（{count}）',
     replaceFile: '替換檔案「{name}」',
+    renameFile: '重新命名檔案「{name}」',
     mapPicture: '地圖圖片：{name}',
     pagePicture: '簡報圖片：{name}',
     pageVoice: '旁白錄音：{name}',
@@ -394,6 +395,7 @@ export const texts = {
       scenario: '地圖圖片、簡報圖片和旁白錄音都會放在這裡。地圖圖片也可以直接在「地圖」分頁中新增。',
     },
     columns: { name: '檔案', kind: '類型', size: '大小', uses: '用於' },
+    nameField: '檔案名稱',
     kinds: { picture: '圖片', recording: '錄音' },
     unnamed: { picture: '{number} 號圖片', recording: '{number} 號錄音' },
     named: {

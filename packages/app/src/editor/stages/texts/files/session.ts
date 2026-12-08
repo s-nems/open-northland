@@ -6,6 +6,7 @@ import {
   addAsset,
   assetAt,
   assetUses,
+  defaultAssetLabel,
   placeKind,
   replaceAsset,
 } from '@open-northland/editor/assets';
@@ -193,17 +194,26 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     const { upload } = outcome;
     const stored = storedFile(upload);
     const id = assetIdOf(stored.bytes);
+    const label = defaultAssetLabel(file.name);
     const asset: Asset =
       upload.kind === 'picture'
-        ? { id, type: upload.type, bytes: upload.bytes.length, width: upload.width, height: upload.height }
-        : { id, type: 'audio/ogg', bytes: upload.ogg.length };
-    const known = model.meta.assets.some((each) => each.id === id);
+        ? {
+            id,
+            type: upload.type,
+            bytes: upload.bytes.length,
+            width: upload.width,
+            height: upload.height,
+            ...(label === undefined ? {} : { label }),
+          }
+        : { id, type: 'audio/ogg', bytes: upload.ogg.length, ...(label === undefined ? {} : { label }) };
+    const known = model.meta.assets.find((each) => each.id === id);
     const result = enter(asset);
     if ('refused' in result) return { refusal: refusalText(file.name, result.refused, context, slot) };
     model.assetFiles.put(stored);
     if (!sources.has(id)) sources.set(id, sourceOf(file, upload));
     commitDocumentEdit(model, deps.history, result.edit);
-    if (known) return { text: formatMessage(context.words.toasts.known, { name: nameOf(asset) }), asset };
+    if (known !== undefined)
+      return { text: formatMessage(context.words.toasts.known, { name: nameOf(known) }), asset: known };
     const converted = convertedText(file.name, upload, file.size, context);
     return { text: converted, stored: converted, asset };
   };

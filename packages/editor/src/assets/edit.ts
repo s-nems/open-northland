@@ -6,7 +6,9 @@ import {
   assetKindOf,
   type BriefingDocument,
   type ConvertedBlock,
+  clipText,
   isPictureAsset,
+  MAX_LABEL_CHARS,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   type MapMusicChoice,
@@ -23,7 +25,26 @@ import type { TextEdit } from '../texts/edit.js';
 import { assetUses } from './uses.js';
 
 /** The undo steps of the map's files, each a key under `texts.steps` of the editor catalogue. */
-export type AssetStep = 'newFile' | 'removeFile' | 'removeUnused' | 'replaceFile' | 'mapPicture' | 'music';
+export type AssetStep =
+  | 'newFile'
+  | 'removeFile'
+  | 'removeUnused'
+  | 'replaceFile'
+  | 'renameFile'
+  | 'mapPicture'
+  | 'music';
+
+/** A trailing ASCII extension after at least one stem character (e.g. `.mp3`, `.webp`). */
+const FILE_EXTENSION = /(?<=.)\.[A-Za-z0-9]{1,8}$/;
+
+/** The author label taken from an uploaded file's name: its stem without a trailing file extension,
+ *  trimmed and cut to the format's length, or undefined when nothing is left. */
+export function defaultAssetLabel(fileName: string): string | undefined {
+  const trimmed = fileName.trim();
+  const stem = trimmed.replace(FILE_EXTENSION, '').trim();
+  const kept = clipText(stem === '' ? trimmed : stem, MAX_LABEL_CHARS);
+  return kept === '' ? undefined : kept;
+}
 
 /** A step naming the file it is about by `name`, or how many files it removed by `count`. */
 function assetStep(step: AssetStep, params: CatalogueText['params']): CatalogueText {
@@ -212,10 +233,31 @@ export function removeUnusedAssets(map: MapContent): DocumentEdit {
   return assetEdit(assetStep('removeUnused', { count }), [metaSwap(base, next)]);
 }
 
+/** The map with file `id` labelled `wanted`, trimmed and cut to the format's length, or unlabelled
+ *  when empty. The step names the new label, or `fallbackName` when cleared. */
+export function renameAsset(
+  map: MapContent,
+  id: AssetId,
+  wanted: string,
+  fallbackName: string,
+): DocumentEdit {
+  const base = map.meta;
+  const current = base.assets.find((each) => each.id === id);
+  if (current === undefined) throw new Error(`assets: the map has no file ${id}`);
+  const trimmed = clipText(wanted.trim(), MAX_LABEL_CHARS);
+  const label = trimmed === '' ? undefined : trimmed;
+  const step = assetStep('renameFile', { name: label ?? fallbackName });
+  if (current.label === label) return assetEdit(step, []);
+  const { label: _, ...without } = current;
+  const updated: Asset = label === undefined ? without : { ...without, label };
+  const assets = base.assets.map((each) => (each.id === id ? updated : each));
+  return assetEdit(step, [metaSwap(base, { ...base, assets })]);
+}
+
 /**
  * The map with `asset` in place of its file `old`, named `name`, at every place that used it. The new
- * file takes the old one's place in the list, or leaves it when the map lists the new one already.
- * Refused for a file of the other type and past the caps.
+ * file takes the old one's place in the list (keeping the old file's label when it had one), or leaves
+ * it when the map lists the new one already. Refused for a file of the other type and past the caps.
  */
 export function replaceAsset(map: MapContent, old: AssetId, asset: Asset, name: string): AssetEditResult {
   const base = map.meta;
@@ -234,7 +276,8 @@ export function replaceAsset(map: MapContent, old: AssetId, asset: Asset, name: 
   if (!listed && used + asset.bytes > budget.maxBytes) {
     return { refused: { kind: 'budget', used, bytes: asset.bytes, max: budget.maxBytes } };
   }
-  const meta = metaWith(base, old, listed ? null : asset, asset.id);
+  const kept: Asset = replaced.label !== undefined ? { ...asset, label: replaced.label } : asset;
+  const meta = metaWith(base, old, listed ? null : kept, asset.id);
   const renamed = base.picture === old ? { ...meta, picture: asset.id } : meta;
   const swaps = [
     metaSwap(base, renamed),

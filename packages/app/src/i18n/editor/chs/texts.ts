@@ -39,6 +39,7 @@ export const texts = {
     removeFile: '删除文件“{name}”',
     removeUnused: '删除未使用的文件（{count}）',
     replaceFile: '替换文件“{name}”',
+    renameFile: '重命名文件“{name}”',
     mapPicture: '地图图片：{name}',
     pagePicture: '简报图片：{name}',
     pageVoice: '旁白录音：{name}',
@@ -393,6 +394,7 @@ export const texts = {
       scenario: '地图图片、简报图片和旁白录音都会放在这里。地图图片也可以直接在“地图”标签页中添加。',
     },
     columns: { name: '文件', kind: '类型', size: '大小', uses: '用于' },
+    nameField: '文件名',
     kinds: { picture: '图片', recording: '录音' },
     unnamed: { picture: '{number} 号图片', recording: '{number} 号录音' },
     named: {

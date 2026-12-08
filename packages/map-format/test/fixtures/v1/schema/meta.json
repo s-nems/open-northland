@@ -388,6 +388,9 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 1024
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
               }
             },
             "required": ["id", "type", "bytes", "width", "height"],
@@ -417,6 +420,9 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 1024
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
               }
             },
             "required": ["id", "type", "bytes", "width", "height"],
@@ -436,6 +442,9 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 6291456
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
               }
             },
             "required": ["id", "type", "bytes"],

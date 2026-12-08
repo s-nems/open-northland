@@ -1159,9 +1159,10 @@ too. A page with no language stands for one a converted script names and its fol
 
 ## Assets
 
-An asset (`meta.assets[]`, `assets.ts`) is `{ id, type, bytes, width?, height? }`: `id` the first 16
-hex digits of the SHA-256 of the stored bytes; `bytes` the file length; `width`, `height` 1..1024 px,
-exactly on pictures. Equal bytes are one asset.
+An asset (`meta.assets[]`, `assets.ts`) is `{ id, type, bytes, width?, height?, label? }`: `id` the
+first 16 hex digits of the SHA-256 of the stored bytes; `bytes` the file length; `width`, `height`
+1..1024 px, exactly on pictures; `label` an optional author name (1..256 characters), which the
+player never sees. Equal bytes are one asset.
 
 | `type` | Format | Cap |
 | --- | --- | --- |

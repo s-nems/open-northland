@@ -585,8 +585,15 @@ const meta = {
     { id: 's1', title: { pol: 'Jaskinia' }, description: { pol: 'Pod lodem.' }, music: 'attackFranken' },
   ],
   assets: [
-    { id: PNG, type: 'image/png', bytes: picture.bytes.length, width: PICTURE_SIDE, height: PICTURE_SIDE },
-    { id: OGG, type: 'audio/ogg', bytes: recording.bytes.length },
+    {
+      id: PNG,
+      type: 'image/png',
+      bytes: picture.bytes.length,
+      width: PICTURE_SIDE,
+      height: PICTURE_SIDE,
+      label: 'Zatoka',
+    },
+    { id: OGG, type: 'audio/ogg', bytes: recording.bytes.length, label: 'Narracja' },
   ],
 };
 

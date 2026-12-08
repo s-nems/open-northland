@@ -9,6 +9,9 @@
     .editor-files__unusedline,
     .editor-files__thumb img,
     .editor-files__thumb span,
+    .editor-files__rowthumb,
+    .editor-files__uploaded,
+    .editor-files__missing,
     .editor-texts__cardpicture
   )[hidden] {
   display: none;
@@ -293,7 +296,19 @@
 }
 .on-hud .editor-files__names {
   display: grid;
+  flex: 1;
   min-width: 0;
+  gap: 2px;
+}
+.on-hud .editor-files__nameinput {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 6px;
+  font-weight: 700;
+}
+.on-hud .editor-files__nameinput::placeholder {
+  color: var(--text);
+  font-weight: 400;
 }
 .on-hud .editor-files__uploaded {
   display: block;
