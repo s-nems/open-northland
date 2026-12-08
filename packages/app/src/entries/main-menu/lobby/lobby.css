@@ -661,7 +661,7 @@
   display: flex;
   flex-direction: column;
   width: min(calc(var(--u) * 1180), 100%);
-  height: min(calc(var(--u) * 700), 100%);
+  height: min(calc(var(--u) * 820), 100%);
   padding: calc(var(--u) * 32) calc(var(--u) * 40) calc(var(--u) * 26);
 }
 

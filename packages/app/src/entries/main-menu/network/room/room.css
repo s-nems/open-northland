@@ -548,7 +548,7 @@
 .network-room .main-menu__advanced {
   --rule-control: calc(var(--u) * 300);
   width: min(calc(var(--u) * 900), 100%);
-  height: min(calc(var(--u) * 540), 100%);
+  height: min(calc(var(--u) * 640), 100%);
   padding: calc(var(--u) * 22) calc(var(--u) * 26) calc(var(--u) * 18);
   background: linear-gradient(135deg, #273832f5, #182521fa);
   border: 1px solid var(--wood-hi);
