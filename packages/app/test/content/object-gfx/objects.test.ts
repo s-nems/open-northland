@@ -1,12 +1,8 @@
 import { NEUTRAL_TINT } from '@open-northland/data';
 import type { AtlasFrame, SpriteLayer, TextureSource } from '@open-northland/render';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ContentIr, LandscapeGfxRow } from '../../../src/content/ir/rows.js';
-import {
-  mapObjectLoader,
-  pairedStateFrames,
-  stateIndexForLevel,
-} from '../../../src/content/object-gfx/objects.js';
+import { pairedStateFrames, stateIndexForLevel } from '../../../src/content/object-gfx/objects.js';
 
 describe('stateIndexForLevel - the lmlv level → GfxFrames state-list index', () => {
   it('counts levels up from the lowest state onto the highest-first lists', () => {
@@ -107,6 +103,14 @@ const IR: ContentIr = {
 const one = (type: string, hx: number) => ({ types: [type], placements: [hx, 4, 0] });
 
 describe('mapObjectLoader over stub atlases', () => {
+  let mapObjectLoader: typeof import('../../../src/content/object-gfx/objects.js').mapObjectLoader;
+  // Modules are shared across a worker's files, so another file's `objects.js` may already be bound to
+  // its own `load.js` stub; a fresh import binds this file's.
+  beforeAll(async () => {
+    vi.resetModules();
+    ({ mapObjectLoader } = await import('../../../src/content/object-gfx/objects.js'));
+  });
+
   it('draws a type a later list places from the frames it resolved for the first', async () => {
     loads.length = 0;
     const load = mapObjectLoader(IR);
