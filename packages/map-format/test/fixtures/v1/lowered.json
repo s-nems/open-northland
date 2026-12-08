@@ -8037,6 +8037,14 @@
                   },
                   "opcode": "PlayMusic",
                   "player": 20
+                },
+                {
+                  "music": {
+                    "kind": "piece",
+                    "music": "colossalBossBattle"
+                  },
+                  "opcode": "PlayMusic",
+                  "player": 20
                 }
               ],
               "successfullIf": 0,

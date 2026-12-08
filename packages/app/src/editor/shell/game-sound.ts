@@ -157,7 +157,9 @@ export function createGameSoundPlayer({
     const read = await tracks;
     if (read === null) tracks = null;
     const track = read?.tracks[stem];
-    return track === undefined ? null : contentUrl(`${DEFAULT_MUSIC_BASE_URL}${track.file}`);
+    if (track === undefined) return null;
+    // A track naming an absolute path is an app asset, not rendered music under the content.
+    return track.file.startsWith('/') ? track.file : contentUrl(`${DEFAULT_MUSIC_BASE_URL}${track.file}`);
   };
   const play = (sound: GameSound): void => {
     stop();

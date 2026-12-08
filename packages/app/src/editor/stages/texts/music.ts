@@ -1,4 +1,4 @@
-import type { MapMusic } from '@open-northland/data';
+import type { MapMusic, OwnMapMusic } from '@open-northland/data';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 
@@ -6,13 +6,11 @@ type MusicWords = EditorMessages['texts']['map']['musicPieces'];
 type MusicKind = keyof MusicWords['kinds'];
 type MusicSubject = keyof MusicWords['subjects'];
 
-/** What a map music piece is, read off its stored name: whose it is, what it plays for, and its number
- *  among the pieces of that kind where there are several. */
-interface MusicPiece {
-  readonly subject: MusicSubject;
-  readonly kind: MusicKind;
-  readonly number?: number;
-}
+/** What a map music piece is, read off its stored name: of the original's, whose it is, what it plays
+ *  for, and its number among the pieces of that kind where there are several; of our own, its title. */
+type MusicPiece =
+  | { readonly subject: MusicSubject; readonly kind: MusicKind; readonly number?: number }
+  | { readonly own: OwnMapMusic };
 
 const MUSIC_PIECES: Readonly<Record<MapMusic, MusicPiece>> = {
   cultureViking: { subject: 'vikings', kind: 'peace' },
@@ -43,11 +41,14 @@ const MUSIC_PIECES: Readonly<Record<MapMusic, MusicPiece>> = {
   addonMissionNordland: { subject: 'nordland', kind: 'addonMission' },
   addonMissionUnderworld: { subject: 'underworld', kind: 'addonMission' },
   addonMissionAsgard: { subject: 'asgard', kind: 'addonMission' },
+  colossalBossBattle: { own: 'colossalBossBattle' },
 };
 
 /** „Wikingowie: misja 1”: how the music picker names `piece`, beside the name the map stores. */
 export function musicLabel(piece: MapMusic, words: MusicWords): string {
-  const { subject, kind, number } = MUSIC_PIECES[piece];
+  const read = MUSIC_PIECES[piece];
+  if ('own' in read) return words.own[read.own];
+  const { subject, kind, number } = read;
   const parts = { subject: words.subjects[subject], kind: words.kinds[kind] };
   return number === undefined
     ? formatMessage(words.piece, parts)

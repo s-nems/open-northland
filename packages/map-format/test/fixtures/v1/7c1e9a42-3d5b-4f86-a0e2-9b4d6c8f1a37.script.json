@@ -4349,6 +4349,11 @@
               "kind": "playMusic",
               "seat": "every",
               "music": "addonMissionAsgard"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "colossalBossBattle"
             }
           ]
         },

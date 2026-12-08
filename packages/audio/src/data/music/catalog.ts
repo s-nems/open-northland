@@ -1,4 +1,5 @@
 import type { MapMusic } from '@open-northland/data';
+import { OWN_MUSIC_STEMS } from './own.js';
 
 /**
  * Which rendered segments each map music may play. The variant sets follow the original, which
@@ -69,4 +70,6 @@ export const MUSIC_VARIANTS: Readonly<Record<MapMusic, MusicVariants>> = {
   addonMissionNordland: mission('mission_addon_nordland', 'standardOnly'),
   addonMissionUnderworld: mission('mission_addon_underworld', 'standardOnly'),
   addonMissionAsgard: mission('mission_addon_asgard', 'standardOnly'),
+  // One piece played whole, as an attack piece is; the app adds its track to the rendered ones.
+  colossalBossBattle: { family: 'attack', stem: OWN_MUSIC_STEMS.colossalBossBattle },
 };

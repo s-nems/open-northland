@@ -371,6 +371,7 @@ export const texts = {
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
+      own: { colossalBossBattle: 'Colossal Boss Battle (Matthew Pablo)' },
       kinds: {
         peace: 'musica di pace',
         battle: 'musica di battaglia',

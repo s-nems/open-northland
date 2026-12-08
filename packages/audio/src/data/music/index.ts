@@ -27,6 +27,7 @@ export {
   WEALTHY_POPULATION,
   WEALTHY_POPULATION_DROP,
 } from './mood.js';
+export { OWN_MUSIC_STEMS } from './own.js';
 export {
   CALM_FADE_IN_S,
   CALM_FADE_S,

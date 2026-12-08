@@ -156,6 +156,13 @@ https://www.rarlab.com/rar_add.htm)
 
                                              Alexander L. Roshal
 
+Colossal Boss Battle Theme (music a map or a rule may play, audio/colossal-boss-battle.ogg)
+  "Colossal Boss Battle Theme" ("Blackmoor Colossus") by Matthew Pablo,
+  http://www.matthewpablo.com/services, licensed under Creative Commons Attribution 3.0 Unported
+  (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/.
+  Source: https://opengameart.org/node/20947
+  Modified: converted from the author's MP3 to Ogg Vorbis and lowered by 3 dB.
+
 Mace blows (the Byzantine sword soldiers' hit, audio/mace-hit-1.ogg to audio/mace-hit-4.ogg)
   "bing1.wav", "clink1.wav" and "clink2.wav" from "Metal Impact Sounds" by BMacZero, dedicated to the
   public domain under Creative Commons CC0 1.0 Universal,

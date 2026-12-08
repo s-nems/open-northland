@@ -223,7 +223,8 @@
                 "missionByzanz4", "missionArabs1", "missionArabs2", "missionArabs3",
                 "missionMidgard1", "missionMidgard2", "addonMissionArabs1", "addonMissionArabs2",
                 "addonMissionFranken1", "addonMissionFranken2", "addonMissionFranken3",
-                "addonMissionNordland", "addonMissionUnderworld", "addonMissionAsgard"
+                "addonMissionNordland", "addonMissionUnderworld", "addonMissionAsgard",
+                "colossalBossBattle"
               ]
             },
             {
@@ -337,7 +338,8 @@
                   "missionByzanz4", "missionArabs1", "missionArabs2", "missionArabs3",
                   "missionMidgard1", "missionMidgard2", "addonMissionArabs1", "addonMissionArabs2",
                   "addonMissionFranken1", "addonMissionFranken2", "addonMissionFranken3",
-                  "addonMissionNordland", "addonMissionUnderworld", "addonMissionAsgard"
+                  "addonMissionNordland", "addonMissionUnderworld", "addonMissionAsgard",
+                  "colossalBossBattle"
                 ]
               },
               {

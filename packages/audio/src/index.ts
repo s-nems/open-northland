@@ -212,6 +212,7 @@ export {
   mapVariantsFor,
   musicIntensity,
   nextMusicMood,
+  OWN_MUSIC_STEMS,
   ownCalmStem,
   ownTenseStem,
   type PlaylistMood,

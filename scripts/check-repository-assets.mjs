@@ -96,6 +96,10 @@ const reviewedBinaryAssets = new Set([
   // subset and SIL OFL text in LICENSE-NotoSansSC.txt.
   'packages/app/public/fonts/notosanssc-han-400.woff2',
   'packages/app/public/fonts/notosanssc-han-700.woff2',
+  // Music a map or a rule may play: "Colossal Boss Battle Theme" by Matthew Pablo, CC-BY 3.0, from
+  // https://opengameart.org/node/20947, converted from the author's MP3; notice in
+  // packages/app/public/licenses/THIRD-PARTY-NOTICES.txt.
+  'packages/app/public/audio/colossal-boss-battle.ogg',
   // The Byzantine mace blows: "bing1.wav" (as is and 4 semitones lower), "clink1.wav" and "clink2.wav"
   // from "Metal Impact Sounds" by BMacZero, CC0, from https://opengameart.org/node/118334, trimmed and
   // levelled as Ogg Opus; notice in packages/app/public/licenses/THIRD-PARTY-NOTICES.txt.

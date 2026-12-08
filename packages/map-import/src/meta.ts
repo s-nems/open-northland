@@ -2,13 +2,13 @@ import {
   type AssetId,
   LANGUAGES,
   MAP_MUSIC_CODES,
-  MAP_MUSIC_NAMES,
   MAP_TEXT_LANGUAGES,
   type MapMeta,
   type MapMusic,
   type MapProvenance,
   type MapText,
   type MapTextLanguage,
+  ORIGINAL_MUSIC_NAMES,
 } from '@open-northland/data';
 import type { CifDecodeLimits } from '@open-northland/formats/cif';
 import {
@@ -197,7 +197,7 @@ export function resolveMapMeta(
 
 /** The map music each `[misc_music]` code that has segments of its own names. */
 const MAP_MUSIC_OF_CODE: ReadonlyMap<number, MapMusic> = new Map(
-  MAP_MUSIC_NAMES.map((name) => [MAP_MUSIC_CODES[name], name]),
+  ORIGINAL_MUSIC_NAMES.map((name) => [MAP_MUSIC_CODES[name], name]),
 );
 
 /** What a converted map's meta document is made of. */

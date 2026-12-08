@@ -24,10 +24,10 @@ export const MAP_TYPE_LIMIT = 7;
 /** `DM_MUSIC_TYPE_MAXIMUM`: the first music code a map may not carry. */
 export const MUSIC_TYPE_LIMIT = 39;
 
-/** The music a map may name: each `DM_MUSIC_TYPE_*` piece with segments of its own, by its define's tail
- *  in camelCase. The other codes (no music, the culture mission, the jingles) play what a map naming
- *  none plays, its player's nation's music. Part of the map format. */
-export const MAP_MUSIC_NAMES = [
+/** The original's music a map may name: each `DM_MUSIC_TYPE_*` piece with segments of its own, by its
+ *  define's tail in camelCase. The other codes (no music, the culture mission, the jingles) play what a
+ *  map naming none plays, its player's nation's music. */
+export const ORIGINAL_MUSIC_NAMES = [
   'cultureViking',
   'cultureFranken',
   'cultureByzanz',
@@ -57,12 +57,21 @@ export const MAP_MUSIC_NAMES = [
   'addonMissionUnderworld',
   'addonMissionAsgard',
 ] as const;
+export type OriginalMapMusic = (typeof ORIGINAL_MUSIC_NAMES)[number];
+
+/** Music of our own that the game ships beside the original's, which a map or a rule names as it names
+ *  one of the original's pieces; no original map names it. */
+export const OWN_MUSIC_NAMES = ['colossalBossBattle'] as const;
+export type OwnMapMusic = (typeof OWN_MUSIC_NAMES)[number];
+
+/** The music a map may name. Part of the map format. */
+export const MAP_MUSIC_NAMES = [...ORIGINAL_MUSIC_NAMES, ...OWN_MUSIC_NAMES] as const;
 export const MapMusic = z.enum(MAP_MUSIC_NAMES);
 export type MapMusic = z.infer<typeof MapMusic>;
 
-/** Each map music's `DM_MUSIC_TYPE_*` code (`logicdefines.inc`), which an original map's `[misc_music]`
- *  names it by. */
-export const MAP_MUSIC_CODES: Readonly<Record<MapMusic, number>> = {
+/** Each of the original's map music's `DM_MUSIC_TYPE_*` code (`logicdefines.inc`), which an original
+ *  map's `[misc_music]` names it by. */
+export const MAP_MUSIC_CODES: Readonly<Record<OriginalMapMusic, number>> = {
   cultureViking: 2,
   cultureFranken: 3,
   cultureByzanz: 4,

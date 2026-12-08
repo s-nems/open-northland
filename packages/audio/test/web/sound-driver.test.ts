@@ -7,6 +7,7 @@ import {
   defaultBindings,
   INTERLUDE_FADE_IN_S,
   MUSIC_SWITCH_TIMING,
+  OWN_MUSIC_STEMS,
   SELECT_COOLDOWN_S,
   SoundDriver,
   TENSE_ENTER_THREAT,
@@ -413,6 +414,7 @@ describe('SoundDriver music played once', () => {
   const DANGER = '/music/mission_arabs1_danger.ogg';
   const ONCE = 'missionMidgard1';
   const ONCE_FILE = '/music/mission_midgard1_standard.ogg';
+  const OWN_FILE = '/audio/colossal-boss-battle.ogg';
   const owned: WorldSnapshot = {
     tick: 1,
     entities: [{ id: 7, components: { Owner: { player: 1 }, Building: {} } }],
@@ -431,6 +433,8 @@ describe('SoundDriver music played once', () => {
           mission_arabs1_danger: musicTrack('mission_arabs1_danger'),
           // Looping from its start, so one pass plays the whole clip.
           mission_midgard1_standard: musicTrack('mission_midgard1_standard', { loopStartS: 0 }),
+          // The app adds its own music as an asset at an absolute path.
+          [OWN_MUSIC_STEMS.colossalBossBattle]: musicTrack('own', { file: OWN_FILE, loopStartS: 0 }),
         },
       },
     });
@@ -499,6 +503,13 @@ describe('SoundDriver music played once', () => {
     await flush();
     expect(latest(ctx).startedAt).toBe(0);
     expect(ctx.sources).toHaveLength(sources + 2);
+  });
+
+  it('fetches music of our own from its own path, not under the music base', async () => {
+    const { driver, fetched } = await mapMusic();
+    driver.playMusicOnce('colossalBossBattle');
+    await flush();
+    expect(fetched.at(-1)).toBe(OWN_FILE);
   });
 
   it('queues nothing while sound is off', async () => {

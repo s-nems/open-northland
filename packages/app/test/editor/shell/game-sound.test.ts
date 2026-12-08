@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { OWN_MUSIC_STEMS } from '@open-northland/audio';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createGameSoundPlayer,
@@ -92,6 +93,16 @@ describe("the editor's player of the game's sounds", () => {
     sounds.stop();
     await settled();
     expect(media.playing()).toBeNull();
+  });
+
+  it('plays music of our own from its app asset path, not under the music base', async () => {
+    const OWN_FILE = '/audio/colossal-boss-battle.ogg';
+    const own: GameSound = { kind: 'music', piece: 'colossalBossBattle' };
+    const manifest = async () => ({ tracks: { [OWN_MUSIC_STEMS.colossalBossBattle]: musicTrack(OWN_FILE) } });
+    const sounds = createGameSoundPlayer({ clips: () => [], manifest });
+    sounds.toggle(own);
+    await settled();
+    expect(media.playing()?.getAttribute('src')).toBe(OWN_FILE);
   });
 
   it('plays one element for a piece pressed, stopped and pressed again before the manifest arrives', async () => {
