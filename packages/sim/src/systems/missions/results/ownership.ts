@@ -38,6 +38,7 @@ import { releaseTradeShip } from '../../vehicles/hauling-cart.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { missionHouses, missionHumans, ownedBy, ownedInRange, withinRange } from '../targets.js';
+import { noteHandedHouses } from './handed-houses.js';
 import { type Handed, withOwners } from './seat-tribes.js';
 import { detachScriptedRider } from './vehicles.js';
 
@@ -61,6 +62,7 @@ export function handHumansToPlayer(pass: MissionPass, id: number, player: number
 export function handHousesToPlayer(pass: MissionPass, id: number, player: number): readonly Handed[] {
   const handed = withOwners(pass.world, missionHouses(pass.world, id));
   for (const { entity } of handed) stampOwner(pass.world, entity, player);
+  noteHandedHouses(pass, handed);
   return handed;
 }
 
@@ -75,6 +77,7 @@ export function handPlayerToPlayer(pass: MissionPass, from: number, to: number):
   );
   for (const { entity } of handed) restamp(pass, entity, to);
   relinkHandedSignposts(pass, handed);
+  noteHandedHouses(pass, handed);
   // The receiver's household policy now rules the homes: one that forbids furniture houses no extras.
   if (!householdGoodAllowed(world, to, 'lodging')) moveOutOfUnfurnishedHomes(world, pass.ctx, to);
   return handed;
@@ -95,6 +98,7 @@ export function handAreaToPlayer(
   }
   leaveForeignVehicles(pass, handed);
   relinkHandedSignposts(pass, handed);
+  noteHandedHouses(pass, handed);
   return handed;
 }
 

@@ -13,6 +13,7 @@ import type { System, SystemContext } from '../context.js';
 import { checkMission } from './check.js';
 import { tallyBaselines } from './goals/casualties.js';
 import type { MissionPass } from './pass.js';
+import { releaseForeignOccupants } from './results/handed-houses.js';
 import { settleLandscapePass } from './results/landscape.js';
 import type { MissionScript } from './script.js';
 
@@ -101,6 +102,7 @@ function runPass(
   for (let index = 0; index < records.length && !pass.halted; index++) {
     if (records[index]?.active === true) checkMission(pass, index, true);
   }
+  releaseForeignOccupants(pass);
   settleLandscapePass(pass);
   if (pass.subMission !== undefined)
     ctx.events.emit({ kind: 'missionSubMission', transition: pass.subMission });
