@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { type EditorTerrain, NO_OBJECT } from '@open-northland/editor/model';
+import { type EditorTerrain, IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import type { LandscapeKind } from '@open-northland/editor/objects';
 import type { MeasuredObject, ObjectMeasure } from '@open-northland/editor/players';
 import type { ContentIr } from '../../../content/ir/rows.js';
@@ -20,6 +20,9 @@ const RESOURCE_TINTS: Readonly<Record<string, number>> = {
 export const FISH_TINT = 0x8fe3ff;
 /** The tint of a number of no resource, as a herd's size. */
 export const PLAIN_TINT = 0xffffff;
+
+/** The glyph „Zasoby złóż” and the ghost badge draw for an infinite deposit. */
+export const INFINITE_SYMBOL = '∞';
 
 /** The tint of a deposit's resource. */
 export function resourceTint(goodId: string): number {
@@ -54,18 +57,25 @@ export function objectMeasure(
   catalogue: readonly CatalogueEntry[],
   trees: ReadonlySet<string>,
 ): ObjectMeasure {
-  const kinds = new Map<string, (level: number) => MeasuredObject>();
+  const kinds = new Map<string, (level: number, infinite: boolean) => MeasuredObject>();
   for (const entry of catalogue) {
     if (entry.thing !== 'landscape') continue;
     const { kind, level } = entry;
     if (trees.has(kind.name)) kinds.set(kind.name, () => ({ column: 'trees' }));
     if (level.kind !== 'amount') continue;
     if (kind.category === 'rocks')
-      kinds.set(kind.name, (at) => ({ column: 'stone', units: depositUnits(kind, at) }));
+      kinds.set(kind.name, (at, infinite) => ({
+        column: 'stone',
+        units: infinite ? Infinity : depositUnits(kind, at),
+      }));
     if (kind.category === 'deposits')
-      kinds.set(kind.name, (at) => ({ column: 'deposits', good: level.good, units: depositUnits(kind, at) }));
+      kinds.set(kind.name, (at, infinite) => ({
+        column: 'deposits',
+        good: level.good,
+        units: infinite ? Infinity : depositUnits(kind, at),
+      }));
   }
-  return (name, level) => kinds.get(name)?.(level);
+  return (name, level, infinite) => kinds.get(name)?.(level, infinite);
 }
 
 /** How much each deposit of `terrain` holds and how many fish each shoal has: what „Zasoby złóż” writes
@@ -87,7 +97,14 @@ export function depositAmounts(terrain: EditorTerrain, catalogue: readonly Catal
         const type = lanes.objectType[node] ?? NO_OBJECT;
         const deposit = type === NO_OBJECT ? undefined : deposits.get(names.objects[type] ?? '');
         if (deposit !== undefined)
-          visit(hx, hy, depositUnits(deposit.kind, lanes.objectLevel[node] ?? 0), deposit.tint);
+          visit(
+            hx,
+            hy,
+            lanes.objectInfinite[node] === IN_SET
+              ? INFINITE_SYMBOL
+              : depositUnits(deposit.kind, lanes.objectLevel[node] ?? 0),
+            deposit.tint,
+          );
       }
     }
     for (const { hx, hy, count } of terrain.fish) {

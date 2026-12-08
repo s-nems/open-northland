@@ -7,7 +7,7 @@ import type { NodeRange } from './range.js';
  *  the colour of its resource. */
 export type AmountSource = (
   range: NodeRange,
-  visit: (hx: number, hy: number, amount: number, tint: number) => void,
+  visit: (hx: number, hy: number, amount: number | string, tint: number) => void,
 ) => void;
 
 /** A number's look in screen px at every zoom, beside its node: white tinted by its resource, on a dark

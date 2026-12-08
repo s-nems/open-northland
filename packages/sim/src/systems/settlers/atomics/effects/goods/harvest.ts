@@ -100,6 +100,7 @@ export function harvestFromNode(
     }
     if (deposit.strikes !== 0) world.mut(node, MineDeposit).strikes = 0;
     dropMinedOre(world, settler, node, res.goodType, took);
+    if (deposit.infinite === true) return took;
   } else {
     if (!strokeCompletesUnit(world, node, res.strikes, strokesNeeded)) return 0;
     addCarry(world, settler, goodType, took);

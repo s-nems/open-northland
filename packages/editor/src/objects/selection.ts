@@ -8,6 +8,7 @@ import {
 } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import {
+  IN_SET,
   type MapScopeModel,
   NO_CHEST,
   NO_OBJECT,
@@ -142,6 +143,7 @@ export interface CopiedLandscape {
   readonly owner: number | null;
   readonly chest: number | null;
   readonly tint: number | null;
+  readonly infinite?: boolean;
 }
 
 /** The fields of the landscape object of kind `name` on `node` of `lanes`. */
@@ -149,12 +151,14 @@ export function copiedLandscape(lanes: TerrainLanes, name: string, node: number)
   const owner = lanes.objectOwner[node] ?? NO_OWNER;
   const chest = lanes.objectChest[node] ?? NO_CHEST;
   const tint = lanes.objectTint[node] ?? NEUTRAL_TINT;
+  const infinite = lanes.objectInfinite[node] === IN_SET;
   return {
     name,
     level: lanes.objectLevel[node] ?? 0,
     owner: owner === NO_OWNER ? null : owner,
     chest: chest === NO_CHEST ? null : chest,
     tint: tint === NEUTRAL_TINT ? null : tint,
+    ...(infinite ? { infinite: true } : {}),
   };
 }
 

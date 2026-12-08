@@ -398,7 +398,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
     optional: {
       landscapeId: 'integer',
       felling: 'boolean',
-      deposit: { fields: { required: { levels: 'integer' } } },
+      deposit: { fields: { required: { levels: 'integer' }, optional: { infinite: 'boolean' } } },
     },
   },
   placeSignpost: { required: { entity: 'integer', ...NODE }, optional: QUEUED },

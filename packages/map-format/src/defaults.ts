@@ -223,6 +223,7 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
  *  no object, and absent road kinds leave every road the game's own stone road. */
 export const TERRAIN_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'header.subMap': 'none',
+  'objects.infinite': 'none',
   'objects.tints': 'none',
   'roads.kinds': 'none',
   tints: 'none',

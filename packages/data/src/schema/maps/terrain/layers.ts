@@ -85,4 +85,6 @@ export interface TerrainObjects {
   /** Per-placement tint the object's picture is multiplied by, a colour (`NEUTRAL_TINT` untinted);
    *  absent when no object is tinted. Only the renderer reads it. */
   readonly tints?: readonly number[] | undefined;
+  /** Per-placement flag marking a mine deposit as inexhaustible; absent when no deposit is infinite. */
+  readonly infinite?: readonly boolean[] | undefined;
 }

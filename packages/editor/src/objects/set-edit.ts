@@ -369,12 +369,13 @@ export function commitSetEdit(model: MapModel, history: History, edit: SetEdit):
       const write = model.editTerrain(edit.subMap);
       try {
         for (const node of edit.cleared) write.set('objectType', node, NO_OBJECT);
-        for (const { node, name, level, owner, chest, tint } of edit.written) {
+        for (const { node, name, level, owner, chest, tint, infinite } of edit.written) {
           write.set('objectType', node, write.nameIndex('objects', name));
           write.set('objectLevel', node, level);
           if (owner !== null) write.set('objectOwner', node, owner);
           if (chest !== null) write.set('objectChest', node, chest);
           if (tint !== null) write.set('objectTint', node, tint);
+          if (infinite === true) write.set('objectInfinite', node, IN_SET);
         }
         for (const { index, shoal } of edit.movedShoals) write.replaceFish(index, shoal);
         for (const shoal of edit.addedShoals) write.addFish(shoal);

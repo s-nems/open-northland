@@ -159,7 +159,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   body.append(empty, table, note);
   root.append(head, body);
 
-  const amount = (value: number): string => formatNumber(value);
+  const amount = (value: number): string => (Number.isFinite(value) ? formatNumber(value) : '∞');
   const counted = (forms: typeof own.hexes, count: number): string =>
     countText(forms, count, tag, { count: amount(count) });
 

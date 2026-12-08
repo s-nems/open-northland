@@ -159,6 +159,11 @@
         "data": "V15nAA=="
       }
     },
+    "infinite": {
+      "encoding": "u8",
+      "coding": "gaps",
+      "data": "AA=="
+    },
     "chests": [
       {
         "hx": 0,

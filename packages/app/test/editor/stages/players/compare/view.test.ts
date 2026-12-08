@@ -198,9 +198,9 @@ describe('„Porównanie startów”', () => {
   it('lets go of what it measured when it closes and when the stage hides, and measures anew', async () => {
     // Each measurement reads the deposit round seat 0's start through the stage's object measure.
     let reads = 0;
-    const counting: ObjectMeasure = (name, level) => {
+    const counting: ObjectMeasure = (name, level, infinite) => {
       reads += 1;
-      return deposits(name, level);
+      return deposits(name, level, infinite);
     };
     const { model, stage } = await openPlayersStage(FIELDS, 'skirmish', {
       terrain: MEADOW,

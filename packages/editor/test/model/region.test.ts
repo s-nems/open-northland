@@ -83,6 +83,7 @@ function taggedRegion(shape: RegionShape): Region {
         owner: new Uint8Array(objects.length),
         chest: new Uint8Array(objects.length),
         tint: new Uint32Array(objects.length).fill(NEUTRAL_TINT),
+        infinite: new Uint8Array(objects.length),
       },
     },
     fish: [],

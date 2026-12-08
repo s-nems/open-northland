@@ -195,6 +195,23 @@ describe('terrain lanes', () => {
     expect(tinted([10], [DUSK])).toBe('objects.tints.nodes[0]: node 10 holds no object');
   });
 
+  it('round-trips infinite deposits, leaves empty sets out, and puts each on an object', () => {
+    const withInfinite = {
+      ...terrain(),
+      objects: { ...terrain().objects, infinite: new Uint32Array([9]) },
+    };
+    expect(decodeTerrain(TerrainDocument.parse(encodeTerrain(withInfinite)))).toEqual(withInfinite);
+    const none = { ...terrain(), objects: { ...terrain().objects, infinite: new Uint32Array(0) } };
+    expect(encodeTerrain(none).objects.infinite).toBeUndefined();
+    const stored = encodeTerrain(terrain());
+    expect(
+      refusal({
+        ...stored,
+        objects: { ...stored.objects, infinite: encodeIndexSet([10]) },
+      }),
+    ).toBe('objects.infinite[0]: node 10 holds no object');
+  });
+
   it('reads road kinds back, leaves them out when every road is stone, and puts each on a road', () => {
     const kinds = {
       names: ['overlay road earth'],

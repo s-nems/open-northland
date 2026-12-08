@@ -64,6 +64,7 @@ export interface TerrainLanes {
   readonly objectOwner: Uint8Array;
   readonly objectChest: Uint8Array;
   readonly objectTint: Uint32Array;
+  readonly objectInfinite: Uint8Array;
 }
 
 export type TerrainLane = keyof TerrainLanes;
@@ -89,6 +90,7 @@ export const TERRAIN_LANES = {
   objectOwner: { grid: 'nodes', part: 'objects' },
   objectChest: { grid: 'nodes', part: 'objects' },
   objectTint: { grid: 'nodes', part: 'objects' },
+  objectInfinite: { grid: 'nodes', part: 'objects' },
 } as const satisfies {
   readonly [Lane in TerrainLane]: { readonly grid: 'cells' | 'nodes'; readonly part: ModelPart };
 };
@@ -177,6 +179,8 @@ export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: nu
     case 'tints':
     case 'objectTint':
       return value <= TINT_COLOUR_MAX;
+    case 'objectInfinite':
+      return value === OUT_OF_SET || value === IN_SET;
     case 'elevation':
     case 'objectLevel':
       return true;
@@ -190,7 +194,8 @@ export function strayObjectFields({ lanes }: EditorTerrain, node: number): boole
     (lanes.objectLevel[node] !== 0 ||
       lanes.objectOwner[node] !== NO_OWNER ||
       lanes.objectChest[node] !== NO_CHEST ||
-      lanes.objectTint[node] !== NEUTRAL_TINT)
+      lanes.objectTint[node] !== NEUTRAL_TINT ||
+      lanes.objectInfinite[node] !== OUT_OF_SET)
   );
 }
 
@@ -253,6 +258,7 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
         objects.tints?.nodes ?? new Uint32Array(0),
         objects.tints?.values ?? NEUTRAL_TINT,
       ),
+      objectInfinite: spread(new Uint8Array(nodes), objects.infinite ?? new Uint32Array(0), IN_SET),
     },
     fish: [...decoded.fish],
   };
@@ -269,6 +275,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
   const objectNodes = gather(lanes.objectType, NO_OBJECT);
   const ownedNodes = ownedOf(objectNodes, lanes.objectOwner);
   const tintedNodes = tintedOf(objectNodes, lanes.objectTint);
+  const infiniteNodes = infiniteOf(objectNodes, lanes.objectInfinite);
   const shadeCells = gather(lanes.shade, NO_SHADE_EXCEPTION);
   const roughNodes = gather(lanes.roughness, NO_ROUGHNESS_EXCEPTION);
   return {
@@ -310,6 +317,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
           values: valuesAt(lanes.objectTint, tintedNodes, new Uint32Array(tintedNodes.length)),
         },
       }),
+      ...(infiniteNodes.length > 0 && { infinite: infiniteNodes }),
       chests: chestsOf(objectNodes, lanes.objectChest, terrain.width * HALF_CELLS_PER_CELL),
     },
     fish: [...terrain.fish],
@@ -368,6 +376,11 @@ function ownedOf(objectNodes: Uint32Array, owners: Uint8Array): Uint32Array {
 /** The object nodes whose object is tinted. */
 function tintedOf(objectNodes: Uint32Array, tints: Uint32Array): Uint32Array {
   return objectNodes.filter((node) => tints[node] !== NEUTRAL_TINT);
+}
+
+/** The object nodes marked as infinite deposits. */
+function infiniteOf(objectNodes: Uint32Array, infinite: Uint8Array): Uint32Array {
+  return objectNodes.filter((node) => infinite[node] === IN_SET);
 }
 
 /** The contents of the chests among the object nodes, in node order, on a lattice `nodeWidth` across. */

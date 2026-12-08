@@ -58,6 +58,7 @@ const OBJECT_LANES: ReadonlySet<string> = new Set([
   'objectLevel',
   'objectOwner',
   'objectChest',
+  'objectInfinite',
 ]);
 
 export interface SelectToolDeps {

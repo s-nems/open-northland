@@ -187,6 +187,7 @@ const EMPTY: { readonly [Lane in keyof TerrainLanes]: number } = {
   objectOwner: NO_OWNER,
   objectChest: NO_CHEST,
   objectTint: NEUTRAL_TINT,
+  objectInfinite: OUT_OF_SET,
 };
 
 /**

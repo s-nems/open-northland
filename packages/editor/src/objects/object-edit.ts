@@ -5,11 +5,13 @@ import { type Change, commitDocumentEdit, type History } from '../history/index.
 import {
   type CatalogueText,
   type EditStep,
+  IN_SET,
   type MapModel,
   type MapScopeModel,
   NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
+  OUT_OF_SET,
   scopeOf,
 } from '../model/index.js';
 import { SHOAL_FISH } from './fish.js';
@@ -92,6 +94,7 @@ export function editLandscapeObject(
     edit.set('objectOwner', node, next.owner ?? NO_OWNER);
     edit.set('objectChest', node, next.chest ?? NO_CHEST);
     edit.set('objectTint', node, next.tint ?? NEUTRAL_TINT);
+    edit.set('objectInfinite', node, next.infinite === true ? IN_SET : OUT_OF_SET);
   });
   return null;
 }
@@ -145,6 +148,46 @@ export function setConditions(
   if (changed.length === 0) return;
   editScopeTerrain(model, history, subMap, step, (edit) => {
     for (const [node, level] of changed) edit.set('objectLevel', node, level);
+  });
+}
+
+/** Whether the deposits on `nodes` of `scope`, of the kinds `kinds` holds, share their infinite flag, or
+ *  differ; null where none of them stands. */
+export function sharedInfinite(
+  scope: MapScopeModel,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+  nodes: Iterable<number>,
+): SharedField<boolean> | null {
+  const flags = scope.terrain.lanes.objectInfinite;
+  const held = new Set(kindsOn(scope, kinds, nodes).map(([node]) => flags[node] === IN_SET));
+  if (held.size > 1) return { kind: 'mixed' };
+  const [value] = held;
+  return value === undefined ? null : { kind: 'same', value };
+}
+
+/** Mark the deposits on `nodes` of `subMap`, of the kinds `kinds` holds, as infinite or finite in one
+ *  undo step; marking infinite also raises the level to full. Nothing where every one already matches. */
+export function setInfinite(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+  nodes: Iterable<number>,
+  infinite: boolean,
+  step: EditStep,
+): void {
+  const scope = scopeOf(model, subMap);
+  const { objectInfinite, objectLevel } = scope.terrain.lanes;
+  const flag = infinite ? IN_SET : OUT_OF_SET;
+  const changed = kindsOn(scope, kinds, nodes).filter(
+    ([node, kind]) => objectInfinite[node] !== flag || (infinite && objectLevel[node] !== kind.highest),
+  );
+  if (changed.length === 0) return;
+  editScopeTerrain(model, history, subMap, step, (edit) => {
+    for (const [node, kind] of changed) {
+      edit.set('objectInfinite', node, flag);
+      if (infinite && objectLevel[node] !== kind.highest) edit.set('objectLevel', node, kind.highest);
+    }
   });
 }
 

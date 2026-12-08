@@ -349,4 +349,17 @@ describe('mining - end-to-end through the real schedule', () => {
     expect(stancesPerUnit).toHaveLength(DEPOSIT_SIZE);
     expect(stancesPerUnit.map((s) => s.size)).toEqual(new Array(DEPOSIT_SIZE).fill(1));
   });
+
+  it('an infinite deposit drops ore without draining remaining or removing the node', () => {
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(10, 10) });
+    const deposit = placeDeposit(sim, 4, 4, 2);
+    sim.world.mut(deposit, MineDeposit).infinite = true;
+    const miner = makeMiner(sim, 4, 4);
+
+    for (let i = 0; i < 4; i++) chipUnit(sim, miner, deposit);
+
+    expect(sim.world.isAlive(deposit)).toBe(true);
+    expect(sim.world.get(deposit, Resource).remaining).toBe(2);
+    expect(totalStone(sim)).toBe(4);
+  });
 });

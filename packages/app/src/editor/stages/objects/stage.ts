@@ -29,7 +29,14 @@ import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import type { PlayerChoices } from '../../units/choices.js';
 import type { Clothing } from '../../units/clothing.js';
 import { buildingSetNames } from '../../units/names.js';
-import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';
+import {
+  depositAmounts,
+  depositUnits,
+  FISH_TINT,
+  INFINITE_SYMBOL,
+  PLAIN_TINT,
+  resourceTint,
+} from './amounts.js';
 import {
   type CatalogueEntry,
   categoryOf,
@@ -317,6 +324,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (chosen.thing === 'owned') followOwner();
       show();
     },
+    onInfinite(on) {
+      const kind = kindOf(chosen);
+      if (kind !== null) settings.setInfinite(kind, on);
+      show();
+    },
     onReplace(on) {
       replace = on;
       show();
@@ -564,6 +576,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
           entry: chosen,
           level: settings.placedLevelOf(chosen),
           owner: settings.ownerOf(chosen),
+          ...(settings.infiniteOf(chosen) ? { infinite: true } : {}),
           kit: ownedUnits.placingKit.of(chosen),
           house: placingLook.of(chosen),
           refusal: null,
@@ -580,11 +593,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     map: deps.map,
     sprite: content.sprite,
     labelOf: (name) => byName.get(name)?.label ?? name,
-    amount: ({ entry, level }) => {
+    amount: ({ entry, level, infinite }) => {
       if (entry.thing !== 'landscape')
         return { text: String(level), tint: entry.thing === 'shoal' ? FISH_TINT : PLAIN_TINT };
       return entry.level.kind === 'amount'
-        ? { text: String(depositUnits(entry.kind, level)), tint: resourceTint(entry.level.goodId) }
+        ? {
+            text: infinite === true ? INFINITE_SYMBOL : String(depositUnits(entry.kind, level)),
+            tint: resourceTint(entry.level.goodId),
+          }
         : null;
     },
     toast: deps.toast,
@@ -687,7 +703,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const found = brushOf(chosen);
     if (!('refusal' in found)) brush = found;
     shelf.showModes(mode, 'refusal' in found ? found.refusal : null);
-    if (kind !== null) options.show(kind, settings.levelOf(kind), settings.ownerOf(kind), single);
+    if (kind !== null)
+      options.show(kind, settings.levelOf(kind), settings.ownerOf(kind), single, settings.infiniteOf(kind));
     options.showReplace(single ? replace : null);
     ownedUnits.placingKit.show(single ? kind : null);
     placingLook.show(single ? kind : null);
@@ -869,6 +886,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
           settings.levelOf(kind),
           settings.ownerOf(kind),
           tool === 'place' && mode === 'single',
+          settings.infiniteOf(kind),
         );
       return;
     }

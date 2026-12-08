@@ -136,6 +136,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
     owner: [] as number[],
     chest: [] as number[],
     tint: [] as number[],
+    infinite: [] as number[],
   };
   forEachRegionNode(shape, (u, v) => {
     const { hx, hy } = placedNode(place, u, v);
@@ -162,6 +163,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
     objects.owner.push(lanes.objectOwner[node] ?? 0);
     objects.chest.push(lanes.objectChest[node] ?? NO_CHEST);
     objects.tint.push(lanes.objectTint[node] ?? NEUTRAL_TINT);
+    objects.infinite.push(lanes.objectInfinite[node] ?? 0);
   });
   const inRegion = (hx: number, hy: number): boolean => holdsNode(shape, ...stepsOfNode(place, hx, hy));
   const fish = terrain.fish.flatMap((shoal) =>
@@ -200,6 +202,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
         owner: Uint8Array.from(objects.owner),
         chest: Uint8Array.from(objects.chest),
         tint: Uint32Array.from(objects.tint),
+        infinite: Uint8Array.from(objects.infinite),
       },
     },
     fish,

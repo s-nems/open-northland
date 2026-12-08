@@ -83,12 +83,29 @@ function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
     if (at !== -1) levels[at] = CHEST_TYPES[contents];
   }
   const tinted = objects.tints;
-  if (tinted === undefined || tinted.nodes.length === 0)
-    return { types: objects.names, placements, levels, owners };
-  const tints = new Array<number>(count).fill(NEUTRAL_TINT);
-  for (let i = 0; i < tinted.nodes.length; i++) {
-    const at = objectIndexAt(objects.nodes, tinted.nodes[i] ?? 0);
-    if (at !== -1) tints[at] = tinted.values[i] ?? NEUTRAL_TINT;
+  let tints: number[] | undefined;
+  if (tinted !== undefined && tinted.nodes.length > 0) {
+    tints = new Array<number>(count).fill(NEUTRAL_TINT);
+    for (let i = 0; i < tinted.nodes.length; i++) {
+      const at = objectIndexAt(objects.nodes, tinted.nodes[i] ?? 0);
+      if (at !== -1) tints[at] = tinted.values[i] ?? NEUTRAL_TINT;
+    }
   }
-  return { types: objects.names, placements, levels, owners, tints };
+  const infiniteNodes = objects.infinite;
+  let infinite: boolean[] | undefined;
+  if (infiniteNodes !== undefined && infiniteNodes.length > 0) {
+    infinite = new Array<boolean>(count).fill(false);
+    for (let i = 0; i < infiniteNodes.length; i++) {
+      const at = objectIndexAt(objects.nodes, infiniteNodes[i] ?? 0);
+      if (at !== -1) infinite[at] = true;
+    }
+  }
+  return {
+    types: objects.names,
+    placements,
+    levels,
+    owners,
+    ...(tints !== undefined && { tints }),
+    ...(infinite !== undefined && { infinite }),
+  };
 }

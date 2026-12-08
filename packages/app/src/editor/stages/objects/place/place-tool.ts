@@ -34,6 +34,7 @@ export interface Placing {
   readonly entry: CatalogueEntry;
   readonly level: number;
   readonly owner: number | null;
+  readonly infinite?: boolean;
   readonly kit?: PersonKit | undefined;
   /** The look and stage a building is put up at; null or absent for any other kind. */
   readonly house?: BuildingHouse | null | undefined;

@@ -16,7 +16,14 @@ import {
   type ScriptDocument,
 } from '@open-northland/map-format';
 import type { Change, History } from '../history/index.js';
-import { type EditorTerrain, type EditStep, type MapModel, NO_OBJECT, scopeOf } from '../model/index.js';
+import {
+  type EditorTerrain,
+  type EditStep,
+  IN_SET,
+  type MapModel,
+  NO_OBJECT,
+  scopeOf,
+} from '../model/index.js';
 import { GROWING_KINDS } from './kind-groups.js';
 import { groundKindAt, nodeIndex, onLattice } from './nodes.js';
 
@@ -268,6 +275,7 @@ interface LandscapePlacement {
   readonly level: number;
   readonly owner: number | null;
   readonly chest?: number | null;
+  readonly infinite?: boolean;
 }
 
 /** The graphics a placed object stands over, by name, taking them off its node, as the game clears the
@@ -471,6 +479,7 @@ export function placeLandscapeObjects(
       if (place.owner !== null) edit.set('objectOwner', node, place.owner);
       const chest = place.chest ?? null;
       if (chest !== null) edit.set('objectChest', node, chest);
+      if (place.infinite === true) edit.set('objectInfinite', node, IN_SET);
     }
   } finally {
     change = edit.finish(step);

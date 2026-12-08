@@ -60,6 +60,7 @@ function filledTerrain(): EditorTerrain {
       objectOwner: new Uint8Array(nodes).fill(0xff),
       objectChest: new Uint8Array(nodes),
       objectTint: objects.map((type) => (type === NO_OBJECT ? NEUTRAL_TINT : tintOf(random(9)))),
+      objectInfinite: Uint8Array.from(objects, (type, i) => (type !== NO_OBJECT && i % 2 === 0 ? 1 : 0)),
     },
     fish: [
       { hx: 0, hy: 0, count: 3 },

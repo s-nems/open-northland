@@ -19,6 +19,7 @@ export type Taken =
       readonly name: string;
       readonly level: number;
       readonly owner: number | null;
+      readonly infinite?: boolean;
     }
   | { readonly thing: 'shoal'; readonly count: number }
   | { readonly thing: 'herd'; readonly species: string; readonly owner: number | null }
@@ -47,7 +48,13 @@ export function takenAt(scope: MapScopeModel, drawn: Tile, at: Tile, ownedAt: Ow
   const name = terrain.names.objects[type];
   if (type !== NO_OBJECT && name !== undefined) {
     const held = copiedLandscape(terrain.lanes, name, node);
-    return { thing: 'landscape', name, level: shownLevel(held), owner: held.owner };
+    return {
+      thing: 'landscape',
+      name,
+      level: shownLevel(held),
+      owner: held.owner,
+      ...(held.infinite === true ? { infinite: true } : {}),
+    };
   }
   const shoal = terrain.fish.find(({ hx, hy }) => hx === at.col && hy === at.row);
   if (shoal !== undefined) return { thing: 'shoal', count: shoal.count };

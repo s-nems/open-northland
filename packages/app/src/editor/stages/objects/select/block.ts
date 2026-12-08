@@ -140,6 +140,11 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
       entry.level.kind === 'condition' ? [[entry.kind.name, entry.kind] as const] : [],
     ),
   );
+  const deposits = new Map(
+    [...byName.values()].flatMap((entry) =>
+      entry.level.kind === 'amount' ? [[entry.kind.name, entry.kind] as const] : [],
+    ),
+  );
   const unitName = (unit: MapModel['main']['script']['units'][number]): string =>
     isOwnedUnit(unit) ? owned.names.unitName(unit) : content.speciesLabel(unit.species);
   const unitNameOf = (id: string): string | null => {
@@ -192,6 +197,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     history: deps.history,
     kinds: deps.kinds,
     conditions,
+    deposits,
     landscapeLabel,
     speciesLabel: content.speciesLabel,
     unitLabel: owned.names.unitName,

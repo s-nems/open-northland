@@ -536,6 +536,24 @@
           "required": ["nodes", "values"],
           "additionalProperties": false
         },
+        "infinite": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "coding": {
+              "type": "string",
+              "const": "gaps"
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "coding", "data"],
+          "additionalProperties": false
+        },
         "chests": {
           "type": "array",
           "items": {

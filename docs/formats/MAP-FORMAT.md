@@ -158,9 +158,9 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
   naming the lane's path and both counts.
 - **A set** (`IndexSet`) carries `coding: 'gaps'`, refused on any other lane. It lists node or cell
   indexes strictly ascending as gaps: the first index, then each difference (at least 1); the running
-  sum stays below the grid's size. The nine terrain sets: `roads.nodes`, `roads.kinds.nodes`,
+  sum stays below the grid's size. The ten terrain sets: `roads.nodes`, `roads.kinds.nodes`,
   `tints.cells`, `shade.cells`, `roughness.nodes`, `objects.nodes`, `objects.owners.nodes`,
-  `objects.tints.nodes`, `picks.transitions`.
+  `objects.tints.nodes`, `objects.infinite`, `picks.transitions`.
 
 ### Identifiers
 
@@ -275,9 +275,9 @@ lane width.
   `relations` by `from`, `to`; `relationFlags` by `kind`, `a`, `b`; mask names by bit. Id-keyed
   records ascend by number; language records as "Texts and languages". Other lists keep the author's
   order.
-- Lanes at narrowest width, sets gap-coded, a `tints` of no cell, an `objects.tints` and a `roads.kinds`
-  of no node left out; a stored tint is never the neutral `0x808080`, which an untinted cell or
-  object is. `shade` and `roughness` hold
+- Lanes at narrowest width, sets gap-coded, a `tints` of no cell, an `objects.tints`, an
+  `objects.infinite` and a `roads.kinds` of no node left out; a stored tint is never the neutral
+  `0x808080`, which an untinted cell or object is. `shade` and `roughness` hold
   only values differing from the computed ones, ascending (`laneExceptions`, `derive/`). A terrain
   document is canonical only as `encodeTerrain` (`terrain/decoded.ts`) writes its decoded lanes.
 - Numbers are JSON integers; the format has no fractions.
@@ -345,8 +345,9 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 | `roughness` | required | `{ nodes: set, values }`: nodes whose walking roughness differs from the computed one |
 | `roads` | required | `{ nodes: set, kinds? }`: the road; a stored node no walker can stand on stays and is not laid |
 | `roads.kinds` | none: every road stone | `{ names, nodes: set, values }`: the road kind of each road node not of the game's own stone road, by ground pattern (`overlay road earth`); a node off the road refuses the map. Only the ground draws it; how fast a kind walks is the game's to change, today every kind as the stone road. The kind belongs to the node: a road the game lays again there shows it, one laid elsewhere is stone |
-| `objects` | required | `{ names, nodes: set, types, levels, owners: { nodes: set, seats }, tints?, chests }`: one landscape object per node; `chests` is `{ hx, hy, contents }[]`, a set by node ("Chests") |
+| `objects` | required | `{ names, nodes: set, types, levels, owners: { nodes: set, seats }, tints?, infinite?, chests }`: one landscape object per node; `chests` is `{ hx, hy, contents }[]`, a set by node ("Chests") |
 | `objects.tints` | none: no object tinted | `{ nodes: set, values }`: the colour each tinted object's picture is multiplied by, as the same colour multiplies the ground ("Tints"). Only the renderer reads it |
+| `objects.infinite` | none: every deposit finite | `set` ⊆ `objects.nodes`: the mine deposit nodes whose stock does not deplete; ignored on non-deposit objects |
 | `fish` | required | `{ hx, hy, count }[]`, at most 500, on the lattice, 1..30 fish; a swarm belongs to the water of the computed continent at its node |
 | `picks` | required | editor-only `{ transitions: set }`: cells whose overlays the author picked by hand ([MAP-GROUND.md](MAP-GROUND.md)) |
 

@@ -48,17 +48,23 @@ describe('what the comparison makes of the Obiekty catalogue', () => {
       new Set(['tree 01']),
     );
     if (rock.thing !== 'landscape') throw new Error('the rock is a landscape kind');
-    expect(measure('tree 01', 1)).toEqual({ column: 'trees' });
+    expect(measure('tree 01', 1, false)).toEqual({ column: 'trees' });
     // A gatherer's plant of „Drzewa” gives no wood.
-    expect(measure('mushrooms 01', 1)).toBeUndefined();
-    expect(measure('rock 01', 3)).toEqual({ column: 'stone', units: depositUnits(rock.kind, 3) });
-    expect(measure('iron 01', 6)).toEqual({
+    expect(measure('mushrooms 01', 1, false)).toBeUndefined();
+    expect(measure('rock 01', 3, false)).toEqual({ column: 'stone', units: depositUnits(rock.kind, 3) });
+    expect(measure('rock 01', 3, true)).toEqual({ column: 'stone', units: Infinity });
+    expect(measure('iron 01', 6, false)).toEqual({
       column: 'deposits',
       good: 'Żelazo',
       units: depositUnits(rock.kind, 6),
     });
-    expect(measure('boulder 01', 1)).toBeUndefined();
-    expect(measure('flowers 01', 1)).toBeUndefined();
+    expect(measure('iron 01', 6, true)).toEqual({
+      column: 'deposits',
+      good: 'Żelazo',
+      units: Infinity,
+    });
+    expect(measure('boulder 01', 1, false)).toBeUndefined();
+    expect(measure('flowers 01', 1, false)).toBeUndefined();
   });
 });
 

@@ -8,9 +8,11 @@ import {
   type OwnedUnit,
   ownable,
   setConditions,
+  setInfinite,
   setOwners,
   setSize,
   sharedCondition,
+  sharedInfinite,
 } from '@open-northland/editor/objects';
 import { element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -28,7 +30,7 @@ import {
   type SectionFolds,
   type SectionView,
 } from '../inspector/parts.js';
-import type { OwnerChoice } from '../options/options.js';
+import { type OwnerChoice, optionSwitch } from '../options/options.js';
 import type { Figure } from '../owned/body.js';
 import type { Building } from '../owned/condition.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
@@ -40,6 +42,8 @@ import type { RuleLinks } from './rule-links.js';
 const OWNER_KEY = 'objects.owner';
 /** The key of the field of the walls' condition. */
 const CONDITION_KEY = 'objects.condition';
+/** The key of the switch for infinite deposits. */
+const INFINITE_KEY = 'objects.infinite';
 /** The kinds the summary names, the most numerous first; the rest are counted in one line. An editor
  *  design value: more would push the fields of the selection out of view. */
 const MOST_KINDS = 6;
@@ -53,6 +57,8 @@ export interface SelectionSummaryDeps {
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** The kinds whose level is a condition: the walls and the gates. */
   readonly conditions: ReadonlyMap<string, LandscapeKind>;
+  /** The deposit kinds (rocks and ore/clay deposits) that can be marked infinite. */
+  readonly deposits: ReadonlyMap<string, LandscapeKind>;
   /** The name of the kind of a landscape object by its graphic, of an animal species, of a unit. */
   readonly landscapeLabel: (name: string) => string;
   readonly speciesLabel: (species: string) => string;
@@ -187,6 +193,25 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     else field.show(held.value, '');
     return inspectorRow(caption, [field.input, field.note]);
   };
+  /** „Nieskończone złoże” for the deposits of `set`; null where none is selected. */
+  const infiniteRow = (set: ObjectSet): HTMLElement | null => {
+    const held = sharedInfinite(scope, deps.deposits, set.nodes);
+    if (held === null) return null;
+    const depositNodes = [...set.nodes].filter((node) => {
+      const { lanes, names } = scope.terrain;
+      return deps.deposits.has(names.objects[lanes.objectType[node] ?? NO_OBJECT] ?? '');
+    });
+    const options = words.objects.options;
+    const toggle = optionSwitch(options.infinite, options.infiniteTip, (on) =>
+      setInfinite(model, deps.history, scope.subMap, deps.deposits, depositNodes, on, {
+        name: { key: 'objects.steps.infinite', params: { count: depositNodes.length } },
+        stage: 'objects',
+      }),
+    );
+    toggle.control.element.setAttribute(KEY_ATTRIBUTE, INFINITE_KEY);
+    toggle.control.update(held.kind === 'same' && held.value, true);
+    return toggle.row;
+  };
   /** „Właściciel wszystkich”: the players' chips, „niczyje” too while only walls and gates are selected,
    *  the one pressed every one of them has. */
   const ownerRow = (set: ObjectSet): HTMLElement | null => {
@@ -237,6 +262,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
   const basicsSection = (set: ObjectSet, count: number, animals: SectionView | null): SectionView | null => {
     const rows = [
       ownerRow(set),
+      infiniteRow(set),
       conditionRow(set, count),
       buildingsRow(set, count),
       ...(animals?.rows ?? []),

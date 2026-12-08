@@ -18,6 +18,10 @@ export interface KindSettings {
   placedLevelOf(entry: CatalogueEntry): number;
   /** Keep `level` for `entry`, within its range. */
   keepLevel(entry: CatalogueEntry, level: number): void;
+  /** Whether `entry`, a deposit kind, is placed as infinite. */
+  infiniteOf(entry: CatalogueEntry): boolean;
+  /** Keep `infinite` for `entry`. */
+  setInfinite(entry: CatalogueEntry, infinite: boolean): void;
   /** The owner a placement of `entry` takes: a wall's, a unit's, a herd's, none for the other kinds. */
   ownerOf(entry: CatalogueEntry): number | null;
   /** The author chose `owner` for a kind of `thing`: a unit, a herd, else a wall or a gate. */
@@ -61,15 +65,28 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
           ? owner
           : null;
   const levels = new Map<CatalogueEntry, number>();
+  const infinite = new Map<CatalogueEntry, boolean>();
   const levelOf = (entry: CatalogueEntry): number => levels.get(entry) ?? defaultLevel(entry);
   const keepLevel = (entry: CatalogueEntry, level: number): void => {
     const { least, most } = levelRange(entry);
     levels.set(entry, Math.min(most, Math.max(least, level)));
   };
+  const infiniteOf = (entry: CatalogueEntry): boolean =>
+    entry.thing === 'landscape' && entry.level.kind === 'amount' && infinite.get(entry) === true;
+  const setInfinite = (entry: CatalogueEntry, on: boolean): void => {
+    infinite.set(entry, on);
+  };
   return {
     levelOf,
-    placedLevelOf: (entry) => (entry.thing === 'herd' ? HERD_SIZE.least : levelOf(entry)),
+    placedLevelOf: (entry) =>
+      entry.thing === 'herd'
+        ? HERD_SIZE.least
+        : infiniteOf(entry) && entry.thing === 'landscape'
+          ? entry.kind.highest
+          : levelOf(entry),
     keepLevel,
+    infiniteOf,
+    setInfinite,
     ownerOf,
     setOwner(thing, next) {
       if (thing === 'owned') unitOwner = next;
@@ -81,7 +98,10 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
       return seat === null ? undefined : scope.script.seats.find((row) => row.seat === seat)?.tribe;
     },
     take(taken, entry) {
-      if (taken.thing === 'landscape') keepLevel(entry, taken.level);
+      if (taken.thing === 'landscape') {
+        keepLevel(entry, taken.level);
+        setInfinite(entry, taken.infinite === true);
+      }
       if (taken.thing === 'shoal') keepLevel(entry, taken.count);
       if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
       if (taken.thing === 'owned' && taken.owner !== null) unitOwner = taken.owner;

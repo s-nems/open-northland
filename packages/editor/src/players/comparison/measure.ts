@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL, type MapNode, type Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { type EditorTerrain, NO_OBJECT } from '../../model/index.js';
+import { type EditorTerrain, IN_SET, NO_OBJECT } from '../../model/index.js';
 import { isFigure } from '../../objects/played.js';
 import { START_SURROUNDINGS_HEXES } from '../kits.js';
 import { nodesWithin } from '../placing.js';
@@ -56,9 +56,9 @@ export type MeasuredObject =
   | { readonly column: 'stone'; readonly units: number }
   | { readonly column: 'deposits'; readonly good: string; readonly units: number };
 
-/** What the landscape object named `name` at `level` is to the comparison; undefined for one it leaves
- *  out. */
-export type ObjectMeasure = (name: string, level: number) => MeasuredObject | undefined;
+/** What the landscape object named `name` at `level` (and whether it is infinite) is to the comparison;
+ *  undefined for one it leaves out. */
+export type ObjectMeasure = (name: string, level: number, infinite: boolean) => MeasuredObject | undefined;
 
 /** What lies within the comparison's radius of a start. */
 export interface Surroundings {
@@ -87,7 +87,7 @@ export function surroundingsOf(
 ): Surroundings {
   const width = terrain.width * HALF_CELLS_PER_CELL;
   const within = nodesWithin(centre, radius, width, terrain.height * HALF_CELLS_PER_CELL);
-  const { objectType, objectLevel } = terrain.lanes;
+  const { objectType, objectLevel, objectInfinite } = terrain.lanes;
   let buildable = 0;
   let trees = 0;
   let stone = 0;
@@ -97,7 +97,11 @@ export function surroundingsOf(
     if (builds(node)) buildable++;
     const type = objectType[node] ?? NO_OBJECT;
     if (type === NO_OBJECT) continue;
-    const measured = measure(terrain.names.objects[type] ?? '', objectLevel[node] ?? 0);
+    const measured = measure(
+      terrain.names.objects[type] ?? '',
+      objectLevel[node] ?? 0,
+      objectInfinite[node] === IN_SET,
+    );
     if (measured === undefined) continue;
     if (measured.column === 'trees') trees++;
     else if (measured.column === 'stone') stone += measured.units;

@@ -100,6 +100,8 @@ export const TerrainShape = z.strictObject({
     /** The tinted objects, each with the colour its picture is multiplied by, as a cell's tint
      *  multiplies its ground; only the renderer reads it. Left out when no object is tinted. */
     tints: z.strictObject({ nodes: StoredSet, values: StoredLane }).optional(),
+    /** The deposit nodes whose stock does not deplete; left out when no deposit is infinite. */
+    infinite: StoredSet.optional(),
     /** The contents of each chest, by its node, in node order. */
     chests: setOf(
       ChestContents,

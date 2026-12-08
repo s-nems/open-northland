@@ -122,9 +122,11 @@ export {
   editLandscapeObject,
   ownable,
   setConditions,
+  setInfinite,
   setOwners,
   setShoalFish,
   sharedCondition,
+  sharedInfinite,
 } from './object-edit.js';
 export {
   fittedToJob,

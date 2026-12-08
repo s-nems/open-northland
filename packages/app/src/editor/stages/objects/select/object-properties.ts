@@ -161,6 +161,21 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
       const held = shown?.kind === 'landscape' ? fieldsAt(shown.node) : null;
       if (shown?.kind === 'landscape' && held !== null) edit(shown.node, { ...held, owner }, 'owner');
     },
+    onInfinite(infinite) {
+      const held = shown?.kind === 'landscape' ? fieldsAt(shown.node) : null;
+      const kind = held === null ? undefined : deps.kinds.get(held.name);
+      if (shown?.kind === 'landscape' && held !== null && kind !== undefined) {
+        edit(
+          shown.node,
+          {
+            ...held,
+            ...(infinite ? writtenFields(kind, kind.highest) : {}),
+            infinite,
+          },
+          'level',
+        );
+      }
+    },
   });
   const nodeOf = (node: number): MapNode => ({
     hx: node % nodeWidth(),
@@ -199,10 +214,21 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
         if (kind === undefined || now === null) return;
         // The new kind keeps the level as far as it grows, a chest's contents, which a chest made of
         // another kind holds none of, an owner only where it takes one, and its tint.
+        const keepInfinite = now.infinite === true && byName.get(name)?.level.kind === 'amount';
         const fields = kind.chest
           ? writtenFields(kind, now.chest ?? CHEST_TYPES.empty)
-          : writtenFields(kind, Math.min(Math.max(now.level, 1), kind.highest));
-        edit(node, { name, ...fields, owner: kind.ownable ? now.owner : null, tint: now.tint }, KEYS.kind);
+          : writtenFields(kind, keepInfinite ? kind.highest : Math.min(Math.max(now.level, 1), kind.highest));
+        edit(
+          node,
+          {
+            name,
+            ...fields,
+            owner: kind.ownable ? now.owner : null,
+            tint: now.tint,
+            ...(keepInfinite ? { infinite: true } : {}),
+          },
+          KEYS.kind,
+        );
       },
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.kind);
@@ -283,7 +309,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     const chest = entry?.level.kind === 'chest';
     const rows: (HTMLElement | null)[] = [kindRow(thing.node, held)];
     if (entry !== undefined) {
-      options.show(entry, shownLevel(held), held.owner, false);
+      options.show(entry, shownLevel(held), held.owner, false, held.infinite === true);
       rows.push(options.element, said('level'), said('owner'));
       if (chest) rows.push(noteLine(own.chestWayReward));
     }

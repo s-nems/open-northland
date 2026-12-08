@@ -384,6 +384,7 @@
     },
     "terrain": {
       "header.subMap": "none",
+      "objects.infinite": "none",
       "objects.tints": "none",
       "roads.kinds": "none",
       "tints": "none"

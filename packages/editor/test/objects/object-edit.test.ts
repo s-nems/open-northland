@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import { NO_OWNER } from '../../src/model/index.js';
+import { IN_SET, NO_OWNER, OUT_OF_SET } from '../../src/model/index.js';
 import {
   CONDITION_PCT,
   conditionLevel,
@@ -8,9 +8,11 @@ import {
   type ObjectSet,
   ownable,
   setConditions,
+  setInfinite,
   setOwners,
   setShoalFish,
   sharedCondition,
+  sharedInfinite,
 } from '../../src/objects/index.js';
 import { GROUNDS, KINDS, node, opened, STEP, TREE, textsOf, WALL, WATER } from '../fixtures/object-set.js';
 
@@ -116,5 +118,26 @@ describe('walls given a condition', () => {
       STEP,
     );
     expect(sharedCondition(model.main, walls, [node(WALL.hx, WALL.hy), at])).toEqual({ kind: 'mixed' });
+  });
+});
+
+describe('infinite deposits', () => {
+  const trees = new Map([...KINDS].filter(([name]) => name === 'tree'));
+
+  it('toggles infinite in bulk with undo and raises level to full when enabled', () => {
+    const model = opened();
+    const history = createHistory();
+    const at = node(TREE.hx, TREE.hy);
+    const before = textsOf(model);
+    expect(sharedInfinite(model.main, trees, [at])).toEqual({ kind: 'same', value: false });
+    setInfinite(model, history, null, trees, [at], true, STEP);
+    expect(model.main.terrain.lanes.objectInfinite[at]).toBe(IN_SET);
+    expect(model.main.terrain.lanes.objectLevel[at]).toBe(KINDS.get('tree')?.highest);
+    expect(sharedInfinite(model.main, trees, [at])).toEqual({ kind: 'same', value: true });
+    setInfinite(model, history, null, trees, [at], false, STEP);
+    expect(model.main.terrain.lanes.objectInfinite[at]).toBe(OUT_OF_SET);
+    history.undo();
+    history.undo();
+    expect(textsOf(model)).toEqual(before);
   });
 });

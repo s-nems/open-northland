@@ -68,6 +68,8 @@ export interface MapResourceSpawn {
   readonly growth?: { readonly level: number; readonly states: number };
   /** The units a full placement of the source record holds. */
   readonly maxValency?: number;
+  /** True when the map marks this deposit as inexhaustible. */
+  readonly infinite?: true;
 }
 
 /** A placed growing field's valency is its current stage, not a stored good amount. */
@@ -128,6 +130,7 @@ export function mapResourceSpawns(
     const level = objects.levels?.[placement];
     const growth =
       level !== undefined && level >= 1 && level <= ref.states ? { level, states: ref.states } : undefined;
+    const infinite = objects.infinite?.[placement] === true;
     out.push({
       goodId: ref.goodId,
       gfxIndex: ref.gfxIndex,
@@ -136,6 +139,7 @@ export function mapResourceSpawns(
       placement,
       ...(growth !== undefined ? { growth } : {}),
       ...(ref.maxValency !== undefined ? { maxValency: ref.maxValency } : {}),
+      ...(infinite ? { infinite: true as const } : {}),
     });
   });
   return out;

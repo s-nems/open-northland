@@ -78,6 +78,8 @@ interface RegionNodes {
     readonly chest: Uint8Array;
     /** The object's tint (`objectTint`), or `NEUTRAL_TINT`. */
     readonly tint: Uint32Array;
+    /** Whether the deposit is infinite (`objectInfinite`), `IN_SET` or `OUT_OF_SET`. */
+    readonly infinite: Uint8Array;
   };
 }
 
@@ -557,6 +559,7 @@ function flipped(region: Region, flip: Flip): Region {
         owner: objects.owner.slice(),
         chest: objects.chest.slice(),
         tint: objects.tint.slice(),
+        infinite: objects.infinite.slice(),
       },
     },
     fish: region.fish.map((shoal) => ({ at: moved(shoal.at), count: shoal.count })),

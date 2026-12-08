@@ -144,6 +144,9 @@ export interface DecodedTerrain {
     /** The tinted objects, a subset of `nodes`, each with its colour; absent where the document leaves
      *  it out. */
     readonly tints?: { readonly nodes: Uint32Array; readonly values: Kept<'objectTint'> };
+    /** The deposit nodes that do not deplete, a subset of `nodes`; absent where the document leaves
+     *  it out. */
+    readonly infinite?: Uint32Array;
     /** One per chest object at most, each on an object's node, in any order. */
     readonly chests: TerrainDocument['objects']['chests'];
   };
@@ -252,6 +255,9 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
       ),
       owners: owners(objects.owners, objectNodes, nodeCount),
       ...(objects.tints !== undefined && { tints: objectTints(objects.tints, objectNodes, nodeCount) }),
+      ...(objects.infinite !== undefined && {
+        infinite: infiniteObjects(objects.infinite, objectNodes, nodeCount),
+      }),
       chests: chestsOnObjects(objects.chests, objectNodes, width * HALF_CELLS_PER_CELL),
     },
     fish: onLattice(document.fish, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL),
@@ -319,6 +325,10 @@ export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
       ...(objects.tints !== undefined &&
         objects.tints.nodes.length > 0 && {
           tints: { nodes: encodeIndexSet(objects.tints.nodes), values: encodeLane(objects.tints.values) },
+        }),
+      ...(objects.infinite !== undefined &&
+        objects.infinite.length > 0 && {
+          infinite: encodeIndexSet(objects.infinite),
         }),
       chests: [...objects.chests],
     },
@@ -437,6 +447,17 @@ function objectTints(
     nodes,
     values: tintColumn(stored.values, nodes, TERRAIN_LANE_MEMORY.objectTint, 'objects.tints.values'),
   };
+}
+
+/** The infinite deposit objects: a subset of the object nodes. */
+function infiniteObjects(
+  stored: NonNullable<TerrainDocument['objects']['infinite']>,
+  objectNodes: Uint32Array,
+  nodeCount: number,
+): Uint32Array {
+  const nodes = decodeIndexSet(stored, nodeCount, 'objects.infinite');
+  subsetOf(nodes, objectNodes, 'objects.infinite', 'holds no object');
+  return nodes;
 }
 
 /** The tint of every one of `cellCount` cells, spread from the tinted ones. */

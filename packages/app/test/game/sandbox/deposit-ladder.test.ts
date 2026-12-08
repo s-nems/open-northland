@@ -65,6 +65,21 @@ describe('a mined placement is sized by its own record', () => {
     expect(sim.world.get(entity, MineDeposit).initial).toBe(STONE_DEPOSIT_UNITS);
     expect(sim.world.get(entity, MineDeposit).levels).toBe(MINE_LEVELS);
   });
+
+  it('spawns an infinite deposit at full stock with MineDeposit.infinite set', () => {
+    const sim = new Simulation({ seed: 1, content: sandboxContent() });
+    const { objects, ir } = mineFixture('iron', 17, 4);
+    const withInfinite = { ...objects, infinite: [true, false, false, false] };
+
+    spawnMapResources(sim, withInfinite, ir);
+
+    const spawned = [...sim.world.query(Resource)].map((e) => ({
+      remaining: sim.world.get(e, Resource).remaining,
+      infinite: sim.world.get(e, MineDeposit).infinite,
+    }));
+    expect(spawned[0]).toEqual({ remaining: 4, infinite: true });
+    expect(spawned[1]).toEqual({ remaining: 2, infinite: undefined });
+  });
 });
 
 describe('the shrink ladder agrees between the static object layer and the sprite pool', () => {

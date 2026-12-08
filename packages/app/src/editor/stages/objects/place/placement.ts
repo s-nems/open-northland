@@ -85,7 +85,12 @@ export function createPlacement(deps: PlacementDeps): Placement {
       return null;
     }
     const step = { name, stage: 'objects' } as const;
-    const object = { ...node, ...writtenFields(entry.kind, level), owner: placing.owner };
+    const object = {
+      ...node,
+      ...writtenFields(entry.kind, level),
+      owner: placing.owner,
+      ...(placing.infinite === true ? { infinite: true } : {}),
+    };
     const refusal = placeLandscapeObject(
       model,
       deps.history,

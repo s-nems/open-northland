@@ -135,6 +135,7 @@ export function createResourceNode(world: World, content: ContentSet, spec: Reso
       initial: spec.deposit.initial ?? spec.remaining,
       levels: spec.deposit.levels,
       strikes: 0,
+      ...(spec.deposit.infinite === true ? { infinite: true as const } : {}),
     });
   }
   return e;

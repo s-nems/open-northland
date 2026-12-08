@@ -296,6 +296,7 @@ function writeNodes(
     put('objectOwner', node, region.nodes.objects.owner[thing] ?? NO_OWNER);
     put('objectChest', node, region.nodes.objects.chest[thing] ?? NO_CHEST);
     put('objectTint', node, region.nodes.objects.tint[thing] ?? NEUTRAL_TINT);
+    put('objectInfinite', node, region.nodes.objects.infinite[thing] ?? 0);
   });
 }
 

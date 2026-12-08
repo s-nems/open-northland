@@ -177,6 +177,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
           schedule();
           return;
         }
+        // An infinite flag changes neither static sprites nor the paused preview world.
+        if (change.lane === 'objectInfinite') return;
         if (change.lane !== 'roads' && change.lane !== 'roughness') {
           objects = joinedNodes(objects, change.box);
           objectsSince = joinedNodes(objectsSince, change.box);

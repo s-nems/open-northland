@@ -45,16 +45,24 @@ export function authoredDepositUnits(units: number, level: number, states: numbe
  */
 export function withRecordDeposit(
   spec: ResourceNodeSpec,
-  spawn: Pick<MapResourceSpawn, 'maxValency' | 'growth'>,
+  spawn: Pick<MapResourceSpawn, 'maxValency' | 'growth' | 'infinite'>,
 ): ResourceNodeSpec {
   const { deposit } = spec;
   if (deposit === undefined) return spec; // a felled tree or a pluck-whole node has no valency ladder
-  const { maxValency, growth } = spawn;
+  const { maxValency, growth, infinite } = spawn;
   const units = maxValency ?? spec.remaining;
   return {
     ...spec,
-    remaining: growth === undefined ? units : authoredDepositUnits(units, growth.level, growth.states),
-    deposit: { ...deposit, initial: units, levels: maxValency ?? deposit.levels },
+    remaining:
+      infinite === true || growth === undefined
+        ? units
+        : authoredDepositUnits(units, growth.level, growth.states),
+    deposit: {
+      ...deposit,
+      initial: units,
+      levels: maxValency ?? deposit.levels,
+      ...(infinite === true ? { infinite: true } : {}),
+    },
   };
 }
 

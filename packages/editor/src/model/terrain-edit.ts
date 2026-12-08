@@ -108,6 +108,7 @@ const OBJECT_LANES: ReadonlySet<TerrainLane> = new Set([
   'objectOwner',
   'objectChest',
   'objectTint',
+  'objectInfinite',
 ]);
 
 /** A range of a lane the caller wrote itself. */
@@ -219,7 +220,8 @@ export function createTerrainEdit(
         (lane === 'objectLevel' && value !== 0) ||
         (lane === 'objectOwner' && value !== NO_OWNER) ||
         (lane === 'objectChest' && value !== NO_CHEST) ||
-        (lane === 'objectTint' && value !== NEUTRAL_TINT);
+        (lane === 'objectTint' && value !== NEUTRAL_TINT) ||
+        (lane === 'objectInfinite' && value !== 0);
       if (fieldWithoutObject && terrain.lanes.objectType[index] === NO_OBJECT) {
         throw new RangeError(`terrain edit: ${lane} at node ${index}, where no object stands`);
       }
@@ -229,6 +231,7 @@ export function createTerrainEdit(
         write('objectOwner', index, NO_OWNER);
         write('objectChest', index, NO_CHEST);
         write('objectTint', index, NEUTRAL_TINT);
+        write('objectInfinite', index, 0);
       }
     },
     keep(lane, from, to) {

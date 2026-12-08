@@ -144,6 +144,8 @@ export const MineDeposit = defineComponent<{
   /** Strokes landed toward the next unit, reset on each chipped unit; the miner's per-unit count decides
    *  when one frees. */
   strikes: number;
+  /** When true, mining chips ore without draining `Resource.remaining` or removing the node. */
+  infinite?: true | undefined;
 }>('MineDeposit', 'economy');
 
 /**

@@ -28,6 +28,7 @@ export interface ResourceSpec {
   readonly deposit?: {
     readonly levels: number;
     readonly initial?: number;
+    readonly infinite?: boolean;
   };
 }
 

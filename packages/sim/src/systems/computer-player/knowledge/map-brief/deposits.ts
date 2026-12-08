@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import { FishSwarm, Position, Resource } from '../../../../components/index.js';
+import { FishSwarm, MineDeposit, Position, Resource } from '../../../../components/index.js';
 import type { World } from '../../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
@@ -17,6 +17,10 @@ export interface DepositLayers {
   readonly deposits: number[];
   readonly fish: number[];
 }
+
+/** Finite unit weight an infinite deposit contributes to the brief, above every abundance threshold
+ *  even when divided across seats, without introducing `Infinity` into integer planning arithmetic. */
+export const INFINITE_DEPOSIT_BRIEF_UNITS = 10_000;
 
 /** Every standing resource's `remaining` summed into its zone and good, and every fish swarm's count
  *  into its shore's zone. */
@@ -45,7 +49,9 @@ export function scanDeposits(
     const hy = nodeHyOfPosition(p.x, p.y);
     if (!terrain.inBounds(hx, hy)) continue;
     const slot = zoneOfNode(grid, hx, hy) * goods.length + column;
-    deposits[slot] = (deposits[slot] ?? 0) + resource.remaining;
+    const units =
+      world.tryGet(e, MineDeposit)?.infinite === true ? INFINITE_DEPOSIT_BRIEF_UNITS : resource.remaining;
+    deposits[slot] = (deposits[slot] ?? 0) + units;
   }
   const fish = new Array<number>(zones).fill(0);
   const reach = Math.max(grid.width, grid.height);
