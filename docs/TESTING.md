@@ -229,7 +229,8 @@ folds only what a tick changed and names the domain two runs parted in. The fuzz
 round-trips a save (export, restore, hash and byte compare) at every checkpoint, so new mutable sim
 state that misses a save section fails there in the commit that adds it. The sim hygiene test rejects
 browser and I/O imports, nondeterministic globals, and other boundary violations in
-`packages/sim/src`.
+`packages/sim/src`. `packages/app/test/world-setup-hygiene.test.ts` applies the same globals scan
+to the app's `scenes/`, `catalog/` and `game/`, which write state before tick zero.
 
 A golden is a tripwire, not a snapshot to refresh automatically. A golden change during a claimed
 refactor means the refactor changed behavior. When it changes:
