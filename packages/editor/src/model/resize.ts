@@ -14,8 +14,8 @@ import {
 } from './terrain.js';
 
 /** The side of a map „Zmień rozmiar mapy” and a new map take, in cells: editor design values within the
- * format's 1 to 1024. */
-export const MAP_SIDE = { least: 60, most: 1000 } as const;
+ * format's 1 to 1500. */
+export const MAP_SIDE = { least: 60, most: 1500 } as const;
 
 /** The side the map keeps when it grows or shrinks, as the nine-way picker shows it: a corner, an edge's
  *  middle, or the centre, where it changes on all four sides. */

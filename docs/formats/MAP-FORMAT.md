@@ -336,7 +336,7 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 
 | Field | Absent | Rule |
 | --- | --- | --- |
-| `width`, `height` | required | cells, 1..1024 |
+| `width`, `height` | required | cells, 1..1500 |
 | `materials` | required | editor-only `{ names, cells }`: the ground material at each cell's vertex (the corner `elevation` lifts) |
 | `ground` | required | `{ names, a, b }`: pattern of each cell's top (`a`) and bottom (`b`) triangle |
 | `transitions` | required | `{ names, layers: [{ a, b }, { a, b }] }`: two overlays per triangle, the first drawn over the second |
@@ -720,7 +720,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `removalObjects` | `'all' \| 'blockers' \| 'waves' \| 'smoke' \| 'fogAndWaterfalls' \| 'fireAndSmoke'` | picks the result |
 | `density` | 0..10000 in steps of 100 (the game reads whole hundredths); 0 clears | divided by 100 |
 | `landscapeSize` | 0..255; 0 clears the point | |
-| `marker`, `infoLine` | 0..9, 0..4 | |
+| `marker`, `infoLine` | 0..9, 0..11 | |
 | `tint` | a colour as `'#rrggbb'`, lowercase ("Tints"); `'#808080'` takes the tint off | its `0xRRGGBB` value |
 | `film` | 0..15 (`CAMPAIGN_FILM_SLOTS - 1`) | |
 | `overlay` | 0..9 (`HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1`): the slot number of the house graphic's `gfxoverlaylandscape` lines in the pack, a key the pack owns as it owns a slug | |

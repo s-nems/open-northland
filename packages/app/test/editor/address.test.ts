@@ -171,7 +171,7 @@ describe('the address of a new map', () => {
 
   it('refuses a forged kind, side or ground without throwing, and cuts a long name', () => {
     expect(read('new=campaign')).toEqual({ refused: 'kind' });
-    expect(read('new=skirmish&width=1001')).toEqual({ refused: 'side', why: 'tooLarge' });
+    expect(read('new=skirmish&width=1501')).toEqual({ refused: 'side', why: 'tooLarge' });
     expect(read('new=skirmish&height=59')).toEqual({ refused: 'side', why: 'tooSmall' });
     expect(read('new=skirmish&width=2e2')).toEqual({ refused: 'side', why: 'notWhole' });
     expect(read('new=skirmish&ground=mountain+3x3')).toEqual({ refused: 'ground' });

@@ -95,15 +95,15 @@ describe('„Zmień rozmiar mapy”', () => {
     ]);
     primary()?.click();
     expect([size(model), closed]).toEqual([[70, 64], []]);
-    type(0, '1001');
+    type(0, '1501');
     type(1, '64');
-    expect(notes()).toEqual(['Mapa ma najwyżej 1000 pól na bok.']);
+    expect(notes()).toEqual(['Mapa ma najwyżej 1500 pól na bok.']);
   });
 
   it('says a map at the largest size can only shrink', async () => {
-    await opened(1000, 60);
-    type(0, '1200');
-    expect(notes()).toEqual(['Mapa ma już największy rozmiar, 1000 pól na bok: może tylko zmaleć.']);
+    await opened(1500, 60);
+    type(0, '1600');
+    expect(notes()).toEqual(['Mapa ma już największy rozmiar, 1500 pól na bok: może tylko zmaleć.']);
   });
 
   it('says what each side gains, takes Enter in a field as the field’s value, and grows as one undo step', async () => {

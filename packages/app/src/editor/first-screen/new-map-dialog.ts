@@ -136,7 +136,7 @@ export interface MapFields {
 }
 
 /**
- * A preset size or one of the author's own up to 1000 cells a side, the ground the map starts as with a piece
+ * A preset size or one of the author's own up to 1500 cells a side, the ground the map starts as with a piece
  * of its texture, and the name under `caption`, which starts as `name`. A side the editor refuses is said on
  * its field's own line. `changed` is told whenever what the rows hold may have changed. Each row of choices
  * is one tab stop walked with the arrows.

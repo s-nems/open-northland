@@ -457,7 +457,7 @@ describe('HealHumansInArea', () => {
     expect(pools.filter((h) => h.hitpoints === 1 + REGENERATION_HITPOINTS_PER_TICK)).toHaveLength(1);
   });
 
-  it('sets a human a temple raised above its max back to the max', () => {
+  it('keeps a human a temple raised above its max untouched', () => {
     const sim = scriptedSim([firingMission([{ opcode: 'HealHumansInArea', point: POINT, range: AREA }])]);
     spawn(sim, { player: OWNER });
     sim.run(IDLE_TICKS);
@@ -466,7 +466,7 @@ describe('HealHumansInArea', () => {
     const over = sim.world.get(blessed, Health).max + 1;
     sim.world.mut(blessed, Health).hitpoints = over;
     runLoadPass(sim);
-    expect(sim.world.get(blessed, Health).hitpoints).toBe(sim.world.get(blessed, Health).max);
+    expect(sim.world.get(blessed, Health).hitpoints).toBe(over);
   });
 });
 

@@ -106,6 +106,7 @@ function payable(
 /**
  * Take the demands out of `houses` in order, each house giving what it holds of what is still owed,
  * until every demand is met. Returns whether they were; the goods taken stay taken either way.
+ * A zero-amount demand is met immediately even when the payer owns no buildings.
  */
 function drain(
   world: World,
@@ -114,6 +115,7 @@ function drain(
   demands: DeepReadonly<TributeDemand[]>,
 ): boolean {
   const owed = demands.map((demand) => ({ good: demand.good, amount: demand.amount }));
+  if (owed.every((demand) => demand.amount <= 0)) return true;
   for (const house of houses) {
     for (const demand of owed) {
       if (demand.amount <= 0) continue;

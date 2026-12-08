@@ -92,20 +92,20 @@ describe('„Nowa mapa”', () => {
     tile('custom').click();
     const [width, height] = document.querySelectorAll<HTMLInputElement>('.editor-first__side input');
     if (width === undefined || height === undefined) throw new Error('no side fields');
-    type(width, '1200');
+    type(width, '1600');
     const notes = [...document.querySelectorAll<HTMLElement>('.editor-first__custom .editor-fieldnote')];
     expect(notes.filter((note) => !note.hidden).map((note) => note.textContent)).toEqual([
-      'Mapa ma najwyżej 1000 pól na bok.',
+      'Mapa ma najwyżej 1500 pól na bok.',
     ]);
     expect(primary().getAttribute('aria-disabled')).toBe('true');
     primary().click();
     expect(created).toEqual([]);
-    type(width, '1000');
+    type(width, '1500');
     type(height, '64');
     expect(notes.every((note) => note.hidden)).toBe(true);
     primary().click();
     expect(created).toEqual([
-      { kind: 'skirmish', size: { width: 1000, height: 64 }, ground: 'meadow green', name: '' },
+      { kind: 'skirmish', size: { width: 1500, height: 64 }, ground: 'meadow green', name: '' },
     ]);
   });
 

@@ -157,7 +157,7 @@ describe('picture plan', () => {
       why: 'tooSmall',
       size: { width: 59, height: SIDE },
     });
-    const huge = { kind: 'rgba', width: SIDE, height: 1001, rgba: new Uint8Array(0) } as const;
+    const huge = { kind: 'rgba', width: SIDE, height: 1501, rgba: new Uint8Array(0) } as const;
     expect(planPicture(huge, LEGEND)).toMatchObject({ refused: 'side', why: 'tooLarge' });
     const photo = new Uint8Array(CELLS * CHANNELS).map((_, at) => (at % CHANNELS === RGB ? OPAQUE : at));
     expect(planPicture({ kind: 'rgba', width: SIDE, height: SIDE, rgba: photo }, LEGEND)).toEqual({

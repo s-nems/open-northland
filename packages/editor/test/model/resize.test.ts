@@ -106,15 +106,14 @@ describe('resize frame', () => {
   });
 
   it('refuses a side below the least, above the most or not whole', () => {
-    expect([59, 60, 1000, 1001, 80.5, Number.NaN].map(sideRefusal)).toEqual([
-      'tooSmall',
-      null,
-      null,
-      'tooLarge',
-      'notWhole',
-      'notWhole',
-    ]);
-    expect(() => resizeFrame(SIZE, { width: 1001, height: 80, anchor: 'c' })).toThrow(RangeError);
+    expect(
+      [MAP_SIDE.least - 1, MAP_SIDE.least, MAP_SIDE.most, MAP_SIDE.most + 1, 80.5, Number.NaN].map(
+        sideRefusal,
+      ),
+    ).toEqual(['tooSmall', null, null, 'tooLarge', 'notWhole', 'notWhole']);
+    expect(() => resizeFrame(SIZE, { width: MAP_SIDE.most + 1, height: 80, anchor: 'c' })).toThrow(
+      RangeError,
+    );
   });
 });
 

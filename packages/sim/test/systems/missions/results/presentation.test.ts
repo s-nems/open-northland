@@ -1,4 +1,9 @@
-import { FULL_DARKNESS_PCT, NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
+import {
+  FULL_DARKNESS_PCT,
+  MISSION_INFO_LINES,
+  NAMED_SEAT_PLAYER,
+  UNTAGGED_GROUP_NUMBER,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   infoLinesOf,
@@ -478,15 +483,19 @@ describe('SelectHuman and SetHumanName', () => {
 });
 
 describe('the info lines', () => {
-  it('set a plain string on one line, clear it, and refuse a line past the five', () => {
+  it('set a plain string on one line, clear it, and refuse a line past the cap', () => {
     const sim = firingSim([
       { opcode: 'InfoShowString', player: OWNER, index: LINE, stringId: STRING },
+      { opcode: 'InfoShowString', player: OWNER, index: MISSION_INFO_LINES - 1, stringId: STRING + 2 },
       { opcode: 'InfoShowString', player: OWNER, index: 0, stringId: STRING + 1 },
       { opcode: 'InfoClear', player: OWNER, index: 0 },
-      { opcode: 'InfoShowString', player: OWNER, index: 5, stringId: STRING },
+      { opcode: 'InfoShowString', player: OWNER, index: MISSION_INFO_LINES, stringId: STRING },
     ]);
     sim.run(LOAD_PASS);
-    expect(sim.infoLines(OWNER)).toEqual([{ index: LINE, stringId: STRING, count: 0, extra: 0 }]);
+    expect(sim.infoLines(OWNER)).toEqual([
+      { index: LINE, stringId: STRING, count: 0, extra: 0 },
+      { index: MISSION_INFO_LINES - 1, stringId: STRING + 2, count: 0, extra: 0 },
+    ]);
     expect(sim.infoLines(OWNER + 1)).toEqual([]);
     expect(sim.events.current()).toContainEqual({
       kind: 'missionResultFailed',

@@ -13,7 +13,7 @@ import { MAX_DICTIONARY_NAMES, MAX_TRANSITION_RECORDS } from './decoded.js';
 import { GAP_CODING, type IndexSet, LANE_ENCODINGS, type Lane } from './lanes.js';
 
 /** The longest side of a map, in cells. */
-const MAX_MAP_SIDE = 1024;
+const MAX_MAP_SIDE = 1500;
 
 /** A lane as stored; `decodeTerrain` checks its bytes, length and values. A lane of values takes no
  *  `coding`. */

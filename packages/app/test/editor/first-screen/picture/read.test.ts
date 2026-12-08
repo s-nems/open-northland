@@ -66,11 +66,11 @@ describe('reading a map picture', () => {
     const flat = forged((view) => view.setUint16(X_MAX, 0xffff, true));
     expect(readPcxPicture(flat)).toEqual({ refused: 'side', width: 0x10000, height: SIDE });
     const huge = forged((view) => {
-      view.setUint16(X_MAX, 1199, true);
+      view.setUint16(X_MAX, 1599, true);
       view.setUint16(Y_MAX, 799, true);
-      view.setUint16(BYTES_PER_LINE, 1200, true);
+      view.setUint16(BYTES_PER_LINE, 1600, true);
     });
-    expect(readPcxPicture(huge)).toEqual({ refused: 'side', width: 1200, height: 800 });
+    expect(readPcxPicture(huge)).toEqual({ refused: 'side', width: 1600, height: 800 });
     const truecolour = forged((_, bytes) => {
       bytes[PLANES] = 3;
     });

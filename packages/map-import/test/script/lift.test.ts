@@ -248,7 +248,7 @@ describe('liftScript on hostile scripts', () => {
         'goal "BuildHumans" 0 "x; DROP" 1 0',
         'result "SetHumanBehaviourFlag" 1 99999999999',
         'result "SetGuiMarker" 10 4 4',
-        'result "InfoShowString" 0 5 1',
+        'result "InfoShowString" 0 12 1',
         'result "PlayCutscene" 1234567890 0',
         'result "ShowMessage" -4',
       ),

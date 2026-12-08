@@ -499,6 +499,15 @@ describe('the payTribute command', () => {
     expect(holds(sim)).toBe(true); // the opening mission fired; the asking one still waits
   });
 
+  it('pays a zero-amount tribute even when the payer owns no buildings', () => {
+    const sim = tributeSim([create(), demand(WOOD, 0)]);
+    sim.run(LOAD_PASS);
+    expect(sim.openTributes(OWNER)).toMatchObject([{ slot: SLOT, payable: true }]);
+    pay(sim);
+    expect(tributeSlot(sim.world, SLOT)?.paid).toBe(true);
+    expect(sim.openTributes(OWNER)).toEqual([]);
+  });
+
   it('survives a save before and after the payment', () => {
     const sim = tributeSim([create(), demand(WOOD, 5), demand(PLANK, 1)]);
     place(sim, {

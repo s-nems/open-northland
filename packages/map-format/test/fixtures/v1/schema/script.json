@@ -9089,7 +9089,7 @@
     "line.infoLine": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 4
+      "maximum": 11
     },
     "line.limit": {
       "anyOf": [
