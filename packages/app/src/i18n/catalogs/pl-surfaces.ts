@@ -258,6 +258,18 @@ export const plSurfaces = {
           detail: 'Ile razy dłużej dziecko dorasta do dorosłości.',
           factor: '×{factor}',
         },
+        aiLoot: {
+          label: 'Łupy z jednostek AI',
+          detail: 'Czy polegli ludzie graczy komputerowych i AI mapy zostawiają niesione towary i ekwipunek.',
+          on: 'Włączone',
+          off: 'Wyłączone',
+        },
+        playerLoot: {
+          label: 'Łupy z jednostek graczy',
+          detail: 'Czy polegli ludzie graczy-ludzi zostawiają niesione towary i ekwipunek.',
+          on: 'Włączone',
+          off: 'Wyłączone',
+        },
         percent: '{percent}%',
       },
       advanced: {

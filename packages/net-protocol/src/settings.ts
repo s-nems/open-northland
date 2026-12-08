@@ -42,6 +42,8 @@ const RULE_FIELDS = keysOf<keyof SessionRules>({
   productionCost: true,
   childFood: true,
   childGrowth: true,
+  aiLoot: true,
+  playerLoot: true,
 });
 
 export function sameSessionRules(a: SessionRules, b: SessionRules): boolean {

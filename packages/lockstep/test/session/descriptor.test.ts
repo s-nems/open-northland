@@ -204,20 +204,24 @@ describe('game session descriptor', () => {
       const offered =
         rule === 'populationLimit'
           ? [POPULATION_LIMIT_RANGE.least, POPULATION_LIMIT_RANGE.most]
-          : CUSTOM_RULE_CHOICES[rule];
+          : rule === 'aiLoot' || rule === 'playerLoot'
+            ? [false]
+            : CUSTOM_RULE_CHOICES[rule];
       for (const value of [...offered, null]) {
         expect(roundTrip(session({ rules: { ...session().rules, [rule]: value } })).rules[rule]).toBe(value);
       }
       const { [rule]: _rule, ...rules } = session().rules;
       expect(() => parseGameSession({ ...session(), rules })).toThrow(new RegExp(`rules.${rule}`));
     }
-    // The standard game is null, never its own number; a percent keeps to its steps.
+    // The standard game is null, never its own number or true; a percent keeps to its steps.
     for (const [rule, value] of [
       ['aiDamage', 100],
       ['playerHitpoints', 105],
       ['needsRate', 310],
       ['buildingCost', 4],
       ['populationLimit', POPULATION_LIMIT_RANGE.least - 1],
+      ['aiLoot', true],
+      ['playerLoot', true],
     ] as const) {
       expect(() => parseGameSession({ ...session(), rules: { ...session().rules, [rule]: value } })).toThrow(
         new RegExp(`rules.${rule}`),

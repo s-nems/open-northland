@@ -157,10 +157,15 @@ export function customRulesIn(snapshot: WorldSnapshot): Readonly<components.Cust
   const known = customRulesRead.get(held);
   if (known !== undefined) return known;
   const rules = components.standardCustomRules();
-  for (const key of Object.keys(rules) as (keyof components.CustomRuleValues)[]) {
+  for (const key of components.CUSTOM_RULE_NUMBERS) {
     const value = held[key];
     if (typeof value === 'number') rules[key] = value;
   }
+  for (const key of components.CUSTOM_RULE_BOOLEANS) {
+    const value = held[key];
+    if (typeof value === 'boolean') rules[key] = value;
+  }
+  if (typeof held.aiSeats === 'number') rules.aiSeats = held.aiSeats;
   customRulesRead.set(held, rules);
   return rules;
 }

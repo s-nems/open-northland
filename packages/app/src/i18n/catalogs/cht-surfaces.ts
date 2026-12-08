@@ -257,6 +257,18 @@ export const chtSurfaces = {
           detail: '孩子長大成人所需時間的倍數。',
           factor: '×{factor}',
         },
+        aiLoot: {
+          label: 'AI單位掉落',
+          detail: '電腦玩家和地圖AI的居民陣亡時是否掉落隨身物資與裝備。',
+          on: '啟用',
+          off: '停用',
+        },
+        playerLoot: {
+          label: '玩家單位掉落',
+          detail: '人類玩家的居民陣亡時是否掉落隨身物資與裝備。',
+          on: '啟用',
+          off: '停用',
+        },
         percent: '{percent}%',
       },
       advanced: {

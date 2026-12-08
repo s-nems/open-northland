@@ -48,6 +48,7 @@ Common options:
 | `prodcost=2\|3` | Multiply every input of a workshop recipe; default 1 |
 | `childfood=1\|3\|4\|5` | Food units a couple spends on a child; default 2 |
 | `childgrowth=50\|75\|200\|300` | How long a childhood lasts, in percent; default 100 |
+| `ailoot=off`, `playerloot=off` | Fallen people of computer and map AI seats, or of every other seat, drop no carried goods or gear; default on |
 | `weather=rain\|snow\|sand\|clear[:percent]` | View-only weather; default intensity 30; leaves simulation weather unchanged |
 | `weather=ambient[:percent]` | Hold the game's weather; 100 is light, 300 is a storm |
 | `tint=<rrggbb>` | Hold a view-only whole-map tint colour |

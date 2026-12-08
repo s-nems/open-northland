@@ -58,7 +58,15 @@ export const ADVANCED_RULE_GROUPS: readonly RuleGroup<AdvancedRuleName>[] = [
   { name: 'economy', rules: ['buildingCost', 'productionCost', 'workSlowdown', 'storage', 'papers'] },
   {
     name: 'combat',
-    rules: ['aiDamage', 'playerDamage', 'aiHitpoints', 'playerHitpoints', 'buildingHitpoints'],
+    rules: [
+      'aiDamage',
+      'playerDamage',
+      'aiHitpoints',
+      'playerHitpoints',
+      'buildingHitpoints',
+      'aiLoot',
+      'playerLoot',
+    ],
   },
   { name: 'world', rules: ['basicYield', 'oreYield', 'weather', 'dayNight'] },
 ];
@@ -147,6 +155,8 @@ interface CustomRuleTextKinds {
   readonly productionCost: FactorRuleText;
   readonly childFood: { readonly label: string; readonly detail: string };
   readonly childGrowth: FactorRuleText;
+  readonly aiLoot: BooleanRuleText;
+  readonly playerLoot: BooleanRuleText;
 }
 export type CustomRuleTexts = { readonly [K in CustomRuleName]: CustomRuleTextKinds[K] } & {
   /** A percent's label, with `{percent}`. */
@@ -365,6 +375,8 @@ export function readMatchRules(
         childGrowthLabel(custom.childGrowth, rules.childGrowth),
         rules.childGrowth !== null,
       ),
+      aiLoot: flag('aiLoot', custom.aiLoot, rules.aiLoot !== false, true),
+      playerLoot: flag('playerLoot', custom.playerLoot, rules.playerLoot !== false, true),
     } satisfies Record<CustomRuleName, RuleReading>);
   }
   return reads;

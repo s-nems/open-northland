@@ -166,7 +166,19 @@ describe('lobbyOptionsCard', () => {
     )?.click();
     stripChoice(custom.childFood.label, '4')?.click();
     stripChoice(custom.childGrowth.label, halfChildhood)?.click();
-    expect([held.custom.productionCost, held.custom.childFood, held.custom.childGrowth]).toEqual([3, 4, 50]);
+    document
+      .querySelector<HTMLButtonElement>(`button[role="switch"][aria-label="${custom.aiLoot.label}"]`)
+      ?.click();
+    document
+      .querySelector<HTMLButtonElement>(`button[role="switch"][aria-label="${custom.playerLoot.label}"]`)
+      ?.click();
+    expect([
+      held.custom.productionCost,
+      held.custom.childFood,
+      held.custom.childGrowth,
+      held.custom.aiLoot,
+      held.custom.playerLoot,
+    ]).toEqual([3, 4, 50, false, false]);
     // Past the summary's lines, the last one counts the rest and names them on hover.
     expect(card.querySelector<HTMLElement>('.main-menu__advanced-summary .is-count')?.dataset.tip).toContain(
       `${custom.childGrowth.label}: ${halfChildhood}`,

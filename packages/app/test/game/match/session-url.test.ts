@@ -43,7 +43,7 @@ describe('mapSession', () => {
   it('reads the world, the seat, the seed, the rules and the tempo', () => {
     const parsed = session(
       'map=magiczny_las&player=1&seed=42&fog=recon-fow&needs=off&storage=3&basicyield=2&oreyield=5&speed=2' +
-        '&aidamage=150&buildinghp=40&buildcost=10&poplimit=300&prodcost=3&childfood=4&childgrowth=50',
+        '&aidamage=150&buildinghp=40&buildcost=10&poplimit=300&prodcost=3&childfood=4&childgrowth=50&ailoot=off&playerloot=off',
     );
     expect(parsed.world).toEqual({ kind: 'map', mapId: 'magiczny_las' });
     expect(parsed.localSeat).toBe(1);
@@ -62,6 +62,8 @@ describe('mapSession', () => {
       productionCost: 3,
       childFood: 4,
       childGrowth: 50,
+      aiLoot: false,
+      playerLoot: false,
     });
     expect(parsed.speed).toBe(2);
   });
@@ -177,9 +179,10 @@ describe('sceneSession', () => {
 
 describe('sessionSearch', () => {
   it('round-trips every parameter a session carries', () => {
-    const search = `map=magiczny_las&player=2&seed=42&colors=0:3&tribes=1:${BYZANTINE}&difficulty=1:easy&computer=1&fog=recon-fow&progression=off&needs=on&weathermode=winter&storage=5&speed=1.5`;
+    const search = `map=magiczny_las&player=2&seed=42&colors=0:3&tribes=1:${BYZANTINE}&difficulty=1:easy&computer=1&fog=recon-fow&progression=off&needs=on&weathermode=winter&storage=5&ailoot=off&playerloot=off&speed=1.5`;
     const parsed = session(search);
     expect(mapSession(sessionSearch(parsed, ROSTER), ROSTER)).toEqual(parsed);
+    expect(session('map=zatoka&ailoot=on&playerloot=on').rules.aiLoot).toBeNull();
   });
 
   it('writes only what the person chose, and always the seat and the seed', () => {

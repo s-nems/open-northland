@@ -222,16 +222,21 @@ function parseCustomRules(raw: Record<string, unknown>, at: string): CustomSessi
     productionCost: read('productionCost'),
     childFood: read('childFood'),
     childGrowth: read('childGrowth'),
+    aiLoot: read('aiLoot'),
+    playerLoot: read('playerLoot'),
   };
 }
 
 /** Null, the standard game, or a value the session descriptor offers for `rule`. */
 function offersCustomRule<K extends CustomRuleName>(rule: K, value: unknown): value is CustomSessionRules[K] {
   if (value === null) return true;
+  if (rule === 'aiLoot' || rule === 'playerLoot') return value === false;
   if (typeof value !== 'number' || !Number.isInteger(value)) return false;
   if (rule === 'populationLimit')
     return value >= POPULATION_LIMIT_RANGE.least && value <= POPULATION_LIMIT_RANGE.most;
-  return CUSTOM_RULE_CHOICES[rule as Exclude<CustomRuleName, 'populationLimit'>].includes(value);
+  return CUSTOM_RULE_CHOICES[
+    rule as Exclude<CustomRuleName, 'populationLimit' | 'aiLoot' | 'playerLoot'>
+  ].includes(value);
 }
 
 function parseResourceYield(value: unknown, at: string): ResourceYieldFactor {

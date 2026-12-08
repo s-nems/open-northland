@@ -9,6 +9,8 @@ import {
   Owner,
   Position,
   Stockpile,
+  setAiRulesCover,
+  setCustomRules,
   setSeatLootless,
   Vehicle,
 } from '../../../src/components/index.js';
@@ -306,5 +308,30 @@ describe('a lootless seat', () => {
 
   it('drops the kit again once the seat is no longer lootless', () => {
     expect(dropsOf(LOOTLESS_SIDE, false)).toEqual(WHOLE_KIT);
+  });
+
+  it('applies custom AI and player loot rules separately and follows seat control changes', () => {
+    const HUMAN = 0;
+    const AI = 1;
+    const dropsUnder = (
+      seat: number,
+      patch: { aiLoot?: boolean; playerLoot?: boolean },
+      handoverToAi?: boolean,
+    ): Map<number, number> => {
+      const sim = mappedSim();
+      setCustomRules(sim.world, { ...patch, aiSeats: [AI] });
+      if (handoverToAi !== undefined) setAiRulesCover(sim.world, seat, handoverToAi);
+      const soldier = doomedWearing(sim, FULL_KIT);
+      sim.world.add(soldier, Owner, { player: seat });
+      sim.world.add(soldier, Carrying, { goodType: STONE, amount: 1 });
+      cleanupSystem(sim.world, ctxOf(sim));
+      return droppedUnits(sim);
+    };
+    expect(dropsUnder(AI, { aiLoot: false })).toEqual(new Map());
+    expect(dropsUnder(HUMAN, { aiLoot: false })).toEqual(WHOLE_KIT);
+    expect(dropsUnder(HUMAN, { playerLoot: false })).toEqual(new Map());
+    expect(dropsUnder(AI, { playerLoot: false })).toEqual(WHOLE_KIT);
+    expect(dropsUnder(HUMAN, { aiLoot: false }, true)).toEqual(new Map());
+    expect(dropsUnder(AI, { aiLoot: false }, false)).toEqual(WHOLE_KIT);
   });
 });

@@ -279,6 +279,19 @@ export const itSurfaces = {
           detail: 'Quante volte più a lungo un bambino impiega a diventare adulto.',
           factor: '×{factor}',
         },
+        aiLoot: {
+          label: 'Bottino delle unità IA',
+          detail:
+            "Se i caduti dei giocatori del computer e dell'IA della mappa lasciano merci ed equipaggiamento.",
+          on: 'Attivo',
+          off: 'Disattivato',
+        },
+        playerLoot: {
+          label: 'Bottino delle unità giocatori',
+          detail: 'Se i caduti dei giocatori umani lasciano merci ed equipaggiamento.',
+          on: 'Attivo',
+          off: 'Disattivato',
+        },
         percent: '{percent}%',
       },
       advanced: {

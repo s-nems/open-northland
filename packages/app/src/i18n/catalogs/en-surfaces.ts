@@ -263,6 +263,18 @@ export const enSurfaces = {
           detail: 'How many times longer a child takes to grow up.',
           factor: '×{factor}',
         },
+        aiLoot: {
+          label: 'AI unit loot',
+          detail: "Whether fallen people of computer players and the map's AI drop carried goods and gear.",
+          on: 'Enabled',
+          off: 'Disabled',
+        },
+        playerLoot: {
+          label: 'Player unit loot',
+          detail: 'Whether fallen people of the human players drop carried goods and gear.',
+          on: 'Enabled',
+          off: 'Disabled',
+        },
         percent: '{percent}%',
       },
       advanced: {

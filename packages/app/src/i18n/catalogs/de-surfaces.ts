@@ -290,6 +290,19 @@ export const deSurfaces = {
           detail: 'Wie viel Mal länger ein Kind braucht, um erwachsen zu werden.',
           factor: '×{factor}',
         },
+        aiLoot: {
+          label: 'KI-Beute',
+          detail:
+            'Ob gefallene Leute der Computerspieler und der Karten-KI Waren und Ausrüstung fallenlassen.',
+          on: 'Aktiviert',
+          off: 'Deaktiviert',
+        },
+        playerLoot: {
+          label: 'Spieler-Beute',
+          detail: 'Ob gefallene Leute der menschlichen Spieler Waren und Ausrüstung fallenlassen.',
+          on: 'Aktiviert',
+          off: 'Deaktiviert',
+        },
         percent: '{percent}%',
       },
       advanced: {

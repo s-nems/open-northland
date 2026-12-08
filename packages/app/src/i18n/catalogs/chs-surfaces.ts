@@ -257,6 +257,18 @@ export const chsSurfaces = {
           detail: '孩子长大成人所需时间的倍数。',
           factor: '×{factor}',
         },
+        aiLoot: {
+          label: 'AI单位掉落',
+          detail: '电脑玩家和地图AI的居民阵亡时是否掉落随身物资与装备。',
+          on: '开启',
+          off: '关闭',
+        },
+        playerLoot: {
+          label: '玩家单位掉落',
+          detail: '人类玩家的居民阵亡时是否掉落随身物资与装备。',
+          on: '开启',
+          off: '关闭',
+        },
         percent: '{percent}%',
       },
       advanced: {

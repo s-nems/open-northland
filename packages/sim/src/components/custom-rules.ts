@@ -54,16 +54,28 @@ export interface CustomRuleValues {
   childFoodUnits: number;
   /** How long a settler's childhood lasts, in percent of the standard. */
   childGrowthPct: number;
+  /** Whether fallen people of the {@link aiSeats} drop their carried goods and gear. */
+  aiLoot: boolean;
+  /** Whether fallen people of every other seat drop their carried goods and gear. */
+  playerLoot: boolean;
   /** The slot bits of the machine seats, whose units the AI rules cover. Set at setup, so it already holds
    *  when the map's own units are placed, then kept to the seats' control (`setAiRulesCover`). */
   aiSeats: number;
 }
 
-export type CustomRuleNumber = Exclude<keyof CustomRuleValues, 'aiSeats'>;
+export type CustomRuleBoolean = 'aiLoot' | 'playerLoot';
+
+export type CustomRuleNumber = Exclude<keyof CustomRuleValues, 'aiSeats' | CustomRuleBoolean>;
+
+export type CustomRuleField = CustomRuleNumber | CustomRuleBoolean;
+
+export const CUSTOM_RULE_BOOLEANS: readonly CustomRuleBoolean[] = ['aiLoot', 'playerLoot'];
 
 /** A `setCustomRules` change: each field it names replaces that rule, the rest stay. */
 export type CustomRulesPatch = {
   readonly [K in CustomRuleNumber]?: number;
+} & {
+  readonly [K in CustomRuleBoolean]?: boolean;
 } & {
   /** The machine seats, replacing the earlier set; an invalid slot is dropped. */
   readonly aiSeats?: readonly number[];
@@ -118,6 +130,8 @@ export function standardCustomRules(): CustomRuleValues {
     productionCostFactor: STANDARD_RULE_FACTOR,
     childFoodUnits: CHILD_FOOD_UNITS,
     childGrowthPct: STANDARD_RULE_PCT,
+    aiLoot: true,
+    playerLoot: true,
     aiSeats: 0,
   };
 }
@@ -135,14 +149,16 @@ export function customRulesOf(world: World): DeepReadonly<CustomRuleValues> {
 /** Apply each valid field of `patch`; a bad field is skipped alone. A patch with no valid field writes
  *  nothing. */
 export function setCustomRules(world: World, patch: CustomRulesPatch): void {
-  const valid = CUSTOM_RULE_NUMBERS.filter((rule) => {
+  const validNumbers = CUSTOM_RULE_NUMBERS.filter((rule) => {
     const value = patch[rule];
     return value !== undefined && isCustomRuleValue(rule, value);
   });
+  const validBooleans = CUSTOM_RULE_BOOLEANS.filter((rule) => typeof patch[rule] === 'boolean');
   const seats = patch.aiSeats;
-  if (valid.length === 0 && seats === undefined) return;
+  if (validNumbers.length === 0 && validBooleans.length === 0 && seats === undefined) return;
   customRules.write(world, (rules) => {
-    for (const rule of valid) rules[rule] = patch[rule] ?? rules[rule];
+    for (const rule of validNumbers) rules[rule] = patch[rule] ?? rules[rule];
+    for (const rule of validBooleans) rules[rule] = patch[rule] ?? rules[rule];
     if (seats !== undefined) {
       let bits = 0;
       for (const seat of seats) if (isValidPlayer(seat)) bits |= 1 << seat;
@@ -219,4 +235,12 @@ export function childFoodUnits(world: World): number {
 
 export function childGrowthPct(world: World): number {
   return customRules.read(world).childGrowthPct;
+}
+
+/** Whether a fallen person of `owner` drops carried goods and gear under the match's custom rules;
+ *  true for an ownerless one. */
+export function unitDropsLoot(world: World, owner: number | undefined): boolean {
+  if (owner === undefined || !isValidPlayer(owner)) return true;
+  const rules = customRules.read(world);
+  return aiRulesCover(world, owner) ? rules.aiLoot : rules.playerLoot;
 }

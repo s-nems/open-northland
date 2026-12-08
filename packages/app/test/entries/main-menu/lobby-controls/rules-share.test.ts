@@ -43,7 +43,11 @@ const CHANGED_RULES: Readonly<Record<Exclude<keyof PresetRules, CustomRuleName>,
 function everyRuleChanged(): string {
   const custom = CUSTOM_RULE_NAMES.map((rule) => [
     rule,
-    rule === 'populationLimit' ? POPULATION_LIMIT_RANGE.most : CUSTOM_RULE_CHOICES[rule].at(-1),
+    rule === 'populationLimit'
+      ? POPULATION_LIMIT_RANGE.most
+      : rule === 'aiLoot' || rule === 'playerLoot'
+        ? false
+        : CUSTOM_RULE_CHOICES[rule].at(-1),
   ]);
   const rules = { ...Object.fromEntries(custom), ...CHANGED_RULES };
   for (const [rule, value] of Object.entries(rules)) {

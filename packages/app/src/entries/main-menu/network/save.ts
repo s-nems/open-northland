@@ -125,6 +125,8 @@ function savedCustomRules(sim: Simulation): CustomSessionRules {
     productionCost: read('productionCost'),
     childFood: read('childFood'),
     childGrowth: read('childGrowth'),
+    aiLoot: read('aiLoot'),
+    playerLoot: read('playerLoot'),
   };
 }
 

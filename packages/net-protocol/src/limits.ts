@@ -58,7 +58,7 @@ function percentChoices(most: number): readonly number[] {
 
 /** The session descriptor's `CUSTOM_RULE_CHOICES`, which a test pins. */
 export const CUSTOM_RULE_CHOICES: Readonly<
-  Record<Exclude<CustomRuleName, 'populationLimit'>, readonly number[]>
+  Record<Exclude<CustomRuleName, 'populationLimit' | 'aiLoot' | 'playerLoot'>, readonly number[]>
 > = {
   aiDamage: percentChoices(MAX_DAMAGE_PERCENT),
   playerDamage: percentChoices(MAX_DAMAGE_PERCENT),

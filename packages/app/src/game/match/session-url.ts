@@ -207,7 +207,11 @@ export function writeSessionRuleParams(params: URLSearchParams, rules: SessionRu
   }
   for (const rule of CUSTOM_RULE_NAMES) {
     const value = rules[rule];
-    if (value !== null) params.set(CUSTOM_RULE_PARAMS[rule], String(value));
+    if (value !== null)
+      params.set(
+        CUSTOM_RULE_PARAMS[rule],
+        typeof value === 'boolean' ? (value ? 'on' : 'off') : String(value),
+      );
   }
 }
 

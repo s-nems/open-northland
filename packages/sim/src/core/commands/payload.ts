@@ -15,7 +15,12 @@ import {
   ASSISTANT_COUNTER_KINDS,
   ASSISTANT_GRANT_GROUPS,
 } from '../../components/assistant.js';
-import { CUSTOM_RULE_NUMBERS, type CustomRuleNumber } from '../../components/custom-rules.js';
+import {
+  CUSTOM_RULE_BOOLEANS,
+  CUSTOM_RULE_NUMBERS,
+  type CustomRuleBoolean,
+  type CustomRuleNumber,
+} from '../../components/custom-rules.js';
 import { MISC_EQUIP_SLOTS } from '../../components/equipment.js';
 import { MAX_MATCH_GOALS, type MatchGoal } from '../../components/match.js';
 import {
@@ -405,6 +410,10 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       ...(Object.fromEntries(CUSTOM_RULE_NUMBERS.map((rule) => [rule, 'integer' as const])) as Record<
         CustomRuleNumber,
         'integer'
+      >),
+      ...(Object.fromEntries(CUSTOM_RULE_BOOLEANS.map((rule) => [rule, 'boolean' as const])) as Record<
+        CustomRuleBoolean,
+        'boolean'
       >),
       aiSeats: { arrayOf: 'integer', maxLength: MAX_PLAYERS },
     },

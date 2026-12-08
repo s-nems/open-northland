@@ -98,12 +98,16 @@ export interface CustomSessionRules {
   /** The food units a child costs, one of {@link CHILD_FOOD_CHOICES}. */
   readonly childFood: number | null;
   readonly childGrowth: ChildGrowthPercent | null;
+  /** Whether fallen people of the machine seats drop carried goods and gear; null drops as standard. */
+  readonly aiLoot: false | null;
+  /** Whether fallen people of every other seat drop carried goods and gear; null drops as standard. */
+  readonly playerLoot: false | null;
 }
 
 export type CustomRuleName = keyof CustomSessionRules;
 
 /** The `CustomRules` field each session rule sets. */
-export const CUSTOM_RULE_SIM_FIELDS: Readonly<Record<CustomRuleName, components.CustomRuleNumber>> = {
+export const CUSTOM_RULE_SIM_FIELDS: Readonly<Record<CustomRuleName, components.CustomRuleField>> = {
   aiDamage: 'aiDamagePct',
   playerDamage: 'playerDamagePct',
   buildingCost: 'buildingCostFactor',
@@ -117,13 +121,15 @@ export const CUSTOM_RULE_SIM_FIELDS: Readonly<Record<CustomRuleName, components.
   productionCost: 'productionCostFactor',
   childFood: 'childFoodUnits',
   childGrowth: 'childGrowthPct',
+  aiLoot: 'aiLoot',
+  playerLoot: 'playerLoot',
 };
 
 export const CUSTOM_RULE_NAMES = Object.keys(CUSTOM_RULE_SIM_FIELDS) as readonly CustomRuleName[];
 
-/** The choices of every listed rule; the population limit takes its range instead. */
+/** The choices of every listed rule; the population limit takes its range and the loot flags are switches. */
 export const CUSTOM_RULE_CHOICES: Readonly<
-  Record<Exclude<CustomRuleName, 'populationLimit'>, readonly number[]>
+  Record<Exclude<CustomRuleName, 'populationLimit' | 'aiLoot' | 'playerLoot'>, readonly number[]>
 > = {
   aiDamage: DAMAGE_PERCENTS,
   playerDamage: DAMAGE_PERCENTS,
@@ -145,10 +151,13 @@ export function offersCustomRule<K extends CustomRuleName>(
   value: unknown,
 ): value is CustomSessionRules[K] {
   if (value === null) return true;
+  if (rule === 'aiLoot' || rule === 'playerLoot') return value === false;
   if (typeof value !== 'number' || !Number.isInteger(value)) return false;
   if (rule === 'populationLimit')
     return value >= POPULATION_LIMIT_RANGE.least && value <= POPULATION_LIMIT_RANGE.most;
-  return CUSTOM_RULE_CHOICES[rule as Exclude<CustomRuleName, 'populationLimit'>].includes(value);
+  return CUSTOM_RULE_CHOICES[
+    rule as Exclude<CustomRuleName, 'populationLimit' | 'aiLoot' | 'playerLoot'>
+  ].includes(value);
 }
 
 /** Rules that play the standard game throughout. */
@@ -166,6 +175,8 @@ export const STANDARD_CUSTOM_RULES: CustomSessionRules = Object.freeze({
   productionCost: null,
   childFood: null,
   childGrowth: null,
+  aiLoot: null,
+  playerLoot: null,
 });
 
 /** Read the custom rules of a session's `rules` record; throws on a value no session may hold. */
@@ -190,6 +201,8 @@ export function parseCustomRules(raw: Readonly<Record<string, unknown>>): Custom
     productionCost: read('productionCost'),
     childFood: read('childFood'),
     childGrowth: read('childGrowth'),
+    aiLoot: read('aiLoot'),
+    playerLoot: read('playerLoot'),
   };
 }
 
@@ -199,10 +212,15 @@ export function customRulesPatch(
   rules: CustomSessionRules,
   aiSeats: readonly number[],
 ): components.CustomRulesPatch | null {
-  const patch: { -readonly [K in components.CustomRuleNumber]?: number } = {};
+  const patch: { -readonly [K in components.CustomRuleNumber]?: number } & {
+    -readonly [K in components.CustomRuleBoolean]?: boolean;
+  } = {};
   for (const rule of CUSTOM_RULE_NAMES) {
     const value = rules[rule];
-    if (value !== null) patch[CUSTOM_RULE_SIM_FIELDS[rule]] = value;
+    if (value !== null) {
+      if (typeof value === 'boolean') patch[rule as components.CustomRuleBoolean] = value;
+      else patch[CUSTOM_RULE_SIM_FIELDS[rule] as components.CustomRuleNumber] = value;
+    }
   }
   return Object.keys(patch).length === 0 ? null : { ...patch, aiSeats };
 }

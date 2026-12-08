@@ -484,6 +484,21 @@ export function gameRuleControls(options: GameRuleControlOptions) {
         },
       };
     })();
+    const lootSwitch = (rule: 'aiLoot' | 'playerLoot'): CustomControl<typeof rule> => {
+      const control = booleanRule(
+        text[rule],
+        false,
+        (value) => options.onChange({ [rule]: value === false ? false : null }),
+        'advanced',
+      );
+      return {
+        elements: control.elements,
+        claim: (value) => control.state.claim(value !== false),
+        update(value, disabled, changed): void {
+          control.update(value !== false, disabled, changed);
+        },
+      };
+    };
     return {
       aiDamage: percent('aiDamage', 'damage'),
       playerDamage: percent('playerDamage', 'damage'),
@@ -518,6 +533,8 @@ export function gameRuleControls(options: GameRuleControlOptions) {
         (childGrowth) => options.onChange({ childGrowth }),
       ),
       populationLimit,
+      aiLoot: lootSwitch('aiLoot'),
+      playerLoot: lootSwitch('playerLoot'),
     } satisfies CustomControls;
   })();
   const standardOreYield = (): ResourceYieldFactor | null => options.standardOreYield?.() ?? null;

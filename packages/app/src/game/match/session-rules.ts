@@ -133,6 +133,8 @@ export const CUSTOM_RULE_PARAMS: Readonly<Record<CustomRuleName, string>> = {
   productionCost: 'prodcost',
   childFood: 'childfood',
   childGrowth: 'childgrowth',
+  aiLoot: 'ailoot',
+  playerLoot: 'playerloot',
 };
 
 /** A custom rule's launch param; null for absent or a value the session does not offer, which plays the
@@ -141,6 +143,10 @@ export function customRuleParam<K extends CustomRuleName>(
   params: URLSearchParams,
   rule: K,
 ): CustomSessionRules[K] | null {
+  if (rule === 'aiLoot' || rule === 'playerLoot') {
+    const flag = onOffParam(params, CUSTOM_RULE_PARAMS[rule]);
+    return offersCustomRule(rule, flag) ? flag : null;
+  }
   const raw = params.get(CUSTOM_RULE_PARAMS[rule]);
   if (raw === null || !/^\d+$/.test(raw)) return null;
   const value = Number(raw);
@@ -164,6 +170,8 @@ export function customRuleParams(params: URLSearchParams): CustomSessionRules {
     productionCost: read('productionCost'),
     childFood: read('childFood'),
     childGrowth: read('childGrowth'),
+    aiLoot: read('aiLoot'),
+    playerLoot: read('playerLoot'),
   };
 }
 
