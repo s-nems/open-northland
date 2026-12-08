@@ -340,7 +340,7 @@ export const texts = {
     musicGamePieces: 'Musik des Spiels',
     musicAdd: 'Aufnahme hinzufügen',
     musicOwnNote:
-      'Die Aufnahme läuft in Schleife, solange die Karte gespielt wird, gleich welche Musik der Spieler in den Einstellungen gewählt hat. Der Editor speichert sie in Stereo und gleicht ihre Lautstärke an die Musik des Spiels an.',
+      'Die Aufnahme läuft in Schleife, solange die Karte gespielt wird, gleich welche Musik der Spieler in den Einstellungen gewählt hat. Eine hier hinzugefügte Aufnahme speichert der Editor in Stereo und gleicht sie an die Lautstärke der Spielmusik an.',
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -476,6 +476,7 @@ export const texts = {
       previousPageUnused: 'Die vorige Datei „{name}“ bleibt unbenutzt im Reiter Dateien.',
       refused: 'Die Datei „{name}“ wurde nicht hinzugefügt.',
       notReplaced: 'Die Datei „{name}“ wurde nicht ersetzt.',
+      subMapGone: 'Die Karte, für die sie war, gibt es nicht mehr: die Datei bleibt nur unter Dateien.',
       pageGone:
         'Die Seite, für die sie gedacht war, gibt es nicht mehr: Die Datei bleibt nur im Reiter Dateien.',
       removedUnused: plural('{count} unbenutzte Datei entfernt.', '{count} unbenutzte Dateien entfernt.'),

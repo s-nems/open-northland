@@ -317,8 +317,9 @@ describe('a map’s own audio', () => {
   it('counts a rule that plays a file as its use, and moves the rule to a replacement', () => {
     const { model, history } = opened();
     withAudioRule(model);
+    // Its sound line plays the file first, its music line after: the one use says it plays as music.
     expect(assetUses(model).get(VOICE_PL)).toContainEqual(
-      expect.objectContaining({ kind: 'rule', subMap: null, rule: 'r9', label: 'Dźwięk' }),
+      expect.objectContaining({ kind: 'rule', subMap: null, rule: 'r9', label: 'Dźwięk', music: true }),
     );
     const voice = stored(model, new Uint8Array([6]), 'audio/ogg');
     commitDocumentEdit(model, history, accepted(replaceAsset(model, VOICE_PL, voice, 'stary')));

@@ -344,7 +344,7 @@ export const texts = {
     musicGamePieces: 'Music of the game',
     musicAdd: 'Add recording',
     musicOwnNote:
-      "The recording loops for as long as the map plays, whatever music the player chose in the settings. The editor stores it in stereo and levels its loudness to the game's music.",
+      "The recording loops for as long as the map plays, whatever music the player chose in the settings. A recording added here is stored in stereo and levelled to the loudness of the game's music.",
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -476,6 +476,7 @@ export const texts = {
       previousPageUnused: 'The previous file "{name}" stays in Files as unused.',
       refused: 'The file "{name}" was not added.',
       notReplaced: 'The file "{name}" was not replaced.',
+      subMapGone: 'The map it was for is gone: the file stays in Files only.',
       pageGone: 'The page it was for is gone: the file stays in Files only.',
       removedUnused: plural('Removed {count} unused file.', 'Removed {count} unused files.'),
     },

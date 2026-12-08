@@ -313,7 +313,7 @@ export const texts = {
     musicGamePieces: '游戏音乐',
     musicAdd: '添加录音',
     musicOwnNote:
-      '无论玩家在设置中选择了什么音乐，录音都会在整局游戏中循环播放。编辑器以立体声保存它，并把响度调整到与游戏音乐一致。',
+      '无论玩家在设置中选择了什么音乐，录音都会在整局游戏中循环播放。在这里添加的录音，编辑器会以立体声保存，并把响度调整到与游戏音乐一致。',
     musicPieces: {
       piece: '{subject}：{kind}',
       numbered: '{subject}：{kind} {number}',
@@ -438,6 +438,7 @@ export const texts = {
       previousPageUnused: '之前的文件“{name}”作为未使用的文件保留在“文件”标签页中。',
       refused: '未添加文件“{name}”。',
       notReplaced: '未替换文件“{name}”。',
+      subMapGone: '它所属的地图已不存在：文件只保留在“文件”标签页中。',
       pageGone: '它所属的页面已不存在：文件只保留在“文件”标签页中。',
       removedUnused: plural('已删除 {count} 个未使用的文件。'),
     },

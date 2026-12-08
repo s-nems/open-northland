@@ -314,7 +314,7 @@ export const texts = {
     musicGamePieces: '遊戲音樂',
     musicAdd: '新增錄音',
     musicOwnNote:
-      '無論玩家在設定中選擇了什麼音樂，錄音都會在整局遊戲中循環播放。編輯器以立體聲儲存它，並把響度調整到與遊戲音樂一致。',
+      '無論玩家在設定中選擇了什麼音樂，錄音都會在整局遊戲中循環播放。在這裡加入的錄音，編輯器會以立體聲儲存，並把響度調整到與遊戲音樂一致。',
     musicPieces: {
       piece: '{subject}：{kind}',
       numbered: '{subject}：{kind} {number}',
@@ -439,6 +439,7 @@ export const texts = {
       previousPageUnused: '之前的檔案「{name}」作為未使用的檔案保留在「檔案」分頁中。',
       refused: '未新增檔案「{name}」。',
       notReplaced: '未替換檔案「{name}」。',
+      subMapGone: '它所屬的地圖已不存在：檔案只保留在「檔案」分頁中。',
       pageGone: '它所屬的頁面已不存在：檔案只保留在「檔案」分頁中。',
       removedUnused: plural('已刪除 {count} 個未使用的檔案。'),
     },

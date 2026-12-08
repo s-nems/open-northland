@@ -83,8 +83,8 @@ hands `payTribute` to it. The window's read of the table is the `Simulation` pro
 
 ## The display
 
-One-shot presentation effects emit events: cutscenes, sound, camera, selection, earthquakes and
-centre-screen notices.
+One-shot presentation effects emit events: cutscenes, sound, music played once, camera, selection,
+earthquakes and centre-screen notices.
 The replayable briefing page, bounded delivered-page history, info lines, scripted human names, marker
 slots, weather regions, interface highlights and music choices are saved and hashed state.
 `Simulation.missionPresentation()` returns detached marker, weather, highlight and music snapshots for

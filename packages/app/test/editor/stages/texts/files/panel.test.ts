@@ -314,7 +314,6 @@ describe('the „Pliki” tab', () => {
       '.editor-files__drop input:not([multiple])',
       new File([new Uint8Array(4)], 'nowy.wav', { type: 'audio/wav' }),
     );
-    // The replacement converts once the author confirmed they may share it.
     await settled();
     model.setMeta(
       { ...model.meta, assets: model.meta.assets.filter((asset) => asset.id !== '1111111111111111') },

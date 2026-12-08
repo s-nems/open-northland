@@ -190,7 +190,7 @@ const ONE_RULE = 1;
 const IN_POINTS = 'points';
 /** A notice shows no second line at rest. */
 const NO_DESCRIPTION = 'none';
-/** A recording sounds alike wherever the view stands until a line gives it a place. */
+/** A sound plays alike wherever the view stands until its line gives it a place. */
 const EVERYWHERE = 'everywhere';
 
 /** A line of hit points reads by its unit; an unfilled or absent one reads in points. */

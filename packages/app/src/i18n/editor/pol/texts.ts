@@ -342,7 +342,7 @@ export const texts = {
     musicGamePieces: 'Muzyka gry',
     musicAdd: 'Dodaj nagranie',
     musicOwnNote:
-      'Nagranie gra w kółko przez całą rozgrywkę, bez względu na muzykę wybraną w ustawieniach. Edytor zapisuje je w stereo i wyrównuje jego głośność do muzyki gry.',
+      'Nagranie gra w kółko przez całą rozgrywkę, bez względu na muzykę wybraną w ustawieniach. Nagranie dodane tutaj edytor zapisuje w stereo i wyrównuje do głośności muzyki gry.',
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -480,6 +480,7 @@ export const texts = {
       previousPageUnused: 'Poprzedni plik „{name}” zostaje w zakładce Pliki jako nieużywany.',
       refused: 'Nie dodano pliku „{name}”.',
       notReplaced: 'Nie zastąpiono pliku „{name}”.',
+      subMapGone: 'Mapy podrzędnej, dla której był, już nie ma: plik zostaje tylko w zakładce Pliki.',
       pageGone: 'Strony, dla której był, już nie ma: plik zostaje tylko w zakładce Pliki.',
       removedUnused: {
         one: 'Usunięto {count} nieużywany plik.',

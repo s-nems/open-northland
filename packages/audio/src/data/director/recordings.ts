@@ -9,8 +9,6 @@ export interface RecordingShot {
   readonly asset: string;
   readonly gain: number;
   readonly pan: number;
-  /** Placed on the map, so it follows the view's zoom like the world's other sounds. */
-  readonly positional: boolean;
 }
 
 /** The viewer this frame's recordings are placed for: the local seat (none for a spectator, who hears
@@ -39,12 +37,12 @@ export function recordingShots(
     const asset = recordings[event.sound.recording];
     if (asset === undefined) continue;
     if (event.at === null) {
-      shots.push({ asset, gain: 1, pan: 0, positional: false });
+      shots.push({ asset, gain: 1, pan: 0 });
       continue;
     }
     const { camera, canvasW, canvasH } = listener;
     const spatial = computeSpatialAtNode(event.at.hx, event.at.hy, camera, canvasW, canvasH);
-    if (spatial !== null) shots.push({ asset, gain: spatial.gain, pan: spatial.pan, positional: true });
+    if (spatial !== null) shots.push({ asset, gain: spatial.gain, pan: spatial.pan });
   }
   return shots;
 }

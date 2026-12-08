@@ -817,8 +817,8 @@ export class WebAudioEngine {
     this.recordings?.setLoader(loader);
   }
 
-  /** Play a recording a rule chose: placed on the map through the world's zoom layer, or alike
-   *  everywhere straight into the world bus. Unrationed: a rule fires it once. */
+  /** Play a recording a rule chose through the world's zoom layer, as a script's game sound plays.
+   *  Unrationed: a rule fires it once. */
   playRecording(shot: RecordingShot): void {
     const ctx = this.ctx;
     const recordings = this.recordings;
@@ -832,7 +832,7 @@ export class WebAudioEngine {
       gain.gain.value = shot.gain;
       const head = this.pannerFor(ctx, shot.pan) ?? source;
       if (head !== source) source.connect(head);
-      const input = shot.positional && this.layers !== null ? this.layers.shots.impact : buses.world;
+      const input = this.layers === null ? buses.world : this.layers.shots.impact;
       head.connect(gain).connect(input);
       source.start();
     });

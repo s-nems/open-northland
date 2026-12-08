@@ -63,10 +63,11 @@ function placeProfile(place: AssetPlace): RecordingProfile | undefined {
   return place.kind === 'page' ? 'voice' : undefined;
 }
 
-/** The profile a file's replacement is encoded in: music where the map plays it as music, a voice where
- *  a page speaks it, otherwise as its source picks. */
+/** The profile a file's replacement is encoded in: music where the map or a rule plays it as music, a
+ *  voice where a page speaks it, otherwise as its source picks. */
 function replacedProfile(uses: readonly AssetUse[] | undefined): RecordingProfile | undefined {
-  if (uses?.some((use) => use.kind === 'music') === true) return 'music';
+  if (uses?.some((use) => use.kind === 'music' || (use.kind === 'rule' && use.music)) === true)
+    return 'music';
   return uses?.some((use) => use.kind === 'page') === true ? 'voice' : undefined;
 }
 
@@ -227,7 +228,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     return only === undefined || others.length > 0 ? null : { ...place, at: only };
   };
 
-  /** Converts `files` and enters them, as `upload` does once the author may add them. */
+  /** Converts `files` and enters them into `place`. */
   function startUploads(files: readonly File[], place: AssetPlace): void {
     forget(place.kind === 'list' ? null : place);
     const jobs = files.map((file) => ({
@@ -282,7 +283,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     })();
   }
 
-  /** Converts `file` and puts it in place of file `id`, as `replace` does once the author may. */
+  /** Converts `file` and puts it in place of file `id`. */
   function startReplace(id: AssetId, file: File): void {
     forget(null);
     const old = model.meta.assets.find((each) => each.id === id);
@@ -367,7 +368,8 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     const { toasts } = deps.words().words;
     // A file that added its block holds the place that block took.
     const now = assetAt(model, place.kind === 'page' ? { ...place, adds: false } : place);
-    if (asset !== undefined && now !== asset.id) return joinSentences(deps.shell, [text, toasts.pageGone]);
+    if (asset !== undefined && now !== asset.id)
+      return joinSentences(deps.shell, [text, place.kind === 'music' ? toasts.subMapGone : toasts.pageGone]);
     if (before === null || now === before || assetUses(model).has(before)) return text;
     const previous = model.meta.assets.find((each) => each.id === before);
     if (previous === undefined) return text;

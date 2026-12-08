@@ -16,6 +16,8 @@ export type AssetUse =
       readonly number: number;
       /** The rule's label; undefined for one without. */
       readonly label: string | undefined;
+      /** A line of the rule plays the recording as music. */
+      readonly music: boolean;
     }
   | {
       readonly kind: 'page';
@@ -34,6 +36,12 @@ export type AssetUse =
 /** A page's use while its page is still read: `of` is set once every file of the page is known. */
 type Placed = { -readonly [Key in keyof PageUse]: PageUse[Key] };
 type PageUse = Extract<AssetUse, { readonly kind: 'page' }>;
+type RuleUse = {
+  -readonly [Key in keyof Extract<AssetUse, { readonly kind: 'rule' }>]: Extract<
+    AssetUse,
+    { readonly kind: 'rule' }
+  >[Key];
+};
 
 /** Where a reference into a briefing document finds its page: `['pages', <index>, ...]`. */
 const PAGE_INDEX_AT = 1;
@@ -42,6 +50,8 @@ const FOLDER_INDEX_AT = 1;
 const RULE_INDEX_AT = 3;
 /** Where a sub-map's music finds its sub-map: `['subMaps', <index>, 'music']`. */
 const SUB_MAP_INDEX_AT = 1;
+/** The field of a rule line that names the music it plays. */
+const MUSIC_FIELD = 'music';
 
 /**
  * The places that use each asset the map names, in the order the format reads them: the menu
@@ -58,6 +68,8 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
   }));
   const uses = new Map<AssetId, AssetUse[]>();
   const seen = new Set<string>();
+  /** Each rule's use of each asset, which a later line playing it as music marks so. */
+  const ruled = new Map<string, RuleUse>();
   /** The uses of each page's pictures and of its recordings in each language, in the page's order,
    *  which is the order the format reads them in. */
   const shown = new Map<string, Placed[]>();
@@ -85,12 +97,26 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
       if (scope === undefined || typeof folder !== 'number' || typeof index !== 'number') continue;
       const { folders } = scope.script;
       const rule = folders[folder]?.rules[index];
-      const place = `${id}/${scope.subMap ?? ''}/${rule?.id}`;
-      if (rule === undefined || seen.has(place)) continue;
-      seen.add(place);
+      if (rule === undefined) continue;
+      const place = `${id}/${scope.subMap ?? ''}/${rule.id}`;
+      const music = path[path.length - 1] === MUSIC_FIELD;
+      const known = ruled.get(place);
+      if (known !== undefined) {
+        known.music ||= music;
+        continue;
+      }
       const before = folders.slice(0, folder).reduce((sum, each) => sum + each.rules.length, 0);
       const number = before + index + 1;
-      add(id, { kind: 'rule', subMap: scope.subMap, rule: rule.id, number, label: rule.label });
+      const use: RuleUse = {
+        kind: 'rule',
+        subMap: scope.subMap,
+        rule: rule.id,
+        number,
+        label: rule.label,
+        music,
+      };
+      ruled.set(place, use);
+      add(id, use);
       continue;
     }
     const index = path[PAGE_INDEX_AT];

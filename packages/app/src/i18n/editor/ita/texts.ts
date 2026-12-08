@@ -354,7 +354,7 @@ export const texts = {
     musicGamePieces: 'Musica del gioco',
     musicAdd: 'Aggiungi registrazione',
     musicOwnNote:
-      "La registrazione suona in ciclo per tutta la partita, qualunque musica il giocatore abbia scelto nelle impostazioni. L'editor la salva in stereo e ne livella il volume a quello della musica del gioco.",
+      'La registrazione suona in ciclo per tutta la partita, qualunque musica il giocatore abbia scelto nelle impostazioni. Una registrazione aggiunta qui viene salvata in stereo e livellata al volume della musica del gioco.',
     musicPieces: {
       piece: '{subject}: {kind}',
       numbered: '{subject}: {kind} {number}',
@@ -490,6 +490,7 @@ export const texts = {
       previousPageUnused: 'Il file precedente «{name}» resta nella scheda File come inutilizzato.',
       refused: 'Il file «{name}» non è stato aggiunto.',
       notReplaced: 'Il file «{name}» non è stato sostituito.',
+      subMapGone: "La mappa a cui era destinato non c'è più: il file resta solo nella scheda File.",
       pageGone: "La pagina a cui era destinato non c'è più: il file resta solo nella scheda File.",
       removedUnused: plural('Rimosso {count} file inutilizzato.', 'Rimossi {count} file inutilizzati.'),
     },
