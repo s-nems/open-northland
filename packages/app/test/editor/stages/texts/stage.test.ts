@@ -151,7 +151,7 @@ describe('the Texts stage', () => {
 
   it('counts a paragraph of a converted page emptied in a language as missing on its chip', async () => {
     const { model } = await open();
-    expect(chip()?.textContent).toBe('English8brakuje');
+    expect(chip()?.textContent).toBe('English8');
     const briefing = model.main.briefing;
     const pages = briefing.pages.map((page) =>
       'converted' in page
@@ -163,7 +163,7 @@ describe('the Texts stage', () => {
     );
     model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts']);
     click(tabNamed('Mapa'));
-    expect(chip()?.textContent).toBe('English9brakuje');
+    expect(chip()?.textContent).toBe('English9');
   });
 
   it('counts every paragraph of a converted page a language lacks, and says so under „Tylko brakujące” with the way there', async () => {
@@ -224,9 +224,11 @@ describe('the Texts stage', () => {
     model.setDocument(null, 'texts', { ...strings, texts }, ['texts']);
     await settled();
     const pressed = () =>
-      [...document.querySelectorAll('.editor-texts__langs [aria-pressed="true"] b')].map(
-        (name) => name.textContent,
-      );
+      [
+        ...document.querySelectorAll(
+          '.editor-texts__lang--required[aria-pressed="true"] b, .editor-texts__langs [aria-pressed="true"] b',
+        ),
+      ].map((name) => name.textContent);
     const heads = () =>
       [...document.querySelectorAll('.editor-texts__headcell')].map((head) => head.textContent);
     expect(pressed()).toEqual(['Polski', 'English']);
@@ -265,11 +267,11 @@ describe('the Texts stage', () => {
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.translation', params: {} });
     expect(places()).toHaveLength(8);
     expect(cell('Gracz 1', 'eng').value).toBe('Franks');
-    expect(chip()?.textContent).toBe('English7brakuje');
+    expect(chip()?.textContent).toBe('English7');
     history.undo();
     await settled();
     expect(model.main.texts.texts.t4).toEqual({ pol: 'Frankowie' });
-    expect(chip()?.textContent).toBe('English8brakuje');
+    expect(chip()?.textContent).toBe('English8');
   });
 
   it('renames the map from the top bar as a step of the stage, marking its translation „do sprawdzenia”', async () => {
@@ -472,6 +474,37 @@ describe('the Texts stage', () => {
     expect([chips(), model.main.texts.texts.t4?.ger]).toEqual([['English', 'Deutsch'], undefined]);
     history.undo();
     expect(chips()).toEqual(['English']);
+  });
+
+  it('picks and hides a second language from the compact picker menu and hides the language bar on Pliki', async () => {
+    await open();
+    const bar = document.querySelector<HTMLElement>('.editor-texts__langbar');
+    const pick = document.querySelector<HTMLButtonElement>('.editor-texts__langpick');
+    expect(bar?.hidden).toBe(false);
+    expect(pick?.hidden).toBe(false);
+    expect(pick?.textContent).toContain('English');
+    click(pick as Element);
+    const choices = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-texts__langchoice')];
+    expect(choices().map((each) => each.querySelector('b')?.textContent)).toEqual([
+      'Tylko Polski',
+      'English',
+    ]);
+    click(choices()[0] as Element);
+    expect(pick?.getAttribute('aria-pressed')).toBe('false');
+    expect(pick?.textContent).toContain('Tłumaczenia (1)');
+    click(tabNamed('Pliki'));
+    expect(bar?.hidden).toBe(true);
+    click(tabNamed('Mapa'));
+    expect(bar?.hidden).toBe(false);
+    // Removing an empty last optional language from the compact menu keeps focus on „Dodaj język”.
+    click(document.querySelector('.editor-texts__lang-remove') as Element);
+    click(buttonNamed('Usuń język'));
+    click(buttonNamed('Dodaj język'));
+    click(buttonNamed('Deutsch'));
+    click(pick as Element);
+    click(document.querySelector('.editor-texts__langmenu .editor-texts__lang-remove') as Element);
+    expect(pick?.hidden).toBe(true);
+    expect(document.activeElement).toBe(buttonNamed('Dodaj język'));
   });
 });
 

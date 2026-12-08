@@ -72,6 +72,8 @@ export const texts = {
     addNote: 'Sie bleibt in der Karte, sobald du ihren ersten Text schreibst.',
     allAdded: 'Die Karte hat schon alle Sprachen des Spiels.',
     fallback: 'Fehlt eine Übersetzung, sieht der Spieler den Text {inLanguage}.',
+    pickNone: 'Übersetzungen ({count})',
+    onlyRequired: 'Nur {language}',
     dialog: {
       title: '{language} entfernen?',
       texts: plural('{count} übersetzter Text verschwindet.', '{count} übersetzte Texte verschwinden.'),

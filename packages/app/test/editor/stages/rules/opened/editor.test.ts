@@ -371,14 +371,6 @@ describe('the opened rule', () => {
     expect(ruleRow(2).getAttribute('aria-current')).toBe('true');
   });
 
-  it('shows the script names under the lines while „Oryginalne nazwy” is on', async () => {
-    const { stage } = await openRulesStage();
-    click(ruleRow(1));
-    expect(opened()?.dataset.originals).toBe('false');
-    click(stage.head?.querySelector('[role="switch"]') as Element);
-    expect(opened()?.dataset.originals).toBe('true');
-  });
-
   it('puts the keyboard in the name of a rule „Dodaj regułę” adds', async () => {
     await openRulesStage();
     click(buttonNamed('Dodaj regułę'));
@@ -472,18 +464,6 @@ describe('the opened rule', () => {
     expect(rulesOf(model)[2]?.conditions).toEqual([]);
     expect(toasts.at(-1)).toContain('Usunięto „co 1 min”');
     expect(buttonNamed('Powtarza się co 3 s, dopóki warunki są spełnione.')).toBeDefined();
-  });
-
-  it('shows the script numbers of how many conditions must hold only with „Oryginalne nazwy”', async () => {
-    const { stage } = await openRulesStage();
-    click(ruleRow(3));
-    const details = () =>
-      [...document.querySelectorAll('.editor-rule__require [role="option"]')].map(
-        (option) => option.textContent,
-      );
-    expect(details().some((text) => text?.includes('successfullif'))).toBe(false);
-    click(stage.head?.querySelector('[role="switch"]') as Element);
-    expect(details()[0]).toContain('successfullif 0');
   });
 
   it('shows how many conditions must hold beside a lone condition none of which must hold', async () => {

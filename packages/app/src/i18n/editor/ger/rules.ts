@@ -415,8 +415,6 @@ export const rules = {
       unlockJob: 'Hebt das Kartenverbot auf und gibt die Entdeckung: zwei Zeilen des Skripts',
       unlockGood: 'Hebt das Kartenverbot auf und gibt die Entdeckung: zwei Zeilen des Skripts',
     },
-    repeatLine:
-      'ActivateMission dieser Regel: Der Editor schreibt diese Zeile ans Ende, damit sich die Regel wiederholt.',
     options: 'Satzoptionen',
     optionsTip: 'Einen Teil zum Satz hinzufügen oder seine Fassung ändern',
     addSection: 'Zum Satz hinzufügen',
@@ -488,8 +486,6 @@ export const rules = {
     pauseRemoved: 'Der Editor hat die Zeile „{pause}“ entfernt, die er selbst geschrieben hatte.',
     pauseUnpaced:
       'Ohne Abstand löst die Regel bei jeder Prüfung aus, alle {time}, solange die Bedingungen erfüllt sind.',
-    originals: 'Originalnamen',
-    originalsTip: 'Zeigt unter jeder Zeile den Namen aus dem Skript, zum Beispiel TimeGone',
     skippedNote: 'Ausgelassen: Das Spiel führt sie nicht aus.',
     showWhole: 'Ganzen Satz zeigen',
     foldWhole: 'Satz einklappen',

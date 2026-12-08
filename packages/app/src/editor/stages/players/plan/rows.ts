@@ -93,44 +93,6 @@ export interface PlanReading {
   readonly tag: string;
 }
 
-/** The script key of each kind of condition and task, which „Oryginalne nazwy” shows under its line;
- *  none for a kind of the format's own. */
-const CONDITION_KEYWORDS: Readonly<Record<PlanCondition['kind'], string | null>> = {
-  always: 'AI_SetCondition_True',
-  timeSinceStart: 'AI_SetCondition_OnTime',
-  timerCycle: 'AI_SetCondition_OnTimer',
-  combined: 'AI_SetCondition_OnConditions',
-  delayedChange: 'AI_SetCondition_OnConditionChangeDelayed',
-  stanceIs: 'AI_SetCondition_OnDiplomacyChange',
-  someoneInArea: 'AI_SetCondition_OnCreatureInRange',
-  buildingInArea: 'AI_SetCondition_OnHouseInRange',
-  seatMet: 'AI_SetCondition_OnPlayerSeen',
-  seatDiedOut: 'AI_SetCondition_OnPlayerDead',
-  soldierCount: 'AI_SetCondition_OnNumberOfSoldiers',
-  signalRaised: 'AI_SetCondition_OnExternal',
-  seatAttacked: null,
-  goodsAmount: null,
-  inhabitantCount: null,
-  casualtyCount: null,
-  counterIs: null,
-  forceInArea: null,
-};
-const TASK_KEYWORDS: Readonly<Record<PlanTask['kind'], string | null>> = {
-  defend: 'AI_MainTask_Defend',
-  attack: 'AI_MainTask_Attack',
-  spawnPeople: 'AI_MainTask_CreateCreatures',
-  setStance: 'AI_MainTask_ChangeDiplomacy',
-  disband: 'AI_MainTask_SelfDestroyPlayer',
-  setParts: null,
-  switchOnRule: null,
-  attackSeat: null,
-  patrol: null,
-  build: null,
-  landing: null,
-  manTowers: null,
-};
-const keywordOf = (keyword: string | null): string[] => (keyword === null ? [] : [keyword]);
-
 /** `row` with every option's flag down, whose sentence reads no option: the icons say them. */
 function withoutOptions<Row extends PlanCondition | PlanTask>(row: Row): Row {
   return OPTIONS.reduce(
@@ -266,7 +228,6 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       list: 'conditions',
       index,
       sentence,
-      names: keywordOf(CONDITION_KEYWORDS[row.kind]),
       pause: false,
       shortcut: null,
       flips: flipsOf(row, read),
@@ -307,7 +268,6 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
       list: 'actions',
       index,
       sentence: [...named, ...read(task)],
-      names: keywordOf(TASK_KEYWORDS[task.kind]),
       pause: false,
       shortcut: null,
       flips: flipsOf(task, read),

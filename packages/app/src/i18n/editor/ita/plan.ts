@@ -113,8 +113,6 @@ export const planVocabulary = {
 export const planWords = {
   notOffered: 'Questo giocatore non lo controlla il computer, quindi non ha un piano.',
   keptPlan: "La mappa conserva il suo piano così com'è (condizioni: {conditions}, compiti: {tasks}).",
-  originals: 'Nomi originali',
-  originalsTip: 'Mostra sotto ogni riga la parola chiave dello script',
   trail: 'Piano del computer',
   unfilled: plural(
     'Da completare: {count} campo. Senza, il gioco non caricherà la mappa.',

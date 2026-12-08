@@ -72,6 +72,8 @@ export const texts = {
     addNote: 'Resterà nella mappa quando ci scriverai il primo testo.',
     allAdded: 'La mappa ha già tutte le lingue del gioco.',
     fallback: 'Dove manca una traduzione, il giocatore vede il testo {inLanguage}.',
+    pickNone: 'Traduzioni ({count})',
+    onlyRequired: 'Solo {language}',
     dialog: {
       title: 'Rimuovere {language}?',
       texts: plural('Sparirà {count} testo tradotto.', 'Spariranno {count} testi tradotti.'),

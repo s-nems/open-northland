@@ -48,9 +48,9 @@ describe('the lines of the opened rule', () => {
       context,
       UNEQUIPPED,
     );
-    expect(lines.map((line) => [line.index, line.names, line.shortcut])).toEqual([
-      [0, ['SetDiplomacy', 'SetDiplomacy'], { shortcut: 'bothWays', on: true }],
-      [2, ['AllowHouse'], { shortcut: 'unlockHouse', on: false }],
+    expect(lines.map((line) => [line.index, line.shortcut])).toEqual([
+      [0, { shortcut: 'bothWays', on: true }],
+      [2, { shortcut: 'unlockHouse', on: false }],
     ]);
     expect(sentenceText(lines[0]?.sentence ?? [])).toBe(
       'ustaw stosunek gracza 2 (red) wobec gracza 3 (yellow): friend',

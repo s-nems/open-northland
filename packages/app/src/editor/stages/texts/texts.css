@@ -1,6 +1,7 @@
 /* The Teksty i pliki stage: the language bar, the tabs and the open tab's panel. Sizes are design px
    of the HUD plane and editor design values; a row's height comes from table.ts. */
 .on-hud .editor-texts {
+  container: texts / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -8,6 +9,9 @@
 }
 .on-hud
   :is(
+    .editor-texts__langbar,
+    .editor-texts__langpick,
+    .editor-texts__langpick .editor-mark,
     .editor-texts__panel,
     .editor-texts__table,
     .editor-texts__empty,
@@ -37,8 +41,8 @@
   flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 16px;
-  padding: 8px 18px;
+  gap: 6px;
+  padding: 6px 18px;
   border-bottom: 1px solid #fff2;
   background: #0003;
 }
@@ -47,6 +51,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+.on-hud .editor-texts__langs:empty {
+  display: none;
 }
 .on-hud .editor-texts__lang {
   display: inline-flex;
@@ -57,8 +64,9 @@
   background: #0004;
 }
 .on-hud .editor-texts__lang--required {
+  flex-shrink: 0;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   padding: 0 10px;
   border-color: var(--bronze);
   color: inherit;
@@ -67,7 +75,7 @@
 }
 .on-hud .editor-texts__lang small {
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .on-hud .editor-texts__lang b {
   color: var(--text-hi);
@@ -75,7 +83,7 @@
 .on-hud .editor-texts__lang-main {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   padding: 0 8px 0 10px;
   border: 0;
   background: none;
@@ -91,12 +99,18 @@
 }
 .on-hud .editor-texts__lang-remove {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: var(--editor-min-target);
+  width: 26px;
   border: 0;
   border-left: 1px solid #fff2;
   background: none;
   color: var(--text);
+  opacity: 0.65;
+}
+.on-hud .editor-texts__lang:is(:hover, :focus-within) .editor-texts__lang-remove,
+.on-hud .editor-texts__langitem:is(:hover, :focus-within) .editor-texts__lang-remove {
+  opacity: 1;
 }
 .on-hud .editor-texts__lang-remove:hover {
   background: #fff2;
@@ -106,8 +120,99 @@
   width: 13px;
   height: 13px;
 }
-.on-hud .editor-texts__langbar .editor-texts__fallback {
-  margin-left: auto;
+/* Compact translation picker for narrow panels, hidden when wide chips show. */
+.on-hud .editor-texts__langpick {
+  display: none;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--editor-min-target);
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0004;
+  color: var(--text-hi);
+  font: inherit;
+  text-align: left;
+}
+.on-hud .editor-texts__langpick:hover {
+  border-color: var(--bronze-lo);
+  background: #fff1;
+}
+.on-hud .editor-texts__langpick[aria-pressed="true"] {
+  border-color: var(--bronze);
+  background: #efd28f33;
+  box-shadow: inset 0 -3px var(--bronze-hi);
+}
+.on-hud .editor-texts__langpick-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-texts__langpick-arrow {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--muted);
+}
+.on-hud .editor-texts__langpick-arrow .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+.on-hud .editor-texts__langadd {
+  flex-shrink: 0;
+}
+.on-hud .editor-texts__langmenu {
+  width: 300px;
+}
+.on-hud .editor-texts__langlist {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-texts__langitem {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+.on-hud .editor-texts__langitem:hover {
+  background: #fff1;
+}
+.on-hud .editor-texts__langchoice {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--editor-min-target);
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: inherit;
+  text-align: left;
+}
+.on-hud .editor-texts__langchoice[aria-pressed="true"] {
+  background: #efd28f33;
+  box-shadow: inset 3px 0 var(--bronze-hi);
+}
+.on-hud .editor-texts__langstatus {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+}
+.on-hud .editor-texts__langstatus small {
+  color: var(--text);
+  font-size: 12px;
 }
 .on-hud .editor-texts__single .on-res-select {
   flex: 0 0 auto;
@@ -198,7 +303,7 @@
 }
 .on-hud .editor-texts__pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 420px));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 420px));
   align-items: start;
   gap: 4px 12px;
   margin-bottom: 10px;
@@ -307,7 +412,7 @@
 /* Author and music side by side, one row under the picture. */
 .on-hud .editor-texts__more {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 420px));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 420px));
   align-items: start;
   gap: 0 12px;
 }
@@ -414,7 +519,9 @@
 }
 .on-hud .editor-texts__where {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
+  overflow: hidden;
   padding: 0 6px;
 }
 .on-hud :is(.editor-texts__link, .editor-texts__place, .editor-texts__kind) {
@@ -553,4 +660,61 @@
 }
 .on-hud .editor-texts__hint {
   padding: 0 18px 10px;
+}
+
+/* Narrow panel (docked on the left): collapse the language strip into one compact row and give the
+   text columns room. */
+@container texts (width < 820px) {
+  .on-hud .editor-texts__langbar {
+    flex-wrap: nowrap;
+    padding: 6px 12px;
+  }
+  .on-hud .editor-texts__langs {
+    display: none;
+  }
+  .on-hud .editor-texts__langpick:not([hidden]) {
+    display: inline-flex;
+  }
+  .on-hud .editor-texts__langbar[data-has-optional="true"] .editor-texts__langadd {
+    min-width: var(--editor-min-target);
+    padding: 0 8px;
+  }
+  .on-hud .editor-texts__langbar[data-has-optional="true"] .editor-texts__langadd-label {
+    display: none;
+  }
+}
+@container texts (width < 760px) {
+  .on-hud .editor-texts__map {
+    padding: 2px 12px 16px;
+  }
+  .on-hud .editor-texts__tools {
+    padding: 6px 12px;
+  }
+  .on-hud .editor-texts__search {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  .on-hud .editor-texts__count {
+    flex: 1 0 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .on-hud .editor-texts__table {
+    margin: 0 12px 6px;
+    --editor-texts-columns: minmax(104px, 34%) minmax(0, 1fr);
+  }
+  .on-hud .editor-texts__table[data-columns="3"] {
+    --editor-texts-columns: minmax(90px, 28%) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .on-hud .editor-texts__hint {
+    padding: 0 12px 8px;
+  }
+  .on-hud .editor-texts__hint--keys {
+    display: none;
+  }
+}
+@container texts (width < 360px) {
+  .on-hud .editor-texts__lang--required small {
+    display: none;
+  }
 }

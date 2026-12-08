@@ -26,7 +26,7 @@ import {
 import { RULE_REQUIREMENTS, type Rule, type RuleId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createFlash } from '../../../controls/flash.js';
 import { KIND_FIELD, type SlotTarget } from '../../../rule-lines/editing.js';
@@ -54,7 +54,6 @@ import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
 import './editor.css';
 import type { Popover } from '../../../controls/popover.js';
 
-const REQUIRE_KEYWORD = 'successfullif';
 /** The rows a warning outlines: a line, the state row, a list's lead and its add row. */
 const ROWS = 'li, .editor-rule__state, .editor-rule__lead, .editor-rule__add';
 
@@ -94,11 +93,11 @@ export interface CarriedLine {
 export interface RuleEditor {
   readonly element: HTMLElement;
   /**
-   * Draw rule `id` as the script holds it, with its script names under its lines while `originals` and
-   * the Check stage's remarks about it, `checks`. What did not change stays as it is, so the focus and
-   * a press begun on a control stay; a rule opened anew opens at its top.
+   * Draw rule `id` as the script holds it, with the Check stage's remarks about it, `checks`. What did
+   * not change stays as it is, so the focus and a press begun on a control stay; a rule opened anew
+   * opens at its top.
    */
-  show(id: RuleId, originals: boolean, checks: readonly string[]): void;
+  show(id: RuleId, checks: readonly string[]): void;
   /** Put the keyboard in the name field, its words selected. */
   focusName(): void;
   /** Put the keyboard on the first control of the line at `index` of `list`, and outline the line. */
@@ -334,17 +333,10 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
 
   const conditionLead = element('div', 'editor-rule__lead');
   const conditionText = element('span', '');
-  const requireChoices = (originals: boolean): DropdownChoice<Rule['require']>[] =>
-    RULE_REQUIREMENTS.map((id, at) => ({
-      id,
-      label: opened.requires[id],
-      // The script's number is an original name, shown only with them.
-      ...(originals ? { detail: `${REQUIRE_KEYWORD} ${at}` } : {}),
-    }));
   const require = dropdownControl<Rule['require']>({
     label: opened.requireLabel,
     className: 'on-res-select',
-    entries: requireChoices(false),
+    entries: RULE_REQUIREMENTS.map((id) => ({ id, label: opened.requires[id] })),
     active: 'all',
     onPick: (choice) => {
       const rule = current();
@@ -375,15 +367,8 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   const actionList = createLineList(lineDeps);
   const actionAdd = element('div', 'editor-rule__add');
   actionAdd.append(addButton('actions', opened.addAction));
-  const repeatLine = element('p', 'editor-rule__op editor-rule__hidden');
-  write(repeatLine, opened.repeatLine);
 
-  function drawConditions(
-    rule: Rule,
-    lines: readonly LineView[],
-    situation: RuleSituation,
-    originals: boolean,
-  ) {
+  function drawConditions(rule: Rule, lines: readonly LineView[], situation: RuleSituation) {
     const lead =
       lines.length > 0
         ? opened.when
@@ -395,17 +380,15 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     write(conditionText, lead);
     // One condition reads „Gdy:” alone, unless none of the conditions must hold.
     setHidden(require.root, lines.length < REQUIRE_FROM && rule.require !== 'none');
-    require.setEntries(requireChoices(originals));
     require.setActive(rule.require);
     conditionList.update(lines);
     // A pause paces only where every condition must hold.
     setHidden(pauseChip, !(rule.require === 'all' && repeatsUnpaced(rule)));
   }
 
-  function drawActions(rule: Rule, lines: readonly LineView[]) {
+  function drawActions(lines: readonly LineView[]) {
     write(actionLead, lines.length === 0 ? reading.context.vocabulary.rule.empty : opened.inOrder);
     actionList.update(lines);
-    setHidden(repeatLine, rule.repeat !== true);
   }
 
   // ---------- the parts, drawn once ----------
@@ -431,22 +414,20 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     actionLead,
     actionList.element,
     actionAdd,
-    repeatLine,
     ...objectives.elements,
     links.element,
   );
 
-  function draw(rule: Rule, run: number, fresh: boolean, originals: boolean, checks: readonly string[]) {
+  function draw(rule: Rule, run: number, fresh: boolean, checks: readonly string[]) {
     const situation = index.situation(rule.id);
     const conditions = conditionLines(rule, situation, reading.context);
     const actions = actionLines(rule, situation, reading.context, deps.equipment);
     const folder = deps.script().folders.find((each) => each.rules.includes(rule));
     const place = { run, first: folder?.rules[0] === rule, last: folder?.rules.at(-1) === rule };
-    root.dataset.originals = String(originals);
     head.update(rule, place, reading.sentence(rule), fresh);
     remarks.update(rule, [...conditions, ...actions], checks);
-    drawConditions(rule, conditions, situation, originals);
-    drawActions(rule, actions);
+    drawConditions(rule, conditions, situation);
+    drawActions(actions);
     objectives.update(rule);
     links.update(rule.id);
   }
@@ -485,8 +466,8 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
 
   return {
     element: root,
-    show(id, originals, checks) {
-      const from = [...deps.documents(), originals, ...checks];
+    show(id, checks) {
+      const from = [...deps.documents(), ...checks];
       const same = drawn?.id === id;
       if (
         same &&
@@ -502,7 +483,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
           ? (document.activeElement.dataset.focus ?? null)
           : null;
       drawn = { id, from };
-      draw(found.rule, found.run, !same, originals, checks);
+      draw(found.rule, found.run, !same, checks);
       // A control drawn anew takes back the keyboard its earlier self had.
       if (same && focused !== null && !root.contains(document.activeElement) && !focusKey(focused))
         refocus(focused);

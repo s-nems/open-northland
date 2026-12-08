@@ -77,6 +77,8 @@ export const texts = {
     addNote: 'It stays in the map once you write its first text.',
     allAdded: 'The map has every language of the game.',
     fallback: 'Where a translation is missing, the player sees the text {inLanguage}.',
+    pickNone: 'Translations ({count})',
+    onlyRequired: 'Only {language}',
     dialog: {
       title: 'Remove {language}?',
       texts: plural('{count} translated text will go.', '{count} translated texts will go.'),

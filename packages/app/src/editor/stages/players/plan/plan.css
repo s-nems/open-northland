@@ -6,15 +6,6 @@
 .on-hud .editor-plan {
   outline: none;
 }
-.on-hud .editor-plan__originals {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
 .on-hud .editor-plan__hint {
   margin: 0 0 8px;
 }

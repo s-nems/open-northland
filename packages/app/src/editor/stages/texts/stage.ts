@@ -198,7 +198,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     pages: element('div', 'editor-texts__panel'),
     files: element('div', 'editor-texts__panel'),
   };
-  root.append(languages.element, tabs.element, ...Object.values(panels));
+  root.append(tabs.element, languages.element, ...Object.values(panels));
 
   // ---------- „Pliki” and the menu picture ----------
   const files = createFilesPanel({
@@ -470,6 +470,8 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       files: model.meta.assets.length,
     });
     for (const id of TEXTS_TABS) setHidden(panels[id], id !== tab);
+    if (tab === 'files') languages.openPopover()?.close();
+    setHidden(languages.element, tab === 'files');
     files.show();
   }
 

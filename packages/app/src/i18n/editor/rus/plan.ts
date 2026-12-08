@@ -112,8 +112,6 @@ export const planVocabulary = {
 export const planWords = {
   notOffered: 'Этим игроком не управляет компьютер, поэтому плана у него нет.',
   keptPlan: 'Карта сохраняет его план без изменений (условия: {conditions}, задачи: {tasks}).',
-  originals: 'Исходные названия',
-  originalsTip: 'Показывает под каждой строкой ключевое слово скрипта',
   trail: 'План компьютера',
   unfilled: plural(
     'Нужно заполнить: {count} поле. Без него игра не загрузит карту.',

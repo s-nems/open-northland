@@ -12,7 +12,6 @@ import {
   lineFlips,
   NO_OWN_GROUPS,
   type OptionalPart,
-  originalNames,
   type PeopleLine,
   pageFields,
   type RuleSituation,
@@ -27,14 +26,7 @@ import {
   unshownFields,
   wordedChoices,
 } from '@open-northland/editor/rules';
-import {
-  type ActionLine,
-  type ConditionLine,
-  GOAL_FIELDS,
-  RESULT_FIELDS,
-  type Rule,
-  storedIn,
-} from '@open-northland/map-format';
+import { GOAL_FIELDS, RESULT_FIELDS, type Rule, storedIn } from '@open-northland/map-format';
 
 export type LineList = 'conditions' | 'actions';
 
@@ -45,8 +37,6 @@ export interface LineView {
   /** Its first line in the list. */
   readonly index: number;
   readonly sentence: Sentence;
-  /** The script names it writes, for „Oryginalne nazwy”. */
-  readonly names: readonly string[];
   /** The pause the editor writes as the last condition of a repeating rule. */
   readonly pause: boolean;
   /** A price of the tribute the action before it opens or prices, drawn as part of the opening. */
@@ -108,13 +98,6 @@ export interface EmptySlot {
   readonly within: OptionalPart | null;
 }
 
-const NAME_JOINER = ' / ';
-/** The names the original's script spells a line's kind by; a kind of our own keeps its name. */
-const spelled = (table: 'goals' | 'results', kind: string): string =>
-  originalNames(table, kind).join(NAME_JOINER) || kind;
-const goalName = (line: ConditionLine): string => spelled('goals', line.kind);
-const resultName = (line: ActionLine): string => spelled('results', line.kind);
-
 /** The family part of a line's view: its family where its kind has one. */
 function familyPart(table: 'goals' | 'results', kind: string): { readonly family?: Family } {
   const family = familyOf(table, kind)?.family;
@@ -132,7 +115,6 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       list: 'conditions',
       index,
       sentence,
-      names: [goalName(line)],
       pause: index === pause && reading === 'pause',
       shortcut: null,
       flips: conditionFlips(line, (flipped) => goalSentence(flipped, context, reading)),
@@ -177,7 +159,6 @@ export function actionLines(
     const { index, count, shortcut } = row;
     const line = rule.actions[index];
     if (line === undefined) throw new RangeError(`rules: no action ${index} in ${rule.id}`);
-    const lines = rule.actions.slice(index, index + count);
     // The shortcut's switch stands beside the row, so its words are not read twice.
     const read = actionRowSentence(rule.actions, row, context, true);
     const before = rule.actions[index - 1];
@@ -193,7 +174,6 @@ export function actionLines(
       list: 'actions',
       index,
       sentence,
-      names: lines.map(resultName),
       pause: false,
       follows,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },

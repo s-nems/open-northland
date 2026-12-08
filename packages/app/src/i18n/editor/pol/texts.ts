@@ -71,6 +71,8 @@ export const texts = {
     addNote: 'Zostanie w mapie, gdy wpiszesz w nim pierwszy tekst.',
     allAdded: 'Mapa ma już wszystkie języki gry.',
     fallback: 'Gdy brakuje tłumaczenia, gracz zobaczy tekst {inLanguage}.',
+    pickNone: 'Tłumaczenia ({count})',
+    onlyRequired: 'Tylko {language}',
     dialog: {
       title: 'Usunąć język {language}?',
       texts: {

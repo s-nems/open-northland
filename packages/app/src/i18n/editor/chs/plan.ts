@@ -111,8 +111,6 @@ export const planVocabulary = {
 export const planWords = {
   notOffered: '这位玩家不由电脑操控，所以没有计划。',
   keptPlan: '地图原样保留其计划（条件：{conditions}，任务：{tasks}）。',
-  originals: '原始名称',
-  originalsTip: '在每一行下方显示它在脚本中的关键字',
   trail: '电脑计划',
   unfilled: plural(
     '待填写：{count} 个字段。不填写，游戏就不会载入这张地图。',

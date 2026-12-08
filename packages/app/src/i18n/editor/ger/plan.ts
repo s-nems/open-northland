@@ -113,8 +113,6 @@ export const planVocabulary = {
 export const planWords = {
   notOffered: 'Der Computer steuert diesen Spieler nicht, also hat er keinen Plan.',
   keptPlan: 'Die Karte behält ihren Plan unverändert (Bedingungen: {conditions}, Aufgaben: {tasks}).',
-  originals: 'Originalnamen',
-  originalsTip: 'Zeigt unter jeder Zeile das Schlüsselwort des Skripts',
   trail: 'Computerplan',
   unfilled: plural(
     'Auszufüllen: {count} Feld. Ohne es lädt das Spiel die Karte nicht.',

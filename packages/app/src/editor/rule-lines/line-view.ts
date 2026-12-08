@@ -151,8 +151,7 @@ export const lineKey = (list: LineList, index: number, control: string): string 
  * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a required empty one in a
  * dashed box named by what it waits for; a shortcut's switch; the button of its options, which hold the
  * parts it leaves out and its other wordings and kinds, so the sentence reads without them; the grip it
- * is dragged by before its number; its duplicate and remove buttons. Under it the script names it
- * writes, shown while „Oryginalne nazwy” is on.
+ * is dragged by before its number; its duplicate and remove buttons.
  */
 function drawLine(view: LineView, place: LinePlace, deps: LineDeps, holder: OptionsHolder): DrawnLine {
   const { words, actions } = deps;
@@ -226,9 +225,6 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps, holder: Opti
     body.append(' ', toggle);
   }
   if (view.toggles.length > 0 || view.marks.length > 0) body.append(drawMeta(view, control, actions));
-  const names = element('small', 'editor-rule__op');
-  write(names, view.names.join(' + '));
-  body.append(names);
 
   const tools = element('span', 'editor-rule__tools');
   const { duplicate } = deps;
@@ -255,8 +251,8 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps, holder: Opti
     fixed ? element('span', `${GRIP_CLASS} ${GRIP_CLASS}--none`) : drawGrip(deps.handle.label),
     count,
   );
-  // The options keep the corner they stand in on every line; duplicate and remove show over the line's
-  // edge while the pointer or the keyboard is on it.
+  // The options keep the right edge of the line; duplicate and remove appear as a tab above the line's
+  // top edge while the pointer or the keyboard is on it, so neither overlaps the sentence.
   const side = element('span', 'editor-rule__side');
   const options = drawOptions(
     view,
@@ -494,8 +490,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, pause, follows, shortcut, flips, unshown, family, leads, toggles } =
-    view;
+  const { list, index, sentence, pause, follows, shortcut, flips, unshown, family, leads, toggles } = view;
   const marks = view.marks.map(({ go, ...shown }) => [shown, go !== undefined]);
   // A group's first member placed or its last removed brings or takes the button beside its slot.
   const shows = slotFields(view.sentence).map((field) => (deps.showOnMap?.at(view, field) ?? null) !== null);
@@ -506,7 +501,6 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     index,
     place,
     sentence,
-    names,
     pause,
     follows,
     shortcut,

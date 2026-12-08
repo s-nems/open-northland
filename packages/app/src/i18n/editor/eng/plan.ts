@@ -114,8 +114,6 @@ export const planVocabulary = {
 export const planWords = {
   notOffered: 'The computer does not run this player, so it has no plan.',
   keptPlan: 'The map keeps its plan as it is (conditions: {conditions}, tasks: {tasks}).',
-  originals: 'Original names',
-  originalsTip: 'Shows the script keyword under each line',
   trail: 'Computer plan',
   unfilled: plural(
     'To fill in: {count} field. The game will not load the map without it.',

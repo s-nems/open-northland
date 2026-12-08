@@ -71,6 +71,8 @@ export const texts = {
     addNote: '写入第一条文本后，它会保留在地图中。',
     allAdded: '地图已经有游戏的全部语言。',
     fallback: '缺少翻译时，玩家会看到{inLanguage}文本。',
+    pickNone: '翻译（{count}）',
+    onlyRequired: '仅{language}',
     dialog: {
       title: '删除语言 {language}？',
       texts: plural('{count} 条已翻译的文本将会消失。'),

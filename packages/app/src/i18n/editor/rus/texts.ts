@@ -71,6 +71,8 @@ export const texts = {
     addNote: 'Он останется в карте, когда вы напишете на нём первый текст.',
     allAdded: 'У карты уже есть все языки игры.',
     fallback: 'Если перевода нет, игрок увидит текст {inLanguage}.',
+    pickNone: 'Переводы ({count})',
+    onlyRequired: 'Только {language}',
     dialog: {
       title: 'Удалить язык {language}?',
       texts: {

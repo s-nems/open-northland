@@ -176,7 +176,7 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
   const emptyNote = element('div', 'editor-texts__empty');
   const hint = element('p', 'editor-note editor-texts__hint');
   write(hint, table.oneLanguage);
-  const keysHint = element('p', 'editor-note editor-texts__hint');
+  const keysHint = element('p', 'editor-note editor-texts__hint editor-texts__hint--keys');
   write(keysHint, table.keysHint);
   deps.panel.append(tools, tableView.element, emptyNote, keysHint, hint);
 

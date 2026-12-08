@@ -150,19 +150,25 @@
   line-height: 2.1;
   overflow-wrap: anywhere;
 }
-/* Duplicate and remove: a small bar on the line's top edge, shown while the pointer or the keyboard is
-   on the line, so the sentence keeps the room and the list reads quiet. Where nothing hovers it stays.
-   Editor design values. */
+/* Duplicate and remove: a compact tab sitting above the line's top-right edge while hovered or
+   focused, so the sentence and options keep the full width without overlap. */
+.on-hud .editor-rule__side {
+  display: flex;
+  align-items: center;
+  min-height: var(--editor-min-target);
+}
 .on-hud .editor-rule__tools {
   position: absolute;
-  z-index: 2;
-  top: -13px;
+  z-index: 3;
+  bottom: 100%;
   right: 6px;
   display: flex;
+  align-items: center;
   gap: 2px;
-  padding: 1px;
+  padding: 1px 2px;
   border: 1px solid var(--wood-lo);
-  border-radius: 4px;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
   background: var(--deep);
   opacity: 0;
   pointer-events: none;
@@ -181,10 +187,6 @@
 /* Remove, the one tool that loses the line, stands apart at the end. */
 .on-hud .editor-rule__tool--remove {
   margin-left: 4px;
-}
-/* The line's options keep its top right corner, under the bar of its tools. */
-.on-hud .editor-rule__side {
-  padding-top: 10px;
 }
 .on-hud .editor-rule__options {
   display: grid;
@@ -330,19 +332,6 @@
 .on-hud .editor-option[aria-pressed="true"]::before {
   content: "✓ ";
 }
-/* The script names: shown under every line while „Oryginalne nazwy” is on. */
-.on-hud .editor-rule__op {
-  display: none;
-  color: #c9bfa6;
-  font:
-    12.5px ui-monospace,
-    Menlo,
-    monospace;
-  line-height: 1.4;
-}
-.on-hud [data-originals="true"] .editor-rule__op {
-  display: block;
-}
 /* Under a line's sentence: its options as icons, then its marks at the end. Editor design values. */
 .on-hud .editor-rule__words:has(.editor-rule__meta) {
   display: flow-root;
@@ -389,9 +378,6 @@
   flex-shrink: 0;
   width: 14px;
   height: 14px;
-}
-.on-hud .editor-rule__meta ~ small {
-  clear: both;
 }
 .on-hud .editor-rule__mark {
   display: inline-flex;
@@ -457,10 +443,6 @@
 .on-hud .editor-rule__line[data-drop="after"] {
   box-shadow: 0 3px 0 -1px var(--bronze-hi);
 }
-.on-hud .editor-rule__hidden {
-  margin: 0 0 8px;
-  opacity: 0.7;
-}
 .on-hud .editor-rule__add {
   display: flex;
   flex-wrap: wrap;
@@ -504,12 +486,6 @@
 }
 .on-hud .editor-rule__links .editor-link {
   color: var(--bronze-hi);
-}
-.on-hud .editor-rules__originals {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
 }
 /* A part the rule does not need now stays out of the page. */
 .on-hud .editor-rule [hidden] {

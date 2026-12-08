@@ -19,11 +19,10 @@ export interface StagePanels {
 const TAB_STOPS = 'button, input, select, textarea, [tabindex]';
 const SEARCH_FIELDS = 'input[type="search"]';
 
-/** What a stage puts in its panel: its body, controls of its own in its header, and a foot under the
- *  body that stays while the body scrolls. */
+/** What a stage puts in its panel: its body and a foot under the body that stays while the body
+ *  scrolls. */
 export interface StageContent {
   readonly body: HTMLElement;
-  readonly head?: HTMLElement;
   readonly foot?: HTMLElement;
   /** The stage works mostly in lists and forms, not on the map: its panel may stretch over the whole map. */
   readonly stretches?: true;
@@ -41,8 +40,7 @@ export function noteCard(title: string, text: string): HTMLElement {
 }
 
 /**
- * The panel of every stage: its name and what it holds, then its content from `contents`, with the
- * controls a stage keeps in its header.
+ * The panel of every stage: its name and what it holds, then its content from `contents`.
  */
 export function createStagePanels(
   words: EditorMessages,
@@ -61,10 +59,6 @@ export function createStagePanels(
     heading.append(title, summary);
     head.append(heading);
     const content = contents[stage];
-    if (content.head !== undefined) {
-      content.head.classList.add('editor-stage__tools');
-      head.append(content.head);
-    }
     section.append(head, content.body, ...(content.foot === undefined ? [] : [content.foot]));
     panel.append(section);
     return { stage, section };

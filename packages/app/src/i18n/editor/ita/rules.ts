@@ -417,8 +417,6 @@ export const rules = {
       unlockJob: 'Toglie il divieto della mappa e dà la scoperta: due righe dello script',
       unlockGood: 'Toglie il divieto della mappa e dà la scoperta: due righe dello script',
     },
-    repeatLine:
-      "ActivateMission di questa regola: l'editor scrive questa riga in fondo, perché la regola si ripeta.",
     options: 'Opzioni della frase',
     optionsTip: 'Aggiungi una parte alla frase o cambiane la formulazione',
     addSection: 'Aggiungi alla frase',
@@ -493,8 +491,6 @@ export const rules = {
     pauseRemoved: "L'editor ha tolto la riga «{pause}» che aveva scritto lui stesso.",
     pauseUnpaced:
       'Senza intervallo la regola scatta a ogni controllo, ogni {time}, finché le condizioni sono soddisfatte.',
-    originals: 'Nomi originali',
-    originalsTip: 'Sotto ogni riga mostra il nome dello script, per esempio TimeGone',
     skippedNote: 'Esclusa: il gioco non la esegue.',
     showWhole: 'Mostra tutta la frase',
     foldWhole: 'Riduci la frase',

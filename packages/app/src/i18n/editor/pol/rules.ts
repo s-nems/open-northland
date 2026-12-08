@@ -445,7 +445,6 @@ export const rules = {
       unlockJob: 'Zdejmuje zakaz mapy i daje odkrycie: dwie linie skryptu',
       unlockGood: 'Zdejmuje zakaz mapy i daje odkrycie: dwie linie skryptu',
     },
-    repeatLine: 'ActivateMission tej reguły: edytor dopisuje tę linię na końcu, żeby reguła się powtarzała.',
     options: 'Opcje zdania',
     optionsTip: 'Dopisz część zdania albo zmień jego brzmienie',
     addSection: 'Dodaj do zdania',
@@ -515,8 +514,6 @@ export const rules = {
     pauseRemoved: 'Edytor usunął linię „{pause}”, którą sam dopisał.',
     pauseUnpaced:
       'Bez odstępu reguła zadziała przy każdym sprawdzeniu, co {time}, dopóki warunki są spełnione.',
-    originals: 'Oryginalne nazwy',
-    originalsTip: 'Pod każdą linią pokazuje nazwę ze skryptu, na przykład TimeGone',
     skippedNote: 'Pominięta: gra jej nie wykonuje.',
     showWhole: 'Pokaż całe zdanie',
     foldWhole: 'Zwiń zdanie',

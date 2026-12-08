@@ -15,7 +15,6 @@ import {
   type ScriptDocument,
 } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import { type PlanMark, planMarks } from '../../../marks/plan-marks.js';
@@ -112,7 +111,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   /** Whether the shown seat held a plan when it was shown: a plan an edit makes blank again goes, for
    *  a seat that held none. */
   let heldWhenShown = true;
-  let originals = false;
 
   const shown = shownPlan(ctx, reading, () => seat);
   const { plan } = shown;
@@ -146,25 +144,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       },
     );
   }
-
-  /** „Oryginalne nazwy” under each list: one choice, a switch on each of the two tabs. */
-  const originalsSwitches: ReturnType<typeof createSwitch>[] = [];
-  const showOriginals = (): void => {
-    for (const toggle of originalsSwitches) toggle.update(originals, true);
-    for (const tab of PLAN_TABS) panes[tab].dataset.originals = String(originals);
-  };
-  const originalsRow = (): HTMLElement => {
-    const label = element('label', 'editor-plan__originals');
-    const text = element('span', '');
-    write(text, own.originals);
-    const toggle = createSwitch(own.originals, own.originalsTip, (on) => {
-      originals = on;
-      showOriginals();
-    });
-    originalsSwitches.push(toggle);
-    label.append(text, toggle.element);
-    return label;
-  };
 
   const unfilled = element('p', 'editor-plan__unfilled');
   const unfilledText = element('span', '');
@@ -220,8 +199,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     area: openPane,
     frame: deps.frame,
   });
-  panes.conditions.append(...lists.conditions, originalsRow());
-  panes.tasks.append(...lists.tasks, originalsRow());
+  panes.conditions.append(...lists.conditions);
+  panes.tasks.append(...lists.tasks);
 
   const placeName = (place: Place): string => placeWhere(place, { reading, words: words.rules });
   const switches = createSwitches({
@@ -241,7 +220,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       ),
   });
   panes.computer.append(blank, switches.element);
-  showOriginals();
 
   /** What the plan's tasks do, in the seat's colour, and the places the plan names with their names; a
    *  place a task outlines is marked by its name alone. */

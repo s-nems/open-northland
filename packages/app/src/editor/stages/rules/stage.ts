@@ -131,8 +131,6 @@ export interface RulesStageDeps {
 export interface RulesStage {
   /** The stage's panel content. */
   readonly element: HTMLElement;
-  /** The stage's controls in its header: „Oryginalne nazwy”. */
-  readonly head: HTMLElement;
   /** Read the map's problems: a rule's warnings. */
   showProblems(rows: readonly ProblemRow[]): void;
   /** Open rule `id` of the main map, shown in the list, the keyboard on `line` of it when given, else
@@ -709,7 +707,6 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
 
   return {
     element: root,
-    head: opened.head,
     openedRule: () => (tab === 'rules' ? selection.open() : null),
     showProblems(rows) {
       problemRows = rows;

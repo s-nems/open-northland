@@ -18,8 +18,7 @@ import {
 } from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
 import type { PageId, Rule, RuleId, TextId, TributeId } from '@open-northland/map-format';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
+import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../i18n/editor/index.js';
 import {
   bcp47Tag,
@@ -114,8 +113,6 @@ export interface RuleColumnDeps {
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
 export interface RuleColumn {
   readonly element: HTMLElement;
-  /** „Oryginalne nazwy”, for the stage's header. */
-  readonly head: HTMLElement;
   /** Show rule `id`, or with null what opens here. */
   show(id: RuleId | null): void;
   /** Read the map's problems: the Check stage's remarks about the open rule. */
@@ -133,8 +130,7 @@ export interface RuleColumn {
 
 /**
  * The opened rule with its picker: a picked entry is one undo step, the keyboard then on the new line;
- * an edit that changes how a repeating rule is paced says so in a toast. „Oryginalne nazwy” holds for
- * the session.
+ * an edit that changes how a repeating rule is paced says so in a toast.
  */
 export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   const { words, model, reading, index } = deps;
@@ -142,7 +138,6 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   const { scope } = deps;
   const script = () => scope.script;
   let shown: RuleId | null = null;
-  let originals = false;
   let picker: Picker | null = null;
   /** The sentences of the Check stage's warning rows, by the rule of the main map each is about. */
   let checks: ReadonlyMap<string, readonly string[]> = new Map();
@@ -212,17 +207,6 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   const column = element('div', 'editor-rules__opened');
   column.append(nothingOpen, editor.element);
 
-  const head = element('label', 'editor-rules__originals');
-  const toggle = createSwitch(opened.originals, opened.originalsTip, (on) => {
-    originals = on;
-    toggle.update(on, true);
-    show(shown);
-  });
-  toggle.update(originals, true);
-  const caption = element('span', '');
-  write(caption, opened.originals);
-  head.append(caption, toggle.element);
-
   function show(id: RuleId | null): void {
     // A slot's popover belongs to the rule it opened on.
     if (id !== shown) slots.close();
@@ -230,7 +214,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     deps.marks.showRule(id);
     setHidden(nothingOpen, id !== null);
     setHidden(editor.element, id === null);
-    if (id !== null) editor.show(id, originals, checks.get(id) ?? []);
+    if (id !== null) editor.show(id, checks.get(id) ?? []);
   }
 
   /**
@@ -329,7 +313,6 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
 
   return {
     element: column,
-    head,
     show,
     showProblems(rows) {
       const byRule = new Map<string, string[]>();
