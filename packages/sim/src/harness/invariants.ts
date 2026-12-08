@@ -9,7 +9,6 @@ import {
   HaulingCart,
   Hero,
   HuntFocus,
-  MAX_BUILDING_LEVEL,
   Monster,
   PathFollow,
   PathRoute,
@@ -80,20 +79,22 @@ const needsInRange: Invariant = (world) => {
 /** Every incrementally-maintained World cache re-derives to its live value. */
 const cachesCoherent: Invariant = (world) => world.verifyCaches();
 
-/** Building construction progress and level stay sane, and each building stands as a look of its type at a
- *  stage the look draws. */
+/** Building construction progress stays sane, and each building stands as a look of its type at a stage the
+ *  look draws: its level is its type's rung on the content's `upgradeTarget` chain plus that stage, so
+ *  content bounds it, however long the chain. */
 const buildingSane: Invariant = (world, content) => {
   const out: string[] = [];
   const looks = contentIndex(content).looks;
   for (const e of world.query(Building)) {
     const b = world.get(e, Building);
     if (b.built < 0 || b.built > ONE) out.push(`entity ${e}: built out of range (${b.built})`);
-    if (b.level < 0 || b.level > MAX_BUILDING_LEVEL) out.push(`entity ${e}: level out of range (${b.level})`);
+    const levelValid = Number.isInteger(b.level) && b.level >= 0;
+    if (!levelValid) out.push(`entity ${e}: level out of range (${b.level})`);
     const look = lookById(looks, b.look);
     if (look === undefined) out.push(`entity ${e}: look ${b.look} names no row`);
     else if (look.typeId !== b.buildingType) {
       out.push(`entity ${e}: look ${b.look} is of type ${look.typeId}, not ${b.buildingType}`);
-    } else if (stageOfLevel(contentIndex(content), look, b.level) === undefined) {
+    } else if (levelValid && stageOfLevel(contentIndex(content), look, b.level) === undefined) {
       out.push(`entity ${e}: look ${b.look} draws no stage at level ${b.level}`);
     }
   }
