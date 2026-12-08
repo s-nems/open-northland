@@ -208,7 +208,7 @@ Load the relevant file when working in that area:
 - `packages/editor/AGENTS.md`
 - `packages/editor-agent/AGENTS.md`
 - `packages/map-import/AGENTS.md`
-- `packages/app/AGENTS.md`
+- `packages/app/AGENTS.md` (and `packages/app/src/editor/AGENTS.md`)
 - `packages/data/AGENTS.md`
 - `packages/map-format/AGENTS.md`
 - `packages/desktop/AGENTS.md`

@@ -1,7 +1,8 @@
 # Editor package contract
 
 `packages/editor` is the map editor's headless core: model, edits and undo, derived lanes, checks,
-save. The interface lives in `packages/app/src/editor/`. The root
+save. The interface lives in `packages/app/src/editor/`
+([`packages/app/src/editor/AGENTS.md`](../app/src/editor/AGENTS.md)). The root
 [`AGENTS.md`](../../AGENTS.md) applies; the documents are
 [`docs/formats/MAP-FORMAT.md`](../../docs/formats/MAP-FORMAT.md).
 
