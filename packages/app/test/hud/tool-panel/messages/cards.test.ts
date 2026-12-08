@@ -6,7 +6,7 @@ import {
   type UserMessageType,
 } from '../../../../src/hud/tool-panel/messages/types.js';
 
-const noBuilding = (): number | undefined => undefined;
+const noBuilding = { of: (): number | undefined => undefined, unlocked: (): number | undefined => undefined };
 const onMap = (): boolean => true;
 
 function raised(type: UserMessageType, subject: MessageSubject | null, about: number | null = null) {
@@ -57,12 +57,15 @@ describe('notice cards', () => {
     });
   });
 
-  it('pictures a building by its body while its type is known, else the house glyph', () => {
+  it('pictures a building by the look it stands as while the snapshot holds it, else the house glyph', () => {
     const building = { kind: 'building', entity: 3 } as const;
-    const typeOf = (entity: number): number | undefined => (entity === 3 ? 27 : undefined);
-    expect(noticeThumb(raised(USER_MESSAGE_TYPE.houseFinished, building), typeOf, onMap)).toEqual({
+    const looks = {
+      ...noBuilding,
+      of: (entity: number): number | undefined => (entity === 3 ? 41 : undefined),
+    };
+    expect(noticeThumb(raised(USER_MESSAGE_TYPE.houseFinished, building), looks, onMap)).toEqual({
       kind: 'building',
-      typeId: 27,
+      look: 41,
     });
     expect(noticeThumb(raised(USER_MESSAGE_TYPE.houseFinished, building), noBuilding, onMap)).toEqual({
       kind: 'glyph',
@@ -72,11 +75,26 @@ describe('notice cards', () => {
     });
   });
 
-  it('pictures the building an unlock opens in place of the settler who earned it', () => {
+  it('pictures a full storehouse by the look it stands as', () => {
+    const STOREHOUSE_LOOK = 57;
+    const full = { ...raised(USER_MESSAGE_TYPE.storageFull, null, 4), buildingLook: STOREHOUSE_LOOK };
+    expect(noticeThumb(full, noBuilding, onMap)).toEqual({ kind: 'building', look: STOREHOUSE_LOOK });
+  });
+
+  it("pictures the building an unlock opens, as the settler's nation raises it, in place of the settler", () => {
     const settler = { kind: 'settler', entity: 7 } as const;
     const POTTERY = 20;
+    // A look number is no type id: the pottery's type id names another building's look.
+    const VIKING_POTTERY_LOOK = 133;
+    const looks = {
+      ...noBuilding,
+      unlocked: (typeId: number, of: number): number | undefined =>
+        typeId === POTTERY && of === settler.entity ? VIKING_POTTERY_LOOK : undefined,
+    };
     const unlock = { ...raised(USER_MESSAGE_TYPE.experienceUnlocks, settler), building: POTTERY };
-    expect(noticeThumb(unlock, noBuilding, onMap)).toEqual({ kind: 'building', typeId: POTTERY });
+    expect(noticeThumb(unlock, looks, onMap)).toEqual({ kind: 'building', look: VIKING_POTTERY_LOOK });
+    // A settler no longer in the snapshot leaves no nation to read the look by.
+    expect(noticeThumb(unlock, noBuilding, onMap)).toEqual({ kind: 'settler', entity: 7 });
     expect(noticeThumb(raised(USER_MESSAGE_TYPE.experienceUnlocks, settler), noBuilding, onMap)).toEqual({
       kind: 'settler',
       entity: 7,

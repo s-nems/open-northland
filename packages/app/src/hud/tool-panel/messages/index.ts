@@ -11,6 +11,7 @@ import {
 } from '@open-northland/sim';
 import { professionDefForJob } from '../../../catalog/professions.js';
 import {
+  houseOf,
   isFemale,
   isPalisade,
   isRoadSite,
@@ -32,7 +33,7 @@ import {
 import type { FigureFrames } from '../../figures/figure-frames.js';
 import type { PanelContext } from '../context.js';
 import type { AssistantReminderSeam } from './assistant-reminders.js';
-import { noticeThumb } from './cards.js';
+import { type NoticeBuildingLooks, noticeThumb } from './cards.js';
 import { type MessageFeedState, type ShownNote, shownNote, takeRaised } from './feed.js';
 import { FightAreas, shownFightAt } from './fight-areas.js';
 import { type NoticeFigureSlot, NoticeFigures } from './figures.js';
@@ -202,12 +203,17 @@ function makeNaming(deps: MessageCenterDeps): MessageNaming {
   };
 }
 
-function buildingTypeIn(snapshot: WorldSnapshot): (entity: number) => number | undefined {
-  return (entity) => {
-    const building = entityById(snapshot, entity)?.components.Building as
-      | { buildingType?: unknown }
-      | undefined;
-    return num(building?.buildingType);
+function buildingLooksIn(snapshot: WorldSnapshot, thumbs: BuildingThumbs | undefined): NoticeBuildingLooks {
+  return {
+    of: (entity) => {
+      const e = entityById(snapshot, entity);
+      return e === undefined ? undefined : houseOf(e)?.look;
+    },
+    unlocked: (typeId, settler) => {
+      const s = entityById(snapshot, settler)?.components.Settler as { tribe?: unknown } | undefined;
+      const tribe = num(s?.tribe);
+      return tribe === undefined ? undefined : thumbs?.lookOf(typeId, tribe);
+    },
   };
 }
 
@@ -232,13 +238,13 @@ function nextAgeChange(raised: number, now: number): number {
   return raised + (Math.floor(minutes / step) + 1) * step * TICKS_PER_MINUTE;
 }
 
-function cardOf(m: UserMessage, snapshot: WorldSnapshot): NoticeCardView {
+function cardOf(m: UserMessage, snapshot: WorldSnapshot, thumbs: BuildingThumbs | undefined): NoticeCardView {
   return {
     id: m.id,
     level: m.priority,
     short: m.text.short,
     full: m.text.full,
-    thumb: noticeThumb(m, buildingTypeIn(snapshot), vehicleOnMapIn(snapshot)),
+    thumb: noticeThumb(m, buildingLooksIn(snapshot, thumbs), vehicleOnMapIn(snapshot)),
     canGo: m.subject !== null || m.at !== null || m.assistantSwitch !== undefined,
     fresh: snapshot.tick - m.tick < FRESH_NOTE_TICKS,
   };
@@ -304,7 +310,7 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
     for (const id of subjectNames.keys()) if (!listed.has(id)) subjectNames.delete(id);
     return group.members.map((m) => {
       ageChangeTick = Math.min(ageChangeTick, nextAgeChange(m.tick, snapshot.tick));
-      const card = cardOf(m, snapshot);
+      const card = cardOf(m, snapshot, deps.buildingThumbs);
       return {
         id: m.id,
         level: m.priority,
@@ -324,7 +330,10 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
     const stacked = count >= MIN_STACK_MEMBERS;
     return {
       key: group.key,
-      lead: { ...cardOf(first, snapshot), fresh: snapshot.tick - group.newest.tick < FRESH_NOTE_TICKS },
+      lead: {
+        ...cardOf(first, snapshot, deps.buildingThumbs),
+        fresh: snapshot.tick - group.newest.tick < FRESH_NOTE_TICKS,
+      },
       count,
       breakdown: stacked ? groupBreakdown(group, messages().hud.notices, bcp47Tag()) : '',
       members: stacked && group.key === openKey ? membersOf(group, snapshot) : null,
@@ -334,7 +343,7 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
   const column = createNoticeColumn({
     plane: deps.plane,
     bottomInset: deps.bottomInset,
-    paintBuilding: (image, typeId) => deps.buildingThumbs?.paint(image, typeId, NOTICE_THUMB_BOX_PX) === true,
+    paintBuilding: (image, look) => deps.buildingThumbs?.paint(image, look, NOTICE_THUMB_BOX_PX) === true,
     paintGlyph: (image, glyph, seat, onFail) =>
       art?.paint(image, glyph, noticeTint(seat, deps.playerColourOf), onFail) === true,
     onLevel: (level) => {

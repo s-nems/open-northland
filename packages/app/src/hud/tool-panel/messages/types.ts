@@ -183,9 +183,11 @@ export interface PendingMessage {
   readonly goodType: number | null;
   /** Newly available capabilities carried together by the original's experience-unlock record. */
   readonly technologies: readonly MessageTechnology[] | null;
-  /** The building type a note pictures in place of its subject: the one an unlock opens, or the full
-   *  storehouse; absent when there is none. */
+  /** The building type an unlock note pictures in place of its settler: the one the unlock opens, drawn
+   *  as the settler's nation raises it; absent when there is none. */
   readonly building?: number;
+  /** The look a note with no subject pictures: the full storehouse's; absent when there is none. */
+  readonly buildingLook?: number;
   /** The subject settler's trade when the message was raised, the trade a course taught, or the trade a
    *  worker order was refused; part of the identity. */
   readonly jobType: number | null;

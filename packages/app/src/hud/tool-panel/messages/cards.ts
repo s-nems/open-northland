@@ -3,14 +3,14 @@ import { type PendingMessage, USER_MESSAGE_TYPE, type UserMessageType } from './
 /** The emblems a card without a live settler shows on its thumbnail; each has a line glyph fallback. */
 export type NoticeGlyph = 'house' | 'swords' | 'skull' | 'shield' | 'banner' | 'chest' | 'scroll';
 
-/** What a card's thumbnail shows: the subject settler or vehicle drawn as on the map, a building type's
+/** What a card's thumbnail shows: the subject settler or vehicle drawn as on the map, a building look's
  *  body as the construction window pictures it (the subject's, or the one an unlock opens), or a glyph.
  *  A dim glyph marks a subject that is gone; a glyph about another seat names it, so the card can paint
  *  the glyph in that seat's colour. */
 export type NoticeThumb =
   | { readonly kind: 'settler'; readonly entity: number }
   | { readonly kind: 'vehicle'; readonly entity: number }
-  | { readonly kind: 'building'; readonly typeId: number }
+  | { readonly kind: 'building'; readonly look: number }
   | {
       readonly kind: 'glyph';
       readonly glyph: NoticeGlyph;
@@ -47,26 +47,39 @@ const SEAT_ROWS: ReadonlySet<UserMessageType> = new Set<UserMessageType>([
   USER_MESSAGE_TYPE.tradeRefused,
 ]);
 
-/** A note that pictures a building type (an unlock) shows its body. A settler subject is drawn, and a
+/** The building looks a card pictures. */
+export interface NoticeBuildingLooks {
+  /** The look building `entity` stands as, while the snapshot holds it. */
+  of(entity: number): number | undefined;
+  /** The look settler `settler`'s nation raises building type `typeId` as, while the snapshot holds him. */
+  unlocked(typeId: number, settler: number): number | undefined;
+}
+
+/** A note that pictures a building look (a full storehouse) shows its body, and one that pictures a
+ *  building type (an unlock) the body its settler's nation raises. A settler subject is drawn, and a
  *  vehicle subject while `vehicleOnMap` finds it standing on the map (a vehicle carried on a ship has no
  *  picture of its own). A building subject that would show the house glyph shows its own body instead
- *  while `buildingTypeOf` still knows its type. An attack note's swords take its first striking seat's
- *  colour. */
+ *  while `looks` still knows its look. An attack note's swords take its
+ *  first striking seat's colour. */
 export function noticeThumb(
-  note: Pick<PendingMessage, 'type' | 'subject' | 'about' | 'building' | 'fight'>,
-  buildingTypeOf: (entity: number) => number | undefined,
+  note: Pick<PendingMessage, 'type' | 'subject' | 'about' | 'building' | 'buildingLook' | 'fight'>,
+  looks: NoticeBuildingLooks,
   vehicleOnMap: (entity: number) => boolean,
 ): NoticeThumb {
   const { type, subject } = note;
-  if (note.building !== undefined) return { kind: 'building', typeId: note.building };
+  if (note.buildingLook !== undefined) return { kind: 'building', look: note.buildingLook };
+  if (note.building !== undefined && subject?.kind === 'settler') {
+    const look = looks.unlocked(note.building, subject.entity);
+    if (look !== undefined) return { kind: 'building', look };
+  }
   if (subject?.kind === 'settler') return { kind: 'settler', entity: subject.entity };
   if (subject?.kind === 'vehicle' && vehicleOnMap(subject.entity)) {
     return { kind: 'vehicle', entity: subject.entity };
   }
   const glyph = GLYPH_BY_TYPE.get(type) ?? 'scroll';
   if (subject?.kind === 'building' && glyph === 'house') {
-    const typeId = buildingTypeOf(subject.entity);
-    if (typeId !== undefined) return { kind: 'building', typeId };
+    const look = looks.of(subject.entity);
+    if (look !== undefined) return { kind: 'building', look };
   }
   const seat = SEAT_ROWS.has(type) ? note.about : (note.fight?.seats[0] ?? null);
   return { kind: 'glyph', glyph, dim: glyph === GONE_GLYPH, seat };

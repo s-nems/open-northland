@@ -49,7 +49,7 @@ function thumbKey(thumb: NoticeThumb): string {
     case 'vehicle':
       return `${thumb.kind}:${thumb.entity}`;
     case 'building':
-      return `building:${thumb.typeId}`;
+      return `building:${thumb.look}`;
     case 'glyph':
       return `glyph:${thumb.glyph}:${thumb.dim}:${thumb.seat ?? ''}`;
   }

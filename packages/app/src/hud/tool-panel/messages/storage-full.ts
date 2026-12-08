@@ -2,6 +2,7 @@ import { BUILDING_KIND, type ContentSet } from '@open-northland/data';
 import { stockSlotsForType, systems, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import {
   buildingTypeOf,
+  houseOf,
   type SnapshotEntity,
   storageCapacityFactorOf,
 } from '../../../game/snapshot/index.js';
@@ -171,7 +172,7 @@ export function raiseStorageFull(
   named: { readonly store: SnapshotEntity; readonly producer: SnapshotEntity },
 ): void {
   const type = USER_MESSAGE_TYPE.storageFull;
-  const storeType = buildingTypeOf(named.store);
+  const storeLook = houseOf(named.store)?.look;
   raiser.raise(
     `${type}|good:${good}`,
     {
@@ -182,7 +183,7 @@ export function raiseStorageFull(
       goodType: good,
       technologies: null,
       jobType: null,
-      ...(storeType === undefined ? {} : { building: storeType }),
+      ...(storeLook === undefined ? {} : { buildingLook: storeLook }),
     },
     () =>
       naming.text(type, {

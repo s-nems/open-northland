@@ -49,8 +49,8 @@ export interface NoticeStackView {
 }
 
 export interface NoticeThumbPainters {
-  /** Show a building's body in a picture slot; false leaves the house glyph in its place. */
-  readonly paintBuilding: (image: HTMLImageElement, typeId: number) => boolean;
+  /** Show a building look's body in a picture slot; false leaves the house glyph in its place. */
+  readonly paintBuilding: (image: HTMLImageElement, look: number) => boolean;
   /** Show a glyph's artwork in a picture slot, in `seat`'s colour when the card is about one; false
    *  leaves the line glyph in its place, and `onFail` asks for it after a true return. */
   readonly paintGlyph: (
@@ -108,7 +108,7 @@ export function paintNoticeThumb(host: Element, thumb: NoticeThumb, painters: No
   const picture = host.querySelector('img.on-notice__preview');
   if (!(picture instanceof HTMLImageElement)) return;
   if (thumb.kind === 'building') {
-    if (!painters.paintBuilding(picture, thumb.typeId)) picture.outerHTML = glyphMarkup('house', false);
+    if (!painters.paintBuilding(picture, thumb.look)) picture.outerHTML = glyphMarkup('house', false);
   } else {
     const toLineGlyph = (): void => {
       picture.outerHTML = glyphMarkup(thumb.glyph, thumb.dim);
