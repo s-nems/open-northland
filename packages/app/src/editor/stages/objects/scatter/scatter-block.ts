@@ -18,10 +18,9 @@ import { createScatterTool } from './scatter-tool.js';
 
 /** „Rozmiar pędzla” of „Postaw” brushing as the stage opens. An editor design value. */
 const SCATTER_SIZE = 7;
-/** The categories whose „Tylko tam, gdzie to rośnie” starts on: a deposit belongs to its own ground, ore
- *  to the mountains and clay to the mud. Plants and rocks start off, so a stroke sows wherever it passes,
- *  still each ground's own kinds where the mix has them. An editor design value. */
-const ONLY_WHERE_IT_GROWS: ReadonlySet<ObjectCategory> = new Set(['deposits']);
+/** The categories whose „Tylko tam, gdzie to rośnie” starts on: none by default, so a stroke sows
+ *  wherever it passes unless the author switches habitat filtering on. An editor design value. */
+const ONLY_WHERE_IT_GROWS: ReadonlySet<ObjectCategory> = new Set();
 
 export interface ScatterBlockDeps {
   readonly words: EditorMessages;
@@ -55,9 +54,8 @@ export interface ScatterBlock {
   sowsShoals(): boolean;
   /** The options a stroke of `source` sows with. */
   optionsOf(source: BrushSource): ScatterOptions;
-  /** The options single placing of a preset's variants reads: every part, only where it grows, whatever
-   *  „Skład” and the brush's switches, hidden then, say, and „Zastępuj” as single placing's own `replace`
-   *  says. */
+  /** The options single placing of a preset's variants reads: every part, anywhere it fits (never blocked
+   *  by habitat), and „Zastępuj” as single placing's own `replace` says. */
   placingOptionsOf(source: BrushSource, replace: boolean): ScatterOptions;
   hover(node: Tile | null): void;
   /** The tool lets go of the map or takes it up again as the stage closes or opens. */
@@ -135,7 +133,7 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
     optionsOf: options,
     placingOptionsOf: (source, replace) => ({
       ...sowing,
-      onlyWhereItGrows: source.habitat,
+      onlyWhereItGrows: false,
       mixedAges: false,
       parts: allParts(source),
       replace,

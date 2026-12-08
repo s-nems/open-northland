@@ -86,6 +86,8 @@ export interface PlaceOptions {
     placing: boolean,
     infinite?: boolean,
   ): void;
+  /** Show only „Nieskończone złoże” for a deposit group or preset in single placing. */
+  showInfiniteOnly(infinite: boolean): void;
   /** Show „Zastępuj” as `on` says, or hide it with null for a choice that replaces nothing. */
   showReplace(on: boolean | null): void;
 }
@@ -295,6 +297,20 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     element: root,
     owner: ownerRow,
     replace: replace.row,
+    showInfiniteOnly(infinite) {
+      setHidden(herd.row, true);
+      setHidden(shoal.row, true);
+      setHidden(ownerRow, true);
+      conditionOf = null;
+      setHidden(condition.row, true);
+      setHidden(levelRow, true);
+      setHidden(chestSearch.element, true);
+      setHidden(chestEmpty, true);
+      shown = null;
+      chestSearch.input.value = '';
+      setHidden(infiniteSwitch.row, false);
+      infiniteSwitch.control.update(infinite, true);
+    },
     showReplace(on) {
       setHidden(replace.row, on === null);
       if (on !== null) replace.control.update(on, true);

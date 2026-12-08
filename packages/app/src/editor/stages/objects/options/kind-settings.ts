@@ -18,10 +18,10 @@ export interface KindSettings {
   placedLevelOf(entry: CatalogueEntry): number;
   /** Keep `level` for `entry`, within its range. */
   keepLevel(entry: CatalogueEntry, level: number): void;
-  /** Whether `entry`, a deposit kind, is placed as infinite. */
-  infiniteOf(entry: CatalogueEntry): boolean;
-  /** Keep `infinite` for `entry`. */
-  setInfinite(entry: CatalogueEntry, infinite: boolean): void;
+  /** Whether `choice`, a deposit kind, group or preset, is placed as infinite. */
+  infiniteOf(choice: PlaceChoice): boolean;
+  /** Keep `infinite` for `choice`. */
+  setInfinite(choice: PlaceChoice, infinite: boolean): void;
   /** The owner a placement of `entry` takes: a wall's, a unit's, a herd's, none for the other kinds. */
   ownerOf(entry: CatalogueEntry): number | null;
   /** The author chose `owner` for a kind of `thing`: a unit, a herd, else a wall or a gate. */
@@ -32,6 +32,14 @@ export interface KindSettings {
   take(taken: Taken, entry: CatalogueEntry): void;
 }
 
+/** Whether `choice` places a mine deposit (rock or ore/clay deposit), singly, as a group or as a preset. */
+export const isDepositChoice = (choice: PlaceChoice): boolean =>
+  choice.thing === 'landscape'
+    ? choice.level.kind === 'amount'
+    : choice.thing === 'group'
+      ? choice.face.level.kind === 'amount'
+      : choice.thing === 'preset' &&
+        (choice.preset.category === 'deposits' || choice.preset.category === 'rocks');
 /** Whether `entry` may have an owner: a wall or a gate. */
 const ownable = (entry: CatalogueEntry): entry is LandscapeEntry =>
   entry.thing === 'landscape' && entry.kind.ownable;
@@ -65,16 +73,16 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
           ? owner
           : null;
   const levels = new Map<CatalogueEntry, number>();
-  const infinite = new Map<CatalogueEntry, boolean>();
+  const infinite = new Map<PlaceChoice, boolean>();
   const levelOf = (entry: CatalogueEntry): number => levels.get(entry) ?? defaultLevel(entry);
   const keepLevel = (entry: CatalogueEntry, level: number): void => {
     const { least, most } = levelRange(entry);
     levels.set(entry, Math.min(most, Math.max(least, level)));
   };
-  const infiniteOf = (entry: CatalogueEntry): boolean =>
-    entry.thing === 'landscape' && entry.level.kind === 'amount' && infinite.get(entry) === true;
-  const setInfinite = (entry: CatalogueEntry, on: boolean): void => {
-    infinite.set(entry, on);
+  const infiniteOf = (choice: PlaceChoice): boolean =>
+    isDepositChoice(choice) && infinite.get(choice) === true;
+  const setInfinite = (choice: PlaceChoice, on: boolean): void => {
+    infinite.set(choice, on);
   };
   return {
     levelOf,

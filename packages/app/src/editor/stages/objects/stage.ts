@@ -56,7 +56,7 @@ import { createHiddenLine } from './hidden-line.js';
 import { createSectionFolds } from './inspector/parts.js';
 import type { ObjectsMap } from './map.js';
 import type { ChestRewardName } from './options/chest-choices.js';
-import { createKindSettings, ownerChoices } from './options/kind-settings.js';
+import { createKindSettings, isDepositChoice, ownerChoices } from './options/kind-settings.js';
 import { createPlaceOptions } from './options/options.js';
 import { createNationSwitch } from './owned/nations.js';
 import { createPlacingLook } from './owned/placing-look.js';
@@ -325,8 +325,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       show();
     },
     onInfinite(on) {
-      const kind = kindOf(chosen);
-      if (kind !== null) settings.setInfinite(kind, on);
+      settings.setInfinite(chosen, on);
       show();
     },
     onReplace(on) {
@@ -569,18 +568,28 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     seed: crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
   });
   /** What a click of single placing puts on node `at`, off the map with null. */
-  const placingAt = (at: Tile | null): Placing =>
-    chosen.thing === 'preset' || chosen.thing === 'group'
-      ? variants.placingAt(at)
-      : {
-          entry: chosen,
-          level: settings.placedLevelOf(chosen),
-          owner: settings.ownerOf(chosen),
-          ...(settings.infiniteOf(chosen) ? { infinite: true } : {}),
-          kit: ownedUnits.placingKit.of(chosen),
-          house: placingLook.of(chosen),
-          refusal: null,
-        };
+  const placingAt = (at: Tile | null): Placing => {
+    if (chosen.thing === 'preset' || chosen.thing === 'group') {
+      const placed = variants.placingAt(at);
+      if (
+        settings.infiniteOf(chosen) &&
+        placed.entry.thing === 'landscape' &&
+        placed.entry.level.kind === 'amount'
+      ) {
+        return { ...placed, level: placed.entry.kind.highest, infinite: true };
+      }
+      return placed;
+    }
+    return {
+      entry: chosen,
+      level: settings.placedLevelOf(chosen),
+      owner: settings.ownerOf(chosen),
+      ...(settings.infiniteOf(chosen) ? { infinite: true } : {}),
+      kit: ownedUnits.placingKit.of(chosen),
+      house: placingLook.of(chosen),
+      refusal: null,
+    };
+  };
   const placeTool = createPlaceTool({
     words,
     model,
@@ -692,8 +701,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const brushing = placing && mode === 'brush';
     const kind = kindOf(chosen);
     shelf.lay();
-    // The options hold while placing singly, and while the brush sows a herd, whose size is the brush's.
-    options.element.hidden = kind === null || !(single || (brushing && kind.thing === 'herd'));
+    const depositGroupOrPreset = single && kind === null && isDepositChoice(chosen);
+    // The options hold while placing singly (including deposit groups/presets), and while the brush sows a
+    // herd, whose size is the brush's.
+    options.element.hidden = !(
+      depositGroupOrPreset ||
+      (kind !== null && (single || (brushing && kind.thing === 'herd')))
+    );
     eraseOptions.element.hidden = tool !== 'erase';
     tintOptions.element.hidden = tool !== 'tint';
     selectBlock.element.hidden = tool !== 'pointer';
@@ -705,6 +719,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     shelf.showModes(mode, 'refusal' in found ? found.refusal : null);
     if (kind !== null)
       options.show(kind, settings.levelOf(kind), settings.ownerOf(kind), single, settings.infiniteOf(kind));
+    else if (depositGroupOrPreset) options.showInfiniteOnly(settings.infiniteOf(chosen));
     options.showReplace(single ? replace : null);
     ownedUnits.placingKit.show(single ? kind : null);
     placingLook.show(single ? kind : null);
