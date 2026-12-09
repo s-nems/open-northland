@@ -15,7 +15,7 @@ import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import { ARMED, CIVILIAN, type SandboxPerson, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition, StageOrder } from '../types.js';
 
-const { Equipment, FROST_FULL, Health, Position, Stance, frostAt, isFrozen } = components;
+const { Armor, FROST_FULL, Health, Position, Stance, frostAt, isFrozen, writeEquipSlot } = components;
 const ROW_JOBS = [JOB_CIVILIST, CIVILIAN.woman, JOB_BUILDER, ARMED.shortSword, ARMED.shortBow];
 const FROZEN_IN_ROW = ROW_JOBS.indexOf(ARMED.shortSword);
 const ROW_Y = 6;
@@ -23,7 +23,7 @@ const ROW_X = 4;
 const ROW_STEP = 2;
 const DUEL = { x: 5, y: 10 };
 const FATAL = { x: 10, y: 10 };
-const VIEW = { focus: { x: 28, y: 18 }, zoom: 0.85 };
+const VIEW = { focus: { x: 43, y: 22 }, zoom: 0.65 };
 const BODIES_VIEW = { focus: { x: 8, y: 8 }, zoom: 1.5 };
 const ENDURANCE = 1_000_000;
 const CHILL_STEP = FROST_FULL / 4;
@@ -52,8 +52,8 @@ interface SkirmishSpec {
 const SKIRMISHES: readonly SkirmishSpec[] = [
   // Frost Amulet vs Strength Amulet (long swords + chain)
   {
-    x: 20,
-    y: 4,
+    x: 28,
+    y: 8,
     gap: 5,
     rightAmulet: 'amulet_strength',
     members: [
@@ -66,8 +66,8 @@ const SKIRMISHES: readonly SkirmishSpec[] = [
   },
   // Frost Amulet vs Defense Amulet (long swords + plate)
   {
-    x: 20,
-    y: 12,
+    x: 54,
+    y: 8,
     gap: 5,
     rightAmulet: 'amulet_defense',
     members: [
@@ -80,8 +80,8 @@ const SKIRMISHES: readonly SkirmishSpec[] = [
   },
   // Frost Amulet vs Precision/Crit Amulet (iron spears + chain)
   {
-    x: 20,
-    y: 20,
+    x: 28,
+    y: 28,
     gap: 5,
     rightAmulet: 'amulet_crithit',
     members: [
@@ -94,8 +94,8 @@ const SKIRMISHES: readonly SkirmishSpec[] = [
   },
   // Combined arms: Frost Amulet vs Defense frontline + Strength archers
   {
-    x: 33,
-    y: 10,
+    x: 54,
+    y: 28,
     gap: 6,
     rightAmulet: 'amulet_strength',
     members: [
@@ -111,10 +111,10 @@ const SKIRMISHES: readonly SkirmishSpec[] = [
 
 /** Two parallel chase lanes: a frost short-swordsman vs a plain one pursuing retreating longbowmen. */
 const CHASE_LANES = [
-  { y: 29, chaserAmulet: 'amulet_frost' as const },
-  { y: 32, chaserAmulet: undefined },
+  { y: 48, chaserAmulet: 'amulet_frost' as const },
+  { y: 54, chaserAmulet: undefined },
 ] as const;
-const CHASE = { chaserX: 20, archerX: 21, retreatX: 45 } as const;
+const CHASE = { chaserX: 20, archerX: 21, retreatX: 68 } as const;
 
 function equipSkirmishUnit(
   sim: Simulation,
@@ -122,16 +122,22 @@ function equipSkirmishUnit(
   armorSlug: string | undefined,
   amuletSlug: string | undefined,
 ): void {
-  const equip = sim.world.tryGet(entity, Equipment);
-  if (equip === undefined) return;
-  const mut = sim.world.mut(entity, Equipment);
   if (armorSlug !== undefined) {
-    const armor = sim.content.goods.find((g) => g.id === armorSlug);
-    if (armor !== undefined) mut.armor = { goodType: armor.typeId, degreeOfUse: fx.fromInt(0) };
+    const armorGood = sim.content.goods.find((g) => g.id === armorSlug);
+    if (armorGood !== undefined) {
+      writeEquipSlot(sim.world, entity, 'armor', 0, {
+        goodType: armorGood.typeId,
+        degreeOfUse: fx.fromInt(0),
+      });
+      const armorDef = sim.content.armor.find((a) => a.goodType === armorGood.typeId);
+      if (armorDef !== undefined) sim.world.add(entity, Armor, { armorClass: armorDef.materialType });
+    }
   }
   if (amuletSlug !== undefined) {
     const amulet = sim.content.goods.find((g) => g.id === amuletSlug);
-    if (amulet !== undefined) mut.misc[0] = { goodType: amulet.typeId, degreeOfUse: fx.fromInt(0) };
+    if (amulet !== undefined) {
+      writeEquipSlot(sim.world, entity, 'misc', 0, { goodType: amulet.typeId, degreeOfUse: fx.fromInt(0) });
+    }
   }
 }
 
@@ -272,7 +278,7 @@ const frozenInSnapshot = (entity: WorldSnapshot['entities'][number]): boolean =>
 export const frostScene: SceneDefinition = {
   id: 'frost',
   seed: 29,
-  terrain: grassTerrain(48, 36),
+  terrain: grassTerrain(76, 62),
   build,
   initialZoom: VIEW.zoom,
   runTicks: RUN_TICKS,
