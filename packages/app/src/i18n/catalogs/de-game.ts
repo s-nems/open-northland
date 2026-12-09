@@ -480,6 +480,7 @@ export const deGame = {
       openChest: 'Kiste öffnen',
       eat: 'Essen',
       changeEquipment: 'Wechsele Ausrüstung',
+      takeEquipment: 'Mitnehmen',
       gather: 'Sammeln',
       addToRoute: 'Zur Route',
       removeFromRoute: 'Von der Route',

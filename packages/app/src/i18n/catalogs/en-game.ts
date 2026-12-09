@@ -450,6 +450,7 @@ export const enGame = {
       openChest: 'Open chest',
       eat: 'Eat',
       changeEquipment: 'Change Equipment',
+      takeEquipment: 'Take',
       gather: 'Gather',
       addToRoute: 'Add to route',
       removeFromRoute: 'Remove from route',

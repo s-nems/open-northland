@@ -40,6 +40,7 @@ export type HintAction =
   | 'openChest'
   | 'eat'
   | 'changeEquipment'
+  | 'takeEquipment'
   | 'gather'
   | 'addToRoute'
   | 'removeFromRoute'
@@ -228,7 +229,15 @@ function settlerParts(ctx: HintContext, group: SettlerGroup): Part[] {
     case 'eat':
       return [{ count, hint: action('eat', { kind: 'pile', ref: intent.pile }) }];
     case 'equip':
-      return [{ count, hint: action('changeEquipment', { kind: 'pile', ref: intent.pile }) }];
+      return [
+        {
+          count,
+          hint: action(intent.group === 'misc' ? 'takeEquipment' : 'changeEquipment', {
+            kind: 'pile',
+            ref: intent.pile,
+          }),
+        },
+      ];
     case 'gather':
       return [{ count, hint: action('gather') }];
     case 'moveWorkFlag':

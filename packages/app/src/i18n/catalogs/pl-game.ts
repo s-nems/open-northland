@@ -444,6 +444,7 @@ export const plGame = {
       openChest: 'Otwórz skrzynię',
       eat: 'Zjedz',
       changeEquipment: 'Zmień ekwipunek',
+      takeEquipment: 'Weź',
       gather: 'Zbieraj',
       addToRoute: 'Dodaj do trasy',
       removeFromRoute: 'Usuń z trasy',

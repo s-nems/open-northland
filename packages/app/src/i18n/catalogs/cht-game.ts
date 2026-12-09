@@ -440,6 +440,7 @@ export const chtGame = {
       openChest: '打開箱子',
       eat: '進食',
       changeEquipment: '更換裝備',
+      takeEquipment: '拿取',
       gather: '採集',
       addToRoute: '加入路線',
       removeFromRoute: '移出路線',

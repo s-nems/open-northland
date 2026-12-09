@@ -196,4 +196,17 @@ describe('the settlers right-click ladder', () => {
       groupsOf(resolve([TRADER], { building: HOUSE }, { queued: true, asks: { tradeHouse: true } })),
     ).toEqual([['walk', [TRADER]]]);
   });
+
+  it('offers a ground good only to a trade that may wear it', () => {
+    const tool = CONTENT.goods.find((good) => good.equip?.category === 'tool');
+    if (tool === undefined) throw new Error('sandbox content has no tool');
+    const toolHeap = { pile: { ref: PILE, goodType: tool.typeId, amount: 1 } };
+    // A soldier keeps no tool, so the heap is ordinary ground to him.
+    expect(groupsOf(resolve([SOLDIER], toolHeap, { asks: { equip: true } }))).toEqual([['walk', [SOLDIER]]]);
+    // A collector may wear it, and the click offers it to him.
+    expect(resolve([COLLECTOR], toolHeap, { asks: { equip: true } })).toMatchObject({
+      kind: 'orders',
+      groups: [{ intent: { kind: 'equip', candidates: [COLLECTOR] }, pending: 'equip' }],
+    });
+  });
 });

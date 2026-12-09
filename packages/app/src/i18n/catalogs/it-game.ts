@@ -450,6 +450,7 @@ export const itGame = {
       openChest: 'Apri la cassa',
       eat: 'Mangia',
       changeEquipment: 'Cambia equipaggiamento',
+      takeEquipment: 'Prendi',
       gather: 'Raccogli',
       addToRoute: 'Aggiungi al percorso',
       removeFromRoute: 'Rimuovi dal percorso',

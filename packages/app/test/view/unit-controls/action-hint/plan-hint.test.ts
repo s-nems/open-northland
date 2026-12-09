@@ -157,11 +157,22 @@ describe('the right-click hint', () => {
     expect(hintOf([settler(1, JOB_IDLE), settler(2, JOB_IDLE)], [1], { ownSettler: 2 })).toBeNull();
   });
 
-  it('names the original change-equipment order over an equipment heap on a plain click', () => {
+  it('names the original change-equipment order over gear and taking over carried gear', () => {
     const boots = CONTENT.goods.find((good) => good.equip?.category === 'boots');
     if (boots === undefined) throw new Error('the sandbox has no boots');
     const pile = { ref: 400, goodType: boots.typeId, amount: 1 };
     expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile })).toMatchObject(action('changeEquipment'));
+
+    const misc = CONTENT.goods.find((good) => good.equip?.category === 'misc');
+    if (misc === undefined) throw new Error('the sandbox has no misc gear');
+    const carried = { ref: 401, goodType: misc.typeId, amount: 1 };
+    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile: carried })).toMatchObject(action('takeEquipment'));
+
+    // A soldier keeps no tool, so the tool pile stays ordinary ground under the cursor.
+    const tool = CONTENT.goods.find((good) => good.equip?.category === 'tool');
+    if (tool === undefined) throw new Error('the sandbox has no tool');
+    const toolPile = { ref: 402, goodType: tool.typeId, amount: 1 };
+    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile: toolPile })).toMatchObject(action('walk'));
   });
 
   it('sails a ship, and moors it where the berth preview finds a shore', () => {
