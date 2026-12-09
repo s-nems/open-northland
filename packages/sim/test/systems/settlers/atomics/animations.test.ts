@@ -98,7 +98,7 @@ describe('atomicDuration', () => {
         manifest: TEST_MANIFEST,
         goods: [{ typeId: 0, id: 'none' }],
         jobs: [
-          { typeId: CIVILIST, id: 'civilian' },
+          { typeId: CIVILIST, id: 'civilian', allowedAtomics: [PICKUP] },
           { typeId: CARRIER, id: 'carrier', baseJob: CIVILIST },
         ],
         buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],

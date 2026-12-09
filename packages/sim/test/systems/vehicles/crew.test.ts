@@ -68,6 +68,8 @@ const HANDCART = 1;
 const SHIP_SMALL = 3;
 const CATAPULT = 5;
 const SCOUT = 27;
+/** The prayer atomic (`jobtypes.ini` 12), which the civilian allows and its trades inherit. */
+const PRAY = 12;
 const CARRIER = 24;
 /** The fixture carrier the headquarters posts (`logicworker` slot), which also crews a handcart. */
 const FIXTURE_PORTER = 36;
@@ -196,7 +198,15 @@ function boardOut(s: Simulation, vehicle: Entity, rider: Entity, limit = BOARD_T
 
 describe('attachToVehicle', () => {
   it('keeps a rider aboard when its trade cannot pray', () => {
-    const s = sim();
+    // A scout whose job forbids the prayer every trade inherits from the civilian.
+    const base = testContent();
+    const prayerless = parseContentSet({
+      ...base,
+      jobs: base.jobs.map((job) =>
+        job.typeId === SCOUT ? { ...job, forbiddenAtomics: [...job.forbiddenAtomics, PRAY] } : job,
+      ),
+    });
+    const s = sim(shoreMap(), 5, prayerless);
     const cart = spawn(s, HANDCART, 12, 6);
     const rider = spawnSettler(s, CART_DOOR.hx, CART_DOOR.hy);
     attach(s, rider, cart);

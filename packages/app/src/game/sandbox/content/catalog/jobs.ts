@@ -11,7 +11,7 @@ import {
   FISH_FAILED_ATOMIC,
   HARVEST_CADAVER_ATOMIC,
   PLANT_ATOMIC,
-  PRAY_ATOMIC,
+  SOLDIER_TRAIN_ATOMIC,
   WHEAT_HARVEST_ATOMIC,
 } from '../../../../catalog/atomics.js';
 import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '../../../../catalog/goods.js';
@@ -62,6 +62,7 @@ export interface SandboxJob {
   readonly name?: string;
   readonly baseJob?: number;
   readonly allowedAtomics?: number[];
+  readonly forbiddenAtomics?: number[];
   /** `jobtypes.ini` `needsReligionFlag` / `ignoresHomeHouseFlag`, stamped from the catalog's own sets. */
   readonly needsReligion?: boolean;
   readonly ignoresHomeHouse?: boolean;
@@ -73,6 +74,14 @@ export interface SandboxJob {
    *  weapon arms it, a woman's and a child's job by the civilian of that stage and sex. */
   readonly plays?: JobPlays;
 }
+
+/** The real civilian's `allowatomic` rows (`jobtypes.ini` type 6), which its trades inherit through
+ *  `baseatomics 6`. */
+const CIVILIAN_ATOMICS = [
+  1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 22, 23, 12, 13, 14, 15, 17, 20, 21, 78, 79, 44, 45, 81, 82, 89, 91,
+];
+/** The real unarmed soldier's `forbidatomic` rows (`jobtypes.ini` type 31): the civilian's social atomics. */
+const SOLDIER_FORBIDDEN_ATOMICS = [12, 13, 14, 15, 17, 20, 21, 78, 79, 44, 45, 11];
 
 /** Extracted `jobtypes.ini` 15 `allowatomic 33/81`; the rebase-exempt hunter slot shares it by identity. */
 const HUNTER_JOB_ATOMICS = [HARVEST_CADAVER_ATOMIC, ATTACK_ATOMIC];
@@ -92,7 +101,7 @@ const BABY_ANIMAL_JOB = 48;
 export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, SandboxJob> {
   const jobs = new Map<number, SandboxJob>();
   for (const job of [
-    { typeId: JOB_IDLE, id: 'idle', name: professionLabel('idle') },
+    { typeId: JOB_IDLE, id: 'idle', name: professionLabel('idle'), baseJob: JOB_CIVILIST },
     // The civilian at each stage and sex, as the IR's person lane plays them.
     { typeId: JOB_BABY_FEMALE, id: 'baby_female', plays: civilianAt('baby', true) },
     { typeId: JOB_BABY_MALE, id: 'baby_male', plays: civilianAt('baby', false) },
@@ -102,7 +111,7 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
     {
       typeId: JOB_CIVILIST,
       id: 'civilian',
-      allowedAtomics: [PRAY_ATOMIC],
+      allowedAtomics: CIVILIAN_ATOMICS,
       plays: civilianAt(undefined, false),
     },
     // One trade on every harvest atomic, because the original's single collector fells, mines and picks.
@@ -148,7 +157,14 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
       allowedAtomics: [WHEAT_HARVEST_ATOMIC, PLANT_ATOMIC, CULTIVATE_ATOMIC],
       needsWorkHouse: true,
     },
-    { typeId: JOB_SOLDIER_UNARMED, id: 'soldier_unarmed', name: messages().soldierClasses.unarmed },
+    {
+      typeId: JOB_SOLDIER_UNARMED,
+      id: 'soldier_unarmed',
+      name: messages().soldierClasses.unarmed,
+      baseJob: JOB_CIVILIST,
+      allowedAtomics: [ATTACK_ATOMIC, SOLDIER_TRAIN_ATOMIC],
+      forbiddenAtomics: SOLDIER_FORBIDDEN_ATOMICS,
+    },
     // The animal attack bindings use the adult pseudo-job; its base job carries atomic 81.
     { typeId: BABY_ANIMAL_JOB, id: 'baby_animal', allowedAtomics: [ATTACK_ATOMIC] },
     { typeId: ADULT_ANIMAL_JOB, id: 'adult_animal', allowedAtomics: [ATTACK_ATOMIC] },

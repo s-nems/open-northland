@@ -30,8 +30,12 @@ import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '../../../../c
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
+  JOB_BABY_FEMALE,
+  JOB_BABY_MALE,
   JOB_BREEDER,
   JOB_BUILDER,
+  JOB_CHILD_FEMALE,
+  JOB_CHILD_MALE,
   JOB_CIVILIST,
   JOB_HUNTER,
   JOB_JOINER,
@@ -116,10 +120,7 @@ function soldierSwingBindings(nation: string) {
   }));
 }
 
-export function buildSandboxTribes(
-  jobTypes: readonly number[],
-  extras: SandboxContentExtras,
-): Map<number, SandboxTribe> {
+export function buildSandboxTribes(extras: SandboxContentExtras): Map<number, SandboxTribe> {
   const tribes = new Map<number, SandboxTribe>();
   tribes.set(PRIMARY_TRIBE, {
     typeId: PRIMARY_TRIBE,
@@ -207,9 +208,23 @@ export function buildSandboxTribes(
         atomicId: HARVEST_CADAVER_ATOMIC,
         animation: 'viking_hunter_harvest_cadaver',
       },
-      ...jobTypes.flatMap((jobType) => [
-        { jobType, atomicId: STORE_PICKUP_ATOMIC, animation: STORE_PICKUP_ANIMATION },
-        { jobType, atomicId: STORE_PILEUP_ATOMIC, animation: STORE_PILEUP_ANIMATION },
+      // The civilian's store pair, which every trade inherits as the real tribes' do.
+      { jobType: JOB_CIVILIST, atomicId: STORE_PICKUP_ATOMIC, animation: STORE_PICKUP_ANIMATION },
+      { jobType: JOB_CIVILIST, atomicId: STORE_PILEUP_ATOMIC, animation: STORE_PILEUP_ANIMATION },
+      // The woman and the children have no base job: the real ones bind rows of their own, and the sandbox,
+      // with no art of theirs, binds them the civilian's clips.
+      ...[JOB_WOMAN, JOB_BABY_FEMALE, JOB_BABY_MALE, JOB_CHILD_FEMALE, JOB_CHILD_MALE].flatMap((jobType) =>
+        systems.IDLE_SHORT_ATOMIC_IDS.flatMap((atomicId, slot) => {
+          const animation = CIVILIST_IDLE_SHORT_ANIMATIONS[slot];
+          return animation === undefined ? [] : [{ jobType, atomicId, animation }];
+        }),
+      ),
+      { jobType: JOB_WOMAN, atomicId: STORE_PICKUP_ATOMIC, animation: STORE_PICKUP_ANIMATION },
+      { jobType: JOB_WOMAN, atomicId: STORE_PILEUP_ATOMIC, animation: STORE_PILEUP_ANIMATION },
+      { jobType: JOB_WOMAN, atomicId: ATTACK_ATOMIC, animation: 'viking_civilist_attack' },
+      ...[JOB_CHILD_FEMALE, JOB_CHILD_MALE].flatMap((jobType) => [
+        { jobType, atomicId: SLEEP_ATOMIC, animation: CIVILIST_SLEEP_ANIMATION },
+        { jobType, atomicId: LISTEN_ATOMIC, animation: CIVILIST_LISTEN_ANIMATION },
       ]),
     ],
     jobEnables: SANDBOX_JOB_ENABLES,

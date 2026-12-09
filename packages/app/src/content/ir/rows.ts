@@ -293,6 +293,9 @@ export interface ContentIr {
     id?: string;
     name?: string;
     baseJob?: number;
+    /** The atomics the job may run beyond its base job's, and those of its base job's it may not. */
+    allowedAtomics?: readonly number[];
+    forbiddenAtomics?: readonly number[];
     plays?: JobPlays;
   }[];
   /** The named heroes, with the job each is played as. */

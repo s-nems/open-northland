@@ -59,8 +59,8 @@ function cueContent(): ContentSet {
       // exist only so the `setatomic` rows below resolve.
       goods: [],
       jobs: [
-        { typeId: CIVILIST_JOB, id: 'civilian' },
-        { typeId: COLLECTOR_JOB, id: 'collector' },
+        { typeId: CIVILIST_JOB, id: 'civilian', allowedAtomics: [CIVILIST_ONLY_ATOMIC] },
+        { typeId: COLLECTOR_JOB, id: 'collector', baseJob: CIVILIST_JOB },
       ],
       buildings: [],
       tribes: [

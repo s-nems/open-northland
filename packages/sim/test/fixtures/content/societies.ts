@@ -1,3 +1,5 @@
+import { CIVILIAN_FOLD_JOBS } from './economy.js';
+
 /**
  * The `event <at> 1 -100` / `<at> 2 -100` pair every work clip carries, scaled to this fixture's
  * three-tick swings: the real clips spend 100 reserve units over roughly thirty ticks, so a swing a tenth
@@ -33,6 +35,13 @@ export const societyContent = {
         { jobType: 6, atomicId: 10, animation: 'viking_eat' },
         { jobType: 6, atomicId: 8, animation: 'viking_sleep' },
         { jobType: 6, atomicId: 12, animation: 'viking_pray' },
+        // The staged civilians have no base job, as the real woman and children; they play the civilian's
+        // clips under rows of their own, as the real ones bind theirs.
+        ...CIVILIAN_FOLD_JOBS.flatMap((jobType) => [
+          { jobType, atomicId: 10, animation: 'viking_eat' },
+          { jobType, atomicId: 8, animation: 'viking_sleep' },
+          { jobType, atomicId: 12, animation: 'viking_pray' },
+        ]),
         // The soldier swings the same work clip as the woodcutter, so the rule that a trade which never
         // goes home spends its rest whole out in the field is observable on one clip.
         { jobType: 31, atomicId: 24, animation: 'viking_chop' },

@@ -91,7 +91,7 @@ describe('allowedActions - one settler', () => {
     expect(allowed(snapshotOf([settler(1, JOB_COLLECTOR)]), [99])).toEqual([]);
   });
 
-  it('offers a lone collector the walk, needs, trade, place, strike and wedding orders but no releases', () => {
+  it('offers a lone collector the walk, needs, talk, trade, place, strike and wedding orders but no releases', () => {
     const snapshot = snapshotOf([settler(1, JOB_COLLECTOR)]);
     expect(allowed(snapshot, [1])).toEqual(
       [
@@ -111,6 +111,7 @@ describe('allowedActions - one settler', () => {
         'marry',
         'pray',
         'sleep',
+        'talk',
       ].sort(),
     );
   });
@@ -126,7 +127,14 @@ describe('allowedActions - one settler', () => {
               allowedAtomics: [...job.allowedAtomics, components.TALK_ATOMIC_ID],
             }
           : job.typeId === JOB_HUNTER
-            ? { ...job, forbiddenAtomics: [...job.forbiddenAtomics, systems.PRAY_ATOMIC_ID] }
+            ? {
+                ...job,
+                forbiddenAtomics: [
+                  ...job.forbiddenAtomics,
+                  systems.PRAY_ATOMIC_ID,
+                  components.TALK_ATOMIC_ID,
+                ],
+              }
             : job,
       ),
     };
