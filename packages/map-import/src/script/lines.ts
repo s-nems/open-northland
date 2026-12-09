@@ -116,6 +116,10 @@ const HOLD_FOR_NO_AMOUNT: ReadonlySet<string> = new Set([
   'NumberOfGoodsTraded',
 ]);
 const AMOUNT_PARAM = 'amount';
+/** The condition that a player has explored a point. */
+const FIND_POS = 'FindPos';
+/** The players the original keeps an explored map of, 0..15: for any other a point counts as explored at once. */
+const EXPLORING_PLAYERS = 16;
 /** The fields of a count whose group may be `keep`. */
 const KEEPS_GROUPS: ReadonlySet<LineValue> = new Set([
   'newPeopleOrKeep',
@@ -552,6 +556,11 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   if (pick === undefined) throw new Unstorable('notRun');
   const [seatParam] = pick.fields.find((field) => SEAT_VALUES.has(field.value))?.into ?? [];
   const player = seatParam === undefined ? undefined : decoded[seatParam];
+  // The game keeps no explored map of such a player, so every point counts as explored at once.
+  if (opcode === FIND_POS && typeof player === 'number' && player >= EXPLORING_PLAYERS) {
+    draft.changes.push('exploredAtOnce');
+    return { kind: 'always' };
+  }
   draft.ownTribe = typeof player === 'number' && isSeat(player) ? context.seatTribe(player) : undefined;
   const read = ringStored(draft, pick, decoded);
   const stored: Record<string, unknown> = { kind: kinds[opcode], ...pick.values };

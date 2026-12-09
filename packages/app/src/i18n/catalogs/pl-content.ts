@@ -962,13 +962,13 @@ export const plContent = {
       summary: 'Para bierze ślub z pocałunkiem; żona znosi jedzenie do domu i rodzi dziecko.',
     },
     'player-colours': {
-      title: 'Kolory graczy 1-16',
+      title: 'Kolory graczy 1-20',
       summary:
-        'Pierwsze szesnaście kolorów graczy, po jednym graczu: dom pary, dom samotnego, dom z dzieckiem i obsadzona piekarnia, do porównania flag i znaczników na budynkach.',
+        'Pierwsze dwadzieścia kolorów graczy, po jednym graczu: dom pary, dom samotnego, dom z dzieckiem i obsadzona piekarnia, do porównania flag i znaczników na budynkach.',
     },
     'player-colours-extra': {
-      title: 'Kolory graczy 17-24',
-      summary: 'Pozostałe kolory graczy, po jednym graczu, ułożone jak pierwsze szesnaście.',
+      title: 'Kolory graczy 21-24',
+      summary: 'Pozostałe kolory graczy, po jednym graczu, ułożone jak pierwsze dwadzieścia.',
     },
     'family-away': {
       title: 'Mąż, który nie wraca do domu',

@@ -76,10 +76,10 @@ class ZonesMemo implements CalmZones {
   readonly anchors = new Map<Entity, ZoneAnchor>();
   readonly cover = new Map<number, Map<NodeId, number>>();
   /** Per node, the slot bits of the players whose zones cover it: {@link cover}'s answer in one read. */
-  readonly coveringPlayers: Uint16Array;
+  readonly coveringPlayers: Uint32Array;
 
   constructor(readonly terrain: TerrainGraph) {
-    this.coveringPlayers = new Uint16Array(terrain.nodeCount);
+    this.coveringPlayers = new Uint32Array(terrain.nodeCount);
   }
 
   has(player: number, node: NodeId): boolean {

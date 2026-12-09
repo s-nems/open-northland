@@ -26,16 +26,16 @@ const lines = (rows: readonly { readonly key: string; readonly values: readonly 
 describe('a lifted script, lowered', () => {
   it('gives back the rows the typed form holds, and none of the rows it counts as lost or dropped', () => {
     const ini =
-      '[playerdata]\nplayer 0 1 1 0\nplayer 1 2 2 4\nplayer 17 2 1 3\nplayer 2 1 99 5\n' +
-      'diplomacy 0 1 3\ndiplomacy 1 0 1\ndiplomacy 0 17 3\ndiplomacy 1 1 1\n' +
+      '[playerdata]\nplayer 0 1 1 0\nplayer 1 2 2 4\nplayer 21 2 1 3\nplayer 2 1 99 5\n' +
+      'diplomacy 0 1 3\ndiplomacy 1 0 1\ndiplomacy 0 21 3\ndiplomacy 1 1 1\n' +
       '[playermisc]\nnametribe 0 50\nplayerneverdies 1\nrelationhide 0 1\nnoseenfirstmessage 0 1\n' +
-      'relationnotchangeable 0 19\n' +
+      'relationnotchangeable 0 23\n' +
       '[specialItems]\nadd 0 1\nadd 0 3 2\nadd 0 3 77\n' +
       '[allowedthings]\nforbidjob 0 1 8\nallowhouse 1 2 3\nforbidgood 0 1 99\n' +
       '[misc_tradeagreement]\ntradeagreement 5 1 2 2 1\ntradeagreement 5 9 1 1 1\n' +
       '[misc_humannames]\nsetname 7 60\n[misc_humangraphics]\nsetpalette 7 "lion01"\n' +
       '[misc_weather]\nsetrainrectangle 1 2 9 8 500\nsetsnowrectangle 0 0 4 4 90000\n' +
-      '[multiplayer]\nplayeroption 0 1 2\nplayeroption 17 1\nplayerfixcolors 1\n' +
+      '[multiplayer]\nplayeroption 0 1 2\nplayeroption 21 1\nplayerfixcolors 1\n' +
       '[misc_multiplayer_goals]\ngoalwonwhengoods 1 50 2 10\ngoalwonwhengoods 99 5\ngoalwonbymission\n';
     const { script: source } = scriptOf(ini);
     const { script, report } = relowered(ini);
@@ -59,7 +59,7 @@ describe('a lifted script, lowered', () => {
     expect(script.multiplayerGoals).toEqual([goods, byMission]);
     expect(lines(script.misc)).toEqual(['nametribe 0 50', 'playerneverdies 1', 'noseenfirstmessage 0 1']);
     expect(report.lost).toEqual({
-      // Seat 17 in the roster and the lobby.
+      // Player 21 in the roster and the lobby.
       seatPastSeats: 2,
       // A seat's tribe, a paper's house type, a trade's good and a victory good the content lacks.
       nameWithoutRecord: 4,
@@ -67,7 +67,7 @@ describe('a lifted script, lowered', () => {
       valueOutOfRange: 1,
       allowRow: 1,
     });
-    // A stance toward player 20 and a lock toward seat 19, which the game sets for seats only.
+    // A stance toward player 20 and a lock toward player 23, which the game sets for seats only.
     expect(report.dropped).toEqual({ relationOfNoSeat: 2, pairOfOneSeat: 1, banOfNothing: 1 });
   });
 

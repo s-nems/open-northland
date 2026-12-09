@@ -30,7 +30,7 @@ import { distinctBans } from './start.js';
 type SeatEntry = ScriptDocument['seats'][number];
 type SeatColor = SeatEntry['color'];
 
-/** How many seats a map holds: the script numbers 0 to 15, one per sim player. */
+/** How many seats a map holds: the script numbers 0 to 19, one per sim player. */
 export const SEAT_LIMIT = SEAT_MAX + 1;
 /** The tribe a new player takes. An editor design value. */
 const NEW_SEAT_TRIBE = 'viking';

@@ -11,7 +11,7 @@ const CHAIN_ARMOUR = 3;
 const TICKS_PER_TILE = 8;
 const SEAT = 0;
 /** Player slots outside `[0, MAX_PLAYERS)`. */
-const BEYOND_LAST_SEAT = 16;
+const BEYOND_LAST_SEAT = 20;
 const BEFORE_FIRST_SEAT = -1;
 
 describe('CommandSystem - spawning', () => {

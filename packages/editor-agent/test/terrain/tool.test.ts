@@ -79,7 +79,7 @@ describe('read_terrain', () => {
       buildings: u1 seat 0 headquarters of set viking at 8,14
       places with their node here: p1 point "Hill" at 6,10
       grid: nodes 2,8 to 14,20, 13 x 13 characters, 1 node each
-      Legend: . land a person may stand on, = road a person may stand on, # blocked (an object, a building's ground or a unit stands there), ^ too steep (or ground nobody walks), ~ water, 0-9 A-F a unit of that seat, ! a wild unit, H a building's walls, + its door, a-z a place's node (key below), * more places, a space off the map.
+      Legend: . land a person may stand on, = road a person may stand on, # blocked (an object, a building's ground or a unit stands there), ^ too steep (or ground nobody walks), ~ water, 0-9 A-J a unit of that seat, ! a wild unit, H a building's walls, + its door, a-z a place's node (key below), * more places, a space off the map.
       One character per node, the first of: a seat's unit, a building, a place, a wild unit, a road, else the ground. Each row starts with its hy; the column labels give hx every 10 characters. Rows are drawn unshifted, but on the map an odd row sits half a node east: on an odd row hx,hy touches hx and hx+1 on the rows above and below, on an even row hx-1 and hx.
       Check a node read off the grid with at, or take it from find_spots, before writing it.
          2         12

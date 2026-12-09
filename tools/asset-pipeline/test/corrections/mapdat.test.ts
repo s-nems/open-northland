@@ -158,7 +158,7 @@ describe('map.dat object corrections', () => {
     { objects: [] },
     { objects: [FILL, FILL] },
     { objects: [{ ...FILL, to: null }] },
-    { objects: [{ ...FILL, to: { ...WALL, owner: 16 } }] },
+    { objects: [{ ...FILL, to: { ...WALL, owner: 20 } }] },
     { objects: [{ ...FILL, to: { ...WALL, colour: 1 } }] },
     { objects: [{ hx: 1, hy: 1, to: WALL }] },
   ])('rejects a malformed object correction: %j', async (extra) => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { mapLobbySlots, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { MAP_PLAYER_SLOTS, mapLobbySlots, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { listedForMultiplayer, lowerScript } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { seatRow } from '../../../../../editor/test/fixtures/players.js';
@@ -290,8 +290,8 @@ describe('the Players stage', () => {
     expect(button().getAttribute('aria-label')).toBe('Kolor gracza 1: Lawendowy');
   });
 
-  it('a converted map with sixteen seats and a tribe the game lacks draws, that tribe named as stored and open to a civilization', async () => {
-    const seats = Array.from({ length: 16 }, (_, seat) => seatRow(seat, 'grey'));
+  it('a converted map with every seat taken and a tribe the game lacks draws, that tribe named as stored and open to a civilization', async () => {
+    const seats = Array.from({ length: MAP_PLAYER_SLOTS }, (_, seat) => seatRow(seat, 'grey'));
     await openPlayersStage(
       { seats: [...seats.slice(1), seatRow(0, 'blue', { tribe: 'dragonkin' })] },
       'scenario',

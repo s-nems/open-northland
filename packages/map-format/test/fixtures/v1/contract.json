@@ -459,7 +459,7 @@
         "min": 1
       },
       "ownerSeat": {
-        "max": 15
+        "max": 19
       },
       "roughness": {
         "max": 15

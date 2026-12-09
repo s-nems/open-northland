@@ -81,7 +81,7 @@ const flag = <Name extends string>(name: Name, set: boolean): { readonly [K in N
  * no condition holds, is `never`, and a combinator the game never holds a condition that never does; a soldier count asking for none is `always`, and one of no seat a
  * condition that never holds; a `not` keeps the one condition and an `either` the two the game
  * reads. A condition, task, limit or position the typed form cannot hold, a delay counting from no
- * condition, and the whole program of a seat past 15, is left out and counted as lost.
+ * condition, and the whole program of a seat past 19, is left out and counted as lost.
  */
 export function liftComputer(context: ComputerContext, ai: readonly MapAiSeat[]): ComputerSeat[] {
   const { registry, tally } = context;

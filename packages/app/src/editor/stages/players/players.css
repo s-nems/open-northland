@@ -747,7 +747,7 @@
   color: var(--muted);
   font-size: 12px;
 }
-/* The grid scrolls sideways within the panel where sixteen players do not fit. */
+/* The grid scrolls sideways within the panel where twenty players do not fit. */
 /* The grid scrolls in its own box, so its column and row headers stay in view over the cells. */
 .on-hud .editor-players__gridbox {
   max-width: 100%;

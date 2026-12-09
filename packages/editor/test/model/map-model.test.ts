@@ -84,12 +84,12 @@ describe('map model', () => {
 
   it('refuses a value its lane does not take', () => {
     const edit = openFixtureModel().editTerrain(null);
-    // Two patterns, one transition record, a shade up to 255, seats 0 to 15.
+    // Two patterns, one transition record, a shade up to 255, seats 0 to 19.
     for (const [lane, value] of [
       ['groundB', 2],
       ['transitionsA1', 7],
       ['shade', 256],
-      ['objectOwner', 16],
+      ['objectOwner', 20],
     ] as const) {
       expect(() => edit.set(lane, 0, value)).toThrow(RangeError);
     }

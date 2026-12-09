@@ -1,6 +1,6 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { FOG_MODE, type FogMode, Position, Rider } from '../../../../src/components/index.js';
+import { FOG_MODE, type FogMode, MAX_PLAYERS, Position, Rider } from '../../../../src/components/index.js';
 import type { Simulation } from '../../../../src/index.js';
 import type { HalfCellNode } from '../../../../src/nav/halfcell.js';
 import {
@@ -52,7 +52,7 @@ const RIVAL = 1;
 const MARK = 7;
 const RANGE = 4;
 /** A slot above the sim's players: the original explores nothing for it and holds its goals outright. */
-const BEYOND_SLOTS = 16;
+const BEYOND_SLOTS = MAX_PLAYERS;
 /** The fixture handcart and the idle scout job the embark tests ride. */
 const HANDCART = 1;
 const SCOUT = 27;

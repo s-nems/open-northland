@@ -2,10 +2,10 @@ import { defineComponent, type Entity, type World } from '../../ecs/world.js';
 
 /**
  * The number of player slots the sim supports; player ids are the half-open range `[0, MAX_PLAYERS)`.
- * Authored: a revisable ceiling, not a fidelity constant, but it stays below 32 so a per-player set
- * (`PlayerContacts`, `MatchRules`) fits one integer bitmask.
+ * The original's twenty script players (0..19; its player 20 is the named wild/every player). It stays
+ * below 32 so a per-player set (`PlayerContacts`, `MatchRules`) fits one integer bitmask.
  */
-export const MAX_PLAYERS = 16;
+export const MAX_PLAYERS = 20;
 
 export function isValidPlayer(player: number): boolean {
   return Number.isInteger(player) && player >= 0 && player < MAX_PLAYERS;

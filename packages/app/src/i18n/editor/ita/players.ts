@@ -80,7 +80,7 @@ export const players = {
       'In uno scenario il primo giocatore riceve il controllo «{human}», gli altri «{computer}». Lo cambi nella lista.',
   },
   add: 'Aggiungi giocatore',
-  addFull: 'Una mappa contiene al massimo 16 giocatori, numeri da 0 a 15.',
+  addFull: 'Una mappa contiene al massimo 20 giocatori, numeri da 0 a 19.',
   count: {
     withoutUnits: plural(
       '{count} giocatore senza nessuna unità blocca il gioco.',

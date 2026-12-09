@@ -51,7 +51,7 @@ export interface TerrainTransitions {
 }
 
 /** The player slots a map's owner lanes may name: the simulation's player seats. */
-export const MAP_PLAYER_SLOTS = 16;
+export const MAP_PLAYER_SLOTS = 20;
 
 /** An object's level, as its landscape class reads it (MAP-FORMAT.md "Terrain document"); no class
  *  takes 0. */

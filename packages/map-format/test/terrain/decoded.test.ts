@@ -157,9 +157,9 @@ describe('terrain lanes', () => {
     expect(refusal({ ...stored, objects: levels })).toBe('objects.levels[1]: value 0 is outside 1..255');
     const roughness = { ...stored.roughness, values: encodeLane([16]) };
     expect(refusal({ ...stored, roughness })).toBe('roughness.values[0]: value 16 is outside 0..15');
-    const owners = { ...stored.objects.owners, seats: encodeLane([0, 16]) };
+    const owners = { ...stored.objects.owners, seats: encodeLane([0, 20]) };
     expect(refusal({ ...stored, objects: { ...stored.objects, owners } })).toBe(
-      'objects.owners.seats[1]: value 16 is outside 0..15',
+      'objects.owners.seats[1]: value 20 is outside 0..19',
     );
   });
 

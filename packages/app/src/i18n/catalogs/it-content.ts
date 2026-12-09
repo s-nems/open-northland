@@ -976,13 +976,13 @@ export const itContent = {
         "Una coppia si sposa con un bacio; una moglie sposata rifornisce di cibo l'abitazione e mette al mondo un figlio.",
     },
     'player-colours': {
-      title: 'Colori dei giocatori 1-16',
+      title: 'Colori dei giocatori 1-20',
       summary:
-        'I primi sedici colori dei giocatori, uno per giocatore: la casa di una coppia, la casa di un uomo solo, una casa con un figlio e una bottega del fornaio con personale, per confrontare bandiere e segni sugli edifici.',
+        'I primi venti colori dei giocatori, uno per giocatore: la casa di una coppia, la casa di un uomo solo, una casa con un figlio e una bottega del fornaio con personale, per confrontare bandiere e segni sugli edifici.',
     },
     'player-colours-extra': {
-      title: 'Colori dei giocatori 17-24',
-      summary: 'I restanti colori dei giocatori, uno per giocatore, disposti come i primi sedici.',
+      title: 'Colori dei giocatori 21-24',
+      summary: 'I restanti colori dei giocatori, uno per giocatore, disposti come i primi venti.',
     },
     'family-away': {
       title: 'Un marito che non torna mai a casa',

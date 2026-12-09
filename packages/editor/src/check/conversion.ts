@@ -110,6 +110,7 @@ const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {
   roundedTime: 'roundedTimes',
   labelCut: null,
   grownAnimal: null,
+  exploredAtOnce: null,
 };
 const TOLD_ORDER: readonly ToldChange[] = ['neverHolds', 'keptGroups', 'filmlessEnd', 'roundedTimes'];
 

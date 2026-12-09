@@ -166,7 +166,7 @@ describe('CorridorRoutes', () => {
     const routes = fresh(terrain, new StampedMask(terrain));
     const start = terrain.nodeAt(4, 20);
     const goal = terrain.nodeAt(40, 20);
-    const players = new Uint16Array(terrain.nodeCount);
+    const players = new Uint32Array(terrain.nodeCount);
     // A line of bodies across the walk with one gap, then with none.
     const line = 22;
     const gap = terrain.nodeAt(line, 30);

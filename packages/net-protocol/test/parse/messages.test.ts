@@ -247,7 +247,7 @@ describe('client messages', () => {
     ],
     [
       'a seat past the last one',
-      { kind: 'createRoom', settings, seats: [{ player: 16, mode: 'computer', color: 0 }] },
+      { kind: 'createRoom', settings, seats: [{ player: 20, mode: 'computer', color: 0 }] },
       /past the last seat/,
     ],
     [
@@ -387,7 +387,7 @@ describe('client messages', () => {
     ['a signal to a seat twice', { kind: 'signal', at: { hx: 1, hy: 1 }, to: [1, 1] }, /twice/],
     [
       'a signal to a seat past the last',
-      { kind: 'signal', at: { hx: 1, hy: 1 }, to: [16] },
+      { kind: 'signal', at: { hx: 1, hy: 1 }, to: [20] },
       /signal\.to\[0\]/,
     ],
     [

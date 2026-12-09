@@ -172,7 +172,7 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 | computer condition | `c<n>` | its computer seat |
 | text; page | `t<n>`; `pg<n>` | texts; briefing document |
 | asset | 16 lowercase hex digits starting the SHA-256 of the stored bytes | the map |
-| seat | 0..15 (`MAP_PLAYER_SLOTS`) | the script |
+| seat | 0..19 (`MAP_PLAYER_SLOTS`) | the script |
 
 - `n` is decimal, no leading zeros, at most 9 digits. For texts and pages it is the lowered number
   (the importer keeps the original string or cutscene id); for groups the game's mission object id
@@ -185,7 +185,7 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 - A dangling reference refuses the map, naming the field's path and the id; the editor saves it as a
   draft. `listing.mode.of` need not resolve.
 
-A seat field holds 0..15. Where the game reads script player 20, a named form stands for it and
+A seat field holds 0..19, the original's twenty players. Where the game reads script player 20, a named form stands for it and
 lowers to 20 ([MISSIONS.md](MISSIONS.md)):
 
 | Form | Means | Allowed in |
@@ -358,7 +358,7 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 | `elevation` | 0..255 | u8 |
 | `shade.values`, `roughness.values` | shade 0..255; roughness 0..15 (`ROUGHNESS_MAX`) | u8 |
 | `objects.types`, `objects.levels` | index into `objects.names`; level 1..255 | u8, u16 past 256 types; u8 |
-| `objects.owners.seats` | seat 0..15; `owners.nodes` ⊆ `objects.nodes` | u8 |
+| `objects.owners.seats` | seat 0..19; `owners.nodes` ⊆ `objects.nodes` | u8 |
 | `tints.values`, `objects.tints.values` | a colour `0xRRGGBB`, never `0x808080`; `objects.tints.nodes` ⊆ `objects.nodes` | u32 for most colours |
 | every set | gap-coded indexes | u32 or narrower |
 
@@ -468,7 +468,7 @@ Schema: `script/document.ts`. Keys follow this order:
 
 ### Seats and the lobby
 
-A seat: `seat` 0..15, `control` (`'human' | 'computer' | 'none'`, `none` closed), `tribe`, `color`,
+A seat: `seat` 0..19, `control` (`'human' | 'computer' | 'none'`, `none` closed), `tribe`, `color`,
 optional `name` and `shortName` (text ids) and `neverDies: true` (never counts as dead). `color` is one
 of the 24 `PLAYER_COLOR_NAMES`, the original's ten first (`blue` .. `black`).
 
@@ -684,7 +684,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 
 | Type | Holds | Lowered |
 | --- | --- | --- |
-| `seat`; `wildSeat`; `everySeat` | seat 0..15; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
+| `seat`; `wildSeat`; `everySeat` | seat 0..19; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
 | `tribe`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
 | `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it; a line that makes a monster, the tribe and its species alone; a line that permits, discovers or asks of a profession, the tribe and the job a ban of the identity names |
 | `identity` | an identity ("Content names"), a person of whatever people | the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it |

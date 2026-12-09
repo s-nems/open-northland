@@ -54,7 +54,7 @@ describe('addSeats', () => {
     expect(controls(addSeats(playersScript(), 'scenario', 3))).toEqual(['human', 'computer', 'computer']);
   });
 
-  it('stops at the sixteenth seat, each in its own color, the original ten first', () => {
+  it('stops at the last seat, each in its own color, the original ten first', () => {
     const full = addSeats(playersScript(), 'skirmish', SEAT_LIMIT + 2);
     expect(full.seats.map((entry) => entry.seat)).toEqual(
       Array.from({ length: SEAT_LIMIT }, (_, seat) => seat),

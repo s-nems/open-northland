@@ -88,7 +88,7 @@ export const players = {
       'W scenariuszu pierwszy gracz dostaje sterowanie „{human}”, pozostali „{computer}”. Zmienisz to na liście.',
   },
   add: 'Dodaj gracza',
-  addFull: 'Mapa mieści najwyżej 16 graczy, numery od 0 do 15.',
+  addFull: 'Mapa mieści najwyżej 20 graczy, numery od 0 do 19.',
   count: {
     withoutUnits: plural(
       '{count} gracz bez żadnej jednostki blokuje grę.',

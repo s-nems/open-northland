@@ -964,13 +964,13 @@ export const enContent = {
       summary: 'A couple weds with a kiss; a married wife stocks the dwelling with food and bears a child.',
     },
     'player-colours': {
-      title: 'Player colours 1-16',
+      title: 'Player colours 1-20',
       summary:
-        "The first sixteen player colours, one player each: a couple's home, a single man's home, a home with a child and a staffed bakery, for comparing flags and building marks.",
+        "The first twenty player colours, one player each: a couple's home, a single man's home, a home with a child and a staffed bakery, for comparing flags and building marks.",
     },
     'player-colours-extra': {
-      title: 'Player colours 17-24',
-      summary: 'The remaining player colours, one player each, laid out like the first sixteen.',
+      title: 'Player colours 21-24',
+      summary: 'The remaining player colours, one player each, laid out like the first twenty.',
     },
     'family-away': {
       title: 'A husband who never comes home',

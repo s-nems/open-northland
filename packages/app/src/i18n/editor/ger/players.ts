@@ -80,7 +80,7 @@ export const players = {
       'Im Szenario bekommt der erste Spieler die Steuerung „{human}“, die anderen „{computer}“. Das änderst du in der Liste.',
   },
   add: 'Spieler hinzufügen',
-  addFull: 'Eine Karte fasst höchstens 16 Spieler, Nummern 0 bis 15.',
+  addFull: 'Eine Karte fasst höchstens 20 Spieler, Nummern 0 bis 19.',
   count: {
     withoutUnits: plural(
       '{count} Spieler ohne jede Einheit verhindert das Spiel.',

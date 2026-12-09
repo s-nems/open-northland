@@ -387,6 +387,34 @@ describe('liftScript on hostile scripts', () => {
   });
 });
 
+describe("liftScript of the original's players past 15", () => {
+  it('keeps them as seats with every row naming them, and holds their FindPos at once', () => {
+    const { document, report } = liftIni(
+      '[playerdata]\n' +
+        'player 0 #PLAYER_TYPE_HUMAN #TRIBE_TYPE_HUMAN_VIKING #PLAYER_COLOR_ID_BLUE\n' +
+        'player 19 #PLAYER_TYPE_AI #TRIBE_TYPE_HUMAN_FRANK #PLAYER_COLOR_ID_RED\n' +
+        'diplomacy 0 19 #DIPLOMACY_STATE_ENEMY\n' +
+        '[playermisc]\nplayerneverdies 19\n' +
+        '[StaticObjects]\nsethuman 19 "frank" "collector" 6 6 0 0\n' +
+        '[AIData]\nAI_UnitLimit 19 80\n' +
+        ruleOf('goal "Population" 19 1', 'goal "FindPos" 19 4 4', 'result "ChangeHumanPlayerId" 100 19'),
+    );
+    expect(document.seats.map(({ seat, neverDies }) => ({ seat, neverDies }))).toEqual([
+      { seat: 0, neverDies: undefined },
+      { seat: 19, neverDies: true },
+    ]);
+    expect(document.relations).toEqual([{ from: 0, to: 19, stance: 'enemy' }]);
+    expect(document.units.map((unit) => unit.seat)).toEqual([19]);
+    expect(document.computer.map((seat) => seat.seat)).toEqual([19]);
+    const [rule] = document.folders.flatMap((folder) => folder.rules);
+    // The game keeps no explored map of a player past 15: a point counts as explored at once.
+    expect(rule?.conditions).toEqual([{ kind: 'inhabitantCount', seat: 19, count: 1 }, { kind: 'always' }]);
+    expect(rule?.actions).toEqual([{ kind: 'transferGroup', group: 'gp100', to: 19 }]);
+    expect(report.changed).toEqual({ exploredAtOnce: 1 });
+    expect(report.lost).toEqual({});
+  });
+});
+
 describe('liftWarnings', () => {
   it('names each loss with its count and stays silent on rows that lose nothing', () => {
     const { report } = liftIni(

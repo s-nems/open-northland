@@ -24,7 +24,7 @@ export interface BlockOverlay {
 export interface BlockLanes {
   readonly bytes: Uint8Array;
   readonly extra: Uint8Array | undefined;
-  readonly players: Uint16Array | undefined;
+  readonly players: Uint32Array | undefined;
   readonly hostile: number;
   readonly unsure?: Uint8Array | undefined;
 }

@@ -84,6 +84,7 @@ change form as the game reads them; only `roundedTime`, `keptGroups` and `filmle
 | unit of a player neither a seat nor 20 | `wild` (the game gives it no owner) |
 | computer combinator the game never holds, or soldier count of a player that is no seat | a `combined` condition `require: 'any'` of `'never'` alone |
 | computer soldier count below 1 | `always` (`heldAtOnce`): the game holds it at once |
+| `FindPos` of a player 16 or more | `always` (`exploredAtOnce`): the game keeps an explored map of players 0..15 only ([MISSIONS.md](MISSIONS.md) opcode 7). Approximation, none in the shipped maps: `FindHumans`, `FindVehicles`, `FindHouses` and `FindAnimals` of player 16..19 stay as written and read that seat's explored map, where the game holds them once anything carries the id |
 | computer condition reference the game never holds | `never`; `not` and `either` keep only conditions the game reads |
 | `debuginfo` past 256 characters | cut to 256 (`labelCut`) |
 | computer condition time between whole seconds | the nearer second (`roundedTime`) |
@@ -120,7 +121,7 @@ signal or tribute.
 | `unknownOpcode` | an opcode in neither table |
 | `notRun` | an opcode the game does not run (`CloseMap`) |
 | `nameUnresolved` | a content name joining no record |
-| `playerNotASeat` | a player neither 0..15 nor 20, or 20 in a field without a named form for it |
+| `playerNotASeat` | a player neither 0..19 nor 20, or 20 in a field without a named form for it |
 | `ruleOutOfScript` | a rule past the script's last |
 | `stanceUnreadable` | a stance that is no state name, code 1..3 or `#DIPLOMACY_STATE_*` |
 | `valueOutOfRange` | a value outside its field's range |
@@ -131,7 +132,7 @@ change play. No shipped map has one.
 
 | `LostReason` | The row |
 | --- | --- |
-| `seatPastSeats` | names a seat past 15, or programs one |
+| `seatPastSeats` | names a seat past 19, or programs one |
 | `nameWithoutRecord` | names a tribe, job, house type or good without a slug |
 | `nameUnfaithful` | bans a job, house type or good whose slug another record takes; the game still bans it |
 | `valueOutOfRange` | holds a number outside its field's range |
@@ -201,7 +202,7 @@ under the same name. Stored fields take the map format's bounds. A reader accept
 | `people` | up to 50 people beyond what a `sethuman` line carries (below) |
 
 Every key but `version` is optional. Checked at import: a string id is 0..999999999 and in the
-string tables, a seat 0..15 and in the roster, a point 0..4096 and on the map. Content names (jobs, tribes, buildings, goods, vehicles, by their
+string tables, a seat 0..19 and in the roster, a point 0..4096 and on the map. Content names (jobs, tribes, buildings, goods, vehicles, by their
 slug in the game's data) are checked when the world is assembled, where the content is known.
 
 ### People
