@@ -242,6 +242,7 @@ export const deContent = {
       summary:
         'Frost überzieht einen Körper nach und nach; voller Frost schließt ihn 30 Sekunden in einen Eisblock ein, und wer im Eis stirbt, zerspringt, statt zu bluten.',
       stages: {
+        skirmishes: 'Frostgefechte',
         bodies: 'Frost auf Körpern',
         chill: 'Alle um ein Viertel abkühlen',
         freeze: 'Alle einfrieren',

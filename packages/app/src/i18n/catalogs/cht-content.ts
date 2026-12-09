@@ -237,6 +237,7 @@ export const chtContent = {
       title: '霜凍',
       summary: '霜逐漸覆蓋身體；結滿霜後會被冰塊封住30秒，在冰中被殺者會碎裂而不流血。',
       stages: {
+        skirmishes: '寒霜戰鬥演練',
         bodies: '身上的霜',
         chill: '所有人降溫四分之一',
         freeze: '凍結所有人',

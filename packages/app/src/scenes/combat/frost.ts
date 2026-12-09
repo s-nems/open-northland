@@ -4,6 +4,7 @@ import {
   cellAnchorNode,
   components,
   type Entity,
+  fx,
   type Simulation,
   systems,
   type WorldSnapshot,
@@ -11,10 +12,10 @@ import {
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_BUILDER, JOB_CIVILIST, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, CIVILIAN, spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { ARMED, CIVILIAN, type SandboxPerson, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition, StageOrder } from '../types.js';
 
-const { FROST_FULL, Health, Position, Stance, frostAt, isFrozen } = components;
+const { Equipment, FROST_FULL, Health, Position, Stance, frostAt, isFrozen } = components;
 const ROW_JOBS = [JOB_CIVILIST, CIVILIAN.woman, JOB_BUILDER, ARMED.shortSword, ARMED.shortBow];
 const FROZEN_IN_ROW = ROW_JOBS.indexOf(ARMED.shortSword);
 const ROW_Y = 6;
@@ -22,7 +23,8 @@ const ROW_X = 4;
 const ROW_STEP = 2;
 const DUEL = { x: 5, y: 10 };
 const FATAL = { x: 10, y: 10 };
-const VIEW = { focus: { x: 8, y: 8 }, zoom: 1.5 };
+const VIEW = { focus: { x: 26, y: 16 }, zoom: 0.95 };
+const BODIES_VIEW = { focus: { x: 8, y: 8 }, zoom: 1.5 };
 const ENDURANCE = 1_000_000;
 const CHILL_STEP = FROST_FULL / 4;
 const HALF_FROST = FROST_FULL / 2;
@@ -30,6 +32,124 @@ const RUN_TICKS = 90;
 /** Two walkers set off side by side along the map's foot, one of them heavy with frost. */
 const WALK = { fromX: 2, toX: 14, y: 13, besideY: 14 };
 const HEAVY_FROST = FROST_FULL - CHILL_STEP / 2;
+
+interface SquadMemberSpec {
+  readonly person: SandboxPerson;
+  readonly armor?: string;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+interface SkirmishSpec {
+  readonly x: number;
+  readonly y: number;
+  readonly gap: number;
+  readonly frostSource: 'trait' | 'amulet';
+  readonly members: readonly SquadMemberSpec[];
+}
+
+const SKIRMISHES: readonly SkirmishSpec[] = [
+  // Light melee: short swords + wool armor (frost trait vs plain)
+  {
+    x: 20,
+    y: 6,
+    gap: 5,
+    frostSource: 'trait',
+    members: [
+      { person: ARMED.shortSword, armor: 'armor_wool', dx: 0, dy: 0 },
+      { person: ARMED.shortSword, armor: 'armor_wool', dx: 0, dy: 1 },
+      { person: ARMED.shortSword, armor: 'armor_wool', dx: 0, dy: 2 },
+      { person: ARMED.shortSword, armor: 'armor_wool', dx: 0, dy: 3 },
+    ],
+  },
+  // Heavy melee: long swords + plate armor (Frost Amulet vs plain)
+  {
+    x: 20,
+    y: 15,
+    gap: 5,
+    frostSource: 'amulet',
+    members: [
+      { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 0 },
+      { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 1 },
+      { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 2 },
+      { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 3 },
+    ],
+  },
+  // Spears: iron spears + chain armor (frost trait vs plain)
+  {
+    x: 20,
+    y: 24,
+    gap: 5,
+    frostSource: 'trait',
+    members: [
+      { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 0 },
+      { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 1 },
+      { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 2 },
+      { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 3 },
+    ],
+  },
+  // Combined arms: chain swordsmen + leather longbowmen (Frost Amulet vs plain)
+  {
+    x: 31,
+    y: 13,
+    gap: 6,
+    frostSource: 'amulet',
+    members: [
+      { person: ARMED.shortSword, armor: 'armor_chain', dx: 1, dy: 0 },
+      { person: ARMED.shortSword, armor: 'armor_chain', dx: 1, dy: 2 },
+      { person: ARMED.shortSword, armor: 'armor_chain', dx: 1, dy: 4 },
+      { person: ARMED.longBow, armor: 'armor_leather', dx: 0, dy: 0 },
+      { person: ARMED.longBow, armor: 'armor_leather', dx: 0, dy: 2 },
+      { person: ARMED.longBow, armor: 'armor_leather', dx: 0, dy: 4 },
+    ],
+  },
+];
+
+function equipSkirmishUnit(
+  sim: Simulation,
+  entity: Entity,
+  armorSlug: string | undefined,
+  withFrostAmulet: boolean,
+): void {
+  const equip = sim.world.tryGet(entity, Equipment);
+  if (equip === undefined) return;
+  const mut = sim.world.mut(entity, Equipment);
+  if (armorSlug !== undefined) {
+    const armor = sim.content.goods.find((g) => g.id === armorSlug);
+    if (armor !== undefined) mut.armor = { goodType: armor.typeId, degreeOfUse: fx.fromInt(0) };
+  }
+  if (withFrostAmulet) {
+    const amulet = sim.content.goods.find((g) => g.id === 'amulet_frost');
+    if (amulet !== undefined) mut.misc[0] = { goodType: amulet.typeId, degreeOfUse: fx.fromInt(0) };
+  }
+}
+
+function spawnSkirmishes(sim: Simulation): void {
+  for (const skirmish of SKIRMISHES) {
+    for (const member of skirmish.members) {
+      const left = spawnSettlerAtNode(
+        sim,
+        member.person,
+        cellAnchorNode(skirmish.x + member.dx, skirmish.y + member.dy),
+        HUMAN_PLAYER,
+      );
+      equipSkirmishUnit(sim, left, member.armor, skirmish.frostSource === 'amulet');
+      if (skirmish.frostSource === 'trait') {
+        components.setMissionBehaviour(sim.world, left, MISSION_BEHAVIOUR.FROST_BLOWS, true);
+      }
+      sim.world.mut(left, Stance).mode = systems.MILITARY_MODE.ATTACK;
+
+      const right = spawnSettlerAtNode(
+        sim,
+        member.person,
+        cellAnchorNode(skirmish.x + skirmish.gap - member.dx, skirmish.y + member.dy),
+        ENEMY_PLAYER,
+      );
+      equipSkirmishUnit(sim, right, member.armor, false);
+      sim.world.mut(right, Stance).mode = systems.MILITARY_MODE.ATTACK;
+    }
+  }
+}
 
 interface Cast {
   readonly chilled: Entity;
@@ -101,6 +221,7 @@ function build(sim: Simulation): void {
   sim.enqueueSetup({ kind: 'debugChill', target: doomed, points: FROST_FULL });
   sim.enqueueSetup({ kind: 'attackUnit', entity: fighter, target: dummy });
   sim.enqueueSetup({ kind: 'attackUnit', entity: killer, target: doomed });
+  spawnSkirmishes(sim);
 }
 
 /** One trusted command per body on the map that `picks` accepts. */
@@ -120,13 +241,13 @@ const frozenInSnapshot = (entity: WorldSnapshot['entities'][number]): boolean =>
 export const frostScene: SceneDefinition = {
   id: 'frost',
   seed: 29,
-  terrain: grassTerrain(17, 17),
+  terrain: grassTerrain(42, 34),
   build,
   initialZoom: VIEW.zoom,
   runTicks: RUN_TICKS,
   stages: [
     {
-      id: 'bodies',
+      id: 'skirmishes',
       focus: VIEW.focus,
       zoom: VIEW.zoom,
       actions: [
@@ -149,6 +270,11 @@ export const frostScene: SceneDefinition = {
             forBodies(snapshot, (target) => ({ kind: 'debugKill', target }), frozenInSnapshot),
         },
       ],
+    },
+    {
+      id: 'bodies',
+      focus: BODIES_VIEW.focus,
+      zoom: BODIES_VIEW.zoom,
     },
   ],
   checks: [
