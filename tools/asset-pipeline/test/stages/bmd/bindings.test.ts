@@ -1,7 +1,8 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
+import { collectReport } from '../../../src/report.js';
 import { jobBaseGraphicsToBindings, resolveGraphicsBindings } from '../../../src/stages/bmd/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
 
@@ -325,16 +326,18 @@ describe('resolveGraphicsBindings', () => {
     expect([...coverageBobs]).toEqual([]);
   });
 
-  it('returns only the engine-owned bindings with a warning when every source is missing', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    const { bindings, palettes } = await resolveGraphicsBindings({ data: game }); // nothing laid down
+  it('returns only the engine-owned bindings and reports the sources when every one is missing', async () => {
+    const { result, report } = await collectReport(() => resolveGraphicsBindings({ data: game })); // nothing laid down
+    const { bindings, palettes } = result;
 
     // Unconditional engine bindings remain (convertBmdTree skips them when unresolvable).
     expect(bindings.map((b) => [b.bmd, b.paletteName])).toEqual([FISH_BINDING, GUIDEPOST_BINDING]);
     expect(palettes).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/jobgraphics\.ini/));
-    warn.mockRestore();
+    expect(report.missing).toContainEqual({
+      stage: 'graphics bindings',
+      subject: expect.stringMatching(/animals\/jobgraphics\.ini$/),
+      reason: 'not found or corrupt',
+    });
   });
 });
 

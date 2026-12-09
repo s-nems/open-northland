@@ -19,6 +19,7 @@ import {
   type VehicleGraphicsBinding,
 } from '@open-northland/formats/ini';
 import { VEHICLE_GRAPHICS_FILE } from '../../data-layout.js';
+import { reportMissing } from '../../report.js';
 import { resolveSourceFile, type SourceRoots } from '../../roots.js';
 
 const RULES_FILE = VEHICLE_GRAPHICS_FILE;
@@ -143,8 +144,10 @@ export function buildVehicleGraphics(input: VehicleGraphicsInput): VehicleGraphi
     const resolve = (bodySeq: string, dirFrames: readonly (readonly number[])[]): number[][] | undefined => {
       const start = starts.get(bodySeq);
       if (start === undefined) {
-        console.warn(
-          `[pipeline] vehicle ${vehicle.id} tribe ${tribe}: ${binding.bmd} has no sequence ${bodySeq}`,
+        reportMissing(
+          'ir',
+          `vehicle ${vehicle.id} tribe ${tribe}`,
+          `${binding.bmd} has no sequence ${bodySeq}`,
         );
         return undefined;
       }

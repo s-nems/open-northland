@@ -22,6 +22,7 @@ import {
   HUMAN_GRAPHICS_FILE,
   VEHICLE_GRAPHICS_FILE,
 } from '../../data-layout.js';
+import { reportMissing } from '../../report.js';
 import { readCifSourceLines, readSourceFile, resolveSourceFile, type SourceRoots } from '../../roots.js';
 import { loadBaseOnlyHouseRecords } from '../base-houses.js';
 
@@ -221,7 +222,7 @@ async function readSections(
       ? cifLinesToSections(await readCifSourceLines(roots, path))
       : iniBytesToSections(await readSourceFile(roots, path));
   } catch {
-    console.warn(`[pipeline] graphics binding source not found or corrupt, skipping: ${relPath}`);
+    reportMissing('graphics bindings', relPath, 'not found or corrupt');
     return undefined;
   }
 }

@@ -24,6 +24,7 @@ import {
 } from '@open-northland/map-import';
 import type { CampaignFilmSource, CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { pipelineOpus } from '../opus.js';
+import { reportNote } from '../report.js';
 import { readSourceFile, type SourceRoots } from '../roots.js';
 import { correctMapStrings } from '../string-corrections.js';
 import { mapOverlaySource } from './maps/index.js';
@@ -110,7 +111,7 @@ async function convertCampaignMap(
       ? {}
       : { correctStrings: (id, strings) => correctMapStrings(stringCorrections, id, strings) }),
     ...(overlays === undefined ? {} : { overlays }),
-    onWarning: (message) => console.warn(`[pipeline] ${message}`),
+    onWarning: reportNote,
   });
   const named = converted.documents.meta.listing.campaignMission?.campaign;
   if (named !== campaign.campaignId)
@@ -184,8 +185,8 @@ function campaignLanguages(campaign: CampaignSource, maps: readonly ConvertedMap
     ).length;
     if (covered === maps.length) languages.push(lang);
     else if (covered > 0)
-      console.warn(
-        `[pipeline] campaign ${campaign.id}: ${lang} overlays cover ${covered} of ${maps.length} maps, ` +
+      reportNote(
+        `campaign ${campaign.id}: ${lang} overlays cover ${covered} of ${maps.length} maps, ` +
           `so ${lang} is left out of its languages`,
       );
   }
@@ -199,15 +200,13 @@ function campaignTitle(roots: SourceRoots, campaign: CampaignSource): LocalizedT
     const overlay = overlays.get(campaign.id);
     if (overlay === undefined) continue;
     if (isSourceLanguage(lang)) {
-      console.warn(
-        `[pipeline] campaign ${campaign.id}: refused ${lang} title overlay: source-language text belongs in corrections`,
+      reportNote(
+        `campaign ${campaign.id}: refused ${lang} title overlay: source-language text belongs in corrections`,
       );
       continue;
     }
     if (title[lang] !== undefined) {
-      console.warn(
-        `[pipeline] campaign ${campaign.id}: skipped ${lang} title overlay: the pack ships the title`,
-      );
+      reportNote(`campaign ${campaign.id}: skipped ${lang} title overlay: the pack ships the title`);
       continue;
     }
     title[lang] = overlay.title;

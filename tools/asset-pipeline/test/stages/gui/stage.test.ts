@@ -3,11 +3,12 @@ import { join } from 'node:path';
 import { encodeBmd } from '@open-northland/formats/bmd/index';
 import { encodeCursor } from '@open-northland/formats/cur';
 import { decodePng } from '@open-northland/formats/png';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sampleGlyphBmd } from '../../../../../packages/formats/test/fixtures/bmd.js';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
 import { paletteCarrier } from '../../../../../packages/formats/test/fixtures/pcx.js';
+import { collectReport } from '../../../src/report.js';
 import { DATA_BOBS_DIR } from '../../../src/roots.js';
 import { BOBS_DIR, BobAtlasCatalog } from '../../../src/stages/content-tree.js';
 import {
@@ -112,13 +113,17 @@ describe('gui stage', () => {
     expect(lut.height).toBe(14); // one row per palette
   });
 
-  it('keeps LUT rows stable (neutral fill) when a palette carrier is missing, with a warning', async () => {
+  it('keeps LUT rows stable (neutral fill) when a palette carrier is missing, and reports it', async () => {
     await rm(join(game, 'Data', 'gui', 'palettes', 'frame.pcx'));
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const res = await convertGuiPaletteLut({ data: game }, out);
+    const { result: res, report } = await collectReport(() => convertGuiPaletteLut({ data: game }, out));
     expect(res.names).toHaveLength(14); // row count unchanged despite the missing carrier
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/palette frame unreadable.*neutral row/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      {
+        stage: 'gui',
+        subject: 'palette frame',
+        reason: expect.stringMatching(/^unreadable .*; using neutral row$/),
+      },
+    ]);
   });
 
   it('emits an indexed + preview atlas (with manifest) per bob sheet under the /bobs tree', async () => {
@@ -231,9 +236,7 @@ describe('gui stage', () => {
         { level: 2, text: 'string "orphan"' },
       ]),
     );
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await convertGuiStrings({ data: game }, out, ['pol', 'rus']);
-    warn.mockRestore();
     const pol = JSON.parse(await readFile(join(out, 'gui', 'strings', 'pol.json'), 'utf8'));
     const rus = JSON.parse(await readFile(join(out, 'gui', 'strings', 'rus.json'), 'utf8'));
     expect(pol.jobs).toEqual({ 9: 'Cieśla', 4: 'Bez', 5: 'Nowy' });
@@ -256,24 +259,24 @@ describe('gui stage', () => {
       join('Data', 'text', 'eng', 'strings', 'gameobjects', 'jobs.ini'),
       Buffer.from('[text]\nstringn 2 "  Wood   Cutter "\nstring "Wood  Cutters  "\n', 'latin1'),
     );
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await convertGuiStrings({ data: game }, out, ['eng']);
-    warn.mockRestore();
     const eng = JSON.parse(await readFile(join(out, 'gui', 'strings', 'eng.json'), 'utf8'));
     expect(eng.goods).toEqual({ 46: 'Small Potion' });
     expect(eng.jobs).toEqual({ 2: 'Wood Cutter' });
     expect(eng.jobsPlural).toEqual({ 2: 'Wood Cutters' });
   });
 
-  it('skips a missing game-object table with a warning and keeps the rest', async () => {
+  it('skips and reports a missing game-object table and keeps the rest', async () => {
     await writeGame(
       join('Data', 'text', 'eng', 'strings', 'gameobjects', 'goods.ini'),
       Buffer.from('[text]\nstringn 1 "Wood"\n', 'latin1'),
     );
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const res = await convertGuiStrings({ data: game }, out, ['eng']);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/skipped strings eng\/houses/));
-    warn.mockRestore();
+    const { result: res, report } = await collectReport(() =>
+      convertGuiStrings({ data: game }, out, ['eng']),
+    );
+    expect(report.missing.map(({ stage, subject }) => `${stage}: ${subject}`)).toEqual(
+      GAME_OBJECT_TABLES.filter((table) => table !== 'goods').map((table) => `gui: strings eng/${table}`),
+    );
     expect(res[0]?.tables).toBe(STRING_TABLES.length + 1);
     const eng = JSON.parse(await readFile(join(out, 'gui', 'strings', 'eng.json'), 'utf8'));
     expect(eng.goods).toEqual({ 1: 'Wood' });
@@ -307,13 +310,13 @@ describe('gui stage', () => {
     expect(manifest.cursors).toHaveLength(3);
   });
 
-  it('skips a missing bob sheet with a warning instead of aborting', async () => {
+  it('skips and reports a missing bob sheet instead of aborting', async () => {
     await rm(join(game, DATA_BOBS_DIR, 'ls_gui_bubbles.bmd'));
     const { byName } = await convertGuiPaletteLut({ data: game }, out);
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const atlases = await convertGuiAtlases({ data: game }, new BobAtlasCatalog(out), byName);
+    const { result: atlases, report } = await collectReport(() =>
+      convertGuiAtlases({ data: game }, new BobAtlasCatalog(out), byName),
+    );
     expect(atlases.map((a) => a.stem)).toEqual(['ls_gui_window']); // the good one still converts
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/skipped ls_gui_bubbles/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([{ stage: 'gui', subject: 'ls_gui_bubbles', reason: expect.any(String) }]);
   });
 });

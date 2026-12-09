@@ -2,9 +2,10 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { decodePcx, encodePcx, expandToRgba } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { rampPalette } from '../../../../packages/formats/test/fixtures/palette.js';
 import { samplePcx } from '../../../../packages/formats/test/fixtures/pcx.js';
+import { collectReport } from '../../src/report.js';
 import { DATA_TEXTURES_DIR } from '../../src/roots.js';
 import { TEXTURES_DIR } from '../../src/stages/content-tree.js';
 import { composeMaskedTransitionPages, convertPcxTree, pcxToPng } from '../../src/stages/pcx.js';
@@ -81,18 +82,22 @@ describe('convertPcxTree', () => {
     await expect(readFile(join(out, TEXTURES_DIR, 'text_000.png'))).resolves.toBeInstanceOf(Buffer);
   });
 
-  it('skips a malformed .pcx with a warning instead of aborting the batch', async () => {
+  it('skips and reports a malformed .pcx instead of aborting the batch', async () => {
     const { bytes } = samplePcx();
     await mkdir(join(game, DATA_TEXTURES_DIR), { recursive: true });
     await writeFile(join(game, DATA_TEXTURES_DIR, 'good.pcx'), bytes);
     await writeFile(join(game, DATA_TEXTURES_DIR, 'broken.pcx'), Uint8Array.from([0x0a, 0x05, 0x01])); // too short
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    const done = await convertPcxTree({ data: game }, out);
+    const { result: done, report } = await collectReport(() => convertPcxTree({ data: game }, out));
 
     expect(done.map((c) => c.input)).toEqual([`${DATA_TEXTURES_DIR}/good.pcx`]);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/skipped .*broken\.pcx: pcx:/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      {
+        stage: 'pictures',
+        subject: `${DATA_TEXTURES_DIR}/broken.pcx`,
+        reason: expect.stringMatching(/^pcx: /),
+      },
+    ]);
   });
 
   it('throws when the mod root does not exist (a real argument error, not per-file)', async () => {
@@ -147,7 +152,7 @@ describe('convertPcxTree', () => {
     ]);
   });
 
-  it('skips a masked pair whose mask dimensions mismatch, with a warning (per-file boundary)', async () => {
+  it('skips and reports a masked pair whose mask dimensions mismatch (per-file boundary)', async () => {
     const colour = encodePcx({
       width: 2,
       height: 2,
@@ -158,17 +163,23 @@ describe('convertPcxTree', () => {
     await mkdir(join(game, DATA_TEXTURES_DIR), { recursive: true });
     await writeFile(join(game, DATA_TEXTURES_DIR, 'tran_bad.pcx'), colour);
     await writeFile(join(game, DATA_TEXTURES_DIR, 'tran_bad_a.pcx'), mask);
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    const done = await composeMaskedTransitionPages({ data: game }, out, [
-      {
-        texture: 'data/engine2d/bin/textures/tran_bad.pcx',
-        textureAlpha: 'data/engine2d/bin/textures/tran_bad_a.pcx',
-      },
-    ]);
+    const { result: done, report } = await collectReport(() =>
+      composeMaskedTransitionPages({ data: game }, out, [
+        {
+          texture: 'data/engine2d/bin/textures/tran_bad.pcx',
+          textureAlpha: 'data/engine2d/bin/textures/tran_bad_a.pcx',
+        },
+      ]),
+    );
 
     expect(done).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/skipped masked page .*tran_bad/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      {
+        stage: 'pictures',
+        subject: 'masked page data/engine2d/bin/textures/tran_bad.pcx',
+        reason: expect.any(String),
+      },
+    ]);
   });
 });

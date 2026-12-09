@@ -17,6 +17,7 @@ import {
 } from '@open-northland/formats/ini';
 import { textEncoding } from '@open-northland/formats/text-encoding';
 import { errorMessage } from '../../errors.js';
+import { reportMissing, reportNote } from '../../report.js';
 import { resolveSourceFile, type SourceRoots } from '../../roots.js';
 import { writeJsonFile } from '../content-tree.js';
 import { readShippedSourceFile } from '../source-files.js';
@@ -176,8 +177,8 @@ const TABLE_READS: readonly {
  * Decodes each language's {@link STRING_TABLES} and {@link GAME_OBJECT_TABLES} (with the
  * {@link PLURAL_TABLES}) into one
  * `content/gui/strings/<lang>.json` of `{ <table>: { <stringId>: <displayText> } }`, with the string
- * corrections applied. A missing table is absent from that language's JSON, and a language with no
- * tables at all emits nothing. An overlay language's object-table overlays become its own JSON, or fill
+ * corrections applied. A missing table is reported missing and absent from that language's JSON, and a
+ * language with no tables at all emits nothing. An overlay language's object-table overlays become its own JSON, or fill
  * the ids its shipped tables lack.
  */
 export async function convertGuiStrings(
@@ -196,7 +197,7 @@ export async function convertGuiStrings(
       try {
         decoded = await read(roots, lang);
       } catch (err) {
-        console.warn(`[pipeline] gui: skipped strings ${lang}/${table}: ${errorMessage(err)}`);
+        reportMissing('gui', `strings ${lang}/${table}`, errorMessage(err));
         continue;
       }
       for (const [key, byId] of Object.entries(decoded)) {
@@ -238,11 +239,11 @@ export async function withObjectEdit(
   try {
     shipped = await readShipped(edit.basis.lang);
   } catch (err) {
-    console.warn(`[pipeline] gui: ${lang} ${table} edit left out: ${errorMessage(err)}`);
+    reportNote(`gui: ${lang} ${table} edit left out: ${errorMessage(err)}`);
     return overlay;
   }
   if (objectTableSourceDigest(shipped) !== edit.basis.digest) {
-    console.warn(`[pipeline] gui: ${lang} ${table} edit left out: its ${edit.basis.lang} basis text changed`);
+    reportNote(`gui: ${lang} ${table} edit left out: its ${edit.basis.lang} basis text changed`);
     return overlay;
   }
   return {
@@ -264,7 +265,7 @@ export function fillShippedTable<K extends string | number>(
 ): Record<K, string> {
   const redundant = Object.keys(overlay).filter((id) => Object.hasOwn(shipped, id));
   if (redundant.length > 0)
-    console.warn(`[pipeline] gui: ${what} overlay ids the pack ships, kept shipped: ${redundant.join(', ')}`);
+    reportNote(`gui: ${what} overlay ids the pack ships, kept shipped: ${redundant.join(', ')}`);
   return { ...overlay, ...shipped };
 }
 
@@ -279,16 +280,14 @@ async function writeObjectOverlays(
   shipped: Readonly<DecodedTables> | undefined,
 ): Promise<GuiStringsResult | undefined> {
   if (isSourceLanguage(lang)) {
-    console.warn(
-      `[pipeline] gui: refused ${lang} object-table overlays: source-language text belongs in corrections`,
-    );
+    reportNote(`gui: refused ${lang} object-table overlays: source-language text belongs in corrections`);
     return undefined;
   }
   const tables: DecodedTables = {};
   for (const [table, filed] of overlays) {
     if (isObjectHelpTable(table)) continue;
     if (!isGameObjectTable(table)) {
-      console.warn(`[pipeline] gui: ignored ${lang} object-table overlay ${table}: no such table`);
+      reportNote(`gui: ignored ${lang} object-table overlay ${table}: no such table`);
       continue;
     }
     const names = await withObjectEdit(lang, table, filed, (basis) =>
@@ -319,8 +318,8 @@ async function writePersonalNameOverlays(
   overlays: ReadonlyMap<string, PersonalNameOverlay>,
 ): Promise<GuiStringsResult | undefined> {
   if (isSourceLanguage(lang)) {
-    console.warn(
-      `[pipeline] gui: refused ${lang} personal-name overlays: a source language shows the pools' own spelling`,
+    reportNote(
+      `gui: refused ${lang} personal-name overlays: a source language shows the pools' own spelling`,
     );
     return undefined;
   }

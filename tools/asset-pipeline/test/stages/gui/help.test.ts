@@ -8,8 +8,9 @@ import {
   objectTableSourceDigest,
 } from '@open-northland/data';
 import type { TranslationOverlays } from '@open-northland/translations';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
+import { collectReport } from '../../../src/report.js';
 import { convertGuiObjectHelp, readObjectHelp } from '../../../src/stages/gui/help.js';
 import { loadStringCorrections } from '../../../src/string-corrections.js';
 import { type GameOutTemp, makeGameOutTemp } from '../../support/game-tree.js';
@@ -119,27 +120,31 @@ describe('object help tables', () => {
       books: new Map(),
       campaigns: new Map(),
     };
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    const done = await convertGuiObjectHelp({ data: temp.game, overlays }, temp.out, []);
+    const { result: done, report } = await collectReport(() =>
+      convertGuiObjectHelp({ data: temp.game, overlays }, temp.out, []),
+    );
 
     expect(done.map(({ lang }) => lang)).toEqual(['chs']);
     expect(await readHelp(temp.out, 'chs')).toEqual({
       goods: { 1: '木头', 2: '石料' },
       houses: { 2: '锯木厂' },
     });
-    expect(warn.mock.calls.flat()).toEqual([
-      expect.stringContaining('chs housesHelp edit left out: its pol basis text changed'),
-    ]);
-    warn.mockRestore();
+    expect(report).toEqual({
+      missing: [],
+      notes: ['gui: chs housesHelp edit left out: its pol basis text changed'],
+    });
   });
 
-  it('emits nothing for a language without help tables', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('emits nothing for a language without help tables, and reports both tables', async () => {
+    const { result, report } = await collectReport(() =>
+      convertGuiObjectHelp({ data: temp.game }, temp.out, ['chs']),
+    );
 
-    await expect(convertGuiObjectHelp({ data: temp.game }, temp.out, ['chs'])).resolves.toEqual([]);
-
+    expect(result).toEqual([]);
     await expect(readHelp(temp.out, 'chs')).rejects.toThrow();
-    warn.mockRestore();
+    expect(report.missing.map(({ stage, subject }) => `${stage}: ${subject}`)).toEqual([
+      'gui: help chs/goodsHelp',
+      'gui: help chs/housesHelp',
+    ]);
   });
 });

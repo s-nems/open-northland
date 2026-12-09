@@ -9,7 +9,8 @@ import {
   extractVehicleGraphicsBindings,
   parseIniSections,
 } from '@open-northland/formats/ini';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { collectReport } from '../../../src/report.js';
 import {
   buildVehicleGraphics,
   mergeVehicleBindings,
@@ -184,20 +185,29 @@ describe('buildVehicleGraphics', () => {
     });
   });
 
-  it('drops a row naming a sequence the body lacks, with a warning, and keeps the rest', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    try {
-      const base = input();
-      const [handcart] = buildVehicleGraphics({
+  it('drops and reports a row naming a sequence the body lacks, and keeps the rest', async () => {
+    const base = input();
+    const { result, report } = await collectReport(async () =>
+      buildVehicleGraphics({
         ...base,
         gfxAtomics: base.gfxAtomics.map((row) => ({ ...row, bodySeq: 'vehicles_missing' })),
-      });
-      expect(handcart?.clips).toEqual([]);
-      expect(handcart?.gaits).toHaveLength(1);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('has no sequence vehicles_missing'));
-    } finally {
-      warn.mockRestore();
-    }
+      }),
+    );
+    const [handcart] = result;
+    expect(handcart?.clips).toEqual([]);
+    expect(handcart?.gaits).toHaveLength(1);
+    const handcartRow = {
+      stage: 'ir',
+      subject: 'vehicle handcart tribe 1',
+      reason: 'data/engine2d/bin/bobs/cr_veh_body_00.bmd has no sequence vehicles_missing',
+    };
+    const shipRow = {
+      stage: 'ir',
+      subject: 'vehicle ship_small tribe 1',
+      reason: 'data/engine2d/bin/bobs/ls_vehicles.bmd has no sequence vehicles_missing',
+    };
+    // One report per dropped row: the handcart's and both of the ship's.
+    expect(report.missing).toEqual([handcartRow, shipRow, shipRow]);
   });
 });
 

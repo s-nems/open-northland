@@ -4,10 +4,11 @@ import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { MAX_TEXT_CHARS, MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { DEFAULT_IMPORT_LIMITS, mapIdFromPath } from '@open-northland/map-import';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
 import { groundedMapDat, TABLES } from '../../../../../packages/map-import/test/support/maps.js';
+import { collectReport } from '../../../src/report.js';
 import { assertStaticVerbsKnown } from '../../../src/stages/maps/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
 import { shipBaseMaps } from '../../support/shipped-maps.js';
@@ -92,13 +93,17 @@ describe('convertMapDatTree', () => {
     await expect(readFile(join(out, 'maps', 'forteca.terrain.json'))).rejects.toThrow();
   });
 
-  it('skips a malformed map.dat with a warning instead of aborting the batch', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('skips and reports a malformed map.dat instead of aborting the batch', async () => {
     await writeFile(join(game, 'maps/community', 'forteca', 'map.dat'), Uint8Array.from([0, 1, 2, 3]));
-    const done = await shipBaseMaps({ data: game }, out, TABLES);
+    const { result: done, report } = await collectReport(() => shipBaseMaps({ data: game }, out, TABLES));
     expect(done.map((d) => d.id)).toEqual(['tutorial_002']); // the good one still converts
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/skipped map\.dat.*forteca/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      {
+        stage: 'maps',
+        subject: 'maps/community/forteca',
+        reason: expect.stringMatching(/^maps\/community\/forteca\/map\.dat: mapdat: /),
+      },
+    ]);
   });
 
   it('reads the placements from map.ini when a flattened folder ships no staticobjects.inc', async () => {
@@ -134,16 +139,17 @@ describe('convertMapDatTree', () => {
   });
 
   it('reports a [StaticObjects] verb the decoder does not know, which then fails the run', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await writeFile(
       join(game, 'maps/community', 'forteca', 'staticobjects.inc'),
       '[StaticObjects]\nsethuman 0 "viking" "woman" 1 2 0 0\nAdoptHuman 1 2\nMARRY 1 2 3 4\n',
     );
     // The units ride in the script, so the map ships one.
     await writeFile(join(game, 'maps/community', 'forteca', 'mission.inc'), '[MissionData]\ngoal "True"\n');
-    const done = await shipBaseMaps({ data: game }, out, TABLES);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/forteca.*AdoptHuman/));
-    warn.mockRestore();
+    const { result: done, report } = await collectReport(() => shipBaseMaps({ data: game }, out, TABLES));
+    expect(report.missing).toEqual([]);
+    expect(report.notes).toContainEqual(
+      'map maps/community/forteca/map.dat: unknown [StaticObjects] verb(s) skipped: AdoptHuman',
+    );
     expect(done.find((d) => d.id === 'forteca')?.unknownStaticVerbs).toEqual(['AdoptHuman']);
     expect(done.find((d) => d.id === 'tutorial_002')?.unknownStaticVerbs).toEqual([]);
     expect(() => assertStaticVerbsKnown(done)).toThrow(/forteca \(AdoptHuman\)/);

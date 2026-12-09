@@ -21,6 +21,7 @@ import {
 } from '@open-northland/map-import';
 import { writeFileWithParents } from '../../files.js';
 import { pipelineOpus } from '../../opus.js';
+import { reportMissing, reportNote } from '../../report.js';
 import { collectSourceFiles, readSourceFile, type SourceRoots } from '../../roots.js';
 import { correctMapStrings } from '../../string-corrections.js';
 import { MAPS_DIR } from '../content-tree.js';
@@ -135,14 +136,14 @@ export async function convertMapDatTree(
             ? {}
             : { correctStrings: (id, strings) => correctMapStrings(stringCorrections, id, strings) }),
           ...(overlays === undefined ? {} : { overlays }),
-          onWarning: (message) => console.warn(`[pipeline] ${message}`),
+          onWarning: reportNote,
         },
         { index, total: folders.length },
       );
     } catch (err) {
       // A pack map's own additions file is ours to keep valid: a broken one fails the build.
       if (!(err instanceof MapImportError) || tree.files.has(`${key}/${MAP_ADDITIONS_FILE}`)) throw err;
-      console.warn(`[pipeline] skipped map.dat ${err.message}`);
+      reportMissing('maps', key, err.message);
       continue;
     }
     // A same-id twin converted earlier keeps its place in the order and gives up its files.

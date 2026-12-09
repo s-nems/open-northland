@@ -3,6 +3,7 @@ import type { MapInfo, MapProvenance } from '@open-northland/data';
 import { cifBytesToSections, extractMapInfo, type SourceRef } from '@open-northland/formats/ini';
 import { excludeStringTableCopies, MAP_CIF_FILE, mapIdFromPath } from '@open-northland/map-import';
 import { errorMessage } from '../../errors.js';
+import { reportMissing } from '../../report.js';
 import { collectSourceFilesNamed, type SourceRoots } from '../../roots.js';
 import { mapProvenance } from './provenance.js';
 
@@ -36,7 +37,7 @@ export async function decodeMapTree(roots: SourceRoots): Promise<MapInfo[]> {
       const layer = provenance.kind === 'mod' ? 'mod' : 'base';
       maps.push(mapCifToInfo(bytes, mapIdFromPath(rel), { file: rel, layer }, provenance));
     } catch (err) {
-      console.warn(`[pipeline] skipped map ${rel}: ${errorMessage(err)}`);
+      reportMissing('maps', rel, errorMessage(err));
     }
   }
   return maps;

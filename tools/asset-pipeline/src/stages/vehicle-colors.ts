@@ -8,6 +8,7 @@ import { decodePcx } from '@open-northland/formats/pcx';
 import { encodePng } from '@open-northland/formats/png';
 import { errorMessage } from '../errors.js';
 import { writeFileWithParents } from '../files.js';
+import { reportMissing } from '../report.js';
 import { BOBS_DIR, type BobAtlasCatalog, INDEXED_ATLAS_SUFFIX, writeSourceBobAtlas } from './content-tree.js';
 import { paletteFamily } from './ir/vehicle-graphics.js';
 import type { SourceAssetIndex } from './source-files.js';
@@ -54,7 +55,7 @@ export async function convertVehiclePaletteFamilies(
   for (const bmdRef of bodies) {
     const source = tree.get(bmdRef);
     if (source === undefined) {
-      console.warn(`[pipeline] skipped indexed ${bmdRef}: not found in any source layer`);
+      reportMissing('vehicle colours', `indexed ${bmdRef}`, 'not found in any source layer');
       continue;
     }
     try {
@@ -62,7 +63,7 @@ export async function convertVehiclePaletteFamilies(
       const { image } = await writeSourceBobAtlas(atlases, source.rel, INDEXED_ATLAS_SUFFIX, atlas);
       indexed.push(image);
     } catch (err) {
-      console.warn(`[pipeline] skipped indexed ${bmdRef}: ${errorMessage(err)}`);
+      reportMissing('vehicle colours', `indexed ${bmdRef}`, errorMessage(err));
     }
   }
   return { indexed, luts: [...lutByFamily.values()].filter((png) => png !== undefined) };
@@ -82,7 +83,7 @@ async function writeFamilyLut(
     await writeFileWithParents(join(outDir, png), await encodePng(buildPaletteLutImage(rows)));
     return png;
   } catch (err) {
-    console.warn(`[pipeline] skipped palette family ${bodyPalette}: ${errorMessage(err)}`);
+    reportMissing('vehicle colours', `palette family ${bodyPalette}`, errorMessage(err));
     return undefined;
   }
 }

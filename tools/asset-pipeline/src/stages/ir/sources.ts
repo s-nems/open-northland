@@ -1,4 +1,5 @@
 import { BUILDING_GRAPHICS_FILE } from '../../data-layout.js';
+import { reportMissing } from '../../report.js';
 import { resolveSourceFile, type SourceRoots } from '../../roots.js';
 
 export interface IniSource {
@@ -10,7 +11,7 @@ export interface IniSource {
   readonly layer: 'base' | 'mod';
 }
 
-/** Resolves readable rule tables in the data pack; missing tables warn and are skipped. */
+/** Resolves readable rule tables in the data pack; a missing table is reported missing and skipped. */
 export async function resolveIniSources(roots: SourceRoots): Promise<IniSource[]> {
   const wanted: { rel: string; layer: 'base' | 'mod' }[] = [
     { rel: 'Data/logic/goodtypes.ini', layer: 'base' },
@@ -33,7 +34,7 @@ export async function resolveIniSources(roots: SourceRoots): Promise<IniSource[]
   for (const { rel, layer } of wanted) {
     const path = await resolveSourceFile(roots, rel);
     if (path === undefined) {
-      console.warn(`[pipeline] ini source not found, skipping: ${rel}`);
+      reportMissing('ir', rel, 'ini source not found');
       continue;
     }
     sources.push({ path, file: rel, layer });

@@ -12,6 +12,7 @@ import { type Bmd, decodeBmd } from '@open-northland/formats/bmd/index';
 import { paletteAliasMap } from '@open-northland/formats/ini';
 import { decodePcx } from '@open-northland/formats/pcx';
 import { errorMessage } from '../../errors.js';
+import { reportMissing } from '../../report.js';
 import {
   assertDistinctBobBasenames,
   type BobAtlasCatalog,
@@ -93,31 +94,31 @@ export async function convertBmdTree(
     seen.add(key);
     const pcxRel = paletteByName.get(binding.paletteName);
     if (pcxRel === undefined) {
-      console.warn(`[pipeline] skipped ${binding.bmd}: unknown palette "${binding.paletteName}"`);
+      reportMissing('bmd', binding.bmd, `unknown palette "${binding.paletteName}"`);
       continue;
     }
     const pcxSource = tree.get(pcxRel);
     const bmdSource = tree.get(binding.bmd);
     if (pcxSource === undefined || bmdSource === undefined) {
       const missing = pcxSource === undefined ? `palette ${pcxRel}` : `bmd ${binding.bmd}`;
-      console.warn(`[pipeline] skipped ${binding.bmd}: ${missing} not found in any source layer`);
+      reportMissing('bmd', binding.bmd, `${missing} not found in any source layer`);
       continue;
     }
     if (!/\.bmd$/i.test(bmdSource.rel)) {
       // The served stem is the basename minus `.bmd`, so a `.bmd`-less name would carry its own
       // extension into the atlas name. The extractor only emits `.bmd` paths, so this is a guard.
-      console.warn(`[pipeline] skipped ${binding.bmd}: source has no .bmd extension`);
+      reportMissing('bmd', binding.bmd, 'source has no .bmd extension');
       continue;
     }
     let palette: Uint8Array | undefined;
     try {
       palette = decodePcx(await readFile(pcxSource.path)).palette;
     } catch (err) {
-      console.warn(`[pipeline] skipped ${binding.bmd}: ${errorMessage(err)}`);
+      reportMissing('bmd', binding.bmd, errorMessage(err));
       continue;
     }
     if (palette === undefined) {
-      console.warn(`[pipeline] skipped ${binding.bmd}: palette ${pcxRel} has no trailer`);
+      reportMissing('bmd', binding.bmd, `palette ${pcxRel} has no trailer`);
       continue;
     }
     const group = byBmd.get(binding.bmd) ?? [];
@@ -139,7 +140,7 @@ export async function convertBmdTree(
     try {
       decoded = decodeBmd(await readFile(bmdSource.path));
     } catch (err) {
-      console.warn(`[pipeline] skipped ${bmd}: ${errorMessage(err)}`);
+      reportMissing('bmd', bmd, errorMessage(err));
       continue;
     }
     // Outside the per-binding guard: a sheet that no longer pairs its carry walks fails the run.
@@ -153,7 +154,7 @@ export async function convertBmdTree(
     try {
       if (shared) indexed = packIndexedBobAtlas(decoded, options);
     } catch (err) {
-      console.warn(`[pipeline] skipped ${bmd}: ${errorMessage(err)}`);
+      reportMissing('bmd', bmd, errorMessage(err));
       continue;
     }
     for (const { paletteName, palette, slug, inColour } of stems) {
@@ -163,7 +164,7 @@ export async function convertBmdTree(
         const { image } = await writeSourceBobAtlas(atlases, bmdSource.rel, slug, atlas);
         done.push({ bmd, paletteName, image, stem: bobAtlasStem(bmdSource.rel, slug) });
       } catch (err) {
-        console.warn(`[pipeline] skipped ${bmd}: ${errorMessage(err)}`);
+        reportMissing('bmd', bmd, errorMessage(err));
       }
     }
   }
@@ -196,11 +197,11 @@ export async function convertShadowBmdTree(
     seen.add(shadowBmd);
     const source = tree.get(shadowBmd);
     if (source === undefined) {
-      console.warn(`[pipeline] skipped shadow ${shadowBmd}: not found in any source layer`);
+      reportMissing('shadow bmd', shadowBmd, 'not found in any source layer');
       continue;
     }
     if (!/\.bmd$/i.test(source.rel)) {
-      console.warn(`[pipeline] skipped shadow ${shadowBmd}: source has no .bmd extension`);
+      reportMissing('shadow bmd', shadowBmd, 'source has no .bmd extension');
       continue;
     }
     try {
@@ -208,7 +209,7 @@ export async function convertShadowBmdTree(
       const { image } = await writeSourceBobAtlas(atlases, source.rel, SHADOW_ATLAS_SUFFIX, atlas);
       done.push(image);
     } catch (err) {
-      console.warn(`[pipeline] skipped shadow ${shadowBmd}: ${errorMessage(err)}`);
+      reportMissing('shadow bmd', shadowBmd, errorMessage(err));
     }
   }
   return done;
@@ -230,7 +231,7 @@ export async function convertEffectBmdTree(
   for (const bmdRef of effectBmds) {
     const source = tree.get(bmdRef);
     if (source === undefined || !/\.bmd$/i.test(source.rel)) {
-      console.warn(`[pipeline] skipped effect ${bmdRef}: no .bmd source in any layer`);
+      reportMissing('effect bmd', bmdRef, 'no .bmd source in any layer');
       continue;
     }
     try {
@@ -244,7 +245,7 @@ export async function convertEffectBmdTree(
       );
       done.push(image);
     } catch (err) {
-      console.warn(`[pipeline] skipped effect ${bmdRef}: ${errorMessage(err)}`);
+      reportMissing('effect bmd', bmdRef, errorMessage(err));
     }
   }
   return done;

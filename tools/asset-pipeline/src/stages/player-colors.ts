@@ -10,6 +10,7 @@ import {
   synthesizePlayerSource,
 } from '@open-northland/formats/player-palette';
 import { errorMessage } from '../errors.js';
+import { reportMissing } from '../report.js';
 import { carriedLoadBandEdit } from './bmd/load-band.js';
 import { type BobAtlasCatalog, INDEXED_ATLAS_SUFFIX, writeSourceBobAtlas } from './content-tree.js';
 import type { SourceAssetIndex } from './source-files.js';
@@ -81,7 +82,7 @@ export async function convertPlayerPaletteAtlases(
   for (const bmdRef of bmds) {
     const source = tree.get(normalizeAssetPath(bmdRef));
     if (source === undefined) {
-      console.warn(`[pipeline] skipped player atlases of ${bmdRef}: not found in any source layer`);
+      reportMissing('player colours', `player atlases of ${bmdRef}`, 'not found in any source layer');
       continue;
     }
     try {
@@ -95,7 +96,7 @@ export async function convertPlayerPaletteAtlases(
         emitted++;
       }
     } catch (err) {
-      console.warn(`[pipeline] skipped player atlases of ${bmdRef}: ${errorMessage(err)}`);
+      reportMissing('player colours', `player atlases of ${bmdRef}`, errorMessage(err));
     }
   }
   return emitted;
@@ -156,14 +157,14 @@ export async function convertIndexedCharacterAtlases(
   for (const bmdRef of characterBmds) {
     const source = tree.get(bmdRef);
     if (source === undefined) {
-      console.warn(`[pipeline] skipped indexed ${bmdRef}: not found in any source layer`);
+      reportMissing('player colours', `indexed ${bmdRef}`, 'not found in any source layer');
       continue;
     }
     let bmd: Bmd;
     try {
       bmd = decodeBmd(await readFile(source.path));
     } catch (err) {
-      console.warn(`[pipeline] skipped indexed ${bmdRef}: ${errorMessage(err)}`);
+      reportMissing('player colours', `indexed ${bmdRef}`, errorMessage(err));
       continue;
     }
     // Outside the per-file guard: a sheet that no longer pairs its carry walks fails the run.
@@ -173,7 +174,7 @@ export async function convertIndexedCharacterAtlases(
       const { image } = await writeSourceBobAtlas(atlases, source.rel, INDEXED_ATLAS_SUFFIX, atlas);
       done.push(image);
     } catch (err) {
-      console.warn(`[pipeline] skipped indexed ${bmdRef}: ${errorMessage(err)}`);
+      reportMissing('player colours', `indexed ${bmdRef}`, errorMessage(err));
     }
   }
   return done;

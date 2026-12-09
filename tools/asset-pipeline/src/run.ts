@@ -9,6 +9,7 @@ import type { Args } from './args.js';
 import { CORRECTIONS_DIR, loadSourceCorrections } from './corrections.js';
 import { errorMessage } from './errors.js';
 import { writeFileWithParents } from './files.js';
+import { type ConversionReport, collectReport, reportMissing } from './report.js';
 import { resolveDataPack, type SourceRoots } from './roots.js';
 import {
   convertBmdTree,
@@ -59,8 +60,13 @@ import {
   STRING_CORRECTIONS_FILE,
 } from './string-corrections.js';
 
-/** Runs the full conversion of the base data root into the IR under `args.out`. */
-export async function runPipeline(args: Args): Promise<void> {
+/** Runs the full conversion of the base data root into the IR under `args.out`, and reports what it left
+ *  out: a run that skipped a deliverable wrote a partial tree. */
+export async function runPipeline(args: Args): Promise<ConversionReport> {
+  return (await collectReport(() => convert(args))).report;
+}
+
+async function convert(args: Args): Promise<void> {
   const pack = await resolveDataPack(args.dataRoot);
   const data = pack.base;
   const corrections = await loadSourceCorrections(CORRECTIONS_DIR, data);
@@ -123,12 +129,12 @@ export async function runPipeline(args: Args): Promise<void> {
   const indexed = await convertIndexedCharacterAtlases(bindings, bobAtlases, assets, ir.bobSequences);
   const ownerAtlases = await convertPlayerPaletteAtlases(ownerPaletteBmds(ir), bobAtlases, assets).catch(
     (err: unknown) => {
-      console.warn(`[pipeline] player palette atlases skipped: ${errorMessage(err)}`);
+      reportMissing('player colours', 'player palette atlases', errorMessage(err));
       return 0;
     },
   );
   const signAtlases = await convertSignPlayerAtlases(bobAtlases, assets).catch((err: unknown) => {
-    console.warn(`[pipeline] sign player atlases skipped: ${errorMessage(err)}`);
+    reportMissing('player colours', 'sign player atlases', errorMessage(err));
     return 0;
   });
   const vehicleColors = await convertVehiclePaletteFamilies(

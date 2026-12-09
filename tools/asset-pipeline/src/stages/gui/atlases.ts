@@ -1,5 +1,6 @@
 import { decodeBmd } from '@open-northland/formats/bmd/index';
 import { errorMessage } from '../../errors.js';
+import { reportMissing } from '../../report.js';
 import { DATA_BOBS_DIR, type SourceRoots } from '../../roots.js';
 import { type BobAtlasCatalog, emitIndexedAndPreviewAtlas } from '../content-tree.js';
 import { readShippedSourceFile } from '../source-files.js';
@@ -45,14 +46,12 @@ export async function convertGuiAtlases(
     try {
       bytes = await readShippedSourceFile(roots, src.bmd);
     } catch (err) {
-      console.warn(`[pipeline] gui: skipped ${src.stem}: ${errorMessage(err)}`);
+      reportMissing('gui', src.stem, errorMessage(err));
       continue;
     }
     const preview = paletteByName.get(src.previewPalette);
     if (preview === undefined) {
-      console.warn(
-        `[pipeline] gui: skipped ${src.stem}: preview palette "${src.previewPalette}" unavailable`,
-      );
+      reportMissing('gui', src.stem, `preview palette "${src.previewPalette}" unavailable`);
       continue;
     }
     let indexedStem: string;
@@ -67,7 +66,7 @@ export async function convertGuiAtlases(
         preview,
       ));
     } catch (err) {
-      console.warn(`[pipeline] gui: skipped ${src.stem}: ${errorMessage(err)}`);
+      reportMissing('gui', src.stem, errorMessage(err));
       continue;
     }
     done.push({
