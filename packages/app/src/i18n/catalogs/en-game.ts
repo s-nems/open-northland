@@ -449,7 +449,7 @@ export const enGame = {
       claim: 'Claim',
       openChest: 'Open chest',
       eat: 'Eat',
-      putOn: 'Put on',
+      changeEquipment: 'Change Equipment',
       gather: 'Gather',
       addToRoute: 'Add to route',
       removeFromRoute: 'Remove from route',

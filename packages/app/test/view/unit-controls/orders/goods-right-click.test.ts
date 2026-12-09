@@ -59,14 +59,14 @@ function settlerAt(
   return e;
 }
 
-/** The orders the click enqueued once the pick lists it asks for have landed; Alt held unless told otherwise. */
+/** The orders the click enqueued once the pick lists it asks for have landed. */
 async function rightClick(
   sim: Simulation,
   settlers: readonly Entity[],
   pile: Pickable,
   withPickList = true,
   shiftKey = false,
-  altKey = true,
+  altKey = false,
 ): Promise<Command[]> {
   const pickList: UnitOrderDeps['requestEquipPicks'] = withPickList
     ? (entity, group) => Promise.resolve(sim.equipPickList(entity as Entity, group))
@@ -116,25 +116,25 @@ function heap(sim: Simulation, goodType: number, amount = 1): Pickable {
   return { ref, x: 0, y: 0, kind: 'pile', goodType };
 }
 
-describe('Alt right-clicking a good on the ground', () => {
+describe('right-clicking a good on the ground', () => {
   it.each([GOOD_FOOD_SIMPLE, GOOD_FOOD_EXTRA, GOOD_BREAD])(
-    'orders selected civilians and soldiers to eat over food %s without an equipment pick list, and walks there without Alt',
+    'orders selected civilians and soldiers to eat over food %s with Alt, and walks there without it',
     async (goodType) => {
       const sim = new Simulation({ seed: 1, content: sandboxContent() });
       const food = heap(sim, goodType, 2);
       const collector = settlerAt(sim, JOB_COLLECTOR);
       const soldier = settlerAt(sim, JOB_SOLDIER);
-      expect(await rightClick(sim, [collector, soldier], food, false)).toEqual([
+      expect(await rightClick(sim, [collector, soldier], food, false, false, true)).toEqual([
         {
           kind: 'unitActionGroup',
           members: [{ entity: collector }, { entity: soldier }],
           action: { kind: 'orderNeed', need: 'hunger' },
         },
       ]);
-      expect(await rightClick(sim, [soldier], food, false)).toEqual([
+      expect(await rightClick(sim, [soldier], food, false, false, true)).toEqual([
         { kind: 'orderNeed', entity: soldier, need: 'hunger' },
       ]);
-      expect(await rightClick(sim, [soldier], food, false, true)).toEqual([
+      expect(await rightClick(sim, [soldier], food, false, true, true)).toEqual([
         { kind: 'orderNeed', entity: soldier, need: 'hunger', queued: true },
       ]);
       const plain = await rightClick(sim, [soldier], food, false, false, false);

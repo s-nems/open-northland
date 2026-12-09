@@ -157,6 +157,13 @@ describe('the right-click hint', () => {
     expect(hintOf([settler(1, JOB_IDLE), settler(2, JOB_IDLE)], [1], { ownSettler: 2 })).toBeNull();
   });
 
+  it('names the original change-equipment order over an equipment heap on a plain click', () => {
+    const boots = CONTENT.goods.find((good) => good.equip?.category === 'boots');
+    if (boots === undefined) throw new Error('the sandbox has no boots');
+    const pile = { ref: 400, goodType: boots.typeId, amount: 1 };
+    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile })).toMatchObject(action('changeEquipment'));
+  });
+
   it('sails a ship, and moors it where the berth preview finds a shore', () => {
     const ship = vehicle(SHIP, VEHICLE_SHIP_SMALL);
     expect(hintOf([ship], [SHIP])).toMatchObject(action('sail'));

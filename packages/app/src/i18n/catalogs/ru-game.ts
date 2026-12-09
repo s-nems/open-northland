@@ -477,7 +477,7 @@ export const ruGame = {
       claim: 'Забрать',
       openChest: 'Открыть сундук',
       eat: 'Поесть',
-      putOn: 'Надеть',
+      changeEquipment: 'Выбрать снаряжение',
       gather: 'Собирать',
       addToRoute: 'Добавить в маршрут',
       removeFromRoute: 'Убрать из маршрута',

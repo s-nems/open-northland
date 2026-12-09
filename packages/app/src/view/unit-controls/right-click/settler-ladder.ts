@@ -213,10 +213,14 @@ function ladder(
       return groups;
     }
   }
-  // Original behavior: the plain click on a good lying on the ground eats it or puts it on. Here that
-  // takes the heap modifier, our choice, so a plain click among heaps still walks.
-  const pile = usesHeap ? hit.pile : null;
-  if (pile !== null && systems.isFoodIn(content, systems.edibleGoodFormOf(content, pile.goodType))) {
+  // Original behavior: the plain click on an equipment good lying on the ground puts it on. Eating
+  // still takes the heap modifier, our choice, so a plain click over food walks.
+  const pile = hit.pile;
+  if (
+    usesHeap &&
+    pile !== null &&
+    systems.isFoodIn(content, systems.edibleGoodFormOf(content, pile.goodType))
+  ) {
     groups.push({ units: rest, intent: { kind: 'eat', pile: pile.ref } });
     return groups;
   }
@@ -267,8 +271,8 @@ function resourceRungs(
 }
 
 /**
- * The equip rung: the good lying on the ground is offered to each selected human who does not already
- * wear that item type, as the original offers it. A misc good (mead, potions, amulets) skips
+ * The equip rung: the equip good lying on the ground is offered to each selected human who does not
+ * already wear that item type, as the original offers it. A misc good (mead, potions, amulets) skips
  * the worn check, as its slots stack. Null when the good is no equipment or everyone wears it.
  */
 function equipOf(

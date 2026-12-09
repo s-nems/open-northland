@@ -43,7 +43,7 @@ export interface RightClickMods {
   /** Shift: each order waits behind the current one; a standing setting walks there instead. */
   readonly queued: boolean;
   readonly landing: DockLanding;
-  /** Alt (Option on a Mac): the settlers eat from or put on the goods heap under the press. */
+  /** Alt (Option on a Mac): the settlers eat from the food heap under the press. */
   readonly usesHeap: boolean;
 }
 

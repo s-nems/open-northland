@@ -449,7 +449,7 @@ export const itGame = {
       claim: 'Rivendica',
       openChest: 'Apri la cassa',
       eat: 'Mangia',
-      putOn: 'Indossa',
+      changeEquipment: 'Cambia equipaggiamento',
       gather: 'Raccogli',
       addToRoute: 'Aggiungi al percorso',
       removeFromRoute: 'Rimuovi dal percorso',

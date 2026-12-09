@@ -159,19 +159,24 @@ describe('the settlers right-click ladder', () => {
   it('marks the orders that wait on a host answer', () => {
     const boots = CONTENT.goods.find((good) => good.equip?.category === 'boots');
     if (boots === undefined) throw new Error('sandbox content has no boots');
-    const equip = resolve(
-      [SOLDIER],
-      { pile: { ref: PILE, goodType: boots.typeId, amount: 1 } },
-      { usesHeap: true, asks: { equip: true } },
-    );
+    // The original's plain click offers a ground equipment good to the selection, so no heap modifier
+    // is needed. Without the pick list the heap is ground.
+    const heap = { pile: { ref: PILE, goodType: boots.typeId, amount: 1 } };
+    const equip = resolve([SOLDIER], heap, { asks: { equip: true } });
     expect(equip).toMatchObject({
       kind: 'orders',
       groups: [{ intent: { kind: 'equip', candidates: [SOLDIER] }, pending: 'equip' }],
     });
-    // Without the heap modifier, or without the pick list, the heap is ground.
-    const heap = { pile: { ref: PILE, goodType: boots.typeId, amount: 1 } };
-    expect(groupsOf(resolve([SOLDIER], heap, { asks: { equip: true } }))).toEqual([['walk', [SOLDIER]]]);
+    expect(groupsOf(resolve([SOLDIER], heap))).toEqual([['walk', [SOLDIER]]]);
     expect(groupsOf(resolve([SOLDIER], heap, { usesHeap: true }))).toEqual([['walk', [SOLDIER]]]);
+    // A food heap still takes the heap modifier, so the plain click walks there.
+    const food = CONTENT.goods.find((good) =>
+      systems.isFoodIn(CONTENT, systems.edibleGoodFormOf(CONTENT, good.typeId)),
+    );
+    if (food === undefined) throw new Error('sandbox content has no food');
+    const foodHeap = { pile: { ref: PILE, goodType: food.typeId, amount: 1 } };
+    expect(groupsOf(resolve([SOLDIER], foodHeap))).toEqual([['walk', [SOLDIER]]]);
+    expect(groupsOf(resolve([SOLDIER], foodHeap, { usesHeap: true }))).toEqual([['eat', [SOLDIER]]]);
 
     const trade = resolve(
       [TRADER, SOLDIER],
