@@ -329,7 +329,7 @@ describe('a fighting unit on alert takes no rest', () => {
     // Feed the landing blow to its shared melee/projectile resolution seam. A full combat tick can
     // legitimately make this nearby chaser begin its own swing first, which retires its chase route.
     resolveCombatHit(sim.world, ctxOf(sim), raider, chaser, { damage: 50 }, reactions, 'melee');
-    applyPendingHitReactions(sim.world, reactions);
+    applyPendingHitReactions(sim.world, ctxOf(sim), reactions);
 
     expect(sim.world.get(chaser, Health).hitpoints).toBeLessThan(sim.world.get(chaser, Health).max);
     // Shedding it here would stutter every advance under fire; the chase re-aims its own route.

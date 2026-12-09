@@ -1,6 +1,7 @@
 import { ANIMAL_FLAG, HOUSE_BEHAVIOUR, type WeaponArrowBlock } from '@open-northland/data';
 import {
   Age,
+  frostFromDamage,
   Health,
   hasAnimalFlag,
   hasHouseBehaviour,
@@ -26,7 +27,7 @@ import { isStructureTarget } from '../../../../../conflict/targeting.js';
 import { attackClipTiming } from '../../../../../conflict/weapons.js';
 import type { SystemContext } from '../../../../../context.js';
 import { markStructureDamaged } from '../../../../../economy/repair.js';
-import { type DealtBlow, woundBearer } from '../../../../../equipment/index.js';
+import { type DealtBlow, frostOnHitPctOf, woundBearer } from '../../../../../equipment/index.js';
 import { ownersAtPeace } from '../../../../../match/peace.js';
 import { ruledBlowDamage } from '../../../../../match/strength-rules.js';
 import {
@@ -99,6 +100,7 @@ export interface LandingBlow {
   readonly weaponMainType?: number | null;
   readonly hitSoundType?: number | null;
   readonly from?: { readonly x: Fixed; readonly y: Fixed };
+  readonly frostOnHitPct?: number;
 }
 
 /**
@@ -260,7 +262,17 @@ export function resolveCombatHit(
     // Only humans are counted: a hunted animal and a razed house belong to no kill tally a goal reads.
     if (world.has(target, Person)) recordHumanKill(world, ownerOf(world, attacker));
   } else {
-    // Both are applied after the caller's loop.
+    // All reactions are applied after the caller's loop.
+    if (dealt > 0) {
+      const frostPct =
+        source === 'melee'
+          ? frostOnHitPctOf(world, ctx.content, attacker)
+          : blow.vehicleShot === true
+            ? 0
+            : (blow.frostOnHitPct ?? 0);
+      const frostPoints = frostFromDamage(dealt, pool.max, frostPct);
+      if (frostPoints > 0) pendingReactions.push({ kind: 'chill', victim: target, points: frostPoints });
+    }
     if (landed.critical) {
       collectCriticalSwingBreak(world, ctx, target, wound.damage, pool.max, pendingReactions);
     }

@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   ActionPace,
@@ -5,23 +6,34 @@ import {
   addCurrentAtomic,
   addPerson,
   CurrentAtomic,
+  Equipment,
   FROST_AFTER_THAW,
+  FROST_BLOW_PCT,
   FROST_DRAG_PCT,
   FROST_FULL,
   FROST_THAW_PER_TICK,
   FROZEN_TICKS,
   Frost,
   frostAt,
+  frostDragPct,
+  frostFromDamage,
   Health,
   isFrozen,
   Owner,
   PathFollow,
   Position,
+  setMissionBehaviour,
+  stampMissionId,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { cellAnchorNode, fx, Simulation } from '../../../src/index.js';
+import {
+  applyPendingHitReactions,
+  type PendingHitReaction,
+} from '../../../src/systems/settlers/atomics/effects/combat/hit/reaction.js';
+import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { testContent } from '../../fixtures/content.js';
-import { fixtureTick } from '../../fixtures/context.js';
+import { ctxOf, fixtureTick } from '../../fixtures/context.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 
 const VIKING = 1;
@@ -67,13 +79,16 @@ describe('frost', () => {
     expect(sim.world.has(e, Frost)).toBe(false);
   });
 
-  it('slows a body by its frost, less as the frost melts', () => {
+  it('slows a body on a concave curve, less as the frost melts', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(12, 4) });
     const e = settlerAt(sim, 3, 1);
     expect(actionPacePct(sim.world, e, 'walk')).toBe(FULL_PACE);
+    expect(frostDragPct(200)).toBe(21);
+    expect(frostDragPct(HALF_FROST)).toBe(45);
+    expect(frostDragPct(FROST_FULL)).toBe(FROST_DRAG_PCT);
     chillBy(sim, e, HALF_FROST);
     const chilled = actionPacePct(sim.world, e, 'walk');
-    expect(chilled).toBe(FULL_PACE - FROST_DRAG_PCT / 2);
+    expect(chilled).toBe(FULL_PACE - frostDragPct(HALF_FROST));
     expect(actionPacePct(sim.world, e, 'attack')).toBe(chilled);
     sim.world.add(e, ActionPace, { walk: 2 * FULL_PACE });
     expect(actionPacePct(sim.world, e, 'walk')).toBe(2 * chilled);
@@ -148,5 +163,119 @@ describe('frost', () => {
       deaths.push(...sim.events.current().filter((event) => event.kind === 'settlerDied'));
     }
     expect(deaths).toMatchObject([{ kind: 'settlerDied', entity: e, frozen: true }]);
+  });
+
+  it('applies frost from damaging melee blows via FROST_BLOWS trait or frost amulet without stacking', () => {
+    const base = testContent();
+    const FROST_AMULET = 999;
+    const sampleGood = base.goods[0];
+    if (sampleGood === undefined) throw new Error('expected at least one good in testContent');
+    const content = {
+      ...base,
+      goods: [
+        ...base.goods,
+        {
+          ...sampleGood,
+          typeId: FROST_AMULET,
+          id: 'amulet_frost',
+          weight: 0,
+          atomics: {},
+          equip: { category: 'misc' as const, wears: false, frostOnHitPct: FROST_BLOW_PCT },
+        },
+      ],
+    };
+    const sim = new Simulation({ seed: 1, content, map: grassCellMap(12, 4) });
+    const attacker = settlerAt(sim, 3, 1);
+    const target = settlerAt(sim, 4, 1);
+    sim.world.add(attacker, Health, { hitpoints: 100, max: 100 });
+    sim.world.add(target, Health, { hitpoints: 100, max: 100 });
+    sim.world.add(target, Owner, { player: 1 });
+
+    // Without trait or amulet: no frost applied.
+    const ctx = ctxOf(sim);
+    const pending: PendingHitReaction[] = [];
+    resolveCombatHit(sim.world, ctx, attacker, target, { damage: 20 }, pending, 'melee');
+    applyPendingHitReactions(sim.world, ctx, pending);
+    expect(frostAt(sim.world, target, ctx.tick)).toBe(0);
+
+    // With two frost amulets: applies once (no stacking), proportional to target max HP.
+    sim.world.add(attacker, Equipment, {
+      tool: null,
+      weapon: null,
+      armor: null,
+      boots: null,
+      misc: [
+        { goodType: FROST_AMULET, degreeOfUse: fx.fromInt(0) },
+        { goodType: FROST_AMULET, degreeOfUse: fx.fromInt(0) },
+      ],
+    });
+    pending.length = 0;
+    const wound = resolveCombatHit(sim.world, ctx, attacker, target, { damage: 20 }, pending, 'melee');
+    applyPendingHitReactions(sim.world, ctx, pending);
+    expect(wound && 'damage' in wound ? wound.damage : 0).toBeGreaterThan(0);
+    const dealt = wound && 'damage' in wound ? wound.damage : 0;
+    expect(frostAt(sim.world, target, ctx.tick)).toBe(frostFromDamage(dealt, 100, FROST_BLOW_PCT));
+
+    // With FROST_BLOWS trait on a blow that pushes frost to full: freezes and beats flinch/stun in the same batch.
+    sim.world.remove(attacker, Equipment);
+    setMissionBehaviour(sim.world, attacker, MISSION_BEHAVIOUR.FROST_BLOWS, true);
+    pending.length = 0;
+    pending.push({ kind: 'stun', victim: target });
+    resolveCombatHit(sim.world, ctx, attacker, target, { damage: 50 }, pending, 'melee');
+    applyPendingHitReactions(sim.world, ctx, pending);
+    expect(isFrozen(sim.world, target)).toBe(true);
+  });
+
+  it('applies frost via ApplyEffectInArea and ApplyEffectToHumans mission results', () => {
+    const areaPoint = cellAnchorNode(3, 1);
+    const sim = new Simulation({
+      seed: 1,
+      content: testContent(),
+      map: grassCellMap(12, 4),
+      missions: {
+        missions: [
+          {
+            successfullIf: 0,
+            active: true,
+            visible: false,
+            goals: [],
+            results: [
+              {
+                opcode: 'ApplyEffectInArea',
+                player: HUMAN_PLAYER,
+                point: areaPoint,
+                range: 2,
+                effect: 'frost',
+                amountPct: 50,
+              },
+            ],
+          },
+          {
+            successfullIf: 0,
+            active: true,
+            visible: false,
+            goals: [],
+            results: [
+              {
+                opcode: 'ApplyEffectToHumans',
+                humanId: 7,
+                effect: 'frost',
+                amountPct: 100,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const inArea = settlerAt(sim, 3, 1);
+    const tagged = settlerAt(sim, 9, 1);
+    sim.world.add(inArea, Health, { hitpoints: 100, max: 100 });
+    sim.world.add(tagged, Health, { hitpoints: 100, max: 100 });
+    stampMissionId(sim.world, tagged, 7);
+    sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled: true });
+    sim.step();
+    expect(frostAt(sim.world, inArea, fixtureTick(sim))).toBe(HALF_FROST);
+    expect(isFrozen(sim.world, inArea)).toBe(false);
+    expect(isFrozen(sim.world, tagged)).toBe(true);
   });
 });

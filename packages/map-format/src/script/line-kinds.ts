@@ -191,6 +191,8 @@ export const ACTION_KINDS = {
   ShowInfoCountdown: 'showInfoCountdown',
   ShowNotice: 'showNotice',
   DamageHumansInArea: 'damagePeopleInArea',
+  ApplyEffectInArea: 'applyEffectInArea',
+  ApplyEffectToHumans: 'applyEffectToPeople',
   RepairHouses: 'repairBuildings',
   SetHousesHitpoints: 'setBuildingHitpoints',
   SetVehiclesHitpoints: 'setVehicleHitpoints',

@@ -1309,6 +1309,10 @@ export const objects = {
           label: "Un colpo non dà l'allarme",
           tip: 'Se colpito si difende da solo, ma nessuno della sua parte accorre in aiuto.',
         },
+        frostBlows: {
+          label: 'Colpi di gelo',
+          tip: 'I colpi e i tiri che infliggono danno raffreddano il bersaglio in proporzione alla sua salute, rallentandolo fino al congelamento.',
+        },
         hiddenFromAnimals: {
           label: 'Gli animali selvatici lo ignorano',
           tip: 'Un animale selvatico in cerca di una preda lo salta.',

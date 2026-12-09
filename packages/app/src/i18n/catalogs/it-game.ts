@@ -1071,6 +1071,7 @@ export const itGame = {
       criticalHit: '{chance}% di probabilità di un colpo ×{times}',
       damageTaken: '-{pct}% di danno subito',
       walk: 'Marcia più veloce',
+      frost: 'Raffredda e congela al colpo',
       uses: '{count} sorsi',
       lasting: 'Non si consuma mai',
     },

@@ -10,6 +10,7 @@ import {
   NAMED_SEAT_PLAYER,
   type PeopleIndex,
   type PersonIdentity,
+  type ScriptEffect,
   storedTribe,
   type UiControl,
   UNTAGGED_GROUP_NUMBER,
@@ -462,6 +463,8 @@ export function slotText(
     case 'uiControl':
       // The label quotes the word the control shows, in the language's own marks.
       return context.vocabulary.controls[value as UiControl] ?? String(value);
+    case 'effect':
+      return context.vocabulary.effects[value as ScriptEffect] ?? String(value);
     case 'animalAge':
       return names.content('job', ANIMAL_AGE_JOBS[value as AnimalAge]);
     case 'chestType':

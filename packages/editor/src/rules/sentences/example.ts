@@ -116,6 +116,8 @@ const EXAMPLE_VALUES = {
   sound: 'horn',
   music: 'cultureViking',
   uiControl: 'buildMenu',
+  effect: 'frost',
+  effectShare: 50,
   film: 0,
   overlay: 1,
   tint: '#675e57',

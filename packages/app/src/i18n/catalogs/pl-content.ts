@@ -157,6 +157,7 @@ export const plContent = {
     amulet_defense: 'Amulet obrony',
     amulet_crithit: 'Amulet precyzji',
     amulet_speed: 'Amulet wiatru',
+    amulet_frost: 'Amulet mrozu',
     prey: 'Zdobycz',
     sheep: 'Owca',
     cattle: 'Wół',

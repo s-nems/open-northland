@@ -49,6 +49,7 @@ const BEHAVIOUR_GROUPS: readonly {
       { id: 'invulnerable', trait: 'invulnerable' },
       { id: 'passive', trait: 'passive' },
       { id: 'quietBlow', trait: 'quietBlow' },
+      { id: 'frostBlows', trait: 'frostBlows' },
       { id: 'hiddenFromAnimals', trait: 'hiddenFromAnimals' },
     ],
   },

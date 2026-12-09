@@ -40,6 +40,7 @@ function effectLine(equip: EquipClass): string {
     parts.push(formatMessage(copy.damageTaken, { pct: WHOLE_PCT - equip.damageTakenPct }));
   }
   if (equip.walkStepTicksSaved !== undefined) parts.push(copy.walk);
+  if (equip.frostOnHitPct !== undefined) parts.push(copy.frost);
   if (parts.length === 0) return '';
   if (equip.wears && equip.uses !== undefined) parts.push(formatMessage(copy.uses, { count: equip.uses }));
   else if (!equip.wears) parts.push(copy.lasting);

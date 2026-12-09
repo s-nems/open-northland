@@ -164,6 +164,7 @@ export const EXTENDED_GOODS: readonly CatalogGood[] = [
     storable: true,
   },
   { typeId: 155, id: 'amulet_speed', name: 'Amulet of Speed', storable: true },
+  { typeId: 166, id: 'amulet_frost', name: 'Amulet of Frost', storable: true },
   // Real goodtypes, but herded, driven or sentinel rather than warehoused, so no stock slot and no icon.
   { typeId: 156, id: 'prey', name: 'Game', storable: false },
   { typeId: 157, id: 'sheep', name: 'Sheep', storable: false },

@@ -158,6 +158,7 @@ export const chsContent = {
     amulet_defense: '防御护符',
     amulet_crithit: '精准护符',
     amulet_speed: '疾风护符',
+    amulet_frost: '寒霜护符',
     prey: '战利品',
     sheep: '绵羊',
     cattle: '牛',

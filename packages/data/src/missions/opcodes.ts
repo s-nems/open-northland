@@ -313,7 +313,25 @@ export interface OwnResultArgs {
   /** The whole world's light falls toward a night, `darknessPct` of the way to a full one, for every
    *  player; 0 lifts it. */
   readonly SetDarkness: { readonly darknessPct: number };
+  /** Apply `effect` at `amountPct` percent (1..100) to living people of `player` within `range` of `point`. */
+  readonly ApplyEffectInArea: {
+    readonly player: number;
+    readonly point: MissionPoint;
+    readonly range: number;
+    readonly effect: ScriptEffect;
+    readonly amountPct: number;
+  };
+  /** Apply `effect` at `amountPct` percent (1..100) to living members of group `humanId`. */
+  readonly ApplyEffectToHumans: {
+    readonly humanId: number;
+    readonly effect: ScriptEffect;
+    readonly amountPct: number;
+  };
 }
+
+/** Effects a mission rule may apply to living bodies. */
+export const SCRIPT_EFFECTS = ['frost'] as const;
+export type ScriptEffect = (typeof SCRIPT_EFFECTS)[number];
 
 /** The music a script plays: the music the map or sub-map lists again, a piece of the original's
  *  soundtrack, or a recording of the map by its place among the map's recordings. */
@@ -354,6 +372,8 @@ export const OWN_RESULT_NAMES = [
   'ReplaceHumansWeapon',
   'SetPlayerLootless',
   'SetDarkness',
+  'ApplyEffectInArea',
+  'ApplyEffectToHumans',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

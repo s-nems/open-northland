@@ -1257,6 +1257,10 @@ export const objects = {
           label: '受擊不報警',
           tip: '被攻擊時他會自衛，但己方沒有人前來幫忙。',
         },
+        frostBlows: {
+          label: '寒霜攻擊',
+          tip: '造成傷害的攻擊和射擊會按目標生命值比例附加寒霜，使其減速直至凍結。',
+        },
         hiddenFromAnimals: {
           label: '野獸不理會他',
           tip: '尋找獵物的野生動物會略過他。',

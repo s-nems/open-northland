@@ -1029,6 +1029,7 @@ export const chtGame = {
       criticalHit: '{chance}% 機率打出 ×{times} 重擊',
       damageTaken: '承受傷害 -{pct}%',
       walk: '行軍更快',
+      frost: '命中時附加寒霜並凍結',
       uses: '{count} 口',
       lasting: '永不耗損',
     },

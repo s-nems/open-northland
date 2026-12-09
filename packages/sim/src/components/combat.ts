@@ -182,6 +182,8 @@ export const Projectile = defineComponent<{
   /** Which of the shooter's clip's attack events loosed the shot, so a clip of several shots earns its
    *  blow time once; absent, the shot stands for the whole cadence. */
   blowShare?: BlowShare | undefined;
+  /** Frost-on-hit scaling carried from the shooter at release (`FROST_BLOWS` or frost amulet). */
+  frostOnHitPct?: number | undefined;
   /** The weapon's `soundtype_NoHit` table by ground logic type: what a shot that strikes nothing plays
    *  where it comes down. Carried whole and handed on with the miss event, because the sim navigates
    *  terrain classes and never sees the landscape under the landing node. */

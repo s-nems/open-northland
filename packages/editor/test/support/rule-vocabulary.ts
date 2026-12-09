@@ -1,4 +1,4 @@
-import { UI_CONTROLS } from '@open-northland/data';
+import { SCRIPT_EFFECTS, UI_CONTROLS } from '@open-northland/data';
 import {
   ANIMAL_TRAITS,
   CHEST_CONTENTS,
@@ -234,6 +234,7 @@ export function testVocabulary(): RuleVocabulary {
     animalTraits: named(Object.keys(ANIMAL_TRAITS)),
     chests: named(Object.keys(CHEST_CONTENTS)),
     controls: named(UI_CONTROLS),
+    effects: named(SCRIPT_EFFECTS),
     categories: Object.fromEntries(RULE_CATEGORIES.map((category) => [category, `category ${category}`])),
     examples: named([
       'point',

@@ -34,6 +34,7 @@ const ACTION_VERBS = [
   'embark',
   'disembark',
   'add',
+  'apply',
   'open',
   'withdraw',
   'allow',

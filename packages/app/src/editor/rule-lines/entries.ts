@@ -8,6 +8,7 @@ import {
   NAMED_SEAT_PLAYER,
   namesOwnAsHero,
   type PersonIdentity,
+  SCRIPT_EFFECTS,
   SOLDIER_PROFESSION,
   storedTribe,
   UI_CONTROLS,
@@ -498,6 +499,8 @@ export function slotChoices(
     }
     case 'uiControl':
       return UI_CONTROLS.map((control) => ({ label: words.vocabulary.controls[control], value: control }));
+    case 'effect':
+      return SCRIPT_EFFECTS.map((effect) => ({ label: words.vocabulary.effects[effect], value: effect }));
     case 'music':
       // The map's own music first, then its recordings, then the original's pieces by name.
       return [

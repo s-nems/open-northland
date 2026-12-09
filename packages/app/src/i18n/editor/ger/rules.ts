@@ -560,6 +560,8 @@ export const rules = {
       comparison: 'Vergleich',
       chancePct: 'Chance in Prozent',
       healthPct: 'Anteil der Lebenspunkte in Prozent',
+      effect: 'Effekt',
+      amountPct: 'Stärke in Prozent',
       sharePct: 'Anteil der Gruppe in Prozent',
       darknessPct: 'Dunkelheit in Prozent einer vollen Nacht',
       weapon: 'Waffe',
@@ -940,6 +942,11 @@ export const rules = {
       replacePeopleWeapon:
         'wer aus Gruppe {people} mit der Waffe: {weapon} kämpft, bekommt dafür eine neue: {newWeapon}',
       healPeopleInArea: 'heile alle im Gebiet {area}',
+      applyEffectInArea: {
+        seat: 'wende Effekt {effect} ({amountPct} %) auf die Leute von Spieler {seat} im Gebiet {area} an',
+        every: 'wende Effekt {effect} ({amountPct} %) auf alle im Gebiet {area} an',
+      },
+      applyEffectToPeople: 'wende Effekt {effect} ({amountPct} %) auf Gruppe {people} an',
       damagePeopleInArea: {
         points: plural(
           'verwunde die Leute von Spieler {seat} im Gebiet {area} um {amount} Lebenspunkt',
@@ -1270,6 +1277,7 @@ export const rules = {
       walksFast: 'läuft schneller',
       ageless: 'wird nicht erwachsen',
       glows: 'Heldenschein',
+      frostBlows: 'Frostschläge',
       guard: 'bewacht seine Position',
       storyCharacter: 'Story-Figur',
     },
@@ -1291,6 +1299,9 @@ export const rules = {
       wolves: 'Wölfe',
       armor: 'Rüstungen',
       lions: 'Löwen',
+    },
+    effects: {
+      frost: 'Frost',
     },
     controls: {
       buildMenu: 'Schaltfläche „Bauen“ in der Leiste',
@@ -1373,6 +1384,8 @@ export const rules = {
       results: {
         switchOnRule: 'einschalten starten',
         damagePeopleInArea: 'Schaden verwunden Seuche Gift',
+        applyEffectInArea: 'Effekt Frost einfrieren Kälte Schneesturm verlangsamen',
+        applyEffectToPeople: 'Effekt Frost einfrieren Kälte verlangsamen Gruppe',
         repairBuildings: 'reparieren ausbessern',
         setBuildingHitpoints: 'Schaden Reparatur Lebenspunkte',
         setVehicleHitpoints: 'Schaden Reparatur Schiff Lebenspunkte',

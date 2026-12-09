@@ -1129,6 +1129,7 @@ export const ruGame = {
       criticalHit: 'Шанс {chance}% нанести удар с уроном ×{times}',
       damageTaken: '-{pct}% получаемого урона',
       walk: 'Ускоряет передвижение',
+      frost: 'Охлаждает и замораживает при ударе',
       uses: 'Глотков: {count}',
       lasting: 'Не изнашивается',
     },

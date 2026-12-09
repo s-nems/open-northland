@@ -65,7 +65,7 @@ export const projectileSystem: System = (world, ctx) => {
     if (ctx.tick >= proj.landTick) land(world, ctx, p, proj, pendingReactions);
     else fly(world, p, proj, ctx.tick);
   }
-  applyPendingHitReactions(world, pendingReactions);
+  applyPendingHitReactions(world, ctx, pendingReactions);
 };
 
 /**
@@ -203,6 +203,7 @@ function strike(
     vehicleShot: proj.impact !== null,
     blowTicks: proj.blowTicks,
     ...(proj.blowShare !== undefined ? { blowShare: proj.blowShare } : {}),
+    ...(proj.frostOnHitPct !== undefined ? { frostOnHitPct: proj.frostOnHitPct } : {}),
   };
   return resolveCombatHit(world, ctx, proj.source, victim, blow, pendingReactions, source);
 }

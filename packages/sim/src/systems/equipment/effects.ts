@@ -1,9 +1,11 @@
-import type { ContentSet, EquipClass } from '@open-northland/data';
+import { type ContentSet, type EquipClass, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Equipment,
   type EquipmentData,
   type EquipmentSlot,
+  FROST_BLOW_PCT,
   Health,
+  hasMissionBehaviour,
   Settler,
 } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
@@ -32,7 +34,12 @@ export function carriesFoodAmulet(world: World, content: ContentSet, e: Entity):
   });
 }
 
-type CarriedEffect = 'damageDealtPct' | 'criticalHit' | 'damageTakenPct' | 'walkStepTicksSaved';
+type CarriedEffect =
+  | 'damageDealtPct'
+  | 'criticalHit'
+  | 'damageTakenPct'
+  | 'walkStepTicksSaved'
+  | 'frostOnHitPct';
 
 /** A carried effect of `e`'s misc row: the first live slot's value, so a second copy adds nothing. */
 function carriedEffect<K extends CarriedEffect>(
@@ -97,6 +104,16 @@ export function scaledTakenDamage(damage: number, takenPct: number): number {
 export function damageTakenBy(world: World, ctx: SystemContext, target: Entity, damage: number): number {
   const takenPct = carriedEffect(world, ctx.content, target, 'damageTakenPct') ?? PERCENT;
   return withTakenBonuses(damage, settlerFightUnits(world, target), takenPct);
+}
+
+/** Frost-on-hit scaling of `attacker` (percent of full frost per 100% of target max HP dealt), from its
+ *  `FROST_BLOWS` trait or a carried frost amulet; a dead attacker or one with neither returns 0. */
+export function frostOnHitPctOf(world: World, content: ContentSet, attacker: Entity): number {
+  const health = world.tryGet(attacker, Health);
+  if (health !== undefined && health.hitpoints <= 0) return 0;
+  const traitPct = hasMissionBehaviour(world, attacker, MISSION_BEHAVIOUR.FROST_BLOWS) ? FROST_BLOW_PCT : 0;
+  const amuletPct = carriedEffect(world, content, attacker, 'frostOnHitPct') ?? 0;
+  return Math.max(traitPct, amuletPct);
 }
 
 /** The fight effects `e`'s misc row carries, each as {@link damageDealtBy} and {@link damageTakenBy} read

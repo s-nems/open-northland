@@ -1284,6 +1284,10 @@ export const objects = {
           label: 'A blow raises no alarm',
           tip: 'When hit he defends himself, but nobody of his side comes to help.',
         },
+        frostBlows: {
+          label: 'Frost blows',
+          tip: 'Damaging blows and shots chill the target in proportion to its health, slowing it until it freezes solid.',
+        },
         hiddenFromAnimals: {
           label: 'Wild animals pass him by',
           tip: 'A wild animal looking for a victim skips him.',

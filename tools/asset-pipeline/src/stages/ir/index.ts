@@ -2,6 +2,7 @@ import { basename } from 'node:path';
 import {
   type ContentSet,
   emptySoundBank,
+  type GoodType,
   IR_VERSION,
   PERSONAL_NAMES,
   parseContentSet,
@@ -145,7 +146,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
   );
   const sounds = await addAttackAlerts(roots, soundBank, tribes, animals);
   const buildingsWithCosts = applyBuildingGraphicsOverlays(buildings, buildingGraphicsOverlays);
-  const pairedGoods = pairVehicleGoods(goods, buildingsWithCosts);
+  const pairedGoods = withEngineGoods(pairVehicleGoods(goods, buildingsWithCosts));
   const buildingsWithRecipes = fillBuildingRecipes(buildingsWithCosts, pairedGoods, tribes);
   const correctedJobExperience = correctJobExperience(jobExperience, tribes);
   const {
@@ -219,4 +220,27 @@ export async function writeIr(roots: SourceRoots, out: string): Promise<ContentS
   const set = await buildIr(roots);
   await writeJsonFile(out, 'ir.json', set);
   return set;
+}
+
+const FROST_AMULET_ID = 'amulet_frost';
+const FROST_AMULET_PCT = 150;
+
+/** Append Open Northland's own non-craftable goods when the source pack has amulets and omits them. */
+function withEngineGoods(goods: readonly GoodType[]): GoodType[] {
+  const hasAmulets = goods.some((g) => g.id === 'amulet_defense' || g.id === 'amulet_strength');
+  if (!hasAmulets || goods.some((g) => g.id === FROST_AMULET_ID)) return [...goods];
+  const nextTypeId = Math.max(...goods.map((g) => g.typeId)) + 1;
+  return [
+    ...goods,
+    {
+      typeId: nextTypeId,
+      id: FROST_AMULET_ID,
+      name: FROST_AMULET_ID,
+      weight: 0,
+      atomics: {},
+      productionInputs: [],
+      classification: { producedOnMap: false, producedInHouse: false, inputGood: false },
+      equip: { category: 'misc', wears: false, frostOnHitPct: FROST_AMULET_PCT },
+    },
+  ];
 }

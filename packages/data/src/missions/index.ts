@@ -31,6 +31,8 @@ export {
   RESULTS_NOT_RUN,
   type ResultNotRun,
   type RowOf,
+  SCRIPT_EFFECTS,
+  type ScriptEffect,
   type ScriptMusic,
 } from './opcodes.js';
 export {

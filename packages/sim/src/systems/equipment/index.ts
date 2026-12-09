@@ -13,6 +13,7 @@ export {
   type DealtBlow,
   damageDealtBy,
   damageTakenBy,
+  frostOnHitPctOf,
   isCraftingOperator,
   toolProductionBonusPct,
   toolWorkFactorPct,

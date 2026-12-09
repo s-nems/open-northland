@@ -31,6 +31,9 @@ const PREVIEW_PALETTE = 'goods_wood';
 /** The neutral palette the app's iconless-good fallback recolours through, pinned into the LUT so its row
  *  exists even when no bound good references it. */
 const GENERIC_ICON_PALETTE = 'goods01';
+/** Engine-synthesized icy-blue palette for `amulet_frost`, recolouring the shared amulet bob frame. */
+const FROST_AMULET_PALETTE = 'goods_amulet_frost';
+const FROST_AMULET_SOURCE_PALETTE = 'goods_iron';
 
 /** The emitted `goods/manifest.json`. */
 export interface GoodsManifest {
@@ -66,6 +69,11 @@ export async function convertGoodsStage(
     icons = {};
   }
 
+  const amuletBase = icons.amulet_defense ?? icons.amulet_strength;
+  if (icons.amulet_frost === undefined && amuletBase !== undefined) {
+    icons = { ...icons, amulet_frost: { ...amuletBase, palette: FROST_AMULET_PALETTE } };
+  }
+
   const paletteAliases = await loadPaletteAliases(roots);
 
   // Sorted so the LUT row order is stable across runs.
@@ -75,7 +83,12 @@ export async function convertGoodsStage(
   const paletteByName = new Map<string, Uint8Array>();
   const ordered: Uint8Array[] = [];
   for (const name of paletteNames) {
-    let palette = await loadGoodsPalette(roots, name, paletteAliases);
+    let palette =
+      name === FROST_AMULET_PALETTE
+        ? frostAmuletPalette(
+            (await loadGoodsPalette(roots, FROST_AMULET_SOURCE_PALETTE, paletteAliases)) ?? identityPalette(),
+          )
+        : await loadGoodsPalette(roots, name, paletteAliases);
     if (palette === undefined) {
       console.warn(`[pipeline] goods: palette "${name}" unavailable; using neutral row`);
       palette = identityPalette();
@@ -111,4 +124,27 @@ export async function convertGoodsStage(
   await writeJsonFile(outDir, `${GOODS_CONTENT_DIR}/manifest.json`, manifest);
 
   return { frames, palettes: paletteNames.length, icons: Object.keys(icons).length };
+}
+
+/** Recolour a 768-byte RGB palette into a glacial blue-cyan ramp preserving its luminance curve. */
+function frostAmuletPalette(source: Uint8Array): Uint8Array {
+  const out = new Uint8Array(source.length);
+  for (let i = 0; i + 2 < source.length; i += 3) {
+    const r = source[i] ?? 0;
+    const g = source[i + 1] ?? 0;
+    const b = source[i + 2] ?? 0;
+    const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (l <= 0.5) {
+      const t = l * 2;
+      out[i] = Math.round(16 + (74 - 16) * t);
+      out[i + 1] = Math.round(46 + (188 - 46) * t);
+      out[i + 2] = Math.round(96 + (245 - 96) * t);
+    } else {
+      const t = (l - 0.5) * 2;
+      out[i] = Math.round(74 + (236 - 74) * t);
+      out[i + 1] = Math.round(188 + (250 - 188) * t);
+      out[i + 2] = Math.round(245 + (255 - 245) * t);
+    }
+  }
+  return out;
 }

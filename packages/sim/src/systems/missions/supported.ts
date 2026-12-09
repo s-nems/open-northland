@@ -146,6 +146,8 @@ export const SUPPORTED_RESULTS = [
   'SetPlayerLootless',
   'SetDarkness',
   'DamageHumansInArea',
+  'ApplyEffectInArea',
+  'ApplyEffectToHumans',
   'RepairHouses',
   'SetHousesHitpoints',
   'SetVehiclesHitpoints',

@@ -257,7 +257,7 @@ describe('combat amulets', () => {
         if (reactions.some((r) => r.kind === 'stun')) {
           expect(wasCritical).toBe(true);
           broken++;
-          applyPendingHitReactions(s.world, reactions);
+          applyPendingHitReactions(s.world, ctxOf(s), reactions);
           // The swing gives way to a three-second stun.
           expect(s.world.get(target, CurrentAtomic)).toMatchObject({
             duration: 36,

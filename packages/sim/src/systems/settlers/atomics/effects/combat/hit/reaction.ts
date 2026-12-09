@@ -3,6 +3,7 @@ import {
   addCurrentAtomic,
   CurrentAtomic,
   Engagement,
+  isFrozen,
   MealBreak,
   NeedOrder,
   PlayerOrder,
@@ -12,6 +13,7 @@ import {
 } from '../../../../../../components/index.js';
 import { TICKS_PER_SECOND } from '../../../../../../core/loop.js';
 import type { Entity, World } from '../../../../../../ecs/world.js';
+import { chill } from '../../../../../conflict/frost.js';
 import type { SystemContext } from '../../../../../context.js';
 import { clearNavState, isTravelling } from '../../../../../movement/nav-state.js';
 import {
@@ -46,16 +48,26 @@ export type PendingHitReaction =
   | { readonly kind: 'flinch'; readonly victim: Entity; readonly duration: number }
   | { readonly kind: 'wake'; readonly victim: Entity }
   | { readonly kind: 'stun'; readonly victim: Entity }
-  | { readonly kind: 'halt'; readonly victim: Entity };
+  | { readonly kind: 'halt'; readonly victim: Entity }
+  | { readonly kind: 'chill'; readonly victim: Entity; readonly points: number };
 
 /**
  * Apply each struck survivor's reaction, deferred past the hit pass's own loop. Touching the atomic store
  * that pass iterates would let a victim visited later advance its own fresh clip the same tick, coupling
- * the result to iteration order; deferring makes the flinch begin advancing the next tick. Two hits on one
- * victim push the same reaction, so last-wins is harmless.
+ * the result to iteration order; deferring makes the flinch begin advancing the next tick. Chill runs
+ * first so a freezing blow captures the victim's pre-hit pose and takes precedence over flinch or stun.
  */
-export function applyPendingHitReactions(world: World, pending: readonly PendingHitReaction[]): void {
+export function applyPendingHitReactions(
+  world: World,
+  ctx: SystemContext,
+  pending: readonly PendingHitReaction[],
+): void {
   for (const reaction of pending) {
+    if (reaction.kind === 'chill') chill(world, ctx, reaction.victim, reaction.points);
+  }
+  for (const reaction of pending) {
+    if (reaction.kind === 'chill') continue;
+    if (isFrozen(world, reaction.victim)) continue;
     if (reaction.kind === 'wake') {
       removeCurrentAtomic(world, reaction.victim);
       continue;

@@ -1893,7 +1893,7 @@
           ],
           "humans": [
             {
-              "behaviourFlags": 1048575,
+              "behaviourFlags": 2097151,
               "equipment": {
                 "armor": "mail",
                 "boots": "shoes"
@@ -4623,7 +4623,7 @@
               "other": [],
               "results": [
                 {
-                  "amount": 1048575,
+                  "amount": 2097151,
                   "flag": true,
                   "opcode": "SetPlayerBehaviourFlag",
                   "player": 0
@@ -4644,7 +4644,7 @@
               "other": [],
               "results": [
                 {
-                  "amount": 1048575,
+                  "amount": 2097151,
                   "flag": true,
                   "humanId": 1,
                   "opcode": "SetHumanBehaviourFlag"
@@ -5491,7 +5491,7 @@
               "other": [],
               "results": [
                 {
-                  "behaviour": 1048575,
+                  "behaviour": 2097151,
                   "hero": {
                     "name": "unarmed",
                     "ref": "name"
@@ -5515,7 +5515,7 @@
                 },
                 {
                   "amount": 2,
-                  "behaviour": 1048575,
+                  "behaviour": 2097151,
                   "humanId": 0,
                   "opcode": "SetHumanX",
                   "pinned": true,
@@ -6717,6 +6717,70 @@
                 {
                   "darknessPct": 0,
                   "opcode": "SetDarkness"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "applyEffectInArea",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amountPct": 50,
+                  "effect": "frost",
+                  "opcode": "ApplyEffectInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amountPct": 100,
+                  "effect": "frost",
+                  "opcode": "ApplyEffectInArea",
+                  "player": 20,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "applyEffectToPeople",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amountPct": 50,
+                  "effect": "frost",
+                  "humanId": 1,
+                  "opcode": "ApplyEffectToHumans"
+                },
+                {
+                  "amountPct": 100,
+                  "effect": "frost",
+                  "humanId": 0,
+                  "opcode": "ApplyEffectToHumans"
                 }
               ],
               "successfullIf": 0,
@@ -9617,6 +9681,14 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

@@ -1039,6 +1039,7 @@ export const plGame = {
       criticalHit: '{chance}% szans na cios ×{times}',
       damageTaken: '-{pct}% otrzymanych obrażeń',
       walk: 'Szybszy marsz',
+      frost: 'Chłodzi i zamraża przy trafieniu',
       uses: 'Łyków: {count}',
       lasting: 'Nie zużywa się',
     },

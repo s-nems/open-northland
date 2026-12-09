@@ -21,7 +21,13 @@ import {
   addGoodsToVehicles,
   removeGoodsFromArea,
 } from './goods.js';
-import { damageHousesInArea, damageHumansInArea, healHumansInArea } from './health.js';
+import {
+  applyEffectInArea,
+  applyEffectToHumans,
+  damageHousesInArea,
+  damageHumansInArea,
+  healHumansInArea,
+} from './health.js';
 import { repairScriptedHouses, setScriptedHitpoints } from './hitpoints.js';
 import { placeScriptedHouse, setHouseLandscapeOverlay, setScriptedHouseLevel } from './houses.js';
 import { scriptInfoLine } from './info.js';
@@ -283,6 +289,12 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'DamageHumansInArea':
       damageHumansInArea(pass, result);
+      return;
+    case 'ApplyEffectInArea':
+      applyEffectInArea(pass, result);
+      return;
+    case 'ApplyEffectToHumans':
+      applyEffectToHumans(pass, result);
       return;
     case 'RepairHouses':
       repairScriptedHouses(pass, result);

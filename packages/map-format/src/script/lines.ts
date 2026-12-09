@@ -31,6 +31,7 @@ import {
   RESULTS_NOT_RUN,
   type ResultNotRun,
   type RowOf,
+  SCRIPT_EFFECTS,
   Seat,
   Stance,
   SubMapId,
@@ -280,6 +281,8 @@ export const LINE_VALUES = {
   musicPlay: z.enum(MUSIC_PLAYS),
   /** A control of the game's interface, by name. */
   uiControl: z.enum(UI_CONTROLS),
+  /** An effect applied to living bodies by a rule. */
+  effect: z.enum(SCRIPT_EFFECTS),
   /** A film of the map's campaign, by its number. */
   film: z
     .number()
@@ -307,6 +310,8 @@ export const LINE_VALUES = {
   chance: z.number().int().min(1).max(CHANCE_MAX_PCT),
   /** A share of a unit's full hit points, in percent. */
   healthShare: z.number().int().min(1).max(HEALTH_SHARE_MAX_PCT),
+  /** A share of a full effect, in percent (1..100). */
+  effectShare: z.number().int().min(1).max(HEALTH_SHARE_MAX_PCT),
   /** The share of a group's members a line reaches, in percent, each member drawn alone; the whole
    *  group draws nothing. */
   share: z.number().int().min(1).max(SHARE_WHOLE_PCT),
@@ -773,6 +778,17 @@ const OWN_RESULT_FIELDS = {
     { field: 'description', value: 'textOrNone', into: 'detailStringId' },
   ],
   DamageHumansInArea: [OWN_EVERY_SEAT, OWN_AREA, HITPOINT_AMOUNT, HITPOINT_UNIT],
+  ApplyEffectInArea: [
+    OWN_EVERY_SEAT,
+    OWN_AREA,
+    { field: 'effect', value: 'effect', into: 'effect' },
+    { field: 'amountPct', value: 'effectShare', into: 'amountPct' },
+  ],
+  ApplyEffectToHumans: [
+    { field: 'people', value: 'people', into: 'humanId' },
+    { field: 'effect', value: 'effect', into: 'effect' },
+    { field: 'amountPct', value: 'effectShare', into: 'amountPct' },
+  ],
   RepairHouses: [
     { field: 'buildings', value: 'buildings', into: 'objectId' },
     HITPOINT_AMOUNT,

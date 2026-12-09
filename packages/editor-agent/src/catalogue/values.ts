@@ -12,6 +12,7 @@ import {
   PLACED_SCALE_FULL_PCT,
   PLACED_SCALE_MAX_PCT,
   PLACED_SCALE_MIN_PCT,
+  SCRIPT_EFFECTS,
   SEAT_MAX,
   UI_CONTROLS,
 } from '@open-northland/data';
@@ -140,6 +141,8 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
     'a sound name (search in "sound"), or {"recording": "<asset id>"}: a recording of the map, the 16-hex-digit asset id of one of its "audio/ogg" files',
   music: `${choices(MAP_MUSIC_NAMES)}: a piece of the original's music; {"recording": "<asset id>"}: a recording of the map, which loops; or "mapMusic": the music the map or sub-map lists`,
   uiControl: `${choices(UI_CONTROLS)}: a control of the game's interface, highlighted while it is on screen`,
+  effect: `${choices(SCRIPT_EFFECTS)}: an effect applied to living bodies`,
+  effectShare: '1..100, percent of a full effect (100 freezes solid for frost)',
   film: `a film of the map's campaign 0..${CAMPAIGN_FILM_SLOTS - 1}`,
   overlay: `an overlay slot of the building's graphics 0..${HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1}`,
   tint: `a colour "#rrggbb", lowercase, each channel / 128 multiplying the ground; "${NEUTRAL_TINT_COLOUR}" takes the tint off`,

@@ -1806,7 +1806,8 @@
                 "spawnsDefending",
                 "walksFast",
                 "ageless",
-                "glows"
+                "glows",
+                "frostBlows"
               ],
               "active": true
             }
@@ -1845,7 +1846,8 @@
                 "spawnsDefending",
                 "walksFast",
                 "ageless",
-                "glows"
+                "glows",
+                "frostBlows"
               ],
               "active": true
             },
@@ -2501,7 +2503,8 @@
                 "spawnsDefending",
                 "walksFast",
                 "ageless",
-                "glows"
+                "glows",
+                "frostBlows"
               ],
               "count": 1
             },
@@ -2533,7 +2536,8 @@
                 "spawnsDefending",
                 "walksFast",
                 "ageless",
-                "glows"
+                "glows",
+                "frostBlows"
               ],
               "count": 2
             }
@@ -3589,6 +3593,56 @@
             {
               "kind": "setDarkness",
               "darknessPct": 0
+            }
+          ]
+        },
+        {
+          "id": "r197",
+          "label": "applyEffectInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "applyEffectInArea",
+              "seat": 0,
+              "area": "a1",
+              "effect": "frost",
+              "amountPct": 50
+            },
+            {
+              "kind": "applyEffectInArea",
+              "seat": "every",
+              "area": "a1",
+              "effect": "frost",
+              "amountPct": 100
+            }
+          ]
+        },
+        {
+          "id": "r198",
+          "label": "applyEffectToPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "applyEffectToPeople",
+              "people": "gp1",
+              "effect": "frost",
+              "amountPct": 50
+            },
+            {
+              "kind": "applyEffectToPeople",
+              "people": "untaggedPeople",
+              "effect": "frost",
+              "amountPct": 100
             }
           ]
         },
@@ -5697,6 +5751,14 @@
             {
               "kind": "always",
               "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
             }
           ],
           "actions": []
@@ -6295,7 +6357,8 @@
         "spawnsDefending",
         "walksFast",
         "ageless",
-        "glows"
+        "glows",
+        "frostBlows"
       ],
       "equipment": {
         "armor": "mail",

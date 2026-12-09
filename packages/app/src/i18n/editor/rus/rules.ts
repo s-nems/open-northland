@@ -591,6 +591,8 @@ export const rules = {
       comparison: 'сравнение',
       chancePct: 'шанс в процентах',
       healthPct: 'доля очков здоровья в процентах',
+      effect: 'эффект',
+      amountPct: 'сила в процентах',
       sharePct: 'доля группы в процентах',
       darknessPct: 'темнота в процентах полной ночи',
       weapon: 'оружие',
@@ -984,6 +986,11 @@ export const rules = {
       replacePeopleWeapon:
         'кто из группы {people} сражается оружием: {weapon}, получает взамен новое: {newWeapon}',
       healPeopleInArea: 'вылечи всех в области {area}',
+      applyEffectInArea: {
+        seat: 'наложи эффект {effect} ({amountPct}%) на людей игрока {seat} в области {area}',
+        every: 'наложи эффект {effect} ({amountPct}%) на всех в области {area}',
+      },
+      applyEffectToPeople: 'наложи эффект {effect} ({amountPct}%) на группу {people}',
       damagePeopleInArea: {
         points: plural(
           'рань людей игрока {seat} в области {area} на {amount} очко здоровья',
@@ -1317,6 +1324,7 @@ export const rules = {
       walksFast: 'ходит быстрее',
       ageless: 'не взрослеет',
       glows: 'сияние героя',
+      frostBlows: 'ледяные удары',
       guard: 'охраняет своё место',
       storyCharacter: 'сюжетный персонаж',
     },
@@ -1338,6 +1346,9 @@ export const rules = {
       wolves: 'волки',
       armor: 'доспехи',
       lions: 'львы',
+    },
+    effects: {
+      frost: 'мороз',
     },
     controls: {
       buildMenu: 'кнопка «Строить» на панели',
@@ -1420,6 +1431,8 @@ export const rules = {
       results: {
         switchOnRule: 'включи включить запусти запустить',
         damagePeopleInArea: 'урон рана ранить чума яд',
+        applyEffectInArea: 'эффект мороз заморозка холод буря замедление',
+        applyEffectToPeople: 'эффект мороз заморозка холод замедление группа',
         repairBuildings: 'починить ремонт',
         setBuildingHitpoints: 'урон ремонт здоровье здания',
         setVehicleHitpoints: 'урон ремонт корабль машина здоровье',

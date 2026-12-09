@@ -588,6 +588,8 @@ export const rules = {
       comparison: 'porównanie',
       chancePct: 'szansa w procentach',
       healthPct: 'część punktów zdrowia w procentach',
+      effect: 'efekt',
+      amountPct: 'siła w procentach',
       sharePct: 'część grupy w procentach',
       darknessPct: 'ciemność w procentach pełnej nocy',
       weapon: 'broń',
@@ -964,6 +966,11 @@ export const rules = {
       equipPeople: 'wyposaż grupę {people} w przedmiot: {good}[, każdego z szansą {sharePct}%]',
       replacePeopleWeapon: 'kto z grupy {people} walczy bronią: {weapon}, dostaje w zamian nową: {newWeapon}',
       healPeopleInArea: 'ulecz wszystkich w obszarze {area}',
+      applyEffectInArea: {
+        seat: 'nałóż efekt {effect} ({amountPct}%) na ludzi gracza {seat} w obszarze {area}',
+        every: 'nałóż efekt {effect} ({amountPct}%) na wszystkich w obszarze {area}',
+      },
+      applyEffectToPeople: 'nałóż efekt {effect} ({amountPct}%) na grupę {people}',
       damagePeopleInArea: {
         points: plural('zrań ludzi gracza {seat} w obszarze {area} o {amount} pkt zdrowia'),
         percent: plural('zrań ludzi gracza {seat} w obszarze {area} o {amount}% ich punktów zdrowia'),
@@ -1284,6 +1291,7 @@ export const rules = {
       walksFast: 'chodzi szybciej',
       ageless: 'nie dorasta',
       glows: 'poświata bohatera',
+      frostBlows: 'lodowe ciosy',
       guard: 'pilnuje miejsca',
       storyCharacter: 'postać fabularna',
     },
@@ -1305,6 +1313,9 @@ export const rules = {
       wolves: 'wilki',
       armor: 'zbroje',
       lions: 'lwy',
+    },
+    effects: {
+      frost: 'mróz',
     },
     controls: {
       buildMenu: 'przycisk „Buduj” na pasku',
@@ -1389,6 +1400,8 @@ export const rules = {
       results: {
         switchOnRule: 'włącz uruchom aktywuj',
         damagePeopleInArea: 'obrażenia rań zranienie zaraza trucizna',
+        applyEffectInArea: 'efekt mróz szron zamrożenie zamieć burza chłód spowolnienie',
+        applyEffectToPeople: 'efekt mróz szron zamrożenie chłód spowolnienie grupa',
         repairBuildings: 'napraw naprawa remont',
         setBuildingHitpoints: 'zdrowie budynku uszkodzenie naprawa',
         setVehicleHitpoints: 'zdrowie statku wehikułu uszkodzenie naprawa',

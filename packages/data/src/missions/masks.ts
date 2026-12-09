@@ -39,6 +39,8 @@ export const MISSION_BEHAVIOUR = {
   AGELESS: 1 << 18,
   /** Drawn with the owner-coloured glow a hero wears; a map's gear steps pass such a soldier over. */
   GLOWS: 1 << 19,
+  /** Open Northland addition: damaging blows and shots apply frost in proportion to target max hit points. */
+  FROST_BLOWS: 1 << 20,
 } as const;
 
 /** The house bits this build acts on; bit 0 is the only one with a located reader. */

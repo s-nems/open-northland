@@ -66,6 +66,7 @@ export const GOOD_AMULET_STRENGTH = 152;
 export const GOOD_AMULET_DEFENSE = 153;
 export const GOOD_AMULET_CRITICAL_HIT = 154;
 export const GOOD_AMULET_SPEED = 155;
+export const GOOD_AMULET_FROST = 166;
 /** The carts, small ship and catapult (`goodtypes.ini` 59/60/61/63): yard-built vehicle goods, never
  *  stocked. */
 export const GOOD_HANDCART = 159;
@@ -111,6 +112,8 @@ const IRON_TOOL_WORK_FACTOR_PCT = 175;
 const AMULET_RESTORE_PCT = 40;
 /** Our balance, departing from the original's 150. */
 const AMULET_STRENGTH_DAMAGE_PCT = 140;
+/** Percent of full frost applied per 100% of target max hit points dealt (frost amulet, approximation). */
+const AMULET_FROST_ON_HIT_PCT = 150;
 /** Our balance, departing from the original's 20% for 200%. */
 const AMULET_CRITICAL_HIT = { chancePct: 35, damagePct: 150 } as const;
 /** Our balance, departing from the original's 50. */
@@ -296,5 +299,12 @@ export const EQUIP_GOODS: readonly EquipGoodSpec[] = [
     category: 'misc',
     wears: false,
     walkStepTicksSaved: AMULET_SPEED_STEP_TICKS_SAVED,
+  },
+  {
+    typeId: GOOD_AMULET_FROST,
+    id: 'amulet_frost',
+    category: 'misc',
+    wears: false,
+    frostOnHitPct: AMULET_FROST_ON_HIT_PCT,
   },
 ];

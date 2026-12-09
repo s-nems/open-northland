@@ -558,6 +558,8 @@ export const rules = {
       comparison: 'comparison',
       chancePct: 'chance in percent',
       healthPct: 'share of hit points in percent',
+      effect: 'effect',
+      amountPct: 'strength in percent',
       sharePct: 'share of the group in percent',
       darknessPct: 'darkness in percent of a full night',
       weapon: 'weapon',
@@ -925,6 +927,11 @@ export const rules = {
       replacePeopleWeapon:
         'whoever of group {people} fights with: {weapon} gets a fresh one instead: {newWeapon}',
       healPeopleInArea: 'heal everyone in area {area}',
+      applyEffectInArea: {
+        seat: 'apply effect {effect} ({amountPct}%) to the people of player {seat} in area {area}',
+        every: 'apply effect {effect} ({amountPct}%) to everyone in area {area}',
+      },
+      applyEffectToPeople: 'apply effect {effect} ({amountPct}%) to group {people}',
       damagePeopleInArea: {
         points: plural(
           'wound the people of player {seat} in area {area} by {amount} hit point',
@@ -1251,6 +1258,7 @@ export const rules = {
       walksFast: 'walks faster',
       ageless: 'does not grow up',
       glows: "a hero's glow",
+      frostBlows: 'frost blows',
       guard: 'guards its place',
       storyCharacter: 'story character',
     },
@@ -1272,6 +1280,9 @@ export const rules = {
       wolves: 'wolves',
       armor: 'armour',
       lions: 'lions',
+    },
+    effects: {
+      frost: 'frost',
     },
     controls: {
       buildMenu: '"Build" button on the beam',
@@ -1354,6 +1365,8 @@ export const rules = {
       results: {
         switchOnRule: 'start enable launch',
         damagePeopleInArea: 'damage hurt wound plague poison volcano',
+        applyEffectInArea: 'effect frost freeze chill blizzard storm cold slow',
+        applyEffectToPeople: 'effect frost freeze chill cold slow group',
         repairBuildings: 'repair mend fix',
         setBuildingHitpoints: 'damage repair health',
         setVehicleHitpoints: 'damage repair ship health',

@@ -16,10 +16,13 @@ export const Frost = defineComponent<{
 
 export const FROST_FULL = 1000;
 export const FROST_THAW_PER_TICK = 4;
-export const FROZEN_TICKS = 30 * TICKS_PER_SECOND;
+export const FROZEN_TICKS = 10 * TICKS_PER_SECOND;
 export const FROST_AFTER_THAW = FROST_FULL / 2;
-/** The percent of its pace a body just short of freezing has lost; less frost takes a like share. */
+/** The percent of its pace a body just short of freezing has lost; less frost takes a concave share. */
 export const FROST_DRAG_PCT = 60;
+/** Default percent of {@link FROST_FULL} applied per 100% of a target's max hit points dealt. */
+export const FROST_BLOW_PCT = 150;
+const PERCENT = 100;
 
 /** The frost left of `amount` points `elapsed` ticks after they were recorded. */
 export function meltedFrost(amount: number, elapsed: number): number {
@@ -32,7 +35,17 @@ export function frostAt(world: World, e: Entity, tick: number): number {
   return frost === undefined ? 0 : meltedFrost(frost.amount, tick - frost.tick);
 }
 
-/** The percent of its walking, striking and working pace `amount` points of frost take off a body. */
+/** The percent of its walking, striking and working pace `amount` points of frost take off a body:
+ *  concave (`1 - (1 - t)^2`), so early chill slows sharply and later chill approaches the cap smoothly. */
 export function frostDragPct(amount: number): number {
-  return Math.floor((Math.min(amount, FROST_FULL) * FROST_DRAG_PCT) / FROST_FULL);
+  const clamped = Math.max(0, Math.min(amount, FROST_FULL));
+  const rest = FROST_FULL - clamped;
+  return Math.floor(((FROST_FULL * FROST_FULL - rest * rest) * FROST_DRAG_PCT) / (FROST_FULL * FROST_FULL));
+}
+
+/** Frost points a blow dealing `damage` to a target with `maxHealth` applies at `frostPct` percent of
+ *  {@link FROST_FULL} per full health pool. */
+export function frostFromDamage(damage: number, maxHealth: number, frostPct: number): number {
+  if (damage <= 0 || maxHealth <= 0 || frostPct <= 0) return 0;
+  return Math.floor((damage * FROST_FULL * frostPct) / (maxHealth * PERCENT));
 }

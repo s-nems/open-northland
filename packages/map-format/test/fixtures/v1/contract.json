@@ -484,6 +484,8 @@
       "allowGood": ["seat: seat", "tribe: tribe", "good: good"],
       "allowHouseType": ["seat: seat", "tribe: tribe", "houseType: houseType"],
       "allowProfession": ["seat: seat", "figure: figure"],
+      "applyEffectInArea": ["seat: everySeat", "area: area", "effect: effect", "amountPct: effectShare"],
+      "applyEffectToPeople": ["people: people", "effect: effect", "amountPct: effectShare"],
       "clearHighlights": ["seat: everySeat"],
       "clearInfoLine": ["seat: everySeat", "infoLine: infoLine"],
       "damageBuildingsInArea": [
@@ -697,6 +699,7 @@
     },
     "personTraits": {
       "ageless": 18,
+      "frostBlows": 20,
       "ghost": 14,
       "glows": 19,
       "hiddenFromAnimals": 13,

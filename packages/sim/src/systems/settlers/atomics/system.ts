@@ -55,7 +55,7 @@ export const atomicSystem: System = (world, ctx) => {
     advanceAtomic(world, ctx, e, needsOn, pendingReactions);
     schedule.settle(e);
   }
-  applyPendingHitReactions(world, pendingReactions);
+  applyPendingHitReactions(world, ctx, pendingReactions);
 };
 
 /** Run one tick of `e`'s atomic: its checks, the events its clip authors on this tick, and its end. */

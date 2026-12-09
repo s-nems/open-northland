@@ -1286,6 +1286,10 @@ export const objects = {
           label: 'Cios nie wszczyna alarmu',
           tip: 'Uderzony broni się sam, ale nikt z jego strony nie rusza mu na pomoc.',
         },
+        frostBlows: {
+          label: 'Lodowe ciosy',
+          tip: 'Zadające obrażenia ciosy i strzały chłodzą cel proporcjonalnie do jego zdrowia, spowalniając go aż do zamrożenia.',
+        },
         hiddenFromAnimals: {
           label: 'Dzikie zwierzęta go omijają',
           tip: 'Dzikie zwierzę, które szuka ofiary, go pomija.',

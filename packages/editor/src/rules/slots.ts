@@ -123,6 +123,7 @@ export type SlotPick =
         | 'sound'
         | 'music'
         | 'uiControl'
+        | 'effect'
         | 'house'
         | 'landscape'
         | 'chest'
@@ -248,6 +249,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'sound':
     case 'music':
     case 'uiControl':
+    case 'effect':
       return { kind: field.value };
     case 'figure':
     case 'identity':
@@ -319,6 +321,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'chance':
       return number(FIRST_COUNT, CHANCE_MAX_PCT);
     case 'healthShare':
+    case 'effectShare':
       return number(FIRST_COUNT, HEALTH_SHARE_MAX_PCT);
     case 'share':
       return number(FIRST_COUNT, SHARE_WHOLE_PCT);

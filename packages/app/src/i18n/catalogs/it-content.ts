@@ -158,6 +158,7 @@ export const itContent = {
     amulet_defense: 'Amuleto della difesa',
     amulet_crithit: 'Amuleto della precisione',
     amulet_speed: 'Amuleto del vento',
+    amulet_frost: 'Amuleto del gelo',
     prey: 'Preda',
     sheep: 'Pecora',
     cattle: 'Bue',

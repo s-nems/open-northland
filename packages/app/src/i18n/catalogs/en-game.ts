@@ -1059,6 +1059,7 @@ export const enGame = {
       criticalHit: '{chance}% chance of a ×{times} blow',
       damageTaken: '-{pct}% damage taken',
       walk: 'Faster march',
+      frost: 'Chills and freezes on hit',
       uses: '{count} sips',
       lasting: 'Never wears out',
     },

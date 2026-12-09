@@ -480,6 +480,17 @@ export const RESULT_ROWS = {
     starts: { unit: IN_POINTS },
     aliases: ['damage', 'hurt', 'wound', 'hp', 'health', 'plague', 'poison'],
   },
+  applyEffectInArea: {
+    category: 'people',
+    readings: bySeat('seat', 'every'),
+    starts: { effect: 'frost' },
+    aliases: ['effect', 'frost', 'freeze', 'chill', 'blizzard', 'storm', 'cold', 'slow'],
+  },
+  applyEffectToPeople: {
+    category: 'people',
+    starts: { effect: 'frost' },
+    aliases: ['effect', 'frost', 'freeze', 'chill', 'cold', 'slow'],
+  },
   equipPeople: {
     category: 'people',
     optional: { sharePct: SHARE_WHOLE_PCT },

@@ -24,6 +24,7 @@ import {
 import { buildingBodyNodes } from '../../../../../conflict/target-node.js';
 import { attackClipTiming, type MissileShot } from '../../../../../conflict/weapons.js';
 import type { SystemContext } from '../../../../../context.js';
+import { frostOnHitPctOf } from '../../../../../equipment/index.js';
 import { type BlowShare, personalFightPoints } from '../../../../../progression/index.js';
 import { isHero, trySettlerIdentity } from '../../../../../readviews/index.js';
 import { entityNode } from '../../../../../spatial/nodes.js';
@@ -45,6 +46,7 @@ export interface LooseShot {
   readonly aim: { readonly x: Fixed; readonly y: Fixed };
   /** Where the shot leaves from when its source stands nowhere on the map: the ship a deck bowman rides. */
   readonly from?: { readonly x: Fixed; readonly y: Fixed };
+  readonly frostOnHitPct?: number;
 }
 
 /**
@@ -88,6 +90,7 @@ export function looseSettlerShot(
   if (release === undefined) return;
   const experience = world.tryGet(shooter, SettlerProgress)?.experience ?? new Map<number, number>();
   const settler = trySettlerIdentity(world, ctx.content, shooter);
+  const frostOnHitPct = frostOnHitPctOf(world, ctx.content, shooter);
   looseProjectile(world, ctx, {
     source: shooter,
     target,
@@ -99,6 +102,7 @@ export function looseSettlerShot(
     cover: null,
     aim: settlerAim(world, ctx, shooter, body, target, weapon.speed, experience, extraSpread),
     ...(body !== shooter ? { from: release } : {}),
+    ...(frostOnHitPct > 0 ? { frostOnHitPct } : {}),
   });
 }
 
@@ -160,6 +164,7 @@ export function looseProjectile(world: World, ctx: SystemContext, shot: LooseSho
     weaponMainType: shot.weaponMainType,
     blowTicks: shot.blowTicks,
     ...(shot.blowShare !== undefined ? { blowShare: shot.blowShare } : {}),
+    ...(shot.frostOnHitPct !== undefined ? { frostOnHitPct: shot.frostOnHitPct } : {}),
     missSounds: { ...shot.weapon.missSounds },
     munitionType: shot.weapon.munitionType,
     // Frozen at release: the render's ballistic-arc origin and the landing blow's direction.

@@ -971,6 +971,19 @@
             {
               "kind": "setDarkness",
               "darknessPct": null
+            },
+            {
+              "kind": "applyEffectInArea",
+              "seat": null,
+              "area": null,
+              "effect": null,
+              "amountPct": null
+            },
+            {
+              "kind": "applyEffectToPeople",
+              "people": null,
+              "effect": null,
+              "amountPct": null
             }
           ]
         }

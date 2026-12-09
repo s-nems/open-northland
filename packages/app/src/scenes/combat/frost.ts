@@ -26,7 +26,7 @@ const VIEW = { focus: { x: 8, y: 8 }, zoom: 1.5 };
 const ENDURANCE = 1_000_000;
 const CHILL_STEP = FROST_FULL / 4;
 const HALF_FROST = FROST_FULL / 2;
-const RUN_TICKS = 120;
+const RUN_TICKS = 90;
 /** Two walkers set off side by side along the map's foot, one of them heavy with frost. */
 const WALK = { fromX: 2, toX: 14, y: 13, besideY: 14 };
 const HEAVY_FROST = FROST_FULL - CHILL_STEP / 2;

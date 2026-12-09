@@ -91,6 +91,8 @@ export const EquipClass = z
     damageTakenPct: z.number().int().min(0).max(100).optional(),
     /** Ticks taken off every step of the bearer's walk, before the age and weight terms (speed amulet 2). */
     walkStepTicksSaved: z.number().int().positive().optional(),
+    /** Percent of full frost applied to a surviving target per 100% of its max hit points dealt (frost amulet). */
+    frostOnHitPct: z.number().int().positive().optional(),
   })
   // Wear steps are ONE/uses, so a wearing item with no rated uses would never break.
   .refine((e) => !e.wears || e.uses !== undefined, {
@@ -103,7 +105,8 @@ export const EquipClass = z
       (e.damageDealtPct === undefined &&
         e.criticalHit === undefined &&
         e.damageTakenPct === undefined &&
-        e.walkStepTicksSaved === undefined),
+        e.walkStepTicksSaved === undefined &&
+        e.frostOnHitPct === undefined),
     { message: 'a carried effect belongs on a misc good' },
   )
   // A permanent good may top up hunger or fatigue (the amulets do), but a wounded bearer would drink a

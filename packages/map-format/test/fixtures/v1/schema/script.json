@@ -6217,6 +6217,98 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "applyEffectInArea"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AreaId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "effect": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.effect"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amountPct": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.chance"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "area", "effect", "amountPct"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "applyEffectToPeople"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "effect": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.effect"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amountPct": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.chance"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "people", "effect", "amountPct"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "repairBuildings"
                           },
                           "buildings": {
@@ -8218,7 +8310,7 @@
                             "needsFrozen", "idle", "passive", "invulnerable", "noMessages",
                             "uncontrollable", "jobLocked", "imported", "walksAnywhere", "walksSlowly",
                             "noJobExperience", "shoesLast", "hiddenFromAnimals", "ghost", "quietBlow",
-                            "spawnsDefending", "walksFast", "ageless", "glows"
+                            "spawnsDefending", "walksFast", "ageless", "glows", "frostBlows"
                           ]
                         },
                         {
@@ -8377,7 +8469,7 @@
                             "needsFrozen", "idle", "passive", "invulnerable", "noMessages",
                             "uncontrollable", "jobLocked", "imported", "walksAnywhere", "walksSlowly",
                             "noJobExperience", "shoesLast", "hiddenFromAnimals", "ghost", "quietBlow",
-                            "spawnsDefending", "walksFast", "ageless", "glows"
+                            "spawnsDefending", "walksFast", "ageless", "glows", "frostBlows"
                           ]
                         },
                         {
@@ -8517,7 +8609,7 @@
                         "needsFrozen", "idle", "passive", "invulnerable", "noMessages",
                         "uncontrollable", "jobLocked", "imported", "walksAnywhere", "walksSlowly",
                         "noJobExperience", "shoesLast", "hiddenFromAnimals", "ghost", "quietBlow",
-                        "spawnsDefending", "walksFast", "ageless", "glows"
+                        "spawnsDefending", "walksFast", "ageless", "glows", "frostBlows"
                       ]
                     },
                     {
@@ -8983,6 +9075,10 @@
       "maximum": 10000,
       "multipleOf": 100
     },
+    "line.effect": {
+      "type": "string",
+      "enum": ["frost"]
+    },
     "line.everySeat": {
       "anyOf": [
         {
@@ -9219,7 +9315,7 @@
               "needsFrozen", "idle", "passive", "invulnerable", "noMessages", "uncontrollable",
               "jobLocked", "imported", "walksAnywhere", "walksSlowly", "noJobExperience", "shoesLast",
               "hiddenFromAnimals", "ghost", "quietBlow", "spawnsDefending", "walksFast", "ageless",
-              "glows"
+              "glows", "frostBlows"
             ]
           },
           {

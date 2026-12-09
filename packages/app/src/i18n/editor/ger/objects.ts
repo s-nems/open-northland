@@ -1309,6 +1309,10 @@ export const objects = {
           label: 'Schlag löst keinen Alarm aus',
           tip: 'Getroffen wehrt er sich, aber niemand von seiner Seite kommt ihm zu Hilfe.',
         },
+        frostBlows: {
+          label: 'Frostschläge',
+          tip: 'Schaden verursachende Schläge und Schüsse kühlen das Ziel im Verhältnis zu seiner Gesundheit ab, bis es einfriert.',
+        },
         hiddenFromAnimals: {
           label: 'Wildtiere übergehen ihn',
           tip: 'Ein wildes Tier auf der Suche nach Beute übergeht ihn.',

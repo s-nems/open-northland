@@ -457,6 +457,8 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     // or music of the map, which no original script spells.
     case 'personHitpoints':
     case 'uiControl':
+    case 'effect':
+    case 'effectShare':
     case 'healthShare':
     case 'share':
     case 'darkness':

@@ -158,6 +158,7 @@ export const enContent = {
     amulet_defense: 'Amulet of Defence',
     amulet_crithit: 'Amulet of Precision',
     amulet_speed: 'Wind Amulet',
+    amulet_frost: 'Amulet of Frost',
     prey: 'Prey',
     sheep: 'Sheep',
     cattle: 'Ox',

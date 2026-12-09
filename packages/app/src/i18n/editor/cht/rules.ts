@@ -496,6 +496,8 @@ export const rules = {
       comparison: '比較方式',
       chancePct: '機率百分比',
       healthPct: '生命值百分比',
+      effect: '效果',
+      amountPct: '強度百分比',
       sharePct: '群組比例百分比',
       darknessPct: '黑暗程度百分比',
       weapon: '武器',
@@ -782,6 +784,11 @@ export const rules = {
       equipPeople: '給群組 {people}裝備：{good}[，每人有 {sharePct}% 的機會]',
       replacePeopleWeapon: '群組 {people}中使用武器：{weapon}的人換成新的：{newWeapon}',
       healPeopleInArea: '治療區域 {area} 內的所有人',
+      applyEffectInArea: {
+        seat: '對區域 {area} 內玩家 {seat} 的人施加 {effect} 效果（{amountPct}%）',
+        every: '對區域 {area} 內的所有人施加 {effect} 效果（{amountPct}%）',
+      },
+      applyEffectToPeople: '對群組 {people} 施加 {effect} 效果（{amountPct}%）',
       damagePeopleInArea: {
         points: plural('使玩家 {seat} 在區域 {area} 內的人失去 {amount} 點生命值'),
         percent: plural('使玩家 {seat} 在區域 {area} 內的人失去 {amount}% 的生命值'),
@@ -1077,6 +1084,7 @@ export const rules = {
       walksFast: '走得更快',
       ageless: '不會長大',
       glows: '英雄的光暈',
+      frostBlows: '寒霜攻擊',
       guard: '守衛原處',
       storyCharacter: '劇情角色',
     },
@@ -1098,6 +1106,9 @@ export const rules = {
       wolves: '狼',
       armor: '護甲',
       lions: '獅子',
+    },
+    effects: {
+      frost: '寒霜',
     },
     controls: {
       buildMenu: '工具列的「建造」按鈕',
@@ -1180,6 +1191,8 @@ export const rules = {
       results: {
         switchOnRule: '啟用 開始',
         damagePeopleInArea: '傷害 受傷 瘟疫 毒',
+        applyEffectInArea: '效果 寒霜 凍結 暴風雪 減速',
+        applyEffectToPeople: '效果 寒霜 凍結 減速 群組',
         repairBuildings: '修復 修理',
         setBuildingHitpoints: '傷害 修復 生命值 建築',
         setVehicleHitpoints: '傷害 修復 船 載具 生命值',

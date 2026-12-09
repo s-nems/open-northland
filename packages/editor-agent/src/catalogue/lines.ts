@@ -7,6 +7,7 @@ import {
   MISSION_SPAWN_HUMANS,
   MISSION_TRIBUTE_GOODS,
   peopleIndex,
+  SCRIPT_EFFECTS,
   SOLDIER_PROFESSION,
   UI_CONTROLS,
 } from '@open-northland/data';
@@ -268,6 +269,8 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     sound: LOGIC_SOUND_NAMES[0],
     music: MAP_MUSIC_NAMES[0],
     uiControl: UI_CONTROLS[0],
+    effect: SCRIPT_EFFECTS[0],
+    effectShare: 50,
     film: EXAMPLE_FILM,
     overlay: EXAMPLE_OVERLAY,
     tint: EXAMPLE_TINT,

@@ -1,7 +1,8 @@
-import { HOUSE_BEHAVIOUR, NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { HOUSE_BEHAVIOUR, NAMED_SEAT_PLAYER, type ScriptEffect } from '@open-northland/data';
 import {
   Age,
   Building,
+  FROST_FULL,
   Health,
   hasHouseBehaviour,
   isValidPlayer,
@@ -9,15 +10,17 @@ import {
   Person,
   Position,
 } from '../../../components/index.js';
+import { assertNever } from '../../../core/brand.js';
 import type { Entity } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { ownedSettlers } from '../../ai-shared/seat-roster.js';
+import { chill } from '../../conflict/frost.js';
 import { isInvulnerableHuman } from '../../conflict/invulnerable.js';
 import { markStructureDamaged } from '../../economy/repair.js';
 import { woundBearer } from '../../equipment/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionIdOf, ownedBy, withinRange } from '../targets.js';
+import { missionHumans, missionIdOf, ownedBy, withinRange } from '../targets.js';
 import { hitpointsOf } from './hitpoints.js';
 
 /** How many houses one damage line may hit, whatever it addresses (reading: the original fills a
@@ -93,4 +96,45 @@ function peopleOf(pass: MissionPass, player: number): readonly Entity[] {
   if (isValidPlayer(player)) return ownedSettlers(world, player);
   const people = [...world.canonicalQuery(Person, Health, Position)];
   return player === NAMED_SEAT_PLAYER ? people : people.filter((e) => ownedBy(world, e, player));
+}
+
+const PERCENT = 100;
+
+/** Apply `effect` at `amountPct` percent (1..100) to every living person of `player` within `range` of `point`. */
+export function applyEffectInArea(
+  pass: MissionPass,
+  op: Extract<MissionResultOp, { opcode: 'ApplyEffectInArea' }>,
+): void {
+  const { world } = pass;
+  for (const e of peopleOf(pass, op.player)) {
+    if (!withinRange(world, e, op.point, op.range)) continue;
+    const health = world.tryGet(e, Health);
+    if (health === undefined || health.hitpoints <= 0) continue;
+    applyScriptEffect(pass, e, op.effect, op.amountPct);
+  }
+}
+
+/** Apply `effect` at `amountPct` percent (1..100) to every living member of group `humanId`. */
+export function applyEffectToHumans(
+  pass: MissionPass,
+  op: Extract<MissionResultOp, { opcode: 'ApplyEffectToHumans' }>,
+): void {
+  const { world } = pass;
+  for (const e of missionHumans(world, op.humanId)) {
+    const health = world.tryGet(e, Health);
+    if (health === undefined || health.hitpoints <= 0) continue;
+    applyScriptEffect(pass, e, op.effect, op.amountPct);
+  }
+}
+
+function applyScriptEffect(pass: MissionPass, target: Entity, effect: ScriptEffect, amountPct: number): void {
+  switch (effect) {
+    case 'frost': {
+      const points = Math.ceil((Math.max(0, amountPct) * FROST_FULL) / PERCENT);
+      if (points > 0) chill(pass.world, pass.ctx, target, points);
+      return;
+    }
+    default:
+      assertNever(effect);
+  }
 }

@@ -1137,6 +1137,7 @@ export const deGame = {
       criticalHit: '{chance}% Chance auf einen Treffer mit ×{times} Schaden',
       damageTaken: '-{pct}% erlittener Schaden',
       walk: 'Schnelleres Marschtempo',
+      frost: 'Kühlt und friert bei Treffer ein',
       uses: 'Schlucke: {count}',
       lasting: 'Nutzt sich nie ab',
     },

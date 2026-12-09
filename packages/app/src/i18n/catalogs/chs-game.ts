@@ -1028,6 +1028,7 @@ export const chsGame = {
       criticalHit: '{chance}% 几率打出 ×{times} 重击',
       damageTaken: '所受伤害 -{pct}%',
       walk: '行军更快',
+      frost: '命中时附加寒霜并冻结',
       uses: '{count} 口',
       lasting: '永不损耗',
     },

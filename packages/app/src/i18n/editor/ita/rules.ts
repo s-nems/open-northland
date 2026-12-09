@@ -565,6 +565,8 @@ export const rules = {
       comparison: 'confronto',
       chancePct: 'probabilità in percentuale',
       healthPct: 'quota dei punti di salute in percentuale',
+      effect: 'effetto',
+      amountPct: 'intensità in percentuale',
       sharePct: 'quota del gruppo in percentuale',
       darknessPct: 'oscurità in percentuale di una notte piena',
       weapon: 'arma',
@@ -950,6 +952,11 @@ export const rules = {
       replacePeopleWeapon:
         'chi del gruppo {people} combatte con: {weapon} ne riceve in cambio una nuova: {newWeapon}',
       healPeopleInArea: "cura tutti nell'area {area}",
+      applyEffectInArea: {
+        seat: "applica l'effetto {effect} ({amountPct}%) alla gente del giocatore {seat} nell'area {area}",
+        every: "applica l'effetto {effect} ({amountPct}%) a tutti nell'area {area}",
+      },
+      applyEffectToPeople: "applica l'effetto {effect} ({amountPct}%) al gruppo {people}",
       damagePeopleInArea: {
         points: plural(
           "ferisci le persone del giocatore {seat} nell'area {area} di {amount} punto di salute",
@@ -1284,6 +1291,7 @@ export const rules = {
       walksFast: 'cammina più veloce',
       ageless: 'non cresce',
       glows: 'un alone da eroe',
+      frostBlows: 'colpi di gelo',
       guard: 'fa la guardia al suo posto',
       storyCharacter: 'personaggio della storia',
     },
@@ -1305,6 +1313,9 @@ export const rules = {
       wolves: 'lupi',
       armor: 'armature',
       lions: 'leoni',
+    },
+    effects: {
+      frost: 'gelo',
     },
     controls: {
       buildMenu: 'pulsante «Costruisci» sulla barra',
@@ -1388,6 +1399,8 @@ export const rules = {
       results: {
         switchOnRule: 'attiva avvia',
         damagePeopleInArea: 'danno ferisci peste veleno',
+        applyEffectInArea: 'effetto gelo congela freddo tempesta rallenta',
+        applyEffectToPeople: 'effetto gelo congela freddo rallenta gruppo',
         repairBuildings: 'ripara riparazione',
         setBuildingHitpoints: 'danno riparazione salute edificio',
         setVehicleHitpoints: 'danno riparazione nave veicolo salute',
