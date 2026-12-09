@@ -19,6 +19,7 @@ import {
   PlayerContacts,
   Position,
   RoadSite,
+  recordContact,
   Settler,
   Stance,
   UnderConstruction,
@@ -781,17 +782,48 @@ describe('allied vision - mutual friends explore one mask while the rule is on',
     expect(sim.hasMetPlayer(P2, P1)).toBe(true);
   });
 
-  it('allying mid-game merges the masks: each keeps what either explored before', () => {
+  it('allying mid-game merges the masks once both have met: each keeps what either explored before', () => {
     const sim = simOn(FOG_MODE.CLASSIC);
     sim.enqueueSetup({ kind: 'setAlliedVision', enabled: true });
     unit(sim, WEST.x, WEST.y, P0);
     unit(sim, EAST.x, EAST.y, P1);
+    recordContact(sim.world, P0, P1);
+    recordContact(sim.world, P1, P0);
     sim.run(1);
     expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.UNEXPLORED);
     setStance(sim, P0, P1, 'friend');
     setStance(sim, P1, P0, 'friend');
     sim.run(VISION_CADENCE_TICKS);
     expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.VISIBLE);
+    expect(rawState(sim, P0, EAST.x, EAST.y)).toBe(FOG_STATE.VISIBLE);
+  });
+
+  it('shares nothing with unmet allies or on one-way contact; merges once both sides meet', () => {
+    const sim = simOn(FOG_MODE.RECON_FOG_OF_WAR);
+    sim.enqueueSetup({ kind: 'setAlliedVision', enabled: true });
+    setStance(sim, P0, P1, 'friend');
+    setStance(sim, P1, P0, 'friend');
+    const scout = unit(sim, WEST.x, WEST.y, P0, { jobType: SCOUT_JOB });
+    unit(sim, EAST.x, EAST.y, P1); // 18 cells away: neither sees the other
+    sim.run(1);
+    expect(sim.fog?.sharedVisionGroups()).toEqual([]);
+    expect(rawState(sim, P0, EAST.x, EAST.y)).toBe(FOG_STATE.UNEXPLORED);
+    expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.UNEXPLORED);
+
+    // Move scout within its own 30-node eye of P1, outside P1's 15-node civilian eye: one-way contact.
+    teleport(sim, scout, EAST.x - 10, EAST.y);
+    sim.run(VISION_CADENCE_TICKS * 2);
+    expect(sim.hasMetPlayer(P0, P1)).toBe(true);
+    expect(sim.hasMetPlayer(P1, P0)).toBe(false);
+    expect(sim.fog?.sharedVisionGroups()).toEqual([]);
+    expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.UNEXPLORED);
+
+    // Walk inside P1's eye: mutual contact records on the rebuild, then the next rebuild merges masks.
+    teleport(sim, scout, EAST.x - 2, EAST.y);
+    sim.run(VISION_CADENCE_TICKS * 2);
+    expect(sim.hasMetPlayer(P1, P0)).toBe(true);
+    expect(sim.fog?.sharedVisionGroups()).toEqual([[P0, P1]]);
+    expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.EXPLORED);
     expect(rawState(sim, P0, EAST.x, EAST.y)).toBe(FOG_STATE.VISIBLE);
   });
 

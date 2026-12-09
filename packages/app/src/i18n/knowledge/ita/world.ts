@@ -296,7 +296,7 @@ export const WORLD: ArticleGroup = {
               ['Visuale della mappa condivisa', 'no', 'no', 'sì, da entrambe le parti'],
               ['Vittoria condivisa «Ultimo superstite»', 'no', 'no', 'sì, da entrambe le parti'],
             ],
-            foot: 'Una visuale condivisa richiede anche «Mappa condivisa tra alleati» nelle impostazioni della partita.',
+            foot: 'Una visuale condivisa richiede anche «Mappa condivisa tra alleati» nelle impostazioni della partita e un incontro reciproco sulla mappa.',
           },
         },
         {

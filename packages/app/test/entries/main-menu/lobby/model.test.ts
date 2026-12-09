@@ -147,10 +147,10 @@ describe('initialLobbyOptions', () => {
     expect(initialLobbyOptions(new URLSearchParams('needs=bogus'), true).settlerNeeds).toBe(true);
   });
 
-  it('starts a local game with allied vision on for a multiplayer map and off for a single-player one', () => {
+  it('starts a local game with allied vision on for every map kind', () => {
     const none = new URLSearchParams();
-    expect(localLobbyOptions(none, [MAP_TYPE.SINGLE_PLAYER_FREE]).alliedVision).toBe(false);
-    expect(localLobbyOptions(none, []).alliedVision).toBe(false);
+    expect(localLobbyOptions(none, [MAP_TYPE.SINGLE_PLAYER_FREE]).alliedVision).toBe(true);
+    expect(localLobbyOptions(none, []).alliedVision).toBe(true);
     expect(localLobbyOptions(none, [MAP_TYPE.MULTI_PLAYER_FREE]).alliedVision).toBe(true);
     expect(localLobbyOptions(none, [MAP_TYPE.USER_MULTI_PLAYER_FREE]).alliedVision).toBe(true);
     // Not carried: a stray launch flag cannot override the caller's pick.

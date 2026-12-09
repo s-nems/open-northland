@@ -174,7 +174,7 @@ export const chsSurfaces = {
         on: '盟友共享视野',
         off: '各自独立视野',
       },
-      alliedVisionDetail: '互为友好的玩家共享已探明的地面。',
+      alliedVisionDetail: '互为友好的玩家在地图上相遇后共享已探明的地面。',
       progressionDetail: '新职业和新产品所需的经验要求。',
       needsDetail: '饥饿、疲劳及其他需求。',
       storage: {

@@ -283,7 +283,7 @@ export const WORLD: ArticleGroup = {
               ['Shared map view', 'no', 'no', 'yes, both sides'],
               ['Shared "Last one standing" victory', 'no', 'no', 'yes, both sides'],
             ],
-            foot: 'A shared view also needs "Shared allied map" in the match settings.',
+            foot: 'A shared view also needs "Shared allied map" in the match settings and mutual contact on the map.',
           },
         },
         {

@@ -288,7 +288,7 @@ export const WORLD: ArticleGroup = {
               ['Gemeinsame Kartenansicht', 'nein', 'nein', 'ja, beiderseits'],
               ['Gemeinsamer Sieg „Letzter auf der Karte“', 'nein', 'nein', 'ja, beiderseits'],
             ],
-            foot: 'Die gemeinsame Ansicht braucht außerdem die Einstellung „Gemeinsame Karte der Verbündeten“ in den Spieleinstellungen.',
+            foot: 'Die gemeinsame Ansicht braucht außerdem die Einstellung „Gemeinsame Karte der Verbündeten“ in den Spieleinstellungen und gegenseitigen Kontakt auf der Karte.',
           },
         },
         {

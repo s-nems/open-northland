@@ -565,9 +565,8 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   const basicElements = [...mapElements, ...fogOfWar.elements, ...alliedVision.elements, ...peaceElements];
 
   /** What the played map and this screen count as the standard game. The allies' shared map counts
-   *  only where the window holds it, on the campaigns' entry, whose missions keep each map to its
-   *  player. */
-  const scope = (): MatchRuleScope => ({ standardOreYield: standardOreYield(), standardAlliedVision: false });
+   *  only where the window holds it, on the campaigns' entry, where allied vision starts on. */
+  const scope = (): MatchRuleScope => ({ standardOreYield: standardOreYield(), standardAlliedVision: true });
 
   /** Shows `rules` on the custom controls as `reads` reads them; a rule that plays no part while
    *  another is off greys out and keeps its value. */
@@ -679,7 +678,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       rule.state.pending() === false && rule.state.claim(value);
     send({
       ...(inWindow && fogOfWar.state.claim(true) ? { fog: fog.request({ fogOfWar: true }) } : {}),
-      ...(inWindow && alliedVision.state.claim(false) ? { alliedVision: false } : {}),
+      ...(inWindow && alliedVision.state.claim(true) ? { alliedVision: true } : {}),
       ...claimRules(presetPlays(STANDARD_PRESET_RULES), restores),
     });
   }

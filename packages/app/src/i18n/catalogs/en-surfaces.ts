@@ -180,7 +180,7 @@ export const enSurfaces = {
         on: 'Allies see as one',
         off: 'Each player sees alone',
       },
-      alliedVisionDetail: 'Mutually friendly players share explored ground.',
+      alliedVisionDetail: 'Mutually friendly players share explored ground once they have met on the map.',
       progressionDetail: 'Experience requirements for new professions and production.',
       needsDetail: 'Hunger, fatigue and other needs.',
       storage: {

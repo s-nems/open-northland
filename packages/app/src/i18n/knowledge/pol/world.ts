@@ -275,7 +275,7 @@ export const WORLD: ArticleGroup = {
               ['Wspólny widok mapy', 'nie', 'nie', 'tak, obie strony'],
               ['Wspólna wygrana "Ostatni na mapie"', 'nie', 'nie', 'tak, obie strony'],
             ],
-            foot: 'Wspólny widok wymaga też ustawienia "Wspólna mapa sojuszników" w ustawieniach rozgrywki.',
+            foot: 'Wspólny widok wymaga też ustawienia "Wspólna mapa sojuszników" w ustawieniach rozgrywki oraz wzajemnego spotkania na mapie.',
           },
         },
         {

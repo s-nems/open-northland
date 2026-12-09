@@ -207,7 +207,8 @@ export const deSurfaces = {
         on: 'Verbündete sehen dasselbe',
         off: 'Jeder sieht nur selbst',
       },
-      alliedVisionDetail: 'Gegenseitig befreundete Spieler teilen erkundetes Gelände.',
+      alliedVisionDetail:
+        'Gegenseitig befreundete Spieler teilen erkundetes Gelände, sobald sie sich auf der Karte begegnet sind.',
       progressionDetail: 'Erfahrungsvoraussetzungen für neue Berufe und die Produktion.',
       needsDetail: 'Hunger, Müdigkeit und andere Bedürfnisse.',
       storage: {

@@ -175,7 +175,7 @@ export const plSurfaces = {
         on: 'Sojusznicy widzą to samo',
         off: 'Każdy widzi swoje',
       },
-      alliedVisionDetail: 'Gracze wzajemnie przyjaźni dzielą odkryty teren.',
+      alliedVisionDetail: 'Gracze wzajemnie przyjaźni dzielą odkryty teren po spotkaniu się na mapie.',
       progressionDetail: 'Wymagania doświadczenia dla nowych zawodów i produkcji.',
       needsDetail: 'Głód, zmęczenie i pozostałe potrzeby.',
       storage: {

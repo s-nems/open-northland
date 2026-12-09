@@ -1558,6 +1558,15 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
   for (const [index, person] of PREAMBLE_PEOPLE.entries()) {
     sim.enqueueSetup({ kind: 'spawnSettler', x: 4 + 2 * index, y: 22, tribe: VIKING, owner: 0, ...person });
   }
+  // One unit of the second ally beside player 0 so both naturally meet on the map and merge masks.
+  sim.enqueueSetup({
+    kind: 'spawnSettler',
+    jobType: CIVILIST,
+    x: 4,
+    y: 20,
+    tribe: VIKING,
+    owner: ALLY_PAIR[1],
+  });
   // An independent generator stream (any fixed derivation of the fuzz seed works - it only must
   // differ from the sim's seed so the two streams aren't trivially correlated).
   const gen = new Rng(fuzzSeed ^ 0x5eed);

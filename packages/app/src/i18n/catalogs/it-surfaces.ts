@@ -196,7 +196,8 @@ export const itSurfaces = {
         on: 'Gli alleati condividono la vista',
         off: 'Ogni giocatore ha la propria vista',
       },
-      alliedVisionDetail: 'I giocatori alleati tra loro condividono il terreno esplorato.',
+      alliedVisionDetail:
+        'I giocatori alleati tra loro condividono il terreno esplorato dopo essersi incontrati sulla mappa.',
       progressionDetail: 'Esperienza richiesta per nuove professioni e per la produzione.',
       needsDetail: 'Fame, stanchezza e altri bisogni.',
       storage: {

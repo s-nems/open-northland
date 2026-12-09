@@ -34,14 +34,14 @@ export type MatchSetup =
   | { readonly kind: 'campaign' }
   | {
       readonly kind: 'room' | 'local';
-      /** A multiplayer map's lobby offers the map setting and the peace, and starts allies sharing it. */
+      /** A multiplayer map's lobby offers the map setting and the peace. */
       readonly multiplayerMap: boolean;
       /** The played map's room defaults, which name its standard ore richness. */
       readonly roomDefaults: RoomDefaults | undefined;
     };
 
-/** `rules` with what the lobby that set them up offered and counted as standard. A room plays a
- *  multiplayer map and starts allies sharing it whatever the map. */
+/** `rules` with what the lobby that set them up offered and counted as standard. Every lobby starts
+ *  with allied vision on; a room also offers the map setting and the peace whatever the map. */
 export function rulesReadoutSource(rules: SessionRules, setup: MatchSetup): RulesReadoutSource {
   if (setup.kind === 'campaign')
     return {
@@ -55,7 +55,7 @@ export function rulesReadoutSource(rules: SessionRules, setup: MatchSetup): Rule
     rules,
     scope: {
       standardOreYield: mapOreYield(setup.roomDefaults),
-      standardAlliedVision: room ? ROOM_ALLIED_VISION : setup.multiplayerMap,
+      standardAlliedVision: ROOM_ALLIED_VISION,
     },
     mapSetting: room || setup.multiplayerMap,
     customRules: true,

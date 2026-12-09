@@ -122,11 +122,11 @@ const CLASSIC_MAP_FOG: Readonly<Record<LobbyFogModeName, LobbyFogModeName>> = {
   'recon-fow': 'classic-fow',
 };
 
-/** The options a local lobby opens `mapTypes` with: a multiplayer map offers the map setting and
- *  starts with allied vision, a single-player one plays the classic map without it. */
+/** The options a local lobby opens `mapTypes` with: a multiplayer map offers the map setting, a
+ *  single-player one plays the classic map, and both start with allied vision on. */
 export function localLobbyOptions(params: URLSearchParams, mapTypes: readonly number[]): LobbyOptions {
   const multiplayer = isMultiplayerMapType(mapTypes);
-  const options = initialLobbyOptions(params, multiplayer);
+  const options = initialLobbyOptions(params, true);
   return multiplayer ? options : { ...options, fog: CLASSIC_MAP_FOG[options.fog] };
 }
 

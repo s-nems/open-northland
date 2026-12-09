@@ -49,13 +49,13 @@ describe('the match rules a running game shows', () => {
 
   it('keeps a campaign to the rules its entry offers, at the campaigns standard, with nothing to share', () => {
     const view = rulesReadout(
-      rulesReadoutSource(rules({ oreYield: CAMPAIGN_ORE_YIELD, alliedVision: true }), { kind: 'campaign' }),
+      rulesReadoutSource(rules({ oreYield: CAMPAIGN_ORE_YIELD, alliedVision: false }), { kind: 'campaign' }),
     );
     const shown = view.groups.flatMap((group) => group.readings.map((read) => read.rule));
     expect(shown).not.toContain('map');
     expect(shown).not.toContain('peace');
     expect(shown).not.toContain('aiDamage');
-    expect(view.changes).toEqual([lobby.alliedVisionLabel]);
+    expect(view.changes).toEqual([`${lobby.alliedVisionLabel}: ${messages().networkRoom.disabled}`]);
     expect(view.shared).toBeNull();
   });
 

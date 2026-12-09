@@ -107,7 +107,7 @@ describe('session world options', () => {
     expect(none.commands.log.some((entry) => entry.command.kind === 'setPeaceTime')).toBe(false);
   });
 
-  it('joins the map allies into one fog mask under the rule', () => {
+  it('joins the map allies into one fog mask under the rule once they have met', () => {
     const { sim } = buildMapWorld({
       map: meadowMap(2, 2),
       ir: {},
@@ -120,6 +120,10 @@ describe('session world options', () => {
     });
     sim.step();
     expect(components.diplomacyStance(sim.world, 0, 1)).toBe('friend');
+    expect(sim.fog?.visionGroupOf(1)).toBe(1);
+    components.recordContact(sim.world, 0, 1);
+    components.recordContact(sim.world, 1, 0);
+    sim.run(5);
     expect(sim.fog?.visionGroupOf(1)).toBe(0);
     expect(sim.fog?.visionGroupOf(2)).toBe(2);
   });

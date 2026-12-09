@@ -30,8 +30,9 @@ export type RulesCommand =
   | {
       /**
        * Toggle allied vision globally (`AlliedVisionRules`): while enabled, players holding mutual
-       * `friend` stances explore, see and meet through one fog mask in every mode, regrouped at each
-       * vision rebuild as stances change. Inert in a mapless sim, which keeps no fog.
+       * `friend` stances who have mutually met on the map explore, see and meet through one fog mask
+       * in every mode, regrouped at each vision rebuild as stances or contacts change. Inert in a
+       * mapless sim, which keeps no fog.
        */
       readonly kind: 'setAlliedVision';
       readonly enabled: boolean;

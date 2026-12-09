@@ -174,7 +174,7 @@ export const chtSurfaces = {
         on: '盟友視野共享',
         off: '各自擁有視野',
       },
-      alliedVisionDetail: '互為友好的玩家共用已探索的地面。',
+      alliedVisionDetail: '互為友好的玩家在地圖上相遇後共用已探索的地面。',
       progressionDetail: '新職業與生產所需的經驗條件。',
       needsDetail: '飢餓、疲勞與其他需求。',
       storage: {
