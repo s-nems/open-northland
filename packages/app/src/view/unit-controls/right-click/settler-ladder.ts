@@ -267,9 +267,10 @@ function resourceRungs(
 }
 
 /**
- * The equip rung: the good lying on the ground is offered to each selected human who does not already
- * wear that item type, as the original offers it. A misc good (mead, potions, amulets) skips
- * the worn check, as its slots stack. Null when the good is no equipment or everyone wears it.
+ * The equip rung: the equip good lying on the ground is offered to each selected human whose trade may
+ * wear that category and who does not already wear that item type, as the original offers it. A misc
+ * good (mead, potions, amulets) skips the worn check, as its slots stack. Null when the good is no
+ * equipment or nobody may take it.
  */
 function equipOf(
   ctx: LadderContext,
@@ -280,11 +281,15 @@ function equipOf(
   const group = contentLookups(ctx.content).goods.get(goodType)?.equip?.category;
   if (group === undefined) return null;
   const candidates = units
-    .map((unit) => unit.ref)
-    .filter((ref) => {
-      const self = entityById(ctx.snapshot, ref);
-      return self !== undefined && (group === 'misc' || !wearsGood(self.components, group, goodType));
-    });
+    .filter((unit) => {
+      const self = entityById(ctx.snapshot, unit.ref);
+      return (
+        self !== undefined &&
+        systems.canEquipCategory(ctx.content, jobOf(ctx, unit), group) &&
+        (group === 'misc' || !wearsGood(self.components, group, goodType))
+      );
+    })
+    .map((unit) => unit.ref);
   return candidates.length === 0 ? null : { kind: 'equip', pile, goodType, group, candidates };
 }
 

@@ -117,6 +117,7 @@ function hintOf(
   hit: Partial<RightClickHit> = {},
   answers: Partial<HintAnswers> = {},
   landing: DockLanding = 'none',
+  usesHeap = false,
 ): PlanHint | null {
   const snapshot = snapshotOf(entities);
   const settlers = selected
@@ -136,7 +137,7 @@ function hintOf(
       markerSettler: null,
       selected: new Set(selected),
       settlers,
-      mods: { queued: false, landing, usesHeap: false },
+      mods: { queued: false, landing, usesHeap },
       workFlag: false,
     },
   );
@@ -155,6 +156,28 @@ describe('the right-click hint', () => {
 
   it('names nothing over an own settler, whom the click selects', () => {
     expect(hintOf([settler(1, JOB_IDLE), settler(2, JOB_IDLE)], [1], { ownSettler: 2 })).toBeNull();
+  });
+
+  it('names the change-equipment order for gear held with Alt, and walks there without it', () => {
+    const boots = CONTENT.goods.find((good) => good.equip?.category === 'boots');
+    if (boots === undefined) throw new Error('the sandbox has no boots');
+    const pile = { ref: 400, goodType: boots.typeId, amount: 1 };
+    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile })).toMatchObject(action('walk'));
+    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile }, {}, 'none', true)).toMatchObject(
+      action('changeEquipment'),
+    );
+
+    // A soldier keeps no tool, so Alt over the tool pile stays ordinary ground for him.
+    const tool = CONTENT.goods.find((good) => good.equip?.category === 'tool');
+    if (tool === undefined) throw new Error('the sandbox has no tool');
+    const toolPile = { ref: 401, goodType: tool.typeId, amount: 1 };
+    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile: toolPile }, {}, 'none', true)).toMatchObject(
+      action('walk'),
+    );
+    // A collector may wear it, and Alt offers it to him.
+    expect(
+      hintOf([settler(1, SANDBOX_COLLECTOR_JOB)], [1], { pile: toolPile }, {}, 'none', true),
+    ).toMatchObject(action('changeEquipment'));
   });
 
   it('sails a ship, and moors it where the berth preview finds a shore', () => {
