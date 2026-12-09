@@ -225,12 +225,14 @@ const splitHalvesPaired: Invariant = (world) => {
 };
 
 /** A running atomic is an in-place action: a walker that keeps its route while one plays slides along it
- *  in the action's clip. */
+ *  in the action's clip. A frozen body is the one exception: movement holds its route until it thaws. */
 const atomicStandsStill: Invariant = (world) => {
   const out: string[] = [];
   for (const e of world.query(CurrentAtomic)) {
+    const atomic = world.get(e, CurrentAtomic);
+    if (atomic.effect.kind === 'frozen') continue;
     if (world.has(e, PathFollow)) {
-      out.push(`entity ${e}: atomic ${world.get(e, CurrentAtomic).atomicId} runs while following a path`);
+      out.push(`entity ${e}: atomic ${atomic.atomicId} runs while following a path`);
     }
   }
   return out;

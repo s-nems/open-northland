@@ -23,7 +23,7 @@ const ROW_X = 4;
 const ROW_STEP = 2;
 const DUEL = { x: 5, y: 10 };
 const FATAL = { x: 10, y: 10 };
-const VIEW = { focus: { x: 26, y: 16 }, zoom: 0.95 };
+const VIEW = { focus: { x: 28, y: 18 }, zoom: 0.85 };
 const BODIES_VIEW = { focus: { x: 8, y: 8 }, zoom: 1.5 };
 const ENDURANCE = 1_000_000;
 const CHILL_STEP = FROST_FULL / 4;
@@ -36,6 +36,7 @@ const HEAVY_FROST = FROST_FULL - CHILL_STEP / 2;
 interface SquadMemberSpec {
   readonly person: SandboxPerson;
   readonly armor?: string;
+  readonly rightAmulet?: string;
   readonly dx: number;
   readonly dy: number;
 }
@@ -44,72 +45,82 @@ interface SkirmishSpec {
   readonly x: number;
   readonly y: number;
   readonly gap: number;
-  readonly frostSource: 'trait' | 'amulet';
+  readonly rightAmulet: string;
   readonly members: readonly SquadMemberSpec[];
 }
 
 const SKIRMISHES: readonly SkirmishSpec[] = [
-  // Light melee: short swords + wool armor (frost trait vs plain)
+  // Frost Amulet vs Strength Amulet (long swords + chain)
   {
     x: 20,
-    y: 6,
+    y: 4,
     gap: 5,
-    frostSource: 'trait',
+    rightAmulet: 'amulet_strength',
     members: [
-      { person: ARMED.shortSword, armor: 'armor_wool', dx: 0, dy: 0 },
-      { person: ARMED.shortSword, armor: 'armor_wool', dx: 0, dy: 1 },
-      { person: ARMED.shortSword, armor: 'armor_wool', dx: 0, dy: 2 },
-      { person: ARMED.shortSword, armor: 'armor_wool', dx: 0, dy: 3 },
+      { person: ARMED.longSword, armor: 'armor_chain', dx: 0, dy: 0 },
+      { person: ARMED.longSword, armor: 'armor_chain', dx: 0, dy: 1 },
+      { person: ARMED.longSword, armor: 'armor_chain', dx: 0, dy: 2 },
+      { person: ARMED.longSword, armor: 'armor_chain', dx: 0, dy: 3 },
+      { person: ARMED.longSword, armor: 'armor_chain', dx: 0, dy: 4 },
     ],
   },
-  // Heavy melee: long swords + plate armor (Frost Amulet vs plain)
+  // Frost Amulet vs Defense Amulet (long swords + plate)
   {
     x: 20,
-    y: 15,
+    y: 12,
     gap: 5,
-    frostSource: 'amulet',
+    rightAmulet: 'amulet_defense',
     members: [
       { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 0 },
       { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 1 },
       { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 2 },
       { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 3 },
+      { person: ARMED.longSword, armor: 'armor_plate', dx: 0, dy: 4 },
     ],
   },
-  // Spears: iron spears + chain armor (frost trait vs plain)
+  // Frost Amulet vs Precision/Crit Amulet (iron spears + chain)
   {
     x: 20,
-    y: 24,
+    y: 20,
     gap: 5,
-    frostSource: 'trait',
+    rightAmulet: 'amulet_crithit',
     members: [
       { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 0 },
       { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 1 },
       { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 2 },
       { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 3 },
+      { person: ARMED.ironSpear, armor: 'armor_chain', dx: 0, dy: 4 },
     ],
   },
-  // Combined arms: chain swordsmen + leather longbowmen (Frost Amulet vs plain)
+  // Combined arms: Frost Amulet vs Defense frontline + Strength archers
   {
-    x: 31,
-    y: 13,
+    x: 33,
+    y: 10,
     gap: 6,
-    frostSource: 'amulet',
+    rightAmulet: 'amulet_strength',
     members: [
-      { person: ARMED.shortSword, armor: 'armor_chain', dx: 1, dy: 0 },
-      { person: ARMED.shortSword, armor: 'armor_chain', dx: 1, dy: 2 },
-      { person: ARMED.shortSword, armor: 'armor_chain', dx: 1, dy: 4 },
-      { person: ARMED.longBow, armor: 'armor_leather', dx: 0, dy: 0 },
-      { person: ARMED.longBow, armor: 'armor_leather', dx: 0, dy: 2 },
-      { person: ARMED.longBow, armor: 'armor_leather', dx: 0, dy: 4 },
+      { person: ARMED.shortSword, armor: 'armor_chain', rightAmulet: 'amulet_defense', dx: 1, dy: 0 },
+      { person: ARMED.shortSword, armor: 'armor_chain', rightAmulet: 'amulet_defense', dx: 1, dy: 2 },
+      { person: ARMED.shortSword, armor: 'armor_chain', rightAmulet: 'amulet_defense', dx: 1, dy: 4 },
+      { person: ARMED.longBow, armor: 'armor_leather', rightAmulet: 'amulet_strength', dx: 0, dy: 0 },
+      { person: ARMED.longBow, armor: 'armor_leather', rightAmulet: 'amulet_strength', dx: 0, dy: 2 },
+      { person: ARMED.longBow, armor: 'armor_leather', rightAmulet: 'amulet_strength', dx: 0, dy: 4 },
     ],
   },
 ];
+
+/** Two parallel chase lanes: a frost short-swordsman vs a plain one pursuing retreating longbowmen. */
+const CHASE_LANES = [
+  { y: 29, chaserAmulet: 'amulet_frost' as const },
+  { y: 32, chaserAmulet: undefined },
+] as const;
+const CHASE = { chaserX: 20, archerX: 21, retreatX: 45 } as const;
 
 function equipSkirmishUnit(
   sim: Simulation,
   entity: Entity,
   armorSlug: string | undefined,
-  withFrostAmulet: boolean,
+  amuletSlug: string | undefined,
 ): void {
   const equip = sim.world.tryGet(entity, Equipment);
   if (equip === undefined) return;
@@ -118,8 +129,8 @@ function equipSkirmishUnit(
     const armor = sim.content.goods.find((g) => g.id === armorSlug);
     if (armor !== undefined) mut.armor = { goodType: armor.typeId, degreeOfUse: fx.fromInt(0) };
   }
-  if (withFrostAmulet) {
-    const amulet = sim.content.goods.find((g) => g.id === 'amulet_frost');
+  if (amuletSlug !== undefined) {
+    const amulet = sim.content.goods.find((g) => g.id === amuletSlug);
     if (amulet !== undefined) mut.misc[0] = { goodType: amulet.typeId, degreeOfUse: fx.fromInt(0) };
   }
 }
@@ -133,10 +144,7 @@ function spawnSkirmishes(sim: Simulation): void {
         cellAnchorNode(skirmish.x + member.dx, skirmish.y + member.dy),
         HUMAN_PLAYER,
       );
-      equipSkirmishUnit(sim, left, member.armor, skirmish.frostSource === 'amulet');
-      if (skirmish.frostSource === 'trait') {
-        components.setMissionBehaviour(sim.world, left, MISSION_BEHAVIOUR.FROST_BLOWS, true);
-      }
+      equipSkirmishUnit(sim, left, member.armor, 'amulet_frost');
       sim.world.mut(left, Stance).mode = systems.MILITARY_MODE.ATTACK;
 
       const right = spawnSettlerAtNode(
@@ -145,9 +153,32 @@ function spawnSkirmishes(sim: Simulation): void {
         cellAnchorNode(skirmish.x + skirmish.gap - member.dx, skirmish.y + member.dy),
         ENEMY_PLAYER,
       );
-      equipSkirmishUnit(sim, right, member.armor, false);
+      equipSkirmishUnit(sim, right, member.armor, member.rightAmulet ?? skirmish.rightAmulet);
       sim.world.mut(right, Stance).mode = systems.MILITARY_MODE.ATTACK;
     }
+  }
+  for (const lane of CHASE_LANES) {
+    const chaser = spawnSettlerAtNode(
+      sim,
+      ARMED.shortSword,
+      cellAnchorNode(CHASE.chaserX, lane.y),
+      HUMAN_PLAYER,
+    );
+    equipSkirmishUnit(sim, chaser, 'armor_leather', lane.chaserAmulet);
+    sim.world.mut(chaser, Stance).mode = systems.MILITARY_MODE.ATTACK;
+
+    const archer = spawnSettlerAtNode(
+      sim,
+      ARMED.longBow,
+      cellAnchorNode(CHASE.archerX, lane.y),
+      ENEMY_PLAYER,
+    );
+    equipSkirmishUnit(sim, archer, 'armor_leather', undefined);
+    sim.world.mut(archer, Stance).mode = systems.MILITARY_MODE.IGNORE;
+
+    const retreatGoal = cellAnchorNode(CHASE.retreatX, lane.y);
+    sim.enqueueSetup({ kind: 'moveUnit', entity: archer, x: retreatGoal.hx, y: retreatGoal.hy });
+    sim.enqueueSetup({ kind: 'attackUnit', entity: chaser, target: archer });
   }
 }
 
@@ -241,7 +272,7 @@ const frozenInSnapshot = (entity: WorldSnapshot['entities'][number]): boolean =>
 export const frostScene: SceneDefinition = {
   id: 'frost',
   seed: 29,
-  terrain: grassTerrain(42, 34),
+  terrain: grassTerrain(48, 36),
   build,
   initialZoom: VIEW.zoom,
   runTicks: RUN_TICKS,
