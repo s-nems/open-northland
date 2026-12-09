@@ -148,7 +148,7 @@ function household(world: World, members: readonly Entity[]): Household {
 }
 
 /** Unhouse `e` and let it out of `home`: a sleep or a meal off the larder there ends with the stay. */
-function leaveHome(world: World, e: Entity, home: Entity): void {
+export function leaveHome(world: World, e: Entity, home: Entity): void {
   world.remove(e, Residence);
   world.add(e, Evicted, { evicted: true });
   if (!isInside(world, e, home)) return;

@@ -6,7 +6,7 @@ import {
   writeMissionState,
 } from '../../components/index.js';
 import type { SubMissionTransition } from '../../core/events.js';
-import type { World } from '../../ecs/world.js';
+import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { tallyBaselines } from './goals/casualties.js';
@@ -43,6 +43,9 @@ export interface MissionPass {
   /** The places the pass's walk lines handed out or found held so far, so a later line of the pass
    *  seats its men beside them. */
   walkGoals?: Set<NodeId>;
+  /** The buildings the pass's results handed to another player so far, whose people it sorts out once it
+   *  ends (`releaseForeignOccupants`). */
+  handedHouses?: Set<Entity>;
 }
 
 /** Report a line no evaluator or executor has a case for. Typed `never`, so the compiler holds each
