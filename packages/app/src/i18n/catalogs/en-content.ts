@@ -240,7 +240,7 @@ export const enContent = {
     frost: {
       title: 'Frost',
       summary:
-        'Frost whitens a body by degrees; a full frost shuts it in a block of ice for 30 seconds, and one killed in the ice shatters instead of bleeding.',
+        'Frost whitens a body by degrees; a full frost shuts it in a block of ice for 10 seconds, and one killed in the ice shatters instead of bleeding.',
       stages: {
         skirmishes: 'Frost combat skirmishes',
         bodies: 'Frost on bodies',

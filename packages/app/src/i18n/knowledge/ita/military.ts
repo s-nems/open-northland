@@ -417,7 +417,7 @@ export const MILITARY: ArticleGroup = {
         },
         {
           list: [
-            'Un eroe mette nella borsa solo questi oggetti: [[good:amulet_strength|Amuleto della forza]], [[good:amulet_defense|Amuleto della difesa]], [[good:amulet_crithit|Amuleto della precisione]], [[good:amulet_speed|Amuleto del vento]], [[good:potion_heal_small|Pozione di guarigione piccola]], [[good:potion_heal_big|Pozione di guarigione grande]].',
+            'Un eroe mette nella borsa solo questi oggetti: [[good:amulet_strength|Amuleto della forza]], [[good:amulet_defense|Amuleto della difesa]], [[good:amulet_crithit|Amuleto della precisione]], [[good:amulet_speed|Amuleto del vento]], [[good:amulet_frost|Amuleto del gelo]], [[good:potion_heal_small|Pozione di guarigione piccola]], [[good:potion_heal_big|Pozione di guarigione grande]].',
           ],
         },
       ],

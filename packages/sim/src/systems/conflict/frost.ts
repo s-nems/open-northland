@@ -9,6 +9,7 @@ import {
   FROZEN_TICKS,
   Frost,
   frostAt,
+  Health,
   isFrozen,
   Position,
   Settler,
@@ -25,6 +26,8 @@ import { ATTACKED_ATOMIC_ID } from '../settlers/atomics/effects/combat/hit/react
  */
 export function chill(world: World, ctx: SystemContext, e: Entity, points: number): void {
   if (points <= 0 || !world.has(e, Settler) || !world.has(e, Position)) return;
+  const health = world.tryGet(e, Health);
+  if (health !== undefined && health.hitpoints <= 0) return;
   if (isFrozen(world, e)) return;
   const amount = Math.min(FROST_FULL, frostAt(world, e, ctx.tick) + points);
   if (amount < FROST_FULL) {

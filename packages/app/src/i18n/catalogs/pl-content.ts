@@ -238,7 +238,7 @@ export const plContent = {
     frost: {
       title: 'Szron',
       summary:
-        'Szron stopniowo pokrywa ciało; pełny szron zamyka je w bryle lodu na 30 sekund, a zabity w lodzie rozpada się zamiast krwawić.',
+        'Szron stopniowo pokrywa ciało; pełny szron zamyka je w bryle lodu na 10 sekund, a zabity w lodzie rozpada się zamiast krwawić.',
       stages: {
         skirmishes: 'Potyczki mrozowe',
         bodies: 'Szron na ciałach',

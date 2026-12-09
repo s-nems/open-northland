@@ -241,7 +241,7 @@ export const itContent = {
     frost: {
       title: 'Brina',
       summary:
-        'La brina copre un corpo per gradi; la brina piena lo chiude in un blocco di ghiaccio per 30 secondi, e chi muore nel ghiaccio va in frantumi invece di sanguinare.',
+        'La brina copre un corpo per gradi; la brina piena lo chiude in un blocco di ghiaccio per 10 secondi, e chi muore nel ghiaccio va in frantumi invece di sanguinare.',
       stages: {
         skirmishes: 'Schermaglie di gelo',
         bodies: 'Brina sui corpi',

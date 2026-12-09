@@ -275,6 +275,27 @@ function forBodies(
 const frozenInSnapshot = (entity: WorldSnapshot['entities'][number]): boolean =>
   (entity.components.CurrentAtomic as { effect?: { kind?: unknown } } | undefined)?.effect?.kind === 'frozen';
 
+const STAGE_ACTIONS = [
+  {
+    label: 'chill',
+    kind: 'orders' as const,
+    orders: (snapshot: WorldSnapshot) =>
+      forBodies(snapshot, (target) => ({ kind: 'debugChill', target, points: CHILL_STEP })),
+  },
+  {
+    label: 'freeze',
+    kind: 'orders' as const,
+    orders: (snapshot: WorldSnapshot) =>
+      forBodies(snapshot, (target) => ({ kind: 'debugChill', target, points: FROST_FULL })),
+  },
+  {
+    label: 'shatter',
+    kind: 'orders' as const,
+    orders: (snapshot: WorldSnapshot) =>
+      forBodies(snapshot, (target) => ({ kind: 'debugKill', target }), frozenInSnapshot),
+  },
+];
+
 export const frostScene: SceneDefinition = {
   id: 'frost',
   seed: 29,
@@ -287,31 +308,13 @@ export const frostScene: SceneDefinition = {
       id: 'skirmishes',
       focus: VIEW.focus,
       zoom: VIEW.zoom,
-      actions: [
-        {
-          label: 'chill',
-          kind: 'orders',
-          orders: (snapshot) =>
-            forBodies(snapshot, (target) => ({ kind: 'debugChill', target, points: CHILL_STEP })),
-        },
-        {
-          label: 'freeze',
-          kind: 'orders',
-          orders: (snapshot) =>
-            forBodies(snapshot, (target) => ({ kind: 'debugChill', target, points: FROST_FULL })),
-        },
-        {
-          label: 'shatter',
-          kind: 'orders',
-          orders: (snapshot) =>
-            forBodies(snapshot, (target) => ({ kind: 'debugKill', target }), frozenInSnapshot),
-        },
-      ],
+      actions: STAGE_ACTIONS,
     },
     {
       id: 'bodies',
       focus: BODIES_VIEW.focus,
       zoom: BODIES_VIEW.zoom,
+      actions: STAGE_ACTIONS,
     },
   ],
   checks: [

@@ -235,7 +235,7 @@ export const chsContent = {
     },
     frost: {
       title: '霜冻',
-      summary: '霜逐渐覆盖身体；结满霜后会被冰块封住30秒，在冰中被杀者会碎裂而不流血。',
+      summary: '霜逐渐覆盖身体；结满霜后会被冰块封住10秒，在冰中被杀者会碎裂而不流血。',
       stages: {
         skirmishes: '寒霜战斗演练',
         bodies: '身上的霜',

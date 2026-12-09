@@ -224,6 +224,15 @@ describe('frost', () => {
     resolveCombatHit(sim.world, ctx, attacker, target, { damage: 50 }, pending, 'melee');
     applyPendingHitReactions(sim.world, ctx, pending);
     expect(isFrozen(sim.world, target)).toBe(true);
+
+    // A victim killed by a later hit in the same tick is not frozen before cleanup reaps it.
+    const dying = settlerAt(sim, 5, 1);
+    sim.world.add(dying, Health, { hitpoints: 0, max: 100 });
+    pending.length = 0;
+    pending.push({ kind: 'chill', victim: dying, points: FROST_FULL });
+    applyPendingHitReactions(sim.world, ctx, pending);
+    expect(isFrozen(sim.world, dying)).toBe(false);
+    expect(frostAt(sim.world, dying, ctx.tick)).toBe(0);
   });
 
   it('applies frost via ApplyEffectInArea and ApplyEffectToHumans mission results', () => {
