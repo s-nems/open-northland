@@ -1,3 +1,4 @@
+import { packBobAtlas } from '@open-northland/formats/atlas/index';
 import { decodeBmd } from '@open-northland/formats/bmd/index';
 import { errorMessage } from '../../errors.js';
 import { DATA_BOBS_DIR, type SourceRoots } from '../../roots.js';
@@ -107,6 +108,13 @@ export async function convertGoodsStage(
       PREVIEW_PALETTE,
       paletteByName.get(PREVIEW_PALETTE) ?? identityPalette(),
     );
+    const frostPalette = paletteByName.get(FROST_AMULET_PALETTE);
+    if (frostPalette !== undefined) {
+      await bobAtlases.writeAtlas(
+        `${GOODS_ATLAS_STEM}.${FROST_AMULET_PALETTE}`,
+        packBobAtlas(bmd, frostPalette),
+      );
+    }
     frames = emitted.frames;
   } catch (err) {
     console.warn(`[pipeline] goods: atlas skipped (${GOODS_BMD} unreadable): ${errorMessage(err)}`);
