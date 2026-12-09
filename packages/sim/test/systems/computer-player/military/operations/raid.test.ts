@@ -35,7 +35,10 @@ import {
 } from '../../../../../src/index.js';
 import { type HalfCellNode, nodeManhattan, positionOfNode } from '../../../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../../../src/nav/terrain/index.js';
-import { moduleBeatDue } from '../../../../../src/systems/ai-shared/cadence.js';
+import {
+  COMPUTER_DECISION_INTERVAL_TICKS,
+  moduleBeatDue,
+} from '../../../../../src/systems/ai-shared/cadence.js';
 import { planSettlementDefence } from '../../../../../src/systems/ai-shared/military/settlement-defence.js';
 import {
   militaryModule,
@@ -94,7 +97,7 @@ const OTHER_FOE = 4;
 /** How many men the seat musters: a raid's band plus a wave's worth at home. */
 const ARMY = 16;
 /** Decision ticks a case steps through, one decision apart. */
-const DECISION = 48;
+const DECISION = COMPUTER_DECISION_INTERVAL_TICKS;
 
 function aiSim(): Simulation {
   return new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(128, 96) });

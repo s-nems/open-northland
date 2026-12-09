@@ -36,8 +36,8 @@ import { everyFighterPoints, isLiveFighter, unitPoints } from '../../military/po
  *  build order phases, one phase before its military decision reads it. */
 export const INTEL_DECISION_PHASE = 4;
 
-/** Every how many of a seat's decisions its intel is refreshed (authored, a performance trade): 12 s at
- *  the 4 s beat. The refresh costs every fighter in the seat's sight, and what it keeps ages over minutes:
+/** Every how many of a seat's decisions its intel is refreshed (authored, a performance trade): 15 s at
+ *  the 5 s beat. The refresh costs every fighter in the seat's sight, and what it keeps ages over minutes:
  *  a peak of fighters halves in two, a zone is looked at again after several. The settlement defence and
  *  the scout's danger read the seat's sight directly. */
 export const INTEL_EVERY_DECISIONS = 3;

@@ -8,6 +8,7 @@ import {
   UnderConstruction,
 } from '../../../../src/components/index.js';
 import { replay, type Simulation } from '../../../../src/index.js';
+import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../../src/systems/ai-shared/cadence.js';
 import { BUILDER_CAP } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
@@ -41,7 +42,8 @@ import {
 } from '../support.js';
 
 describe('the full strategic registry - replay', () => {
-  const TICKS = 120;
+  /** Three decisions: the ticks 0, one interval and two intervals in. */
+  const TICKS = (5 * COMPUTER_DECISION_INTERVAL_TICKS) / 2;
 
   function liveRun(): Simulation {
     const sim = aiSim(11);

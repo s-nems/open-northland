@@ -19,8 +19,8 @@ const {
 const MAP_ID = 'magiczny_las';
 /** A seat with an authored HQ that no session defaults to (the human default is seat 0). */
 const AI_SEAT = 2;
-/** Five strategic decisions for the seat - the opening orders all fire on the first one. */
-const RUN_TICKS = 120;
+/** Three strategic decisions for the seat - the opening orders all fire on the first one. */
+const RUN_TICKS = (5 * systems.COMPUTER_DECISION_INTERVAL_TICKS) / 2;
 
 /**
  * The strategic AI player against a REAL decoded map (the `?map=...&computer=<seat>` flow): the flagged
@@ -29,7 +29,7 @@ const RUN_TICKS = 120;
  * synthetic sim fixtures cannot (real building/good ids, authored owners, real footprints).
  */
 describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))('strategic AI on a decoded map', () => {
-  // A heavy real-content run: ~17k spawned resource nodes + 120 ticks with AI decisions.
+  // A heavy real-content run: ~17k spawned resource nodes + RUN_TICKS with AI decisions.
   it('an AI-flagged seat opens its build order from the authored headquarters', {
     timeout: 60_000,
   }, async () => {

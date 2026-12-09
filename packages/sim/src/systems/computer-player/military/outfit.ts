@@ -92,7 +92,7 @@ export function seatArmsStock(world: World, ctx: SystemContext, player: number):
 }
 
 /** Armed soldiers the seat sends for armour per decision. Authored: a few at a time keep most of the band
- *  at the door while it dresses, and at one decision every 48 ticks a stocked village still dresses dozens
+ *  at the door while it dresses, and at one decision every 60 ticks a stocked village still dresses dozens
  *  of men a game minute. */
 export const ARMOUR_FETCHES_PER_DECISION = 3;
 
