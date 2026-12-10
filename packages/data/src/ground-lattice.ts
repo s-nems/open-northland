@@ -149,6 +149,44 @@ function inFrame(hx: number, hy: number, nodeW: number, nodeH: number): boolean 
   return hx < (FRAME_LEFT_COLUMNS[phase] ?? 0) || hx >= nodeW - (FRAME_RIGHT_COLUMNS[phase] ?? 0);
 }
 
+/** A triangle's nodes as flat `dx, dy` pairs and its edges as flat `dx, dy, edge` triples, for the
+ *  per-cell paint. */
+const flatOffsets = (rows: readonly (readonly number[])[]): Int8Array => Int8Array.from(rows.flat());
+const A_NODE_OFFSETS = flatOffsets(TRIANGLE_A_NODES);
+const B_NODE_OFFSETS = flatOffsets(TRIANGLE_B_NODES);
+const A_EDGE_OFFSETS = flatOffsets(TRIANGLE_A_EDGES);
+const B_EDGE_OFFSETS = flatOffsets(TRIANGLE_B_EDGES);
+const NODE_STRIDE = 2;
+const EDGE_STRIDE = 3;
+
+/** Raise the kind of each node and edge of one triangle to `kind`, where it is better. */
+function paintTriangle(
+  nodeKinds: Int8Array,
+  edgeKinds: Int8Array,
+  nodeW: number,
+  nodeH: number,
+  hx: number,
+  hy: number,
+  kind: GroundKind,
+  nodes: Int8Array,
+  edges: Int8Array,
+): void {
+  for (let n = 0; n < nodes.length; n += NODE_STRIDE) {
+    const x = hx + (nodes[n] ?? 0);
+    const y = hy + (nodes[n + 1] ?? 0);
+    if (x < 0 || y < 0 || x >= nodeW || y >= nodeH) continue;
+    const i = y * nodeW + x;
+    if (kind > (nodeKinds[i] ?? NO_KIND)) nodeKinds[i] = kind;
+  }
+  for (let n = 0; n < edges.length; n += EDGE_STRIDE) {
+    const x = hx + (edges[n] ?? 0);
+    const y = hy + (edges[n + 1] ?? 0);
+    if (x < 0 || y < 0 || x >= nodeW || y >= nodeH) continue;
+    const e = (y * nodeW + x) * FORWARD_EDGES + (edges[n + 2] ?? 0);
+    if (kind > (edgeKinds[e] ?? NO_KIND)) edgeKinds[e] = kind;
+  }
+}
+
 /**
  * The lattice of a `width x height`-cell map whose triangle A and B of cell `i` are `a[i]` and `b[i]`.
  * A node takes the best kind among the triangles touching it. An edge opens when both its nodes and
@@ -164,50 +202,56 @@ export function groundLattice(
   const nodeH = height * 2;
   const nodeKinds = new Int8Array(nodeW * nodeH).fill(NO_KIND);
   const edgeKinds = new Int8Array(nodeW * nodeH * FORWARD_EDGES).fill(NO_KIND);
-  const paint = (
-    hx: number,
-    hy: number,
-    kind: GroundKind,
-    nodes: readonly (readonly [dx: number, dy: number])[],
-    edges: readonly TriangleEdge[],
-  ): void => {
-    for (const [dx, dy] of nodes) {
-      const x = hx + dx;
-      const y = hy + dy;
-      if (x < 0 || y < 0 || x >= nodeW || y >= nodeH) continue;
-      const i = y * nodeW + x;
-      if (kind > (nodeKinds[i] ?? NO_KIND)) nodeKinds[i] = kind;
-    }
-    for (const [dx, dy, edge] of edges) {
-      const x = hx + dx;
-      const y = hy + dy;
-      if (x < 0 || y < 0 || x >= nodeW || y >= nodeH) continue;
-      const e = (y * nodeW + x) * FORWARD_EDGES + edge;
-      if (kind > (edgeKinds[e] ?? NO_KIND)) edgeKinds[e] = kind;
-    }
-  };
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
       const cell = row * width + col;
       const hx = 2 * col + (row & 1);
       const hy = 2 * row;
-      paint(hx, hy, a[cell] ?? GROUND_VOID, TRIANGLE_A_NODES, TRIANGLE_A_EDGES);
-      paint(hx, hy, b[cell] ?? GROUND_VOID, TRIANGLE_B_NODES, TRIANGLE_B_EDGES);
+      paintTriangle(
+        nodeKinds,
+        edgeKinds,
+        nodeW,
+        nodeH,
+        hx,
+        hy,
+        a[cell] ?? GROUND_VOID,
+        A_NODE_OFFSETS,
+        A_EDGE_OFFSETS,
+      );
+      paintTriangle(
+        nodeKinds,
+        edgeKinds,
+        nodeW,
+        nodeH,
+        hx,
+        hy,
+        b[cell] ?? GROUND_VOID,
+        B_NODE_OFFSETS,
+        B_EDGE_OFFSETS,
+      );
     }
   }
-  const kinds = Uint8Array.from(nodeKinds, (k) => (k === NO_KIND ? GROUND_VOID : k));
+  const kinds = new Uint8Array(nodeKinds.length);
+  for (let i = 0; i < nodeKinds.length; i++) {
+    const kind = nodeKinds[i] ?? NO_KIND;
+    kinds[i] = kind === NO_KIND ? GROUND_VOID : kind;
+  }
   const edges = new Uint8Array(nodeW * nodeH);
-  for (let hy = 0; hy < nodeH; hy++) {
-    for (let hx = 0; hx < nodeW; hx++) {
+  // Every node of the frame's rows is in the frame; a row's own frame columns are skipped whole.
+  for (let hy = FRAME_ROWS; hy < nodeH - FRAME_ROWS; hy++) {
+    const phase = hy % FRAME_PERIOD;
+    const end = nodeW - (FRAME_RIGHT_COLUMNS[phase] ?? 0);
+    for (let hx = FRAME_LEFT_COLUMNS[phase] ?? 0; hx < end; hx++) {
       const i = hy * nodeW + hx;
       const kind = kinds[i];
-      if (kind === GROUND_VOID || inFrame(hx, hy, nodeW, nodeH)) continue;
+      if (kind === GROUND_VOID) continue;
       for (let edge = 0; edge < FORWARD_EDGES; edge++) {
+        if (edgeKinds[i * FORWARD_EDGES + edge] !== kind) continue;
         const x = hexEdgeNeighbourX(hx, hy, edge);
         const y = hexEdgeNeighbourY(hy, edge);
         if (x < 0 || x >= nodeW || y >= nodeH || inFrame(x, y, nodeW, nodeH)) continue;
         const j = y * nodeW + x;
-        if (kinds[j] !== kind || edgeKinds[i * FORWARD_EDGES + edge] !== kind) continue;
+        if (kinds[j] !== kind) continue;
         edges[i] = (edges[i] ?? 0) | (1 << edge);
         edges[j] = (edges[j] ?? 0) | (1 << oppositeHexEdge(edge));
       }

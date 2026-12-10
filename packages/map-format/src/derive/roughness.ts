@@ -26,6 +26,11 @@ const ROUGHNESS_REACH_CELLS = Math.ceil(
   (MIN_CONTINENT_NODES + 2 * TRIANGLE_REACH_NODES + 1) / HALF_CELLS_PER_CELL,
 );
 
+/** Each triangle's nodes as flat `dx, dy` pairs, read once per triangle of the map. */
+const A_NODE_OFFSETS = Int8Array.from(TRIANGLE_A_NODES.flat());
+const B_NODE_OFFSETS = Int8Array.from(TRIANGLE_B_NODES.flat());
+const NODE_STRIDE = 2;
+
 /** What the roughness rule reads of a map besides its lattice. */
 export interface RoughnessSource {
   readonly width: number;
@@ -54,12 +59,12 @@ export function roughnessLane(
   const grounds = patternGrounds(ground, table);
   const sums = new Uint32Array(nodeWidth * nodeHeight);
   const counts = new Uint8Array(nodeWidth * nodeHeight);
-  const touch = (pattern: number, hx: number, hy: number, nodes: typeof TRIANGLE_A_NODES): void => {
+  const touch = (pattern: number, hx: number, hy: number, offsets: Int8Array): void => {
     const triangle = grounds[pattern];
     if (triangle === undefined) return;
-    for (const [dx, dy] of nodes) {
-      const x = hx + dx;
-      const y = hy + dy;
+    for (let n = 0; n < offsets.length; n += NODE_STRIDE) {
+      const x = hx + (offsets[n] ?? 0);
+      const y = hy + (offsets[n + 1] ?? 0);
       if (x < 0 || y < 0 || x >= nodeWidth || y >= nodeHeight) continue;
       const node = y * nodeWidth + x;
       if (kinds[node] !== triangle.kind) continue;
@@ -72,15 +77,17 @@ export function roughnessLane(
       const cell = row * width + column;
       const hx = HALF_CELLS_PER_CELL * column + (row & 1);
       const hy = HALF_CELLS_PER_CELL * row;
-      touch(ground.a[cell] ?? 0, hx, hy, TRIANGLE_A_NODES);
-      touch(ground.b[cell] ?? 0, hx, hy, TRIANGLE_B_NODES);
+      touch(ground.a[cell] ?? 0, hx, hy, A_NODE_OFFSETS);
+      touch(ground.b[cell] ?? 0, hx, hy, B_NODE_OFFSETS);
     }
   }
   const out = new Uint8Array(nodeWidth * nodeHeight);
-  for (const [node, count] of counts.entries()) {
+  for (let node = 0; node < out.length; node++) {
     // A node of a continent is land or water, so a triangle of its kind touches it: `count` > 0.
     out[node] =
-      continents[node] === NO_CONTINENT ? UNREACHED_ROUGHNESS : Math.floor((sums[node] ?? 0) / count);
+      continents[node] === NO_CONTINENT
+        ? UNREACHED_ROUGHNESS
+        : Math.floor((sums[node] ?? 0) / (counts[node] ?? 0));
   }
   const roads = terrain.roads.nodes;
   for (let i = 0; i < roads.length; i++) {
