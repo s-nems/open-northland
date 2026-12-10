@@ -167,6 +167,7 @@ describe('height stroke', () => {
         groundChanged: () => {},
         elevationChanged: () => told.push('elevation'),
         roadsChanged: () => {},
+        writesFrom: () => {},
         settle: () => {},
       },
       { kind: 'level', height: 77 },

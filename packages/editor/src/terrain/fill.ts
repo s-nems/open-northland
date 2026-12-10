@@ -209,7 +209,12 @@ export function beginFill(
     }
     const material = fill.kind === 'ground' ? fill.material : fill.to;
     const ground = groundStroke(terrain, edit, rules, upkeep, { material, spread: false });
-    return { write: (stamp) => ground.paint(stamp.cells), upkeep };
+    const write = (stamp: BrushStamp): void => {
+      // The bands go down the map: the next one starts below this one.
+      upkeep.writesFrom(stamp.box.maxRow + 1);
+      ground.paint(stamp.cells);
+    };
+    return { write, upkeep };
   });
   let written = 0;
   const next = (): boolean => {

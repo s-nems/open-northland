@@ -1,4 +1,5 @@
-import { overlayValue } from '@open-northland/map-format';
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { overlayValue, transitionRef } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
@@ -12,6 +13,7 @@ import {
   type TerrainLane,
 } from '../../src/model/index.js';
 import { addSubMap } from '../../src/sub-maps/index.js';
+import { beginStroke } from '../../src/terrain/brush-stroke.js';
 import {
   beginFill,
   FILL_BAND_CELLS,
@@ -22,6 +24,9 @@ import {
   strandedUnits,
 } from '../../src/terrain/fill.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
+import { groundStroke } from '../../src/terrain/ground-stroke.js';
+import { terrainUpkeep } from '../../src/terrain/terrain-upkeep.js';
+import { ruledTransitions } from '../../src/terrain/transition-bake.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { bakedGround, GROUND_TRANSITIONS, GROUND_VIEW, openGround, randomBelow } from '../support/ground.js';
 import { misbaked, misruled } from '../support/ruled-checks.js';
@@ -208,6 +213,108 @@ describe('a fill of a selection', () => {
     expect(history.nextUndo?.name).toEqual(NAME);
     history.undo();
     expect(rowsAt(140)).toEqual([]);
+  });
+
+  it('writes band by band what one stamp of every vertex writes, on mixed ground, water, roads and heights', () => {
+    // Three bands of rows, the last one short.
+    const [width, height] = [128, 300];
+    const kinds = [MUD, PLASTER, WATER, RULES.rankOf('meadow green'), RULES.rankOf('mountain all')];
+    // Patches of a few cells a side, so transitions run between them.
+    const patchSide = 5;
+    const patchColumns = Math.ceil(width / patchSide);
+    const [lowest, heights] = [20, 60];
+    /** How many cells and nodes take a shade exception, a hand pick, a road or a roughness exception. */
+    const marks = 4000;
+    const open = () => {
+      const below = randomBelow(11);
+      const patch = Array.from({ length: patchColumns * Math.ceil(height / patchSide) }, () =>
+        below(kinds.length),
+      );
+      const cells = Array.from({ length: width * height }, (_, cell) => {
+        const [column, row] = [cell % width, Math.floor(cell / width)];
+        const at = Math.floor(row / patchSide) * patchColumns + Math.floor(column / patchSide);
+        return kinds[patch[at] ?? 0] ?? MUD;
+      });
+      const elevation = Array.from({ length: width * height }, () => lowest + below(heights));
+      const opened = openGround({ ...bakedGround(RULES, width, height, cells), elevation });
+      // The rule's overlays everywhere, then roads, exceptions and hand picks over them.
+      const { terrain } = opened;
+      const ground = { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
+      const ruled = ruledTransitions(width, height, ground, RULES.transitions);
+      const edit = opened.model.editTerrain(null);
+      const record = ruled.names.map((name) => edit.nameIndex('transitions', name));
+      const [over, under] = ruled.layers;
+      const lanes = [
+        ['transitionsA1', over.a],
+        ['transitionsB1', over.b],
+        ['transitionsA2', under.a],
+        ['transitionsB2', under.b],
+      ] as const;
+      for (const [lane, values] of lanes)
+        values.forEach((value, cell) => {
+          const ref = transitionRef(value);
+          if (ref !== undefined) edit.set(lane, cell, overlayValue(record[ref.record] ?? 0, ref.pair));
+        });
+      const nodeWidth = width * HALF_CELLS_PER_CELL;
+      for (let at = 0; at < marks; at++) {
+        const cell = below(width * height);
+        if (at % 4 === 0) edit.set('shade', cell, lowest + below(heights));
+        if (at % 4 === 1) edit.set('picks', cell, IN_SET);
+        const node = below(nodeWidth * height * HALF_CELLS_PER_CELL);
+        if (at % 2 === 0) edit.set('roads', node, IN_SET);
+        else edit.set('roughness', node, below(kinds.length));
+      }
+      edit.finish({ name: NAME, stage: 'terrain' });
+      return opened;
+    };
+    /** `fill` over `box` as the one stamp of a stroke, the path a fill of one band takes. */
+    const oneStamp = (
+      model: MapModel,
+      terrain: EditorTerrain,
+      box: CellBox,
+      material: string,
+      from: string | null,
+      options: typeof PROTECTED,
+    ) => {
+      const cells: number[] = [];
+      for (let row = box.minRow; row <= box.maxRow; row++)
+        for (let column = box.minCol; column <= box.maxCol; column++) {
+          const cell = row * width + column;
+          if (from === null || terrain.names.materials[terrain.lanes.materials[cell] ?? 0] === from)
+            cells.push(cell);
+        }
+      const stroke = beginStroke(model, createHistory(), null, { name: NAME, stage: 'terrain' }, (edit) => {
+        const upkeep = terrainUpkeep(terrain, edit, RULES, options);
+        const ground = groundStroke(terrain, edit, RULES, upkeep, { material, spread: false });
+        return { write: (stamp: readonly number[]) => ground.paint(stamp), upkeep };
+      });
+      stroke.stamp(cells);
+      stroke.end();
+    };
+    const box = { minCol: 3, maxCol: width - 7, minRow: 2, maxRow: height - 1 };
+    for (const options of [PROTECTED, { protectHandPicked: false }]) {
+      for (const filling of [
+        { kind: 'ground', material: 'meadow green' },
+        { kind: 'replace', from: 'mud 2x2', to: 'water shallow' },
+      ] as const) {
+        const banded = open();
+        const run = beginFill(banded.model, createHistory(), null, RULES, box, filling, options, NAME);
+        if ('refused' in run) throw new Error(run.refused);
+        expect(run.bands).toBe(3);
+        run.end();
+        const plain = open();
+        const material = filling.kind === 'ground' ? filling.material : filling.to;
+        oneStamp(
+          plain.model,
+          plain.terrain,
+          box,
+          material,
+          filling.kind === 'replace' ? filling.from : null,
+          options,
+        );
+        expect(snapshot(banded.terrain)).toEqual(snapshot(plain.terrain));
+      }
+    }
   });
 
   it('replaces a ground a forged dictionary names twice wherever either index stands', () => {

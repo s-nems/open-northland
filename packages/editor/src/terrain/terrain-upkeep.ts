@@ -53,8 +53,23 @@ export interface TerrainUpkeep {
   elevationChanged(box: CellBox): void;
   /** The road was laid or lifted on `nodes`, which the roughness rule reads there alone. */
   roadsChanged(nodes: ArrayLike<number>): void;
+  /**
+   * The writes after the one under way change no vertex above row `row`, as a fill written band by band
+   * of whole rows says of each band: the transitions of the rows whose ground a later write can still
+   * reach wait for it, so each row is rewritten once. Every row waiting is rewritten by `settle`.
+   */
+  writesFrom(row: number): void;
   /** Once, after the edit's last write and before its `finish`. */
   settle(): void;
+}
+
+function joinBoxes(a: CellBox, b: CellBox): CellBox {
+  return {
+    minCol: Math.min(a.minCol, b.minCol),
+    maxCol: Math.max(a.maxCol, b.maxCol),
+    minRow: Math.min(a.minRow, b.minRow),
+    maxRow: Math.max(a.maxRow, b.maxRow),
+  };
 }
 
 /** How far below and west of a cell the shading rule reads a height. */
@@ -163,6 +178,18 @@ export function terrainUpkeep(
       }
     }
   };
+  /** The first row a later write can still change the transitions of, and the cells waiting for it. */
+  let unsettledFrom = Number.POSITIVE_INFINITY;
+  let waiting: CellBox | null = null;
+  /** Rewrites the transitions of `box`, the rows of it and of the cells waiting that a later write can
+   *  still reach left waiting. */
+  const rewriteSettled = (box: CellBox | null): void => {
+    const due = waiting === null ? box : box === null ? waiting : joinBoxes(waiting, box);
+    if (due === null) return;
+    const last = Math.min(due.maxRow, unsettledFrom - 1);
+    if (last >= due.minRow) overlays.rewrite({ ...due, maxRow: last });
+    waiting = last >= due.maxRow ? null : { ...due, minRow: Math.max(due.minRow, last + 1) };
+  };
   return {
     covered(cells) {
       if (protectHandPicked) return;
@@ -191,7 +218,7 @@ export function terrainUpkeep(
       }
     },
     groundChanged(box) {
-      overlays.rewrite(growBox(box, OVERLAY_REACH, width, height));
+      rewriteSettled(growBox(box, OVERLAY_REACH, width, height));
       noteShade(shadeReachOfGround(box, width, height));
       noteRoughness(box);
     },
@@ -204,7 +231,13 @@ export function terrainUpkeep(
         if (lanes.roughness[node] !== NO_ROUGHNESS_EXCEPTION) roughNodes.add(node);
       }
     },
+    writesFrom(row) {
+      // A vertex of `row` is a corner of the triangles of the row above, which reach that far again.
+      unsettledFrom = row - 1 - OVERLAY_REACH;
+    },
     settle() {
+      unsettledFrom = Number.POSITIVE_INFINITY;
+      rewriteSettled(null);
       const ground = { names: terrain.names.patterns, a: lanes.groundA, b: lanes.groundB };
       const shadeAt = shadeRule({ width, height, elevation: lanes.elevation, ground }, grounds);
       for (const cell of shadeCells) {
