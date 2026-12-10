@@ -7,6 +7,7 @@
 import type { ContentSet } from '@open-northland/data';
 import {
   Building,
+  landscapeEditState,
   Palisade,
   Position,
   ResourceFootprint,
@@ -32,7 +33,7 @@ import {
 } from '../systems/footprint/placement/blockers.js';
 import { bodyCellOpen, reservedCellOpen } from '../systems/footprint/placement/building.js';
 import { walkBlockMask } from '../systems/footprint/walk-block-mask.js';
-import { eachLandscapeBlockCell } from '../systems/landscape/view.js';
+import { authoredLandscapes, eachLandscapeBlockCell } from '../systems/landscape/view.js';
 import { syncRoadLane } from '../systems/roads/index.js';
 import { NODE_SET_STRIDE, type NodeSetAnswer } from './probe-answers.js';
 
@@ -104,9 +105,7 @@ const UNCLAIMED = 0;
  *  first claimant on a tie. */
 export function nodeFactsAnswer(world: World, content: ContentSet, terrain: TerrainGraph): NodeFactsAnswer {
   const { width, height, nodeCount } = terrain;
-  const claim = new Uint8Array(nodeCount);
-  const entities = new Int32Array(nodeCount);
-  const landscapes = new Int32Array(nodeCount);
+  const { claim, entities, landscapes } = landscapeClaims(world, terrain);
   /** `entity` and `landscape` as the answer names a taker. */
   const take = (hx: number, hy: number, strength: number, entity: number, landscape: number) => {
     if (!terrain.inBounds(hx, hy)) return;
@@ -125,10 +124,6 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
       if (channel === MOVABLE_BODY) take(hx, hy, strength, e, NO_TAKER);
     };
 
-  // The blocker channels the placement grid counts, so a claim names what that grid holds there.
-  eachLandscapeBlockCell(world, terrain, (node, channel, typeId) => {
-    take(terrain.xOf(node), terrain.yOf(node), channel === 'walk' ? BODY : KEPT, NO_TAKER, typeId);
-  });
   for (const e of world.canonicalQuery(ResourceFootprint, Position)) {
     resourceBlockerCells(world, e, (hx, hy, channel) => {
       if (channel === OBSTACLE) take(hx, hy, BODY, e, NO_TAKER);
@@ -193,6 +188,52 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
     at++;
   }
   return { width, height, facts, ground, taken, takerEntities, takerLandscapes };
+}
+
+/** Each node's claim, its entity taker and its landscape taker. */
+interface Claims {
+  readonly claim: Uint8Array;
+  readonly entities: Int32Array;
+  readonly landscapes: Int32Array;
+}
+
+/** The claims of the map's own landscape placements, by the index they stand in, while no script or
+ *  resource has edited them. */
+const authoredClaims = new WeakMap<ReturnType<typeof authoredLandscapes>, Claims>();
+
+/** A fresh copy of the claims the standing landscape placements make: a walk body over the ground a
+ *  placement keeps free, the first on a tie. The blocker channels are the ones the placement grid
+ *  counts, so a claim names what that grid holds there. */
+function landscapeClaims(world: World, terrain: TerrainGraph): Claims {
+  const state = landscapeEditState(world);
+  const unedited = state.removed.length === 0 && state.added.length === 0;
+  const index = authoredLandscapes(terrain);
+  const held = unedited ? authoredClaims.get(index) : undefined;
+  if (held !== undefined) return copyOf(held);
+  const { nodeCount } = terrain;
+  const claims: Claims = {
+    claim: new Uint8Array(nodeCount),
+    entities: new Int32Array(nodeCount),
+    landscapes: new Int32Array(nodeCount),
+  };
+  eachLandscapeBlockCell(world, terrain, (node, channel, typeId) => {
+    const strength = channel === 'walk' ? BODY : KEPT;
+    if ((claims.claim[node] ?? UNCLAIMED) >= strength) return;
+    claims.claim[node] = strength;
+    claims.entities[node] = NO_TAKER;
+    claims.landscapes[node] = typeId;
+  });
+  if (!unedited) return claims;
+  authoredClaims.set(index, claims);
+  return copyOf(claims);
+}
+
+function copyOf(claims: Claims): Claims {
+  return {
+    claim: claims.claim.slice(),
+    entities: claims.entities.slice(),
+    landscapes: claims.landscapes.slice(),
+  };
 }
 
 /** Hand the node `e` stands on to `visit`. */

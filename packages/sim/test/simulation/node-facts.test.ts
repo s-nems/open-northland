@@ -12,8 +12,10 @@ import {
   positionOfNode,
   type ScriptLandscapeType,
   Simulation,
+  type TerrainGraph,
 } from '../../src/index.js';
 import { createSignpost } from '../../src/systems/index.js';
+import { removeLandscapes } from '../../src/systems/landscape/edits.js';
 import { layRoad } from '../../src/systems/roads/index.js';
 import { createVehicle } from '../../src/systems/vehicles/index.js';
 import { lookBuiltBy, standingHouse } from '../fixtures/buildings.js';
@@ -66,9 +68,11 @@ interface World {
   readonly post: Entity;
 }
 
-function world(): World {
+/** The fixture world, on `graph` when given: one another fixture world built. */
+function world(graph?: TerrainGraph): World {
   const base = treeContent();
   const sim = new Simulation({
+    ...(graph === undefined ? {} : { terrain: graph }),
     seed: 1,
     content: parseContentSet(
       withLooks({
@@ -214,6 +218,18 @@ describe("a map's node facts", () => {
     // A building pushes a vehicle and a signpost aside rather than refusing their ground.
     expect(factsAt(answer, CART_AT)).toEqual({ facts: ['walk', 'build', 'held', 'zone'], taker: cart });
     expect(factsAt(answer, POST_AT)).toEqual({ facts: ['walk', 'build', 'held', 'zone'], taker: post });
+  });
+
+  it("read the map's rock in a world on a terrain whose earlier world removed it", () => {
+    const first = world();
+    const terrain = first.sim.terrain;
+    if (terrain === undefined) throw new Error('mapped sim expected');
+    const before = answerOf(first.sim);
+    const edited = world(terrain);
+    answerOf(edited.sim);
+    removeLandscapes(edited.sim.world, ctxOf(edited.sim), terrain, { hx: ROCK_AT.x, hy: ROCK_AT.y }, 0);
+    expect(factsAt(answerOf(edited.sim), ROCK_AT).taker).toBeNull();
+    expect(answerOf(world(terrain).sim)).toEqual(before);
   });
 
   it.each([

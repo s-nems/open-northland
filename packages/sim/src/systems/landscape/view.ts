@@ -37,8 +37,13 @@ class AuthoredLandscapes {
   /** The resource-backed placements, and those whose type holds attach points, in file order. */
   readonly resourceBacked: Int32Array;
   readonly attaching: Int32Array;
+  /** The lattice the anchors were placed on. */
+  readonly width: number;
+  readonly height: number;
 
   constructor(terrain: TerrainGraph) {
+    this.width = terrain.width;
+    this.height = terrain.height;
     const input = terrain.landscapes?.placements ?? [];
     const placements = input instanceof LandscapePlacements ? input : LandscapePlacements.from(input);
     const types = new Map(terrain.landscapes?.types.map((type) => [type.typeId, type]));
@@ -117,13 +122,16 @@ class AuthoredLandscapes {
   }
 }
 
-const authoredIndexes = new WeakMap<TerrainGraph, AuthoredLandscapes>();
+/** The index of each landscape input, which reads nothing of the terrain but its size, so graphs of one
+ *  map that share their input share it; a graph without one keys its own. */
+const authoredIndexes = new WeakMap<object, AuthoredLandscapes>();
 
 export function authoredLandscapes(terrain: TerrainGraph): AuthoredLandscapes {
-  let held = authoredIndexes.get(terrain);
-  if (held === undefined) {
+  const key = terrain.landscapes ?? terrain;
+  let held = authoredIndexes.get(key);
+  if (held === undefined || held.width !== terrain.width || held.height !== terrain.height) {
     held = new AuthoredLandscapes(terrain);
-    authoredIndexes.set(terrain, held);
+    authoredIndexes.set(key, held);
   }
   return held;
 }
@@ -487,14 +495,41 @@ function countAuthored(
   countPlacement(counts, authored.types, p.typeId(i), p.hx(i), p.hy(i), p.level(i), delta, changes);
 }
 
+/** The counts of every authored placement, before any edit: each world on the index starts from a copy. */
+type AuthoredCounts = Pick<BlockCounts, 'walk' | 'build' | 'walkCells' | 'buildCells'>;
+const authoredCounts = new WeakMap<AuthoredLandscapes, AuthoredCounts>();
+
+function countedAuthored(terrain: TerrainGraph, authored: AuthoredLandscapes): AuthoredCounts {
+  let held = authoredCounts.get(authored);
+  if (held === undefined) {
+    const counts: BlockCounts = {
+      terrain,
+      walk: new Uint16Array(terrain.nodeCount),
+      build: new Uint16Array(terrain.nodeCount),
+      walkCells: new Set(),
+      buildCells: new Set(),
+      withdrawn: new Set(),
+      stamped: new Map(),
+      revision: -1,
+      view: { terrain, walk: new Set(), build: new Set(), walkCounts: new Uint16Array(0), changes: [] },
+      retained: [],
+    };
+    for (let i = 0; i < authored.placements.length; i++) countAuthored(counts, authored, i, 1, null);
+    held = counts;
+    authoredCounts.set(authored, held);
+  }
+  return held;
+}
+
 function freshCounts(world: World, terrain: TerrainGraph): BlockCounts {
-  const walkCells = new Set<NodeId>();
-  const buildCells = new Set<NodeId>();
-  const walk = new Uint16Array(terrain.nodeCount);
+  const authored = countedAuthored(terrain, authoredLandscapes(terrain));
+  const walkCells = new Set(authored.walkCells);
+  const buildCells = new Set(authored.buildCells);
+  const walk = authored.walk.slice();
   const counts: BlockCounts = {
     terrain,
     walk,
-    build: new Uint16Array(terrain.nodeCount),
+    build: authored.build.slice(),
     walkCells,
     buildCells,
     withdrawn: new Set(),
@@ -503,8 +538,6 @@ function freshCounts(world: World, terrain: TerrainGraph): BlockCounts {
     view: { terrain, walk: walkCells, build: buildCells, walkCounts: walk, changes: [] },
     retained: [],
   };
-  const authored = authoredLandscapes(terrain);
-  for (let i = 0; i < authored.placements.length; i++) countAuthored(counts, authored, i, 1, null);
   blockCounts.set(world, counts);
   world.registerCacheVerifier('landscapeBlocks', () => verifyBlockCounts(world, terrain));
   return counts;
