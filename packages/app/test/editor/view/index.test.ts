@@ -1,6 +1,24 @@
-import { describe, expect, it } from 'vitest';
-import { missingFilesText } from '../../../src/editor/view/index.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadIr } from '../../../src/content/ir/load.js';
+import { missingFilesText, openMapView } from '../../../src/editor/view/index.js';
+import { dropEditorWorldPrestart, prestartEditorWorld } from '../../../src/editor/view/world/index.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
+
+vi.mock('../../../src/content/ir/load.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/content/ir/load.js')>()),
+  loadIr: vi.fn(),
+}));
+vi.mock('../../../src/content/map-source/index.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/content/map-source/index.js')>()),
+  loadMapSources: () => Promise.resolve([]),
+}));
+vi.mock('../../../src/editor/view/world/index.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/editor/view/world/index.js')>()),
+  prestartEditorWorld: vi.fn(),
+  dropEditorWorldPrestart: vi.fn(),
+}));
+
+afterEach(() => vi.clearAllMocks());
 
 describe('missingFilesText', () => {
   it('names a few missing files and counts the rest of a long list', async () => {
@@ -13,5 +31,26 @@ describe('missingFilesText', () => {
       'These files of the map are missing: m.sub-s1.script.json, m.sub-s2.script.json, ' +
         'm.sub-s3.script.json, m.sub-s4.script.json and 1020 more.',
     );
+  });
+});
+
+describe('openMapView', () => {
+  it('ends the worker started ahead when opening the map throws', async () => {
+    const failure = new Error('content failed');
+    vi.mocked(loadIr).mockRejectedValue(failure);
+    const boot = { begin: () => Promise.resolve(), finish: () => Promise.resolve() };
+    const request = { kind: 'skirmish', size: { width: 50, height: 50 }, ground: 'grass', name: '' } as const;
+    await expect(
+      openMapView(
+        // The open fails before it draws anything.
+        {} as HTMLCanvasElement,
+        new URLSearchParams(),
+        { request },
+        await loadEditorMessages('eng'),
+        boot,
+      ),
+    ).rejects.toBe(failure);
+    expect(prestartEditorWorld).toHaveBeenCalledOnce();
+    expect(dropEditorWorldPrestart).toHaveBeenCalledOnce();
   });
 });

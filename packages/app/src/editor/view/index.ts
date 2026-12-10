@@ -122,13 +122,29 @@ async function openHeldMapView(
     return;
   }
   prestartEditorWorld();
+  // Until a shown view's world takes it, the worker started ahead ends with a map that does not open.
+  let shown = false;
+  try {
+    shown = await openPrestartedMapView(canvas, params, target, words, boot);
+  } finally {
+    if (!shown) dropEditorWorldPrestart();
+  }
+}
+
+/** The rest of {@link openHeldMapView} once the world's worker has started; true once the map shows. */
+async function openPrestartedMapView(
+  canvas: HTMLCanvasElement,
+  params: URLSearchParams,
+  target: MapViewTarget,
+  words: EditorMessages,
+  boot: BootProgress,
+): Promise<boolean> {
   const maps = loadMapSources();
   const ir = await loadIr();
   const names = ir === null ? null : mapContentNamesOf(ir);
   if (ir === null || names === null) {
-    dropEditorWorldPrestart();
     haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
-    return;
+    return false;
   }
   const loweringRows = loweringRowsOf(ir);
   const revision = (): string => crypto.randomUUID();
@@ -153,7 +169,6 @@ async function openHeldMapView(
           }),
         );
   if (opened.model === null) {
-    dropEditorWorldPrestart();
     library.dispose();
     dismissBootProgress();
     const reason = unopenedReason(opened, words);
@@ -162,14 +177,13 @@ async function openHeldMapView(
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map }) },
       { kind: 'note', text: reason },
     ]);
-    return;
+    return false;
   }
   const mapId = opened.model.meta.header.map;
   await boot.begin('graphics');
   if (!webglAvailable()) {
-    dropEditorWorldPrestart();
     haltOnMissingGraphics();
-    return;
+    return false;
   }
   const listed = maps.then((sources): ListedMaps => {
     const known = sources.map((source) => source.entry);
@@ -199,6 +213,7 @@ async function openHeldMapView(
   } finally {
     if (!shown) session.dispose();
   }
+  return shown;
 }
 
 /** A seed of its own for each new map, so each picture's map rises differently. */
