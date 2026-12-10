@@ -6,6 +6,8 @@ import { parseOpenTimeout } from './editor-plan.mjs';
 const OPEN_TIMEOUT_MS = parseOpenTimeout(process.env.ON_BENCH_EDITOR_OPEN_TIMEOUT);
 /** The longest a timed input may take to settle before the run gives up on it. */
 const MOMENT_TIMEOUT_MS = 180000;
+/** Keys a chord such as Ctrl+Z presses first, each in a task of its own before the key that acts. */
+const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'Meta'];
 
 /**
  * Runs in the page before its scripts: keeps every long task (50 ms and over, the browser's threshold)
@@ -109,8 +111,8 @@ export async function stepBrush(page, steps) {
 }
 
 /**
- * Arms a timed input: the next key or pointer press on the page starts it, at the event's own time stamp,
- * and it ends at the frame after the editor settles as `until` says:
+ * Arms a timed input: the next pointer press or key press on the page starts it, at the event's own time
+ * stamp, a chord's modifiers passed over, and it ends at the frame after the editor settles as `until` says:
  * - `idle`: the editor's `idle()`, the view, the rebuilt world and the map's check caught up;
  * - `frame`: nothing more, the next frame after the input's handlers;
  * - `dialogs`: every editor dialog closed, as a fill written band by band closes its own, then idle;
@@ -122,7 +124,7 @@ export async function stepBrush(page, steps) {
  */
 export function armMoment(page, until) {
   return page.evaluate(
-    ({ until, timeoutMs }) => {
+    ({ until, timeoutMs, modifiers }) => {
       const editor = window.__opennorthlandEditor;
       const frame = () =>
         new Promise((resolve) =>
@@ -158,8 +160,10 @@ export function armMoment(page, until) {
       const start = new Promise((resolve) => {
         started = resolve;
       });
-      const options = { capture: true, once: true };
+      const options = { capture: true };
       const begin = (event) => {
+        // Settling from a chord's modifier would wait on the editor before the key that acts arrived.
+        if (event.type === 'keydown' && modifiers.includes(event.key)) return;
         window.removeEventListener('keydown', begin, options);
         window.removeEventListener('pointerdown', begin, options);
         started(event.timeStamp);
@@ -192,7 +196,7 @@ export function armMoment(page, until) {
         };
       });
     },
-    { until, timeoutMs: MOMENT_TIMEOUT_MS },
+    { until, timeoutMs: MOMENT_TIMEOUT_MS, modifiers: MODIFIER_KEYS },
   );
 }
 
