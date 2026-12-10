@@ -156,9 +156,24 @@ export function loadDisplacementLayer(stem: string): Promise<SpriteLayer> {
   return loadLayerBody(stem, 'displacement');
 }
 
+/** Every build-time sheet read or being read, by URL: the houses of a set share one, so a boot asks
+ *  for each several times. */
+const buildTimeSheets = new Map<string, Promise<BuildTimeSheet | undefined>>();
+
 /** Fetch a build-time sheet and keep its R channel (the 0–255 thresholds) CPU-side, or `undefined`
- *  when absent/unreadable. */
-async function loadBuildTimeSheet(url: string): Promise<BuildTimeSheet | undefined> {
+ *  when absent/unreadable, which the next caller asks again. */
+function loadBuildTimeSheet(url: string): Promise<BuildTimeSheet | undefined> {
+  const kept = buildTimeSheets.get(url);
+  if (kept !== undefined) return kept;
+  const pending = readBuildTimeSheet(url);
+  buildTimeSheets.set(url, pending);
+  void pending.then((sheet) => {
+    if (sheet === undefined && buildTimeSheets.get(url) === pending) buildTimeSheets.delete(url);
+  });
+  return pending;
+}
+
+async function readBuildTimeSheet(url: string): Promise<BuildTimeSheet | undefined> {
   const img = await fetchImageData(url);
   if (img === null) return undefined;
   const values = new Uint8Array(img.width * img.height);

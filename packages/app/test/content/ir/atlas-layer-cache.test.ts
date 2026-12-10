@@ -7,9 +7,9 @@ import { bobAtlasDocument, type StubAtlasManifest } from '../../support/bob-atla
  * BODY per stem and composes the shadow on top - keying on `(stem, shadowStem)` would dedupe neither call.
  *
  * Pixi's `Assets` already dedupes the sheet upload by URL. What the cache removes is the frame indexing
- * and, for an atlas with a `buildImage`, a second CPU readback of that time sheet - that one goes
- * through `fetchImageData`, which nothing else caches. Every stem's manifest comes from one
- * `bobs/atlases.json`, fetched once.
+ * and, for an atlas with a `buildImage`, a second CPU readback of that time sheet, which Pixi never
+ * sees; the time sheet is also kept by URL, since the houses of a set share one. Every stem's manifest
+ * comes from one `bobs/atlases.json`, fetched once.
  */
 
 /**
@@ -141,6 +141,17 @@ describe('the decoded atlas layer cache', { timeout: IR_LOADER_TIMEOUT_MS }, () 
 
     // The readback this cache exists to remove: the time sheet is multi-megapixel and Pixi's `Assets`
     // never sees it, so an uncached second caller paid the whole fetch + decode again.
+    expect(urls.filter((u) => u === `/bobs/${BUILD_SHEET}`)).toHaveLength(1);
+  });
+
+  it('reads a build-time sheet back once for two house atlases that share it', async () => {
+    const otherHouse = 'ls_houses_viking.house02';
+    const { impl, urls } = countingFetch({ [BODY_STEM]: BUILD_MANIFEST, [otherHouse]: BUILD_MANIFEST });
+    vi.stubGlobal('fetch', impl);
+    const { loadLayer } = await freshLoader();
+
+    await Promise.all([loadLayer(BODY_STEM), loadLayer(otherHouse)]);
+
     expect(urls.filter((u) => u === `/bobs/${BUILD_SHEET}`)).toHaveLength(1);
   });
 
