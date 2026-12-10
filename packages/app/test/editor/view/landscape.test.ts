@@ -6,6 +6,7 @@ import { openGround, uniformGround } from '../../../../editor/test/support/groun
 import type { LoadedMapObjects, MapObjectsData } from '../../../src/content/object-gfx/objects.js';
 import {
   createDrawnLandscape,
+  type DrawnLandscape,
   type LandscapeSurface,
   SLICE_PLACEMENTS,
 } from '../../../src/editor/view/landscape.js';
@@ -314,6 +315,38 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     expect(addsBeforeTask).toBe(1);
     const order = adds.flat().map((sprite) => sprite.y * side * 2 + sprite.x);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('asks the loader and the layer for nothing more once disposed between slices', async () => {
+    const side = Math.ceil(Math.sqrt(SLICE_PLACEMENTS) / 2) + 1;
+    const opened = openGround(uniformGround(side, side, 'meadow green', 'meadow 01'));
+    const edit = opened.model.editTerrain(null);
+    const tree = edit.nameIndex('objects', 'tree');
+    for (let at = 0; at < side * 2 * side * 2; at++) edit.set('objectType', at, tree);
+    edit.finish(STEP);
+    const fake = layer(opened.terrain, new Map());
+    let adds = 0;
+    let removes = 0;
+    const view: { landscape?: DrawnLandscape } = {};
+    const surface: LandscapeSurface = {
+      ...fake.surface,
+      addMapObjects() {
+        adds++;
+        // The view is torn down while the first slice is drawn.
+        view.landscape?.dispose();
+      },
+      removeMapObject() {
+        removes++;
+      },
+    };
+    view.landscape = createDrawnLandscape(opened.terrain, surface, fake.loader, REACH);
+    await view.landscape.load();
+    expect([fake.calls.loads, adds]).toEqual([1, 1]);
+    // A later change would list the tree on node 0 again and take node 1's off for the world.
+    view.landscape.objectsChanged({ minHx: 0, maxHx: 0, minHy: 0, maxHy: 0 });
+    view.landscape.setBare(new Set([1]));
+    await view.landscape.settled();
+    expect([fake.calls.loads, adds, removes]).toEqual([1, 1, 0]);
   });
 
   it('picks a picture that reaches rows below its node', async () => {

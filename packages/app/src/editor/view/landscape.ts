@@ -95,6 +95,9 @@ export interface DrawnLandscape {
   objectAt(wx: number, wy: number, maxLift: number, least?: number): number | null;
   /** The world box of the picture the object on `node` draws; undefined where none is drawn. */
   boundsAt(node: number): ReturnType<typeof mapObjectBounds>;
+  /** Stops drawing before the layer goes: a change still being placed asks the loader and the layer
+   *  for nothing more, and a later one does nothing. */
+  dispose(): void;
 }
 
 /** Whether an object on node `(hx, hy)` stands near a moved cell: the cells whose box a
@@ -132,6 +135,7 @@ export function createDrawnLandscape(
   };
   let bare: ReadonlySet<number> = new Set();
   let queue: Promise<void> = Promise.resolve();
+  let disposed = false;
 
   /** Run `task` after every task before it, whatever became of them. */
   const enqueue = (task: () => Promise<void> | void): void => {
@@ -188,12 +192,16 @@ export function createDrawnLandscape(
    *  apart, so a large map's load leaves the page free to draw between them. */
   const refresh = async (asked: NodeBox, keep?: NodeTest): Promise<MapObjectsData> => {
     const box = clip(asked);
+    if (disposed) return { types: [], placements: [] };
     const { objects, nodes, typeOf } = listed(box, keep);
     const count = nodes.length;
     for (let first = 0; first === 0 || first < count; first += SLICE_PLACEMENTS) {
       if (first > 0) await nextTask();
+      // A view torn down between slices, or while the loader drew one, places nothing more.
+      if (disposed) return objects;
       const end = Math.min(count, first + SLICE_PLACEMENTS);
       const loaded = count === 0 ? null : await loader(sliceOf(objects, first, end));
+      if (disposed) return objects;
       if (first === 0) removeGone(box, nodes, keep);
       place(objects, nodes, typeOf, first, end, loaded);
     }
@@ -286,6 +294,7 @@ export function createDrawnLandscape(
     },
     setBare: (next) =>
       enqueue(() => {
+        if (disposed) return;
         const back: MapObjectSprite[] = [];
         for (const node of bare) {
           const sprite = next.has(node) ? undefined : placed.get(node)?.sprite;
@@ -299,6 +308,9 @@ export function createDrawnLandscape(
         if (back.length > 0) surface.addMapObjects(back, DECOR_BUILD);
       }),
     settled: () => queue,
+    dispose: () => {
+      disposed = true;
+    },
     sprite: async (type, level) =>
       (await loader({ types: [type], placements: [0, 0, 0], levels: [level] })).byPlacement.get(0) ?? null,
     objectAt(wx, wy, maxLift, least = 0) {

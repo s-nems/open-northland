@@ -152,6 +152,7 @@ function drawScope(
     },
     dispose() {
       bridge.dispose();
+      scene.landscape.dispose();
       scene.worldHost.dispose();
       scene.world.dispose();
       scene.renderer.dispose();
