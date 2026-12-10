@@ -836,7 +836,7 @@ export const rules = {
       },
       spawnFish: plural('向區域 {area} 的水中加入 {amount} 條魚'),
       removeFishInArea: '捕光區域 {area} 水中的所有魚',
-      setPeopleHitpoints: '將群組 {people}的生命值設為 {hitpoints}，並完全治癒',
+      setPeopleMaxHitpoints: '將群組 {people}的生命值設為 {hitpoints}，並完全治癒',
       setPeopleScale: '將群組 {people}的大小設為 {scalePct}%',
       setPeopleFrostBlows: {
         on: '讓群組 {people}擁有寒霜攻擊',
@@ -1208,7 +1208,7 @@ export const rules = {
         equipPeople: '裝備 武裝 盔甲 護甲 武器 藥水 護符 蜂蜜酒 鞋',
         replacePeopleWeapon: '武器 換裝 升級 替換 弓 劍 矛',
         setSeatLootless: '掉落 戰利品 陣亡 死亡 裝備',
-        setPeopleHitpoints: '生命值 生命 血量 hp',
+        setPeopleMaxHitpoints: '生命值 生命 血量 hp',
         setPeopleScale: '大小 身高 體型 縮放 巨人',
         setPeopleFrostBlows: '霜 冰 凍結 寒冷 攻擊',
         setPeopleFightExperience: '經驗 戰鬥 老兵 訓練 xp',

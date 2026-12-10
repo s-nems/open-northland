@@ -2834,7 +2834,7 @@
         },
         {
           "id": "r168",
-          "label": "setPeopleHitpoints",
+          "label": "setPeopleMaxHitpoints",
           "require": "all",
           "conditions": [
             {
@@ -2843,7 +2843,7 @@
           ],
           "actions": [
             {
-              "kind": "setPeopleHitpoints",
+              "kind": "setPeopleMaxHitpoints",
               "people": "gp1",
               "hitpoints": 800
             }

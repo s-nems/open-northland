@@ -1024,7 +1024,7 @@ export const rules = {
         'dodaj {amount} ryb do wody w obszarze {area}',
       ),
       removeFishInArea: 'wyłów wszystkie ryby z wody w obszarze {area}',
-      setPeopleHitpoints: 'ustaw ludziom z grupy {people} punkty zdrowia na {hitpoints} i ulecz ich do pełna',
+      setPeopleMaxHitpoints: 'ustaw ludziom z grupy {people} punkty zdrowia na {hitpoints} i ulecz ich do pełna',
       setPeopleScale: 'ustaw ludziom z grupy {people} rozmiar na {scalePct}%',
       setPeopleFrostBlows: {
         on: 'włącz ludziom z grupy {people} lodowe ciosy',
@@ -1418,7 +1418,7 @@ export const rules = {
         equipPeople: 'wyposaż uzbrój ekwipunek wyposażenie zbroja broń mikstura amulet miód buty',
         replacePeopleWeapon: 'broń wymień zamień ulepsz uzbrój przezbrój łuk miecz włócznia',
         setSeatLootless: 'łup łupy zostawiają upuszczają polegli śmierć ekwipunek',
-        setPeopleHitpoints: 'zdrowie życie punkty hp wytrzymałość',
+        setPeopleMaxHitpoints: 'zdrowie życie punkty hp wytrzymałość',
         setPeopleScale: 'wzrost rozmiar wielkość skala olbrzym karzeł',
         setPeopleFrostBlows: 'mróz lód lodowe ciosy zamrożenie chłód',
         setPeopleFightExperience: 'doświadczenie walka weteran trening wprawa xp',

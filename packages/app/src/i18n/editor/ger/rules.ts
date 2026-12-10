@@ -1013,7 +1013,7 @@ export const rules = {
         'setze {amount} Fische ins Wasser im Gebiet {area}',
       ),
       removeFishInArea: 'entferne alle Fische im Gebiet {area}',
-      setPeopleHitpoints: 'setze die Lebenspunkte der Gruppe {people} auf {hitpoints} und heile sie ganz',
+      setPeopleMaxHitpoints: 'setze die Lebenspunkte der Gruppe {people} auf {hitpoints} und heile sie ganz',
       setPeopleScale: 'setze die Größe der Gruppe {people} auf {scalePct} %',
       setPeopleFrostBlows: {
         on: 'gib der Gruppe {people} Frostschläge',
@@ -1402,7 +1402,7 @@ export const rules = {
         equipPeople: 'ausstatten ausrüsten bewaffnen ausrüstung rüstung waffe trank amulett met schuhe',
         replacePeopleWeapon: 'waffe umrüsten aufrüsten ersetzen tauschen bogen schwert speer',
         setSeatLootless: 'beute fallenlassen zurücklassen gefallen tod ausrüstung',
-        setPeopleHitpoints: 'Lebenspunkte Gesundheit Leben hp Zähigkeit',
+        setPeopleMaxHitpoints: 'Lebenspunkte Gesundheit Leben hp Zähigkeit',
         setPeopleScale: 'Größe Wuchs Körpergröße Maßstab Riese Zwerg',
         setPeopleFrostBlows: 'Frost Eis einfrieren Kälte Schläge',
         setPeopleFightExperience: 'Kampferfahrung Erfahrung Kampf Veteran Training xp',

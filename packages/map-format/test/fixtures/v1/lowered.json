@@ -5876,7 +5876,7 @@
             },
             {
               "active": false,
-              "debugName": "setPeopleHitpoints",
+              "debugName": "setPeopleMaxHitpoints",
               "descriptionStringId": -1,
               "goals": [
                 {

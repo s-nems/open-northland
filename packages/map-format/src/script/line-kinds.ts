@@ -145,7 +145,7 @@ export const ACTION_KINDS = {
   AddGoodsToMapArea: 'addGoodsInArea',
   RemoveGoodsFromMapArea: 'removeGoodsInArea',
   EquipHumans: 'equipPeople',
-  SetHumansHitpoints: 'setPeopleHitpoints',
+  SetHumansHitpoints: 'setPeopleMaxHitpoints',
   SetHumansScale: 'setPeopleScale',
   SetHumansFrostBlows: 'setPeopleFrostBlows',
   SetHumansFightExperience: 'setPeopleFightExperience',

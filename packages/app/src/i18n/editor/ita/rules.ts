@@ -1024,7 +1024,7 @@ export const rules = {
         "aggiungi {amount} pesci all'acqua nell'area {area}",
       ),
       removeFishInArea: "pesca tutti i pesci dall'acqua nell'area {area}",
-      setPeopleHitpoints: 'imposta i punti di salute del gruppo {people} a {hitpoints} e curali del tutto',
+      setPeopleMaxHitpoints: 'imposta i punti di salute del gruppo {people} a {hitpoints} e curali del tutto',
       setPeopleScale: 'imposta la dimensione del gruppo {people} al {scalePct}%',
       setPeopleFrostBlows: {
         on: 'dai al gruppo {people} i colpi di gelo',
@@ -1416,7 +1416,7 @@ export const rules = {
         equipPeople: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
         replacePeopleWeapon: 'arma riarma potenzia sostituisci scambia arco spada lancia',
         setSeatLootless: 'bottino lascia caduti morte equipaggiamento',
-        setPeopleHitpoints: 'salute vita punti hp resistenza',
+        setPeopleMaxHitpoints: 'salute vita punti hp resistenza',
         setPeopleScale: 'dimensione altezza statura scala gigante nano',
         setPeopleFrostBlows: 'gelo ghiaccio congelare freddo colpi',
         setPeopleFightExperience: 'esperienza combattimento veterano addestramento xp',

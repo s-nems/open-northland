@@ -168,6 +168,9 @@ const LINE_NAMES: Readonly<Partial<Record<LineValue, ContentNameKind>>> = {
   buildingSet: 'buildingSet',
   landscape: 'landscape',
 };
+/** The field of a line that names an animal species: a tribe value that must have an animal record, or
+ *  the line places and counts nothing. */
+const SPECIES_FIELD = 'species';
 /** The line that gives people a good, which must be one a slot takes. */
 const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
 /** The line that trades people's weapon for another, both goods of the weapon slot. */
@@ -409,7 +412,7 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
     for (const field of fields) {
       const value = storedIn(line, field);
       if (typeof value !== 'string') continue;
-      const kind = LINE_NAMES[field.value];
+      const kind = field.name === SPECIES_FIELD ? 'species' : LINE_NAMES[field.value];
       if (kind !== undefined) name([...path, field.name], kind, value);
     }
     lineFigures(line, fields, path).forEach(figureNames);

@@ -1057,7 +1057,7 @@ export const rules = {
         'добавь {amount} рыб в воду в области {area}',
       ),
       removeFishInArea: 'вылови всю рыбу из воды в области {area}',
-      setPeopleHitpoints: 'установи людям из группы {people} очки здоровья {hitpoints} и вылечи их полностью',
+      setPeopleMaxHitpoints: 'установи людям из группы {people} очки здоровья {hitpoints} и вылечи их полностью',
       setPeopleScale: 'установи людям из группы {people} размер {scalePct}%',
       setPeopleFrostBlows: {
         on: 'дай людям из группы {people} ледяные удары',
@@ -1449,7 +1449,7 @@ export const rules = {
         equipPeople: 'снарядить вооружить снаряжение экипировка доспех оружие зелье амулет мёд обувь',
         replacePeopleWeapon: 'оружие перевооружить улучшить заменить обменять лук меч копьё',
         setSeatLootless: 'добыча трофеи оставляют павшие смерть снаряжение',
-        setPeopleHitpoints: 'здоровье жизнь очки hp живучесть',
+        setPeopleMaxHitpoints: 'здоровье жизнь очки hp живучесть',
         setPeopleScale: 'размер рост масштаб великан карлик',
         setPeopleFrostBlows: 'мороз лёд заморозка холод удары',
         setPeopleFightExperience: 'опыт боевой бой ветеран тренировка xp',

@@ -5826,7 +5826,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "setPeopleHitpoints"
+                            "const": "setPeopleMaxHitpoints"
                           },
                           "people": {
                             "anyOf": [

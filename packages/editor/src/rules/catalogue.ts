@@ -500,7 +500,7 @@ export const RESULT_ROWS = {
     category: 'people',
     aliases: ['weapon', 'rearm', 'upgrade', 'replace', 'swap', 'arm'],
   },
-  setPeopleHitpoints: { category: 'people', aliases: ['hitpoints', 'health', 'life', 'hp', 'body'] },
+  setPeopleMaxHitpoints: { category: 'people', aliases: ['hitpoints', 'health', 'life', 'hp', 'body'] },
   setPeopleScale: { category: 'people', aliases: ['size', 'scale', 'height', 'growth', 'body', 'giant'] },
   setPeopleFrostBlows: {
     category: 'people',

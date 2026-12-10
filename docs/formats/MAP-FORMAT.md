@@ -654,7 +654,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   (`references.emptyField`). Deleting a seat, place, group, page, text, tribute, signal or counter
   nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
   a list of rules that names it, which holds `null` once it names none.
-- Every kind except `never`, `equipPeople`, `setPeopleHitpoints`, `setPeopleScale`,
+- Every kind except `never`, `equipPeople`, `setPeopleMaxHitpoints`, `setPeopleScale`,
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
@@ -693,7 +693,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | Type | Holds | Lowered |
 | --- | --- | --- |
 | `seat`; `wildSeat`; `everySeat` | seat 0..19; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
-| `tribe`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
+| `tribe`, `vehicleType`, `good`, `houseType` | content slug; a `species` field holds a `tribe` that has an animal record | type id, joined at load |
 | `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it; a line that makes a monster, the tribe and its species alone; a line that permits, discovers or asks of a profession, the tribe and the job a ban of the identity names |
 | `identity` | an identity ("Content names"), a person of whatever people | the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it |
 | `building`, `buildingSet`, `buildingVariant`, `buildingStage` | a building's `houseType`, `set`, `variant` (the one field a line may leave out) and `stage` ("Content names") | the look's house type, the tribe of its record and the record level its stage stands at |
@@ -895,7 +895,7 @@ MISSIONS.md's goal and result tables give.
     in either unit. `damagePeopleInArea` wounds as a blow does: a person at 0 dies as a fallen one,
     counted among his seat's losses and nobody's kills; an invulnerable person and a child take nothing.
     `repairBuildings` stops at full. A set line leaves each member between 1 and full, so it never
-    destroys; `setPeopleHitpoints` likewise takes no pool below 1. `repairBuildings`, the set lines and
+    destroys; `setPeopleMaxHitpoints` likewise takes no pool below 1. `repairBuildings`, the set lines and
     `groupHealthAtMost` leave out a building still rising to its first level, whose hit points its build
     gives; an upgrade site counts.
 25. **`groupHealthAtMost`** holds while some living member of its group has at most `healthPct` percent

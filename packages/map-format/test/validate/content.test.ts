@@ -204,6 +204,15 @@ describe('content name stage', () => {
     ]);
   });
 
+  it("refuses a line's species that is a tribe without an animal record", () => {
+    const counts = (species: string) =>
+      scriptWithRules([rule('r1', [{ kind: 'animalCount', seat: 'wild', species, count: 2 }], [])]);
+    expect(refusalsOf(draft({ script: counts('bears') }))).toEqual([]);
+    expect(refusalsOf(draft({ script: counts('viking') }))).toEqual([
+      'contentNames.missing @ script folders.0.rules.0.conditions.0.species',
+    ]);
+  });
+
   it('refuses a building whose type, set, variant and stage name no look, once each, on a unit and a line', () => {
     const looks = [
       { houseType: 'headquarters', set: 'viking', variant: 'ship', stage: 1 },

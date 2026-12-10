@@ -990,7 +990,7 @@ export const rules = {
       },
       spawnFish: plural('add {amount} fish to the water in area {area}'),
       removeFishInArea: 'remove all fish in area {area}',
-      setPeopleHitpoints: 'set the hit points of group {people} to {hitpoints} and heal them in full',
+      setPeopleMaxHitpoints: 'set the hit points of group {people} to {hitpoints} and heal them in full',
       setPeopleScale: 'set the size of group {people} to {scalePct}%',
       setPeopleFrostBlows: {
         on: 'give group {people} frost blows',
@@ -1383,7 +1383,7 @@ export const rules = {
         equipPeople: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         replacePeopleWeapon: 'weapon rearm upgrade replace swap bow sword spear',
         setSeatLootless: 'loot drop dead fallen death gear spoils',
-        setPeopleHitpoints: 'health life hp toughness',
+        setPeopleMaxHitpoints: 'health life hp toughness',
         setPeopleScale: 'size height growth scale giant dwarf',
         setPeopleFrostBlows: 'frost ice freeze chill cold blows',
         setPeopleFightExperience: 'experience combat fight veteran training xp',

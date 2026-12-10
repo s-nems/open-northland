@@ -845,7 +845,7 @@
               "sharePct": null
             },
             {
-              "kind": "setPeopleHitpoints",
+              "kind": "setPeopleMaxHitpoints",
               "people": null,
               "hitpoints": null
             },
