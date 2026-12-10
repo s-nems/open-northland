@@ -1,5 +1,10 @@
 import type { PersonStage } from '@open-northland/data';
 
+/** The real civilian's `allowatomic` rows (`jobtypes.ini` type 6). */
+const CIVILIAN_ATOMICS = [
+  1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 22, 23, 12, 13, 14, 15, 17, 20, 21, 78, 79, 44, 45, 81, 82, 89, 91,
+] as const;
+
 /** The fixture's staged civilian jobs: who each folds, and its id. */
 const CIVILIAN_FOLDS: readonly {
   readonly typeId: number;
@@ -13,6 +18,9 @@ const CIVILIAN_FOLDS: readonly {
   { typeId: 104, id: 'child_male', stage: 'child', female: false },
   { typeId: 105, id: 'woman', female: true },
 ];
+
+/** The staged civilian jobs, which bind the civilian's clips under rows of their own (`societies.ts`). */
+export const CIVILIAN_FOLD_JOBS: readonly number[] = CIVILIAN_FOLDS.map(({ typeId }) => typeId);
 
 export const economyContent = {
   goods: [
@@ -157,15 +165,16 @@ export const economyContent = {
     { typeId: 28, id: 'amulet_speed', weight: 0, equip: { category: 'misc', walkStepTicksSaved: 2 } },
   ],
   jobs: [
-    { typeId: 0, id: 'idle' },
+    { typeId: 0, id: 'idle', baseJob: 6 },
     // The woodcutter is permitted the wood harvest atomic (24) - the planner's data-driven gate.
     { typeId: 1, id: 'woodcutter', baseJob: 6, allowedAtomics: [24] },
-    { typeId: 2, id: 'carpenter' },
+    { typeId: 2, id: 'carpenter', baseJob: 6 },
     // The civilian (the original's job 6 - the no-trade adult): assignable via setJob, employed by no
     // workplace, so a settler ordered into it stays jobless (the "Civilian" picker row).
-    { typeId: 6, id: 'civilian', allowedAtomics: [12] },
-    // The civilian at each stage and sex, as the IR's person lane folds them, each with the civilian's
-    // atomics; off the original's ids 1-5, which the woodcutter and the miner hold here.
+    // Its `allowatomic` rows are the real civilian's, which every trade inherits through `baseatomics 6`.
+    { typeId: 6, id: 'civilian', allowedAtomics: [...CIVILIAN_ATOMICS] },
+    // The civilian at each stage and sex, as the IR's person lane folds them, each allowed prayer; off
+    // the original's ids 1-5, which the woodcutter and the miner hold here.
     ...CIVILIAN_FOLDS.map(({ typeId, id, stage, female }) => ({
       typeId,
       id,
@@ -178,35 +187,43 @@ export const economyContent = {
     // ordinary work; the real smith forges at a workshop the fixture does not model.
     { typeId: 13, id: 'smith', baseJob: 6, needsReligion: true, allowedAtomics: [24] },
     // The miner is permitted the stone harvest atomic (25) - it chips a `MineDeposit` deposit.
-    { typeId: 5, id: 'miner', allowedAtomics: [25] },
+    { typeId: 5, id: 'miner', baseJob: 6, allowedAtomics: [25] },
     // A two-trade collector (wood 24 + stone 25) - what the employed-gatherer store-filter tests use
     // (the filter only shows on a job that could harvest MORE than its workplace stores). Nothing in
     // the golden slice spawns it.
-    { typeId: 7, id: 'collector', allowedAtomics: [24, 25] },
+    { typeId: 7, id: 'collector', baseJob: 6, allowedAtomics: [24, 25] },
     // The hunter (job 15 - `JOB_TYPE_HUMAN_HUNTER`) - strikes huntable prey (the attack atomic 81)
     // and works the carcass nodes its kills leave (the harvest_cadaver atomic 33), the real
     // `jobtypes.ini 15` grant pair.
-    { typeId: 15, id: 'hunter', allowedAtomics: [33, 81] },
+    { typeId: 15, id: 'hunter', baseJob: 6, allowedAtomics: [33, 81] },
     // The farmer (the original's job 18) is permitted wheat's plant/cultivate/harvest atomics - the
     // data-driven gate the field-farmer drive (planFarmer) keys on.
-    { typeId: 18, id: 'farmer', allowedAtomics: [29, 34, 35], needsWorkHouse: true },
+    { typeId: 18, id: 'farmer', baseJob: 6, allowedAtomics: [29, 34, 35], needsWorkHouse: true },
     // The scout (job 27 - `JOB_TYPE_HUMAN_SCOUT`) is permitted only the build-guide atomic (43), the
     // signpost-erecting swing - mirrors the original's `allowatomic 43`.
-    { typeId: 27, id: 'scout', allowedAtomics: [43] },
+    { typeId: 27, id: 'scout', baseJob: 6, allowedAtomics: [43] },
     // The fighter trades, at their real `jobtypes.ini` ids and slugs - the soldier and the hero are the
     // jobs the format names their professions by, and a job of theirs is one its `plays` folds into
     // (`core/content-index/jobs.ts`).
     // `jobtypes.ini` marks every soldier `ignoresHomeHouseFlag 1`: they never go home, so nothing they
     // spend out in the field is halved for being spent there.
-    { typeId: 31, id: 'soldier_unarmed', ignoresHomeHouse: true },
+    // The real unarmed soldier's rows: the civilian's atomics, its swing and drill, less its social ones.
+    {
+      typeId: 31,
+      id: 'soldier_unarmed',
+      baseJob: 6,
+      allowedAtomics: [81, 90],
+      forbiddenAtomics: [12, 13, 14, 15, 17, 20, 21, 78, 79, 44, 45, 11],
+      ignoresHomeHouse: true,
+    },
     // The hero profession (`hero_unarmed`, the IR's `plays` lane) and one named hero it folds into.
-    { typeId: 42, id: 'hero_unarmed', plays: { profession: 42, hero: 1 } },
-    { typeId: 45, id: 'hero_saber_hatschi', plays: { profession: 42, hero: 4 } },
+    { typeId: 42, id: 'hero_unarmed', baseJob: 31, plays: { profession: 42, hero: 1 } },
+    { typeId: 45, id: 'hero_saber_hatschi', baseJob: 31, plays: { profession: 42, hero: 4 } },
     // 36 is a second fixture carrier id; 24 is the original's real one (`logicworker 24`).
-    { typeId: 36, id: 'carrier' },
-    { typeId: 24, id: 'carrier' },
+    { typeId: 36, id: 'carrier', baseJob: 6 },
+    { typeId: 24, id: 'carrier', baseJob: 6 },
     // The land trader (job 25): works a route between two houses instead of a workplace; never goes home.
-    { typeId: 25, id: 'trader', ignoresHomeHouse: true },
+    { typeId: 25, id: 'trader', baseJob: 6, ignoresHomeHouse: true },
   ],
   // The heroes the fixture's hero jobs play, by the IR's numbers.
   heroes: [

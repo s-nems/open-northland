@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type JobType, resolveJobAtomics } from '../src/index.js';
+import { inheritedAtomicBinding, type JobType, resolveJobAtomics } from '../src/index.js';
 
 /**
  * The base-job chain (`jobtypes` `baseatomics`) resolution both the sim's permission gate and the
@@ -69,5 +69,55 @@ describe('resolveJobAtomics', () => {
     expect(setOf(map, 1)).toContain(10);
     expect(setOf(map, 2)).toContain(20);
     expect(setOf(map, 3)).toEqual([30]); // a self-cycle inherits nothing, keeping its own grants
+  });
+});
+
+describe('inheritedAtomicBinding', () => {
+  const SLEEP = 8;
+  const PRAY = 12;
+  const ATTACK = 81;
+  /** The real chain's shape: civilian 6, the unarmed soldier 31 under it denying prayer, an armed soldier
+   *  33 and a hero 43 under the soldier class 33. */
+  const jobs = [
+    job(6, { allowedAtomics: [SLEEP, PRAY, ATTACK] }),
+    job(31, { baseJob: 6, allowedAtomics: [ATTACK], forbiddenAtomics: [PRAY] }),
+    job(33, { baseJob: 31 }),
+    job(43, { baseJob: 33 }),
+  ];
+  const rows = new Map([
+    ['6/8', 'civilist_sleep'],
+    ['6/12', 'civilist_pray'],
+    ['6/81', 'civilist_attack'],
+    ['31/8', 'soldier_sleep'],
+    ['33/81', 'spear_attack'],
+  ]);
+  const clipOf = (jobType: number, atomicId: number) =>
+    inheritedAtomicBinding(jobs, jobType, atomicId, (bound) => rows.get(`${bound}/${atomicId}`));
+
+  it('plays the nearest binding up the chain: a soldier and a hero each through their own parents', () => {
+    expect(clipOf(33, SLEEP)).toBe('soldier_sleep');
+    expect(clipOf(43, ATTACK)).toBe('spear_attack');
+    expect(clipOf(43, SLEEP)).toBe('soldier_sleep');
+    expect(clipOf(31, ATTACK)).toBe('civilist_attack');
+  });
+
+  it("retries a parent only where the parent's allow flag admits the atomic", () => {
+    // The civilian allows prayer, so the unarmed soldier, who may not pray himself, still finds its clip;
+    // his class inherits his ban, so the hero stops at it.
+    expect(clipOf(31, PRAY)).toBe('civilist_pray');
+    expect(clipOf(43, PRAY)).toBeUndefined();
+  });
+
+  it('ends a chain at a missing parent or a cycle without choosing an unrelated clip', () => {
+    const broken = [
+      job(6, { allowedAtomics: [SLEEP] }),
+      job(40, { baseJob: 99 }),
+      job(1, { baseJob: 2 }),
+      job(2, { baseJob: 1 }),
+    ];
+    const clip = (jobType: number) =>
+      inheritedAtomicBinding(broken, jobType, SLEEP, (bound) => (bound === 6 ? 'civilist_sleep' : undefined));
+    expect(clip(40)).toBeUndefined();
+    expect(clip(1)).toBeUndefined();
   });
 });

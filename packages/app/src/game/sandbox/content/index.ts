@@ -59,7 +59,7 @@ function hasTypeId(row: object): row is { readonly typeId: number } {
 export function sandboxContent(map?: TerrainTypeIds, extras: SandboxContentExtras = {}): ContentSet {
   const buildings = buildSandboxBuildings(extras);
   const jobs = buildSandboxJobs(extras);
-  const tribes = buildSandboxTribes([...jobs.keys()], extras);
+  const tribes = buildSandboxTribes(extras);
   const goods = buildSandboxGoods();
   const buildingRows = [...buildings.values()].sort((a, b) => a.typeId - b.typeId);
   const looks = buildSandboxBuildingLooks(buildingRows, [...tribes.values()]);

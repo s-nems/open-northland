@@ -1,4 +1,9 @@
-import { type BuildingFootprint, type GfxInHouseProgram, UNLOADED_GOOD_TYPE } from '@open-northland/data';
+import {
+  type BuildingFootprint,
+  type GfxInHouseProgram,
+  inheritedAtomicBinding,
+  UNLOADED_GOOD_TYPE,
+} from '@open-northland/data';
 import type { InHouseProgramLookup, SpriteAtlas } from '@open-northland/render';
 import { ATTACK_ATOMIC } from '../../catalog/atomics.js';
 import { JOB_CIVILIST } from '../../catalog/jobs.js';
@@ -261,7 +266,7 @@ export interface GfxAtomicProgram {
   readonly dirFrames: readonly (readonly number[])[];
   readonly mode?: number;
   /** The `length` of the `atomicanimations.ini` clip the tribe binds the record's job and action to
-   *  (`setatomic`, the civilian's binding where the job has none): the ticks one play of the lists spans.
+   *  (`setatomic`, its base jobs' binding where the job has none): the ticks one play of the lists spans.
    *  Absent when the tribe binds no clip there. */
   readonly ticks?: number;
 }
@@ -299,9 +304,9 @@ export function gfxAtomicProgramsByAction(
 
 /**
  * `(job, action)` → the `length` of the clip `tribe` binds there, resolved as the simulation resolves a
- * settler's clip: the job's own `setatomic` binding, else the civilian's. Undefined for a job and action the
- * tribe binds no clip to, or a bound clip the IR carries no length for, which the simulation runs at its own
- * default length.
+ * settler's clip: the job's own `setatomic` binding, else its base jobs' (`inheritedAtomicBinding`).
+ * Undefined for a job and action the tribe binds no clip to, or a bound clip the IR carries no length for,
+ * which the simulation runs at its own default length.
  */
 export function atomicClipTicks(
   ir: ContentIr | null,
@@ -316,8 +321,15 @@ export function atomicClipTicks(
   // Last record wins, the original's config-override reading of a repeated `setatomic`.
   for (const binding of bindings)
     nameByBinding.set(`${binding.jobType}/${binding.atomicId}`, binding.animation);
+  const jobs = (ir?.jobs ?? []).flatMap(({ typeId, baseJob, allowedAtomics = [], forbiddenAtomics = [] }) =>
+    typeId === undefined
+      ? []
+      : [{ typeId, baseJob, allowedAtomics: [...allowedAtomics], forbiddenAtomics: [...forbiddenAtomics] }],
+  );
   return (job, action) => {
-    const name = nameByBinding.get(`${job}/${action}`) ?? nameByBinding.get(`${JOB_CIVILIST}/${action}`);
+    const name = inheritedAtomicBinding(jobs, job, action, (bound) =>
+      nameByBinding.get(`${bound}/${action}`),
+    );
     return name === undefined ? undefined : lengthByName.get(name);
   };
 }
@@ -352,7 +364,7 @@ export function gfxWaitProgramsBySeq(ir: ContentIr | null, tribe: number): Map<s
  * program, first record winning. `tribe` is the `logictribe` the rows carry, which the sim's tribe
  * typeId matches for the viking (both 1). The job arrives in whichever space the running set uses and is
  * read back into the source's, the space the rows are keyed in. A job with no program of its own for the
- * action takes the civilian's, as its clips do: the well pump is authored for the civilian alone.
+ * action takes the civilian's: the well pump is authored for the civilian alone.
  *
  * A walk's `goodType` is rewritten from the source's id space into `goods`, the running content set's,
  * because that is the space the carry-gait table is keyed in. Joined by slug, the one id that survives

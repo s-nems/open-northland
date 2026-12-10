@@ -1,5 +1,5 @@
 import { resolveJobAtomics } from '@open-northland/data';
-import { harvestJobsOf } from '@open-northland/sim';
+import { harvestJobsOf, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { ATTACK_ATOMIC, WHEAT_HARVEST_ATOMIC } from '../../../src/catalog/atomics.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
@@ -59,5 +59,30 @@ describe.runIf(hasRealIr())('job base-atomic chain over the real IR', () => {
     expect(harvest).not.toContain(SOLDIER_UNARMED);
     expect(harvest).not.toContain(HERO_SPEAR);
     expect(harvest).not.toContain(CIVILIST); // the chain must not make every trade a gatherer
+  });
+});
+
+/** The clips the base-job chain resolves over the real tribe table: a gap in a job's own `setatomic` rows
+ *  is filled from the nearest parent that may run the atomic, never straight from the civilian. */
+describe.runIf(hasRealIr())('atomic clips through the real base-job chain', () => {
+  const SLEEP = 8;
+  const PRAY = 12;
+  const STORE_PICKUP = 22;
+  const SOLDIER_DRILL = 90;
+  const CARRIER = 24;
+
+  it("plays an armed soldier's and a hero's gaps from the soldier, and a trade's from the civilian", async () => {
+    const { real } = await loadContentUnderTest();
+    const viking = real.tribes.find((tribe) => tribe.id === 'viking')?.typeId;
+    if (viking === undefined) throw new Error('no viking tribe');
+    const clip = (job: number, atomic: number) =>
+      systems.atomicClipName(real, systems.playedIdentity(viking, job), atomic);
+    expect(clip(SOLDIER_SPEAR_IRON, SLEEP)).toBe(clip(SOLDIER_UNARMED, SLEEP));
+    expect(clip(SOLDIER_SPEAR_IRON, SLEEP)).not.toBe(clip(CIVILIST, SLEEP));
+    expect(clip(HERO_SPEAR, SOLDIER_DRILL)).toBe(clip(SOLDIER_UNARMED, SOLDIER_DRILL));
+    expect(clip(SOLDIER_UNARMED, SOLDIER_DRILL)).toBeDefined();
+    expect(clip(CARRIER, STORE_PICKUP)).toBe(clip(CIVILIST, STORE_PICKUP));
+    // The soldier class inherits the unarmed soldier's ban on prayer, so the hero finds no prayer clip.
+    expect(clip(HERO_SPEAR, PRAY)).toBeUndefined();
   });
 });

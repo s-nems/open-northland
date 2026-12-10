@@ -1,4 +1,4 @@
-import type { AtomicAnimation, ContentSet } from '@open-northland/data';
+import { type AtomicAnimation, type ContentSet, inheritedAtomicBinding } from '@open-northland/data';
 import type { SettlerIdentity } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
@@ -179,12 +179,10 @@ export function resolvedAtomicLength(
 }
 
 /**
- * The clip a settler actually plays for `atomicId`: its own trade's `setatomic` binding, falling back to
- * the tribe's civilian body.
- *
- * Approximation: `jobtypes.ini` gives each job its own `baseatomics` parent (6 for the civilian trades,
- * but 31 for armed soldiers and 33-41 for the hero bodies), so routing every gap to the civilian is a
- * flattening of that chain, the same join the render makes.
+ * The clip a settler actually plays for `atomicId`: its own trade's `setatomic` binding, else the one its
+ * `jobtypes.ini` `baseatomics` parents bind, while each parent may run the atomic
+ * (`inheritedAtomicBinding`): a civilian trade inherits the civilian's, an armed soldier the unarmed
+ * soldier's and a hero his soldier class's. A settler of no trade plays the civilian's body.
  */
 export function atomicClipName(
   content: ContentSet,
@@ -259,9 +257,10 @@ function clipBindingFor(content: ContentSet, settler: SettlerIdentity, atomicId:
 }
 
 function joinClipBinding(content: ContentSet, settler: SettlerIdentity, atomicId: number): ClipBinding {
-  const name =
-    boundAtomicAnimation(content, settler, atomicId) ??
-    boundAtomicAnimation(content, playedIdentity(settler.tribe, CIVILIST_JOB), atomicId);
+  const byJob = contentIndex(content).atomicBindingsByTribe.get(settler.tribe);
+  const name = inheritedAtomicBinding(content.jobs, settler.jobType ?? CIVILIST_JOB, atomicId, (job) =>
+    byJob?.get(job)?.get(atomicId),
+  );
   return name === undefined ? UNBOUND : { name, clip: atomicAnimationByName(content, name) };
 }
 
@@ -337,7 +336,7 @@ export function atomicDurationForName(content: ContentSet, animation: string | u
 /**
  * The animation name a settler's tribe binds `(jobType, atomicId)` to - the `setatomic` join key, last-wins
  * over file order, matching the original's config-override semantics. A trade that binds none resolves
- * nothing; {@link atomicClipName} is the lookup that then inherits the civilian's.
+ * nothing; {@link atomicClipName} is the lookup that then inherits its parent job's.
  */
 export function boundAtomicAnimation(
   content: ContentSet,
