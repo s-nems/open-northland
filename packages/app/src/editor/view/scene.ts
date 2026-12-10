@@ -171,12 +171,11 @@ export async function buildMapScene(
       haltOnMissingContent(err);
       return null;
     }
-    await boot.begin('world');
-    const [{ world, request, documents }, strings] = await Promise.all([
-      first,
-      loadGuiStrings(localeParam(params)),
-    ]);
-    const scriptNow = () => (drawn === null ? request.script : drawn.shown().script);
+    const strings = loadGuiStrings(localeParam(params));
+    // Awaited with the world; a boot that halts before then must not report it as unhandled.
+    strings.catch(() => undefined);
+    // The renderer, the ground and the objects are made while the worker builds the first world.
+    const scriptNow = () => (drawn === null ? (opened?.script ?? null) : drawn.shown().script);
     renderer = await createWorldRenderer(app, params, growing.sheet, (player) =>
       playerColour(scriptNow(), player),
     );
@@ -223,6 +222,8 @@ export async function buildMapScene(
     } catch (err) {
       diag.warn('content', `map objects unavailable, bare ground fallback: ${String(err)}`);
     }
+    await boot.begin('world');
+    const [{ world, request, documents }, uiStrings] = await Promise.all([first, strings]);
     drawn = createDrawnWorld(
       {
         renderer,
@@ -242,7 +243,7 @@ export async function buildMapScene(
     );
     const materials = groundMaterials(ir);
     const naming = content ?? sandboxContent();
-    const uiString = uiStringLookup(strings);
+    const uiString = uiStringLookup(uiStrings);
     built = true;
     return {
       renderer,

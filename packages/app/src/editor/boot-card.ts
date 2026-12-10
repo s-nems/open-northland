@@ -9,8 +9,8 @@ const MAP_VIEW_BOOT_PHASES = [
   'content',
   'sprites',
   'terrain',
-  'world',
   'objects',
+  'world',
   'shaders',
   'nightShaders',
 ] as const satisfies readonly BootPhase[];

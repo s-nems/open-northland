@@ -80,8 +80,19 @@ export interface EditorWorldHost {
   dispose(): void;
 }
 
+/** A world worker started before its map, which the next host takes. */
+let spare: Worker | null = null;
+
+const startWorker = (): Worker => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+
+/** Starts the world's worker ahead of the map it will build, so its code loads while the map does. */
+export function prestartEditorWorld(): void {
+  spare ??= startWorker();
+}
+
 export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHost {
-  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+  const worker = spare ?? startWorker();
+  spare = null;
   const port = endpointPort(worker, () => worker.terminate());
   /** The request the worker builds now. */
   let building: EditorWorldRequest | null = null;

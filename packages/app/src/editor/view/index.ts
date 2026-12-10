@@ -33,6 +33,7 @@ import { mibText } from '../shell/top/save-view.js';
 import { type ListedMaps, showMapView } from './map-view.js';
 import { groundRulesOf } from './scene.js';
 import { openEditorSession } from './session.js';
+import { prestartEditorWorld } from './world/index.js';
 
 /** The most missing files the notice names; a hostile meta can list 256 sub-maps of four files. */
 const MISSING_FILES_SHOWN = 4;
@@ -120,6 +121,7 @@ async function openHeldMapView(
     ]);
     return;
   }
+  prestartEditorWorld();
   const maps = loadMapSources();
   const ir = await loadIr();
   const names = ir === null ? null : mapContentNamesOf(ir);
