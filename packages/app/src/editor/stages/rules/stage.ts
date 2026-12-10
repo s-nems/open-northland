@@ -725,11 +725,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     element: root,
     openedRule: () => (tab === 'rules' ? selection.open() : null),
     showProblems(rows) {
+      // The check hands back the rows it read before while the map stands as it did.
+      const changed = rows !== problemRows;
       problemRows = rows;
       listPanel.warn(rows);
       opened.showProblems(rows);
       if (seen()) render();
-      else behind = true;
+      else if (changed) behind = true;
     },
     select(id, line) {
       const rule = RuleId.safeParse(id);

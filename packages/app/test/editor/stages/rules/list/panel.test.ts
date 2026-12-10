@@ -336,6 +336,19 @@ describe('the rule list of the Reguły tab', () => {
     expect(row(4).querySelector('.editor-mark')?.textContent).toBe('1');
   });
 
+  it('draws nothing as it opens when the problems it was handed meanwhile are the ones it drew', async () => {
+    const { stage } = await open();
+    const problems: ProblemRow[] = [];
+    stage.showProblems(problems);
+    stage.left();
+    stage.showProblems(problems);
+    const changes = new MutationObserver(() => {});
+    changes.observe(stage.element, { subtree: true, childList: true, attributes: true, characterData: true });
+    stage.opened();
+    expect(changes.takeRecords()).toEqual([]);
+    changes.disconnect();
+  });
+
   it('walks its lines with the arrows only once the keyboard put the focus there', async () => {
     await open();
     focusArrivesBy('click');
