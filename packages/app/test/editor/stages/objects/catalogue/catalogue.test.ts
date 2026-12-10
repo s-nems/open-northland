@@ -19,6 +19,7 @@ import {
   ofNation,
   searchCatalogue,
 } from '../../../../../src/editor/stages/objects/catalogue/entries.js';
+import { objects as polishObjects } from '../../../../../src/i18n/editor/pol/objects.js';
 import { goodName, messages } from '../../../../../src/i18n/index.js';
 
 /** Animal tribes of the content: the game draws the wolves and the bears, the dromedaries it draws no
@@ -402,6 +403,28 @@ describe('the objects catalogue', () => {
     expect(names('beech_02')).toEqual(names('beech 02'));
     expect(names('buczek')).toEqual([]);
     expect(names('lost')).toEqual([]);
+  });
+
+  it('finds the vehicles by the plain „pojazd” as well as by the editor’s „wehikuł”', () => {
+    const vehicles = (words: typeof polishObjects) =>
+      ownedEntries(
+        {
+          buildings: [],
+          soldiers: [],
+          people: [],
+          stages: [],
+          heroes: [],
+          monsters: [],
+          vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
+          signpost: 'Drogowskaz',
+          peopleName: (tribe) => tribe,
+        },
+        { ...WORDS, categories: words.categories },
+        'pl',
+      );
+    const found = (query: string) =>
+      searchCatalogue(vehicles(polishObjects), query).byCategory.map((entry) => entry.label);
+    expect([found('wehikuł'), found('pojazd'), found('pojazdy')]).toEqual([['Wóz'], ['Wóz'], ['Wóz']]);
   });
 
   it('offers each living species the game draws once by its game name, then the shoal', () => {

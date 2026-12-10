@@ -71,7 +71,7 @@ export const objects = {
       tip: 'Ludzie graczy: dzieci, kobiety, mężczyźni, zawody i żołnierze.',
       words: 'ludzie człowiek osadnik żołnierz',
     },
-    vehicles: { label: 'Wehikuły', tip: 'Wozy i statki graczy.', words: 'wehikuł wóz statek łódź' },
+    vehicles: { label: 'Wehikuły', tip: 'Wozy i statki graczy.', words: 'wehikuł pojazd wóz statek łódź' },
     signposts: { label: 'Drogowskazy', tip: 'Drogowskazy graczy.', words: 'drogowskaz znak droga' },
   },
   recent: 'Ostatnie',
