@@ -323,7 +323,7 @@ describe('the bridge from the map model to the view', () => {
     expect(told).toEqual([]);
   });
 
-  it("lights the tints of one task's cells before the next task, and asks for the world at the end", async () => {
+  it("lights the tints of one task's cells before the next task, and asks for no world", async () => {
     const { model, bridge, told } = bridged();
     const edit = model.editTerrain(null);
     edit.set('tints', 3 * WIDTH + 2, DUSK);
@@ -333,7 +333,7 @@ describe('the bridge from the map model to the view', () => {
     expect(told).toEqual(['tints 2..6 x 3..5']);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['tints 2..6 x 3..5', 'world']);
+    expect(told).toEqual(['tints 2..6 x 3..5']);
   });
 
   it('asks for no world for a change of the rules alone, but for one whose rule lights the scene', async () => {

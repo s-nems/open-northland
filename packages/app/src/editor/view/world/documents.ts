@@ -10,12 +10,12 @@ import { drawsSameWorld } from '@open-northland/editor/rules';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { EditorWorld } from './build.js';
 
-/** The terrain lanes an editor world is built from; a change of any other leaves the world as it is. */
+/** The terrain lanes an editor world is built from; a change of any other leaves the world as it is. The
+ *  tints light only the view, which reads them off the terrain (`drawn-world.ts`). */
 export const WORLD_LANES: ReadonlySet<TerrainLane> = new Set<TerrainLane>([
   'groundA',
   'groundB',
   'elevation',
-  'tints',
   'roughness',
   'roads',
   'objectType',
