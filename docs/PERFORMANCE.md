@@ -492,7 +492,9 @@ API) inside that span and the longest. None has a design target.
 | `save` | 100 % | Ctrl+S after a building moved, until the saver says saved: the copy's first save installs it in the library, the second updates it. Over CDP each run leaves its copy in that browser's library. |
 
 `report.json` carries `summary`, a flat map of every headline number (ms unless the key names its
-unit, lower is faster).
+unit, lower is faster). `npm run bench:editor-compare -- <before/report.json> <after/report.json>`
+prints both with the ratio and a verdict, banded ±8 %, ±20 % when a side failed or was profiled, and
+names a scenario field (map, size, viewport, renderer) that differs.
 
 Stroke rows: „Podłoże” and „Podnieś” at radius 5 (11 cells) and radius 12 (25 cells), „Woda” at radius
 5, „Barwa” at both radii, „Droga” at 3 nodes, an „Obszar pogody” area, and a „Podnieś” radius 5 drag
