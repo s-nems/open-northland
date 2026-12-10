@@ -44,12 +44,12 @@ describe('ambientWeatherFor', () => {
 
   it('takes sand for a beach on a green map and for desert on a desert one', () => {
     const green = { ...terrain('grass', 'grass') };
-    const beachCells = green.ground?.a.map((cell, i) =>
+    const beachCells = Array.from(green.ground?.a ?? [], (cell, i) =>
       i % SIZE >= SIZE - 3 ? NAMES.indexOf('beach') : cell,
     );
     const coast: SceneTerrain = {
       ...green,
-      ground: { patterns: NAMES, a: beachCells ?? [], b: beachCells ?? [] },
+      ground: { patterns: NAMES, a: beachCells, b: beachCells },
     };
     expect(kindAt(coast, EAST)).toBe('rain');
     expect(kindAt(terrain('dune', 'beach'), EAST)).toBe('sand');

@@ -307,7 +307,8 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
         adds.push([...objects]);
       },
     };
-    const objects = await createDrawnLandscape(opened.terrain, surface, fake.loader, REACH).load();
+    const moved = new Uint8Array(side * side);
+    const objects = await createDrawnLandscape(opened.terrain, surface, fake.loader, REACH, moved).load();
     expect(objects.placements.length / 3).toBe(nodes);
     expect(adds.map((added) => added.length)).toEqual([SLICE_PLACEMENTS, nodes - SLICE_PLACEMENTS]);
     expect(addsBeforeTask).toBe(1);

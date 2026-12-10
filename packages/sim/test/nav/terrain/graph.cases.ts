@@ -16,11 +16,11 @@ import {
   buildTerrainGraph,
   HALF_COLUMN,
   halfCellMapFromCells,
-  type LandscapeProps,
   type NodeId,
   TerrainGraph,
   type TerrainMap,
 } from '../../../src/index.js';
+import type { LandscapeProps } from '../../../src/nav/terrain/index.js';
 import { ROW_EDGE } from '../../../src/nav/world-metric.js';
 import { testContent } from '../../fixtures/content.js';
 import { crossMap, GRASS, rawGrid, WATER } from './support.js';

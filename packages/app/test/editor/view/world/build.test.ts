@@ -1,5 +1,11 @@
-import { mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
-import { type EditorTerrain, editorTerrainOf, IN_SET, type TerrainLane } from '@open-northland/editor/model';
+import { GfxPattern, mapLobbySlots, type TerrainMapFile, TrianglePatternType } from '@open-northland/data';
+import {
+  type EditorTerrain,
+  editorTerrainOf,
+  IN_SET,
+  type LanePatch,
+  type TerrainLane,
+} from '@open-northland/editor/model';
 import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode, TerrainGraph } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
@@ -9,7 +15,7 @@ import { buildEditorWorld } from '../../../../src/editor/view/world/build.js';
 import { NO_ENTITY_VALUE } from '../../../../src/editor/view/world/entity-values.js';
 import { createEditorWorldBuilder } from '../../../../src/editor/view/world/rebuild.js';
 import { withoutEnemies } from '../../../../src/editor/view/world/still.js';
-import type { LanePatch, TerrainPost } from '../../../../src/editor/view/world/terrain-post.js';
+import type { TerrainPost } from '../../../../src/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../../src/game/match/session-url.js';
 import { sandboxContent } from '../../../../src/game/sandbox/content/index.js';
@@ -159,16 +165,26 @@ describe('the builder of one opened map on content of its own', () => {
   const MEADOW = 0;
   const WATER = 1;
   const ROCK = 2;
+  const NAMES = ['meadow 01', 'water 01', 'rock 01'];
+  /** The triangle types the patterns classify as. */
+  const LAND_TYPE = 2;
+  const WATER_TYPE = 1;
+  const ROCK_TYPE = 3;
   const GROUND_IR: ContentIr = {
     gfxPatterns: [
-      { editName: 'meadow 01', logicType: 2 },
-      { editName: 'water 01', logicType: 1 },
-      { editName: 'rock 01', logicType: 3 },
+      GfxPattern.parse({ id: MEADOW, editName: NAMES[MEADOW], logicType: LAND_TYPE }),
+      GfxPattern.parse({ id: WATER, editName: NAMES[WATER], logicType: WATER_TYPE }),
+      GfxPattern.parse({ id: ROCK, editName: NAMES[ROCK], logicType: ROCK_TYPE }),
     ],
     trianglePatternTypes: [
-      { type: 2, humanCanWalkOn: true, houseCanBeBuildOn: true, bioCanPlantOn: true },
-      { type: 1, humanCanWalkOn: false, houseCanBeBuildOn: false },
-      { type: 3, humanCanWalkOn: true, houseCanBeBuildOn: false },
+      TrianglePatternType.parse({
+        type: LAND_TYPE,
+        humanCanWalkOn: true,
+        houseCanBeBuildOn: true,
+        bioCanPlantOn: true,
+      }),
+      TrianglePatternType.parse({ type: WATER_TYPE, isWater: true }),
+      TrianglePatternType.parse({ type: ROCK_TYPE, humanCanWalkOn: true }),
     ],
   };
   const WIDTH = 8;
@@ -182,8 +198,7 @@ describe('the builder of one opened map on content of its own', () => {
   const opened = (): EditorTerrain => {
     const a = new Uint16Array(WIDTH * HEIGHT);
     a[2 * WIDTH + 3] = WATER;
-    const names = GROUND_IR.gfxPatterns?.map(({ editName }) => editName) ?? [];
-    return editorTerrainOf(decodedTerrain(WIDTH, HEIGHT, { ground: { names, a, b: a.slice() } }));
+    return editorTerrainOf(decodedTerrain(WIDTH, HEIGHT, { ground: { names: NAMES, a, b: a.slice() } }));
   };
   /** `terrain` with lanes of its own, which a builder may write into. */
   const copyOf = (terrain: EditorTerrain): EditorTerrain => ({
