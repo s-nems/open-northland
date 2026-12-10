@@ -88,19 +88,26 @@ function action(
   return press;
 }
 
-/** A map's card: its name, what it is, its size and last save, what it copies, what is wrong with it,
- *  and „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku”, „Wersje” and „Usuń”; a map played from a zip
- *  says so and offers „Edytuj” and „Zagraj” alone. */
+/** A map's card: a frame for its picture, which `picture` fills, its name, what it is, its size and
+ *  last save, what it copies, what is wrong with it, and „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do
+ *  pliku”, „Wersje” and „Usuń”; a map played from a zip says so and offers „Edytuj” and „Zagraj” alone. */
 export function mapCardElement(
   card: MapCard,
   text: CardWords,
   { copying, exporting }: CardWork,
   actions: MapCardActions,
   fileWords: EditorMessages['mapFile'],
+  picture?: (frame: HTMLElement) => void,
 ): HTMLElement {
   const { words, tag } = text;
-  const root = element('article', 'editor-card');
-  root.dataset.mapId = card.record.mapId;
+  const whole = element('article', 'editor-card');
+  whole.dataset.mapId = card.record.mapId;
+  const frame = element('div', 'editor-card__picture');
+  picture?.(frame);
+  const about = element('div', 'editor-card__facts');
+  const head = element('div', 'editor-card__head');
+  head.append(frame, about);
+  whole.append(head);
   const facts = [
     words.kind[card.kind],
     formatMessage(words.cells, { width: card.width, height: card.height }),
@@ -109,9 +116,9 @@ export function mapCardElement(
     formatMessage(words.size, { size: mibText(card.bytes) }),
   ];
   const version = card.version === null ? null : mapVersionText(card.version, text.versionChanged);
-  root.append(heading(card.name, words, version), line('editor-card__line', facts.join(' · ')));
+  about.append(heading(card.name, words, version), line('editor-card__line', facts.join(' · ')));
   if (card.copyOf !== null)
-    root.append(
+    about.append(
       line(
         'editor-card__copy',
         card.copyOf === ''
@@ -120,10 +127,10 @@ export function mapCardElement(
       ),
     );
   const broken = card.missing !== null && card.missing.length > 0;
-  if (broken) root.append(line('editor-card__problem', words.missing));
-  else if (card.draft) root.append(line('editor-card__problem', words.draftLine));
+  if (broken) about.append(line('editor-card__problem', words.missing));
+  else if (card.draft) about.append(line('editor-card__problem', words.draftLine));
   if (card.zip !== null)
-    root.append(line('editor-card__line', formatMessage(words.zipLine, { file: card.zip })));
+    about.append(line('editor-card__line', formatMessage(words.zipLine, { file: card.zip })));
   const first = element('div', 'editor-card__actions');
   const open =
     card.zip === null
@@ -137,10 +144,10 @@ export function mapCardElement(
   play.prepend(element('span', 'editor-card__glyph', SHELL_GLYPH.play));
   first.append(open, play);
   if (card.zip !== null) {
-    root.append(first);
-    return root;
+    whole.append(first);
+    return whole;
   }
-  const second = element('div', 'editor-card__actions');
+  const second = element('div', 'editor-card__actions editor-card__actions--more');
   const duplicate = action(
     copying ? words.duplicating : words.action.duplicate,
     false,
@@ -163,8 +170,8 @@ export function mapCardElement(
     versions,
     action(words.action.remove, false, () => actions.remove(card), card.open ? words.removeOpen : null),
   );
-  root.append(first, second);
-  return root;
+  whole.append(first, second);
+  return whole;
 }
 
 /** What the card of a map kept unread does: „Zapisz do pliku” writes its stored files as they are,

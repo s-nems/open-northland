@@ -44,7 +44,8 @@ and save rules. [`packages/app/AGENTS.md`](../../AGENTS.md) and the root
 - Exporting unsaved changes allocates the next revision for the editing session (`taken`,
   `pastHandedOut`) so later saves or exports advance past it; reloading forgets the export and
   reports the two copies `diverged`.
-- „Moje mapy” (`library/`) reads store records alone, never map files, and writes at the displayed
+- „Moje mapy” (`library/`) lists from store records alone and reads of a map's files only its
+  picture, once its card is scrolled into view (`library/card-pictures.ts`). It writes at the displayed
   revision so two windows cannot silently undo each other. On desktop there is no bin: „Usuń” sends
   the map folder to the system trash after confirmation, and the view exposes opening `mapsFolder`.
 - Every map list asks the desktop shell to scan its maps folder first (`scannedMapsFolder`). A

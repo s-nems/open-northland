@@ -15,6 +15,7 @@ import { createToasts, type Toasts } from '../controls/toast.js';
 import { createMapFileLoad } from '../map-file/load.js';
 import { removeForGood } from './bin.js';
 import { createCardActions } from './card-actions.js';
+import { createCardPictures } from './card-pictures.js';
 import {
   binCardElement,
   type CardWords,
@@ -265,12 +266,16 @@ export function createLibrary(deps: LibraryDeps): Library {
     binHead.append(binNote, empty);
     const grid = element('div', 'editor-library__grid');
     host.body.append(actions, load.status, bar, note, binHead, grid);
-    return { search, orderButtons, binToggle, note, binHead, empty, grid, load };
+    const pictures = createCardPictures(
+      grid,
+      (record) => deps.store()?.pictureUrl(record) ?? Promise.resolve(null),
+    );
+    return { search, orderButtons, binToggle, note, binHead, empty, grid, load, pictures };
   }
 
   function render(): void {
     if (parts === null) return;
-    const { orderButtons, binToggle, binHead, empty, grid } = parts;
+    const { orderButtons, binToggle, binHead, empty, grid, pictures } = parts;
     for (const { each, press } of orderButtons) press.setAttribute('aria-pressed', String(each === order));
     const binned = shelf?.bin ?? [];
     write(binToggle, formatMessage(own.binToggle, { count: binned.length }));
@@ -279,6 +284,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     setHidden(empty, binned.length === 0);
     const held = keyboardPlace(grid);
     const text = cardWords();
+    pictures.clear();
     const cards: HTMLElement[] = [];
     if (unreadable || shelf === null) cards.push(emptyLine(unreadable ? own.unavailable : ''));
     else if (binShown) {
@@ -313,6 +319,7 @@ export function createLibrary(deps: LibraryDeps): Library {
                 remove: (chosen) => void cardActions.remove(chosen),
               },
               fileWords,
+              (frame) => pictures.watch(frame, card.record),
             ),
           ),
         ),
@@ -400,6 +407,7 @@ export function createLibrary(deps: LibraryDeps): Library {
       closeLabel: deps.closeLabel,
       closed: () => {
         parts?.load.dispose();
+        parts?.pictures.clear();
         toasts?.dispose();
         toasts = null;
         dialog = null;
