@@ -19,7 +19,12 @@ import { tintParam, weatherParam } from '../../view/address/params.js';
 import { forEachBareNode } from '../../view/map-objects/footprint-clearing.js';
 import { ambientCreatureSprites } from '../../view/map-objects/landscape.js';
 import { standingLooks } from '../../view/runtime/world/sheet.js';
-import { mountScriptTints, type ScriptTints, worldCanShowNight } from '../../view/script/tints.js';
+import {
+  mountScriptTints,
+  type ScriptTints,
+  scriptLightKey,
+  worldCanShowNight,
+} from '../../view/script/tints.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { createWeatherFeed } from '../../view/weather-feed.js';
 import type { DrawnLandscape } from './landscape.js';
@@ -162,18 +167,34 @@ export function createDrawnWorld(
     return bare;
   };
 
-  const layTints = async (world: EditorWorld, at: number): Promise<void> => {
-    const mounted = await mountScriptTints(startLight(world, terrain), renderer, {
-      ...lightOptions,
-      weatherShown: settings.weather,
-      tick: world.snapshot.tick,
-    });
-    if (disposed || at !== generation) {
-      mounted.dispose();
-      return;
+  /** What the script of the tints laid or being laid lights the scene by; null before any. */
+  let tintsLitBy: string | null = null;
+  let tintsLaid = 0;
+  /** The tints follow the map's cells as they change, so a world whose script lights the scene as the
+   *  one before keeps them instead of reading the whole map again. */
+  const layTints = async (world: EditorWorld): Promise<void> => {
+    const light = startLight(world, terrain);
+    const litBy = scriptLightKey(light);
+    if (litBy === tintsLitBy) return;
+    tintsLitBy = litBy;
+    const at = ++tintsLaid;
+    try {
+      const mounted = await mountScriptTints(light, renderer, {
+        ...lightOptions,
+        weatherShown: settings.weather,
+        tick: world.snapshot.tick,
+      });
+      if (disposed || at !== tintsLaid) {
+        mounted.dispose();
+        return;
+      }
+      tints?.dispose();
+      tints = mounted;
+    } catch (error) {
+      // The next world lays them again.
+      if (at === tintsLaid) tintsLitBy = null;
+      throw error;
     }
-    tints?.dispose();
-    tints = mounted;
   };
 
   const layAmbient = async (entities: TerrainEntities | null, at: number): Promise<void> => {
@@ -246,7 +267,7 @@ export function createDrawnWorld(
     createWeatherFeed(terrain, (field) => renderer.setWeatherField(field), weatherParam(params)).writeAll(
       script?.weather ?? [],
     );
-    layTints(world, at).catch((error: unknown) => {
+    layTints(world).catch((error: unknown) => {
       diag.warn('content', `the map's tints were not laid (${String(error)})`);
     });
     layAmbient(entities, at).catch((error: unknown) => {

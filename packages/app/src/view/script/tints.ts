@@ -267,7 +267,13 @@ function scriptsSetWeather(host: Pick<SessionHost, 'missions'>): boolean {
   );
 }
 
-/** The light a map's whole-map tint writes give the scene: their own day and night cycle, a weather's
+/** What of a host's map scripts {@link mountScriptTints} lights the scene by: two hosts with the same key
+ *  are lit alike from the same tints. */
+export function scriptLightKey(host: Pick<SessionHost, 'missions'>): string {
+  return JSON.stringify([scriptTintOps(host), scriptsSetWeather(host)]);
+}
+
+/** The light a map's whole-map tint writes give the scene:their own day and night cycle, a weather's
  *  darkening, or a fixed tint. */
 type ScriptLight = 'cycle' | 'weather' | 'fixed';
 

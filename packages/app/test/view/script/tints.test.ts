@@ -6,6 +6,7 @@ import type { SessionHost } from '../../../src/session/index.js';
 import {
   cellColorsToCorners,
   mountScriptTints,
+  scriptLightKey,
   splitScriptTints,
   worldCanShowNight,
 } from '../../../src/view/script/tints.js';
@@ -480,5 +481,19 @@ describe('worldCanShowNight', () => {
     expect(await worldCanShowNight(darkening(60), {})).toBe(true);
     expect(await worldCanShowNight(darkening(0), {})).toBe(false);
     expect(await worldCanShowNight(scripted(clear, []), {})).toBe(false);
+  });
+});
+
+describe('scriptLightKey', () => {
+  const lit = (results: readonly object[]) => ({
+    missions: { missions: [{ results }] } as unknown as SessionHost['missions'],
+  });
+  const write = (amount: number) => ({ opcode: 'SetVertexColor', range: 900, amount });
+
+  it('tells scripts apart by their tint writes and their weather, not by their other rules', () => {
+    const plain = scriptLightKey(lit([write(DARK)]));
+    expect(scriptLightKey(lit([write(DARK), { opcode: 'SetDarkness', darknessPct: 0 }]))).toBe(plain);
+    expect(scriptLightKey(lit([write(DIM)]))).not.toBe(plain);
+    expect(scriptLightKey(lit([write(DARK), { opcode: 'SetWeather' }]))).not.toBe(plain);
   });
 });
