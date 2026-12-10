@@ -31,7 +31,13 @@ import type { DrawnLandscape } from './landscape.js';
 import type { EditorWorld } from './world/build.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
 import { drawRoadEdits, joinRoads, type RoadJoin } from './world/road-edits.js';
-import { drawUnitEdits, joinUnits, type PlacedUnits, type UnitJoin } from './world/unit-edits.js';
+import {
+  type DrawnUnits,
+  drawUnitEdits,
+  joinUnits,
+  type PlacedUnits,
+  type UnitJoin,
+} from './world/unit-edits.js';
 import { drawWallEdits, joinWalls, type WallJoin } from './world/wall-edits.js';
 
 /** A world of the map with the script it was built from, as the view's readers take it. */
@@ -214,10 +220,24 @@ export function createDrawnWorld(
     return wallsTouched.size === 0 ? paved : drawWallEdits(paved, built.walls, wallsTouched, wallHitpointsAt);
   };
 
+  /** The units drawn over the built world for the documents' units it was last asked of, which a road
+   *  or wall stamp asks again of the same units. */
+  let unitsDrawn: {
+    readonly join: UnitJoin;
+    readonly placed: PlacedUnits;
+    readonly drawn: DrawnUnits;
+  } | null = null;
+  const drawnUnits = (): DrawnUnits => {
+    const placed = deps.placed();
+    if (unitsDrawn?.join !== built.join || unitsDrawn.placed !== placed)
+      unitsDrawn = { join: built.join, placed, drawn: drawUnitEdits(built.join, placed) };
+    return unitsDrawn.drawn;
+  };
+
   /** The world built and the documents' units as they stand. */
   const withUnits = (): ShownWorld => {
-    const { world, request, join } = built;
-    const { snapshot, edited } = drawUnitEdits(join, deps.placed());
+    const { world, request } = built;
+    const { snapshot, edited } = drawnUnits();
     return {
       world,
       snapshot: withMapEdits(snapshot),
@@ -288,7 +308,7 @@ export function createDrawnWorld(
     roadsChanged(box) {
       for (let hy = box.minHy; hy <= box.maxHy; hy++)
         for (let hx = box.minHx; hx <= box.maxHx; hx++) roadsTouched.add(hy * nodeWidth + hx);
-      current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.placed()).snapshot) };
+      current = { ...current, snapshot: withMapEdits(drawnUnits().snapshot) };
     },
     // By the world's walls rather than the box's nodes, which an edit of the whole map makes millions.
     wallsChanged(box) {
@@ -300,8 +320,7 @@ export function createDrawnWorld(
         wallsTouched.add(node);
         walled = true;
       }
-      if (walled)
-        current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.placed()).snapshot) };
+      if (walled) current = { ...current, snapshot: withMapEdits(drawnUnits().snapshot) };
     },
     listen(listener) {
       listeners.add(listener);

@@ -11,9 +11,11 @@ interface Shard {
   readonly revision: number;
 }
 
-/** A built world's road network: the shard entity each road node lies in. */
+/** A built world's road network: the shard entity each road node lies in, and the ids of the entities
+ *  that count the network's revision. */
 export interface RoadJoin {
   readonly shardOf: ReadonlyMap<number, Entity>;
+  readonly networks: readonly number[];
   readonly hexes: NodeFactsAnswer;
 }
 
@@ -28,11 +30,32 @@ function shardOf(entity: Entity): Shard | null {
 /** The road shards of a world built with the facts `hexes`. One pass over its entities, once a build. */
 export function joinRoads(snapshot: WorldSnapshot, hexes: NodeFactsAnswer): RoadJoin {
   const shards = new Map<number, Entity>();
+  const networks: number[] = [];
   for (const entity of snapshot.entities) {
+    if (networkOf(entity) !== null) networks.push(entity.id);
     const shard = shardOf(entity);
     if (shard !== null) for (const node of shard.nodes) shards.set(node, entity);
   }
-  return { shardOf: shards, hexes };
+  return { shardOf: shards, networks, hexes };
+}
+
+function networkOf(entity: Entity): object | null {
+  const network = entity.components.RoadNetwork;
+  return typeof network === 'object' && network !== null ? network : null;
+}
+
+/** The index of the entity of `id` in `entities`, which ascend by id; -1 where none is. */
+function indexOfId(entities: readonly Entity[], id: number): number {
+  let lo = 0;
+  let hi = entities.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const at = entities[mid]?.id ?? id;
+    if (at === id) return mid;
+    if (at < id) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
 }
 
 /**
@@ -66,21 +89,29 @@ export function drawRoadEdits(
     }
   }
   if (laid.length === 0 && lifted.size === 0) return snapshot;
-  let lastId = -1;
+  // Only the network counters and the lifted shards change: each is found by its id.
+  const entities = snapshot.entities.slice();
+  let lastId = entities.at(-1)?.id ?? -1;
   let networked = false;
-  const entities = snapshot.entities.map((entity) => {
-    lastId = Math.max(lastId, entity.id);
-    const network = entity.components.RoadNetwork;
-    if (typeof network === 'object' && network !== null) {
-      networked = true;
-      return { ...entity, components: { ...entity.components, RoadNetwork: { ...network, revision } } };
-    }
-    const gone = lifted.get(entity.id);
-    const shard = gone === undefined ? null : shardOf(entity);
-    if (gone === undefined || shard === null) return entity;
+  for (const id of join.networks) {
+    const at = indexOfId(entities, id);
+    const entity = entities[at];
+    const network = entity === undefined ? null : networkOf(entity);
+    if (entity === undefined || network === null) continue;
+    networked = true;
+    entities[at] = { ...entity, components: { ...entity.components, RoadNetwork: { ...network, revision } } };
+  }
+  for (const [id, gone] of lifted) {
+    const at = indexOfId(entities, id);
+    const entity = entities[at];
+    const shard = entity === undefined ? null : shardOf(entity);
+    if (entity === undefined || shard === null) continue;
     const nodes = shard.nodes.filter((node) => !gone.has(node));
-    return { ...entity, components: { ...entity.components, RoadShard: { ...shard, nodes, revision } } };
-  });
+    entities[at] = {
+      ...entity,
+      components: { ...entity.components, RoadShard: { ...shard, nodes, revision } },
+    };
+  }
   // Above every id, so the list stays in ascending id order.
   if (laid.length > 0)
     entities.push({ id: ++lastId, components: { RoadShard: { block: 0, nodes: laid, revision } } });
