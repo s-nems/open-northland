@@ -1,8 +1,10 @@
 import { FIGHT_EXPERIENCE_FULL } from '@open-northland/data';
 import { lowerScript } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { TABLES } from '../support/maps.js';
-import { liftIni } from '../support/script.js';
+import { liftScript } from '../../src/script/lift.js';
+import { conversionTables } from '../../src/tables.js';
+import { CONVERSION_VIEW, TABLES } from '../support/maps.js';
+import { LATTICE, liftIni, ruleOf, scriptOf } from '../support/script.js';
 
 const objects = (...lines: string[]) => `[StaticObjects]\n${lines.join('\n')}\n`;
 const ROSTER =
@@ -278,19 +280,51 @@ describe('units', () => {
   });
 
   it('skips a unit the world build skips even where its name has no slug of its own', () => {
-    // The game joins `sea trader` to a trade that shares its slug with another, which no unit stores.
+    // The game joins `river trader` to a trade that shares its slug with another, which no unit stores.
     const lifted = liftIni(
       objects(
-        'sethuman 0 "viking" "sea trader" 900 900 0 0',
+        'sethuman 0 "viking" "river trader" 900 900 0 0',
         'setvehicle 20 "viking" "oxcart" 4 4 0',
         'sethouse 0 "viking home" 0 1 900 900 0',
       ),
     );
     expect(lifted.document.units).toEqual([]);
     expect(lifted.report.dropped).toEqual({ unitOffMap: 2, unitOfNoSeat: 1 });
-    expect(() => liftIni(objects('sethuman 0 "viking" "sea trader" 4 4 0 0'))).toThrow(
+    expect(() => liftIni(objects('sethuman 0 "viking" "river trader" 4 4 0 0'))).toThrow(
       /placed person 1 holds what no unit stores \(nameUnresolved\)/,
     );
+  });
+
+  it('places and spawns a trade the content lacks, by name or number, as the trade that replaces it', () => {
+    const CIVILIAN = 6;
+    const FISHER = 22;
+    const { joins } = CONVERSION_VIEW;
+    const tables = conversionTables({
+      ...CONVERSION_VIEW,
+      joins: {
+        ...joins,
+        jobs: [...joins.jobs, { typeId: CIVILIAN, id: 'civilian' }, { typeId: FISHER, id: 'fisher' }],
+      },
+    });
+    const ini =
+      ROSTER +
+      objects(
+        'sethuman 0 "viking" "fisher_sea" 4 4 0 0',
+        'sethuman 0 "viking" "trader_sea" 5 5 0 0',
+        'sethuman 0 "viking" "jester" 6 6 0 0',
+      ) +
+      ruleOf('result "SetHuman" 0 "viking" 23 4 4 0 0', 'result "SetHuman" 0 "viking" 28 4 4 0 0');
+    const { document } = liftScript({ id: 'wyspa', ...scriptOf(ini), lattice: LATTICE }, tables.script);
+    expect(document.units.map((unit) => (unit.kind === 'person' ? unit.profession : unit.kind))).toEqual([
+      'fisher',
+      'trader',
+      'civilian',
+    ]);
+    const [rule] = document.folders[0]?.rules ?? [];
+    expect(rule?.actions.map((line) => (line.kind === 'spawnPeople' ? line.figure : line.kind))).toEqual([
+      { profession: 'fisher' },
+      { profession: 'civilian' },
+    ]);
   });
 
   it('keeps an animal of a player that is no seat without an owner, and leaves out any other unit', () => {
