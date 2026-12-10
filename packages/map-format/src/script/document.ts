@@ -75,8 +75,6 @@ export const SEAT_LINE_KEYS = {
 } as const;
 /** The `[multiplayer]` line the lobby's hidden seats lower to. */
 export const LOBBY_HIDDEN_KEY = 'playerhideinmenu';
-/** The `[playermisc]` line of a `firstMeetingSilent` flag. */
-export const FIRST_SEEN_KEY = 'noseenfirstmessage';
 /** How many of a rule's conditions must hold, by its `successfullif` code. */
 export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none'] as const;
 
@@ -153,19 +151,17 @@ const Relation = z
   .strictObject({ from: Seat, to: Seat, stance: Stance })
   .refine((row) => row.from !== row.to, 'relates a seat to itself');
 
-const RelationFlagKind = z.enum(['locked', 'hidden', 'detailsHidden', 'firstMeetingSilent']);
+const RelationFlagKind = z.enum(['locked', 'hidden', 'detailsHidden']);
 /** A flag of an unordered pair of seats, the lower first. */
 const RelationFlag = z
   .strictObject({ kind: RelationFlagKind, a: Seat, b: Seat })
   .refine((row) => row.a < row.b, 'names its seats out of order');
-/** The relation flag row each flag lowers to; `firstMeetingSilent` lowers to its `[playermisc]` line. */
+/** The relation flag row each flag lowers to. */
 export const RELATION_FLAG_ROW_KINDS = {
   locked: 'notChangeable',
   hidden: 'hide',
   detailsHidden: 'hideDetails',
-} as const satisfies Readonly<
-  Record<Exclude<z.infer<typeof RelationFlagKind>, 'firstMeetingSilent'>, MapRelationFlag['kind']>
->;
+} as const satisfies Readonly<Record<z.infer<typeof RelationFlagKind>, MapRelationFlag['kind']>>;
 
 /** Every location a rule or a computer task names; `range` is hexes, a square's to each side. */
 const Place = z.discriminatedUnion('kind', [
@@ -452,7 +448,7 @@ const Rule = z.strictObject({
   objectiveCounter: CounterId.optional(),
   /** A time from the rule's activation whose time left the objective's first `%t` prints. */
   objectiveCountdown: z.strictObject({ seconds: Amount }).optional(),
-  /** How many conditions must hold; `never` is a rule that fires for none, which others may still probe. */
+  /** How many conditions must hold; `none` fires when no condition holds. */
   require: z.enum(RULE_REQUIREMENTS),
   conditions: z.array(ConditionLine).max(MAX_RULE_LINES),
   actions: z.array(ActionLine).max(MAX_RULE_LINES),

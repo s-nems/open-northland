@@ -127,7 +127,7 @@ describe('the rule traps', () => {
           ],
           actions: [
             { kind: 'removeGroup', group: 'untaggedPeople' },
-            { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 5, except: 'untaggedBuildings' },
+            { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', amount: 5, except: 'untaggedBuildings' },
             { kind: 'setBuildingLevel', buildings: 'untaggedBuildings', level: 1 },
             { kind: 'equipPeople', people: 'untaggedPeople', good: 'mead' },
           ],

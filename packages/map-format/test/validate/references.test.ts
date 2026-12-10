@@ -138,8 +138,8 @@ describe('references stage', () => {
       { kind: 'addGoodsToGroup', group: 'gp1', good: 'axe', amount: 1 },
       { kind: 'transferGroup', group: 'ga3', to: 0 },
       { kind: 'regroupVehicles', vehicles: 'untaggedPeople', into: 'none' },
-      { kind: 'damageBuildingsInArea', seat: 0, area: 'a2', hitpoints: 1, except: 'untaggedBuildings' },
-      { kind: 'damageBuildingsInArea', seat: 0, area: 'a2', hitpoints: 1, except: 'untaggedAnimals' },
+      { kind: 'damageBuildingsInArea', seat: 0, area: 'a2', amount: 1, except: 'untaggedBuildings' },
+      { kind: 'damageBuildingsInArea', seat: 0, area: 'a2', amount: 1, except: 'untaggedAnimals' },
     ];
     const at = (list: string, index: number, field: string) =>
       `script folders.0.rules.0.${list}.${index}.${field}`;

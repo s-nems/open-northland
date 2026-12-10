@@ -1092,11 +1092,11 @@ export const rules = {
       },
       damageBuildingsInArea: {
         points: plural(
-          'take {hitpoints} hit point from the buildings of player {seat} in area {area}[, except group {except}]',
-          'take {hitpoints} hit points from the buildings of player {seat} in area {area}[, except group {except}]',
+          'take {amount} hit point from the buildings of player {seat} in area {area}[, except group {except}]',
+          'take {amount} hit points from the buildings of player {seat} in area {area}[, except group {except}]',
         ),
         percent: plural(
-          'take {hitpoints}% of their hit points from the buildings of player {seat} in area {area}[, except group {except}]',
+          'take {amount}% of their hit points from the buildings of player {seat} in area {area}[, except group {except}]',
         ),
       },
       moveCamera: 'move the camera to point {point}',

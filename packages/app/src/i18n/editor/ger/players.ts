@@ -281,8 +281,6 @@ export const players = {
         hidden: 'Die beiden Spieler sehen einander im Fenster {diplomacy} nicht.',
         detailsHidden: 'Das Fenster {diplomacy} zeigt das Paar ohne die Knöpfe, die das Verhältnis ändern.',
       },
-      firstSeen:
-        'Aus der umgewandelten Karte: keine Meldung, wenn sich die beiden zum ersten Mal sehen. Das Spiel liest diese Zeile nicht.',
     },
   },
   room: {

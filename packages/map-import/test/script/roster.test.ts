@@ -34,20 +34,19 @@ describe('roster', () => {
       { kind: 'locked', a: 0, b: 2 },
       { kind: 'hidden', a: 0, b: 1 },
       { kind: 'detailsHidden', a: 1, b: 2 },
-      { kind: 'firstMeetingSilent', a: 0, b: 1 },
     ]);
     expect([...lifted.texts].sort()).toEqual(['t50', 't60']);
     // Nothing is kept as text: each row the game does nothing with is counted by its reason.
     expect(lifted.report.dropped).toEqual({
-      repeatedRow: 4,
+      repeatedRow: 3,
       nameOfUnlistedSeat: 1,
       flagOfUnlistedSeat: 1,
       // A stance and a lock of seat 2 with itself.
       pairOfOneSeat: 2,
       // The stance toward player 20.
       relationOfNoSeat: 1,
-      // `playerhideinmenu` under `[playermisc]` and a key no reader knows.
-      undecodedLine: 2,
+      // `playerhideinmenu` under `[playermisc]`, both `noseenfirstmessage` lines and a key no reader knows.
+      undecodedLine: 4,
     });
     expect(lifted.report.lost).toEqual({});
   });

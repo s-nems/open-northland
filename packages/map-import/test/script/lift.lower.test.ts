@@ -57,7 +57,7 @@ describe('a lifted script, lowered', () => {
     });
     const [goods, , byMission] = source.multiplayerGoals ?? [];
     expect(script.multiplayerGoals).toEqual([goods, byMission]);
-    expect(lines(script.misc)).toEqual(['nametribe 0 50', 'playerneverdies 1', 'noseenfirstmessage 0 1']);
+    expect(lines(script.misc)).toEqual(['nametribe 0 50', 'playerneverdies 1']);
     expect(report.lost).toEqual({
       // Player 21 in the roster and the lobby.
       seatPastSeats: 2,
@@ -68,7 +68,12 @@ describe('a lifted script, lowered', () => {
       allowRow: 1,
     });
     // A stance toward player 20 and a lock toward player 23, which the game sets for seats only.
-    expect(report.dropped).toEqual({ relationOfNoSeat: 2, pairOfOneSeat: 1, banOfNothing: 1 });
+    expect(report.dropped).toEqual({
+      relationOfNoSeat: 2,
+      pairOfOneSeat: 1,
+      banOfNothing: 1,
+      undecodedLine: 1,
+    });
   });
 
   it('carries a color past the original ten through the game script and back', () => {

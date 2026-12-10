@@ -117,7 +117,7 @@ describe('format defaults', () => {
       require: 'all',
       conditions: [{ kind: 'casualtyCount', seat: 0, count: 1, tally: 'peopleLost' }],
       actions: [
-        { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 100, except: 'none' },
+        { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', amount: 100, except: 'none' },
         { kind: 'equipPeople', people: 'untaggedPeople', good: 'axe' },
       ],
     };

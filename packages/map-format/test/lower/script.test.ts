@@ -463,7 +463,6 @@ describe('lowerScript, roster', () => {
         { kind: 'locked', a: 0, b: 2 },
         { kind: 'hidden', a: 0, b: 2 },
         { kind: 'detailsHidden', a: 0, b: 2 },
-        { kind: 'firstMeetingSilent', a: 0, b: 2 },
       ],
       lobby: { offers: [{ seat: 2, allowed: ['human', 'computer'] }], hidden: [2], fixedColors: true },
       victory: [
@@ -500,7 +499,6 @@ describe('lowerScript, roster', () => {
       'playermisc nametribeshort 0 7',
       'playermisc nametribe 2 6',
       'playermisc playerneverdies 2',
-      'playermisc noseenfirstmessage 0 2',
     ]);
     expect(roster.diplomacy).toEqual([{ from: 0, to: 2, state: 'enemy' }]);
     expect(roster.relationFlags).toEqual([

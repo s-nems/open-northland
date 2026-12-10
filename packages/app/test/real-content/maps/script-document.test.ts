@@ -183,7 +183,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
         expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
         expect(total(reports, 'untypedLines')).toEqual({
           unknownOpcode: 34,
-          playerNotASeat: 34,
+          playerNotASeat: 12,
           // multiplayer_204_special_cap_the_flag adds 0 goods of `none`.
           nameUnresolved: 1,
           // Three sounds of codes the game names no sound by: 195, 254 and 5663.
@@ -204,10 +204,11 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
       const reports = scriptLiftReports();
       expect(total(reports, 'lost')).toEqual({});
       expect(total(reports, 'dropped')).toEqual({
-        // 148 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 18 `playerhideinmenu`
-        // under `[playermisc]`, 9 stray lines of the roster sections, 5 of rules, 2 lobby continuation
-        // lines, 2 `tradeagreement` rows short of their numbers and the `HAI_Disable` that names no seat.
-        undecodedLine: 189,
+        // 564 `noseenfirstmessage` lines, 148 `startposition` lines, 4 `setpalette` under
+        // `[misc_humannames]`, 18 `playerhideinmenu` under `[playermisc]`, 9 stray lines of the roster
+        // sections, 5 of rules, 2 lobby continuation lines, 2 `tradeagreement` rows short of their numbers
+        // and the `HAI_Disable` that names no seat.
+        undecodedLine: 753,
         // `[allowedthings]` rows for jobs the content lacks: the retired trades 36 to 39, and the sea
         // fisher, the sea trader and the jester, which no tribe permits.
         banOfNothing: 17,
@@ -215,8 +216,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
         relationOfNoSeat: 1,
         // A `playerneverdies` of seat 5 on a map without one.
         flagOfUnlistedSeat: 1,
-        // Diplomacy rows, relation locks, first-sighting pairs and seat names written again.
-        repeatedRow: 148,
+        // Diplomacy rows, relation locks and seat names written again.
+        repeatedRow: 75,
         nameOfUnlistedSeat: 4,
         repeatedConditionSlot: 12,
         unitNameUnresolved: 1,
@@ -233,8 +234,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
 
     it.runIf(hasScriptLiftReports())('change the form of these source rows and nothing else', () => {
       expect(total(scriptLiftReports(), 'changed')).toEqual({
-        // 573 self-activations as the last action, 134 as an earlier one.
-        repeat: 707,
+        // Self-activations, as the last action of a rule or an earlier one.
+        repeat: 703,
         wholeMap: 402,
         // The short `PlaySound` line of a sound past the game's last is dropped instead.
         tokenCount: 307,

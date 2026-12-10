@@ -60,7 +60,6 @@ const mainScript = {
     { from: 0, to: 2, stance: 'neutral' },
   ],
   relationFlags: [
-    { kind: 'firstMeetingSilent', a: 0, b: 1 },
     { kind: 'locked', a: 1, b: 2 },
     { kind: 'hidden', a: 0, b: 2 },
     { kind: 'detailsHidden', a: 0, b: 1 },

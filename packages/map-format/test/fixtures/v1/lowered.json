@@ -747,11 +747,6 @@
               "key": "playerneverdies",
               "section": "playermisc",
               "values": ["1"]
-            },
-            {
-              "key": "noseenfirstmessage",
-              "section": "playermisc",
-              "values": ["0", "1"]
             }
           ],
           "missions": [

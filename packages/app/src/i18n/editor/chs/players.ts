@@ -250,7 +250,6 @@ export const players = {
         hidden: '这两位玩家在{diplomacy}窗口中看不到彼此。',
         detailsHidden: '{diplomacy}窗口显示这对玩家，但没有更改立场的按钮。',
       },
-      firstSeen: '来自转换的地图：两者第一次相见时不显示消息。游戏不读取这一行。',
     },
   },
   room: {

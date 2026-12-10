@@ -233,7 +233,7 @@ describe('typed lines', () => {
       { kind: 'casualtyCount', seat: 0, count: 3, tally: 'soldiersLost' },
       { kind: 'casualtyCount', seat: 0, count: 3, tally: 'peopleKilled' },
     ]);
-    const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 50, except: 'none' };
+    const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', amount: 50, except: 'none' };
     expect(rule?.actions).toEqual([
       { kind: 'setPeopleBehavior', people: 'gp5', behavior: ['imported'], active: true },
       damage,

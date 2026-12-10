@@ -48,7 +48,7 @@ const DOCUMENT_KEYS = ['mapId', 'map', 'script', 'texts', 'briefing', 'meta'];
 const ENVELOPE_OVERHEAD_BYTES = 1024;
 /** The longest documents JSON a received envelope holds, as long as the documents alone may be. */
 const MAX_DOCUMENTS_JSON_BYTES = MAX_MAP_DOCUMENT_BYTES + ENVELOPE_OVERHEAD_BYTES;
-/** The most bytes a received envelope inflates to, about 88 MiB: its header, the documents JSON at its
+/** The most bytes a received envelope inflates to, about 152 MiB: its header, the documents JSON at its
  *  bound, and a map's files at their cap, each with its header. */
 const MAX_INFLATED_MAP_ENVELOPE_BYTES =
   ENVELOPE_HEADER_BYTES + MAX_DOCUMENTS_JSON_BYTES + MAX_MAP_ASSET_BYTES + MAX_MAP_ASSETS * FILE_HEADER_BYTES;

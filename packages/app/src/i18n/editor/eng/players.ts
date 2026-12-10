@@ -266,8 +266,6 @@ export const players = {
         hidden: 'The two players do not see each other in the {diplomacy} window.',
         detailsHidden: 'The {diplomacy} window shows the pair without the buttons that change the attitude.',
       },
-      firstSeen:
-        'From the converted map: no message when the two first see each other. The game does not read this row.',
     },
   },
   room: {

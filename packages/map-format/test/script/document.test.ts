@@ -71,7 +71,7 @@ const script = blank({
     { from: 0, to: 3, stance: 'enemy' },
   ],
   relationFlags: [
-    { kind: 'firstMeetingSilent', a: 0, b: 3 },
+    { kind: 'detailsHidden', a: 0, b: 3 },
     { kind: 'hidden', a: 1, b: 3 },
     { kind: 'hidden', a: 0, b: 3 },
   ],
@@ -180,7 +180,7 @@ describe('script document', () => {
       '"relations":[{"from":0,"to":3,"stance":"enemy"},{"from":3,"to":0,"stance":"enemy"}]',
     );
     expect(text).toContain(
-      '"relationFlags":[{"kind":"hidden","a":0,"b":3},{"kind":"hidden","a":1,"b":3},{"kind":"firstMeetingSilent","a":0,"b":3}]',
+      '"relationFlags":[{"kind":"hidden","a":0,"b":3},{"kind":"hidden","a":1,"b":3},{"kind":"detailsHidden","a":0,"b":3}]',
     );
     expect(text.indexOf('{"seat":1,"switchedOff"')).toBeLessThan(text.indexOf('{"seat":3,"switchedOff"'));
   });

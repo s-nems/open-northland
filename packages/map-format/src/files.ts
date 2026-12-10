@@ -9,7 +9,7 @@ import type { TextsDocument } from './texts/document.js';
 
 /** The most bytes the documents of a map and its sub-maps hold together, as UTF-8; it also bounds
  *  each document. More than a relay transfers: a map too large to send still plays locally. */
-export const MAX_MAP_DOCUMENT_BYTES = 64 * 1024 * 1024;
+export const MAX_MAP_DOCUMENT_BYTES = 128 * 1024 * 1024;
 
 /** The suffix of the editor's own document of a map after the map id, and of a sub-map's after its
  *  `.sub-<id>` stem. The game never reads it: no fingerprint, room or check but its size covers it. */

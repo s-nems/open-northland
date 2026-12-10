@@ -890,7 +890,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. The re-ask at half of it lets a map at `MAX_BLOB_BYTES` arrive at about 2.4 Mbit/s. |
 | `MAP_ASK_LAPSE_MS` [server] | 30 s | The creator's time to start sending an asked-for copy before the next request asks again. |
 | `MAX_CACHED_MAPS` [app] | 4 | Verified custom maps in browser storage, each a transfer text of at most `MAX_BLOB_BYTES` (about 170.7 MiB together). |
-| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 64 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the headers and the JSON's keys, 92,285,964 bytes of inflated map envelope. A deposit with 24 MiB of files holds Start back about 28 s at 10 Mbit/s (measured wire size). |
+| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 128 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the headers and the JSON's keys, 159,394,828 bytes of inflated map envelope. A deposit with 24 MiB of files holds Start back about 28 s at 10 Mbit/s (measured wire size). |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |
 | `MESSAGES_PER_SECOND`, `MESSAGE_BURST`, `BYTES_PER_SECOND`, `BYTE_BURST` [server] | 256, 512, 1 MiB, two blob messages | Traffic per connection. |
 | `RECOVERY_BURST` [server] | 4, one more every 2 s | `loaded`, `saveOrders`, `requestInitialSave`, `requestMap` per connection. |

@@ -24,8 +24,8 @@ describe('size stage', () => {
   });
 
   it('counts the documents of the map and its sub-maps together, in UTF-8 bytes', () => {
-    // Twelve million three-byte characters in each of two documents: 24 million characters, 72 MB.
-    const text = '€'.repeat(12_000_000);
+    // 24 million three-byte characters in each of two documents: 48 million characters, 144 MB.
+    const text = '€'.repeat(24_000_000);
     const files = {
       copy: 'whole',
       documents: { briefing: text },
@@ -35,7 +35,7 @@ describe('size stage', () => {
     expect(validateMap(files, NAMES)).toMatchObject({
       ok: false,
       stage: 'size',
-      refusals: [{ reason: 'size.documentsTooLarge', params: { bytes: 72_000_000, max: 64 * MIB } }],
+      refusals: [{ reason: 'size.documentsTooLarge', params: { bytes: 144_000_000, max: 128 * MIB } }],
     });
   });
 

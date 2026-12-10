@@ -580,7 +580,7 @@ export const RESULT_ROWS = {
   },
   damageBuildingsInArea: {
     category: 'buildings',
-    counted: 'hitpoints',
+    counted: 'amount',
     readings: BY_UNIT,
     optional: { except: NO_GROUP },
     aliases: ['house', 'damage', 'hp', 'percent'],

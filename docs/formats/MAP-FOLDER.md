@@ -149,7 +149,7 @@ change play. No shipped map has one.
 
 | `DropReason` | The row |
 | --- | --- |
-| `undecodedLine` | decodes nowhere: script section (`startposition`, `[playermisc]` `playerhideinmenu`, `[misc_humannames]` `setpalette`), lobby table or rule |
+| `undecodedLine` | decodes nowhere: script section (`startposition`, `[playermisc]` `playerhideinmenu` and `noseenfirstmessage`, `[misc_humannames]` `setpalette`), lobby table or rule |
 | `nameOfUnlistedSeat` | names a seat the roster lacks |
 | `flagOfUnlistedSeat` | is `playerneverdies` for a seat the roster lacks |
 | `pairOfOneSeat` | relates a seat to itself |

@@ -250,7 +250,6 @@ export const players = {
         hidden: '這兩位玩家在{diplomacy}視窗中看不到彼此。',
         detailsHidden: '{diplomacy}視窗顯示這對玩家，但沒有變更態度的按鈕。',
       },
-      firstSeen: '來自轉換的地圖：兩者第一次相見時不顯示訊息。遊戲不讀取這一行。',
     },
   },
   room: {

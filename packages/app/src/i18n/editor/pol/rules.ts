@@ -1121,12 +1121,12 @@ export const rules = {
       },
       damageBuildingsInArea: {
         points: plural(
-          'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
-          'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
-          'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+          'odbierz {amount} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+          'odbierz {amount} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+          'odbierz {amount} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
         ),
         percent: plural(
-          'odbierz {hitpoints}% punktów zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+          'odbierz {amount}% punktów zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
         ),
       },
       moveCamera: 'przesuń kamerę do punktu {point}',

@@ -34,7 +34,7 @@ describe('read_players', () => {
       relationFlags: [
         { kind: 'locked', a: 0, b: 1 },
         { kind: 'locked', a: 0, b: 2 },
-        { kind: 'firstMeetingSilent', a: 1, b: 2 },
+        { kind: 'hidden', a: 1, b: 2 },
       ],
     });
     const reply = await readPlayers(
@@ -43,7 +43,7 @@ describe('read_players', () => {
       {},
     );
     expect(reply.text).toContain(
-      'Relation flags (read only; concept "fighting"): locked 0-1, 0-2 (neither player may change the stance in the diplomacy window; rules still do); firstMeetingSilent 1-2 (the game reads nothing of it).',
+      `Relation flags (read only; concept "fighting"): locked 0-1, 0-2 (neither player may change the stance in the diplomacy window; rules still do); hidden 1-2 (locked, and each is left out of the other's diplomacy window).`,
     );
   });
 

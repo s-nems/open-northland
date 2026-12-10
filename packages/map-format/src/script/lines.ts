@@ -100,7 +100,7 @@ export type HitpointUnit = (typeof HITPOINT_UNITS)[number];
 /** The field each kind with a `hitpointUnit` counts its hit points in: in `percent` it holds
  *  {@link HITPOINT_PERCENT_MIN}..{@link HEALTH_SHARE_MAX_PCT}, in points its value's own bounds. */
 export const HITPOINT_QUANTITIES: Readonly<Record<string, string>> = {
-  damageBuildingsInArea: 'hitpoints',
+  damageBuildingsInArea: 'amount',
   damagePeopleInArea: 'amount',
   repairBuildings: 'amount',
   setBuildingHitpoints: 'value',
@@ -527,7 +527,7 @@ const TINT = { field: 'tint', value: 'tint' } as const;
 /** The reward categories a chest draws from (`CHEST_CONTENTS`). */
 const CHEST_FIELD = { field: 'chestContents', value: 'chestContents' } as const;
 const STEP = { field: 'step', value: 'count' } as const;
-const HITPOINTS = { field: 'hitpoints', value: 'count' } as const;
+const HITPOINTS = { field: 'amount', value: 'count' } as const;
 /** Whether the goods go to the seat's houses first; the line's `seat` matters only then. */
 const HOUSES_FIRST = { field: 'housesFirst', value: 'flag' } as const;
 const SEPARATE_MAP = { field: 'map', value: 'separateMap' } as const;

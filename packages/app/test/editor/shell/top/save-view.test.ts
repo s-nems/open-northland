@@ -95,9 +95,9 @@ describe('the save state as the author reads it', () => {
   });
 
   it('names the size of a map past what the game loads and offers no file the import would refuse', () => {
-    const large = failed({ kind: 'tooLarge', bytes: 70.4 * MIB });
+    const large = failed({ kind: 'tooLarge', bytes: 140.8 * MIB });
     expect(large.lines[0]).toBe(
-      'Mapa jest za duża, żeby gra ją wczytała: zajęłaby 70,4 MiB, a gra wczytuje najwyżej 64 MiB. Zmniejsz mapę albo usuń mapę podrzędną i zapisz ją ponownie.',
+      'Mapa jest za duża, żeby gra ją wczytała: zajęłaby 140,8 MiB, a gra wczytuje najwyżej 128 MiB. Zmniejsz mapę albo usuń mapę podrzędną i zapisz ją ponownie.',
     );
     expect(large.actions).toEqual(['retry']);
   });

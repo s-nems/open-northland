@@ -265,7 +265,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'The stances at the start are apply_edits type stance, id "from->to", with mutual for both ways. The format has no teams: allies are friend both ways, enemies enemy.',
         "Seat 0's soldiers start no fight against seat 1 while 0 -> 1 is not enemy; the first blow seat 1 strikes makes 0 -> 1 enemy for good, and from then on 0 fights back. A computer seat neutral toward a seat that holds it enemy turns enemy on its own turn.",
         'A lobby peace stops fighting between the seats it binds until it ends and leaves the stances as written; it never binds a mapAi seat.',
-        "Relation flags (read_players prints them, the player sets them in the editor's Players stage): locked keeps both players of the pair from changing their stance in the diplomacy window; hidden does that and leaves each out of the other's diplomacy window; detailsHidden refuses a declaration by the reason that details are hidden; firstMeetingSilent is exported but nothing in the game reads it.",
+        "Relation flags (read_players prints them, the player sets them in the editor's Players stage): locked keeps both players of the pair from changing their stance in the diplomacy window; hidden does that and leaves each out of the other's diplomacy window; detailsHidden refuses a declaration by the reason that details are hidden.",
         'No flag stops a rule: setStance changes a locked pair, and setStanceLocked locks or unlocks a pair during the match.',
       ],
       terms: [

@@ -13,7 +13,6 @@ import { idNumber } from '../ids.js';
 import {
   BAN_ROW_KINDS,
   type Ban,
-  FIRST_SEEN_KEY,
   type Group,
   NO_OBJECTIVE,
   PAPER_KIND_CODES,
@@ -91,10 +90,8 @@ function lowerRoster(
     if (entry.neverDies === true) seatLine(SEAT_LINE_KEYS.neverDies, seat);
   }
   for (const { from, to, stance } of document.relations) rows.diplomacy.push({ from, to, state: stance });
-  for (const { kind, a, b } of document.relationFlags) {
-    if (kind === 'firstMeetingSilent') seatLine(FIRST_SEEN_KEY, a, b);
-    else rows.relationFlags.push({ kind: RELATION_FLAG_ROW_KINDS[kind], a, b });
-  }
+  for (const { kind, a, b } of document.relationFlags)
+    rows.relationFlags.push({ kind: RELATION_FLAG_ROW_KINDS[kind], a, b });
 
   if (multiplayer === true) {
     const { offers = [], hidden = [], fixedColors } = document.lobby ?? {};

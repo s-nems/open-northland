@@ -28,12 +28,12 @@ import {
 } from '../../support/map-envelope.js';
 import { incompressibleText } from '../../support/noise.js';
 
-/** The longest documents JSON a received envelope holds, computed by hand: the 64 MiB document cap and
+/** The longest documents JSON a received envelope holds, computed by hand: the 128 MiB document cap and
  *  1 KiB of the JSON's own keys. */
-const DOCUMENTS_JSON_BOUND = 67_109_888;
+const DOCUMENTS_JSON_BOUND = 134_218_752;
 /** The most bytes a received envelope inflates to, computed by hand: its 12-byte header, the documents
  *  JSON at its bound, the 24 MiB of a map's files and a 20-byte header for each of 512 files. */
-const ENVELOPE_INFLATE_BOUND = 92_285_964;
+const ENVELOPE_INFLATE_BOUND = 159_394_828;
 /** Where a gzip member's trailer declares its inflated size (RFC 1952 ISIZE), from its end. */
 const GZIP_ISIZE_FROM_END = 4;
 /** How far past the bound a lying member inflates, more than the last chunks the trailer check sees. */

@@ -282,8 +282,6 @@ export const players = {
         hidden: 'Ci dwaj gracze nie widzą się nawzajem w oknie {diplomacy}.',
         detailsHidden: 'Okno {diplomacy} pokazuje tę parę bez przycisków, które zmieniają stosunek.',
       },
-      firstSeen:
-        'Z przekonwertowanej mapy: bez komunikatu, gdy ci dwaj pierwszy raz się zobaczą. Gra nie czyta tego wiersza.',
     },
   },
   room: {

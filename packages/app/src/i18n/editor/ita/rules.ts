@@ -1122,11 +1122,11 @@ export const rules = {
       },
       damageBuildingsInArea: {
         points: plural(
-          "togli {hitpoints} punto di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
-          "togli {hitpoints} punti di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
+          "togli {amount} punto di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
+          "togli {amount} punti di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
         ),
         percent: plural(
-          "togli il {hitpoints}% dei punti di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
+          "togli il {amount}% dei punti di salute agli edifici del giocatore {seat} nell'area {area}[, tranne il gruppo {except}]",
         ),
       },
       moveCamera: 'sposta la telecamera sul punto {point}',

@@ -318,7 +318,7 @@ describe('typed-line table', () => {
     expect(ActionLine.safeParse(renumber).success).toBe(true);
     expect(ActionLine.safeParse({ ...renumber, vehicles: 'untaggedVehicles' }).success).toBe(true);
     expect(ActionLine.safeParse({ ...renumber, into: 'untaggedVehicles' }).success).toBe(false);
-    const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 5 };
+    const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', amount: 5 };
     for (const except of ['gb3', 'untaggedBuildings', 'none'])
       expect(ActionLine.safeParse({ ...damage, except }).success).toBe(true);
   });

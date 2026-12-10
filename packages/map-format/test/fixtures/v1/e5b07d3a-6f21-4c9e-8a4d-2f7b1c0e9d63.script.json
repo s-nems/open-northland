@@ -751,7 +751,7 @@
               "kind": "damageBuildingsInArea",
               "seat": null,
               "area": null,
-              "hitpoints": null,
+              "amount": null,
               "except": null,
               "unit": null
             },

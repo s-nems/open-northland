@@ -8,7 +8,7 @@ type RelationFlag = ScriptDocument['relationFlags'][number];
 export type RelationFlagKind = RelationFlag['kind'];
 
 /** The flag kinds in the order the format keeps them. */
-const FLAG_ORDER: readonly RelationFlagKind[] = ['locked', 'hidden', 'detailsHidden', 'firstMeetingSilent'];
+const FLAG_ORDER: readonly RelationFlagKind[] = ['locked', 'hidden', 'detailsHidden'];
 /** The stance the editor writes for every pair it shows. */
 export const DEFAULT_STANCE: Stance = 'enemy';
 /** A pair without a row starts neutral, as the world build fills it. */

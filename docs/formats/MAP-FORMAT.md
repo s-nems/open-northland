@@ -307,7 +307,7 @@ every optional field one meaning:
 
 Every list and id-keyed record has a maximum; a longer one refuses the map unread at "Validation"
 stage 4, which bounds a hostile document's cost. Bounds lie far past content maps and past what a
-1000 x 1000 map uses:
+1500 x 1500 map uses:
 
 | List | Longest | Most on a content map |
 | --- | --- | --- |
@@ -327,7 +327,7 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
   (`bounded.ts`), which every document schema uses.
 - A `label` holds 1..256 characters. It is the author's name for a thing; the player never sees it and
   no check reads it.
-- Other texts are bounded by the 64 MiB document cap. A finding cuts any text it carries to 300
+- Other texts are bounded by the 128 MiB document cap. A finding cuts any text it carries to 300
   characters.
 
 ## Terrain document
@@ -463,8 +463,7 @@ Schema: `script/document.ts`. Keys follow this order:
 - A team is a set of seats all `friend` both ways (`mapSeatRelations`, `packages/data/src/map-lobby.ts`);
   victory and shared vision read teams.
 - Relation flag kinds: `locked` (stance cannot change), `hidden` (pair left out of the diplomacy
-  window), `detailsHidden` (details hidden there), `firstMeetingSilent` (no first-sighting message;
-  not read yet).
+  window), `detailsHidden` (details hidden there).
 
 ### Seats and the lobby
 
@@ -756,7 +755,7 @@ Fields with a meaning their name does not give:
 | `switchOnRandomRules` | `count` | how many of `rules` it switches on ("Rule semantics" 22) |
 | `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
 | `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers or a magic circle |
-| `damageBuildingsInArea` | `except`, `unit` | buildings group the damage spares; `hitpoints` in points or percent ("Rule semantics" 24) |
+| `damageBuildingsInArea` | `except`, `unit` | buildings group the damage spares; `amount` in points or percent ("Rule semantics" 24) |
 | `damagePeopleInArea`, `repairBuildings` | `amount`, `unit` | hit points taken or given, in points or percent |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct` | the share of full hit points the group's weakest living member is at most |
@@ -1175,10 +1174,11 @@ player never sees. Equal bytes are one asset.
   `sound` and `music` fields of rule lines reference assets. An unreferenced asset
   warns (`meta.unreferencedAsset`); the editor drops it on save. "Validation" stage 9 checks the files.
 - A room sends a joiner the main map's five documents and assets in one gzip envelope within the
-  32 MiB relay limit ([NETWORK.md](../NETWORK.md#maps)); a 1000 x 1000 map with 24 MiB of assets
-  measures about 29.9 MiB (computed). Sub-map documents never travel: sub-maps are single-player only.
-  If the whole does not fit, the documents go alone and the joiner plays without pictures and
-  recordings. A delivered asset passes the installed-asset checks before it is stored or shown.
+  32 MiB relay limit ([NETWORK.md](../NETWORK.md#maps)). Sub-map documents never travel: sub-maps are
+  single-player only. If the whole does not fit, the documents go alone and the joiner plays without
+  pictures and recordings: a 1500 x 1500 terrain gzips to about 11 MiB (measured on a synthetic terrain
+  of 600 ground patterns with an object on one node in twenty), so such a map sends at most about
+  21 MiB of assets with it. A map whose documents alone pass the limit cannot be played in a room. A delivered asset passes the installed-asset checks before it is stored or shown.
 
 ### Recording conversion
 
@@ -1262,8 +1262,7 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    `figure` or `identity` lowers the same way; a ban, a paper and a line that permits, discovers or asks
    of a profession name the profession's job, never a weapon class.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
-   `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
-   `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
+   `shortName` to texts; relation flags to the game's rows; `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
    to the game's, seconds to ticks, condition, signal and tribute ids to their slots. Absent flags
    become false, absent lists empty, value defaults explicit: the game never interprets absence.
 5. **Terrain**: decode lanes; compute continents, brightness, roughness; apply exceptions; place fish;
@@ -1292,7 +1291,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 
 | Stage | Checks |
 | --- | --- |
-| 1. Size | every asset file within its type's cap; the map's and sub-maps' documents together at most 64 MiB (`MAX_MAP_DOCUMENT_BYTES`) |
+| 1. Size | every asset file within its type's cap; the map's and sub-maps' documents together at most 128 MiB (`MAX_MAP_DOCUMENT_BYTES`) |
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`) |

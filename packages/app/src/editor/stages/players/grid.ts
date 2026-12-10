@@ -27,8 +27,6 @@ import { type PlayersView, seatName } from './view.js';
 const STANCES: readonly Stance[] = ['friend', 'neutral', 'enemy'];
 /** The locks the author switches, in the order the pair editor lists them. */
 const SWITCHED_LOCKS = ['locked', 'hidden', 'detailsHidden'] as const satisfies readonly RelationFlagKind[];
-/** The lock a converted map carries that the game does not read: shown, never switched. */
-const READ_ONLY_LOCK: RelationFlagKind = 'firstMeetingSilent';
 
 export const cellKey = (from: Seat, to: Seat): string => `grid.${from}.${to}`;
 /** The key a change in the pair editor is said under. */
@@ -254,7 +252,6 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       toggle.update(relationFlagOn(view.script, kind, a, b), true);
       box.append(switchRow(label, formatMessage(own.locks.notes[kind], window), toggle.element).row);
     }
-    if (relationFlagOn(view.script, READ_ONLY_LOCK, a, b)) box.append(noteLine(own.locks.firstSeen));
     return box;
   }
 

@@ -2428,21 +2428,21 @@
               "kind": "damageBuildingsInArea",
               "seat": 0,
               "area": "a1",
-              "hitpoints": 1,
+              "amount": 1,
               "except": "none"
             },
             {
               "kind": "damageBuildingsInArea",
               "seat": 0,
               "area": "a1",
-              "hitpoints": 1,
+              "amount": 1,
               "except": "gb2"
             },
             {
               "kind": "damageBuildingsInArea",
               "seat": 0,
               "area": "a1",
-              "hitpoints": 1,
+              "amount": 1,
               "except": "untaggedBuildings"
             }
           ]
@@ -3256,7 +3256,7 @@
               "kind": "damageBuildingsInArea",
               "seat": 0,
               "area": "a1",
-              "hitpoints": 25,
+              "amount": 25,
               "except": "none",
               "unit": "percent"
             },
@@ -3264,7 +3264,7 @@
               "kind": "damageBuildingsInArea",
               "seat": 0,
               "area": "a1",
-              "hitpoints": 25,
+              "amount": 25,
               "except": "gb2",
               "unit": "percent"
             }

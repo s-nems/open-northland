@@ -1109,11 +1109,11 @@ export const rules = {
       },
       damageBuildingsInArea: {
         points: plural(
-          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} Lebenspunkt ab[, außer Gruppe {except}]',
-          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} Lebenspunkte ab[, außer Gruppe {except}]',
+          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {amount} Lebenspunkt ab[, außer Gruppe {except}]',
+          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {amount} Lebenspunkte ab[, außer Gruppe {except}]',
         ),
         percent: plural(
-          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} % ihrer Lebenspunkte ab[, außer Gruppe {except}]',
+          'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {amount} % ihrer Lebenspunkte ab[, außer Gruppe {except}]',
         ),
       },
       moveCamera: 'bewege die Kamera zum Punkt {point}',

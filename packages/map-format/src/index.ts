@@ -191,7 +191,6 @@ export {
   type Counter,
   type Family,
   FIGHT_TRACK,
-  FIRST_SEEN_KEY,
   type Folder,
   GROUP_ID_PREFIXES,
   type Group,

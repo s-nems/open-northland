@@ -40,7 +40,6 @@ const FLAG_MEANINGS: Readonly<Record<RelationFlagKind, string>> = {
   locked: 'neither player may change the stance in the diplomacy window; rules still do',
   hidden: "locked, and each is left out of the other's diplomacy window",
   detailsHidden: 'the diplomacy window refuses a declaration, details hidden',
-  firstMeetingSilent: 'the game reads nothing of it',
 };
 
 /** `locked 0-1, 0-2 (what it does); hidden 1-2 (...)`: the relation flags of `script` by kind, or null

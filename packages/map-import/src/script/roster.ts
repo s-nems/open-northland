@@ -11,7 +11,6 @@ import {
 } from '@open-northland/data';
 import {
   type Ban,
-  FIRST_SEEN_KEY,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   PAPER_KIND_CODES,
@@ -119,7 +118,7 @@ export function liftRoster(context: RosterContext, script: MapScript, listed: Ro
   };
   for (const { kind, a, b } of script.relationFlags) flag(FLAG_KINDS[kind], a, b);
 
-  for (const line of script.misc) seatLine(context, line, seats, flag);
+  for (const line of script.misc) seatLine(context, line, seats);
 
   const relations = new Map<string, ScriptDocument['relations'][number]>();
   for (const { from, to, state } of script.diplomacy) {
@@ -303,15 +302,14 @@ function liftPaper(
 }
 
 /**
- * Reads one `misc` line: a seat's name, short name or flag, a first-sighting flag of a pair, or a line
- * nothing is made of, which is left out and counted. A name or flag line of a seat the roster lacks is
- * dropped, as the game skips it, and of two name lines for one seat the first counts.
+ * Reads one `misc` line: a seat's name, short name or flag, or a line nothing is made of, which is
+ * left out and counted. A name or flag line of a seat the roster lacks is dropped, as the game skips
+ * it, and of two name lines for one seat the first counts.
  */
 function seatLine(
   { tally, texts }: RosterContext,
   line: MapSectionLine,
   seats: Map<number, SeatEntry>,
-  flag: (kind: FlagKind, a: number, b: number) => void,
 ): void {
   const read = MAP_SEAT_LINE_SECTIONS.has(line.section);
   // A name or flag line is read by its first tokens, and what follows them is passed over.
@@ -320,9 +318,7 @@ function seatLine(
   const nameField = SEAT_NAME_FIELDS.get(key);
   const [seat, second] = first(nameField === undefined ? line.values.length : NAME_LINE_TOKENS) ?? [];
   const [flagged] = first(1) ?? [];
-  if (key === FIRST_SEEN_KEY && seat !== undefined && second !== undefined && line.values.length === 2)
-    flag('firstMeetingSilent', seat, second);
-  else if (nameField !== undefined && seat !== undefined && second !== undefined) {
+  if (nameField !== undefined && seat !== undefined && second !== undefined) {
     const entry = seats.get(seat);
     const text = textIdOf(second);
     if (entry === undefined) tally.dropped('nameOfUnlistedSeat');

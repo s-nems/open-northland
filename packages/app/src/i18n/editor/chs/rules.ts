@@ -927,10 +927,10 @@ export const rules = {
       },
       damageBuildingsInArea: {
         points: plural(
-          '使玩家 {seat} 在区域 {area} 内的建筑失去 {hitpoints} 点生命值[，群组 {except}的建筑除外]',
+          '使玩家 {seat} 在区域 {area} 内的建筑失去 {amount} 点生命值[，群组 {except}的建筑除外]',
         ),
         percent: plural(
-          '使玩家 {seat} 在区域 {area} 内的建筑失去 {hitpoints}% 的生命值[，群组 {except}的建筑除外]',
+          '使玩家 {seat} 在区域 {area} 内的建筑失去 {amount}% 的生命值[，群组 {except}的建筑除外]',
         ),
       },
       moveCamera: '将视角移到点 {point}',

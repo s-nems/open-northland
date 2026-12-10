@@ -208,7 +208,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["locked", "hidden", "detailsHidden", "firstMeetingSilent"]
+            "enum": ["locked", "hidden", "detailsHidden"]
           },
           "a": {
             "$ref": "#/$defs/Seat"
@@ -5344,7 +5344,7 @@
                               }
                             ]
                           },
-                          "hitpoints": {
+                          "amount": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/Count"
@@ -5375,7 +5375,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "area", "hitpoints", "except"],
+                        "required": ["kind", "seat", "area", "amount", "except"],
                         "additionalProperties": false,
                         "x-checks": ["counts in percent from 1 to 100"]
                       },

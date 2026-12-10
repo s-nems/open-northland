@@ -424,7 +424,7 @@
     "assetBytes": 25165824,
     "assets": 512,
     "dictionaryNames": 65536,
-    "documentBytes": 67108864,
+    "documentBytes": 134217728,
     "files": 1541,
     "labelChars": 256,
     "listEntries": 4096,
@@ -489,7 +489,7 @@
       "clearHighlights": ["seat: everySeat"],
       "clearInfoLine": ["seat: everySeat", "infoLine: infoLine"],
       "damageBuildingsInArea": [
-        "seat: seat", "area: area", "hitpoints: count", "except: buildingsOrNone",
+        "seat: seat", "area: area", "amount: count", "except: buildingsOrNone",
         "unit: hitpointUnit = \"points\""
       ],
       "damagePeopleInArea": ["seat: everySeat", "area: area", "amount: atLeastOne", "unit: hitpointUnit"],

@@ -281,8 +281,6 @@ export const players = {
         detailsHidden:
           "La finestra {diplomacy} mostra la coppia senza i pulsanti che cambiano l'atteggiamento.",
       },
-      firstSeen:
-        'Dalla mappa convertita: nessun messaggio quando i due si vedono per la prima volta. Il gioco non legge questa riga.',
     },
   },
   room: {
