@@ -12,12 +12,9 @@ export const help = {
   inputs: {
     arrows: 'Arrows',
     edge: 'Cursor at the edge',
-    minimap: 'Click on the minimap',
     drag: 'Drag',
     click: 'click',
     doubleClick: 'Double-click',
-    catalogue: 'Click in the catalogue',
-    showIcon: 'Click the crosshair beside a place',
     openTab: "Click on the open stage's tab",
   },
   /** A row's scope after what it does: the stages it works on. */
@@ -29,15 +26,12 @@ export const help = {
     zoomKeys: 'zoom in, zoom out',
     actualSize: 'scale 100%',
     fit: 'frames the selection, else the whole map',
-    minimap: 'moves the view there',
-    showPlace: 'moves the view there and marks the place for a moment',
     flat: 'flat ground view',
     seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
     grid: 'grid on, off',
     foldPanel: "folds the stage's panel away so the map takes the whole width; a second click shows it",
     cleanView:
       'clean view for a screenshot: hides the whole interface and the marks on the map; {key} or Esc comes back',
-    use: 'uses the tool',
     putDown: 'cancels, puts the tool down; with no tool, opens the menu',
     opposite:
       "the left's opposite: lowers, removes road or objects (Place: a drag, same category only; a click returns to the Pointer); cancels a paste, a pick from the map, a drag",
@@ -47,7 +41,6 @@ export const help = {
     place: 'Place: singly, with the brush',
     squad: 'Place with a person: a squad in ranks',
     run: 'Place with a palisade: a whole run',
-    catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'next, previous variant; with a group: another draw, the one before',
     frame: 'selects a rectangle, moves the selection',
     addRemove: 'adds to or removes from the selection',
@@ -78,7 +71,6 @@ export const help = {
     save: 'saves now',
     play: 'checks the map, saves it once you confirm and opens the game',
     problems: 'next, previous problem',
-    help: 'this help',
     walkPlayers: 'selects a player in the list',
     intoPlayer: 'moves into what the list selects',
     backToPlayers: 'goes back to the list of players',
@@ -87,9 +79,8 @@ export const help = {
     dragRuleLine:
       'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its conditions or actions, a condition before its pause',
   },
-  how: 'How it works',
+  goodToKnow: 'Good to know',
   notes: {
-    stroke: 'One brush stroke is one undo step.',
     saved:
       'A map in "{library}" is on the game\'s map list and saves itself while "Autosave" is ticked under the save state on the top bar.',
     firstSave: 'A new map or a copy of a game map gets there on its first {save}.',
@@ -97,16 +88,12 @@ export const help = {
       'The version button beside the map name on the top bar opens "{versions}": named copies of the whole map that you can return to; the editor also keeps the last {kept} automatic versions on its own. "{versions}" on a map\'s card in "{library}" opens the same without opening the map.',
     mapsFolder:
       'The maps of "{library}" lie in the maps folder, which "{showFolder}" in "{library}" opens. The game also loads the ZIP files and map folders you put there, and you can change a map\'s JSON files in a text editor. Changes show the next time a map list opens.',
-    play: '"{play}" checks the map first and saves it only once you press "{confirm}".',
-    check: '"{check}" lists what blocks play. Click a line to go to the fix.',
-    jump: 'A click on an object of the map opens it in "{objects}": from a stage without tools, and in "{terrain}" with the tool "{pointer}".',
-    paste: '{paste} from any tool of "{terrain}" or "{objects}" takes up the selecting tool and pastes.',
     seats: 'Players are numbered from 0, as in the script; in the game lobby from {lobby}.',
     rules: 'The game checks enabled rules every {seconds} s, top of the list first.',
     once: 'A rule fires once. It fires again when something enables it: "{repeat}" or another rule.',
     clock: "A rule's clock counts from when it was enabled, not from the start of the game.",
-    promise:
-      'A map promises what happens and when: who plays, what each starts with, which rules and computer plans run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
+    balance:
+      'The strength of units and buildings and how well the computer plays change between releases of the game. Do not tune a map to exact army strength.',
     clipboard: 'The clipboard stays when you open another map.',
     mac: 'On a Mac press Cmd instead of Ctrl.',
   },

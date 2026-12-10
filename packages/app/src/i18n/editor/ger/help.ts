@@ -14,12 +14,9 @@ export const help = {
   inputs: {
     arrows: 'Pfeiltasten',
     edge: 'Mauszeiger am Rand',
-    minimap: 'Klick auf die Minikarte',
     drag: 'Ziehen',
     click: 'Klick',
     doubleClick: 'Doppelklick',
-    catalogue: 'Klick im Katalog',
-    showIcon: 'Klick auf das Fadenkreuz neben einem Ort',
     openTab: 'Klick auf den Reiter des offenen Arbeitsschritts',
   },
   scoped: '{does} ({scope})',
@@ -30,8 +27,6 @@ export const help = {
     zoomKeys: 'hinein-, herauszoomen',
     actualSize: 'Maßstab 100 %',
     fit: 'zeigt die ganze Auswahl, ohne Auswahl die ganze Karte',
-    minimap: 'springt dorthin',
-    showPlace: 'bewegt die Ansicht dorthin und markiert den Ort kurz',
     flat: 'flache Bodenansicht',
     seeThrough:
       'Gebäude und Bäume werden wie im Spiel durchsichtig (außer in einem Feld, einer Liste oder einem Fenster)',
@@ -40,7 +35,6 @@ export const help = {
       'klappt das Panel des Arbeitsschritts ein, damit die Karte die ganze Breite nutzt; ein zweiter Klick zeigt es wieder',
     cleanView:
       'saubere Ansicht für einen Screenshot: blendet die ganze Oberfläche und die Markierungen auf der Karte aus; {key} oder Esc kehrt zurück',
-    use: 'benutzt das Werkzeug',
     putDown: 'bricht ab, legt das Werkzeug weg; ohne Werkzeug öffnet es das Menü',
     opposite:
       'das Gegenteil der linken: senkt, entfernt Weg oder Objekte (Setzen: Ziehen, nur derselben Kategorie; ein Klick kehrt zum Zeiger zurück); bricht Einfügen, Aufnehmen von der Karte und Ziehen ab',
@@ -50,7 +44,6 @@ export const help = {
     place: 'Setzen: einzeln, mit dem Pinsel',
     squad: 'Setzen mit einer Person: ein Trupp in Reihen',
     run: 'Setzen mit einer Palisade: eine ganze Linie',
-    catalogue: 'nimmt Setzen mit dieser Art; Esc kehrt zum Zeiger zurück, der Katalog bleibt',
     variant: 'nächste, vorige Variante; mit einer Gruppe: neu losen, vorige',
     frame: 'wählt ein Rechteck, verschiebt die Auswahl',
     addRemove: 'fügt zur Auswahl hinzu oder nimmt heraus',
@@ -83,7 +76,6 @@ export const help = {
     save: 'speichert sofort',
     play: 'prüft die Karte, speichert sie nach deiner Bestätigung und öffnet das Spiel',
     problems: 'nächstes, voriges Problem',
-    help: 'diese Hilfe',
     walkPlayers: 'wählt einen Spieler in der Liste',
     intoPlayer: 'öffnet, was in der Liste gewählt ist',
     backToPlayers: 'kehrt zur Spielerliste zurück',
@@ -92,9 +84,8 @@ export const help = {
     dragRuleLine:
       'ordnet eine Bedingung oder Aktion der geöffneten Regel an ihrem Griff um; auf eine Regel der Liste gezogen, wandert sie ans Ende von deren Bedingungen oder Aktionen, eine Bedingung vor deren Pause',
   },
-  how: 'So funktioniert es',
+  goodToKnow: 'Gut zu wissen',
   notes: {
-    stroke: 'Ein Pinselstrich ist ein Schritt zum Rückgängigmachen.',
     saved:
       'Eine Karte in „{library}“ steht in der Kartenliste des Spiels und speichert sich selbst, solange beim Speicherstand in der oberen Leiste „Automatisch speichern“ angehakt ist.',
     firstSave: 'Eine neue Karte oder die Kopie einer Spielkarte kommt dort beim ersten {save} hin.',
@@ -102,17 +93,12 @@ export const help = {
       'Die Versionsschaltfläche neben dem Kartennamen in der oberen Leiste öffnet „{versions}“: benannte Kopien der ganzen Karte, zu denen du zurückkehren kannst; der Editor bewahrt außerdem selbst die letzten {kept} automatischen Versionen auf. „{versions}“ auf der Karte einer Karte in „{library}“ öffnet dasselbe, ohne die Karte zu öffnen.',
     mapsFolder:
       'Die Karten aus „{library}“ liegen im Kartenordner, den „{showFolder}“ in „{library}“ öffnet. Das Spiel lädt auch ZIP-Dateien und Kartenordner, die du dort ablegst, und die JSON-Dateien einer Karte kannst du in einem Texteditor ändern. Änderungen erscheinen, wenn sich eine Kartenliste das nächste Mal öffnet.',
-    play: '„{play}“ prüft zuerst die Karte und speichert sie erst, wenn du „{confirm}“ drückst.',
-    check: '„{check}“ zeigt, was das Spiel blockiert. Ein Klick auf eine Zeile führt zur Korrektur.',
-    jump: 'Ein Klick auf ein Objekt der Karte öffnet es in „{objects}“: aus einem Arbeitsschritt ohne Werkzeuge und in „{terrain}“ mit dem Werkzeug „{pointer}“.',
-    paste:
-      '{paste} nimmt aus jedem Werkzeug von „{terrain}“ oder „{objects}“ das Auswahlwerkzeug und fügt ein.',
     seats: 'Spieler werden ab 0 gezählt, wie im Skript; in der Spiellobby ab {lobby}.',
     rules: 'Das Spiel prüft aktive Regeln alle {seconds} s, von oben nach unten.',
     once: 'Eine Regel löst einmal aus. Erneut, wenn etwas sie einschaltet: „{repeat}“ oder eine andere Regel.',
     clock: 'Die Uhr einer Regel zählt ab ihrem Einschalten, nicht ab Spielbeginn.',
-    promise:
-      'Eine Karte verspricht, was wann geschieht: wer spielt, womit jeder beginnt, welche Regeln und Computerpläne laufen. Sie verspricht nicht, wie stark etwas ist: Einheiten, Gebäude und wie gut der Computer spielt, ändern sich zwischen den Versionen des Spiels, also stimme eine Karte nicht auf einen einzelnen Soldaten ab.',
+    balance:
+      'Die Stärke von Einheiten und Gebäuden und das Können des Computers ändern sich zwischen Spielversionen. Stimme eine Karte nicht auf die genaue Stärke der Truppen ab.',
     clipboard: 'Die Zwischenablage bleibt, wenn du eine andere Karte öffnest.',
     mac: 'Auf dem Mac Cmd statt Ctrl drücken.',
   },

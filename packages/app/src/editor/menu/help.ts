@@ -14,7 +14,6 @@ import {
   FLAT_VIEW_LETTER,
   FRAME_LETTER,
   GRID_LETTER,
-  HELP_KEY,
   LARGER_BARE_KEY,
   LARGER_KEY,
   LAST_STAGE_DIGIT,
@@ -59,22 +58,17 @@ const ENTER = 'Enter';
 /** The keys that move between the list of players and what it selects, as the keyboard prints them. */
 const INTO_ARROW = '→';
 const OUT_ARROW = '←';
-/** The points of „Jak to działa”, in their order. */
+/** The points under the shortcuts, in their order. */
 const NOTES = [
-  'stroke',
   'saved',
   'firstSave',
   'versions',
   'mapsFolder',
-  'play',
-  'check',
-  'jump',
-  'paste',
   'seats',
   'rules',
   'once',
   'clock',
-  'promise',
+  'balance',
   'clipboard',
   'mac',
 ] as const;
@@ -131,8 +125,6 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
         },
         { keys: plus(CTRL, ACTUAL_SIZE_KEY), does: does.actualSize },
         { keys: letterName(FRAME_LETTER), does: does.fit },
-        { keys: inputs.minimap, does: does.minimap },
-        { keys: inputs.showIcon, does: does.showPlace },
         { keys: letterName(FLAT_VIEW_LETTER), does: does.flat },
         { keys: ctrlName(GRID_LETTER), does: does.grid },
         { keys: seeThrough, does: does.seeThrough },
@@ -143,7 +135,6 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
     {
       title: groups.tools,
       rows: [
-        { keys: mouse.left, does: does.use },
         { keys: mouse.right, does: does.opposite },
         { keys: REGION_KEYS.deselect, does: does.putDown },
         { keys: plus(ALT, mouse.left), does: does.pick },
@@ -165,7 +156,6 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
     {
       title: groups.objects,
       rows: [
-        { keys: inputs.catalogue, does: does.catalogue },
         { keys: both(letterName(SINGLE_LETTER), letterName(BRUSH_LETTER)), does: does.place },
         { keys: inputs.drag, does: does.squad },
         { keys: inputs.drag, does: does.run },
@@ -234,7 +224,6 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
         { keys: ctrlName(SAVE_LETTER), does: does.save },
         { keys: PLAY_KEY, does: does.play },
         { keys: both(PROBLEM_KEY, plus(SHIFT, PROBLEM_KEY)), does: does.problems },
-        { keys: HELP_KEY, does: does.help },
       ],
     },
   ];
@@ -286,14 +275,7 @@ export function fillHelp(
     seconds: CHECK_SECONDS,
     lobby: lobbySeatNumber(0),
     library: words.shell.library,
-    play: words.shell.play.label,
-    confirm: words.shell.play.start.confirm,
-    check: words.check.name,
     repeat: words.rules.opened.repeat,
-    objects: words.objects.name,
-    terrain: words.terrain.name,
-    pointer: words.terrain.tools.pointer.name,
-    paste: ctrlName(CLIPBOARD_LETTERS.paste),
     versions: words.versions.open,
     kept: KEPT_AUTO_VERSIONS,
     showFolder: words.library.action.showFolder,
@@ -304,5 +286,5 @@ export function fillHelp(
     write(point, formatMessage(own.notes[note], tokens));
     notes.append(point);
   }
-  body.append(shortcuts, heading(own.how), notes);
+  body.append(shortcuts, heading(own.goodToKnow), notes);
 }

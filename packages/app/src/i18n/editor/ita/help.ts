@@ -14,12 +14,9 @@ export const help = {
   inputs: {
     arrows: 'Frecce',
     edge: 'Cursore al bordo',
-    minimap: 'Clic sulla minimappa',
     drag: 'Trascina',
     click: 'clic',
     doubleClick: 'Doppio clic',
-    catalogue: 'Clic nel catalogo',
-    showIcon: 'Clic sul mirino accanto a un luogo',
     openTab: 'Clic sulla scheda della fase aperta',
   },
   scoped: '{does} ({scope})',
@@ -30,8 +27,6 @@ export const help = {
     zoomKeys: 'ingrandisce, riduce',
     actualSize: 'scala 100%',
     fit: 'inquadra la selezione, altrimenti tutta la mappa',
-    minimap: 'sposta lì la vista',
-    showPlace: 'sposta lì la vista e segna il luogo per un momento',
     flat: 'vista piatta del suolo',
     seeThrough:
       'edifici e alberi diventano trasparenti come nel gioco (fuori da un campo, un elenco o una finestra)',
@@ -40,7 +35,6 @@ export const help = {
       'nasconde il pannello della fase e la mappa occupa tutta la larghezza; un secondo clic lo mostra',
     cleanView:
       "vista pulita per uno screenshot: nasconde tutta l'interfaccia e i segni sulla mappa; {key} o Esc torna indietro",
-    use: 'usa lo strumento',
     putDown: 'annulla, posa lo strumento; senza strumento apre il menu',
     opposite:
       "l'opposto del sinistro: abbassa, toglie strada o oggetti (Posa: trascinando, solo della stessa categoria; un clic torna al Puntatore); annulla un incolla, un prelievo dalla mappa, un trascinamento",
@@ -50,7 +44,6 @@ export const help = {
     place: 'Posa: uno alla volta, a pennello',
     squad: 'Posa con una persona: una squadra in file',
     run: 'Posa con una palizzata: un tratto intero',
-    catalogue: 'prende Posa con quel tipo; Esc torna al Puntatore, il catalogo resta',
     variant: 'variante successiva, precedente; con un gruppo: nuova estrazione, precedente',
     frame: 'seleziona un rettangolo, sposta la selezione',
     addRemove: 'aggiunge o toglie dalla selezione',
@@ -81,7 +74,6 @@ export const help = {
     save: 'salva subito',
     play: 'controlla la mappa, la salva dopo la tua conferma e apre il gioco',
     problems: 'problema successivo, precedente',
-    help: 'questo aiuto',
     walkPlayers: 'sceglie un giocatore nella lista',
     intoPlayer: 'entra in ciò che è scelto nella lista',
     backToPlayers: 'torna alla lista dei giocatori',
@@ -90,9 +82,8 @@ export const help = {
     dragRuleLine:
       "riordina una condizione o un'azione della regola aperta tramite la sua maniglia; rilasciata su una regola della lista, passa in fondo alle sue condizioni o azioni, una condizione prima della sua pausa",
   },
-  how: 'Come funziona',
+  goodToKnow: 'Da sapere',
   notes: {
-    stroke: 'Una pennellata è un passo di annullamento.',
     saved:
       'Una mappa in "{library}" è nell\'elenco mappe del gioco e si salva da sola finché "Salvataggio automatico" è spuntato sotto lo stato del salvataggio nella barra in alto.',
     firstSave: 'Una mappa nuova o la copia di una mappa del gioco ci arriva al primo {save}.',
@@ -100,17 +91,12 @@ export const help = {
       "Il pulsante della versione accanto al nome della mappa nella barra in alto apre «{versions}»: copie con nome dell'intera mappa a cui puoi tornare; l'editor conserva anche da solo le ultime {kept} versioni automatiche. «{versions}» sulla scheda di una mappa in «{library}» apre lo stesso senza aprire la mappa.",
     mapsFolder:
       'Le mappe di «{library}» stanno nella cartella delle mappe, che si apre con «{showFolder}» in «{library}». Il gioco carica anche i file ZIP e le cartelle di mappe che metti lì, e puoi modificare i file JSON di una mappa con un editor di testo. Le modifiche compaiono alla successiva apertura di un elenco di mappe.',
-    play: '«{play}» prima controlla la mappa e la salva solo quando premi «{confirm}».',
-    check: '"{check}" elenca cosa blocca il gioco. Un clic su una riga porta alla correzione.',
-    jump: 'Un clic su un oggetto della mappa lo apre in «{objects}»: da una fase senza strumenti, e in «{terrain}» con lo strumento «{pointer}».',
-    paste:
-      '{paste} da qualsiasi strumento di «{terrain}» o «{objects}» prende lo strumento di selezione e incolla.',
     seats: "I giocatori si contano da 0, come nello script; nella sala d'attesa da {lobby}.",
     rules: "Il gioco controlla le regole attive ogni {seconds} s, dall'alto in basso.",
     once: 'Una regola scatta una volta. Scatta di nuovo quando qualcosa la riattiva: "{repeat}" o un\'altra regola.',
     clock: "L'orologio di una regola conta da quando si attiva, non dall'inizio della partita.",
-    promise:
-      "Una mappa promette che cosa succede e quando: chi gioca, che cosa ha ciascuno all'inizio, quali regole e piani del computer sono attivi. Non promette quanto sia forte qualcosa: la forza di unità ed edifici e quanto bene gioca il computer cambiano tra le versioni del gioco, quindi non tarare una mappa sul singolo soldato.",
+    balance:
+      'La forza di unità ed edifici e l’abilità del computer cambiano da una versione del gioco all’altra. Non tarare una mappa sulla forza esatta delle truppe.',
     clipboard: "Gli appunti restano quando apri un'altra mappa.",
     mac: 'Su Mac premi Cmd al posto di Ctrl.',
   },

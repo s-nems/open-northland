@@ -14,12 +14,9 @@ export const help = {
   inputs: {
     arrows: 'Strzałki',
     edge: 'Kursor przy krawędzi',
-    minimap: 'Klik na minimapie',
     drag: 'Przeciągnięcie',
     click: 'klik',
     doubleClick: 'Dwuklik',
-    catalogue: 'Klik w katalogu',
-    showIcon: 'Klik w celownik przy miejscu',
     openTab: 'Klik w otwartą kartę etapu',
   },
   scoped: '{does} ({scope})',
@@ -30,14 +27,11 @@ export const help = {
     zoomKeys: 'przybliża, oddala',
     actualSize: 'skala 100%',
     fit: 'pokazuje całe zaznaczenie, a bez niego całą mapę',
-    minimap: 'przenosi tam widok',
-    showPlace: 'przenosi tam widok i na chwilę zaznacza miejsce',
     flat: 'płaski widok podłoży',
     seeThrough: 'budynki i drzewa prześwitują jak w grze (poza polem, listą i oknem)',
     grid: 'włącza, wyłącza siatkę',
     foldPanel: 'chowa panel etapu, mapa zajmuje całą szerokość; drugi klik go pokazuje',
     cleanView: 'czysty widok do zrzutu ekranu: chowa cały interfejs i pomoce na mapie; {key} lub Esc wraca',
-    use: 'używa narzędzia',
     putDown: 'przerywa, odkłada narzędzie; bez narzędzia otwiera menu',
     opposite:
       'odwrotność lewego: obniża, usuwa drogę lub obiekty (Postaw: przeciągnięcie, tylko tej samej kategorii; klik wraca do Wskaźnika); anuluje wklejanie, pobieranie z mapy, przeciąganie',
@@ -47,7 +41,6 @@ export const help = {
     place: 'Postaw: pojedynczo, pędzlem',
     squad: 'Postaw z człowiekiem: oddział w szeregach',
     run: 'Postaw z palisadą: cały ciąg',
-    catalogue: 'bierze Postaw z tym rodzajem; Esc wraca do Wskaźnika, katalog zostaje',
     variant: 'następny, poprzedni wariant; z grupą: inny los, poprzedni',
     frame: 'zaznacza prostokąt, przenosi zaznaczone',
     addRemove: 'dodaje lub odejmuje z zaznaczenia',
@@ -79,7 +72,6 @@ export const help = {
     save: 'zapisuje od razu',
     play: 'sprawdza mapę, zapisuje ją po potwierdzeniu i otwiera grę',
     problems: 'następny, poprzedni problem',
-    help: 'ta pomoc',
     walkPlayers: 'wybiera gracza z listy',
     intoPlayer: 'przechodzi do tego, co wybrane na liście',
     backToPlayers: 'wraca do listy graczy',
@@ -88,9 +80,8 @@ export const help = {
     dragRuleLine:
       'przestawia warunek lub skutek otwartej reguły za jego uchwyt; upuszczony na regule z listy przechodzi na koniec jej warunków lub skutków, warunek przed jej przerwą',
   },
-  how: 'Jak to działa',
+  goodToKnow: 'Warto wiedzieć',
   notes: {
-    stroke: 'Jedno pociągnięcie pędzla to jeden krok cofania.',
     saved:
       'Mapa w „Moich mapach” jest na liście map w grze i zapisuje się sama, dopóki w stanie zapisu na górnym pasku jest zaznaczony „Autozapis”.',
     firstSave: 'Nowa mapa i kopia mapy z gry trafiają tam przy pierwszym {save}.',
@@ -98,17 +89,12 @@ export const help = {
       'Przycisk wersji obok nazwy mapy na górnym pasku otwiera „{versions}”: nazwane kopie całej mapy, do których możesz wrócić; edytor sam trzyma też {kept} ostatnich wersji automatycznych. „{versions}” na karcie mapy w „{library}” otwiera to samo bez otwierania mapy.',
     mapsFolder:
       'Mapy z listy „{library}” leżą w folderze map. Otwiera go przycisk „{showFolder}” na tej liście. Gra wczytuje też pliki ZIP i foldery map, które tam położysz, a pliki JSON mapy możesz zmieniać w edytorze tekstu. Zmiany widać przy następnym otwarciu listy map.',
-    play: '„{play}” najpierw sprawdza mapę, a zapisuje ją dopiero po „{confirm}”.',
-    check: '„{check}” wymienia, co blokuje grę. Klik w wiersz prowadzi do poprawki.',
-    jump: 'Klik w obiekt na mapie otwiera go na etapie „{objects}”: z etapu bez narzędzi, a na etapie „{terrain}” przy narzędziu „{pointer}”.',
-    paste:
-      '{paste} z dowolnego narzędzia na etapach „{terrain}” i „{objects}” bierze narzędzie zaznaczania i wkleja.',
     seats: 'Graczy numeruje się od 0, jak w skrypcie; w poczekalni gry od {lobby}.',
     rules: 'Gra sprawdza włączone reguły co {seconds} s, od góry listy.',
     once: 'Reguła działa raz. Znowu zadziała, gdy coś ją włączy: „{repeat}” albo inna reguła.',
     clock: 'Zegar reguły liczy od jej włączenia, nie od startu gry.',
-    promise:
-      'Mapa obiecuje, co się dzieje i kiedy: kto gra, co ma na starcie, które reguły i plany komputera działają. Nie obiecuje, jak silne jest cokolwiek: siła jednostek i budynków oraz to, jak dobrze gra komputer, zmieniają się między wersjami gry, więc nie dostrajaj mapy do jednego żołnierza.',
+    balance:
+      'Siła jednostek i budynków oraz to, jak dobrze gra komputer, zmieniają się między wersjami gry. Nie dostrajaj mapy do dokładnej siły wojsk.',
     clipboard: 'Schowek zostaje po otwarciu innej mapy.',
     mac: 'Na Macu zamiast Ctrl naciśnij Cmd.',
   },
