@@ -24,9 +24,6 @@ export const signals = {
   },
   asks: '{amount} × {good}',
   asksMore: { one: 'i {count} inny', few: 'i {count} inne', many: 'i {count} innych' },
-  introTitle: 'Trybuty, sygnały i liczniki',
-  intro:
-    'Trybut to opłata w towarach, którą gracz płaci w oknie dyplomacji. Sygnał to znak dla komputera gracza: reguła go nadaje, a plan komputera na niego czeka. Licznik to liczba, którą reguły ustawiają, zwiększają i porównują. Wybierz jeden z listy albo dodaj nowy.',
   tributeName: 'Nazwa trybutu',
   signalName: 'Nazwa sygnału',
   counterName: 'Nazwa licznika',

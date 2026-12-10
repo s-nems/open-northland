@@ -1,9 +1,9 @@
 import { plural } from '../plural.js';
 
-/** Sub-maps: the switch on the top bar, their list on its tab of the rules, adding and deleting one. */
+/** Sub-maps: the top bar's menu of the map's maps, adding, renaming and deleting one. */
 export const subMaps = {
   main: 'Main map',
-  switchTip: 'This map has sub-maps. Choose here which one you edit.',
+  switchTip: 'The main map and its sub-maps: choose the one you edit, add a sub-map, rename or delete one.',
   menu: 'Maps to edit',
   scopeMain: 'main map',
   scopeSub: 'sub-map "{title}"',
@@ -19,15 +19,10 @@ export const subMaps = {
   list: {
     heading: 'Sub-maps',
     note: 'A map may hold other maps, a cave for example. A rule takes the player there with the action "travel to the sub-map". Sub-maps play in single-player only.',
-    listLabel: 'Sub-maps',
     size: '{width} x {height} cells',
     none: 'This map has no sub-maps.',
     title: 'Name of the sub-map',
-    description: 'Description of the sub-map',
-    descriptionEmpty: 'No description. The mission book shows it when the sub-map opens no briefing.',
-    edit: 'Edit',
-    editTip: 'Opens this sub-map in the editor',
-    shown: 'You are editing it now',
+    rename: 'Rename',
     remove: 'Delete',
     removeTip: 'Deletes the sub-map "{title}"',
     add: 'Add sub-map',

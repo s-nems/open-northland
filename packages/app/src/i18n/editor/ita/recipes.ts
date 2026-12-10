@@ -593,7 +593,7 @@ export const recipes = {
     subMap: 'Quale sottomappa',
     exit: 'Uscita nella sottomappa',
     player: 'Di chi sono le persone che escono',
-    none: "Questa mappa non ha ancora sottomappe. Le aggiungi nell'elenco «{list}».",
+    none: 'Questa mappa non ha ancora sottomappe. Le aggiungi dal menu delle mappe nella barra in alto.',
     exitBusy: '{name} (qui stanno le sue persone)',
     exitTaken:
       "Nell'uscita stanno già persone o veicoli di {player}: subito dopo l'ingresso il gioco li rimanda indietro. Scegli un'area più lontana da loro.",

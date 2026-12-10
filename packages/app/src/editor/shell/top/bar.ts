@@ -11,8 +11,10 @@ import { typedMapName } from '../map-text.js';
 
 /**
  * The top bar: „Moje mapy”, the stage tabs, the map's name as a field with its versions button, the
- * sub-map switch, the save state, the AI agent switch, „Zagraj”, help and, at its right end, the editor's menu. The way back to the
- * game's menu sits behind „Moje mapy”, help and the menu, never on the bar itself.
+ * menu of the map's maps, the save state, the AI agent switch, „Zagraj”, help and, at its right end, the
+ * editor's menu. The way back to the game's menu sits behind „Moje mapy”, help and the menu, never on the
+ * bar itself. A frame too narrow for the words shows the save state and the AI switch as their signs alone
+ * and „Zagraj” without its glyph (`shell.css`).
  */
 export interface TopBar {
   readonly element: HTMLElement;
@@ -20,7 +22,7 @@ export interface TopBar {
   /** The versions button beside the map's name, which `versions-button.ts` fills, and its label. */
   readonly versions: HTMLButtonElement;
   readonly versionsLabel: HTMLElement;
-  /** The sub-map switch, hidden until `sub-maps/switch.ts` fills and answers it. */
+  /** The menu of the map's maps, which `sub-maps/menu.ts` fills and answers. */
   readonly scope: HTMLButtonElement;
   /** The save state, which `save-state.ts` fills and answers. */
   readonly save: HTMLButtonElement;
@@ -98,8 +100,7 @@ export function createTopBar(
   versions.append(versionsLabel);
   setHidden(versions, true);
   map.append(name, versions, refusal);
-  const scope = button('editor-top__scope editor-scope', GLYPH.down);
-  setHidden(scope, true);
+  const scope = button('editor-top__scope editor-scope');
 
   const save = button('editor-top__save editor-save');
   const agent = button('editor-top__agent editor-agent');

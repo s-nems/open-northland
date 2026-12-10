@@ -521,7 +521,7 @@ export const recipes = {
     subMap: 'Która mapa podrzędna',
     exit: 'Wyjście w mapie podrzędnej',
     player: 'Czyi ludzie wychodzą',
-    none: 'Ta mapa nie ma jeszcze map podrzędnych. Dodasz je na liście „{list}”.',
+    none: 'Ta mapa nie ma jeszcze map podrzędnych. Dodasz je w menu map na górnym pasku.',
     exitBusy: '{name} (stoją tu jego ludzie)',
     exitTaken:
       'W obszarze wyjścia stoją już ludzie albo wehikuły gracza {player}: zaraz po wejściu gra odeśle go z powrotem. Wybierz obszar dalej od nich.',

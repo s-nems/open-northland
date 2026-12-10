@@ -576,7 +576,7 @@ export const recipes = {
     subMap: '哪张子地图',
     exit: '子地图中的出口',
     player: '谁的人员离开',
-    none: '这张地图还没有子地图。可在列表“{list}”中添加。',
+    none: '这张地图还没有子地图。可在顶栏的地图菜单中添加。',
     exitBusy: '{name}（其人员站在这里）',
     exitTaken:
       '出口里已经站着 {player} 的人员或载具：刚一进入，游戏就会把他们送回去。请选择离他们更远的区域。',

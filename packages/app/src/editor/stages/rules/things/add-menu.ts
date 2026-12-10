@@ -31,7 +31,8 @@ export interface AddMenu<Kind extends string> {
 /**
  * „Dodaj” and the menu it opens of `kinds`, each with its glyph, its name and its line, or why adding
  * one makes nothing now. The arrows, Home and End walk the kinds; a press closes the menu, hands the
- * keyboard back to the button and calls `pick`, a refused kind too, whose caller says why.
+ * keyboard back to the button and calls `pick`, a refused kind too, whose caller says why. A tab of one
+ * kind has no menu: the button picks that kind, its tip the kind's line or why adding makes nothing now.
  */
 export function createAddMenu<Kind extends string>(
   frame: () => HTMLElement,
@@ -42,6 +43,22 @@ export function createAddMenu<Kind extends string>(
 ): AddMenu<Kind> {
   const root = button('on-button on-button--primary editor-things__add', GLYPH.plus);
   root.append(words.add);
+  const [only] = kinds;
+  if (kinds.length === 1 && only !== undefined) {
+    root.addEventListener('click', () => pick(only));
+    return {
+      element: root,
+      show(refusal) {
+        const refused = refusal(only);
+        setAttribute(root, 'aria-disabled', String(refused !== null));
+        const tip = refused ?? said(only).hint;
+        root.setAttribute('aria-label', `${words.add}: ${tip}`);
+        setTip(root, tip);
+      },
+      popover: () => null,
+      dispose: () => undefined,
+    };
+  }
   root.setAttribute('aria-haspopup', 'menu');
   root.setAttribute('aria-label', words.tip);
   setTip(root, words.tip);

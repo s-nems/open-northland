@@ -70,8 +70,7 @@ import type { GroundPlay } from '../stages/terrain/ground-play.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createSubMapActions } from '../sub-maps/actions.js';
-import { createSubMapList } from '../sub-maps/list.js';
-import { createScopeSwitch } from '../sub-maps/switch.js';
+import { createMapsMenu } from '../sub-maps/menu.js';
 import type { PlayerChoices } from '../units/choices.js';
 import type { Clothing } from '../units/clothing.js';
 import { createUploadConverter } from '../uploads/convert.js';
@@ -517,13 +516,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     showUnfilled: () => links.showUnfilled('rules', () => undefined),
     keyboardBack: () => panels.focusFirst(stage),
   });
-  const subMapList = createSubMapList({
-    words,
-    model: deps.model,
-    shown: deps.scope.subMap,
-    open: (subMap) => showScope(subMap),
-    actions: subMapActions,
-  });
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map(({ sound, clips }) => [sound, clips]));
   const sounds = createGameSoundPlayer({
@@ -549,7 +541,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     sounds,
     housePicture: deps.objects.housePicture,
-    subMaps: subMapList.element,
     trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
     map: mapOver(overlays.marks),
     plan: () => players.planHost,
@@ -988,12 +979,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     keys: { clean: cleanKey, seeThrough: seeThroughKey },
     toast: (text, actions) => toasts.show(text, actions),
   });
-  const scopeSwitch = createScopeSwitch(frame.element, top.scope, {
+  const scopeSwitch = createMapsMenu(frame.element, top.scope, {
     words,
     model: deps.model,
     shown: deps.scope.subMap,
     choose: (subMap) => showScope(subMap),
-    add: () => subMapActions.add(),
+    actions: subMapActions,
   });
   menus.register(scopeSwitch.popover, top.scope);
   menus.register(viewBar.list, viewBar.more);
@@ -1341,7 +1332,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       library.dispose();
       menus.dispose();
       scopeSwitch.dispose();
-      subMapList.dispose();
       stopProblems();
       terrain.dispose();
       stopMarkedLanes();

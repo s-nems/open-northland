@@ -138,7 +138,7 @@ export function createSubMapForm(ctx: RecipeContext): RecipeView {
     element: root,
     show() {
       for (const control of [reacher, entrance, subMap, exitField, leaver]) control.show();
-      write(none, formatMessage(said.none, { list: ctx.words.subMaps.list.heading }));
+      write(none, said.none);
       setHidden(none, targets().length > 0);
       setHidden(noExit, target() === null || exits().length > 0);
       const area = exits().find((place) => place.id === exit());

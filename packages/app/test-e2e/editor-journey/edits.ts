@@ -299,12 +299,8 @@ export async function rebuildViews(page: Page): Promise<void> {
   assert.deepEqual(await page.evaluate(mapSize), before, 'the undo gives the map its size back');
 
   const subMapsBefore = await page.evaluate(subMapIds);
-  await openStage(page, STAGE_TABS.rules);
-  await page
-    .locator('.editor-rules')
-    .getByRole('tab', { name: /^Mapy podrzędne/ })
-    .click();
-  await page.locator('.editor-submaps__add').click();
+  await page.locator('.editor-top__scope').click();
+  await page.locator('.editor-scope__add').click();
   await page.locator('dialog[open] .editor-first__nameinput').waitFor();
   await page.keyboard.press('Enter');
   await page.waitForFunction(

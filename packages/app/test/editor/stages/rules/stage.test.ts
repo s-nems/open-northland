@@ -68,26 +68,11 @@ describe('the Rules stage', () => {
       [...document.querySelectorAll<HTMLElement>('.on-tab')].find((each) =>
         each.textContent?.startsWith(name),
       );
-    tabNamed('Trybuty, sygnały i liczniki')?.click();
+    tabNamed('Trybuty')?.click();
     expect(tabNamed('Reguły')?.getAttribute('aria-selected')).toBe('false');
     stage.select('r4');
     expect(tabNamed('Reguły')?.getAttribute('aria-selected')).toBe('true');
     expect(row(4).getAttribute('aria-current')).toBe('true');
-  });
-
-  it('holds the sub-map list on a tab of its own, which draws nothing on the map', async () => {
-    const { map } = await open();
-    const tabNamed = (name: string) =>
-      [...document.querySelectorAll<HTMLElement>('.on-tab')].find((each) =>
-        each.textContent?.startsWith(name),
-      );
-    const panel = () => document.querySelector('.editor-rules__sub-maps');
-    expect(panel()?.hasAttribute('hidden')).toBe(true);
-    tabNamed('Mapy podrzędne')?.click();
-    expect(panel()?.hasAttribute('hidden')).toBe(false);
-    expect(map.marks()?.places ?? []).toEqual([]);
-    tabNamed('Reguły')?.click();
-    expect(panel()?.hasAttribute('hidden')).toBe(true);
   });
 
   it('shows „Gotowe reguły” pressed while they are open, and closes them to the rule open before', async () => {
@@ -139,15 +124,20 @@ describe('the Rules stage', () => {
     expect(count()).toBe(String(groups.length));
   });
 
-  it("counts on the „Trybuty, sygnały i liczniki” tab the map's counters with its tributes and signals", async () => {
+  it('counts the tributes, the signals and the counters each on its own tab', async () => {
     const { model } = await open();
-    const count = () =>
+    const count = (name: string) =>
       [...document.querySelectorAll('.editor-rules .on-tab')]
-        .find((tab) => tab.firstElementChild?.textContent === 'Trybuty, sygnały i liczniki')
+        .find((tab) => tab.firstElementChild?.textContent === name)
         ?.querySelector('.on-tab__count')?.textContent;
     const { tributes, signals } = model.main.script;
-    const counters = [{ id: 'ct1', start: 0 }] as const;
-    model.setDocument(null, 'script', { ...model.main.script, counters: [...counters] }, ['rules']);
-    expect(count()).toBe(String(tributes.length + signals.length + counters.length));
+    model.setDocument(null, 'script', { ...model.main.script, counters: [{ id: 'ct1', start: 0 }] }, [
+      'rules',
+    ]);
+    expect(['Trybuty', 'Sygnały', 'Liczniki'].map(count)).toEqual([
+      String(tributes.length),
+      String(signals.length),
+      '1',
+    ]);
   });
 });

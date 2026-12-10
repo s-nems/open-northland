@@ -24,9 +24,6 @@ export const signals = {
   },
   asks: '{amount} × {good}',
   asksMore: { one: 'und {count} weitere', few: 'und {count} weitere', many: 'und {count} weitere' },
-  introTitle: 'Tribute, Signale und Zähler',
-  intro:
-    'Ein Tribut ist eine Zahlung in Waren, die ein Spieler im Diplomatiefenster leistet. Ein Signal ist ein Zeichen für den Computer eines Spielers: Eine Regel sendet es, und der Plan des Computers wartet darauf. Ein Zähler ist eine Zahl, die Regeln setzen, erhöhen und vergleichen. Wähle eines aus der Liste oder füge ein neues hinzu.',
   tributeName: 'Name des Tributs',
   signalName: 'Name des Signals',
   counterName: 'Name des Zählers',

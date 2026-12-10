@@ -131,8 +131,6 @@ export const rules = {
       rules: 'Reguły',
       places: 'Miejsca',
       groups: 'Grupy',
-      signals: 'Trybuty, sygnały i liczniki',
-      subMaps: 'Mapy podrzędne',
     },
     toolsLabel: 'Narzędzia listy reguł',
     seatWords: 'gracz, gracza, graczowi, graczem, graczu',

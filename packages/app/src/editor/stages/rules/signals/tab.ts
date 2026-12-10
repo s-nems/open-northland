@@ -53,9 +53,9 @@ import './signals.css';
 import { shownLabel } from '../../../reading/names.js';
 import { shownMapText } from '../../../shell/map-text.js';
 
-/** The kinds the tab lists, in its order, and the script list of each. */
-type Kind = 'tribute' | 'signal' | 'counter';
-const KINDS: readonly Kind[] = ['tribute', 'signal', 'counter'];
+/** What a tab lists, and the script list of each kind. */
+export type SignalsTabKind = 'tribute' | 'signal' | 'counter';
+type Kind = SignalsTabKind;
 const LISTS = { tribute: 'tributes', signal: 'signals', counter: 'counters' } as const satisfies Record<
   Kind,
   keyof ScriptDocument
@@ -69,7 +69,7 @@ const DELETING_WORDS = {
 } as const satisfies Record<Kind, unknown>;
 
 type Tribute = ScriptDocument['tributes'][number];
-/** A thing the tab lists: a tribute, a signal or a counter. */
+/** A thing one of the tabs lists: a tribute, a signal or a counter. */
 export type SignalsTabThing = Tribute | ScriptDocument['signals'][number] | Counter;
 type Thing = SignalsTabThing;
 const isTribute = (thing: Thing): thing is Tribute => TributeId.safeParse(thing.id).success;
@@ -80,6 +80,8 @@ const NO_THINGS: readonly Thing[] = [];
 const listOf = (script: ScriptDocument, kind: Kind): readonly Thing[] => script[LISTS[kind]] ?? NO_THINGS;
 
 export interface SignalsTabDeps {
+  /** The kind this tab lists. */
+  readonly kind: SignalsTabKind;
   readonly words: EditorMessages;
   readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
@@ -112,20 +114,29 @@ export interface SignalsTabDeps {
   readonly folderName: (folder: Folder, at: number) => string;
 }
 
+/** The form of the tab's kind, as the tab asks it. */
+interface KindForm {
+  readonly element: HTMLElement;
+  show(thing: Thing): void;
+  focusName(): void;
+  /** Put the keyboard where the form of a thing opened from elsewhere takes it. */
+  focusOpened(): void;
+  focusRule(rule: RuleId): boolean;
+  forget?(thing: Thing): void;
+}
+
 /**
- * The „Trybuty, sygnały i liczniki” tab: the tributes, the signals and the counters of the main map,
- * each list with „Dodaj” and, per row, the name, its number and „14 reguł” or „bez reguł”; the chosen
- * one's form beside them. A tribute no rule opens yet opens on its opening rule's first field.
+ * The „Trybuty”, „Sygnały” or „Liczniki” tab, by `deps.kind`: the things of that kind in the map shown,
+ * with „Dodaj” and, per row, the name, its number and „14 reguł” or „bez reguł”; the chosen one's form
+ * beside them. A tribute no rule opens yet opens on its opening rule's first field.
  */
 export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing> {
   const { words, model, reading, index } = deps;
   const own = words.rules.signals;
   const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
-  const { scope } = deps;
+  const { scope, kind } = deps;
   const script = (): ScriptDocument => scope.script;
-  const kindOf = (thing: Thing): Kind =>
-    isTribute(thing) ? 'tribute' : isCounter(thing) ? 'counter' : 'signal';
   /** A tribute without a name is titled by what it asks; null for a signal or a tribute that asks none. */
   const titleOf = (thing: Thing): string | null =>
     isTribute(thing) ? tributeAsks(index, thing.id, reading.names, askWords(words.rules)) : null;
@@ -180,6 +191,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       full: slots.noFreeTribute,
       proposed: slots.tributeProposed,
       unnamed: slots.tributeUnnamed,
+      lead: own.tributeLead,
       section: {
         title: own.tributes,
         add: { ...own.addMenu.tribute, icon: THING_GLYPH.tribute },
@@ -190,6 +202,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       full: slots.noFreeSignal,
       proposed: slots.signalProposed,
       unnamed: slots.signalUnnamed,
+      lead: own.signalLead,
       section: {
         title: own.signals,
         add: { ...own.addMenu.signal, icon: THING_GLYPH.signal },
@@ -200,6 +213,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       full: slots.listFull,
       proposed: slots.counterProposed,
       unnamed: slots.counterUnnamed,
+      lead: own.counterLead,
       section: {
         title: own.counters,
         add: { ...own.addMenu.counter, icon: THING_GLYPH.counter },
@@ -208,65 +222,95 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
     },
   } as const satisfies Record<Kind, unknown>;
 
+  const said = kindWords[kind];
+
   return createThingTab<Kind, Thing>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
-    const intro = noteCard(own.introTitle, own.intro);
-    const tributes = createTributeForm({
-      words: words.rules,
-      reading,
-      index,
-      goods: deps.goods,
-      script,
-      languageTag: bcp47Tag(model.meta.language).toUpperCase(),
-      rename: actions.rename,
-      delete: actions.delete,
-      open: deps.openLine,
-      showAll: (tribute) => showAll('tribute', tribute),
-      folder: deps.folder,
-      folderName: deps.folderName,
-      addOpening,
-      addWaiting: (tribute) =>
-        addLinedRule(
-          formatMessage(own.paidRuleName, { name: nameOf(tribute) }),
-          { list: 'conditions', line: { kind: 'tributePaid', tribute: tribute.id } },
-          'paidRule',
-        ),
-    });
-    const signals = createSignalForm({
-      words: words.rules,
-      reading,
-      index,
-      script,
-      rename: actions.rename,
-      delete: actions.delete,
-      open: deps.openLine,
-      openPlan: deps.openPlan,
-      showAll: (signal) => showAll('signal', signal),
-      addSending: (signal) =>
-        addLinedRule(
-          formatMessage(own.sendingRuleName, { name: nameOf(signal) }),
-          { list: 'actions', line: { kind: 'setSignal', seat: null, signal: signal.id, raised: true } },
-          'sendingRule',
-        ),
-    });
-    const counters = createCounterForm({
-      words: words.rules,
-      reading,
-      index,
-      rename: actions.rename,
-      delete: actions.delete,
-      start: (id, start) => deps.commit(setCounterStart(script(), id, start)),
-      open: deps.openLine,
-      openGoal: deps.openGoal,
-      openPlan: deps.openPlan,
-      showAll: (counter) => showAll('counter', counter),
-    });
-    detail.append(intro, tributes.element, signals.element, counters.element);
-    let shown: Kind | null = null;
-    const formOf = (thing: Thing) => (isTribute(thing) ? tributes : isCounter(thing) ? counters : signals);
+    // The tab lists nothing yet: what its kind of thing is.
+    const intro = noteCard(said.section.title, said.lead);
+    const tributeForm = (): KindForm => {
+      const form = createTributeForm({
+        words: words.rules,
+        reading,
+        index,
+        goods: deps.goods,
+        script,
+        languageTag: bcp47Tag(model.meta.language).toUpperCase(),
+        rename: actions.rename,
+        delete: actions.delete,
+        open: deps.openLine,
+        showAll,
+        folder: deps.folder,
+        folderName: deps.folderName,
+        addOpening,
+        addWaiting: (tribute) =>
+          addLinedRule(
+            formatMessage(own.paidRuleName, { name: nameOf(tribute) }),
+            { list: 'conditions', line: { kind: 'tributePaid', tribute: tribute.id } },
+            'paidRule',
+          ),
+      });
+      return {
+        element: form.element,
+        show: (thing) => isTribute(thing) && form.show(thing),
+        focusName: form.focusName,
+        focusOpened: () => (form.opened() ? form.focusName() : form.focusOpening()),
+        focusRule: form.focusRule,
+        forget: (thing) => isTribute(thing) && form.forget(thing),
+      };
+    };
+    const signalForm = (): KindForm => {
+      const form = createSignalForm({
+        words: words.rules,
+        reading,
+        index,
+        script,
+        rename: actions.rename,
+        delete: actions.delete,
+        open: deps.openLine,
+        openPlan: deps.openPlan,
+        showAll,
+        addSending: (signal) =>
+          addLinedRule(
+            formatMessage(own.sendingRuleName, { name: nameOf(signal) }),
+            { list: 'actions', line: { kind: 'setSignal', seat: null, signal: signal.id, raised: true } },
+            'sendingRule',
+          ),
+      });
+      return {
+        element: form.element,
+        show: (thing) => !isTribute(thing) && !isCounter(thing) && form.show(thing),
+        focusName: form.focusName,
+        focusOpened: form.focusName,
+        focusRule: form.focusRule,
+      };
+    };
+    const counterForm = (): KindForm => {
+      const form = createCounterForm({
+        words: words.rules,
+        reading,
+        index,
+        rename: actions.rename,
+        delete: actions.delete,
+        start: (id, start) => deps.commit(setCounterStart(script(), id, start)),
+        open: deps.openLine,
+        openGoal: deps.openGoal,
+        openPlan: deps.openPlan,
+        showAll,
+      });
+      return {
+        element: form.element,
+        show: (thing) => isCounter(thing) && form.show(thing),
+        focusName: form.focusName,
+        focusOpened: form.focusName,
+        focusRule: form.focusRule,
+      };
+    };
+    const form = { tribute: tributeForm, signal: signalForm, counter: counterForm }[kind]();
+    detail.append(intro, form.element);
 
-    function showAll(kind: Kind, thing: Thing): void {
-      deps.showUsers({ referent: thing.id, kind, name: shownLabel(thing.label) ?? kindWords[kind].unnamed });
+    function showAll(thing: Thing): void {
+      deps.showUsers({ referent: thing.id, kind, name: shownLabel(thing.label) ?? said.unnamed });
     }
     /** Write the opening rule of `opening.tribute`; the rule made, or null, said in a toast, once the
      *  rule or text ids ran out. */
@@ -308,17 +352,17 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       deps.openLine({ rule: edit.rule, list: line.list, index: 0, skipped: false });
     }
 
-    /** A new tribute or signal under the first „Trybut n” no other has. */
-    function addThing(kind: Kind, note: Note, made: (id: Thing['id']) => void): void {
+    /** A new thing of the tab's kind under the first „Trybut n” no other has. */
+    function addThing(_kind: Kind, note: Note, made: (id: Thing['id']) => void): void {
       const proposed = freeLabel(listOf(script(), kind), (number) =>
-        formatMessage(kindWords[kind].proposed, { number }),
+        formatMessage(said.proposed, { number }),
       );
       const edit =
         kind === 'counter'
           ? addCounter(script(), proposed)
           : (kind === 'tribute' ? addTribute : addSignal)(script(), proposed);
       if (edit.id === null) {
-        if (edit.refused === 'noFreeSlot') note.say(kindWords[kind].full);
+        if (edit.refused === 'noFreeSlot') note.say(said.full);
         else if (edit.refused !== null) deps.toast(refusalText(words, edit.refused));
         return;
       }
@@ -327,69 +371,49 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
     }
 
     return {
-      label: own.introTitle,
-      kinds: KINDS,
+      label: said.section.title,
+      kinds: [kind],
       sections: {
         tribute: kindWords.tribute.section,
         signal: kindWords.signal.section,
         counter: kindWords.counter.section,
       },
-      sources: (of) => KINDS.map((kind) => listOf(of, kind)),
-      kindOf,
+      sources: (of) => [listOf(of, kind)],
+      kindOf: () => kind,
       row: (thing) => ({
-        name: shownLabel(thing.label) ?? titleOf(thing) ?? kindWords[kindOf(thing)].unnamed,
+        name: shownLabel(thing.label) ?? titleOf(thing) ?? said.unnamed,
         detail: formatMessage(slots.slot, { slot: idNumber(thing.id) }),
       }),
       // Every slot taken refuses „Dodaj”, its reason in the tooltip and in the note a press says.
-      refusal: (of: ScriptDocument, kind: Kind) =>
-        kind === 'counter' || hasFreeSlot(of, LISTS[kind]) ? null : kindWords[kind].full,
+      refusal: (of: ScriptDocument) =>
+        kind === 'counter' || hasFreeSlot(of, LISTS[kind]) ? null : said.full,
       add: addThing,
       detail: {
         element: detail,
         show(thing) {
-          shown = thing === null ? null : kindOf(thing);
           setHidden(intro, thing !== null);
-          setHidden(tributes.element, shown !== 'tribute');
-          setHidden(signals.element, shown !== 'signal');
-          setHidden(counters.element, shown !== 'counter');
-          if (thing === null) return;
-          if (isTribute(thing)) tributes.show(thing);
-          else if (isCounter(thing)) counters.show(thing);
-          else signals.show(thing);
+          setHidden(form.element, thing === null);
+          if (thing !== null) form.show(thing);
         },
-        focusOpened(thing) {
-          if (isCounter(thing)) counters.focusName();
-          else if (!isTribute(thing)) signals.focusName();
-          else if (tributes.opened()) tributes.focusName();
-          else tributes.focusOpening();
-        },
-        focusName: (thing) => formOf(thing).focusName(),
-        focusChanged: (_was, thing) => formOf(thing).focusName(),
-        focusRule: (rule) =>
-          shown === 'tribute'
-            ? tributes.focusRule(rule)
-            : shown === 'signal'
-              ? signals.focusRule(rule)
-              : shown === 'counter' && counters.focusRule(rule),
+        focusOpened: () => form.focusOpened(),
+        focusName: () => form.focusName(),
+        focusChanged: () => form.focusName(),
+        focusRule: (rule) => form.focusRule(rule),
       },
       changed(before, now) {
-        for (const kind of KINDS) {
-          const was = listOf(before, kind);
-          const is = listOf(now, kind);
-          if (was !== is) return listChange(was, is);
-        }
-        return null;
+        const was = listOf(before, kind);
+        const is = listOf(now, kind);
+        return was === is ? null : listChange(was, is);
       },
       deleting(thing) {
-        const kind = kindOf(thing);
         const leaning = isTribute(thing) || isCounter(thing) ? null : signalDeletion(thing.id);
-        const said = DELETING_WORDS[kind];
+        const deleting = DELETING_WORDS[kind];
         // A goal text that prints the counter loses it with no line to empty.
         const goals = isCounter(thing) ? goalUses(index, thing.id).map((use) => reading.title(use.rule)) : [];
         return {
-          title: formatMessage(own.deleting[said.title], { name: nameOf(thing) }),
-          confirm: own.deleting[said.confirm],
-          deleted: formatMessage(own.deleting[said.deleted], { name: nameOf(thing) }),
+          title: formatMessage(own.deleting[deleting.title], { name: nameOf(thing) }),
+          confirm: own.deleting[deleting.confirm],
+          deleted: formatMessage(own.deleting[deleting.deleted], { name: nameOf(thing) }),
           lines: own.deleting.lines,
           notes: [
             ...(leaning?.notes ?? []),
@@ -401,9 +425,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
         };
       },
       documents: () => [scope.texts, scope.briefing],
-      forget: (thing) => {
-        if (isTribute(thing)) tributes.forget(thing);
-      },
+      forget: (thing) => form.forget?.(thing),
     };
   });
 }

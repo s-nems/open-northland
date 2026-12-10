@@ -24,9 +24,6 @@ export const signals = {
   },
   asks: '{amount} × {good}',
   asksMore: { one: 'e {count} altro', few: 'e altri {count}', many: 'e altri {count}' },
-  introTitle: 'Tributi, segnali e contatori',
-  intro:
-    "Un tributo è un pagamento in merci che un giocatore versa nella finestra della diplomazia. Un segnale è un'indicazione per il computer di un giocatore: una regola lo invia e il piano del computer lo aspetta. Un contatore è un numero che le regole impostano, aumentano e confrontano. Scegline uno dall'elenco o aggiungine uno nuovo.",
   tributeName: 'Nome del tributo',
   signalName: 'Nome del segnale',
   counterName: 'Nome del contatore',

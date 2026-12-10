@@ -57,10 +57,15 @@ function showTab(name: string): void {
   click(tab);
 }
 
-async function openTab(script: ScriptDocument = tributes()) {
+async function openTab(script: ScriptDocument = tributes(), tab = 'Trybuty') {
   const opened = await openRulesStage(script, GOODS);
-  showTab('Trybuty, sygnały i liczniki');
+  showTab(tab);
   return opened;
+}
+/** Opens the „Sygnały” tab on signal `name`. */
+function showSignal(name: string): void {
+  showTab('Sygnały');
+  click(row(name));
 }
 
 const rows = () =>
@@ -119,20 +124,20 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe('the Trybuty, sygnały i liczniki tab', () => {
-  it('lists the tributes and the signals by name, number and the rules that use them', async () => {
+describe('the Trybuty and Sygnały tabs', () => {
+  it('list the tributes and the signals, each on its tab, by name, number and the rules that use them', async () => {
     await openTab();
     expect(rows()).toEqual([
       ['Okup', 'nr 1', '2 reguły'],
       ['Myto', 'nr 2', 'bez reguł'],
-      ['Atak', 'nr 1', '1 reguła'],
     ]);
     expect(row('Okup').getAttribute('aria-current')).toBe('true');
     expect(nameField().value).toBe('Okup');
     expect(form().querySelector('.editor-thing__about')?.textContent).toBe(
       'Nazwę widzi tylko autor. Gra zna ten trybut jako nr 1, który edytor nadał sam.',
     );
-    click(row('Atak'));
+    showTab('Sygnały');
+    expect(rows()).toEqual([['Atak', 'nr 1', '1 reguła']]);
     expect(nameField().value).toBe('Atak');
     expect(nameField().getAttribute('aria-label')).toBe('Nazwa sygnału');
   });
@@ -145,7 +150,7 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
     expect(history.nextUndo?.name.key).toBe('rules.steps.newTribute');
     history.undo();
     stage.travelled();
-    expect(rows()).toHaveLength(3);
+    expect(rows()).toHaveLength(2);
     // The tribute that went leaves the one beside it chosen.
     expect(document.activeElement).toBe(row('Myto'));
     history.redo();
@@ -270,7 +275,7 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
   it('opens what an undo or redo changed: a renamed tribute, an opening rule written from its form', async () => {
     const { history, stage } = await openTab();
     rename(nameField(), 'Okup 2');
-    click(row('Atak'));
+    showTab('Sygnały');
     history.undo();
     stage.travelled();
     expect([nameField().value, document.activeElement]).toEqual(['Okup', nameField()]);
@@ -296,7 +301,7 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
     const computer = script.computer[0];
     if (computer === undefined) throw new Error('no computer');
     await openTab({ ...script, computer: [{ ...computer, seat: 7 }] });
-    click(row('Atak'));
+    showSignal('Atak');
     expect(form().querySelector('.editor-thing__waits li button')?.textContent).toBe(
       'gracz 7 (nie ma na mapie), warunek nr 1',
     );
@@ -350,7 +355,7 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
     expect(ruleRow(6).getAttribute('aria-current')).toBe('true');
     expect((document.activeElement as HTMLElement).dataset.focus).toMatch(/^conditions:0:/);
 
-    showTab('Trybuty, sygnały i liczniki');
+    showTab('Sygnały');
     addThing('Sygnał');
     expect(form().querySelector('.editor-thing__lack')?.textContent).toContain(
       'nada go skutek „nadaj sygnał”',
@@ -411,7 +416,7 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
       })),
     };
     await openRulesStage(tributes(), choices);
-    showTab('Trybuty, sygnały i liczniki');
+    showTab('Trybuty');
     click(row('Myto'));
     for (let n = 0; n < 5; n++) pick('opening.goods.add', `Towar ${n}`);
     expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-form__pick')?.hidden).toBe(true);
@@ -447,7 +452,7 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
 
   it('deletes the computer conditions that wait for a signal with it, naming what they leave unfilled', async () => {
     await openTab();
-    click(row('Atak'));
+    showSignal('Atak');
     click(deleteButton());
     const notes = [...(document.querySelector('dialog')?.querySelectorAll('p') ?? [])].map(
       (note) => note.textContent,
@@ -467,7 +472,7 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
       ...base,
       computer: [{ ...computer, conditions: [...computer.conditions, delay] }],
     });
-    click(row('Atak'));
+    showSignal('Atak');
     click(deleteButton());
     const notes = [...(document.querySelector('dialog')?.querySelectorAll('p') ?? [])].map(
       (note) => note.textContent,
@@ -495,7 +500,7 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
         },
       ],
     });
-    click(row('Atak'));
+    showSignal('Atak');
     expect(links()).toEqual([['Nadają go', '#2']]);
     expect([...form().querySelectorAll('.editor-thing__waits li')].map((item) => item.textContent)).toEqual([
       'gracz 1 (czerwony), warunek nr 1',
@@ -580,9 +585,9 @@ describe('the Trybuty, sygnały i liczniki tab', () => {
   });
 });
 
-describe('the counters of the tab', () => {
+describe('the Liczniki tab', () => {
   it('adds a counter at nothing counted, sets where it starts, and lists the rules that use it', async () => {
-    const { model, history } = await openTab();
+    const { model, history } = await openTab(tributes(), 'Liczniki');
     addThing('Licznik');
     expect(model.main.script.counters).toEqual([{ id: 'ct1', label: 'Licznik 1', start: 0 }]);
     expect(history.nextUndo?.name.key).toBe('rules.steps.newCounter');
@@ -615,6 +620,7 @@ describe('the counters of the tab', () => {
           ],
         })),
       }),
+      'Liczniki',
     );
     click(row('Punkty'));
     expect(buttonNamed('Pokaż te reguły na liście (1)')).toBeDefined();

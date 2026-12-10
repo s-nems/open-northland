@@ -3,7 +3,8 @@ import { plural } from '../plural.js';
 
 export const subMaps = {
   main: 'Hauptkarte',
-  switchTip: 'Diese Karte hat Unterkarten. Hier wählst du, welche du bearbeitest.',
+  switchTip:
+    'Die Hauptkarte und ihre Unterkarten: Hier wählst du, welche du bearbeitest, fügst eine hinzu, benennst sie um oder löschst sie.',
   menu: 'Karten zum Bearbeiten',
   scopeMain: 'Hauptkarte',
   scopeSub: 'Unterkarte „{title}“',
@@ -19,16 +20,10 @@ export const subMaps = {
   list: {
     heading: 'Unterkarten',
     note: 'Eine Karte kann andere Karten enthalten, etwa eine Höhle. Eine Regel bringt den Spieler mit der Aktion „wechsle zur Unterkarte“ dorthin. Unterkarten funktionieren nur im Einzelspiel.',
-    listLabel: 'Unterkarten',
     size: '{width} x {height} Felder',
     none: 'Diese Karte hat keine Unterkarten.',
     title: 'Name der Unterkarte',
-    description: 'Beschreibung der Unterkarte',
-    descriptionEmpty:
-      'Keine Beschreibung. Das Missionsbuch zeigt sie, wenn die Unterkarte keine Einleitung öffnet.',
-    edit: 'Bearbeiten',
-    editTip: 'Öffnet diese Unterkarte im Editor',
-    shown: 'Du bearbeitest sie gerade',
+    rename: 'Umbenennen',
     remove: 'Löschen',
     removeTip: 'Löscht die Unterkarte „{title}“',
     add: 'Unterkarte hinzufügen',

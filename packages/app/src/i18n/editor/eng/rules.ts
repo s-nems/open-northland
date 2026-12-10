@@ -113,8 +113,6 @@ export const rules = {
       rules: 'Rules',
       places: 'Places',
       groups: 'Groups',
-      signals: 'Tributes, signals and counters',
-      subMaps: 'Sub-maps',
     },
     toolsLabel: 'Rule list tools',
     /** The forms of the seat word the rule search knows a seat by, a comma list. */

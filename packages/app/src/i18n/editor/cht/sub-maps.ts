@@ -3,7 +3,7 @@ import { plural } from '../plural.js';
 
 export const subMaps = {
   main: '主地圖',
-  switchTip: '這張地圖有子地圖。在這裡選擇要編輯哪一張。',
+  switchTip: '主地圖和它的子地圖：在這裡選擇要編輯哪一張，新增、重新命名或刪除子地圖。',
   menu: '要編輯的地圖',
   scopeMain: '主地圖',
   scopeSub: '子地圖「{title}」',
@@ -18,15 +18,10 @@ export const subMaps = {
   list: {
     heading: '子地圖',
     note: '一張地圖裡可以包含其他地圖，例如一個洞穴。規則用動作「前往子地圖」把玩家帶到那裡。子地圖只能在單人遊戲中遊玩。',
-    listLabel: '子地圖',
     size: '{width} × {height} 地塊',
     none: '這張地圖沒有子地圖。',
     title: '子地圖名稱',
-    description: '子地圖簡介',
-    descriptionEmpty: '沒有簡介。子地圖不開啟簡報時，任務之書會顯示簡介。',
-    edit: '編輯',
-    editTip: '在編輯器中開啟這張子地圖',
-    shown: '你正在編輯它',
+    rename: '重新命名',
     remove: '刪除',
     removeTip: '刪除子地圖「{title}」',
     add: '新增子地圖',

@@ -1,4 +1,5 @@
-/* The sub-map switch on the top bar: the map shown and a menu of the main map and its sub-maps. */
+/* The top bar's menu of the map's maps (sub-maps/menu.ts): the map shown, and under it the main map and
+   its sub-maps with what adds, renames and deletes one. */
 .on-hud .editor-scope {
   display: flex;
   align-items: center;
@@ -16,9 +17,6 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.on-hud .editor-scope[hidden] {
-  display: none;
-}
 .on-hud .editor-scope:hover,
 .on-hud .editor-scope[aria-expanded="true"] {
   border-color: var(--bronze);
@@ -33,62 +31,100 @@
   height: 14px;
 }
 .on-hud .editor-scope__menu {
-  min-width: 220px;
-  max-width: 360px;
-  padding: 6px;
+  display: grid;
+  gap: 6px;
+  width: 380px;
+  padding: 8px;
 }
 .on-hud .editor-scope__items {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.on-hud :is(.editor-scope__items, .editor-scope__item, .editor-scope__action, .editor-scope__field)[hidden] {
+  display: none;
+}
+.on-hud .editor-scope__heading {
+  margin: 4px 0 0;
+}
+/* A row: the choice that shows the map, then a sub-map's pen and bin; a refused name under its field. */
+.on-hud .editor-scope__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.on-hud .editor-scope__row .editor-fieldnote {
+  flex-basis: 100%;
+  margin: 0;
+}
 .on-hud .editor-scope__item {
-  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
   min-height: var(--editor-min-target);
   padding: 6px 10px;
-  overflow: hidden;
   border: 1px solid transparent;
   border-radius: 3px;
   background: none;
   color: var(--text-hi);
   font: 500 14px var(--font-body);
   text-align: left;
+  cursor: pointer;
+}
+.on-hud .editor-scope__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
+}
+.on-hud .editor-scope__size {
+  flex: none;
+  color: var(--text-dim);
+  font-size: 12px;
+  white-space: nowrap;
 }
 .on-hud .editor-scope__item:hover,
 .on-hud .editor-scope__item:focus-visible {
   border-color: var(--bronze);
   background: #0006;
 }
-.on-hud .editor-scope__item[aria-current="true"] {
+.on-hud .editor-scope__item[aria-current="true"] .editor-scope__name {
   font-weight: 700;
   color: var(--bronze-hi);
 }
-
-/* „Mapy podrzędne”: a row per sub-map with its name, size and actions, and its description under them. */
-.on-hud .editor-submaps {
-  margin: 4px 0 10px;
-  padding: 0;
-  list-style: none;
+.on-hud .editor-scope__action {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
 }
-.on-hud .editor-submaps li {
-  padding: 5px 8px;
-  border-bottom: 1px solid #ffffff12;
+.on-hud .editor-scope__action:hover,
+.on-hud .editor-scope__action:focus-visible {
+  border-color: var(--bronze);
+  background: #0006;
   color: var(--text-hi);
 }
-.on-hud .editor-submaps__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 6px 8px;
+.on-hud .editor-scope__remove:hover,
+.on-hud .editor-scope__remove:focus-visible {
+  color: var(--danger);
 }
-.on-hud .editor-submaps__row .editor-fieldnote {
-  grid-column: 1 / -1;
-  margin: 0;
+.on-hud .editor-scope__action .on-glyph,
+.on-hud .editor-scope__add .on-glyph {
+  width: 16px;
+  height: 16px;
 }
-.on-hud .editor-submaps__title {
+.on-hud .editor-scope__field {
+  flex: 1;
   min-width: 0;
   min-height: var(--editor-min-target);
   padding: 5px 8px;
@@ -99,33 +135,14 @@
   color: var(--text-hi);
   font: inherit;
 }
-.on-hud .editor-submaps__description {
-  grid-column: 1 / -1;
-  min-width: 0;
-  padding: 5px 8px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
-  background: linear-gradient(#1b2823, #22322c);
-  box-shadow: inset 0 2px 4px #0008;
-  color: var(--text-hi);
-  font: inherit;
-  resize: vertical;
-}
-.on-hud .editor-submaps__size {
-  margin: 0;
-  white-space: nowrap;
-}
-.on-hud .editor-submaps__remove .on-glyph,
-.on-hud .editor-submaps__add .on-glyph,
-.on-hud .editor-scope__add .on-glyph {
-  width: 16px;
-  height: 16px;
-}
-.on-hud .editor-submaps__add,
 .on-hud .editor-scope__add {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 6px;
+}
+.on-hud .editor-scope__menu .editor-note {
+  margin: 0;
 }
 
 /* What a sub-map's stage says in place of how the match ends and of the room, which the main map holds. */

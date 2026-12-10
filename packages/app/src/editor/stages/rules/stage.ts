@@ -111,8 +111,6 @@ export interface RulesStageDeps {
   readonly sounds: GameSoundPlayer;
   /** Paints the picture of a building's look, which a building slot's list shows. */
   readonly housePicture: HousePicture;
-  /** The „Mapy podrzędne” list, which its own tab shows. */
-  readonly subMaps: HTMLElement;
   /** The Gracze stage's plan editor, which „Przebieg” holds in its pane to edit a plan there. */
   readonly plan: () => PlanGuest;
   /** What „Przebieg” shows now, which the map's layers follow. */
@@ -333,15 +331,22 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openStage: deps.openStage,
     openPage: deps.openPage,
     openText: deps.openText,
-    openTribute: (id) => leaveRule(() => things.signals.open(id)),
+    openTribute: (id) => leaveRule(() => things.tributes.open(id)),
     openThing: (id) => leaveRule(() => things.openThing(id)),
   });
-  // The right column shows the opened rule, or what the Miejsca, Grupy or Trybuty, sygnały i liczniki tab has chosen.
+  // The right column shows the opened rule, or what a tab of things has chosen.
   const right = element('div', 'editor-rules__right');
   right.append(opened.element);
   root.append(left, right);
 
-  const tabs = createTabRow(RULES_TABS, list.tabs, list.tabsLabel, (next) => {
+  const { signals } = words.rules;
+  const tabNames = {
+    ...list.tabs,
+    tributes: signals.tributes,
+    signals: signals.signals,
+    counters: signals.counters,
+  };
+  const tabs = createTabRow(RULES_TABS, tabNames, list.tabsLabel, (next) => {
     tab = next;
     drawTabs();
   });
@@ -522,15 +527,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     keyboardBack: deps.keyboardBack,
     stageKey,
   });
-  // „Mapy podrzędne”: the map's sub-maps, which no other tab lists.
-  const subMapsPanel = element('div', 'editor-rules__panel editor-rules__sub-maps');
-  subMapsPanel.append(deps.subMaps);
   left.append(
     ending?.element ?? endingNote,
     tabs.element,
     listPanel.element,
     ...things.all.map(([, thingTab]) => thingTab.list),
-    subMapsPanel,
   );
   right.append(...things.all.map(([, thingTab]) => thingTab.detail));
   /** What the map shows while the tab open is not Reguły. */
@@ -539,7 +540,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       return selection.open() === null && recipes.current() !== null
         ? { kind: 'places', places: recipes.places() }
         : null;
-    return tab === 'subMaps' ? { kind: 'none' } : things.marks(tab);
+    return things.marks(tab);
   }
   /** The rule of `line` open on the Reguły tab, the keyboard on that line. */
   function openLine(line: ThingLine): void {
@@ -564,7 +565,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     // The way back brings back the map's view too, which the thing shown there may have moved.
     const viewBack = map.keepView();
     if (!go() || rule === null) return;
-    const entry = deps.trail(list.tabs[tab], {
+    const entry = deps.trail(tabNames[tab], {
       label: formatMessage(words.shell.trailBack, { stage: reading.title(rule) }),
       run() {
         tab = 'rules';
@@ -635,11 +636,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       rules: rules().length,
       places: current.places.length,
       groups: current.groups.length,
-      signals: current.tributes.length + current.signals.length + (current.counters?.length ?? 0),
-      subMaps: null,
+      tributes: current.tributes.length,
+      signals: current.signals.length,
+      counters: current.counters?.length ?? 0,
     });
     setHidden(listPanel.element, tab !== 'rules');
-    setHidden(subMapsPanel, tab !== 'subMaps');
     // In „Przebieg”'s pane the open rule's form shows whatever tab the panel shows.
     setHidden(opened.element, tab !== 'rules' && flowWindow.formArea() === null);
     for (const [own, thingTab] of things.all) {

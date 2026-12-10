@@ -3,7 +3,7 @@ import { plural } from '../plural.js';
 
 export const subMaps = {
   main: '主地图',
-  switchTip: '这张地图有子地图。在这里选择要编辑哪一张。',
+  switchTip: '主地图和它的子地图：在这里选择要编辑哪一张，添加、重命名或删除子地图。',
   menu: '要编辑的地图',
   scopeMain: '主地图',
   scopeSub: '子地图“{title}”',
@@ -18,15 +18,10 @@ export const subMaps = {
   list: {
     heading: '子地图',
     note: '一张地图里可以包含其他地图，例如一个洞穴。规则用动作“前往子地图”把玩家带到那里。子地图只能在单人游戏中游玩。',
-    listLabel: '子地图',
     size: '{width} × {height} 地块',
     none: '这张地图没有子地图。',
     title: '子地图名称',
-    description: '子地图简介',
-    descriptionEmpty: '没有简介。子地图不打开简报时，任务之书会显示简介。',
-    edit: '编辑',
-    editTip: '在编辑器中打开这张子地图',
-    shown: '你正在编辑它',
+    rename: '重命名',
     remove: '删除',
     removeTip: '删除子地图“{title}”',
     add: '添加子地图',

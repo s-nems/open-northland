@@ -113,8 +113,6 @@ export const rules = {
       rules: 'Regole',
       places: 'Luoghi',
       groups: 'Gruppi',
-      signals: 'Tributi, segnali e contatori',
-      subMaps: 'Sottomappe',
     },
     toolsLabel: 'Strumenti della lista delle regole',
     seatWords: 'giocatore',

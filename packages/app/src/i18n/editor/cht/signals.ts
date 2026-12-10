@@ -24,9 +24,6 @@ export const signals = {
   },
   asks: '{amount} × {good}',
   asksMore: { one: '及另外 {count} 種', few: '及另外 {count} 種', many: '及另外 {count} 種' },
-  introTitle: '貢品、訊號與計數器',
-  intro:
-    '貢品是玩家在外交視窗中用貨物支付的款項。訊號是發給某個玩家電腦的訊息：規則發出它，電腦計畫等待它。計數器是規則可以設定、增加和比較的數字。請從清單中選擇一個，或新增一個新的。',
   tributeName: '貢品名稱',
   signalName: '訊號名稱',
   counterName: '計數器名稱',

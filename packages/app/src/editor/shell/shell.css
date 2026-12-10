@@ -435,6 +435,20 @@
   width: 34px;
   height: 34px;
 }
+/* A frame without room for the bar's words: the save state and the AI switch are their signs alone, which
+   keep saying the state by shape, and „Zagraj” its word alone. Their tips still say the whole. */
+@container editor-frame (max-width: 1699px) {
+  .on-hud .editor-top :is(.editor-save__label, .editor-agent__label),
+  .on-hud .editor-top__play > .on-glyph {
+    display: none;
+  }
+  .on-hud .editor-top :is(.editor-save, .editor-agent) {
+    padding: 4px 8px;
+  }
+  .on-hud .editor-scope {
+    max-width: 160px;
+  }
+}
 
 /* ---------- panel ---------- */
 .on-hud .editor-panel {

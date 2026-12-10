@@ -27,12 +27,6 @@
   flex-direction: column;
   min-height: 0;
 }
-.on-hud .editor-rules__sub-maps {
-  padding: 0 12px 12px;
-  overflow-y: auto;
-  scrollbar-color: var(--bronze-lo) transparent;
-  scrollbar-width: thin;
-}
 .on-hud
   :is(
     .editor-rules__panel,

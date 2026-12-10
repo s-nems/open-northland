@@ -110,8 +110,6 @@ export const rules = {
       rules: '規則',
       places: '地點',
       groups: '群組',
-      signals: '貢品、訊號和計數器',
-      subMaps: '子地圖',
     },
     toolsLabel: '規則清單工具',
     seatWords: '玩家',

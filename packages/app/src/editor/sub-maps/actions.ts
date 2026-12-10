@@ -4,7 +4,6 @@ import { freeLabel, type MapModel } from '@open-northland/editor/model';
 import {
   addSubMap,
   deleteSubMap,
-  describeSubMap,
   nextSubMap,
   renameSubMap,
   type SubMapRefusal,
@@ -50,7 +49,7 @@ export interface SubMapActionsDeps {
   readonly keyboardBack: () => void;
 }
 
-/** What the sub-maps' list and switch do to the map. */
+/** What the menu of the map's maps does to the map. */
 export interface SubMapActions {
   /** Why the map takes no further sub-map, in the author's words; null while it takes one. */
   addRefusal(): string | null;
@@ -58,8 +57,6 @@ export interface SubMapActions {
   add(): void;
   /** Names sub-map `id` `typed`; why not, in the author's words, for a refused title. */
   rename(id: SubMapId, typed: string): string | null;
-  /** Describes sub-map `id` as `typed`; an empty description takes it off. */
-  describe(id: SubMapId, typed: string): void;
   /** „Usuń” on sub-map `id`: the question naming what goes, then one step. */
   remove(id: SubMapId): void;
   /** Whether a dialog of these is open, which keeps the keys. */
@@ -128,7 +125,6 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
       const refused = renameSubMap(model, history, id, typed);
       return refused === null ? null : titleText(refused);
     },
-    describe: (id, typed) => describeSubMap(model, history, id, typed),
     remove(id) {
       if (dialog !== null) return;
       const title = titleOf(id);

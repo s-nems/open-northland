@@ -24,9 +24,6 @@ export const signals = {
   },
   asks: '{amount} × {good}',
   asksMore: { one: 'and {count} other', few: 'and {count} others', many: 'and {count} others' },
-  introTitle: 'Tributes, signals and counters',
-  intro:
-    'A tribute is a payment in goods that a player makes in the diplomacy window. A signal is a sign for a player’s computer: a rule sends it and the computer’s plan waits for it. A counter is a number the rules set, add to and compare. Pick one from the list or add a new one.',
   tributeName: 'Tribute name',
   signalName: 'Signal name',
   counterName: 'Counter name',

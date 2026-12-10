@@ -24,9 +24,6 @@ export const signals = {
   },
   asks: '{amount} × {good}',
   asksMore: { one: '及另外 {count} 种', few: '及另外 {count} 种', many: '及另外 {count} 种' },
-  introTitle: '贡品、信号与计数器',
-  intro:
-    '贡品是玩家在外交窗口中用物资支付的款项。信号是发给某个玩家电脑的消息：规则发出它，电脑计划等待它。计数器是规则可以设置、增加和比较的数字。请从列表中选择一个，或添加一个新的。',
   tributeName: '贡品名称',
   signalName: '信号名称',
   counterName: '计数器名称',

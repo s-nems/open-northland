@@ -23,15 +23,15 @@ import type { Clothing } from '../../units/clothing.js';
 import { createGroupsTab } from './groups/tab.js';
 import type { UseCandidate } from './list/use-candidates.js';
 import { createPlacesTab } from './places/tab.js';
-import { createSignalsTab, type SignalsTabThing } from './signals/tab.js';
+import { createSignalsTab, type SignalsTabKind, type SignalsTabThing } from './signals/tab.js';
 import type { ThingTab } from './things/tab.js';
 
 /** The tabs of the stage's left column, in their order. */
-export const RULES_TABS = ['rules', 'places', 'groups', 'signals', 'subMaps'] as const;
+export const RULES_TABS = ['rules', 'places', 'groups', 'tributes', 'signals', 'counters'] as const;
 export type RulesTab = (typeof RULES_TABS)[number];
 
 /** The tabs of the Reguły stage that list things, each its own. */
-export type ThingTabId = Extract<RulesTab, 'signals' | 'places' | 'groups'>;
+export type ThingTabId = Exclude<RulesTab, 'rules'>;
 
 export interface ThingTabsDeps {
   readonly words: EditorMessages;
@@ -75,7 +75,9 @@ export interface ThingTabsDeps {
 }
 
 export interface ThingTabs {
+  readonly tributes: ThingTab<SignalsTabThing>;
   readonly signals: ThingTab<SignalsTabThing>;
+  readonly counters: ThingTab<SignalsTabThing>;
   readonly places: ThingTab<Place>;
   readonly groups: ThingTab<Group>;
   /** Each tab of things by its tab, in the stage's order. */
@@ -87,7 +89,8 @@ export interface ThingTabs {
 }
 
 /**
- * The „Trybuty, sygnały i liczniki”, „Miejsca” and „Grupy” tabs of the Reguły stage, made with what they share:
+ * The „Miejsca”, „Grupy”, „Trybuty”, „Sygnały” and „Liczniki” tabs of the Reguły stage, made with what
+ * they share:
  * while one is open the map shows what it has chosen, a place or a group's members, and the view moves
  * to a thing chosen anew; a map pick armed for one thing ends once another is chosen.
  */
@@ -118,15 +121,20 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
     openPlan: deps.openPlan,
     showUsers: deps.showUsers,
   };
-  const signals = createSignalsTab({
-    ...shared,
-    openGoal: deps.openGoal,
-    goods: deps.goods,
-    commitText: deps.commitText,
-    reveal: () => deps.reveal('signals'),
-    folder: deps.folder,
-    folderName: deps.folderName,
-  });
+  const signalsTab = (kind: SignalsTabKind, tab: ThingTabId): ThingTab<SignalsTabThing> =>
+    createSignalsTab({
+      ...shared,
+      kind,
+      openGoal: deps.openGoal,
+      goods: deps.goods,
+      commitText: deps.commitText,
+      reveal: () => deps.reveal(tab),
+      folder: deps.folder,
+      folderName: deps.folderName,
+    });
+  const tributes = signalsTab('tribute', 'tributes');
+  const signals = signalsTab('signal', 'signals');
+  const counters = signalsTab('counter', 'counters');
   const places = createPlacesTab({
     ...shared,
     nodes,
@@ -150,20 +158,24 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
       }),
   });
   const tabs: ThingTabs = {
+    tributes,
     signals,
+    counters,
     places,
     groups,
     all: [
-      ['signals', signals],
       ['places', places],
       ['groups', groups],
+      ['tributes', tributes],
+      ['signals', signals],
+      ['counters', counters],
     ],
     marks(tab) {
       const place = tab === 'places' ? places.chosen() : null;
       const group = tab === 'groups' ? groups.chosen() : null;
       if (place !== null) return { kind: 'place', place };
       if (group !== null) return { kind: 'group', group };
-      // A tribute's or a signal's form names no place.
+      // A tribute's, a signal's or a counter's form names no place.
       return { kind: 'none' };
     },
     openThing: (id) => places.open(id) || groups.open(id),

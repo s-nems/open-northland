@@ -521,7 +521,7 @@ export const recipes = {
     subMap: 'Which sub-map',
     exit: 'Exit in the sub-map',
     player: 'Whose people leave',
-    none: 'This map has no sub-map yet. You add one in the list “{list}”.',
+    none: 'This map has no sub-map yet. You add one in the maps menu on the top bar.',
     exitBusy: '{name} (their people stand here)',
     exitTaken:
       'People or vehicles of {player} already stand in the exit: right after entering, the game sends them back. Choose an area further from them.',

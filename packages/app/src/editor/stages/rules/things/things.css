@@ -34,7 +34,7 @@
   flex: none;
   gap: 4px;
 }
-.on-hud .editor-things__add::after {
+.on-hud .editor-things__add[aria-haspopup]::after {
   content: "";
   width: 6px;
   height: 6px;

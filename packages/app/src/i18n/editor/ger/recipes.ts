@@ -596,7 +596,7 @@ export const recipes = {
     subMap: 'Welche Unterkarte',
     exit: 'Ausgang in der Unterkarte',
     player: 'Wessen Leute hinausgehen',
-    none: 'Diese Karte hat noch keine Unterkarte. Du fügst eine in der Liste „{list}“ hinzu.',
+    none: 'Diese Karte hat noch keine Unterkarte. Du fügst eine im Kartenmenü in der oberen Leiste hinzu.',
     exitBusy: '{name} (dort stehen seine Leute)',
     exitTaken:
       'Im Ausgang stehen schon Leute oder Fahrzeuge von {player}: Gleich nach dem Eintreten schickt das Spiel sie zurück. Wähle ein Gebiet weiter von ihnen weg.',

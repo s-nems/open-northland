@@ -3,7 +3,8 @@ import { plural } from '../plural.js';
 
 export const subMaps = {
   main: 'Mappa principale',
-  switchTip: 'Questa mappa ha sottomappe. Qui scegli quale modificare.',
+  switchTip:
+    'La mappa principale e le sue sottomappe: qui scegli quale modificare, ne aggiungi una, la rinomini o la elimini.',
   menu: 'Mappe da modificare',
   scopeMain: 'mappa principale',
   scopeSub: 'sottomappa «{title}»',
@@ -19,16 +20,10 @@ export const subMaps = {
   list: {
     heading: 'Sottomappe',
     note: "Una mappa può contenere altre mappe, per esempio una grotta. Una regola vi porta il giocatore con l'azione «passa alla sottomappa». Le sottomappe si giocano solo in giocatore singolo.",
-    listLabel: 'Sottomappe',
     size: '{width} x {height} caselle',
     none: 'Questa mappa non ha sottomappe.',
     title: 'Nome della sottomappa',
-    description: 'Descrizione della sottomappa',
-    descriptionEmpty:
-      'Nessuna descrizione. Il libro delle missioni la mostra quando la sottomappa non apre un briefing.',
-    edit: 'Modifica',
-    editTip: "Apre questa sottomappa nell'editor",
-    shown: 'La stai modificando ora',
+    rename: 'Rinomina',
     remove: 'Elimina',
     removeTip: 'Elimina la sottomappa «{title}»',
     add: 'Aggiungi sottomappa',

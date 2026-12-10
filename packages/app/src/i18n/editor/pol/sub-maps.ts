@@ -3,7 +3,8 @@ import { plural } from '../plural.js';
 
 export const subMaps = {
   main: 'Mapa główna',
-  switchTip: 'Ta mapa ma mapy podrzędne. Tu wybierasz, którą edytujesz.',
+  switchTip:
+    'Mapa główna i jej mapy podrzędne: tu wybierasz, którą edytujesz, dodajesz nową, zmieniasz nazwę i usuwasz.',
   menu: 'Mapy do edycji',
   scopeMain: 'mapa główna',
   scopeSub: 'mapa podrzędna „{title}”',
@@ -19,15 +20,10 @@ export const subMaps = {
   list: {
     heading: 'Mapy podrzędne',
     note: 'Mapa może mieć w sobie inne mapy, na przykład jaskinię. Reguła przenosi tam gracza skutkiem „przejdź na mapę podrzędną”. Mapy podrzędne grają tylko w grze jednoosobowej.',
-    listLabel: 'Mapy podrzędne',
     size: '{width} x {height} pól',
     none: 'Ta mapa nie ma map podrzędnych.',
     title: 'Nazwa mapy podrzędnej',
-    description: 'Opis mapy podrzędnej',
-    descriptionEmpty: 'Bez opisu. Księga misji pokazuje opis, gdy mapa podrzędna nie otwiera odprawy.',
-    edit: 'Edytuj',
-    editTip: 'Otwiera tę mapę podrzędną w edytorze',
-    shown: 'Edytujesz ją teraz',
+    rename: 'Zmień nazwę',
     remove: 'Usuń',
     removeTip: 'Usuwa mapę podrzędną „{title}”',
     add: 'Dodaj mapę podrzędną',

@@ -314,7 +314,6 @@ export async function openRulesStage(
     map,
     sounds,
     housePicture: () => false,
-    subMaps: document.createElement('div'),
     trail(label, back) {
       const entry = { label, back, left: false };
       trails.push(entry);
@@ -358,10 +357,12 @@ export function buttonNamed(name: string): HTMLButtonElement {
   if (found === undefined) throw new Error(`no button ${name}`);
   return found;
 }
-/** Open „Dodaj” of the tab of things shown and give its menu's entry named `name`. */
+/** Open „Dodaj” of the tab of things shown and give its menu's entry named `name`; „Dodaj” itself on a
+ *  tab of one kind, which has no menu. */
 export function addEntry(name: string): HTMLButtonElement {
-  const add = document.querySelector('.editor-things:not([hidden]) .editor-things__add');
+  const add = document.querySelector<HTMLButtonElement>('.editor-things:not([hidden]) .editor-things__add');
   if (add === null) throw new Error('no add button');
+  if (!add.hasAttribute('aria-haspopup')) return add;
   click(add);
   const found = [
     ...document.querySelectorAll<HTMLButtonElement>(
