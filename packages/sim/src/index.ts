@@ -312,7 +312,11 @@ export {
   type PlacementProbe,
   type ResourceNodeSpec,
 } from './systems/footprint/index.js';
-export type { LandscapeEditView } from './systems/landscape/view.js';
+export {
+  createLandscapeCountsCache,
+  type LandscapeCountsCache,
+  type LandscapeEditView,
+} from './systems/landscape/view.js';
 export { RUIN_COLLAPSE_TICKS } from './systems/lifecycle/ruins.js';
 export type { MatchGoalProgress } from './systems/match/index.js';
 export type {

@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import { type Simulation, systems, type TerrainGraph, type TerrainMap } from '@open-northland/sim';
+import { type Simulation, systems, type TerrainMap } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { MAP_TRIBES, type SeatTribeRemap, seatedPlacements } from '../match/seat-tribes.js';
 import { resolveWorldContent, type WorldContentOptions } from '../sandbox/index.js';
@@ -10,7 +10,13 @@ import {
   type AuthoredPlacement,
   resolveAuthoredPlacements,
 } from './authored-placements.js';
-import { enqueueFamilyLinks, enqueuePlacements, type MapScriptWorld, newWorldSim } from './build.js';
+import {
+  enqueueFamilyLinks,
+  enqueuePlacements,
+  type MapScriptWorld,
+  newWorldSim,
+  type WorldTakeover,
+} from './build.js';
 
 /**
  * A sim on a real decoded map with no placed entities, for an imported map carrying no authored
@@ -22,9 +28,9 @@ export function runBareMap(
   map: TerrainMap,
   options: WorldContentOptions = {},
   script: MapScriptWorld = {},
-  graph?: TerrainGraph,
+  takeover: WorldTakeover = {},
 ): Simulation {
-  return newWorldSim(seed, map, resolveWorldContent(map, options), script, graph);
+  return newWorldSim(seed, map, resolveWorldContent(map, options), script, takeover);
 }
 
 /**
@@ -43,7 +49,7 @@ export function runAuthoredMap(
   script: MapScriptWorld = {},
   absentSeats: readonly number[] = [],
   seatTribes: SeatTribeRemap = MAP_TRIBES,
-  graph?: TerrainGraph,
+  takeover: WorldTakeover = {},
 ): Simulation | null {
   const { placements, familyLinks, skipped, droppedGoods, droppedPicks, droppedAttachments, skippedAnimals } =
     resolveAuthoredPlacements(entities, rows, map, script);
@@ -56,7 +62,7 @@ export function runAuthoredMap(
   }
 
   const content = resolveWorldContent(map, options, authoredCatalogExtras(placements, rows));
-  const sim = newWorldSim(seed, map, content, script, graph);
+  const sim = newWorldSim(seed, map, content, script, takeover);
   // The catalog above still counts an absent seat's placements, so a restore resolves the same content
   // without knowing the roster.
   const absent = new Set(absentSeats);

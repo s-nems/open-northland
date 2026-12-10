@@ -495,41 +495,36 @@ function countAuthored(
   countPlacement(counts, authored.types, p.typeId(i), p.hx(i), p.hy(i), p.level(i), delta, changes);
 }
 
-/** The counts of every authored placement, before any edit: each world on the index starts from a copy. */
+/** The counts of every authored placement, before any edit. */
 type AuthoredCounts = Pick<BlockCounts, 'walk' | 'build' | 'walkCells' | 'buildCells'>;
-const authoredCounts = new WeakMap<AuthoredLandscapes, AuthoredCounts>();
 
-function countedAuthored(terrain: TerrainGraph, authored: AuthoredLandscapes): AuthoredCounts {
-  let held = authoredCounts.get(authored);
-  if (held === undefined) {
-    const counts: BlockCounts = {
-      terrain,
-      walk: new Uint16Array(terrain.nodeCount),
-      build: new Uint16Array(terrain.nodeCount),
-      walkCells: new Set(),
-      buildCells: new Set(),
-      withdrawn: new Set(),
-      stamped: new Map(),
-      revision: -1,
-      view: { terrain, walk: new Set(), build: new Set(), walkCounts: new Uint16Array(0), changes: [] },
-      retained: [],
-    };
-    for (let i = 0; i < authored.placements.length; i++) countAuthored(counts, authored, i, 1, null);
-    held = counts;
-    authoredCounts.set(authored, held);
-  }
-  return held;
+/**
+ * The counts of the authored placements of each landscape index, which every world on its terrain starts
+ * its block counts from. A caller that builds many worlds on one terrain holds one and hands it to each
+ * world; a world without one counts the placements itself and keeps no second copy.
+ */
+export interface LandscapeCountsCache {
+  readonly byIndex: WeakMap<AuthoredLandscapes, AuthoredCounts>;
 }
 
-function freshCounts(world: World, terrain: TerrainGraph): BlockCounts {
-  const authored = countedAuthored(terrain, authoredLandscapes(terrain));
-  const walkCells = new Set(authored.walkCells);
-  const buildCells = new Set(authored.buildCells);
-  const walk = authored.walk.slice();
-  const counts: BlockCounts = {
+export function createLandscapeCountsCache(): LandscapeCountsCache {
+  return { byIndex: new WeakMap() };
+}
+
+const countsCaches = new WeakMap<World, LandscapeCountsCache>();
+
+/** Starts `world`'s landscape block counts from `cache`. */
+export function useLandscapeCountsCache(world: World, cache: LandscapeCountsCache): void {
+  countsCaches.set(world, cache);
+}
+
+/** Block counts of no edit yet that start from `start`, which they take as their own. */
+function countsFrom(terrain: TerrainGraph, start: AuthoredCounts): BlockCounts {
+  const { walk, build, walkCells, buildCells } = start;
+  return {
     terrain,
     walk,
-    build: authored.build.slice(),
+    build,
     walkCells,
     buildCells,
     withdrawn: new Set(),
@@ -538,6 +533,40 @@ function freshCounts(world: World, terrain: TerrainGraph): BlockCounts {
     view: { terrain, walk: walkCells, build: buildCells, walkCounts: walk, changes: [] },
     retained: [],
   };
+}
+
+/** Block counts of every authored placement of `terrain`. */
+function countedAuthored(terrain: TerrainGraph): BlockCounts {
+  const counts = countsFrom(terrain, {
+    walk: new Uint16Array(terrain.nodeCount),
+    build: new Uint16Array(terrain.nodeCount),
+    walkCells: new Set(),
+    buildCells: new Set(),
+  });
+  const authored = authoredLandscapes(terrain);
+  for (let i = 0; i < authored.placements.length; i++) countAuthored(counts, authored, i, 1, null);
+  return counts;
+}
+
+function freshCounts(world: World, terrain: TerrainGraph): BlockCounts {
+  const cache = countsCaches.get(world);
+  let counts: BlockCounts;
+  if (cache === undefined) counts = countedAuthored(terrain);
+  else {
+    const index = authoredLandscapes(terrain);
+    let held = cache.byIndex.get(index);
+    if (held === undefined) {
+      const { walk, build, walkCells, buildCells } = countedAuthored(terrain);
+      held = { walk, build, walkCells, buildCells };
+      cache.byIndex.set(index, held);
+    }
+    counts = countsFrom(terrain, {
+      walk: held.walk.slice(),
+      build: held.build.slice(),
+      walkCells: new Set(held.walkCells),
+      buildCells: new Set(held.buildCells),
+    });
+  }
   blockCounts.set(world, counts);
   world.registerCacheVerifier('landscapeBlocks', () => verifyBlockCounts(world, terrain));
   return counts;

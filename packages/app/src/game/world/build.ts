@@ -14,9 +14,9 @@ import {
   type MatchGoal,
   type MatchVictory,
   type MissionScript,
+  type SimOptions,
   Simulation,
   systems,
-  type TerrainGraph,
   type TerrainMap,
 } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
@@ -74,6 +74,9 @@ export function withNeutralRosterPairs(
   return filled;
 }
 
+/** What a world takes over from the worlds built before it on one terrain. */
+export type WorldTakeover = Pick<SimOptions, 'terrain' | 'landscapeCounts'>;
+
 /** Every playable world runs with signpost confinement on, so a civilian acts only within its walk
  *  range and its player's caught network. Each builder enqueues it rather than the sim defaulting
  *  to it, which keeps pre-signpost goldens byte-identical. Diplomacy rows are enqueued here too -
@@ -84,14 +87,14 @@ export function newWorldSim(
   map: TerrainMap,
   content: ContentSet,
   script: MapScriptWorld = {},
-  graph?: TerrainGraph,
+  takeover: WorldTakeover = {},
 ): Simulation {
   const diplomacy = script.diplomacy ?? [];
   const sim = new Simulation({
     seed,
     content,
     map,
-    ...(graph !== undefined ? { terrain: graph } : {}),
+    ...takeover,
     ...(script.missions !== undefined ? { missions: script.missions } : {}),
     ...(script.ai !== undefined && script.ai.length > 0 ? { mapAiScript: script.ai } : {}),
   });

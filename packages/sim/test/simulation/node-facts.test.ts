@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { Building, Palisade, Position } from '../../src/components/index.js';
 import type { Entity } from '../../src/ecs/world.js';
 import {
+  createLandscapeCountsCache,
   GROUND_FACT,
+  type LandscapeCountsCache,
   NO_TAKER,
   NODE_FACT,
   type NodeFactsAnswer,
@@ -68,11 +70,13 @@ interface World {
   readonly post: Entity;
 }
 
-/** The fixture world, on `graph` when given: one another fixture world built. */
-function world(graph?: TerrainGraph): World {
+/** The fixture world, on `graph` when given: one another fixture world built; its landscape counts
+ *  start from `landscapeCounts` when given. */
+function world(graph?: TerrainGraph, landscapeCounts?: LandscapeCountsCache): World {
   const base = treeContent();
   const sim = new Simulation({
     ...(graph === undefined ? {} : { terrain: graph }),
+    ...(landscapeCounts === undefined ? {} : { landscapeCounts }),
     seed: 1,
     content: parseContentSet(
       withLooks({
@@ -221,14 +225,16 @@ describe("a map's node facts", () => {
   });
 
   it("read the map's rock in a world on a terrain whose earlier world removed it", () => {
-    const first = world();
+    const counts = createLandscapeCountsCache();
+    const first = world(undefined, counts);
     const terrain = first.sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim expected');
     const before = answerOf(first.sim);
-    const edited = world(terrain);
+    const edited = world(terrain, counts);
     answerOf(edited.sim);
     removeLandscapes(edited.sim.world, ctxOf(edited.sim), terrain, { hx: ROCK_AT.x, hy: ROCK_AT.y }, 0);
     expect(factsAt(answerOf(edited.sim), ROCK_AT).taker).toBeNull();
+    expect(answerOf(world(terrain, counts).sim)).toEqual(before);
     expect(answerOf(world(terrain).sim)).toEqual(before);
   });
 

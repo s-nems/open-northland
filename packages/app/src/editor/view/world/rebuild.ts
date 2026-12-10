@@ -1,7 +1,7 @@
 import type { ContentSet, LoweredMapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import { decodedGroundOf, decodedTerrainOf, type EditorTerrain } from '@open-northland/editor/model';
 import { lowerTerrain, relowerTerrain, type TerrainChange } from '@open-northland/map-format';
-import type { Simulation } from '@open-northland/sim';
+import { createLandscapeCountsCache, type Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../content/map/ground.js';
 import { patchedWorldTerrain, type WorldTerrain } from '../../../entries/map/world.js';
@@ -38,6 +38,7 @@ export function createEditorWorldBuilder(
   built?: (sim: Simulation) => void,
 ): (request: EditorWorldRequest) => EditorWorld {
   const grounds = mapGroundTable(ir);
+  const landscapeCounts = createLandscapeCountsCache();
   let terrain: EditorTerrain | null = null;
   /** The lowering of `terrain` as it stands; null once a post changed it until it is lowered again. */
   let map: TerrainMapFile | null = null;
@@ -69,7 +70,7 @@ export function createEditorWorldBuilder(
     const adopted = kept;
     // A build that throws leaves a graph half taken over, so the next one makes its own.
     kept = undefined;
-    const made = buildEditorWorld({ map, script, entities, ir, content }, adopted);
+    const made = buildEditorWorld({ map, script, entities, ir, content }, adopted, landscapeCounts);
     kept = made.terrain ?? undefined;
     built?.(made.sim);
     return made.world;

@@ -11,6 +11,7 @@ import { OBSERVER_SEAT } from '@open-northland/lockstep';
 import type { MinimapObjects } from '@open-northland/render/data';
 import {
   components,
+  type LandscapeCountsCache,
   type LandscapeEditView,
   type MissionScript,
   type NodeFactsAnswer,
@@ -82,9 +83,13 @@ export const EDITOR_WORLD_SEED = 1;
  * script off, built by the match's own builder so ids, positions and looks are the match's. No seat is an
  * enemy of another, units stand as they spawned and animals on their stored nodes; the resource nodes and
  * bushes the static layer draws leave the snapshot. `terrain` is an earlier world's of the same map, IR
- * and content.
+ * and content; `landscapeCounts` is shared by the worlds built on one terrain.
  */
-export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerrain): BuiltEditorWorld {
+export function buildEditorWorld(
+  inputs: EditorWorldInputs,
+  terrain?: WorldTerrain,
+  landscapeCounts?: LandscapeCountsCache,
+): BuiltEditorWorld {
   const { map, script, ir, content } = inputs;
   const params = new URLSearchParams({ player: OBSERVER_SEAT, seed: String(EDITOR_WORLD_SEED) });
   const session = mapSession(params, script === null ? [] : mapLobbySlots(script));
@@ -99,7 +104,10 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
       missions: false,
       save: null,
     },
-    terrain,
+    {
+      ...(terrain === undefined ? {} : { terrain }),
+      ...(landscapeCounts === undefined ? {} : { landscapeCounts }),
+    },
     false,
   );
   const { sim, extras } = built;

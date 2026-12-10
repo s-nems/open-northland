@@ -24,7 +24,7 @@ import {
   type ReplayDocument,
   replayRefusalOn,
 } from '../../view/runtime/save-load/replay.js';
-import { buildMapWorld, restoreMapWorld, type WorldTerrain } from './world.js';
+import { buildMapWorld, type MapWorldOptions, restoreMapWorld, type WorldTerrain } from './world.js';
 
 /**
  * What the `?map=` world is built from: the documents the boot loaded and the session. Plain
@@ -68,12 +68,13 @@ export interface BuiltMapWorld extends BuiltWorld<MapWorldPlacements> {
 
 /**
  * Build or restore the world standing at a tick boundary; throws when a save does not fit it. A fresh
- * world takes over `terrain`, which an earlier world of the same map, IR and content gave; `stepped`
- * false builds one that is never stepped ({@link MapWorldOptions.stepped}).
+ * world takes over `reuse`: the terrain an earlier world of the same map, IR and content gave, and the
+ * landscape counts the worlds on it share; `stepped` false builds one that is never stepped
+ * ({@link MapWorldOptions.stepped}).
  */
 export function buildMapWorldFromInputs(
   inputs: MapWorldInputs,
-  terrain?: WorldTerrain,
+  reuse: Pick<MapWorldOptions, 'terrain' | 'landscapeCounts'> = {},
   stepped = true,
 ): BuiltMapWorld {
   const { ir, map, script, session, save } = inputs;
@@ -109,7 +110,7 @@ export function buildMapWorldFromInputs(
     seed: session.seed,
     missions: inputs.missions,
     seatTribes: seated.remap,
-    ...(terrain === undefined ? {} : { terrain }),
+    ...reuse,
     stepped,
   });
   return {

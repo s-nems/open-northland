@@ -12,6 +12,7 @@ import {
   components,
   type Entity,
   FOG_MODE,
+  type LandscapeCountsCache,
   restoreSimulation,
   type SaveGame,
   type Simulation,
@@ -107,6 +108,9 @@ export interface MapWorldOptions extends SimSessionRules {
   /** The terrain of an earlier world of this `map`, `ir` and content, which is stepped no more: the
    *  world takes it over instead of making its own. */
   readonly terrain?: WorldTerrain;
+  /** Where the world starts its landscape block counts from, held by a caller that builds many worlds
+   *  on one terrain. */
+  readonly landscapeCounts?: LandscapeCountsCache;
   /** False for a world that is never stepped, as the editor's preview: its derived indexes build on their
    *  first read instead of ahead of the first tick. True when omitted. */
   readonly stepped?: boolean;
@@ -221,6 +225,10 @@ function runWorld(
   const rows = options.diplomacy ?? options.script?.diplomacy ?? [];
   const roster = (options.playerRoster ?? []).map((row) => row.player);
   const script = { ...options.script, diplomacy: withNeutralRosterPairs(roster, rows), ...custom };
+  const takeover = {
+    ...(options.terrain === undefined ? {} : { terrain: options.terrain.graph }),
+    ...(options.landscapeCounts === undefined ? {} : { landscapeCounts: options.landscapeCounts }),
+  };
   if (options.entities !== undefined && ir !== null) {
     const authored = runAuthoredMap(
       seed,
@@ -232,11 +240,11 @@ function runWorld(
       script,
       options.absentSeats,
       options.seatTribes,
-      options.terrain?.graph,
+      takeover,
     );
     if (authored !== null) return { sim: authored, kind: 'authored' };
   }
-  return { sim: runBareMap(seed, terrain, content, script, options.terrain?.graph), kind: 'bare' };
+  return { sim: runBareMap(seed, terrain, content, script, takeover), kind: 'bare' };
 }
 
 function applySessionRules(sim: Simulation, options: MapWorldOptions): void {

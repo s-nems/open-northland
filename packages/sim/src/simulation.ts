@@ -109,7 +109,12 @@ import {
   constructionSitePlots,
   placementBlockerVersion,
 } from './systems/footprint/index.js';
-import { type LandscapeEditView, landscapeEdits } from './systems/landscape/view.js';
+import {
+  type LandscapeCountsCache,
+  type LandscapeEditView,
+  landscapeEdits,
+  useLandscapeCountsCache,
+} from './systems/landscape/view.js';
 import { type MatchGoalProgress, matchGoalProgress } from './systems/match/index.js';
 import { peaceGroundFor } from './systems/match/peace.js';
 import {
@@ -200,6 +205,9 @@ export interface SimOptions {
    * it would take this one's mirrored roads for its own.
    */
   terrain?: TerrainGraph;
+  /** Where the world starts its landscape block counts from, held by a caller that builds many worlds
+   *  on one terrain; omitted, the world counts the map's placements itself. */
+  landscapeCounts?: LandscapeCountsCache;
   /** The map's decoded mission script. Omitted for a world that runs no script. */
   missions?: MissionScript;
   /** The map's `[AIData]` rows. Omitted for a world whose map authored none. */
@@ -277,6 +285,7 @@ export class Simulation {
     bindWorldContent(this.world, opts.content);
     if (opts.missions !== undefined) this.missions = opts.missions;
     if (opts.mapAiScript !== undefined) this.mapAiScript = opts.mapAiScript;
+    if (opts.landscapeCounts !== undefined) useLandscapeCountsCache(this.world, opts.landscapeCounts);
     if (opts.map !== undefined) {
       const typeIds = Int32Array.from(opts.map.typeIds);
       this.terrain = opts.terrain ?? buildTerrainGraph(opts.content, opts.map, typeIds);
