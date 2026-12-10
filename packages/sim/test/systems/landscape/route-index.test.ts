@@ -14,7 +14,7 @@ function routeOf(terrain: TerrainGraph, nodes: readonly (readonly [number, numbe
   return nodes.map(([hx, hy]) => ({ ...positionOfNode(hx, hy), node: terrain.nodeAt(hx, hy) }));
 }
 
-it('answers the walkers whose route bounds meet a box in query order, as routes are set, cut and dropped', () => {
+it('answers the walkers whose route bounds meet a box in query order, scanned or indexed, as routes change', () => {
   const sim = new Simulation({ seed: 1, content: testContent(), map: grassNodeMap(MAP_NODES, MAP_NODES) });
   const { world } = sim;
   const terrain = sim.terrain;
@@ -60,6 +60,8 @@ it('answers the walkers whose route bounds meet a box in query order, as routes 
       )
         met.push(e);
     }
+    // The first lookup after a route change scans; the next, over the same routes, reads the index.
+    expect(walkersWhoseRoutesMeet(world, terrain, closed)).toEqual(met);
     expect(walkersWhoseRoutesMeet(world, terrain, closed)).toEqual(met);
     return met;
   };
@@ -75,6 +77,15 @@ it('answers the walkers whose route bounds meet a box in query order, as routes 
   ] as const;
   for (const box of boxes) scan(box);
   expect(scan([[11, 11]])).toContain(near);
+  // Set: a fresh route replaces the stored one.
+  world.add(far, PathRoute, {
+    waypoints: routeOf(terrain, [
+      [151, 10],
+      [153, 12],
+    ]),
+  });
+  expect(scan([[152, 11]])).toContain(far);
+  // Cut: the stored route's stops are replaced in place.
   world.mut(far, PathRoute).waypoints = routeOf(terrain, [
     [10, 11],
     [12, 13],
@@ -82,7 +93,11 @@ it('answers the walkers whose route bounds meet a box in query order, as routes 
   expect(scan([[11, 11]])).toContain(far);
   world.remove(near, PathFollow);
   expect(scan([[11, 11]])).not.toContain(near);
+  world.add(near, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
+  expect(scan([[11, 11]])).toContain(near);
   world.remove(far, Position);
   expect(scan([[11, 11]])).not.toContain(far);
+  world.destroy(near);
+  expect(scan([[11, 11]])).not.toContain(near);
   for (const box of boxes) scan(box);
 });

@@ -9,14 +9,18 @@ const BLOCK_NODES = 64;
  *  route costs one entry rather than one per block. */
 const MOST_BLOCKS_PER_ROUTE = 16;
 
-/** The followed routes bucketed by the blocks their bounds touch, valid while no route was set or
- *  dropped. Built over the walkers in the order a `query(PathFollow, PathRoute, Position)` visits them,
- *  which only a change of the two route stores' membership can reorder. */
-interface RouteIndex {
+/** What a lookup saw of the route stores: the index stays valid while none of it moves. */
+interface RouteGenerations {
   readonly terrain: TerrainGraph;
   readonly followGeneration: number;
   readonly routeGeneration: number;
   readonly routeWrites: number;
+}
+
+/** The followed routes bucketed by the blocks their bounds touch. Built over the walkers in the order a
+ *  `query(PathFollow, PathRoute, Position)` visits them, which only a change of the two route stores'
+ *  membership can reorder. */
+interface RouteIndex {
   /** The walkers by ordinal, in query order, with their route bounds. */
   readonly walkers: readonly Entity[];
   readonly bounds: readonly NodeBounds[];
@@ -26,26 +30,43 @@ interface RouteIndex {
   readonly blockColumns: number;
 }
 
-const indexes = new WeakMap<World, RouteIndex>();
+/** Per world, the generations the last lookup saw and, once a second lookup saw them too, their index.
+ *  Derived, never hashed. */
+const held = new WeakMap<World, { readonly seen: RouteGenerations; index: RouteIndex | undefined }>();
 
-function current(world: World, terrain: TerrainGraph): RouteIndex {
-  const held = indexes.get(world);
-  const followGeneration = world.componentGeneration(PathFollow);
-  const routeGeneration = world.componentGeneration(PathRoute);
-  const routeWrites = world.componentValueGeneration(PathRoute);
+/**
+ * The index while the routes stood still since the previous lookup, else undefined. In a match nearly
+ * every closing finds a route changed since the last one, and bucketing all routes then costs more than
+ * one scan; only a run of closings over unchanged routes, such as a map's load, repays the build.
+ */
+function settledIndex(world: World, terrain: TerrainGraph): RouteIndex | undefined {
+  const seen: RouteGenerations = {
+    terrain,
+    followGeneration: world.componentGeneration(PathFollow),
+    routeGeneration: world.componentGeneration(PathRoute),
+    routeWrites: world.componentValueGeneration(PathRoute),
+  };
+  const last = held.get(world);
   if (
-    held !== undefined &&
-    held.terrain === terrain &&
-    held.followGeneration === followGeneration &&
-    held.routeGeneration === routeGeneration &&
-    held.routeWrites === routeWrites
-  )
-    return held;
+    last === undefined ||
+    last.seen.terrain !== seen.terrain ||
+    last.seen.followGeneration !== seen.followGeneration ||
+    last.seen.routeGeneration !== seen.routeGeneration ||
+    last.seen.routeWrites !== seen.routeWrites
+  ) {
+    held.set(world, { seen, index: undefined });
+    return undefined;
+  }
+  last.index ??= buildIndex(world, terrain);
+  return last.index;
+}
+
+function buildIndex(world: World, terrain: TerrainGraph): RouteIndex {
   const walkers: Entity[] = [];
   const bounds: NodeBounds[] = [];
   const blocks = new Map<number, number[]>();
   const wide: number[] = [];
-  const blockColumns = Math.ceil(terrain.width / BLOCK_NODES) + 1;
+  const blockColumns = Math.ceil(terrain.width / BLOCK_NODES);
   for (const e of world.query(PathFollow, PathRoute)) {
     const ordinal = walkers.length;
     const box = routeBoundsOf(terrain, world.get(e, PathRoute).waypoints);
@@ -70,39 +91,31 @@ function current(world: World, terrain: TerrainGraph): RouteIndex {
       }
     }
   }
-  const index = {
-    terrain,
-    followGeneration,
-    routeGeneration,
-    routeWrites,
-    walkers,
-    bounds,
-    blocks,
-    wide,
-    blockColumns,
-  };
-  indexes.set(world, index);
-  return index;
+  return { walkers, bounds, blocks, wide, blockColumns };
 }
 
 function boundsMeet(a: NodeBounds, b: NodeBounds): boolean {
   return a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
 }
 
+function scanWalkers(world: World, terrain: TerrainGraph, closed: NodeBounds): Entity[] {
+  const met: Entity[] = [];
+  for (const e of world.query(PathFollow, PathRoute, Position))
+    if (boundsMeet(routeBoundsOf(terrain, world.get(e, PathRoute).waypoints), closed)) met.push(e);
+  return met;
+}
+
 /**
  * The walkers of `query(PathFollow, PathRoute, Position)` whose route bounds meet `closed`, in the order
- * that query visits them. Costs the routes near `closed` while no route changed since the last call, so a
- * run of walls closing in one tick reads the walkers once.
+ * that query visits them. Costs one bounds test per walker, or only the routes near `closed` from the
+ * second of a run of calls with no route changed in between.
  */
 export function walkersWhoseRoutesMeet(world: World, terrain: TerrainGraph, closed: NodeBounds): Entity[] {
   // The query walks its smallest store: the index follows the same walk while that is a route store.
-  if (world.count(Position) < Math.min(world.count(PathFollow), world.count(PathRoute))) {
-    const met: Entity[] = [];
-    for (const e of world.query(PathFollow, PathRoute, Position))
-      if (boundsMeet(routeBoundsOf(terrain, world.get(e, PathRoute).waypoints), closed)) met.push(e);
-    return met;
-  }
-  const index = current(world, terrain);
+  if (world.count(Position) < Math.min(world.count(PathFollow), world.count(PathRoute)))
+    return scanWalkers(world, terrain, closed);
+  const index = settledIndex(world, terrain);
+  if (index === undefined) return scanWalkers(world, terrain, closed);
   const ordinals = [...index.wide];
   const minBx = Math.max(0, Math.floor(closed.minX / BLOCK_NODES));
   const maxBx = Math.min(index.blockColumns - 1, Math.floor(closed.maxX / BLOCK_NODES));
