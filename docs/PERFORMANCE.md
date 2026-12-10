@@ -510,7 +510,8 @@ API) inside that span and the longest. None has a design target.
 
 The `moves` part drives the inputs the other parts leave out, in four groups, each opening the map
 once. A row that clicks, presses a key or edits ("moment") is timed like the parts above, five times
-unless it says otherwise, the first dropped; a key in a field is timed to the next frame. A drag, wheel
+unless it says otherwise, the first dropped; a key in a field is timed to the next frame. Beside its time
+it gives the median of the page thread's task ms over each sample, every task counted. A drag, wheel
 or hover row ("drag") times each pointer event on the page thread, from a capture listener on the window
 to the end of its handlers and the microtasks after them (median, p95, slowest, the first dropped) and on
 to the next task ("with frame"); it gives the page thread's task ms per event and per frame, every task

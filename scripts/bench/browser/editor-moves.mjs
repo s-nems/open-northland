@@ -31,6 +31,17 @@ async function openSettled({ page, origin, mapId, progress }, name, zoom) {
 
 const idle = (page) => page.evaluate(() => window.__opennorthlandEditor.idle());
 
+/** Each measured page's CDP session, which reads its page thread's busy time. */
+const sessions = new WeakMap();
+
+/** {@link timeInput} with `busyMs`, the page thread's task ms from the arming to the settled frame. */
+async function timeMoment(page, until, input) {
+  const cdp = sessions.get(page);
+  const busyAtStart = await taskSeconds(cdp);
+  const sample = await timeInput(page, until, input);
+  return { ...sample, busyMs: ((await taskSeconds(cdp)) - busyAtStart) * MS_PER_SECOND };
+}
+
 /**
  * Arms the probe of a drag or a hover: every event of `types` the page gets, timed on the page thread
  * from a capture listener on the window to the end of its handlers (a bubble listener on the window,
@@ -150,6 +161,10 @@ function momentRow(name, samples, loadAtStart = machineLoad()) {
     kind: 'moment',
     ...summary,
     moves: summary.samples,
+    perMoveMs: quantile(
+      samples.slice(1).flatMap((sample) => (sample.busyMs === undefined ? [] : [sample.busyMs])),
+      0.5,
+    ),
     samples,
     valid: summary.samples > 0 && !overloaded(loadAtStart, machineLoad()),
   };
@@ -242,7 +257,7 @@ async function viewRows(context) {
     await measureMoments('minimap click', MOVES.repeats, async (at) => {
       const point = onMinimap(...MOVES.minimapClicks[at % MOVES.minimapClicks.length]);
       await page.mouse.move(point.x, point.y);
-      return timeInput(page, 'idle', () => page.mouse.click(point.x, point.y));
+      return timeMoment(page, 'idle', () => page.mouse.click(point.x, point.y));
     }),
   );
   const loop = loopPoints(onMinimap(0.5, 0.5), minimap.width / 4, minimap.height / 4, MOVES.dragMoves);
@@ -445,7 +460,7 @@ function straight(from, to, count) {
 /** Presses `key` with the keyboard taken from any control, timed to the frame after idle. */
 async function timeKey(page, key) {
   await blur(page);
-  return timeInput(page, 'idle', () => page.keyboard.press(key));
+  return timeMoment(page, 'idle', () => page.keyboard.press(key));
 }
 
 /**
@@ -484,7 +499,7 @@ async function objectRows(context) {
     await measureMoments('select one building', MOVES.repeats, async () => {
       await deselect();
       await page.mouse.move(building.x, building.y);
-      const sample = await timeInput(page, 'idle', () => page.mouse.click(building.x, building.y));
+      const sample = await timeMoment(page, 'idle', () => page.mouse.click(building.x, building.y));
       selectedOne &&= await selected();
       return sample;
     }),
@@ -693,10 +708,10 @@ async function terrainRows(context) {
   const undos = [];
   for (let at = 0; at < MOVES.pasteRepeats; at++) {
     await markStep(page);
-    let sample = await timeInput(page, 'idle', () => page.mouse.click(drop.x, drop.y));
+    let sample = await timeMoment(page, 'idle', () => page.mouse.click(drop.x, drop.y));
     if ((await page.locator('.editor-dialog').count()) > 0) {
       asked = true;
-      sample = await timeInput(page, 'idle', () => answerQuestion(page));
+      sample = await timeMoment(page, 'idle', () => answerQuestion(page));
     }
     pasted &&= await stepped(page);
     pastes.push(sample);
@@ -713,7 +728,7 @@ async function terrainRows(context) {
 async function typeKeys(page, keys) {
   const samples = [];
   for (const key of keys) {
-    samples.push(await timeInput(page, 'frame', () => page.keyboard.press(key)));
+    samples.push(await timeMoment(page, 'frame', () => page.keyboard.press(key)));
     await page.waitForTimeout(MOVES.typingPauseMs);
   }
   return samples;
@@ -736,7 +751,7 @@ async function panelRows(context) {
   await timeKey(page, '3');
   rows.push(
     await measureMoments('player detail opened', MOVES.repeats, (at) =>
-      timeInput(page, 'idle', () =>
+      timeMoment(page, 'idle', () =>
         page.click(`.editor-seat[data-seat="${MOVES.seats[at % MOVES.seats.length]}"]`),
       ),
     ),
@@ -745,7 +760,7 @@ async function panelRows(context) {
   rows.push(
     await measureMoments('player switch changed', MOVES.repeats, async () => {
       await markStep(page);
-      const sample = await timeInput(page, 'idle', () => page.click('[data-key="detail.neverDies"]'));
+      const sample = await timeMoment(page, 'idle', () => page.click('[data-key="detail.neverDies"]'));
       switched &&= await stepped(page);
       return sample;
     }),
@@ -776,7 +791,7 @@ async function panelRows(context) {
   }, MOVES.firstRules);
   rows.push(
     await measureMoments('rule opened', MOVES.repeats, (at) =>
-      timeInput(page, 'idle', () =>
+      timeMoment(page, 'idle', () =>
         page.click(`button.editor-rules__row[data-rule="${ruleIds[at % ruleIds.length]}"]`),
       ),
     ),
@@ -787,16 +802,16 @@ async function panelRows(context) {
   let edited = true;
   for (let at = 0; at < MOVES.lineRepeats; at++) {
     pickerOpens.push(
-      await timeInput(page, 'idle', () => page.click('.editor-rule__add [data-focus="actions:add"]')),
+      await timeMoment(page, 'idle', () => page.click('.editor-rule__add [data-focus="actions:add"]')),
     );
     await page.locator('.editor-picker__entry').first().click();
     await markStep(page);
-    adds.push(await timeInput(page, 'idle', () => page.click('.editor-dialog .on-button--primary')));
+    adds.push(await timeMoment(page, 'idle', () => page.click('.editor-dialog .on-button--primary')));
     edited &&= await stepped(page);
     const remove = page.locator('[data-focus^="actions:"][data-focus$=":remove"]').last();
     await remove.locator('xpath=ancestor::li[1]').hover();
     await markStep(page);
-    removes.push(await timeInput(page, 'idle', () => remove.click()));
+    removes.push(await timeMoment(page, 'idle', () => remove.click()));
     edited &&= await stepped(page);
   }
   rows.push(momentRow('line picker opened', pickerOpens));
@@ -843,7 +858,7 @@ async function panelRows(context) {
       await measureMoments('second language switched', MOVES.repeats, async (at) => {
         await page.click('button.editor-texts__langpick');
         const choices = page.locator('button.editor-texts__langchoice');
-        return timeInput(page, 'idle', () => choices.nth(at % 2).click());
+        return timeMoment(page, 'idle', () => choices.nth(at % 2).click());
       }),
     );
   } else context.progress('moves: the map has no second language; its row is left out');
@@ -860,7 +875,7 @@ async function panelRows(context) {
     await page.click('button.editor-top__scope');
     // The main map first, then the sub-map, by turns.
     scopes.push(
-      await timeInput(page, 'scope', () =>
+      await timeMoment(page, 'scope', () =>
         page
           .locator('button.editor-scope__item')
           .nth(at % 2)
@@ -879,6 +894,7 @@ const GROUPS = { view: viewRows, objects: objectRows, terrain: terrainRows, pane
 /** Each row of the `moves` part's `groups`. A group that fails gives a row that says so, invalid, and
  *  the next group runs. */
 export async function measureMoves(context, groups) {
+  sessions.set(context.page, context.cdp);
   const rows = [];
   for (const name of groups) {
     let groupRows;
@@ -893,7 +909,7 @@ export async function measureMoves(context, groups) {
     }
     for (const row of groupRows)
       context.progress(
-        `moves ${row.name}: median ${fixed(row.medianMs, 1)} ms, p95 ${fixed(row.p95Ms, 1)} ms${row.kind === 'drag' ? `, ${fixed(row.perMoveMs, 1)} ms busy an event, ${fixed(row.perFrameMs, 1)} a frame, RAF p95 ${fixed(row.rafP95Ms, 1)} ms` : ''}, longest task ${fixed(row.longestTaskMs, 0)} ms`,
+        `moves ${row.name}: median ${fixed(row.medianMs, 1)} ms, p95 ${fixed(row.p95Ms, 1)} ms${row.kind === 'drag' ? `, ${fixed(row.perMoveMs, 1)} ms busy an event, ${fixed(row.perFrameMs, 1)} a frame, RAF p95 ${fixed(row.rafP95Ms, 1)} ms` : `, ${fixed(row.perMoveMs, 1)} ms busy`}, longest task ${fixed(row.longestTaskMs, 0)} ms`,
       );
     rows.push(...groupRows);
   }
@@ -905,7 +921,7 @@ export function moveRows(report) {
   if (!report.moves) return [];
   const yes = (valid) => (valid ? 'yes' : 'no');
   return [
-    `Moves: a click, key or edit row ("moment") is timed from its event to the frame after the editor is idle, the first sample left out. A drag, wheel or hover row ("drag") times each pointer event on the page thread from a capture listener to the end of its handlers (median, p95, slowest), and to the next task after it ("with frame"); "busy" is the page thread's task ms, every task counted, per event and per frame; "to idle" runs from the release.`,
+    `Moves: a click, key or edit row ("moment") is timed from its event to the frame after the editor is idle, the first sample left out. A drag, wheel or hover row ("drag") times each pointer event on the page thread from a capture listener to the end of its handlers (median, p95, slowest), and to the next task after it ("with frame"); "busy" is the page thread's task ms, every task counted, per event (a moment's median over its samples) and per frame; "to idle" runs from the release.`,
     '',
     '| move | kind | samples | median ms | p95 | max | with frame p95 | busy ms per event | per frame | RAF p95 | longest task | to idle | valid |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
