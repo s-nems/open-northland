@@ -534,6 +534,12 @@ export class WorldRenderer {
     this.groundWaves.set(waves);
   }
 
+  /** Draw each wave of `moves` in the place of the one it is keyed by, the same wave lifted anew
+   *  (`GroundWaveLayer.move`). */
+  moveGroundWaves(moves: ReadonlyMap<GroundWave, GroundWave>): void {
+    this.groundWaves.move(moves);
+  }
+
   removeGroundWave(wave: GroundWave): void {
     this.groundWaves.remove(wave);
   }

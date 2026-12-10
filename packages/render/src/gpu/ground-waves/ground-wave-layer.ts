@@ -46,7 +46,8 @@ interface LiftInputs {
   screenW: number;
   screenH: number;
   resolution: number;
-  /** Bumped by every {@link GroundWaveLayer.set} and {@link GroundWaveLayer.remove}. */
+  /** Bumped by every {@link GroundWaveLayer.set}, {@link GroundWaveLayer.move} and
+   *  {@link GroundWaveLayer.remove}. */
   revision: number;
 }
 
@@ -105,23 +106,27 @@ export class GroundWaveLayer {
     this.revision++;
     for (const wave of waves) {
       if (wave.frames.length === 0) continue;
-      // The frames hold values, not colours: a filtered sample would invent lifts between them.
-      wave.source.scaleMode = 'nearest';
       const key = blockKey(wave);
       let block = this.blocks.get(key);
       if (block === undefined) {
         block = { order: this.blocks.size, waves: [] };
         this.blocks.set(key, block);
       }
-      block.waves.push({
-        wave,
-        x: wave.x,
-        y: wave.y - (wave.lift ?? 0),
-        phase: wave.phase,
-        frames: wave.frames,
-        textures: this.loopOf(wave),
-      });
+      block.waves.push(this.placedOf(wave));
     }
+  }
+
+  /** Draw each wave of `moves` in the place of the one it is keyed by, which stands on the same anchor
+   *  (the same wave lifted anew); O(the moved waves' blocks). An unknown wave is passed over. */
+  move(moves: ReadonlyMap<GroundWave, GroundWave>): void {
+    for (const [from, to] of moves) {
+      const waves = this.blocks.get(blockKey(from))?.waves;
+      const index = waves?.findIndex((placed) => placed.wave === from) ?? -1;
+      if (waves === undefined || index < 0) continue;
+      if (to.frames.length === 0 || blockKey(to) !== blockKey(from)) waves.splice(index, 1);
+      else waves[index] = this.placedOf(to);
+    }
+    this.revision++;
   }
 
   /** Take one placed wave out (a script removed it); O(its block). An unknown wave is a no-op. */
@@ -328,6 +333,19 @@ export class GroundWaveLayer {
     next.source.scaleMode = 'nearest';
     this.map = next;
     return next;
+  }
+
+  private placedOf(wave: GroundWave): PlacedWave {
+    // The frames hold values, not colours: a filtered sample would invent lifts between them.
+    wave.source.scaleMode = 'nearest';
+    return {
+      wave,
+      x: wave.x,
+      y: wave.y - (wave.lift ?? 0),
+      phase: wave.phase,
+      frames: wave.frames,
+      textures: this.loopOf(wave),
+    };
   }
 
   private loopOf(wave: GroundWave): readonly Texture[] {

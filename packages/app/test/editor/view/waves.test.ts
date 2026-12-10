@@ -20,7 +20,11 @@ async function waves(lifts: Map<number, number>, types = new Map<number, string>
   const drawn: (readonly GroundWave[])[] = [];
   const asked: number[] = [];
   const view = createDrawnWaves(
-    { setGroundWaves: (set) => drawn.push(set) },
+    {
+      setGroundWaves: (set) => drawn.push(set),
+      // The renderer draws a moved wave in the place of the one it replaces.
+      moveGroundWaves: (moves) => drawn.push((drawn.at(-1) ?? []).map((wave) => moves.get(wave) ?? wave)),
+    },
     async (objects) => {
       asked.push(objects.placements.length / 3);
       const byPlacement = new Map<number, GroundWave>();

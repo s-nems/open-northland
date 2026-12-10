@@ -291,6 +291,23 @@ describe('GroundWaveLayer', () => {
     ]);
   });
 
+  it('draws a wave lifted anew in the place of the one it replaces, and the lift map again', () => {
+    const { renderer, render } = fakeRenderer();
+    const layer = new GroundWaveLayer(renderer, new Container());
+    const first = wave();
+    const second = { ...wave(), x: 40 };
+    layer.set([first, second]);
+    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
+    const lift = 3;
+    layer.move(new Map([[first, { ...first, lift }]]));
+    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
+    expect(render).toHaveBeenCalledTimes(2);
+    // Still drawn first, its quad raised by the lift.
+    const [moved, kept] = mapQuads(render);
+    expect(moved?.[1]).toBe(FRAME_0.offsetY - lift);
+    expect(kept?.[0]).toBe(second.x + FRAME_0.offsetX);
+  });
+
   it('stops lifting the ground once its only wave is removed', () => {
     const ground = new Container();
     const layer = new GroundWaveLayer(fakeRenderer().renderer, ground);

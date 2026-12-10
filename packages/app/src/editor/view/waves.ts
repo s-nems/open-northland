@@ -7,6 +7,7 @@ import { diag } from '../../diag/index.js';
 /** The renderer's shore waves, as the editor writes them. */
 export interface WaveSurface {
   setGroundWaves(waves: readonly GroundWave[]): void;
+  moveGroundWaves(moves: ReadonlyMap<GroundWave, GroundWave>): void;
 }
 
 /**
@@ -105,12 +106,13 @@ export function createDrawnWaves(
       const maxHx = Math.min(nodeWidth - 1, (box.maxCol + WAVE_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1);
       const minHy = Math.max(0, (box.minRow - WAVE_REACH_CELLS) * HALF_CELLS_PER_CELL);
       const maxHy = (box.maxRow + WAVE_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1;
-      let moved = false;
+      const moves = new Map<GroundWave, GroundWave>();
       const follow = (node: number, wave: GroundWave, hx: number, hy: number): void => {
         const lift = elevation.liftAtNode(hx, hy);
         if (lift === (wave.lift ?? 0)) return;
-        byNode.set(node, { ...wave, lift });
-        moved = true;
+        const lifted = { ...wave, lift };
+        byNode.set(node, lifted);
+        moves.set(wave, lifted);
       };
       // The fewer of the two: the box's nodes, or the map's waves.
       if ((maxHx - minHx + 1) * (maxHy - minHy + 1) <= byNode.size) {
@@ -127,7 +129,8 @@ export function createDrawnWaves(
           if (hx >= minHx && hx <= maxHx && hy >= minHy && hy <= maxHy) follow(node, wave, hx, hy);
         }
       }
-      if (moved) surface.setGroundWaves([...byNode.values()]);
+      // Only the waves that moved go to the renderer, each in its own place.
+      if (moves.size > 0) surface.moveGroundWaves(moves);
     },
   };
 }
