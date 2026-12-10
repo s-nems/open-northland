@@ -43,14 +43,13 @@ interface HelperShift {
 
 /**
  * SHIP HELPER - a carrier seated on a pinned ship helps its trader by hand. Our own addition (owner's
- * choice), not original behavior: the original has no sea trader to help. It works only a crossing route
- * between the player's own houses, on the shore of the trader's current stop while the ship lies moored
- * there, one unit a trip: `load` carries a unit from the house the land rule names to the ship's door,
- * `unload` lifts a unit at the door and carries it to the stop's house. A trip's `CargoRun` books its unit
- * as it sets out, so the trader and the other helpers see it through `ferryHoldOf`, and a run is
- * re-decided at every plan. A unit in hand finishes its trip whatever became of the route, so nothing
- * rides aboard in the hands. Everyone else, and a helper with no work, is left to the rungs below, which
- * stand it by the door.
+ * choice), not original behavior. It works only a crossing route between the player's own houses, on the
+ * shore of the trader's current stop while the ship lies moored there, one unit a trip: `load` carries a unit
+ * from the house the land rule names to the ship's door, `unload` lifts a unit at the door and carries it to
+ * the stop's house. A trip's `CargoRun` books its unit as it sets out, so the trader and the other helpers
+ * see it through `ferryHoldOf`, and a run is re-decided at every plan. A unit in hand finishes its trip
+ * whatever became of the route, so nothing rides aboard in the hands. Everyone else, and a helper with no
+ * work, is left to the rungs below, which stand it by the door.
  */
 export function planShipHelper(
   plan: PlannerContext,

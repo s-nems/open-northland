@@ -8,7 +8,6 @@ const JOBS = [
   'armorer',
   'sewer',
   'fisher',
-  'fisher_sea',
   'carrier',
   'soldier_unarmed',
   'soldier_spear_wooden',

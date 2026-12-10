@@ -222,8 +222,6 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
   }
 
   const { choices } = deps;
-  /** Every trade a people may take up, which a people that lacks it does not offer. */
-  let peoplesTrades: ReadonlySet<string> | null = null;
   const jobName = (job: string): string => contentName(deps.words, choices, 'job', job);
 
   /** The trades „Postaw” places a person of each people in. */
@@ -232,11 +230,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     offers(tribe, job) {
       if (choices.lifeStages.some((stage) => stage.slug === job)) return true;
       if (choices.heroesOf(tribe).some((hero) => hero.slug === job)) return true;
-      peoplesTrades ??= new Set(
-        choices.tribes.flatMap((each) => choices.tradesOf(each.slug).map(({ slug }) => slug)),
-      );
-      const own = choices.tradesOf(tribe).some(({ slug }) => slug === job);
-      return choices.people.some(({ slug }) => slug === job) && (own || !peoplesTrades.has(job));
+      return choices.tradesOf(tribe).some(({ slug }) => slug === job);
     },
     grown: (female) =>
       choices.lifeStages.find(({ slug }) => {

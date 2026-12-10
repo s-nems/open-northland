@@ -52,11 +52,13 @@ const MONSTER_CHOICE = {
   job: 'soldier_unarmed',
   name: NAMES[MONSTER] ?? MONSTER,
 };
+/** The one person kind both peoples take up. */
+const WOMEN = [{ slug: 'woman', name: 'Kobieta' }];
 export const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
   isMonster: (tribe) => tribe === MONSTER,
   bansOf: () => ({ profession: [], houseType: [], good: [] }),
-  tradesOf: () => [],
+  tradesOf: (tribe) => (tribe === MONSTER ? [] : WOMEN),
   played: PEOPLE,
   jobOf: JOB_OF,
   buildingsOf: () => [],
@@ -105,7 +107,7 @@ export const CHOICES: PlayerChoices = {
     }),
     jobOf: JOB_OF,
   },
-  people: [{ slug: 'woman', name: 'Kobieta' }],
+  people: WOMEN,
   heroesOf: () => [],
   offersOf: (tribe) => identityOffers(PEOPLE_TABLE, PEOPLE, tribe, []),
   lifeStages: [],

@@ -22,6 +22,7 @@ import {
   JOB_HUNTER,
   JOB_SOLDIER,
   JOB_TRADER,
+  JOB_WOMAN,
 } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import {
@@ -1740,7 +1741,6 @@ describe('settler upcoming-unlock rows', () => {
   const SOLDIER_JOB = 33;
   const MET_JOB = 11;
   const FOREIGN_JOB = 12;
-  const SEA_JOB = 26;
   const unlockCtx = (): UnitPanelModelContext => {
     const base = sandboxCtx();
     const tribe = base.tribes[0];
@@ -1784,11 +1784,11 @@ describe('settler upcoming-unlock rows', () => {
               experienceTypes: [WOOD_TRACK],
             },
             { requirement: 'need', target: 'job', targetId: FOREIGN_JOB, amount: 10, experienceTypes: [99] },
-            // The sea trader needs a harbour the game has none of: never a promise, however near.
+            // A woman is no trade of the profession picker: never a promise, however near.
             {
               requirement: 'need',
               target: 'job',
-              targetId: SEA_JOB,
+              targetId: JOB_WOMAN,
               amount: 5,
               experienceTypes: [WOOD_TRACK],
             },
@@ -1813,12 +1813,12 @@ describe('settler upcoming-unlock rows', () => {
     },
   });
 
-  it('shows repeats-progress toward reachable unmet gates only (no fighters, no met, no foreign, no sea)', () => {
+  it('shows repeats-progress toward reachable unmet gates only (no fighters, no met, no foreign, no off-roster)', () => {
     const model = buildUnitPanelModel(snapshotOf([collector(1)]), new Set([1]), unlockCtx());
     if (model.kind !== 'settler') throw new Error('expected a settler model');
     // The in-progress civilian job gate and the ware gate survive, nearest first: the soldier target is
     // barracks territory, the met threshold has nothing left to promise, the foreign-track requirement
-    // isn't this job's path, and the sea trade is off the profession roster.
+    // isn't this job's path, and the woman is off the profession roster.
     expect(
       model.upcomingUnlocks.map((r) => ({ unlocks: r.unlocks, current: r.current, required: r.required })),
     ).toEqual([

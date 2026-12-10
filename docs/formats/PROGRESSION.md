@@ -90,8 +90,8 @@ own `collector mushroom` record already specializes that pairing, and no `needfo
 Conversion applies a correction only while the record still matches what the mod ships, then fails the
 content build when any surviving specialization names a profession the tribe table does not enable for
 its good, or when two records claim the same profession and good. Products that deliberately fall back
-to a general track remain: the hunter's leather, meat and prey, the fisher's and sea fisher's fish, and
-the coiner's six amulets.
+to a general track remain: the hunter's leather, meat and prey, the fisher's fish, and the coiner's six
+amulets.
 
 Saved experience uses a factor-scaled encoding: one counted action contributes its track's
 `experienceFactor`. The experience curve reads that total in hundredths, so the factor is the track's

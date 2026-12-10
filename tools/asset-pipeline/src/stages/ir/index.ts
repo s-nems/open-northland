@@ -39,6 +39,7 @@ import { correctJobExperience } from './job-experience.js';
 import { loadJobGraphics } from './job-graphics.js';
 import { resolveLandscapeGroups } from './landscape-groups.js';
 import { withPersonLanes } from './people.js';
+import { withoutUnpermittedJobs } from './permitted-jobs.js';
 import { resolveIniSources } from './sources.js';
 import { extractIniTables } from './tables.js';
 import { buildTerrainPatterns } from './terrain-patterns.js';
@@ -52,22 +53,27 @@ export { type IniSource, resolveIniSources } from './sources.js';
 
 /** Extracts the `.ini` and `.cif` tables, resolves the cross-table joins, then validates the set. */
 export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
+  const extracted = await extractIniTables(roots, await resolveIniSources(roots));
   const {
-    goods,
     jobs,
     jobExperience,
+    tribes,
+    vehicles,
+    gfxAtomics,
+    gfxWalkAtomics,
+    gfxInHousePrograms,
+    jobGraphics,
+    jobChanges,
+  } = withoutUnpermittedJobs({ ...extracted, ...(await loadJobGraphics(roots)) });
+  const {
+    goods,
     buildings,
     landscape,
-    tribes,
     atomicAnimations,
     weapons,
     armor,
     animals,
-    vehicles,
     bobSequences,
-    gfxAtomics,
-    gfxWalkAtomics,
-    gfxInHousePrograms,
     rawFrameAtomics,
     rawFrameGaits,
     buildingBobs,
@@ -81,8 +87,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingChimneyPoints,
     buildingGraphicsOverlays,
     houseRecords,
-  } = await extractIniTables(roots, await resolveIniSources(roots));
-  const { jobGraphics, jobChanges } = await loadJobGraphics(roots);
+  } = extracted;
   const humanPalettes = await loadHumanPalettes(roots, jobGraphics, jobChanges, goods);
   const vertexPalette = await loadVertexPalette(roots);
   const vehicleGraphics = buildVehicleGraphics({

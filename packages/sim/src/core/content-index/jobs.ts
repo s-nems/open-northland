@@ -88,8 +88,8 @@ export function isCarrierJobId(id: string): boolean {
   return id === 'carrier';
 }
 
-/** Whether a job id names the land trader (`jobtypes.ini` 25), the trade that plies a cart between two
- *  houses. The sea variant is excluded: the original's `trader_sea` job task is an empty stub. */
+/** Whether a job id names the trader (`jobtypes.ini` 25), the trade that plies a cart between two
+ *  houses. */
 export function isTraderJobId(id: string): boolean {
   return id === 'trader';
 }

@@ -386,9 +386,11 @@ async function placingStage() {
 const SWORDSMAN = 'soldier_sword_long';
 const SWORD = 'sword_long';
 /** A soldier who may wear one armour, beside the woman, who holds nothing. */
+const ARMED_PEOPLE = [...CHOICES.people, { slug: SWORDSMAN, name: 'Miecznik' }];
 const ARMED_CHOICES: PlayerChoices = {
   ...CHOICES,
-  people: [...CHOICES.people, { slug: SWORDSMAN, name: 'Miecznik' }],
+  people: ARMED_PEOPLE,
+  tradesOf: (tribe) => (tribe === MONSTER ? [] : ARMED_PEOPLE),
   goods: [...CHOICES.goods, { slug: 'armor_chain', name: 'Kolczuga' }],
   equipment: {
     held: (job, slot) =>

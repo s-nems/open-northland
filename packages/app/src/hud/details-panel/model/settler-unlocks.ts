@@ -26,8 +26,8 @@ const UPCOMING_UNLOCK_ROWS_MAX = 3;
 /**
  * Progress toward what the settler's current job can unlock: unmet `needforjob` and `needforgood`
  * requirements whose experience tracks this job accrues, nearest first by progress ratio. A job target
- * must be one the profession picker offers (a sea trade needs a harbour the game has none of) and no
- * fighter trade (barracks territory, never an XP promise); a good target must be one the mission allows.
+ * must be one the profession picker offers and no fighter trade (barracks territory, never an XP
+ * promise); a good target must be one the mission allows.
  * The repeats arithmetic shares the sim's `requirementRepeats`, so the forecast cannot disagree with the
  * gate.
  */

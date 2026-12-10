@@ -46,7 +46,7 @@ describe('buildIr / resolveIniSources', () => {
     );
     await writeFile(
       join(game, 'rules/tribes', 'tribetypes.ini'),
-      '[tribetype]\ntype 1\nname "viking"\nsetatomic 3 5 "viking_carry"\n',
+      '[tribetype]\ntype 1\nname "viking"\nallowjob 1\nallowjob 3\nsetatomic 3 5 "viking_carry"\n',
     );
     await writeFile(
       join(game, 'rules/atomic-animations', 'atomicanimations.ini'),

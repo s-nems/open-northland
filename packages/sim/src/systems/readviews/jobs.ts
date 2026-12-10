@@ -190,7 +190,7 @@ export function hunterJobType(content: ContentSet): number | null {
   return lowestJobOf(contentIndex(content).hunterJobs);
 }
 
-/** The shore-working fisher, not the never-staffed `fisher_sea` row. */
+/** Whether `jobType` is the fisher's, who fishes from the shore. */
 export function isFisherJob(content: ContentSet, jobType: number | null): boolean {
   return jobType !== null && contentIndex(content).jobs.get(jobType)?.id === 'fisher';
 }

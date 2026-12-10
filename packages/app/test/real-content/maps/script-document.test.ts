@@ -138,7 +138,7 @@ const UNIT_LOSSES = ['unitNotPlayed'] as const;
 
 /** The people the corpus's documents name: those of a tribe (units, spawn lines, lines that allow or
  *  discover, computer tasks) and those of whatever people (counting lines, bans). */
-const NAMED_PEOPLE = { figures: 46_605, identities: 105 };
+const NAMED_PEOPLE = { figures: 46_605, identities: 96 };
 
 /** The fields a figure holds in one order, so two that name the same are one text. */
 const figureText = (figure: Figure): string =>
@@ -208,8 +208,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
         // under `[playermisc]`, 9 stray lines of the roster sections, 5 of rules, 2 lobby continuation
         // lines, 2 `tradeagreement` rows short of their numbers and the `HAI_Disable` that names no seat.
         undecodedLine: 189,
-        // `[allowedthings]` rows for the retired trades 36 to 39.
-        banOfNothing: 8,
+        // `[allowedthings]` rows for jobs the content lacks: the retired trades 36 to 39, and the sea
+        // fisher, the sea trader and the jester, which no tribe permits.
+        banOfNothing: 17,
         // A `diplomacy` row toward player 20.
         relationOfNoSeat: 1,
         // A `playerneverdies` of seat 5 on a map without one.

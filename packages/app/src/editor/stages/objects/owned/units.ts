@@ -96,10 +96,6 @@ export function ownedCatalogue(
   words: EditorMessages['objects'],
   setNames: ReadonlyMap<string, string>,
 ): readonly OwnedEntry[] {
-  // A trade no people may take up shows under every people, as a life stage does.
-  const trades = new Set(
-    choices.tribes.flatMap((tribe) => choices.tradesOf(tribe.slug).map((job) => job.slug)),
-  );
   const stages = new Set(choices.lifeStages.map(({ slug }) => slug));
   const wonders = new Set(choices.wonders.map(({ slug }) => slug));
   // A life stage whose name another shares, as the game's two babies, takes its sex beside the name.
@@ -118,10 +114,7 @@ export function ownedCatalogue(
     choices.tribes.flatMap((tribe) => {
       const own = new Set(choices.tradesOf(tribe.slug).map((job) => job.slug));
       return choices.people
-        .filter(
-          ({ slug }) =>
-            !stages.has(slug) && soldier(slug) === soldiers && (own.has(slug) || !trades.has(slug)),
-        )
+        .filter(({ slug }) => !stages.has(slug) && soldier(slug) === soldiers && own.has(slug))
         .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug }));
     });
   const ofEvery = (rows: readonly NamedSlug[]): PeopleKind[] =>

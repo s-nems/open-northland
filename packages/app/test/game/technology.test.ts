@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../src/catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_FARMER } from '../../src/catalog/jobs.js';
+import { JOB_COLLECTOR, JOB_FARMER, JOB_IDLE } from '../../src/catalog/jobs.js';
 import { GOOD_WHEAT } from '../../src/game/sandbox/ids/index.js';
 import { sandboxContent } from '../../src/game/sandbox/index.js';
 import {
@@ -19,8 +19,6 @@ const [anyGood] = content.goods;
 if (anyJob === undefined || anyGood === undefined) throw new Error('the sandbox declares jobs and goods');
 
 /** Rows the sandbox lacks, as extracted content carries them: the content `name` is the source slug. */
-const FISHER_SEA = 9023;
-const TRADER_SEA = 9026;
 const BABY_MALE = 9002;
 const HERO_SPEAR = 9043;
 const VEHICLE_CART = 9050;
@@ -30,8 +28,6 @@ const extracted = {
   jobs: [
     ...content.jobs,
     ...[
-      { typeId: FISHER_SEA, id: 'fisher_sea' },
-      { typeId: TRADER_SEA, id: 'trader_sea' },
       { typeId: BABY_MALE, id: 'baby_male' },
       { typeId: HERO_SPEAR, id: 'hero_spear_siegfried', plays: { profession: HERO_SPEAR, hero: 2 } },
       { typeId: VEHICLE_CART, id: 'vehicle_handcart' },
@@ -165,8 +161,7 @@ describe('discovery progress', () => {
 describe('technologyName', () => {
   it('names off-roster trades, life stages, heroes and goods from the catalogs, never by slug', () => {
     const text = messages();
-    expect(technologyName(extracted, 'job', FISHER_SEA)).toBe(text.profession.fisher_sea);
-    expect(technologyName(extracted, 'job', TRADER_SEA)).toBe(text.profession.trader_sea);
+    expect(technologyName(extracted, 'job', JOB_IDLE)).toBe(text.profession.idle);
     expect(technologyName(extracted, 'job', BABY_MALE)).toBe(text.roleNames.baby_male);
     expect(technologyName(extracted, 'job', HERO_SPEAR)).toBe(text.hud.groupPanel.role.hero);
     expect(technologyName(extracted, 'good', FISH)).toBe(text.goods.fish);
@@ -178,13 +173,13 @@ describe('technologyName', () => {
   });
 
   it('drops an unnamed trade from a requirement list', () => {
-    const fisher = technologyLabel(extracted, 'job', FISHER_SEA);
+    const idle = technologyLabel(extracted, 'job', JOB_IDLE);
     const reason = technologyReason(extracted, {
       ...open,
       enabled: false,
-      enablingJobs: [VEHICLE_CART, FISHER_SEA],
+      enablingJobs: [VEHICLE_CART, JOB_IDLE],
     });
-    expect(reason).toBe(`${messages().hud.technologyRequires} ${fisher}`);
+    expect(reason).toBe(`${messages().hud.technologyRequires} ${idle}`);
   });
 
   it('names a vehicle only through the goods catalog', () => {

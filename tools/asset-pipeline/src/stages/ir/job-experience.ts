@@ -79,8 +79,8 @@ function matchesShipped(shipped: JobExperienceCorrection['shipped'], track: Huma
   );
 }
 
-/** Every job each tribe's `jobEnablesGood` edges name as making a good, unioned across tribes: fish
- *  really does have two owners (fisher and sea fisher). */
+/** Every job each tribe's `jobEnablesGood` edges name as making a good, unioned across tribes: a good
+ *  may have several owners. */
 function producersByGood(tribes: readonly TribeRecord[]): Map<number, Set<number>> {
   const producers = new Map<number, Set<number>>();
   for (const tribe of tribes) {

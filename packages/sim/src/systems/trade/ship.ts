@@ -27,8 +27,8 @@ import { doorReachable, landingOf } from '../vehicles/crew.js';
 import { mooringSpotsOf } from '../vehicles/dock.js';
 import { releaseTradeShip } from '../vehicles/hauling-cart.js';
 
-// The ship a player pins to a trader's route across the sea (owner's choice; the original's sea trader
-// job is an empty stub): the pin, what the route reads of the sea, and where the ship lies for a stop.
+// The ship a player pins to a trader's route across the sea (owner's choice, not original behavior): the
+// pin, what the route reads of the sea, and where the ship lies for a stop.
 
 /**
  * Whether the `setTradeShip` command would pin `ship` to `trader`: a trader on no vehicle, its own ship

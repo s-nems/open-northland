@@ -917,8 +917,8 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
   seat (the player types are `none`, `human player` and `ai player`), one entry per house the id
   stamps, and stops at 60 entries. The corpus authors 300 rows over 35 maps; a house can offer
   several, and most trade houses belong to ordinary computer seats.
-- A trader (`jobtypes.ini` 25; `trader_sea` 26 has an empty task and never works) commands a cart
-  vehicle and holds a route of two houses (`AttachTradeHouse` / `DetachTradeHouse`), each with
+- A trader (`jobtypes.ini` 25) commands a cart vehicle and holds a route of two houses
+  (`AttachTradeHouse` / `DetachTradeHouse`), each with
   per-good import marks the player toggles, and one chosen agreement. At an own house before a
   foreign trip it unloads everything but the give good, then loads give goods while the cart keeps
   room for the take goods every aboard batch brings back and the house has spare above its minimum;
