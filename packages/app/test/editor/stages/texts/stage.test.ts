@@ -274,6 +274,18 @@ describe('the Texts stage', () => {
     expect(chip()?.textContent).toBe('English8');
   });
 
+  it('lists what another stage changed once it opens, not while closed', async () => {
+    const { history, stage } = await open();
+    click(buttonNamed('Tylko brakujące'));
+    commit(cell('Gracz 1', 'eng'), 'Franks');
+    stage.left();
+    history.undo();
+    await settled();
+    expect(chip()?.textContent).toBe('English7');
+    stage.opened();
+    expect(chip()?.textContent).toBe('English8');
+  });
+
   it('renames the map from the top bar as a step of the stage, marking its translation „do sprawdzenia”', async () => {
     const { model, history, stage } = await open();
     const required = model.meta.language;

@@ -70,6 +70,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     maps: [],
   });
   document.body.append(stage.element);
+  stage.opened();
   return { model, history, toasts, answers, profiles, stage, words };
 }
 

@@ -127,6 +127,8 @@ export interface TextsStage {
   /** An undo or redo of step `step` of this stage just changed the map: a step of the list of files
    *  opens „Pliki” on the file it changed, a page another step changed opens in „Odprawy”. */
   travelled(step: CatalogueText): void;
+  /** The stage shows again: what the documents changed while it was closed is listed now. */
+  opened(): void;
   /** Another stage opened: no recording or music plays on out of view. */
   left(): void;
   /** Open page `page` of the main map (null) or sub-map `subMap` in „Odprawy”, the keyboard on its
@@ -168,6 +170,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   let drawnTab: TextsTab = tab;
   /** Set while the stage commits a field of its own, which redraws only what the field changed. */
   let committing = false;
+  /** Whether the stage shows, and whether a document changed while it did not: a closed stage lists
+   *  the texts when it opens, not on every edit of another stage. */
+  let shown = false;
+  let behind = false;
   let dialog: EditorDialog | null = null;
 
   const required = (): Language => model.meta.language;
@@ -495,6 +501,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
 
   /** List the table's rows anew from the filter and the search. */
   function relist(): void {
+    behind = false;
     ruleTexts.relist();
     render();
   }
@@ -520,6 +527,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     if (change.kind !== 'document') return;
     steps.heard();
     if (committing || relisting) return;
+    if (!shown) {
+      behind = true;
+      return;
+    }
     relisting = true;
     queueMicrotask(() => {
       relisting = false;
@@ -536,7 +547,12 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     returned() {
       if (!ruleTexts.returned()) pages.returned();
     },
+    opened() {
+      shown = true;
+      if (behind) relist();
+    },
     left() {
+      shown = false;
       files.silence();
       deps.sounds.stop();
     },

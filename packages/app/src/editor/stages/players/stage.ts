@@ -425,8 +425,16 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     else roster.focus(next);
   }
 
+  /** Whether the stage shows, and whether a document changed while neither it nor „Przebieg”, whose
+   *  pane holds the detail away from the stage, showed: such a stage draws when it opens, not on every
+   *  edit of another stage. */
+  let shown = false;
+  let behind = false;
+  const seen = (): boolean => shown || !root.contains(detail.element);
+
   /** Draw the stage, then tell „Przebieg”, whose pane may hold the detail. */
   function render(): void {
+    behind = false;
     draw();
     planHost.drawn();
   }
@@ -485,6 +493,10 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   let queued = false;
   const unlisten = model.listen((change) => {
     if (change.kind !== 'document' || queued) return;
+    if (!seen()) {
+      behind = true;
+      return;
+    }
     queued = true;
     queueMicrotask(() => {
       queued = false;
@@ -546,9 +558,14 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       if (comparing && showing()) compareView.refresh();
     },
     opened() {
-      if (comparing) compareView.refresh();
+      shown = true;
+      if (behind) render();
+      else if (comparing) compareView.refresh();
     },
-    left: () => comparison.release(),
+    left() {
+      shown = false;
+      comparison.release();
+    },
     openPopover: () => planView.popover() ?? detail.popover() ?? undefined,
     planHost,
     dispose() {

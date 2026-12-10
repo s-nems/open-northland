@@ -253,6 +253,29 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('room.oreYield'));
   });
 
+  it('draws what another stage changed once it opens, and at once while „Przebieg” holds its detail', async () => {
+    const { history, stage } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
+      'skirmish',
+    );
+    const before = shown('room.oreYield');
+    pick('room.oreYield', '×5');
+    await drawn();
+    const after = shown('room.oreYield');
+    stage.left();
+    history.undo();
+    await drawn();
+    expect(shown('room.oreYield')).toBe(after);
+    stage.opened();
+    expect(shown('room.oreYield')).toBe(before);
+    stage.left();
+    // „Przebieg” takes the detail into its pane, away from the stage.
+    document.body.append(stage.planHost.element);
+    history.redo();
+    await drawn();
+    expect(shown('room.oreYield')).toBe(after);
+  });
+
   it('the colour opens a palette of every game colour, each naming who wears it; Esc keeps the colour', async () => {
     const { stage } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'black'), seatRow(3, 'black')] },

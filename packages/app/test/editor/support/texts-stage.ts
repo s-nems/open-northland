@@ -196,6 +196,8 @@ export async function openTextsStage(
     maps,
   });
   document.body.append(stage.element);
+  // Shown, as the shell opens it.
+  stage.opened();
   return {
     words,
     model,

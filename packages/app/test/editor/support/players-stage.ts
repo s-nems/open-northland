@@ -294,6 +294,8 @@ export async function openPlayersStage(
     openFlow: options.openFlow ?? (() => {}),
   });
   document.body.append(stage.element);
+  // Shown, as the shell opens it.
+  stage.opened();
   return {
     words,
     model,
