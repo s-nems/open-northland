@@ -252,8 +252,8 @@ function drawnLanes(scene: ReturnType<typeof terrainMapToScene>) {
     b1: overlay(scene.transitions?.b1),
     a2: overlay(scene.transitions?.a2),
     b2: overlay(scene.transitions?.b2),
-    elevation: scene.elevation,
-    brightness: scene.brightness,
+    elevation: Array.from(scene.elevation ?? []),
+    brightness: Array.from(scene.brightness ?? []),
   };
 }
 
