@@ -1473,6 +1473,7 @@ export const objects = {
     filterTip: '點擊和地圖上的矩形選取什麼：全部或某一類別。',
     empty: '在地圖上點擊物件即可選取。Shift + 點擊可加入或移出，從空白處拖曳可框選一個矩形。',
     count: { one: '已選取 {count} 個物件', few: '已選取 {count} 個物件', many: '已選取 {count} 個物件' },
+    onlyCategory: '只保留選取的{category}',
     kindCount: '{kind}：{count}',
     kindsTotal: {
       one: '{count} 個種類',

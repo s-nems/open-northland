@@ -1538,6 +1538,7 @@ export const objects = {
       few: 'Selezionati: {count} oggetti',
       many: 'Selezionati: {count} oggetti',
     },
+    onlyCategory: 'Lascia selezionati solo: {category}',
     kindCount: '{kind}: {count}',
     kindsTotal: {
       one: '{count} tipo',

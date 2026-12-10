@@ -1,5 +1,6 @@
 import type { MapNode } from '@open-northland/data';
 import type { FishShoal } from '@open-northland/editor/model';
+import type { ObjectCategory } from '@open-northland/editor/objects';
 import {
   drawUnitSelectionRing,
   type ElevationField,
@@ -16,22 +17,27 @@ import type { WorldBox } from '../../marks/hexagon.js';
 import { FISH_TINT } from './amounts.js';
 import { REFUSED_ALPHA, strokeCross } from './ghost.js';
 import { NODE_RING, type RingOf } from './ring-sizes.js';
+import { CATEGORY_COLOUR } from './select/colours.js';
 
 /** The rings round the object „Znajdź na mapie” shows, white, and round each object „Zaznacz” selected,
- *  gold: the game's selection ring at the thing's own size, its lines this many times as heavy. Editor
- *  design values. */
+ *  in its category's colour (`CATEGORY_COLOUR`): the game's selection ring at the thing's own size, its
+ *  lines this many times as heavy. Editor design values. */
 const FOUND_LIGHT = 0xffffff;
-const SELECTED_LIGHT = 0xf3c55a;
 const RING_WEIGHT = 1.5;
 /** The rectangle a drag selects with, in screen px: gold in a dark halo. Editor design values. */
+const RECTANGLE_LIGHT = 0xf3c55a;
 const FOUND_WIDTH_PX = 2.5;
 const FOUND_INK = 0x14110c;
 const FOUND_INK_WIDTH_PX = 5;
-/** The most selected things in view drawn with their rings; past it each is a gold diamond this many px
- *  across either way from its node, as tens of thousands of rings would take seconds to draw. Editor
- *  design values. */
+/** The most selected things in view drawn all with their rings; past it only the categories of
+ *  {@link ALWAYS_RINGED} keep theirs and the rest show a diamond this many px across either way from its
+ *  node in a dark rim, as rings overlapping in a dense forest read as noise. Past {@link MOST_RINGS} every
+ *  one is a diamond, as tens of thousands of rings would take seconds to draw. Editor design values. */
+const MOST_ALL_RINGED = 60;
 const MOST_RINGS = 1000;
+const ALWAYS_RINGED: ReadonlySet<ObjectCategory> = new Set(['buildings', 'people', 'vehicles']);
 const SELECTED_DOT_PX = { x: 6, y: 3.5 } as const;
+const SELECTED_DOT_RIM_PX = 1.5;
 const RECTANGLE_ALPHA = 0.12;
 /** A shoal's mark while the shoal is chosen: its node's diamond, half a cell wide and tall, in the fish
  *  tint over a dark line. Editor design values. */
@@ -88,8 +94,9 @@ export interface ObjectMarks {
   erasing(nodes: ReadonlySet<number> | null): void;
   /** Ring the object on node `at`; none with null. */
   found(at: MapNode | null): void;
-  /** Ring what „Zaznacz” selected, on `nodes`, indexes into the node lanes; none with null. */
-  selected(nodes: ReadonlySet<number> | null): void;
+  /** Ring what „Zaznacz” selected, by the category of what stands on each node, an index into the node
+   *  lanes; none with null. */
+  selected(nodes: ReadonlyMap<number, ObjectCategory> | null): void;
   /** Outline the rectangle of the nodes of `box` a drag of „Zaznacz” covers; none with null. */
   rectangle(box: WorldBox | null): void;
   /** Mark `shoals`, each on its diamond with its fish, while the shoal is chosen; none with null. */
@@ -129,7 +136,7 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
   let shoalList: readonly FishShoal[] | null = null;
   let marked: ReadonlySet<number> | null = null;
   let ringed: MapNode | null = null;
-  let chosen: ReadonlySet<number> | null = null;
+  let chosen: ReadonlyMap<number, ObjectCategory> | null = null;
   let box: WorldBox | null = null;
   let view: Viewport | null = null;
   let scale = 1;
@@ -138,12 +145,15 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
 
   /** Calls `visit` with each node of `marked` the view shows, by the fewer of the marks and the view's
    *  nodes. */
-  const eachShown = (marked: ReadonlySet<number>, visit: (hx: number, hy: number) => void): void => {
+  const eachShown = (
+    marked: ReadonlySet<number> | ReadonlyMap<number, unknown>,
+    visit: (hx: number, hy: number) => void,
+  ): void => {
     const range = view === null ? null : visibleNodes(view, elevation.maxLift, nodes);
     if (range === null) return;
     const shown = (range.x1 - range.x0 + 1) * (range.y1 - range.y0 + 1);
     if (marked.size <= shown) {
-      for (const node of marked) {
+      for (const node of marked.keys()) {
         const hx = node % nodes.width;
         const hy = Math.floor(node / nodes.width);
         if (hx >= range.x0 && hx <= range.x1 && hy >= range.y0 && hy <= range.y1) visit(hx, hy);
@@ -226,20 +236,39 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
   const drawSelection = (): void => {
     selection.clear();
     if (chosen === null) return;
+    const categories = chosen;
     let shown = 0;
-    eachShown(chosen, () => shown++);
-    if (shown <= MOST_RINGS) {
-      eachShown(chosen, (hx, hy) => strokeRing(selection, hx, hy, SELECTED_LIGHT));
-      return;
-    }
+    eachShown(categories, () => shown++);
+    const ringed = (category: ObjectCategory): boolean =>
+      shown <= MOST_ALL_RINGED || (shown <= MOST_RINGS && ALWAYS_RINGED.has(category));
+    const dots = new Map<number, number[]>();
+    const rim = (SELECTED_DOT_PX.x + SELECTED_DOT_RIM_PX) / SELECTED_DOT_PX.x;
+    eachShown(categories, (hx, hy) => {
+      const category = categories.get(hy * nodes.width + hx) ?? 'other';
+      const colour = CATEGORY_COLOUR[category];
+      if (ringed(category)) {
+        strokeRing(selection, hx, hy, colour);
+        return;
+      }
+      const at = dots.get(colour) ?? [];
+      at.push(xOf(hx, hy), yOf(hx, hy));
+      dots.set(colour, at);
+    });
     const dx = SELECTED_DOT_PX.x / scale;
     const dy = SELECTED_DOT_PX.y / scale;
-    eachShown(chosen, (hx, hy) => {
-      const x = xOf(hx, hy);
-      const y = yOf(hx, hy);
-      selection.poly([x, y - dy, x + dx, y, x, y + dy, x - dx, y]);
-    });
-    selection.fill({ color: SELECTED_LIGHT });
+    const diamonds = (at: readonly number[], grow: number): void => {
+      for (let i = 0; i < at.length; i += 2) {
+        const x = at[i] ?? 0;
+        const y = at[i + 1] ?? 0;
+        selection.poly([x, y - dy * grow, x + dx * grow, y, x, y + dy * grow, x - dx * grow, y]);
+      }
+    };
+    for (const at of dots.values()) diamonds(at, rim);
+    if (dots.size > 0) selection.fill({ color: FOUND_INK });
+    for (const [colour, at] of dots) {
+      diamonds(at, 1);
+      selection.fill({ color: colour });
+    }
   };
   const drawRectangle = (): void => {
     dragged.clear();
@@ -249,10 +278,10 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
     const height = box.maxY - minY;
     dragged
       .rect(minX, minY, width, height)
-      .fill({ color: SELECTED_LIGHT, alpha: RECTANGLE_ALPHA })
+      .fill({ color: RECTANGLE_LIGHT, alpha: RECTANGLE_ALPHA })
       .stroke({ color: FOUND_INK, width: FOUND_INK_WIDTH_PX / scale })
       .rect(minX, minY, width, height)
-      .stroke({ color: SELECTED_LIGHT, width: FOUND_WIDTH_PX / scale });
+      .stroke({ color: RECTANGLE_LIGHT, width: FOUND_WIDTH_PX / scale });
   };
   const drawLinks = (): void => {
     linkLines.clear();

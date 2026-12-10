@@ -1520,6 +1520,7 @@ export const objects = {
       few: 'Выделено {count} объекта',
       many: 'Выделено {count} объектов',
     },
+    onlyCategory: 'Оставить в выделении только: {category}',
     kindCount: '{kind}: {count}',
     kindsTotal: {
       one: '{count} вид',

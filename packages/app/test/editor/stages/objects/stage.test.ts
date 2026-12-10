@@ -321,7 +321,8 @@ async function openedStage(
       marks: {
         erasing: (nodes) => seen.erasing.push(nodes === null ? null : [...nodes]),
         found: (at) => seen.found.push(at),
-        selected: (nodes) => seen.selected.push(nodes === null ? null : [...nodes].sort((a, b) => a - b)),
+        selected: (nodes) =>
+          seen.selected.push(nodes === null ? null : [...nodes.keys()].sort((a, b) => a - b)),
         rectangle: () => {
           seen.rectangles++;
         },

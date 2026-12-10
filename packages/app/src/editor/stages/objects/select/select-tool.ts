@@ -14,6 +14,7 @@ import {
   MOST_SELECTED,
   NO_OBJECTS,
   nodeIndex,
+  type ObjectCategory,
   type ObjectSet,
   placeOfNode,
   planSetEdit,
@@ -39,7 +40,17 @@ import { askAboutGroups } from '../group-question.js';
 import type { ObjectsMap, WorldPoint } from '../map.js';
 import type { ObjectClipboard } from './clipboard.js';
 import { pasteLacking, selectMouse } from './hints.js';
-import { holdsThing, joined, onlyThing, type Thing, thingAt, thingSet, thingsIn, toggled } from './hit.js';
+import {
+  holdsThing,
+  joined,
+  onlyThing,
+  selectionCategories,
+  type Thing,
+  thingAt,
+  thingSet,
+  thingsIn,
+  toggled,
+} from './hit.js';
 import { type ShiftRows, shiftRows } from './shift-rows.js';
 
 /** How long the pointer rests on a node before a paste or a drop there is planned, so that a pointer
@@ -224,11 +235,10 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const selectedNodes = (): ReadonlySet<number> => nodesOf(selection);
   /** The nodes the selection's rings stand on, read again only when the selection or the map changes,
    *  never on a move of the pointer, and those the marks were last given. */
-  let rings: ReadonlySet<number> | null = null;
-  let drawnRings: ReadonlySet<number> | null = null;
+  let rings: ReadonlyMap<number, ObjectCategory> | null = null;
+  let drawnRings: ReadonlyMap<number, ObjectCategory> | null = null;
   const ringAgain = (): void => {
-    const { nodes, shoals, units } = selection;
-    rings = setSize(selection) === 0 ? null : shoals.size + units.size === 0 ? nodes : selectedNodes();
+    rings = setSize(selection) === 0 ? null : selectionCategories(scope, deps.kinds, selection);
   };
   function nodeOfThing(thing: Thing): MapNode | null {
     const [node] = nodesOf(thingSet(thing));
