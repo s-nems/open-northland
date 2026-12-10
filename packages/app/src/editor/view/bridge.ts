@@ -200,7 +200,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
           tinted = joinedBox(tinted, change.box);
           schedule();
         }
-        if (drawn !== null && LIFT_OR_SHADE_LANES.has(change.lane)) moved = joinedBox(moved, drawn.box);
+        if (drawn !== null && drawn.lifted !== null) moved = joinedBox(moved, drawn.lifted);
         if (WORLD_LANES.has(change.lane)) lag();
         return;
       }
@@ -333,9 +333,6 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     },
   };
 }
-
-/** The cell lanes that move a cell's lift or its brightness, which an object standing there takes. */
-const LIFT_OR_SHADE_LANES: ReadonlySet<string> = new Set(['groundA', 'groundB', 'elevation', 'shade']);
 
 /** A history that tells whether a group (a stroke or a dialog's change) is open. */
 export interface SettlingHistory extends History {

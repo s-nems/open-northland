@@ -146,17 +146,20 @@ describe('the scene lanes of the editor terrain', () => {
     const ground = createGroundScene(terrain, GROUNDS);
     const box: CellBox = { minCol: 5, maxCol: 6, minRow: 5, maxRow: 5 };
     // A height shades the cells up to two rows above and two columns east of it.
-    expect(ground.write('elevation', box)).toEqual({
-      box: { minCol: 5, maxCol: 8, minRow: 3, maxRow: 5 },
-      edit: 'height',
-    });
-    // A triangle shades the cells beside it and the row below.
+    const shaded = { minCol: 5, maxCol: 8, minRow: 3, maxRow: 5 };
+    expect(ground.write('elevation', box)).toEqual({ box: shaded, edit: 'height', lifted: shaded });
+    // A triangle shades the cells beside it and the row below; a ground that shades alike moves no object.
+    const reach = { minCol: 4, maxCol: 7, minRow: 5, maxRow: 6 };
+    expect(ground.write('groundA', box)).toEqual({ box: reach, edit: 'ground', lifted: null });
+    // Void blackens the cell it lies in and the two below that read it.
+    terrain.lanes.groundA[5 * WIDTH + 5] = VOID;
     expect(ground.write('groundA', box)).toEqual({
-      box: { minCol: 4, maxCol: 7, minRow: 5, maxRow: 6 },
+      box: reach,
       edit: 'ground',
+      lifted: { minCol: 5, maxCol: 6, minRow: 5, maxRow: 6 },
     });
-    expect(ground.write('transitionsA1', box)).toEqual({ box, edit: 'ground' });
-    expect(ground.write('shade', box)).toEqual({ box, edit: 'height' });
+    expect(ground.write('transitionsA1', box)).toEqual({ box, edit: 'ground', lifted: null });
+    expect(ground.write('shade', box)).toEqual({ box, edit: 'height', lifted: box });
     expect(ground.write('materials', box)).toBeNull();
     expect(ground.write('picks', box)).toBeNull();
     expect(ground.write('tints', box)).toBeNull();

@@ -119,8 +119,9 @@ describe('the bridge from the map model to the view', () => {
     raiseAndPaint(model);
     expect(told).toEqual(['colours 12..12 x 10..10']);
     await Promise.resolve();
-    // The height's shade reach and the triangle's, joined; a ground edit redraws the heights too.
-    expect(told.slice(1)).toEqual(['redraw ground 4..13 x 2..11', 'drawn', 'moved 4..13 x 2..11']);
+    // The height's shade reach and the triangle's, joined; a ground edit redraws the heights too. Only the
+    // height moves objects: the mountain shades as the meadow did.
+    expect(told.slice(1)).toEqual(['redraw ground 4..13 x 2..11', 'drawn', 'moved 4..6 x 2..4']);
   });
 
   it('draws a region of more cells than a band in bands of whole rows a frame apart, then settles', async () => {

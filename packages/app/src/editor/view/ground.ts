@@ -22,6 +22,9 @@ export type DrawnGround = Required<Omit<SceneTerrain, 'typeIds'>>;
 export interface GroundRedraw {
   readonly box: CellBox;
   readonly edit: TerrainEdit;
+  /** The cells whose height or shade the change moved, which the objects standing there follow; null
+   *  for none. */
+  readonly lifted: CellBox | null;
 }
 
 /**
@@ -112,11 +115,24 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
       for (let column = box.minCol; column <= box.maxCol; column++) write(row * width + column, column, row);
     }
   };
-  const shade = (box: CellBox): void =>
+  /** Shade `box` again; returns the cells whose shade changed, null for none. */
+  const shade = (box: CellBox): CellBox | null => {
+    let minCol = width;
+    let maxCol = -1;
+    let minRow = height;
+    let maxRow = -1;
     each(box, (cell, column, row) => {
       const exception = lanes.shade[cell];
-      brightness[cell] = exception === NO_SHADE_EXCEPTION ? shadeAt(column, row) : (exception ?? 0);
+      const value = exception === NO_SHADE_EXCEPTION ? shadeAt(column, row) : (exception ?? 0);
+      if (brightness[cell] === value) return;
+      brightness[cell] = value;
+      minCol = Math.min(minCol, column);
+      maxCol = Math.max(maxCol, column);
+      minRow = Math.min(minRow, row);
+      maxRow = Math.max(maxRow, row);
     });
+    return maxCol < 0 ? null : { minCol, maxCol, minRow, maxRow };
+  };
   const copyPatterns = (from: Uint16Array, to: number[], box: CellBox): void =>
     each(box, (cell) => {
       to[cell] = patterns.ofModel[from[cell] ?? 0] ?? 0;
@@ -144,26 +160,26 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
       case 'groundB': {
         copyPatterns(lanes[changed], changed === 'groundA' ? ground.a : ground.b, box);
         const reach = shadeReachOfGround(box, width, height);
-        shade(reach);
-        return { box: reach, edit: 'ground' };
+        return { box: reach, edit: 'ground', lifted: shade(reach) };
       }
       case 'transitionsA1':
       case 'transitionsB1':
       case 'transitionsA2':
       case 'transitionsB2':
         copyOverlays(lanes[changed], transitions[TRANSITION_LANE.get(changed) ?? 'a1'], box);
-        return { box, edit: 'ground' };
+        return { box, edit: 'ground', lifted: null };
       case 'elevation': {
         each(box, (cell) => {
           elevation[cell] = lanes.elevation[cell] ?? 0;
         });
         const reach = shadeReachOfElevation(box, width, height);
         shade(reach);
-        return { box: reach, edit: 'height' };
+        // The ground's own hillshade follows the heights over the whole reach.
+        return { box: reach, edit: 'height', lifted: reach };
       }
       case 'shade':
         shade(box);
-        return { box, edit: 'height' };
+        return { box, edit: 'height', lifted: box };
       case 'materials':
       case 'picks':
       case 'tints':
