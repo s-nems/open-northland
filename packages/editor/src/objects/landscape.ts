@@ -109,6 +109,8 @@ const DECOR_EDIT_GROUPS: readonly string[] = [
   'c1 statues',
   'c1 props',
   'c1 figures',
+  'xmas figures',
+  'xmas ornaments',
 ];
 
 /** The category of graphic `name` none of the categories of its logic type takes: a wall or a gate a

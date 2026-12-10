@@ -69,6 +69,7 @@ const EDIT_GROUP_PARTS: readonly (readonly [prefix: string, part: SceneryGroup])
   ['xMissionCD_goetter', 'figures'],
   ['c1 statues', 'figures'],
   ['c1 figures', 'figures'],
+  ['xmas figures', 'figures'],
 ];
 
 /** Families of the parts of „Inne” and „Ozdoby” that sit in mixed edit groups. Editor design values. */
