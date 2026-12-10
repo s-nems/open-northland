@@ -104,8 +104,10 @@ export function dominantGroupColour(
 ): number | undefined {
   const triangles = new Uint32Array(ground.patterns.length);
   for (const lane of [ground.a, ground.b]) {
-    for (const pattern of lane)
+    for (let cell = 0; cell < lane.length; cell++) {
+      const pattern = lane[cell] ?? 0;
       if (pattern >= 0 && pattern < triangles.length) triangles[pattern] = (triangles[pattern] ?? 0) + 1;
+    }
   }
   const groups = new Map<number, { count: number; r: number; g: number; b: number }>();
   for (const [pattern, count] of triangles.entries()) {

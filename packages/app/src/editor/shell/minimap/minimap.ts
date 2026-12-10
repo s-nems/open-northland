@@ -71,7 +71,7 @@ function cellOfBox(terrain: SceneTerrain, box: CellBox, cell: number): number {
 function terrainOfBox(terrain: SceneTerrain, box: CellBox): SceneTerrain {
   const columns = box.maxCol - box.minCol + 1;
   const rows = box.maxRow - box.minRow + 1;
-  const cut = (lane: readonly number[]): number[] =>
+  const cut = (lane: ArrayLike<number>): number[] =>
     Array.from({ length: columns * rows }, (_, cell) => lane[cellOfBox(terrain, box, cell)] ?? 0);
   const { typeIds, ground, elevation, brightness } = terrain;
   return {

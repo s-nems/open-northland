@@ -25,7 +25,7 @@ export function clampedCellAt(
  * Build the bilinear sampler over a row-major per-cell lane. Closes over the array by reference, never
  * mutating it. Callers must pass a non-empty lane and positive dimensions.
  */
-export function makeCellSampler(values: readonly number[], width: number, height: number): CellSampler {
+export function makeCellSampler(values: ArrayLike<number>, width: number, height: number): CellSampler {
   const at = clampedCellAt(values, width, height);
   return (col: number, row: number): number => {
     const c0 = Math.floor(col);

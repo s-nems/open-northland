@@ -89,14 +89,14 @@ const FLAT_FIELD: EditableElevationField = {
 /** Build an {@link ElevationField} from a decoded map's `elevation` lane (row-major, length
  *  `width·height`, raw byte values), read by reference. */
 export function makeElevationField(
-  elevation: readonly number[] | undefined,
+  elevation: ArrayLike<number> | undefined,
   width: number,
   height: number,
 ): EditableElevationField {
   if (elevation === undefined || elevation.length === 0 || width <= 0 || height <= 0) return FLAT_FIELD;
 
   let maxElev = 0;
-  for (const e of elevation) if (e > maxElev) maxElev = e;
+  for (let cell = 0; cell < elevation.length; cell++) maxElev = Math.max(maxElev, elevation[cell] ?? 0);
   const liftPerUnit = elevationLiftPerUnit();
 
   const sample = makeCellSampler(elevation, width, height);

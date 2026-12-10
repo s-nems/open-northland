@@ -45,17 +45,18 @@ const HILLSHADE_MAX = 1.45;
  * draws unshaded. The lane is always a new array, never the brightness lane it was composed from.
  */
 export function composeShadingLane(
-  brightness: readonly number[] | undefined,
-  elevation: readonly number[] | undefined,
+  brightness: ArrayLike<number> | undefined,
+  elevation: ArrayLike<number> | undefined,
   width: number,
   height: number,
-): number[] | undefined {
+): Uint8Array | undefined {
   const cells = width * height;
   if (brightness === undefined || brightness.length !== cells) return undefined;
-  if (elevation === undefined || elevation.length !== cells || cells === 0) return brightness.slice();
+  if (elevation === undefined || elevation.length !== cells || cells === 0)
+    return Uint8Array.from(brightness);
   const relative = hillshadeField(elevation, width, height);
-  if (relative === null) return brightness.slice();
-  const out = new Array<number>(cells);
+  if (relative === null) return Uint8Array.from(brightness);
+  const out = new Uint8Array(cells);
   for (let i = 0; i < cells; i++) out[i] = accented(brightness[i] ?? BRIGHTNESS_NEUTRAL, relative[i] ?? 1);
   return out;
 }
@@ -66,9 +67,9 @@ export function composeShadingLane(
  * brightness, as a whole flat map does.
  */
 export function composeShadingBox(
-  lane: number[],
-  brightness: readonly number[],
-  elevation: readonly number[] | undefined,
+  lane: Uint8Array,
+  brightness: ArrayLike<number>,
+  elevation: ArrayLike<number> | undefined,
   width: number,
   height: number,
   box: CellBox,
@@ -99,13 +100,9 @@ function clampByte(v: number): number {
  * The relative hillshade multiplier per cell (flat ground = 1), or `null` when the lane is entirely
  * flat.
  */
-function hillshadeField(
-  elevation: readonly number[],
-  width: number,
-  height: number,
-): readonly number[] | null {
+function hillshadeField(elevation: ArrayLike<number>, width: number, height: number): Float64Array | null {
   const at = clampedCellAt(elevation, width, height);
-  const out = new Array<number>(width * height);
+  const out = new Float64Array(width * height);
   let anySlope = false;
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {

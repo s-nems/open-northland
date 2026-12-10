@@ -12,10 +12,10 @@ export interface SceneGround {
   readonly patterns: readonly string[];
   /** Row-major per-cell index into {@link patterns} for triangle A (△ from the cell's centre node
    *  down to the SW/SE-below centres - `../terrain/tessellation.js` `triangleANodes`). */
-  readonly a: readonly number[];
+  readonly a: ArrayLike<number>;
   /** Row-major per-cell index into {@link patterns} for triangle B (▽ across to the E centre -
    *  `../terrain/tessellation.js` `triangleBNodes`). */
-  readonly b: readonly number[];
+  readonly b: ArrayLike<number>;
 }
 
 /**
@@ -25,10 +25,10 @@ export interface SceneGround {
  */
 export interface SceneTransitions {
   readonly types: readonly string[];
-  readonly a1: readonly number[];
-  readonly b1: readonly number[];
-  readonly a2: readonly number[];
-  readonly b2: readonly number[];
+  readonly a1: ArrayLike<number>;
+  readonly b1: ArrayLike<number>;
+  readonly a2: ArrayLike<number>;
+  readonly b2: ArrayLike<number>;
 }
 
 /** The terrain grid the snapshot is positioned over: a map's ground, or a synthetic grid's typeIds. */
@@ -46,13 +46,13 @@ export interface SceneTerrain {
    * A map's per-cell terrain height (row-major, length `width*height`, 0..255). It lifts the ground
    * mesh and every projected item; absent → flat.
    */
-  readonly elevation?: readonly number[];
+  readonly elevation?: ArrayLike<number>;
   /**
    * A map's per-cell slope shade (row-major, length `width*height`, u8 with 127 = neutral). The ground
    * mesh consumes it per fragment as luminance × value/127 - slope light and shadow plus the
    * fade-to-black map border; absent → unshaded.
    */
-  readonly brightness?: readonly number[];
+  readonly brightness?: ArrayLike<number>;
   /** A map's road kinds; absent, every road is the game's own stone road. */
   readonly roadKinds?: SceneRoadKinds;
 }
@@ -102,8 +102,8 @@ export function terrainMapToScene(map: {
   readonly typeIds?: readonly number[] | undefined;
   readonly ground?: SceneGround | undefined;
   readonly transitions?: SceneTransitions | undefined;
-  readonly elevation?: readonly number[] | undefined;
-  readonly brightness?: readonly number[] | undefined;
+  readonly elevation?: ArrayLike<number> | undefined;
+  readonly brightness?: ArrayLike<number> | undefined;
   readonly roadKinds?:
     | {
         readonly names: readonly string[];

@@ -8,7 +8,7 @@ const RAMP_3X3 = [0, 8, 16, 0, 8, 16, 0, 8, 16];
 
 describe('composeShadingLane', () => {
   it('returns the brightness lane unchanged when there is no elevation', () => {
-    const embr = [100, 127, 200, 0];
+    const embr = Uint8Array.of(100, 127, 200, 0);
     const lane = composeShadingLane(embr, undefined, 2, 2);
     expect(lane).toEqual(embr);
     // A lane of its own: an edit recomposes it in place, never the caller's brightness lane.
@@ -17,7 +17,7 @@ describe('composeShadingLane', () => {
   });
 
   it('returns the brightness lane unchanged on a flat map (no relief to shade)', () => {
-    const embr = [100, 127, 200, 130];
+    const embr = Uint8Array.of(100, 127, 200, 130);
     const flat = [5, 5, 5, 5];
     const lane = composeShadingLane(embr, flat, 2, 2);
     expect(lane).toEqual(embr);

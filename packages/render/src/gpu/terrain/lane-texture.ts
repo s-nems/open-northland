@@ -13,7 +13,7 @@ export interface PaddedLane {
  * right-edge clamp semantics identical to the CPU sampler's.
  */
 export function padLaneRows(
-  values: readonly number[],
+  values: ArrayLike<number>,
   width: number,
   height: number,
   alignment: number,
@@ -25,7 +25,7 @@ export function padLaneRows(
 }
 
 /** Copy `box`'s cells of `values` into the padded lane, and the padding of a row whose last cell it holds. */
-export function padLaneBox(padded: PaddedLane, values: readonly number[], width: number, box: CellBox): void {
+export function padLaneBox(padded: PaddedLane, values: ArrayLike<number>, width: number, box: CellBox): void {
   const { data, paddedWidth } = padded;
   const lastCol = box.maxCol === width - 1 ? paddedWidth - 1 : box.maxCol;
   for (let r = box.minRow; r <= box.maxRow; r++) {

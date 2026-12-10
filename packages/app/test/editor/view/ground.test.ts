@@ -45,14 +45,14 @@ function named(scene: Pick<DrawnGround, 'ground' | 'transitions' | 'elevation' |
   const overlay = (value: number) =>
     value === 0 ? null : `${scene.transitions.types[Math.floor((value - 1) / 6)]}/${(value - 1) % 6}`;
   return {
-    a: scene.ground.a.map(pattern),
-    b: scene.ground.b.map(pattern),
-    a1: scene.transitions.a1.map(overlay),
-    b1: scene.transitions.b1.map(overlay),
-    a2: scene.transitions.a2.map(overlay),
-    b2: scene.transitions.b2.map(overlay),
-    elevation: [...scene.elevation],
-    brightness: [...scene.brightness],
+    a: Array.from(scene.ground.a, pattern),
+    b: Array.from(scene.ground.b, pattern),
+    a1: Array.from(scene.transitions.a1, overlay),
+    b1: Array.from(scene.transitions.b1, overlay),
+    a2: Array.from(scene.transitions.a2, overlay),
+    b2: Array.from(scene.transitions.b2, overlay),
+    elevation: Array.from(scene.elevation),
+    brightness: Array.from(scene.brightness),
   };
 }
 

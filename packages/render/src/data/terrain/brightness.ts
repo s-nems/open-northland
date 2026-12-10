@@ -25,7 +25,7 @@ const NEUTRAL_FIELD: BrightnessField = { shaded: false, brightnessAt: () => 1 };
 
 /** Build a {@link BrightnessField} from a per-cell shading lane (row-major, length `width·height`). */
 export function makeBrightnessField(
-  brightness: readonly number[] | undefined,
+  brightness: ArrayLike<number> | undefined,
   width: number,
   height: number,
 ): BrightnessField {

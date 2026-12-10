@@ -24,7 +24,7 @@ export class ShadingLane {
   private readonly padded: PaddedLane | undefined;
 
   private constructor(
-    private readonly values: number[],
+    private readonly values: Uint8Array,
     private readonly width: number,
     private readonly height: number,
     textured: boolean,
@@ -61,7 +61,7 @@ export class ShadingLane {
 
   /** Recompose `box`'s cells after the map's brightness or elevation lane changed there, and upload
    *  their rows. */
-  recompose(brightness: readonly number[], elevation: readonly number[] | undefined, box: CellBox): void {
+  recompose(brightness: ArrayLike<number>, elevation: ArrayLike<number> | undefined, box: CellBox): void {
     composeShadingBox(this.values, brightness, elevation, this.width, this.height, box);
     if (this.padded === undefined || this.texture === undefined) return;
     padLaneBox(this.padded, this.values, this.width, box);

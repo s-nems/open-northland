@@ -93,11 +93,19 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
     names: roadKindNames.names,
     kinds: new Uint16Array(lanes.roadKind.length).fill(NO_ROAD_KIND),
   };
-  const lane = (): number[] => new Array<number>(cells).fill(0);
-  const ground = { patterns: patterns.names, a: lane(), b: lane() };
-  const transitions = { types: records.names, a1: lane(), b1: lane(), a2: lane(), b2: lane() };
-  const elevation = lane();
-  const brightness = lane();
+  // Height and shade are bytes. An index lane is a u16 like the model's: the scene's dictionaries add
+  // only the names the model's gain, which stay far below its range in a session.
+  const indexLane = (): Uint16Array => new Uint16Array(cells);
+  const ground = { patterns: patterns.names, a: indexLane(), b: indexLane() };
+  const transitions = {
+    types: records.names,
+    a1: indexLane(),
+    b1: indexLane(),
+    a2: indexLane(),
+    b2: indexLane(),
+  };
+  const elevation = new Uint8Array(cells);
+  const brightness = new Uint8Array(cells);
   const whole: CellBox = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
 
   const ruleSource = {
@@ -133,11 +141,11 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
     });
     return maxCol < 0 ? null : { minCol, maxCol, minRow, maxRow };
   };
-  const copyPatterns = (from: Uint16Array, to: number[], box: CellBox): void =>
+  const copyPatterns = (from: Uint16Array, to: Uint16Array, box: CellBox): void =>
     each(box, (cell) => {
       to[cell] = patterns.ofModel[from[cell] ?? 0] ?? 0;
     });
-  const copyOverlays = (from: Uint16Array, to: number[], box: CellBox): void =>
+  const copyOverlays = (from: Uint16Array, to: Uint16Array, box: CellBox): void =>
     each(box, (cell) => {
       const ref = transitionRef(from[cell] ?? NO_OVERLAY);
       to[cell] = ref === undefined ? NO_OVERLAY : overlayValue(records.ofModel[ref.record] ?? 0, ref.pair);
