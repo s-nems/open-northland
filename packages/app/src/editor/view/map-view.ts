@@ -48,6 +48,7 @@ import type { MapChoice } from '../reading/map-choices.js';
 import { copyStamp } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
 import { mountEditorShell } from '../shell/index.js';
+import type { CatalogueEntry } from '../stages/objects/catalogue/entries.js';
 import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../units/choices.js';
 import { createClothing } from '../units/clothing.js';
@@ -70,6 +71,20 @@ import { unitEntitiesAt } from './world-units.js';
 /** `range` as a box of nodes; null for none. */
 const nodeBoxOf = (range: NodeRange | null): NodeBox | null =>
   range === null ? null : { minHx: range.x0, maxHx: range.x1, minHy: range.y0, maxHy: range.y1 };
+
+/**
+ * A landscape graphic's label as the Obiekty catalogue gives it, by which a rule names it. Made apart
+ * from the view: the map's check, which outlives every view, keeps the names that read it, and a lookup
+ * made inside the view would keep the whole first view with them.
+ */
+function landscapeLabels(catalogue: readonly CatalogueEntry[]): (graphic: string) => string | undefined {
+  const labels = new Map(
+    catalogue.flatMap((entry) =>
+      entry.thing === 'landscape' ? [[entry.kind.name, entry.label] as const] : [],
+    ),
+  );
+  return (graphic) => labels.get(graphic);
+}
 
 /** What every view of one open map is made from. */
 export interface MapViewSetup {
@@ -178,13 +193,7 @@ function mountMapView(
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
   const objects = objectsContent(ir, scene.content, scene.uiString, scene.landscape, words.objects);
-  // A rule names a landscape graphic as the Obiekty catalogue labels it.
-  const objectLabels = new Map(
-    objects.catalogue.flatMap((entry) =>
-      entry.thing === 'landscape' ? [[entry.kind.name, entry.label] as const] : [],
-    ),
-  );
-  const ruleContent = contentNames(scene.content, scene.uiString, (graphic) => objectLabels.get(graphic));
+  const ruleContent = contentNames(scene.content, scene.uiString, landscapeLabels(objects.catalogue));
   const choices = playerChoices(scene.content, ruleContent, words.objects.figures);
   const setNames = buildingSetNames(
     choices.buildingSets,
