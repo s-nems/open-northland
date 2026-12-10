@@ -97,9 +97,10 @@ describe("the editor's minimap", () => {
   it('hands its one baker the cells a redraw names, as they stand, and bakes again', async () => {
     const view = document.body.appendChild(document.createElement('div'));
     const typeIds = Array.from({ length: 16 }, (_, cell) => cell);
+    const elevation = Uint8Array.from({ length: 16 }, (_, cell) => 2 * cell);
     const minimap = createEditorMinimap({
       words: (await loadEditorMessages('pol')).shell,
-      terrain: { width: 4, height: 4, typeIds },
+      terrain: { width: 4, height: 4, typeIds, elevation },
       cellColours: null,
       view,
       size: 's',
@@ -119,6 +120,7 @@ describe("the editor's minimap", () => {
     const [patch] = baker?.patches ?? [];
     expect(patch?.box).toEqual({ minCol: 1, maxCol: 2, minRow: 1, maxRow: 2 });
     expect(patch?.part).toMatchObject({ width: 2, height: 2, typeIds: [5, 40, 9, 10] });
+    expect(patch?.part.elevation).toEqual(Uint8Array.from([10, 12, 18, 20]));
     minimap.dispose();
   });
 

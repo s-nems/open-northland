@@ -67,17 +67,28 @@ function cellOfBox(terrain: SceneTerrain, box: CellBox, cell: number): number {
   return (box.minRow + Math.floor(cell / columns)) * terrain.width + box.minCol + (cell % columns);
 }
 
-/** The cells of `box` as a terrain of their own, the lanes a minimap scene reads. */
+/** The cells of `box` as a terrain of their own, the lanes a minimap scene reads; a typed lane is cut
+ *  row by row into a lane of its own type. */
 function terrainOfBox(terrain: SceneTerrain, box: CellBox): SceneTerrain {
   const columns = box.maxCol - box.minCol + 1;
   const rows = box.maxRow - box.minRow + 1;
-  const cut = (lane: ArrayLike<number>): number[] =>
+  const cellwise = (lane: ArrayLike<number>): number[] =>
     Array.from({ length: columns * rows }, (_, cell) => lane[cellOfBox(terrain, box, cell)] ?? 0);
+  const cut = (lane: ArrayLike<number>): ArrayLike<number> => {
+    if (!(lane instanceof Uint8Array || lane instanceof Uint16Array)) return cellwise(lane);
+    const part =
+      lane instanceof Uint8Array ? new Uint8Array(columns * rows) : new Uint16Array(columns * rows);
+    for (let row = 0; row < rows; row++) {
+      const start = (box.minRow + row) * terrain.width + box.minCol;
+      part.set(lane.subarray(start, start + columns), row * columns);
+    }
+    return part;
+  };
   const { typeIds, ground, elevation, brightness } = terrain;
   return {
     width: columns,
     height: rows,
-    ...(typeIds === undefined ? {} : { typeIds: cut(typeIds) }),
+    ...(typeIds === undefined ? {} : { typeIds: cellwise(typeIds) }),
     ...(ground === undefined
       ? {}
       : { ground: { patterns: ground.patterns, a: cut(ground.a), b: cut(ground.b) } }),
