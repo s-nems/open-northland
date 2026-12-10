@@ -10,10 +10,6 @@
   font-size: 13px;
   line-height: 1.35;
 }
-.on-hud .editor-play__refusals {
-  margin-bottom: 10px;
-}
-
 /* The rows of what blocks play that „Zagraj” lists, each with the way to its fix. */
 .on-hud .editor-refusals__list {
   display: grid;
@@ -38,4 +34,7 @@
 }
 .on-hud .editor-refusals__way {
   flex: none;
+}
+.on-hud .editor-refusals__list.editor-play__refusals {
+  margin-bottom: 10px;
 }

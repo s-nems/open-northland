@@ -77,8 +77,9 @@
   justify-content: center;
   text-align: center;
 }
+/* The line takes the width of its words, never the narrow basis it wraps to beside a progress bar. */
 .on-hud .editor-first .editor-library__file p {
-  flex-grow: 0;
+  flex: 0 1 auto;
 }
 
 /* ---------- „Nowa mapa” ---------- */
