@@ -167,9 +167,10 @@ export function placingSummary(times) {
 export const PAN_LEG_MS = 1500;
 export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];
 
-/** The `open` part: the map opened this many times, each from a navigation to the editor's first idle
- *  frame. The first pays the editor's code and the map's first read; the rest are warm. */
-export const OPEN = { opens: 2 };
+/** The `open` part: the map opened `opens` times, each from a navigation to the editor's first idle
+ *  frame, the first paying the editor's code and the map's first read; then the last page's view built
+ *  anew `rebuilds` times in place, as a resize builds it, so a view a rebuild leaves behind grows the heap. */
+export const OPEN = { opens: 2, rebuilds: 3 };
 
 /** The `stages` part: every stage opened by its digit in working order and the first opened again, in
  *  this many rounds; the first round is cold, the rest warm. */
@@ -280,8 +281,20 @@ export function summaryOf(report) {
     put(`${key}.shown`, open.shownMs);
     put(`${key}.longestTask`, open.longestTaskMs);
   }
-  // A later open's heap still holds the pages before it.
   put('open.first.heapMb', report.open?.opens[0]?.heapMb);
+  const rebuilds = report.open?.rebuilds ?? [];
+  put(
+    'open.rebuild.median',
+    quantile(
+      rebuilds.map((rebuild) => rebuild.ms),
+      0.5,
+    ),
+  );
+  // What the rebuilds left on the heap of the open before them.
+  const opened = report.open?.opens.at(-1)?.heapMb;
+  const rebuilt = rebuilds.at(-1)?.heapMb;
+  if (typeof opened === 'number' && typeof rebuilt === 'number')
+    put('open.rebuilt.grownMb', rebuilt - opened);
   for (const window of report.reports ?? []) {
     put(`windows.${window.name}.rafP95`, window.raf?.p95);
     put(`windows.${window.name}.mainThreadPerFrame`, window.mainThreadMsPerFrame);

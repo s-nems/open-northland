@@ -79,7 +79,9 @@ function gated(loadAtStart, valid) {
 /**
  * Open the map `OPEN.opens` times, each timed by the page from its navigation: to the first frame the
  * editor's status bar stands in, and to the frame after the editor's first idle; with the longest
- * page-thread task in between. After each, settled, the page's JS heap after a forced collection.
+ * page-thread task in between. Then build the last page's view anew `OPEN.rebuilds` times, as a resize
+ * does, each timed from its edit to the frame after idle. After each open and rebuild, settled, the
+ * page's JS heap after a forced collection, and the documents the renderer process holds.
  */
 export async function measureOpen({ page, cdp, origin, mapId, progress }) {
   const search = searchOf(mapId, 1);
@@ -96,21 +98,60 @@ export async function measureOpen({ page, cdp, origin, mapId, progress }) {
       const tasks = window.__benchLongTasks.filter((task) => task.start < idleMs).map((task) => task.ms);
       return { idleMs, longTasks: tasks.length, longestTaskMs: Math.max(0, ...tasks) };
     });
-    await page.waitForTimeout(SETTLE_MS);
-    const heap = await jsHeap(page, cdp);
-    heapSource = heap.source;
-    opens.push({ shownMs, ...timed, heapMb: heap.bytes === null ? null : heap.bytes / BYTES_PER_MB });
+    const settled = await settledMemory(page, cdp);
+    heapSource = settled.heapSource;
+    opens.push({ shownMs, ...timed, ...settled.reading });
     progress(`open ${at + 1}: shown ${fixed(shownMs, 0)} ms, idle ${fixed(timed.idleMs, 0)} ms`);
   }
-  const report = { opens, heapSource, ...gated(loadAtStart, opens.length > 0) };
+  const rebuilds = [];
+  for (let at = 0; at < OPEN.rebuilds; at++) {
+    const timed = await page.evaluate(async () => {
+      const { model, history, idle } = window.__opennorthlandEditor;
+      const startMs = performance.now();
+      const step = { name: { key: 'bench.rebuild', params: {} }, stage: 'terrain' };
+      const nowhere = { columns: 0, rows: 0 };
+      history.record(model.replaceTerrain(null, model.main.terrain, step, nowhere));
+      await idle();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const endMs = performance.now();
+      const tasks = window.__benchLongTasks
+        .filter((task) => task.start >= startMs && task.start < endMs)
+        .map((task) => task.ms);
+      return { ms: endMs - startMs, longTasks: tasks.length, longestTaskMs: Math.max(0, ...tasks) };
+    });
+    const settled = await settledMemory(page, cdp);
+    rebuilds.push({ ...timed, ...settled.reading });
+    progress(`rebuild ${at + 1}: ${fixed(timed.ms, 0)} ms, heap ${fixed(settled.reading.heapMb, 0)} MB`);
+  }
+  const report = { opens, rebuilds, heapSource, ...gated(loadAtStart, opens.length > 0) };
   progress(
-    `open: idle after ${opens.map((open) => fixed(open.idleMs, 0)).join(', ')} ms, heap ${opens.map((open) => fixed(open.heapMb, 0)).join(', ')} MB`,
+    `open: idle after ${opens.map((open) => fixed(open.idleMs, 0)).join(', ')} ms, heap ${[...opens, ...rebuilds].map((row) => fixed(row.heapMb, 0)).join(', ')} MB`,
   );
   return report;
 }
 
-/** The page's used JS heap in bytes after a forced collection, and how it was read: the DevTools
- *  protocol's exact count, else `performance.memory`, which Chromium rounds; null where neither is. */
+/** After `SETTLE_MS`, the page's JS heap after a forced collection in MB, and the documents its
+ *  renderer process holds, which counts a page kept after its navigation. */
+async function settledMemory(page, cdp) {
+  await page.waitForTimeout(SETTLE_MS);
+  const heap = await jsHeap(page, cdp);
+  const documents = await cdp
+    .send('Memory.getDOMCounters')
+    .then((counters) => counters.documents)
+    .catch(() => null);
+  return {
+    heapSource: heap.source,
+    reading: {
+      heapMb: heap.bytes === null ? null : heap.bytes / BYTES_PER_MB,
+      buffersMb: heap.buffers === null ? null : heap.buffers / BYTES_PER_MB,
+      documents,
+    },
+  };
+}
+
+/** The page's used JS heap in bytes after a forced collection, the array buffers' backing stores outside
+ *  it where the protocol counts them, and how it was read: the DevTools protocol's exact count, else
+ *  `performance.memory`, which Chromium rounds; null where neither is. */
 async function jsHeap(page, cdp) {
   let collected = false;
   try {
@@ -121,11 +162,19 @@ async function jsHeap(page, cdp) {
     // Read as it stands.
   }
   try {
-    const { usedSize } = await cdp.send('Runtime.getHeapUsage');
-    return { bytes: usedSize, source: `Runtime.getHeapUsage${collected ? ' after GC' : ''}` };
+    const { usedSize, backingStorageSize } = await cdp.send('Runtime.getHeapUsage');
+    return {
+      bytes: usedSize,
+      buffers: backingStorageSize ?? null,
+      source: `Runtime.getHeapUsage${collected ? ' after GC' : ''}`,
+    };
   } catch {
     const bytes = await page.evaluate(() => performance.memory?.usedJSHeapSize ?? null);
-    return { bytes, source: bytes === null ? null : `performance.memory${collected ? ' after GC' : ''}` };
+    return {
+      bytes,
+      buffers: null,
+      source: bytes === null ? null : `performance.memory${collected ? ' after GC' : ''}`,
+    };
   }
 }
 
@@ -331,11 +380,15 @@ export function momentRows(report) {
       ? [
           `Open: ms from the navigation, measured by the page. Long tasks are the page thread's of 50 ms and over. Heap: ${report.open.heapSource ?? 'unread'}, settled.`,
           '',
-          '| open | status bar shown | idle | long tasks (max ms) | heap MB | valid |',
-          '| --- | --- | --- | --- | --- | --- |',
+          '| open | status bar shown | idle | long tasks (max ms) | heap MB | buffers MB | documents | valid |',
+          '| --- | --- | --- | --- | --- | --- | --- | --- |',
           ...report.open.opens.map(
             (open, at) =>
-              `| ${at === 0 ? 'first' : `again ${at}`} | ${fixed(open.shownMs, 0)} | ${fixed(open.idleMs, 0)} | ${task(open)} | ${fixed(open.heapMb, 0)} | ${yes(report.open.valid)} |`,
+              `| ${at === 0 ? 'first' : `again ${at}`} | ${fixed(open.shownMs, 0)} | ${fixed(open.idleMs, 0)} | ${task(open)} | ${fixed(open.heapMb, 0)} | ${fixed(open.buffersMb, 0)} | ${open.documents ?? '-'} | ${yes(report.open.valid)} |`,
+          ),
+          ...(report.open.rebuilds ?? []).map(
+            (rebuild, at) =>
+              `| rebuilt ${at + 1} | - | ${fixed(rebuild.ms, 0)} | ${task(rebuild)} | ${fixed(rebuild.heapMb, 0)} | ${fixed(rebuild.buffersMb, 0)} | ${rebuild.documents ?? '-'} | ${yes(report.open.valid)} |`,
           ),
           '',
         ]

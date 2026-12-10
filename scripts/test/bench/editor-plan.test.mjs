@@ -239,7 +239,14 @@ test('a timed input summary leaves the first sample out', () => {
 test('the summary flattens every part into keys of numbers, leaving out what was not measured', () => {
   const sample = (ms) => ({ ms, longTasks: 0, longestTaskMs: 0 });
   const summary = summaryOf({
-    open: { opens: [{ shownMs: 900, idleMs: 1000, longestTaskMs: 120, heapMb: 300 }] },
+    open: {
+      opens: [{ shownMs: 900, idleMs: 1000, longestTaskMs: 120, heapMb: 300 }],
+      rebuilds: [
+        { ms: 700, heapMb: 310 },
+        { ms: 600, heapMb: 320 },
+        { ms: 650, heapMb: 330 },
+      ],
+    },
     reports: [{ name: 'wide', raf: { p95: 17 }, mainThreadMsPerFrame: 4 }],
     unitEdit: { medianMs: null },
     strokes: [
@@ -256,6 +263,8 @@ test('the summary flattens every part into keys of numbers, leaving out what was
   });
   assert.equal(summary['open.first.idle'], 1000);
   assert.equal(summary['open.first.heapMb'], 300);
+  assert.equal(summary['open.rebuild.median'], 650);
+  assert.equal(summary['open.rebuilt.grownMb'], 30);
   assert.equal(summary['windows.wide.rafP95'], 17);
   assert.equal(summary['strokes.ground-radius-5.stampMedian'], 2);
   assert.equal(summary['stages.objects.cold'], 40);
