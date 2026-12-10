@@ -329,6 +329,8 @@ export async function openRulesStage(
     keyboardBack: () => {},
   });
   document.body.append(stage.element);
+  // Shown, as the shell opens it.
+  stage.opened();
   stage.showProblems([]);
   return { words, model, history, stage, toasts, opens, travels, map, sounds, trails, presences };
 }

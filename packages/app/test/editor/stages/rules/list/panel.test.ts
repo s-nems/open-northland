@@ -311,6 +311,31 @@ describe('the rule list of the Reguły tab', () => {
     expect(numbers()).toEqual(['4']);
   });
 
+  it("marks the map's problems that came while another stage was open once the stage opens", async () => {
+    const { stage } = await open();
+    stage.left();
+    stage.showProblems([
+      {
+        section: 'warning',
+        check: 'terrain.unknownMaterial',
+        stage: 'rules',
+        message: { key: 'test.row', params: {} },
+        findings: [
+          {
+            check: 'terrain.unknownMaterial',
+            subject: { subMap: null, thing: { kind: 'id', id: 'r4' } },
+            message: { key: 'test.row', params: {} },
+            fix: null,
+          },
+        ],
+        blocksPlay: false,
+      },
+    ]);
+    expect(row(4).querySelector('.editor-mark')).toBeNull();
+    stage.opened();
+    expect(row(4).querySelector('.editor-mark')?.textContent).toBe('1');
+  });
+
   it('walks its lines with the arrows only once the keyboard put the focus there', async () => {
     await open();
     focusArrivesBy('click');

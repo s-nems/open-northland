@@ -188,6 +188,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   let scrolledFor: RuleId | null = null;
   /** The rule last open, which closing „Gotowe reguły” opens again. */
   let lastOpened: RuleId | null = null;
+  /** Whether the stage or „Przebieg” shows, and whether the terrain or the problems changed since the
+   *  last render while neither did: a closed stage draws them when it opens, not on every stamp of a
+   *  stroke or every check. */
+  let shown = false;
+  let flowShown = false;
+  let behind = false;
+  const seen = (): boolean => shown || flowShown;
   /** „Gotowe reguły” closed with no rule to go back to: the right column says nothing is open. */
   let recipesClosed = false;
   let dialog: { close(): void } | null = null;
@@ -507,7 +514,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       popover: () => openPopover() !== undefined,
     },
     plan: deps.plan,
-    presence: deps.flowPresence,
+    presence(presence) {
+      flowShown = presence.kind !== 'closed';
+      deps.flowPresence(presence);
+      if (flowShown && behind) queueMicrotask(render);
+    },
     keyboardBack: deps.keyboardBack,
     stageKey,
   });
@@ -582,6 +593,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
 
   // ---------- drawing ----------
   function render(): void {
+    behind = false;
     // The open rule went, deleted or undone: the rule it was copied from opens, else one beside it, and
     // the keyboard it had goes to the list.
     const lost = selection.settle() && opened.element.contains(document.activeElement);
@@ -701,6 +713,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const unlisten = model.listen((change) => {
     if (!touchesScope(change, scope.subMap)) return;
     steps.heard();
+    if (!seen() && change.kind !== 'document' && change.kind !== 'subMap') {
+      behind = true;
+      return;
+    }
     render();
   });
   render();
@@ -712,7 +728,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       problemRows = rows;
       listPanel.warn(rows);
       opened.showProblems(rows);
-      render();
+      if (seen()) render();
+      else behind = true;
     },
     select(id, line) {
       const rule = RuleId.safeParse(id);
@@ -748,8 +765,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openPopover,
     openFlowPlan: (seat, opener) => flowWindow.openPlan(seat, opener),
     flowCoversMap: () => flowWindow.coversMap(),
-    opened: () => ending?.opened(),
+    opened() {
+      shown = true;
+      if (behind) render();
+      ending?.opened();
+    },
     left() {
+      shown = false;
       deps.sounds.stop();
       flowWindow.left();
     },
