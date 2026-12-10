@@ -521,7 +521,8 @@ other seat a person may take).
   goods or inhabitants, once one of two or more seats is out, the remaining seats win if every pair is
   friends both ways. A `neverDies` seat is no rival. No map stores this default.
 - Any other map, and every sub-map, ends by its rules and by seats dying out; `victory` rows warn
-  (`script.victoryOffMultiplayer`).
+  (`script.victoryOffMultiplayer`). There a loss outranks a win: a seat a `winMatch` named still loses
+  to a later `loseMatch` or by dying out.
 - When a seat counts as dead is free to change.
 
 ### Places, groups, units
@@ -633,9 +634,10 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
   that is the last but not the only condition is the pause („nie częściej niż co”); otherwise the first
   is the interval. Either paces repeats only under `require: 'all'`. No field marks it. A repeating rule
   without a time condition warns (`script.repeatWithoutTime`).
-- **Skip** lowers to an empty rule (inactive, invisible, no lines), so other rules keep their index.
-  A `never` condition under `require: 'all'` differs: the rule never fires, but its conditions are
-  judged and other rules may read it.
+- **Skip** lowers to an empty rule (inactive, invisible, no lines, `any` of no conditions), so other
+  rules keep their index. It never fires, also when a rule switches it on, and never holds for a
+  `ruleHolds` or `ruleLastHeld` that names it. A `never` condition under `require: 'all'` differs: the
+  rule never fires, but its conditions are judged and other rules may read it.
 
 ### Typed lines
 

@@ -199,12 +199,13 @@ export function tradeAgreementCount(document: ScriptDocument): number {
   );
 }
 
-/** A skipped rule: one that does nothing, so every other rule keeps its index. */
+/** A skipped rule: one that does nothing, so every other rule keeps its index. It asks for any of no
+ *  conditions, so it never holds for a rule that reads it and never fires when switched on. */
 const SKIPPED_RULE: LoweredRule = {
   descriptionStringId: NO_OBJECTIVE,
   active: false,
   visible: false,
-  successfullIf: 0,
+  successfullIf: RULE_REQUIREMENTS.indexOf('any'),
   goals: [],
   results: [],
   other: [],

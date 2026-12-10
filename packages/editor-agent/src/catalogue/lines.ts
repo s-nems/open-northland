@@ -71,7 +71,8 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   switchOffAllRules: 'Switches every rule off, its own included; the rest of its actions still run.',
   travelToMap: 'Acts once the rule pass is over; an end beats a start.',
   returnToMainMap: 'Acts once the rule pass is over.',
-  winMatch: 'Decides the seat for good. See concepts "ending" for the default ending it turns off.',
+  winMatch:
+    'Decides the seat for good on a multiplayer map; on a scenario a later loseMatch or the seat dying out still makes it a loss. See concepts "ending" for the default ending it turns off.',
   loseMatch: 'Decides the seat for good. See concepts "ending" for the default ending it turns off.',
   timePassed:
     'Counts from when its rule was switched on, so it is game time only in a rule active from the start. N seconds after the map starts: a rule with "active": true and timePassed N that nothing switches on again.',

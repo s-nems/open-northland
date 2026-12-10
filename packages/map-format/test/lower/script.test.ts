@@ -415,7 +415,8 @@ describe('lowerScript, rules', () => {
       descriptionStringId: -1,
       active: false,
       visible: false,
-      successfullIf: 0,
+      // Any of no conditions: it never holds for a rule that reads it.
+      successfullIf: 1,
       goals: [],
       results: [],
       other: [],
