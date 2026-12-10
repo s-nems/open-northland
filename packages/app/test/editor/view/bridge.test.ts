@@ -1,5 +1,6 @@
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, movedTerrain, resizeFrame, scopeOf } from '@open-northland/editor/model';
+import { shadeReachOfElevation } from '@open-northland/editor/terrain';
 import { type ActionLine, groundTable, type Rule, tintColour } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
@@ -73,7 +74,7 @@ function bridged(beforeBinding: (model: MapModel) => void = () => undefined, wid
       wallsChanged: () => {},
     },
     onWorldStale: () => lags.push(told.length),
-    onGroundDrawn: () => told.push('drawn'),
+    onGroundDrawn: (drawn) => told.push(`drawn ${box(drawn)}`),
     onGroundSettled: (settled) => told.push(`settled ${box(settled)}`),
     onTerrainReplaced: ({ columns, rows }) => told.push(`replaced ${columns} ${rows}`),
     onScopeGone: () => undefined,
@@ -121,7 +122,11 @@ describe('the bridge from the map model to the view', () => {
     await Promise.resolve();
     // The height's shade reach and the triangle's, joined; a ground edit redraws the heights too. Only the
     // height moves objects: the mountain shades as the meadow did.
-    expect(told.slice(1)).toEqual(['redraw ground 4..13 x 2..11', 'drawn', 'moved 4..6 x 2..4']);
+    expect(told.slice(1)).toEqual([
+      'redraw ground 4..13 x 2..11',
+      'drawn 4..13 x 2..11',
+      'moved 4..6 x 2..4',
+    ]);
   });
 
   it('draws a region of more cells than a band in bands of whole rows a frame apart, then settles', async () => {
@@ -152,6 +157,50 @@ describe('the bridge from the map model to the view', () => {
     ]);
   });
 
+  it('tells the layers each band, moves the objects a band covers and places the changed ones after the last', async () => {
+    const width = 64;
+    const rows = REDRAW_BAND_CELLS / width;
+    const height = 2 * rows + 1;
+    const { model, bridge, told } = bridged(() => undefined, width, height);
+    const edit = model.editTerrain(null);
+    // The mountain shades as the meadow did, so only the raised cell moves objects.
+    const mountain = edit.nameIndex('patterns', 'mountain 01');
+    for (let cell = 0; cell < width * height; cell++) edit.set('groundA', cell, mountain);
+    const raised = { column: 10, row: rows + 5 };
+    edit.set('elevation', raised.row * width + raised.column, 9);
+    edit.set('objectType', 2 * width * 2 + 3, edit.nameIndex('objects', 'tree'));
+    edit.finish(STEP);
+    bridge.settle();
+    await bridge.idle();
+    const shown = told
+      .filter((line) => /^(redraw|drawn|moved|objects|settled|frame)/.test(line))
+      .filter((line, at, kept) => line !== 'frame' || kept[at - 1] !== 'frame');
+    const across = `0..${width - 1}`;
+    const { minCol, maxCol, minRow, maxRow } = shadeReachOfElevation(
+      { minCol: raised.column, maxCol: raised.column, minRow: raised.row, maxRow: raised.row },
+      width,
+      height,
+    );
+    const bands = [
+      `${across} x 0..${rows - 1}`,
+      `${across} x ${rows}..${2 * rows - 1}`,
+      `${across} x ${2 * rows}..${2 * rows}`,
+    ];
+    expect(shown).toEqual([
+      `redraw ground ${bands[0]}`,
+      `drawn ${bands[0]}`,
+      'frame',
+      `redraw ground ${bands[1]}`,
+      `drawn ${bands[1]}`,
+      `moved ${minCol}..${maxCol} x ${minRow}..${maxRow}`,
+      'frame',
+      `redraw ground ${bands[2]}`,
+      `drawn ${bands[2]}`,
+      'objects 3..3 x 2..2',
+      `settled ${across} x 0..${2 * rows}`,
+    ]);
+  });
+
   it('places the objects whose lanes changed after the ground is drawn', async () => {
     const { model, told } = bridged();
     const edit = model.editTerrain(null);
@@ -159,7 +208,12 @@ describe('the bridge from the map model to the view', () => {
     edit.set('elevation', 0, 9);
     edit.finish(STEP);
     await Promise.resolve();
-    expect(told).toEqual(['redraw height 0..2 x 0..0', 'drawn', 'moved 0..2 x 0..0', 'objects 9..9 x 7..7']);
+    expect(told).toEqual([
+      'redraw height 0..2 x 0..0',
+      'drawn 0..2 x 0..0',
+      'moved 0..2 x 0..0',
+      'objects 9..9 x 7..7',
+    ]);
   });
 
   it('redraws the roads whose kind changed, and leaves the world as it is', async () => {
