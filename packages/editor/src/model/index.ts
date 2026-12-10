@@ -20,6 +20,7 @@ export {
 } from './editor-document.js';
 export { HEAP_BYTES_PER_TEXT_CHAR, textChars } from './heap.js';
 export { freeId, freeIds, freeLabel, type IdRefusal } from './ids.js';
+export { type LanePatch, lanePatchOf, writeLanePatch } from './lane-patch.js';
 export {
   type DocumentRef,
   type EditableMeta,
@@ -35,7 +36,16 @@ export {
 } from './map-model.js';
 export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';
-export { changed, changesOf, editedRefs, type PostedChange, postedMap } from './posted.js';
+export {
+  changed,
+  changesOf,
+  editedRefs,
+  type LaneBoxes,
+  type PostedChange,
+  postedMap,
+  type TakenBoxes,
+  trackLaneBoxes,
+} from './posted.js';
 export {
   COLUMN_STEP,
   cellsBetween,

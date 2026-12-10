@@ -9,28 +9,18 @@ import {
   type FishShoal,
   include,
   isEmpty,
+  type LanePatch,
+  lanePatchOf,
   type MapModel,
   nodeBoxOf,
   scopeOf,
   TERRAIN_LANES,
   type TerrainDictionary,
   type TerrainLane,
-  type TerrainLanes,
   type TerrainNames,
+  writeLanePatch,
 } from '@open-northland/editor/model';
 import type { TerrainChange } from '@open-northland/map-format';
-
-/** The rows of one lane's changed box: `values` holds columns `minX..maxX` of rows `minY..maxY`, row
- *  after row, in the lane's own typed array; `stride` is the lane's row length, in cells or in nodes. */
-export interface LanePatch {
-  readonly lane: TerrainLane;
-  readonly stride: number;
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minY: number;
-  readonly maxY: number;
-  readonly values: TerrainLanes[TerrainLane];
-}
 
 /**
  * The terrain of the main map or a sub-map as it crosses to the world's worker: whole when the map opens, then what
@@ -96,15 +86,6 @@ export function createTerrainOutbox(model: MapModel, subMap: SubMapId | null): T
       include(boundsOf(change.lane, scope.terrain.width * HALF_CELLS_PER_CELL), minHx, maxHx, minHy, maxHy);
     }
   });
-  const rowsOf = (lane: TerrainLane, stride: number, { minX, maxX, minY, maxY }: Bounds): LanePatch => {
-    const from = scope.terrain.lanes[lane];
-    const columns = maxX - minX + 1;
-    const values = from.slice(0, columns * (maxY - minY + 1));
-    for (let y = minY; y <= maxY; y++) {
-      values.set(from.subarray(y * stride + minX, y * stride + maxX + 1), (y - minY) * columns);
-    }
-    return { lane, stride, minX, maxX, minY, maxY, values };
-  };
   return {
     take() {
       const { terrain } = scope;
@@ -113,7 +94,9 @@ export function createTerrainOutbox(model: MapModel, subMap: SubMapId | null): T
         return { kind: 'whole', terrain };
       }
       if (boxes.size === 0 && renamed.size === 0 && !fished) return null;
-      const lanes = [...boxes].map(([lane, { stride, bounds }]) => rowsOf(lane, stride, bounds));
+      const lanes = [...boxes].map(([lane, { stride, bounds }]) =>
+        lanePatchOf(terrain.lanes, lane, stride, bounds),
+      );
       const names: Partial<Record<TerrainDictionary, readonly string[]>> = {};
       for (const dictionary of renamed) names[dictionary] = [...terrain.names[dictionary]];
       const fish = fished ? [...terrain.fish] : null;
@@ -131,13 +114,7 @@ export function patchedTerrain(
   terrain: EditorTerrain,
   post: Extract<TerrainPost, { readonly kind: 'patch' }>,
 ): EditorTerrain {
-  for (const { lane, stride, minX, maxX, minY, maxY, values } of post.lanes) {
-    const to = terrain.lanes[lane];
-    const columns = maxX - minX + 1;
-    for (let y = minY; y <= maxY; y++) {
-      to.set(values.subarray((y - minY) * columns, (y - minY + 1) * columns), y * stride + minX);
-    }
-  }
+  for (const patch of post.lanes) writeLanePatch(terrain.lanes, patch);
   return { ...terrain, names: { ...terrain.names, ...post.names }, fish: post.fish ?? terrain.fish };
 }
 

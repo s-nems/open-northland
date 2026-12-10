@@ -1,5 +1,5 @@
 import type { Finding } from '@open-northland/editor/check';
-import { changesOf, type MapModel, postedMap } from '@open-northland/editor/model';
+import { changesOf, type MapModel, postedMap, trackLaneBoxes } from '@open-northland/editor/model';
 import { diag } from '../../../diag/index.js';
 import type { CheckRequest, CheckResponse, WorkerCheckContent } from './protocol.js';
 
@@ -33,9 +33,10 @@ export const CHECK_WORKER_REST_MS = 60_000;
 
 /**
  * The game's stages and the checks of the ground over `model` against `content`, off the page's
- * thread. Each request posts only what changed since the one before, and a worker that died, or ended
- * once the map rested {@link CHECK_WORKER_REST_MS}, is started again with the map as it stands. A check
- * that cannot run leaves the editor as it was: it keeps the last findings and says it failed.
+ * thread. Each request posts only what changed since the one before, a lane as the rows it changed in,
+ * and a worker that died, or ended once the map rested {@link CHECK_WORKER_REST_MS}, is started again
+ * with the map as it stands. A check that cannot run leaves the editor as it was: it keeps the last
+ * findings and says it failed.
  */
 export function createGameStageCheck(
   model: MapModel,
@@ -51,6 +52,8 @@ export function createGameStageCheck(
   let failed = false;
   const pending = new Map<number, { readonly at: number; readonly settle: () => void }>();
   let resting: ReturnType<typeof setTimeout> | undefined;
+  /** The boxes the lanes changed in since the last post, which the next one sends as rows. */
+  const boxes = trackLaneBoxes(model);
 
   /** End the worker once the map has rested with no check asked for. */
   const rest = (): void => {
@@ -90,6 +93,7 @@ export function createGameStageCheck(
     );
     opened.post({ kind: 'open', map: postedMap(model), content });
     postedAt = model.generation;
+    boxes.take();
     return opened;
   };
 
@@ -113,7 +117,7 @@ export function createGameStageCheck(
       return new Promise((resolve) => {
         try {
           const opened = connected();
-          const changes = changesOf(model, model.edited(postedAt));
+          const changes = changesOf(model, model.edited(postedAt), undefined, boxes.take());
           pending.set(id, { at, settle: resolve });
           opened.post({ kind: 'check', id, changes });
           postedAt = at;
@@ -131,6 +135,7 @@ export function createGameStageCheck(
       });
     },
     dispose() {
+      boxes.dispose();
       clearTimeout(resting);
       link?.close();
       link = null;
