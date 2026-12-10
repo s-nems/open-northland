@@ -548,12 +548,16 @@ try {
       JSON.parse(await readFile(resolve(repoRoot, `content/maps/${mapId}${suffix}`), 'utf8'));
     const source = mapFormat.decodeTerrain(mapFormat.TerrainDocument.parse(await read('.terrain.json')));
     const mirrored = mapFormat.encodeTerrain(
-      mirrorTerrain(source, size.width, size.height, mapFormat.MAX_FISH_SWARMS),
+      mirrorTerrain(source, size.width, size.height, {
+        fish: mapFormat.MAX_FISH_SWARMS,
+        chests: mapFormat.MAX_LIST_ENTRIES,
+      }),
     );
     const script = await read('.script.json');
+    const units = mirrorUnits(script, source, size.width, size.height, mapFormat.MAX_LONG_LIST_ENTRIES);
     const served = {
       '.terrain.json': JSON.stringify(mirrored),
-      '.script.json': JSON.stringify({ ...script, ...mirrorUnits(script, source, size.width, size.height) }),
+      '.script.json': JSON.stringify({ ...script, ...units }),
     };
     for (const [suffix, body] of Object.entries(served)) {
       await page.route(

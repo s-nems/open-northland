@@ -220,12 +220,13 @@ function mirroredLane(lane, from) {
 /** An ascending index set and its value columns read through `from`: every target index whose source
  *  index the set holds, each with that index's values. */
 function mirroredSet(indexes, columns, from) {
-  const at = new Map(Array.from(indexes, (index, i) => [index, i]));
+  const at = new Int32Array((indexes.at(-1) ?? -1) + 1).fill(-1);
+  for (let i = 0; i < indexes.length; i++) at[indexes[i]] = i;
   const kept = [];
   const values = columns.map(() => []);
   for (let target = 0; target < from.length; target++) {
-    const i = at.get(from[target]);
-    if (i === undefined) continue;
+    const i = at[from[target]] ?? -1;
+    if (i < 0) continue;
     kept.push(target);
     for (const [c, column] of columns.entries()) values[c].push(column[i]);
   }
@@ -261,71 +262,87 @@ function nodeInTile(hx, hy, [tx, ty], nodes) {
   return x < nodes.width && y < nodes.height ? { hx: x, hy: y } : null;
 }
 
+/** Every copy of the `{ hx, hy }` items in each tile, in tile order, the first `max` of them. */
+function pointsInTiles(items, nodes, max) {
+  return tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height)
+    .flatMap((tile) =>
+      items.flatMap((item) => {
+        const at = nodeInTile(item.hx, item.hy, tile, nodes);
+        return at === null ? [] : [{ ...item, ...at }];
+      }),
+    )
+    .slice(0, max);
+}
+
 /**
  * A decoded terrain document (`decodeTerrain`) mirrored out to `width x height` cells: cell `(x, y)` reads
  * source cell `(reflect(x, W), reflect(y, H))`, so the seams join equal values and the lanes keep a real
- * map's runs. The node sets, the landscape objects and the fish mirror at node resolution; of the fish
- * swarms the first `maxFishSwarms` stay, the most a terrain document lists.
+ * map's runs. The node sets, the landscape objects, the chests and the fish mirror at node resolution. Of
+ * the fish swarms the first `limits.fish` stay and of the chests the first `limits.chests`, the most a
+ * terrain document lists; the chests then sort by node, as the document keeps them.
  */
-export function mirrorTerrain(source, width, height, maxFishSwarms) {
+export function mirrorTerrain(source, width, height, limits) {
   const cellsFrom = mirroredIndexes(source.width, source.height, width, height);
   const nodes = lattice(source.width, source.height, width, height);
   const nodesFrom = mirroredIndexes(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height);
   const cells = (lane) => mirroredLane(lane, cellsFrom);
-  const { ground, transitions, objects } = source;
-  const shade = mirroredSet(source.shade.cells, [source.shade.values], cellsFrom);
-  const roughness = mirroredSet(source.roughness.nodes, [source.roughness.values], nodesFrom);
-  const placed = mirroredSet(objects.nodes, [objects.type, objects.level], nodesFrom);
+  const valueSet = (set, key) => {
+    const mirrored = mirroredSet(set[key], [set.values], key === 'cells' ? cellsFrom : nodesFrom);
+    return { [key]: mirrored.indexes, values: mirrored.columns[0] };
+  };
+  const nodeSet = (set) => mirroredSet(set, [], nodesFrom).indexes;
+  const { ground, transitions, objects, roads } = source;
+  const placed = mirroredSet(objects.nodes, [objects.types, objects.levels], nodesFrom);
   const owned = mirroredSet(objects.owners.nodes, [objects.owners.seats], nodesFrom);
   return {
     header: source.header,
     width,
     height,
     materials: { names: source.materials.names, cells: cells(source.materials.cells) },
-    ground: { patterns: ground.patterns, a: cells(ground.a), b: cells(ground.b) },
+    ground: { names: ground.names, a: cells(ground.a), b: cells(ground.b) },
     transitions: {
-      records: transitions.records,
-      a1: cells(transitions.a1),
-      b1: cells(transitions.b1),
-      a2: cells(transitions.a2),
-      b2: cells(transitions.b2),
+      names: transitions.names,
+      layers: transitions.layers.map((layer) => ({ a: cells(layer.a), b: cells(layer.b) })),
     },
     elevation: cells(source.elevation),
-    ...(source.tints === undefined ? {} : { tints: cells(source.tints) }),
-    shade: { cells: shade.indexes, values: shade.columns[0] },
-    roughness: { nodes: roughness.indexes, values: roughness.columns[0] },
-    roads: { nodes: mirroredSet(source.roads.nodes, [], nodesFrom).indexes },
-    objects: {
-      types: objects.types,
-      nodes: placed.indexes,
-      type: placed.columns[0],
-      level: placed.columns[1],
-      owners: { nodes: owned.indexes, seats: owned.columns[0] },
+    ...(source.tints !== undefined && { tints: cells(source.tints) }),
+    shade: valueSet(source.shade, 'cells'),
+    roughness: valueSet(source.roughness, 'nodes'),
+    roads: {
+      nodes: nodeSet(roads.nodes),
+      ...(roads.kinds !== undefined && {
+        kinds: { names: roads.kinds.names, ...valueSet(roads.kinds, 'nodes') },
+      }),
     },
-    fish: tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height)
-      .flatMap((tile) =>
-        source.fish.flatMap((swarm) => {
-          const at = nodeInTile(swarm.hx, swarm.hy, tile, nodes);
-          return at === null ? [] : [{ ...swarm, ...at }];
-        }),
-      )
-      .slice(0, maxFishSwarms),
+    objects: {
+      names: objects.names,
+      nodes: placed.indexes,
+      types: placed.columns[0],
+      levels: placed.columns[1],
+      owners: { nodes: owned.indexes, seats: owned.columns[0] },
+      ...(objects.tints !== undefined && { tints: valueSet(objects.tints, 'nodes') }),
+      ...(objects.infinite !== undefined && { infinite: nodeSet(objects.infinite) }),
+      chests: pointsInTiles(objects.chests, nodes, limits.chests).sort((a, b) => a.hy - b.hy || a.hx - b.hx),
+    },
+    fish: pointsInTiles(source.fish, nodes, limits.fish),
     picks: { transitions: mirroredSet(source.picks.transitions, [], cellsFrom).indexes },
   };
 }
 
 /**
  * A script document's units and families copied into every tile of its `source`-sized map mirrored
- * out to `width x height` cells. Each copy takes the next unit id, and a link follows the copy of its
- * own tile; a link to a unit the last tiles cut off goes with it.
+ * out to `width x height` cells, the first `maxEntries` of each, the most a script lists. Each copy
+ * takes the next unit id, and a link follows the copy of its own tile; a link to a unit the last tiles
+ * cut off goes with it. Places and weather areas stay where the script puts them: rules name places.
  */
-export function mirrorUnits({ units, families }, source, width, height) {
+export function mirrorUnits({ units, families }, source, width, height, maxEntries) {
   const nodes = lattice(source.width, source.height, width, height);
   const out = { units: [], families: [] };
   for (const tile of tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height)) {
     const copyOf = new Map();
     const copies = [];
     for (const unit of units) {
+      if (out.units.length + copies.length === maxEntries) break;
       const at = nodeInTile(unit.hx, unit.hy, tile, nodes);
       if (at === null) continue;
       const id = `u${out.units.length + copies.length + 1}`;
@@ -346,12 +363,12 @@ export function mirrorUnits({ units, families }, source, width, height) {
       }
       out.units.push(copy);
     }
-    for (const family of families) {
-      const [first, second] = family.kind === 'marry' ? ['woman', 'man'] : ['child', 'woman'];
-      const a = copyOf.get(family[first]);
-      const b = copyOf.get(family[second]);
-      if (a !== undefined && b !== undefined)
-        out.families.push({ kind: family.kind, [first]: a, [second]: b });
+    // Every field of a family but its kind names a unit.
+    for (const { kind, ...members } of families) {
+      if (out.families.length === maxEntries) break;
+      const copied = Object.entries(members).map(([role, id]) => [role, copyOf.get(id)]);
+      if (copied.every(([, id]) => id !== undefined))
+        out.families.push({ kind, ...Object.fromEntries(copied) });
     }
   }
   return out;

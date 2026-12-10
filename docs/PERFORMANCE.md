@@ -451,7 +451,9 @@ Arguments: map id, origin, output directory (default `bench-out/editor`), second
 | `ON_BENCH_EDITOR_WINDOWS` | All windows. Comma-separated subset of the table below. |
 
 Mirroring reflects the source map with a period of twice its size. Seams join equal values. Node lanes,
-objects and fish mirror at node resolution. The script's authored units repeat in every tile.
+objects, chests and fish mirror at node resolution. The script's units and families repeat in every
+tile; its places and weather areas stay put. Lists stop at the format's caps. Up to 1500x1500, the
+largest map side.
 
 The windows run under a whole-map snowfall. Each one's RAF p95 has a 20 ms design target.
 
