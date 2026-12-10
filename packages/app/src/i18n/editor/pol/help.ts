@@ -34,7 +34,7 @@ export const help = {
     cleanView: 'czysty widok do zrzutu ekranu: chowa cały interfejs i pomoce na mapie; {key} lub Esc wraca',
     putDown: 'przerywa, odkłada narzędzie; bez narzędzia otwiera menu',
     opposite:
-      'odwrotność lewego: obniża, usuwa drogę lub obiekty (Postaw: przeciągnięcie, tylko tej samej kategorii; klik wraca do Wskaźnika); anuluje wklejanie, pobieranie z mapy, przeciąganie',
+      'odwrotność lewego: obniża, usuwa drogę lub obiekty (Postaw: przeciągnięcie, tylko z tej samej części katalogu; klik wraca do Wskaźnika); anuluje wklejanie, pobieranie z mapy, przeciąganie',
     wheelBrush: 'rozmiar pędzla; przy włączonym przełączniku kółka: samo kółko',
     pick: 'pobiera z mapy, czym malować',
     brush: 'mniejszy, większy pędzel, szerokość drogi, gumka',

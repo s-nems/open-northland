@@ -20,14 +20,34 @@ export const objects = {
       'Zabarwia obiekty krajobrazu pod pędzlem, na przykład drzewa i krzaki, kolorem z tabeli barw gry. Podłoża nie rusza.',
     key: 'Klawisz: {key}',
   },
-  categories: {
-    label: 'Co stawiasz',
+  departments: {
+    nature: { label: 'Przyroda', tip: 'Rośliny, skały, złoża, zwierzęta i ławice ryb.' },
+    supplies: { label: 'Zasoby', tip: 'Towary leżące na ziemi i skrzynie z nagrodą.' },
+    decor: {
+      label: 'Ozdoby',
+      tip: 'Budynki i namioty, ruiny, wraki, posągi, lochy, mosty, efekty i inne ozdoby, które do nikogo nie należą.',
+    },
+    christmas: { label: 'Święta', tip: 'Świąteczne figury i ozdoby.' },
+    players: {
+      label: 'Gracze',
+      tip: 'To, co należy do gracza: budynki i drogowskazy, ludzie, wehikuły i palisady.',
+    },
+    technical: {
+      label: 'Techniczne',
+      tip: 'Etapy i znaczniki oraz to, co zostaje po ścince, wydobyciu i zbieraniu. Gra stawia je zwykle sama.',
+    },
+  },
+  sections: {
     plants: {
       label: 'Rośliny',
       tip: 'Drzewa, krzaki, grzyby, zioła i zboże, a do tego trawy, kwiaty i bagna.',
       words: 'roślina drzewo las krzak krzew grzyb zioło trawa kwiat',
     },
-    rocks: { label: 'Skały', tip: 'Skały, z których jest kamień.', words: 'skała kamień kamieniołom' },
+    rocks: {
+      label: 'Skały',
+      tip: 'Skały, z których jest kamień, ich resztki i skały w wodzie.',
+      words: 'skała kamień kamieniołom głaz',
+    },
     deposits: {
       label: 'Złoża',
       tip: 'Kopalnie żelaza, złota i gliny.',
@@ -35,11 +55,6 @@ export const objects = {
     },
     animals: { label: 'Zwierzęta', tip: 'Stada zwierząt.', words: 'zwierzę stado zwierzyna' },
     fish: { label: 'Ławice ryb', tip: 'Ryby w wodzie.', words: 'ryby ryba ławica łowisko' },
-    effects: {
-      label: 'Efekty',
-      tip: 'Mgła, wodospady, fale przy brzegu, ogień i dym.',
-      words: 'efekt mgła wodospad fala ogień dym',
-    },
     goods: {
       label: 'Towary',
       tip: 'Towary leżące na ziemi: jedzenie, materiały, narzędzia, broń, zbroje, mikstury i amulety.',
@@ -50,40 +65,94 @@ export const objects = {
       tip: 'Skrzynie z nagrodą, zamknięte i otwarte.',
       words: 'skrzynia kufer skarb nagroda',
     },
-    decor: {
-      label: 'Ozdoby',
-      tip: 'Ruiny, wraki, kości, posągi, postacie z misji, namioty i kamienne kręgi.',
-      words: 'ozdoba dekoracja ruina wrak posąg',
+    houses: {
+      label: 'Budynki i namioty',
+      tip: 'Domy, chaty i namioty, które stoją jako ozdoba i do nikogo nie należą.',
+      words: 'budynek dom chata namiot',
     },
-    other: {
-      label: 'Inne',
-      tip: 'Mosty, lochy i jaskinie, urobek, blokady i znaczniki.',
-      words: 'inne',
+    ruins: {
+      label: 'Ruiny i gruz',
+      tip: 'Ruiny, gruz, kamyki i patyki.',
+      words: 'ruina gruz kamyk patyk rumowisko',
     },
-    walls: {
-      label: 'Palisady',
-      tip: 'Palisada, którą buduje gracz, jej bramy i słupy. Należy do wybranego gracza albo do nikogo.',
-      words: 'palisada brama płot ogrodzenie częstokół mur',
+    wrecks: {
+      label: 'Wraki i kości',
+      tip: 'Wraki statków, szkielety, kości i padlina.',
+      words: 'wrak statek szkielet kość padlina',
     },
-    buildings: { label: 'Budynki', tip: 'Budynki graczy.', words: 'budynek dom chata warsztat' },
+    figures: {
+      label: 'Posągi i postacie',
+      tip: 'Posągi, bogowie i postacie z misji.',
+      words: 'posąg pomnik postać bóg figura',
+    },
+    dungeons: {
+      label: 'Lochy i jaskinie',
+      tip: 'Ściany i bramy lochów, wejścia do jaskiń, płyty naciskowe i kamienne bloki.',
+      words: 'loch jaskinia grota brama płyta blok',
+    },
+    bridges: {
+      label: 'Mosty i przystanie',
+      tip: 'Mosty, pomosty i przystanie.',
+      words: 'most pomost przystań port',
+    },
+    effects: {
+      label: 'Efekty',
+      tip: 'Mgła, wodospady, fale i zmarszczki na wodzie, ogień, dym i motyle.',
+      words: 'efekt mgła wodospad fala ogień dym motyl',
+    },
+    ornaments: {
+      label: 'Inne ozdoby',
+      tip: 'Dzbany, kryształy, obeliski, kamienne kręgi i reszta ozdób.',
+      words: 'ozdoba dekoracja dzban kryształ obelisk',
+    },
+    christmasFigures: {
+      label: 'Figury świąteczne',
+      tip: 'Mikołaj, bałwany, lodowe jelenie i orły oraz inne świąteczne figury.',
+      words: 'święta mikołaj bałwan jeleń orzeł',
+    },
+    christmasOrnaments: {
+      label: 'Ozdoby świąteczne',
+      tip: 'Choinka, prezenty, śnieżne murki i stosy śnieżek.',
+      words: 'święta choinka prezent śnieg śnieżka',
+    },
+    buildings: {
+      label: 'Budynki',
+      tip: 'Budynki i drogowskazy graczy.',
+      words: 'budynek dom chata warsztat drogowskaz',
+    },
     people: {
       label: 'Ludzie',
       tip: 'Ludzie graczy: dzieci, kobiety, mężczyźni, zawody i żołnierze.',
       words: 'ludzie człowiek osadnik żołnierz',
     },
     vehicles: { label: 'Wehikuły', tip: 'Wozy i statki graczy.', words: 'wehikuł pojazd wóz statek łódź' },
-    signposts: { label: 'Drogowskazy', tip: 'Drogowskazy graczy.', words: 'drogowskaz znak droga' },
+    walls: {
+      label: 'Palisady',
+      tip: 'Palisada, którą buduje gracz, jej bramy i słupy. Należy do wybranego gracza albo do nikogo.',
+      words: 'palisada brama płot ogrodzenie częstokół mur',
+    },
+    markers: {
+      label: 'Etapy i znaczniki',
+      tip: 'Znaki i znaczniki graczy, padające drzewa, rozkładające się ciała i blokady. Gra stawia je zwykle sama.',
+      words: 'etap znacznik znak blokada',
+    },
+    gathered: {
+      label: 'Zebrane i wydobyte',
+      tip: 'To, co zostaje po ścince, wydobyciu i zbieraniu: pnie, ruda, kamień, zboże, zioła, skóra i mięso.',
+      words: 'zebrane wydobyte pień ruda urobek',
+    },
   },
+  tree: { label: 'Co stawiasz', whole: 'Cały dział' },
   recent: 'Ostatnie',
   search: 'Szukaj: las, ruda, skrzynia',
   searchLabel: 'Szukaj obiektu',
-  searchTip: 'Szuka w nazwie, w zwykłych słowach i w oryginalnej nazwie grafiki, we wszystkich kategoriach.',
+  searchTip: 'Szuka w nazwie, w zwykłych słowach i w oryginalnej nazwie grafiki, we wszystkich działach.',
   noMatch:
     'Nic nie pasuje do „{query}”. Katalog może nie mieć takiego obiektu: spróbuj innej nazwy albo krótszego słowa.',
-  fromCategory: 'Więcej z kategorii „{category}”',
+  fromSection: 'Więcej: {section}',
   allKinds: {
     label: 'Wszystko',
-    tip: 'Cały katalog, kategoria po kategorii. Wyszukiwanie zaczyna od wszystkich kategorii naraz, a przycisk kategorii zawęża wyniki do niej.',
+    tip: 'Cały katalog, dział po dziale. Wyszukiwanie zaczyna od wszystkich działów naraz, a wybrany dział albo jego część zawęża wyniki.',
   },
   catalogue: 'Obiekty do postawienia',
   shelf: {
@@ -143,7 +212,7 @@ export const objects = {
     wonder:
       '{name}, cud świata. Stoi jako budynek wybranego gracza, ale nikt w nim nie mieszka ani nie pracuje.',
   },
-  markers: 'Etapy i znaczniki',
+  signposts: 'Drogowskazy',
   variant: {
     line: 'Wariant {at} z {count}: {kind}. Następny: {key}.',
     one: 'Ten obiekt ma jeden wariant.',
@@ -156,7 +225,6 @@ export const objects = {
   find: {
     label: 'Znajdź na mapie…',
     choose: 'Wybierz, co znaleźć',
-    whole: 'Cała kategoria',
     single: 'Jeden rodzaj',
     kindCount: '{kind} ({count})',
     previous: 'Poprzedni',
@@ -172,20 +240,60 @@ export const objects = {
     deposits: { one: '{count} złoże', few: '{count} złoża', many: '{count} złóż' },
     animals: { one: '{count} zwierzę', few: '{count} zwierzęta', many: '{count} zwierząt' },
     fish: { one: '{count} ławica', few: '{count} ławice', many: '{count} ławic' },
-    effects: { one: '{count} efekt', few: '{count} efekty', many: '{count} efektów' },
     goods: { one: '{count} towar', few: '{count} towary', many: '{count} towarów' },
     chests: { one: '{count} skrzynia', few: '{count} skrzynie', many: '{count} skrzyń' },
-    decor: { one: '{count} ozdoba', few: '{count} ozdoby', many: '{count} ozdób' },
+    houses: {
+      one: '{count} ozdobny budynek',
+      few: '{count} ozdobne budynki',
+      many: '{count} ozdobnych budynków',
+    },
+    ruins: {
+      one: '{count} element ruin i gruzu',
+      few: '{count} elementy ruin i gruzu',
+      many: '{count} elementów ruin i gruzu',
+    },
+    wrecks: { one: '{count} szczątek', few: '{count} szczątki', many: '{count} szczątków' },
+    figures: { one: '{count} figura', few: '{count} figury', many: '{count} figur' },
+    dungeons: {
+      one: '{count} element lochu',
+      few: '{count} elementy lochów',
+      many: '{count} elementów lochów',
+    },
+    bridges: {
+      one: '{count} most lub przystań',
+      few: '{count} mosty lub przystanie',
+      many: '{count} mostów lub przystani',
+    },
+    effects: { one: '{count} efekt', few: '{count} efekty', many: '{count} efektów' },
+    ornaments: { one: '{count} inna ozdoba', few: '{count} inne ozdoby', many: '{count} innych ozdób' },
+    christmasFigures: {
+      one: '{count} figura świąteczna',
+      few: '{count} figury świąteczne',
+      many: '{count} figur świątecznych',
+    },
+    christmasOrnaments: {
+      one: '{count} ozdoba świąteczna',
+      few: '{count} ozdoby świąteczne',
+      many: '{count} ozdób świątecznych',
+    },
+    buildings: { one: '{count} budynek', few: '{count} budynki', many: '{count} budynków' },
+    people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' },
+    vehicles: { one: '{count} wehikuł', few: '{count} wehikuły', many: '{count} wehikułów' },
     walls: {
       one: '{count} element palisady',
       few: '{count} elementy palisady',
       many: '{count} elementów palisady',
     },
-    other: { one: '{count} inny obiekt', few: '{count} inne obiekty', many: '{count} innych obiektów' },
-    buildings: { one: '{count} budynek', few: '{count} budynki', many: '{count} budynków' },
-    people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' },
-    vehicles: { one: '{count} wehikuł', few: '{count} wehikuły', many: '{count} wehikułów' },
-    signposts: { one: '{count} drogowskaz', few: '{count} drogowskazy', many: '{count} drogowskazów' },
+    markers: {
+      one: '{count} etap lub znacznik',
+      few: '{count} etapy lub znaczniki',
+      many: '{count} etapów lub znaczników',
+    },
+    gathered: {
+      one: '{count} zebrany obiekt',
+      few: '{count} zebrane obiekty',
+      many: '{count} zebranych obiektów',
+    },
   },
   hidden: {
     line: 'Ukryte: {objects} zamkniętego gracza {seat}. Gra ich nie tworzy.',
@@ -195,8 +303,7 @@ export const objects = {
   eraser: {
     filter: 'Co usuwa gumka',
     all: 'Wszystko',
-    allTip:
-      'Wszystko pod gumką: rośliny, skały, złoża, zwierzęta, ryby, efekty, towary, skrzynie, ozdoby, inne, palisady, budynki, ludzie, wehikuły i drogowskazy.',
+    allTip: 'Wszystko pod gumką, z każdego działu. Dział albo jedna jego część zawęża gumkę do siebie.',
     size: 'Rozmiar gumki',
     sizeTip: 'Zmniejsz lub zwiększ gumkę: [ i ]',
     note: 'Usuwa obiekty pod gumką, podłoża nie rusza. Jedno pociągnięcie to jedno cofnięcie. O obiekty z grup reguł i o ich powiązania gumka najpierw zapyta.',
@@ -453,10 +560,10 @@ export const objects = {
     startNote:
       'Ludzie gracza zostają na mapie. Nowa kwatera główna znów da mu start, który przestawisz i któremu zmienisz zestaw. Cofnij (Ctrl + Z) przywraca wszystko.',
   },
-  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+  /** The names of the editor lists' groups, by department and the name the list gives: every group of more
    *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
-    plants: {
+    nature: {
       'Dead trees': 'Martwe drzewa',
       Bushes: 'Krzaki',
       'Snow-covered bushes': 'Krzaki w śniegu',
@@ -515,21 +622,22 @@ export const objects = {
       'swamp bubbles': 'Bąble na bagnie',
       'lily flowers': 'Kwitnące lilie wodne',
       'lily leaves': 'Liście lilii wodnej',
-    },
-    rocks: {
       'Khaki stone': 'Skały brunatne',
       'Grey stones': 'Skały szare',
       'Snow-covered stones': 'Skały ośnieżone',
-      'Group - stones khaki': 'Skały brunatne z kamykami',
-    },
-    deposits: {
       Clay: 'Złoża gliny',
       Gold: 'Złoża złota',
       'Iron ore': 'Złoża żelaza',
       'mountain mix': 'Skały ze złożami',
       'Group - clay': 'Złoża gliny z kamykami',
+      'stones khaki small': 'Skały brunatne, resztki',
+      'stones grey small': 'Skały szare, resztki',
+      'stones snow small': 'Skały ośnieżone, resztki',
+      'stones water': 'Skały w wodzie',
+      'stones water small': 'Skały w wodzie, resztki',
     },
     decor: {
+      'Group - stones khaki': 'Skały brunatne z kamykami',
       'Amphorae & Pots': 'Amfory i dzbany',
       Rubble: 'Patyki i kamyki',
       Wreckage: 'Szczątki wraku',
@@ -544,8 +652,6 @@ export const objects = {
       barrels: 'Beczki z wraku',
       Pot_a: 'Dzbany',
       'cadaver 01': 'Padlina',
-      'cadaver human bones01': 'Kości',
-      skeleton_01: 'Szkielety',
       'statue fly 01': 'Harpia lub syrena 1',
       'statue fly 02': 'Harpia lub syrena 2',
       'statue fly 03': 'Harpia lub syrena 3',
@@ -558,16 +664,7 @@ export const objects = {
       'wonderlamp ghost': 'Dżiny z lampy',
       'heimdall horn': 'Rogi Heimdalla',
       'statue byz': 'Posągi bizantyjskie',
-    },
-    other: {
       'Blocks of stone': 'Głazy',
-      'OrangeTree 01 falling': 'Padające pomarańcze',
-      'snow OrangeTree 01 falling': 'Padające pomarańcze w śniegu',
-      'stones khaki small': 'Skały brunatne, resztki',
-      'stones grey small': 'Skały szare, resztki',
-      'stones snow small': 'Skały ośnieżone, resztki',
-      'stones water': 'Skały w wodzie',
-      'stones water small': 'Skały w wodzie, resztki',
       butterfly01: 'Motyle',
       'wonder artifacts mix': 'Kryształy',
       'triggerplate 01 (down)': 'Płyty naciskowe 1',
@@ -577,6 +674,12 @@ export const objects = {
       'stone blocks': 'Bloki kamienne',
       'stone plates': 'Płyty kamienne',
       'pillar 01': 'Kolumny',
+    },
+    technical: {
+      'cadaver human bones01': 'Kości',
+      skeleton_01: 'Szkielety',
+      'OrangeTree 01 falling': 'Padające pomarańcze',
+      'snow OrangeTree 01 falling': 'Padające pomarańcze w śniegu',
       'cadaver rabbit meat': 'Martwe zające',
     },
   },
@@ -941,21 +1044,14 @@ export const objects = {
       'c statue eskimo': 'śnieg',
     },
   },
-  groups: {
+  parts: {
     trees: 'Drzewa',
     bushes: 'Krzaki',
     mushrooms: 'Grzyby',
     crops: 'Zioła i zboże',
     meadow: 'Trawy, kwiaty i bagna',
-    gathered: 'Zebrane i wydobyte',
-    dungeon: 'Lochy i jaskinie',
-    bridges: 'Mosty i przystanie',
-    rest: 'Pozostałe',
-    buildings: 'Budynki i namioty',
-    ruins: 'Ruiny i gruz',
-    wrecks: 'Wraki i kości',
-    figures: 'Posągi i postacie',
-    ornaments: 'Inne ozdoby',
+    stone: 'Dają kamień',
+    stoneless: 'Nie dają kamienia',
   },
   palisades: {
     axis: '{name}, {axis}',
@@ -1116,7 +1212,7 @@ export const objects = {
     untints: 'zdejmuje barwę z obiektów',
     pickTint: 'pobiera barwę obiektu',
     pinsSample: 'pokazuje barwy na tym obiekcie',
-    putsDownOrErases: 'klik wraca do wskaźnika, przeciągnięcie usuwa obiekty tej samej kategorii',
+    putsDownOrErases: 'klik wraca do wskaźnika, przeciągnięcie usuwa obiekty z tej samej części katalogu',
   },
   properties: {
     family: {
@@ -1504,7 +1600,7 @@ export const objects = {
   select: {
     filter: 'Zaznaczaj',
     all: 'Wszystko',
-    filterTip: 'Co bierze kliknięcie i prostokąt na mapie: wszystko albo jedna kategoria.',
+    filterTip: 'Co bierze kliknięcie i prostokąt na mapie: wszystko, cały dział albo jedna jego część.',
     empty:
       'Kliknij obiekt na mapie, żeby go zaznaczyć. Shift + klik dodaje go albo odejmuje, a przeciągnięcie od pustego miejsca zaznacza prostokąt.',
     count: {

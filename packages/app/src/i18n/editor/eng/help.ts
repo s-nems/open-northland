@@ -34,7 +34,7 @@ export const help = {
       'clean view for a screenshot: hides the whole interface and the marks on the map; {key} or Esc comes back',
     putDown: 'cancels, puts the tool down; with no tool, opens the menu',
     opposite:
-      "the left's opposite: lowers, removes road or objects (Place: a drag, same category only; a click returns to the Pointer); cancels a paste, a pick from the map, a drag",
+      "the left's opposite: lowers, removes road or objects (Place: a drag, same section only; a click returns to the Pointer); cancels a paste, a pick from the map, a drag",
     wheelBrush: 'brush size; with the wheel toggle on: the wheel alone',
     pick: 'picks what to paint from the map',
     brush: 'smaller, larger brush, road width, eraser',

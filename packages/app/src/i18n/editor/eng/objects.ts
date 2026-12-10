@@ -18,14 +18,34 @@ export const objects = {
       "Tints the landscape objects under the brush, trees and bushes for one, with a colour of the game's colour table. Leaves the ground alone.",
     key: 'Key: {key}',
   },
-  categories: {
-    label: 'What you place',
+  departments: {
+    nature: { label: 'Nature', tip: 'Plants, rocks, deposits, animals and fish shoals.' },
+    supplies: { label: 'Supplies', tip: 'Goods lying on the ground and reward chests.' },
+    decor: {
+      label: 'Decor',
+      tip: 'Buildings and tents, ruins, wrecks, statues, dungeons, bridges, effects and other decorations that belong to no one.',
+    },
+    christmas: { label: 'Christmas', tip: 'Christmas figures and decorations.' },
+    players: {
+      label: 'Players',
+      tip: 'What a player owns: buildings and signposts, people, vehicles and palisades.',
+    },
+    technical: {
+      label: 'Technical',
+      tip: 'Stages and markers, and what felling, mining and gathering leave behind. The game usually places these itself.',
+    },
+  },
+  sections: {
     plants: {
       label: 'Plants',
       tip: 'Trees, bushes, mushrooms, herbs and grain, and the meadow’s grass, flowers and swamps.',
       words: 'plant tree forest wood bush mushroom herb grass flower',
     },
-    rocks: { label: 'Rocks', tip: 'Rocks that give stone.', words: 'rock stone quarry' },
+    rocks: {
+      label: 'Rocks',
+      tip: 'Rocks that give stone, their remains and rocks in water.',
+      words: 'rock stone quarry boulder',
+    },
     deposits: {
       label: 'Deposits',
       tip: 'Mines of iron, gold and clay.',
@@ -33,11 +53,6 @@ export const objects = {
     },
     animals: { label: 'Animals', tip: 'Herds of animals.', words: 'animal herd game' },
     fish: { label: 'Fish shoals', tip: 'Fish in the water.', words: 'fish shoal fishing' },
-    effects: {
-      label: 'Effects',
-      tip: 'Fog, waterfalls, shore waves, fire and smoke.',
-      words: 'effect fog waterfall wave fire smoke',
-    },
     goods: {
       label: 'Goods',
       tip: 'Goods lying on the ground: food, materials, tools, weapons, armour, potions and amulets.',
@@ -48,25 +63,60 @@ export const objects = {
       tip: 'Reward chests, closed and open.',
       words: 'chest coffer treasure reward',
     },
-    decor: {
-      label: 'Decor',
-      tip: 'Ruins, wrecks, bones, statues, story figures, tents and stone circles.',
-      words: 'decor decoration ruin wreck statue',
+    houses: {
+      label: 'Buildings and tents',
+      tip: 'Houses, huts and tents that stand as decoration and belong to no one.',
+      words: 'building house hut tent',
     },
-    other: {
-      label: 'Other',
-      tip: 'Bridges, dungeons and caves, gathered pieces, blockers and markers.',
-      words: 'other',
+    ruins: {
+      label: 'Ruins and rubble',
+      tip: 'Ruins, rubble, pebbles and sticks.',
+      words: 'ruin rubble pebble stick debris',
     },
-    walls: {
-      label: 'Palisades',
-      tip: 'The palisade a player builds, its gates and posts. It belongs to the chosen player or to no one.',
-      words: 'palisade gate fence wall',
+    wrecks: {
+      label: 'Wrecks and bones',
+      tip: 'Shipwrecks, skeletons, bones and carcasses.',
+      words: 'wreck ship skeleton bone carcass',
+    },
+    figures: {
+      label: 'Statues and figures',
+      tip: 'Statues, gods and the figures of missions.',
+      words: 'statue figure god character',
+    },
+    dungeons: {
+      label: 'Dungeons and caves',
+      tip: 'Dungeon walls and gates, cave entrances, pressure plates and stone blocks.',
+      words: 'dungeon cave gate plate block',
+    },
+    bridges: {
+      label: 'Bridges and harbours',
+      tip: 'Bridges, piers and harbours.',
+      words: 'bridge pier harbour port',
+    },
+    effects: {
+      label: 'Effects',
+      tip: 'Fog, waterfalls, waves and ripples, fire, smoke and butterflies.',
+      words: 'effect fog waterfall wave fire smoke butterfly',
+    },
+    ornaments: {
+      label: 'Other decorations',
+      tip: 'Pots, crystals, obelisks, stone circles and the rest of the decorations.',
+      words: 'decoration ornament pot crystal obelisk',
+    },
+    christmasFigures: {
+      label: 'Christmas figures',
+      tip: 'Santa, snowmen, ice deer and eagles, and other Christmas figures.',
+      words: 'christmas santa snowman deer eagle',
+    },
+    christmasOrnaments: {
+      label: 'Christmas decorations',
+      tip: 'The Christmas tree, presents, snow walls and snowball piles.',
+      words: 'christmas tree present gift snow snowball',
     },
     buildings: {
       label: 'Buildings',
-      tip: "The players' buildings.",
-      words: 'building house hut workshop',
+      tip: "The players' buildings and signposts.",
+      words: 'building house hut workshop signpost',
     },
     people: {
       label: 'People',
@@ -74,18 +124,33 @@ export const objects = {
       words: 'people person settler soldier',
     },
     vehicles: { label: 'Vehicles', tip: "The players' carts and ships.", words: 'vehicle cart ship boat' },
-    signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
+    walls: {
+      label: 'Palisades',
+      tip: 'The palisade a player builds, its gates and posts. It belongs to the chosen player or to no one.',
+      words: 'palisade gate fence wall',
+    },
+    markers: {
+      label: 'Stages and markers',
+      tip: "The players' signs and markers, falling trees, decaying bodies and blockers. The game usually places these itself.",
+      words: 'stage marker sign blocker',
+    },
+    gathered: {
+      label: 'Gathered and mined',
+      tip: 'What felling, mining and gathering leave: trunks, ore, stone, grain, herbs, hide and meat.',
+      words: 'gathered mined trunk ore',
+    },
   },
+  tree: { label: 'What you place', whole: 'The whole department' },
   recent: 'Recent',
   search: 'Search: forest, ore, chest',
   searchLabel: 'Search for an object',
-  searchTip: 'Matches the name, everyday words and the original graphic name, in every category.',
+  searchTip: 'Matches the name, everyday words and the original graphic name, in every department.',
   noMatch:
     'Nothing matches “{query}”. The catalogue may have no such object: try another name or a shorter word.',
-  fromCategory: 'More from {category}',
+  fromSection: 'More from {section}',
   allKinds: {
     label: 'All',
-    tip: 'The whole catalogue, category by category. A search starts in every category at once, and a category button narrows the hits to it.',
+    tip: 'The whole catalogue, department by department. A search starts in every department at once, and a department or section button narrows the hits to it.',
   },
   catalogue: 'Objects to place',
   shelf: {
@@ -144,7 +209,7 @@ export const objects = {
     wonder:
       '{name}, a wonder of the world. Stands as a building of the chosen player, but nobody lives or works in it.',
   },
-  markers: 'Stages and markers',
+  signposts: 'Signposts',
   variant: {
     line: 'Variant {at} of {count}: {kind}. Next: {key}.',
     one: 'This object has one variant.',
@@ -157,7 +222,6 @@ export const objects = {
   find: {
     label: 'Find on the map…',
     choose: 'Choose what to find',
-    whole: 'A whole category',
     single: 'One kind',
     kindCount: '{kind} ({count})',
     previous: 'Previous',
@@ -173,16 +237,64 @@ export const objects = {
     deposits: { one: '{count} deposit', few: '{count} deposits', many: '{count} deposits' },
     animals: { one: '{count} animal', few: '{count} animals', many: '{count} animals' },
     fish: { one: '{count} shoal', few: '{count} shoals', many: '{count} shoals' },
-    effects: { one: '{count} effect', few: '{count} effects', many: '{count} effects' },
     goods: { one: '{count} good', few: '{count} goods', many: '{count} goods' },
     chests: { one: '{count} chest', few: '{count} chests', many: '{count} chests' },
-    decor: { one: '{count} decoration', few: '{count} decorations', many: '{count} decorations' },
-    walls: { one: '{count} palisade piece', few: '{count} palisade pieces', many: '{count} palisade pieces' },
-    other: { one: '{count} other object', few: '{count} other objects', many: '{count} other objects' },
+    houses: {
+      one: '{count} decorative building',
+      few: '{count} decorative buildings',
+      many: '{count} decorative buildings',
+    },
+    ruins: {
+      one: '{count} piece of ruin or rubble',
+      few: '{count} pieces of ruins and rubble',
+      many: '{count} pieces of ruins and rubble',
+    },
+    wrecks: {
+      one: '{count} wreck or bone',
+      few: '{count} wrecks and bones',
+      many: '{count} wrecks and bones',
+    },
+    figures: {
+      one: '{count} statue or figure',
+      few: '{count} statues and figures',
+      many: '{count} statues and figures',
+    },
+    dungeons: { one: '{count} dungeon piece', few: '{count} dungeon pieces', many: '{count} dungeon pieces' },
+    bridges: {
+      one: '{count} bridge or harbour',
+      few: '{count} bridges and harbours',
+      many: '{count} bridges and harbours',
+    },
+    effects: { one: '{count} effect', few: '{count} effects', many: '{count} effects' },
+    ornaments: {
+      one: '{count} other decoration',
+      few: '{count} other decorations',
+      many: '{count} other decorations',
+    },
+    christmasFigures: {
+      one: '{count} Christmas figure',
+      few: '{count} Christmas figures',
+      many: '{count} Christmas figures',
+    },
+    christmasOrnaments: {
+      one: '{count} Christmas decoration',
+      few: '{count} Christmas decorations',
+      many: '{count} Christmas decorations',
+    },
     buildings: { one: '{count} building', few: '{count} buildings', many: '{count} buildings' },
     people: { one: '{count} person', few: '{count} people', many: '{count} people' },
     vehicles: { one: '{count} vehicle', few: '{count} vehicles', many: '{count} vehicles' },
-    signposts: { one: '{count} signpost', few: '{count} signposts', many: '{count} signposts' },
+    walls: { one: '{count} palisade piece', few: '{count} palisade pieces', many: '{count} palisade pieces' },
+    markers: {
+      one: '{count} stage or marker',
+      few: '{count} stages and markers',
+      many: '{count} stages and markers',
+    },
+    gathered: {
+      one: '{count} gathered object',
+      few: '{count} gathered objects',
+      many: '{count} gathered objects',
+    },
   },
   hidden: {
     line: 'Hidden: {objects} of closed player {seat}. The game does not create them.',
@@ -193,7 +305,7 @@ export const objects = {
     filter: 'What the eraser removes',
     all: 'Everything',
     allTip:
-      'Everything under the eraser: plants, rocks, deposits, animals, fish, effects, goods, chests, decor, the rest, palisades, buildings, people, vehicles and signposts.',
+      'Everything under the eraser, from every department. A department or one of its sections narrows the eraser to it.',
     size: 'Eraser size',
     sizeTip: 'Make the eraser smaller or larger: [ and ]',
     note: 'Removes the objects under the eraser and leaves the ground alone. One stroke is one undo step. For objects of a rule’s group and for their links the eraser asks first.',
@@ -446,10 +558,10 @@ export const objects = {
     startNote:
       "The player's people stay on the map. A new headquarters gives the player a start again, which you can move and give a kit. Undo (Ctrl + Z) brings everything back.",
   },
-  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+  /** The names of the editor lists' groups, by department and the name the list gives: every group of more
    *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
-    plants: {
+    nature: {
       'Dead trees': 'Dead trees',
       Bushes: 'Bushes',
       'Snow-covered bushes': 'Bushes in snow',
@@ -508,21 +620,22 @@ export const objects = {
       'swamp bubbles': 'Swamp bubbles',
       'lily flowers': 'Flowering water lilies',
       'lily leaves': 'Water lily leaves',
-    },
-    rocks: {
       'Khaki stone': 'Brown rocks',
       'Grey stones': 'Grey rocks',
       'Snow-covered stones': 'Snowy rocks',
-      'Group - stones khaki': 'Brown rocks with pebbles',
-    },
-    deposits: {
       Clay: 'Clay deposits',
       Gold: 'Gold deposits',
       'Iron ore': 'Iron deposits',
       'mountain mix': 'Rocks with deposits',
       'Group - clay': 'Clay deposits with pebbles',
+      'stones khaki small': 'Brown rocks, remains',
+      'stones grey small': 'Grey rocks, remains',
+      'stones snow small': 'Snowy rocks, remains',
+      'stones water': 'Rocks in water',
+      'stones water small': 'Rocks in water, remains',
     },
     decor: {
+      'Group - stones khaki': 'Brown rocks with pebbles',
       'Amphorae & Pots': 'Amphorae and jugs',
       Rubble: 'Sticks and pebbles',
       Wreckage: 'Wreckage',
@@ -537,8 +650,6 @@ export const objects = {
       barrels: 'Wreck barrels',
       Pot_a: 'Jugs',
       'cadaver 01': 'Carcasses',
-      'cadaver human bones01': 'Bones',
-      skeleton_01: 'Skeletons',
       'statue fly 01': 'Harpy or siren 1',
       'statue fly 02': 'Harpy or siren 2',
       'statue fly 03': 'Harpy or siren 3',
@@ -551,16 +662,7 @@ export const objects = {
       'wonderlamp ghost': 'Genies of the lamp',
       'heimdall horn': "Heimdall's horns",
       'statue byz': 'Byzantine statues',
-    },
-    other: {
       'Blocks of stone': 'Boulders',
-      'OrangeTree 01 falling': 'Falling orange trees',
-      'snow OrangeTree 01 falling': 'Falling orange trees in snow',
-      'stones khaki small': 'Brown rocks, remains',
-      'stones grey small': 'Grey rocks, remains',
-      'stones snow small': 'Snowy rocks, remains',
-      'stones water': 'Rocks in water',
-      'stones water small': 'Rocks in water, remains',
       butterfly01: 'Butterflies',
       'wonder artifacts mix': 'Crystals',
       'triggerplate 01 (down)': 'Pressure plates 1',
@@ -570,6 +672,12 @@ export const objects = {
       'stone blocks': 'Stone blocks',
       'stone plates': 'Stone slabs',
       'pillar 01': 'Pillars',
+    },
+    technical: {
+      'cadaver human bones01': 'Bones',
+      skeleton_01: 'Skeletons',
+      'OrangeTree 01 falling': 'Falling orange trees',
+      'snow OrangeTree 01 falling': 'Falling orange trees in snow',
       'cadaver rabbit meat': 'Rabbit carcasses',
     },
   },
@@ -934,21 +1042,14 @@ export const objects = {
       'c statue eskimo': 'snow',
     },
   },
-  groups: {
+  parts: {
     trees: 'Trees',
     bushes: 'Bushes',
     mushrooms: 'Mushrooms',
     crops: 'Herbs and grain',
     meadow: 'Grass, flowers and swamps',
-    gathered: 'Gathered and mined',
-    dungeon: 'Dungeons and caves',
-    bridges: 'Bridges and harbours',
-    rest: 'Other',
-    buildings: 'Buildings and tents',
-    ruins: 'Ruins and rubble',
-    wrecks: 'Wrecks and bones',
-    figures: 'Statues and figures',
-    ornaments: 'Other decorations',
+    stone: 'Give stone',
+    stoneless: 'Give no stone',
   },
   palisades: {
     axis: '{name}, {axis}',
@@ -1112,7 +1213,7 @@ export const objects = {
     untints: 'takes the tint off objects',
     pickTint: "takes the object's tint",
     pinsSample: 'shows the tints on this object',
-    putsDownOrErases: 'click returns to the pointer, drag removes objects of the same category',
+    putsDownOrErases: 'click returns to the pointer, drag removes objects of the same section',
   },
   properties: {
     family: {
@@ -1503,7 +1604,8 @@ export const objects = {
   select: {
     filter: 'Rectangle takes',
     all: 'Everything',
-    filterTip: 'What a click and a rectangle on the map take: everything or one category.',
+    filterTip:
+      'What a click and a rectangle on the map take: everything, a whole department or one of its sections.',
     empty:
       'Click an object on the map to select it. Shift + click adds or removes it, and a drag from an empty spot selects a rectangle.',
     count: {

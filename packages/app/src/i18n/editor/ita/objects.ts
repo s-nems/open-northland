@@ -20,14 +20,34 @@ export const objects = {
       "Tinge gli oggetti del paesaggio sotto il pennello, per esempio alberi e cespugli, con un colore della tabella dei colori del gioco. Il suolo resta com'è.",
     key: 'Tasto: {key}',
   },
-  categories: {
-    label: 'Cosa posi',
+  departments: {
+    nature: { label: 'Natura', tip: 'Piante, rocce, giacimenti, animali e banchi di pesci.' },
+    supplies: { label: 'Risorse', tip: 'Merci a terra e casse con ricompensa.' },
+    decor: {
+      label: 'Decorazioni',
+      tip: 'Edifici e tende, rovine, relitti, statue, segrete, ponti, effetti e altre decorazioni che non appartengono a nessuno.',
+    },
+    christmas: { label: 'Natale', tip: 'Personaggi e decorazioni di Natale.' },
+    players: {
+      label: 'Giocatori',
+      tip: 'Ciò che appartiene a un giocatore: edifici e cartelli indicatori, persone, veicoli e palizzate.',
+    },
+    technical: {
+      label: 'Tecnici',
+      tip: 'Fasi e marcatori, e ciò che resta di abbattimento, estrazione e raccolta. Di solito li posa il gioco.',
+    },
+  },
+  sections: {
     plants: {
       label: 'Piante',
       tip: 'Alberi, cespugli, funghi, erbe e grano, oltre a erba, fiori e paludi.',
       words: 'pianta albero bosco legno cespuglio fungo erba grano fiore',
     },
-    rocks: { label: 'Rocce', tip: 'Rocce che danno pietra.', words: 'roccia pietra cava' },
+    rocks: {
+      label: 'Rocce',
+      tip: "Rocce che danno pietra, i loro resti e rocce nell'acqua.",
+      words: 'roccia pietra cava masso',
+    },
     deposits: {
       label: 'Giacimenti',
       tip: 'Miniere di ferro, oro e argilla.',
@@ -35,11 +55,6 @@ export const objects = {
     },
     animals: { label: 'Animali', tip: 'Branchi di animali.', words: 'animale branco selvaggina' },
     fish: { label: 'Banchi di pesci', tip: "Pesci nell'acqua.", words: 'pesce pesci banco pesca' },
-    effects: {
-      label: 'Effetti',
-      tip: 'Nebbia, cascate, onde sulla riva, fuoco e fumo.',
-      words: 'effetto nebbia cascata onda fuoco fumo',
-    },
     goods: {
       label: 'Merci',
       tip: 'Merci a terra: cibo, materiali, attrezzi, armi, armature, pozioni e amuleti.',
@@ -50,25 +65,60 @@ export const objects = {
       tip: 'Casse con ricompensa, chiuse e aperte.',
       words: 'cassa forziere tesoro ricompensa',
     },
-    decor: {
-      label: 'Decorazioni',
-      tip: 'Rovine, relitti, ossa, statue, personaggi delle missioni, tende e cerchi di pietre.',
-      words: 'decorazione ornamento rovina relitto statua',
+    houses: {
+      label: 'Edifici e tende',
+      tip: 'Case, capanne e tende che stanno lì come decorazione e non appartengono a nessuno.',
+      words: 'edificio casa capanna tenda',
     },
-    other: {
-      label: 'Altro',
-      tip: 'Ponti, segrete e grotte, materiali raccolti, blocchi e marcatori.',
-      words: 'altro',
+    ruins: {
+      label: 'Rovine e macerie',
+      tip: 'Rovine, macerie, sassolini e bastoni.',
+      words: 'rovina macerie sasso sassolino bastone detriti',
     },
-    walls: {
-      label: 'Palizzate',
-      tip: 'La palizzata che costruisce un giocatore, i suoi cancelli e i suoi pali. Appartiene al giocatore scelto o a nessuno.',
-      words: 'palizzata cancello steccato recinto staccionata mura',
+    wrecks: {
+      label: 'Relitti e ossa',
+      tip: 'Relitti di navi, scheletri, ossa e carcasse.',
+      words: 'relitto nave scheletro osso carcassa',
+    },
+    figures: {
+      label: 'Statue e personaggi',
+      tip: 'Statue, dèi e i personaggi delle missioni.',
+      words: 'statua personaggio dio figura',
+    },
+    dungeons: {
+      label: 'Segrete e grotte',
+      tip: 'Muri e cancelli delle segrete, ingressi di grotte, piastre a pressione e blocchi di pietra.',
+      words: 'segreta grotta caverna cancello piastra blocco',
+    },
+    bridges: {
+      label: 'Ponti e approdi',
+      tip: 'Ponti, pontili e porti.',
+      words: 'ponte pontile approdo porto',
+    },
+    effects: {
+      label: 'Effetti',
+      tip: 'Nebbia, cascate, onde e increspature, fuoco, fumo e farfalle.',
+      words: 'effetto nebbia cascata onda fuoco fumo farfalla',
+    },
+    ornaments: {
+      label: 'Altre decorazioni',
+      tip: 'Vasi, cristalli, obelischi, cerchi di pietre e le altre decorazioni.',
+      words: 'decorazione ornamento vaso cristallo obelisco',
+    },
+    christmasFigures: {
+      label: 'Personaggi natalizi',
+      tip: 'Babbo Natale, pupazzi di neve, cervi e aquile di ghiaccio e altri personaggi natalizi.',
+      words: 'natale babbo pupazzo neve cervo aquila',
+    },
+    christmasOrnaments: {
+      label: 'Decorazioni natalizie',
+      tip: "L'albero di Natale, i regali, i muri di neve e i mucchi di palle di neve.",
+      words: 'natale albero regalo neve palla',
     },
     buildings: {
       label: 'Edifici',
-      tip: 'Gli edifici dei giocatori.',
-      words: 'edificio casa capanna laboratorio',
+      tip: 'Gli edifici e i cartelli indicatori dei giocatori.',
+      words: 'edificio casa capanna laboratorio cartello',
     },
     people: {
       label: 'Persone',
@@ -80,22 +130,33 @@ export const objects = {
       tip: 'I carri e le navi dei giocatori.',
       words: 'veicolo carro carretto nave barca',
     },
-    signposts: {
-      label: 'Cartelli indicatori',
-      tip: 'I cartelli indicatori dei giocatori.',
-      words: 'cartello indicatore segnale strada',
+    walls: {
+      label: 'Palizzate',
+      tip: 'La palizzata che costruisce un giocatore, i suoi cancelli e i suoi pali. Appartiene al giocatore scelto o a nessuno.',
+      words: 'palizzata cancello steccato recinto staccionata mura',
+    },
+    markers: {
+      label: 'Fasi e marcatori',
+      tip: 'Segni e marcatori dei giocatori, alberi che cadono, corpi in decomposizione e blocchi. Di solito li posa il gioco.',
+      words: 'fase marcatore segno blocco',
+    },
+    gathered: {
+      label: 'Raccolti ed estratti',
+      tip: 'Ciò che lasciano abbattimento, estrazione e raccolta: tronchi, minerale, pietra, grano, erbe, cuoio e carne.',
+      words: 'raccolto estratto tronco minerale',
     },
   },
+  tree: { label: 'Cosa posi', whole: 'Tutto il reparto' },
   recent: 'Recenti',
   search: 'Cerca: bosco, minerale, cassa',
   searchLabel: 'Cerca un oggetto',
-  searchTip: 'Cerca nel nome, nelle parole comuni e nel nome originale della grafica, in tutte le categorie.',
+  searchTip: 'Cerca nel nome, nelle parole comuni e nel nome originale della grafica, in tutti i reparti.',
   noMatch:
     'Nessun risultato per «{query}». Il catalogo forse non ha un oggetto simile: prova un altro nome o una parola più corta.',
-  fromCategory: 'Altro da «{category}»',
+  fromSection: 'Altro da «{section}»',
   allKinds: {
     label: 'Tutto',
-    tip: "L'intero catalogo, categoria per categoria. Una ricerca parte da tutte le categorie insieme, e il pulsante di una categoria restringe i risultati a quella.",
+    tip: "L'intero catalogo, reparto per reparto. Una ricerca parte da tutti i reparti insieme, e il pulsante di un reparto o di una sua sezione restringe i risultati a quella.",
   },
   catalogue: 'Oggetti da posare',
   shelf: {
@@ -153,7 +214,7 @@ export const objects = {
     wonder:
       '{name}, una meraviglia del mondo. Sta come edificio del giocatore scelto, ma nessuno ci abita né ci lavora.',
   },
-  markers: 'Fasi e marcatori',
+  signposts: 'Cartelli indicatori',
   variant: {
     line: 'Variante {at} di {count}: {kind}. Successiva: {key}.',
     one: 'Questo oggetto ha una sola variante.',
@@ -166,7 +227,6 @@ export const objects = {
   find: {
     label: 'Trova sulla mappa…',
     choose: 'Scegli cosa trovare',
-    whole: "Un'intera categoria",
     single: 'Un tipo',
     kindCount: '{kind} ({count})',
     previous: 'Precedente',
@@ -182,23 +242,67 @@ export const objects = {
     deposits: { one: '{count} giacimento', few: '{count} giacimenti', many: '{count} giacimenti' },
     animals: { one: '{count} animale', few: '{count} animali', many: '{count} animali' },
     fish: { one: '{count} banco', few: '{count} banchi', many: '{count} banchi' },
-    effects: { one: '{count} effetto', few: '{count} effetti', many: '{count} effetti' },
     goods: { one: '{count} merce', few: '{count} merci', many: '{count} merci' },
     chests: { one: '{count} cassa', few: '{count} casse', many: '{count} casse' },
-    decor: { one: '{count} decorazione', few: '{count} decorazioni', many: '{count} decorazioni' },
+    houses: {
+      one: '{count} edificio decorativo',
+      few: '{count} edifici decorativi',
+      many: '{count} edifici decorativi',
+    },
+    ruins: {
+      one: '{count} elemento di rovine o macerie',
+      few: '{count} elementi di rovine e macerie',
+      many: '{count} elementi di rovine e macerie',
+    },
+    wrecks: { one: '{count} relitto o osso', few: '{count} relitti e ossa', many: '{count} relitti e ossa' },
+    figures: {
+      one: '{count} statua o personaggio',
+      few: '{count} statue e personaggi',
+      many: '{count} statue e personaggi',
+    },
+    dungeons: {
+      one: '{count} elemento di segreta',
+      few: '{count} elementi di segrete',
+      many: '{count} elementi di segrete',
+    },
+    bridges: {
+      one: '{count} ponte o approdo',
+      few: '{count} ponti e approdi',
+      many: '{count} ponti e approdi',
+    },
+    effects: { one: '{count} effetto', few: '{count} effetti', many: '{count} effetti' },
+    ornaments: {
+      one: '{count} altra decorazione',
+      few: '{count} altre decorazioni',
+      many: '{count} altre decorazioni',
+    },
+    christmasFigures: {
+      one: '{count} personaggio natalizio',
+      few: '{count} personaggi natalizi',
+      many: '{count} personaggi natalizi',
+    },
+    christmasOrnaments: {
+      one: '{count} decorazione natalizia',
+      few: '{count} decorazioni natalizie',
+      many: '{count} decorazioni natalizie',
+    },
+    buildings: { one: '{count} edificio', few: '{count} edifici', many: '{count} edifici' },
+    people: { one: '{count} persona', few: '{count} persone', many: '{count} persone' },
+    vehicles: { one: '{count} veicolo', few: '{count} veicoli', many: '{count} veicoli' },
     walls: {
       one: '{count} elemento di palizzata',
       few: '{count} elementi di palizzata',
       many: '{count} elementi di palizzata',
     },
-    other: { one: '{count} altro oggetto', few: '{count} altri oggetti', many: '{count} altri oggetti' },
-    buildings: { one: '{count} edificio', few: '{count} edifici', many: '{count} edifici' },
-    people: { one: '{count} persona', few: '{count} persone', many: '{count} persone' },
-    vehicles: { one: '{count} veicolo', few: '{count} veicoli', many: '{count} veicoli' },
-    signposts: {
-      one: '{count} cartello indicatore',
-      few: '{count} cartelli indicatori',
-      many: '{count} cartelli indicatori',
+    markers: {
+      one: '{count} fase o marcatore',
+      few: '{count} fasi e marcatori',
+      many: '{count} fasi e marcatori',
+    },
+    gathered: {
+      one: '{count} oggetto raccolto',
+      few: '{count} oggetti raccolti',
+      many: '{count} oggetti raccolti',
     },
   },
   hidden: {
@@ -210,7 +314,7 @@ export const objects = {
     filter: 'Cosa toglie la gomma',
     all: 'Tutto',
     allTip:
-      'Tutto sotto la gomma: piante, rocce, giacimenti, animali, pesci, effetti, merci, casse, decorazioni, altro, palizzate, edifici, persone, veicoli e cartelli indicatori.',
+      'Tutto sotto la gomma, da ogni reparto. Un reparto o una sua sezione restringe la gomma a quella.',
     size: 'Gomma',
     sizeTip: 'Rimpicciolisci o ingrandisci la gomma: [ e ]',
     note: "Toglie gli oggetti sotto la gomma e lascia il suolo com'è. Un tratto è un passo da annullare. Per gli oggetti del gruppo di una regola e per i loro legami la gomma chiede prima.",
@@ -463,10 +567,10 @@ export const objects = {
     startNote:
       'Le persone del giocatore restano sulla mappa. Un nuovo quartier generale gli ridà una partenza, che potrai spostare e a cui potrai cambiare la dotazione. Annulla (Ctrl + Z) riporta tutto indietro.',
   },
-  /** The names of the editor lists' groups, by category and the name the list gives: every group of more
+  /** The names of the editor lists' groups, by department and the name the list gives: every group of more
    *  than one graphic, and one of a single graphic another group of it would share a label with. */
   groupNames: {
-    plants: {
+    nature: {
       'Dead trees': 'Alberi morti',
       Bushes: 'Cespugli',
       'Snow-covered bushes': 'Cespugli nella neve',
@@ -525,21 +629,22 @@ export const objects = {
       'swamp bubbles': 'Bolle di palude',
       'lily flowers': 'Ninfee in fiore',
       'lily leaves': 'Foglie di ninfea',
-    },
-    rocks: {
       'Khaki stone': 'Rocce brune',
       'Grey stones': 'Rocce grigie',
       'Snow-covered stones': 'Rocce innevate',
-      'Group - stones khaki': 'Rocce brune con sassolini',
-    },
-    deposits: {
       Clay: "Giacimenti d'argilla",
       Gold: "Giacimenti d'oro",
       'Iron ore': 'Giacimenti di ferro',
       'mountain mix': 'Rocce con giacimenti',
       'Group - clay': "Giacimenti d'argilla con sassolini",
+      'stones khaki small': 'Rocce brune, resti',
+      'stones grey small': 'Rocce grigie, resti',
+      'stones snow small': 'Rocce innevate, resti',
+      'stones water': "Rocce nell'acqua",
+      'stones water small': "Rocce nell'acqua, resti",
     },
     decor: {
+      'Group - stones khaki': 'Rocce brune con sassolini',
       'Amphorae & Pots': 'Anfore e brocche',
       Rubble: 'Rametti e sassolini',
       Wreckage: 'Rottami del relitto',
@@ -554,8 +659,6 @@ export const objects = {
       barrels: 'Barili del relitto',
       Pot_a: 'Brocche',
       'cadaver 01': 'Carcasse',
-      'cadaver human bones01': 'Ossa',
-      skeleton_01: 'Scheletri',
       'statue fly 01': 'Arpia o sirena 1',
       'statue fly 02': 'Arpia o sirena 2',
       'statue fly 03': 'Arpia o sirena 3',
@@ -568,16 +671,7 @@ export const objects = {
       'wonderlamp ghost': 'Geni della lampada',
       'heimdall horn': 'Corni di Heimdall',
       'statue byz': 'Statue bizantine',
-    },
-    other: {
       'Blocks of stone': 'Massi',
-      'OrangeTree 01 falling': 'Aranci che cadono',
-      'snow OrangeTree 01 falling': 'Aranci nella neve che cadono',
-      'stones khaki small': 'Rocce brune, resti',
-      'stones grey small': 'Rocce grigie, resti',
-      'stones snow small': 'Rocce innevate, resti',
-      'stones water': "Rocce nell'acqua",
-      'stones water small': "Rocce nell'acqua, resti",
       butterfly01: 'Farfalle',
       'wonder artifacts mix': 'Cristalli',
       'triggerplate 01 (down)': 'Piastre a pressione 1',
@@ -587,6 +681,12 @@ export const objects = {
       'stone blocks': 'Blocchi di pietra',
       'stone plates': 'Lastre di pietra',
       'pillar 01': 'Colonne',
+    },
+    technical: {
+      'cadaver human bones01': 'Ossa',
+      skeleton_01: 'Scheletri',
+      'OrangeTree 01 falling': 'Aranci che cadono',
+      'snow OrangeTree 01 falling': 'Aranci nella neve che cadono',
       'cadaver rabbit meat': 'Lepri morte',
     },
   },
@@ -951,21 +1051,14 @@ export const objects = {
       'c statue eskimo': 'neve',
     },
   },
-  groups: {
+  parts: {
     trees: 'Alberi',
     bushes: 'Cespugli',
     mushrooms: 'Funghi',
     crops: 'Erbe e grano',
     meadow: 'Erba, fiori e paludi',
-    gathered: 'Raccolti ed estratti',
-    dungeon: 'Segrete e grotte',
-    bridges: 'Ponti e approdi',
-    rest: 'Altro',
-    buildings: 'Edifici e tende',
-    ruins: 'Rovine e macerie',
-    wrecks: 'Relitti e ossa',
-    figures: 'Statue e personaggi',
-    ornaments: 'Altre decorazioni',
+    stone: 'Danno pietra',
+    stoneless: 'Non danno pietra',
   },
   palisades: {
     axis: '{name}, {axis}',
@@ -1132,7 +1225,7 @@ export const objects = {
     untints: 'toglie la tinta dagli oggetti',
     pickTint: "prende la tinta dell'oggetto",
     pinsSample: 'mostra le tinte su questo oggetto',
-    putsDownOrErases: 'clic torna al puntatore, trascinare toglie oggetti della stessa categoria',
+    putsDownOrErases: 'clic torna al puntatore, trascinare toglie oggetti della stessa sezione',
   },
   properties: {
     family: {
@@ -1530,7 +1623,8 @@ export const objects = {
   select: {
     filter: 'Il rettangolo prende',
     all: 'Tutto',
-    filterTip: 'Cosa prendono un clic e un rettangolo sulla mappa: tutto o una sola categoria.',
+    filterTip:
+      'Cosa prendono un clic e un rettangolo sulla mappa: tutto, un intero reparto o una sua sezione.',
     empty:
       'Clicca un oggetto sulla mappa per selezionarlo. Maiusc + clic lo aggiunge o lo toglie, e un trascinamento da un punto vuoto seleziona un rettangolo.',
     count: {
