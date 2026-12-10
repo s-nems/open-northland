@@ -4,7 +4,11 @@ import { halfCellToScreenX, halfCellToScreenY, type MapObjectSprite } from '@ope
 import { describe, expect, it } from 'vitest';
 import { openGround, uniformGround } from '../../../../editor/test/support/ground.js';
 import type { LoadedMapObjects, MapObjectsData } from '../../../src/content/object-gfx/objects.js';
-import { createDrawnLandscape, type LandscapeSurface } from '../../../src/editor/view/landscape.js';
+import {
+  createDrawnLandscape,
+  type LandscapeSurface,
+  SLICE_PLACEMENTS,
+} from '../../../src/editor/view/landscape.js';
 
 const WIDTH = 8;
 const HEIGHT = 6;
@@ -282,6 +286,33 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     await loading;
     await landscape.settled();
     expect(fake.shown()).toEqual([STONE]);
+  });
+
+  it('places a list longer than a slice a task apart, in node order, and lists it whole', async () => {
+    // A square map whose every node holds a tree, more than one slice of them.
+    const side = Math.ceil(Math.sqrt(SLICE_PLACEMENTS) / 2) + 1;
+    const opened = openGround(uniformGround(side, side, 'meadow green', 'meadow 01'));
+    const edit = opened.model.editTerrain(null);
+    const tree = edit.nameIndex('objects', 'tree');
+    const nodes = side * 2 * side * 2;
+    for (let at = 0; at < nodes; at++) edit.set('objectType', at, tree);
+    edit.finish(STEP);
+    const fake = layer(opened.terrain, new Map());
+    const adds: MapObjectSprite[][] = [];
+    let addsBeforeTask: number | null = null;
+    const surface: LandscapeSurface = {
+      ...fake.surface,
+      addMapObjects(objects) {
+        if (adds.length === 0) setTimeout(() => (addsBeforeTask = adds.length));
+        adds.push([...objects]);
+      },
+    };
+    const objects = await createDrawnLandscape(opened.terrain, surface, fake.loader, REACH).load();
+    expect(objects.placements.length / 3).toBe(nodes);
+    expect(adds.map((added) => added.length)).toEqual([SLICE_PLACEMENTS, nodes - SLICE_PLACEMENTS]);
+    expect(addsBeforeTask).toBe(1);
+    const order = adds.flat().map((sprite) => sprite.y * side * 2 + sprite.x);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it('picks a picture that reaches rows below its node', async () => {

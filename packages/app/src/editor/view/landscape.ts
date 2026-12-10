@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, NEUTRAL_TINT, type NodeBox } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT, type NodeBox, PLACEMENT_STRIDE } from '@open-northland/data';
 import { type EditorTerrain, NO_CHEST, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CellBox,
@@ -9,7 +9,7 @@ import {
   TILE_HALF_H,
   TILE_HALF_W,
 } from '@open-northland/render';
-import type { MapObjectLoader, MapObjectsData } from '../../content/object-gfx/objects.js';
+import type { LoadedMapObjects, MapObjectLoader, MapObjectsData } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 import { type MovedCells, takeMovedCells } from './moved-cells.js';
 
@@ -47,6 +47,24 @@ const STILL_TICK = 0;
 /** The flat decor of a block is batched once the view first shows it, so opening a large map pays for
  *  the blocks on screen. */
 const DECOR_BUILD: DecorBuild = 'whenShown';
+/** The placements a change places in one task: about a tenth of a second's work on a desktop. */
+export const SLICE_PLACEMENTS = 50_000;
+
+/** Resolves in a task after this one, past what the page draws meanwhile. */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve));
+}
+
+/** Placements `first` to `end` of `objects`, their type indexes into its whole type list. */
+function sliceOf(objects: MapObjectsData, first: number, end: number): MapObjectsData {
+  if (first === 0 && end * PLACEMENT_STRIDE === objects.placements.length) return objects;
+  return {
+    types: objects.types,
+    placements: objects.placements.slice(first * PLACEMENT_STRIDE, end * PLACEMENT_STRIDE),
+    levels: objects.levels?.slice(first, end),
+    ...(objects.tints === undefined ? {} : { tints: objects.tints.slice(first, end) }),
+  };
+}
 
 /**
  * The map's landscape objects on the renderer, one per node of the terrain's object lanes, each shaded by
@@ -166,11 +184,25 @@ export function createDrawnLandscape(
   });
 
   /** Place the objects of `box` again, of its nodes those `keep` keeps, and bring the layer to them;
-   *  resolves with the list placed. */
+   *  resolves with the list placed. A long list is placed {@link SLICE_PLACEMENTS} at a time, a task
+   *  apart, so a large map's load leaves the page free to draw between them. */
   const refresh = async (asked: NodeBox, keep?: NodeTest): Promise<MapObjectsData> => {
     const box = clip(asked);
     const { objects, nodes, typeOf } = listed(box, keep);
-    const loaded = nodes.length === 0 ? null : await loader(objects);
+    const count = nodes.length;
+    for (let first = 0; first === 0 || first < count; first += SLICE_PLACEMENTS) {
+      if (first > 0) await nextTask();
+      const end = Math.min(count, first + SLICE_PLACEMENTS);
+      const loaded = count === 0 ? null : await loader(sliceOf(objects, first, end));
+      if (first === 0) removeGone(box, nodes, keep);
+      place(objects, nodes, typeOf, first, end, loaded);
+    }
+    return objects;
+  };
+
+  /** Take off the layer the objects of `box` placed before whose node, of those `keep` keeps, holds
+   *  none of `nodes` now. */
+  const removeGone = (box: NodeBox, nodes: readonly number[], keep: NodeTest | undefined): void => {
     const stands = new Set(nodes);
     for (let hy = box.minHy; hy <= box.maxHy; hy++) {
       for (let hx = box.minHx; hx <= box.maxHx; hx++) {
@@ -181,12 +213,25 @@ export function createDrawnLandscape(
         if (!bare.has(node)) surface.removeMapObject(before.sprite);
       }
     }
+  };
+
+  /** Bring the layer to the placements `first` to `end` of `objects`, as `loaded` drew them from that
+   *  stretch of the list. */
+  const place = (
+    objects: MapObjectsData,
+    nodes: readonly number[],
+    typeOf: readonly string[],
+    first: number,
+    end: number,
+    loaded: LoadedMapObjects | null,
+  ): void => {
     const moves = new Map<MapObjectSprite, MapObjectSprite>();
     const added: MapObjectSprite[] = [];
-    for (const [ordinal, node] of nodes.entries()) {
+    for (let ordinal = first; ordinal < end; ordinal++) {
+      const node = nodes[ordinal] ?? 0;
       const type = typeOf[ordinal] ?? '';
       const level = objects.levels?.[ordinal] ?? 0;
-      const sprite = loaded?.byPlacement.get(ordinal);
+      const sprite = loaded?.byPlacement.get(ordinal - first);
       const before = placed.get(node);
       const shown = !bare.has(node);
       const same = before !== undefined && before.type === type && before.level === level;
@@ -205,7 +250,6 @@ export function createDrawnLandscape(
     }
     if (moves.size > 0) surface.moveMapObjects(moves);
     if (added.length > 0) surface.addMapObjects(added, DECOR_BUILD);
-    return objects;
   };
 
   return {
