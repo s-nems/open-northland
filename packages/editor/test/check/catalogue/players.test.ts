@@ -165,6 +165,12 @@ describe('the seat checks', () => {
     expect(checked(band(6), 'players.bandLeastPastMost')).toMatchObject([
       { params: { seat: 1, task: 1, min: 6, max: 5 }, to: { path: ['tasks', 0, 'soldiers', 'max'] } },
     ]);
+    // Attacks on one area pool their bounds, so the pair may still get soldiers.
+    const pair = plan([
+      { ...attack, soldiers: { min: 6, max: 5 } },
+      { ...attack, soldiers: { min: 0, max: 10 } },
+    ]);
+    expect(checked(pair, 'players.bandLeastPastMost')).toEqual([]);
   });
 
   it("names a seat's buildings of another people's set, counted, and none of its own or a shared set", () => {

@@ -154,7 +154,8 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
         atLine('rules.tributeWithoutGoods');
       if (line.kind === 'setSignal' && !heard(script, line.seat, line.signal)) atLine('rules.signalUnheard');
       if (takesFromGroups(line, grouped)) atLine('rules.countUngroups');
-      if (line.kind === 'ruleHolds' && line.rule === rule.id) atLine('rules.readsItself');
+      if (line.kind === 'ruleHolds' && line.rule === rule.id && undecidedBySelf(rule))
+        atLine('rules.readsItself');
       if (line.kind === 'teleportSeatFromArea' && endsWithin(script, line.area, line.destination))
         atLine('rules.movedWithinArea');
       if (networked && list === 'actions' && TRAVELS.has(line.kind)) atLine('rules.travelOnMultiplayer');
@@ -162,6 +163,11 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
   }
   return findings;
 }
+
+/** Whether a rule that reads itself can never fire: the game cannot judge that condition, which leaves
+ *  the rule undecided where it needs every condition, none, or has no other. */
+const undecidedBySelf = (rule: Rule): boolean =>
+  rule.require === 'all' || rule.require === 'none' || rule.conditions.length === 1;
 
 /** Whether point `to` lies within the range of area `from`, where the game moves nobody out of it. */
 function endsWithin(script: ScriptDocument, from: string | null, to: string | null): boolean {

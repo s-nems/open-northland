@@ -243,7 +243,11 @@ describe('the rule traps', () => {
           ],
           actions: [move('p1'), move('p2')],
         }),
-        rule('r2', {}),
+        // Under `any` another condition decides the rule, so reading itself is no trap.
+        rule('r2', {
+          require: 'any',
+          conditions: [{ kind: 'ruleHolds', rule: 'r2' }, { kind: 'always' }],
+        }),
       ],
       { places },
     );
@@ -254,7 +258,7 @@ describe('the rule traps', () => {
   });
 
   it('names a journey to another map only on a map listed for multiplayer', () => {
-    const journey = (types: readonly ListingType[]) => {
+    const journey = (types: ListingType[]) => {
       const model = mapOf(scriptWith([rule('r1', { actions: [{ kind: 'returnToMainMap' }] })]));
       model.setMeta({ ...model.meta, listing: { ...model.meta.listing, types } }, ['seats']);
       return checked(model).filter((row) => row.check === 'rules.travelOnMultiplayer');

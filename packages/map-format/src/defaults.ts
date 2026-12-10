@@ -85,11 +85,11 @@ const STICKY_CONDITIONS = [
   'counterIs',
   'forceInArea',
 ];
-const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance', 'attackSeat', 'patrol', 'landing'];
-/** The tasks that take a band of soldiers. */
+/** The tasks that take a band of soldiers, each with a weight. */
 const BAND_TASKS = ['defend', 'attack', 'attackSeat', 'patrol', 'landing'];
-/** The tasks with no weight: those that act each time their condition turns on, a build, the towers' crew. */
-const UNWEIGHTED_TASKS = ['setParts', 'switchOnRule', 'build', 'manTowers'];
+/** The tasks with no weight: those that act once or each time their condition turns on, a build, the
+ *  towers' crew. */
+const UNWEIGHTED_TASKS = ['spawnPeople', 'setStance', 'setParts', 'switchOnRule', 'build', 'manTowers'];
 
 /** The script document's optional fields. */
 export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
@@ -149,8 +149,8 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'computer.conditions[kind=buildingInArea].finishedOnly': 'none',
   'computer.conditions[kind=buildingInArea].houseType': 'none',
   'computer.conditions[kind=signalRaised].raisedAtStart': 'none',
-  ...absent('computer.tasks', [...WEIGHTED_TASKS, ...UNWEIGHTED_TASKS, 'disband'], 'label'),
-  ...absent('computer.tasks', [...WEIGHTED_TASKS, ...UNWEIGHTED_TASKS], 'inactive'),
+  ...absent('computer.tasks', [...BAND_TASKS, ...UNWEIGHTED_TASKS, 'disband'], 'label'),
+  ...absent('computer.tasks', [...BAND_TASKS, ...UNWEIGHTED_TASKS], 'inactive'),
   ...absent('computer.tasks', BAND_TASKS, 'soldiers.max'),
   ...figureAt('computer.tasks[kind=spawnPeople].figure'),
   'computer.tasks[kind=spawnPeople].once': 'none',

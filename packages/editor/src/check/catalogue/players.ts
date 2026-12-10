@@ -136,7 +136,11 @@ export const planTraps: Check<MapModel> = {
               { key: id, params: { seat: plan.seat, task: at + 1, min, ...params } },
               { kind: 'plan', seat: plan.seat, path: ['tasks', at, 'soldiers', 'max'] },
             );
-          if (max !== undefined && min > max) return [trap('players.bandLeastPastMost', { max })];
+          // Attacks on one area pool their bounds, so one of them alone says nothing.
+          const pooled =
+            task.kind === 'attack' &&
+            plan.tasks.some((other) => other !== task && other.kind === 'attack' && other.area === task.area);
+          if (max !== undefined && min > max && !pooled) return [trap('players.bandLeastPastMost', { max })];
           return task.kind === 'defend' && min > 0 && max === undefined
             ? [trap('players.defendWithoutCap', {})]
             : [];
