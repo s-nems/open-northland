@@ -11,7 +11,7 @@ import {
   type CensusKind,
   freeNodes,
   type LandscapeKind,
-  type ObjectCategory,
+  type ObjectSection,
 } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
@@ -39,9 +39,9 @@ import {
 } from './amounts.js';
 import {
   type CatalogueEntry,
-  categoryOf,
+  entrySection,
   type HerdEntry,
-  NATION_CATEGORIES,
+  NATION_SECTIONS,
   offered,
   ofNation,
   rarelyPlaced,
@@ -62,7 +62,7 @@ import { createNationSwitch } from './owned/nations.js';
 import { createPlacingLook } from './owned/placing-look.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import {
-  choiceCategory,
+  choiceSection,
   type HousePicture,
   type OwnedPicture,
   type PlaceChoice,
@@ -248,7 +248,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const placeable = catalogue.filter(offered);
   const root = element('div', 'editor-stage__body editor-objects');
   const first =
-    placeable.find((entry) => categoryOf(entry) === 'plants' && !rarelyPlaced(entry)) ?? placeable[0];
+    placeable.find((entry) => entrySection(entry) === 'plants' && !rarelyPlaced(entry)) ?? placeable[0];
   if (first === undefined)
     return {
       element: root,
@@ -272,7 +272,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   /** The group that stands for graphic `name` while the catalogue shows groups. */
   const groupOf = (name: string): GroupEntry | undefined => groups.find((entry) => entry.covers.has(name));
   const grouped = new Set(groups.flatMap((entry) => [...entry.covers]));
-  const groupCategories = new Set(groups.map((entry) => entry.group.category));
+  const groupSections = new Set(groups.map((entry) => entry.group.section));
   const choices: readonly PlaceChoice[] = [...presets, ...groups, ...placeable];
   const herdEntries = new Map(
     catalogue.flatMap((entry): [string, HerdEntry][] =>
@@ -343,7 +343,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         element: nations.element,
         offers: (entry) =>
           entry.thing === 'preset' || entry.thing === 'group' || ofNation(entry, nations.nation()),
-        heads: (category) => NATION_CATEGORIES.has(category),
+        heads: (section) => NATION_SECTIONS.has(section),
       },
       ...(groups.length === 0
         ? []
@@ -351,7 +351,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
             {
               element: view.element,
               offers: inView,
-              heads: (category: ObjectCategory) => groupCategories.has(category),
+              heads: (section: ObjectSection) => groupSections.has(section),
             },
           ]),
     ],
@@ -379,7 +379,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     onChoose(entry, remembered) {
       // A kind of another people, from „Ostatnie”, takes the switch to its people.
       if (entry.thing === 'owned' && !ofNation(entry, nations.nation())) nations.pick(entry.tribe);
-      // A category arms its first kind itself while „Postaw” is taken up, and only chooses it under the
+      // A chip arms its first kind itself while „Postaw” is taken up, and only chooses it under the
       // pointer; every other choice is the author's and takes up „Postaw”.
       if (remembered) picker.remember(entry);
       select(entry, remembered || tool === 'place');
@@ -395,6 +395,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
   const eraseOptions = createEraseOptions(
     words,
+    new Set(catalogue.map(entrySection)),
     (next) => {
       eraser = { ...eraser, ...next };
       show();
@@ -428,13 +429,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     options: () => eraser,
     isHeadquarters: deps.choices.isHeadquarters,
     erases: () => open && tool === 'erase' && !deps.busy(),
-    // A drag of the right button under „Postaw” erases its own category: one node wide placing singly,
+    // A drag of the right button under „Postaw” erases its own section: one node wide placing singly,
     // the brush's width with the brush. A pick armed over the brush takes the button; placing singly arms
     // the map itself, and any other pick puts it down.
     opposite: () => {
       if (!open || tool !== 'place' || deps.busy() || (mode === 'brush' && deps.map.armed())) return null;
       const size = mode === 'brush' ? scatter.optionsOf(brush).size : BRUSH_SIZE.least;
-      return { filter: choiceCategory(chosen), size };
+      return { filter: choiceSection(chosen), size };
     },
     putDown: () => chooseTool('pointer'),
     toast: deps.toast,
@@ -804,7 +805,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     else nations.pick(taken.tribe);
   }
   /** The nation switch moved: the people's art loads, the catalogue shows its kinds, and an armed kind of
-   *  another people gives way to the same kind of this one, else the category's first. */
+   *  another people gives way to the same kind of this one, else the first of its section. */
   function nationChanged(): void {
     const tribe = content.tribeTypes.get(nations.nation());
     if (tribe !== undefined) deps.map.prepareTribe(tribe);
@@ -818,7 +819,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         entry.slug === slug &&
         ofNation(entry, nations.nation()),
     );
-    const next = same ?? picker.firstOf(categoryOf(chosen));
+    const next = same ?? picker.firstOf(entrySection(chosen));
     if (next !== undefined) select(next, tool === 'place');
   }
   /** Whether the catalogue lists `choice` as the view switch stands: a group, or a graphic of one, not

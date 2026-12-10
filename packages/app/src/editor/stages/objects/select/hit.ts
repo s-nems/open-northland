@@ -1,16 +1,18 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
-  type CategoryFilter,
+  filterTakes,
   type LandscapeKind,
   MOST_SELECTED,
   NO_OBJECTS,
   nodeIndex,
-  type ObjectCategory,
+  type ObjectFilter,
+  type ObjectSection,
   type ObjectSet,
+  RESIDUAL_SECTION,
   setSize,
   shownUnits,
-  unitCategory,
+  unitSection,
 } from '@open-northland/editor/objects';
 import type { UnitId } from '@open-northland/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
@@ -187,11 +189,11 @@ export function thingsIn(
   kinds: ReadonlyMap<string, LandscapeKind>,
   box: WorldBox,
   lift: ObjectsMap['lift'],
-  filter: CategoryFilter,
+  filter: ObjectFilter,
   held: ObjectSet,
 ): ObjectSet | { readonly count: number } {
   const { terrain, script } = scope;
-  const takes = (category: ObjectCategory): boolean => filter === 'all' || filter === category;
+  const takes = (section: ObjectSection): boolean => filterTakes(filter, section);
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
   // The ground lifts a node up the screen, never down, and an odd row stands half a node further right.
@@ -205,7 +207,7 @@ export function thingsIn(
     return x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
   };
   const { objectType } = terrain.lanes;
-  const categories = landscapeCategories(scope, kinds);
+  const sections = terrain.names.objects.map((name) => kinds.get(name)?.section ?? RESIDUAL_SECTION);
   let count = setSize(held);
   /** Takes `key` into `keys` while the selection has room, and counts it. */
   const take = <Key>(keys: Set<Key>, key: Key): void => {
@@ -217,7 +219,12 @@ export function thingsIn(
     for (let hx = x0; hx <= x1; hx++) {
       const node = hy * nodeWidth + hx;
       const type = objectType[node] ?? NO_OBJECT;
-      if (type !== NO_OBJECT && takes(categories[type] ?? 'other') && !held.nodes.has(node) && inside(hx, hy))
+      if (
+        type !== NO_OBJECT &&
+        takes(sections[type] ?? RESIDUAL_SECTION) &&
+        !held.nodes.has(node) &&
+        inside(hx, hy)
+      )
         take(nodes, node);
     }
   }
@@ -230,7 +237,7 @@ export function thingsIn(
   const shown = shownUnits(script);
   const units = new Set<UnitId>();
   for (const unit of script.units)
-    if (inside(unit.hx, unit.hy) && shown(unit) && takes(unitCategory(unit.kind)) && !held.units.has(unit.id))
+    if (inside(unit.hx, unit.hy) && shown(unit) && takes(unitSection(unit.kind)) && !held.units.has(unit.id))
       take(units, unit.id);
   if (count > MOST_SELECTED) return { count };
   return nodes.size + shoals.size + units.size === 0 ? NO_OBJECTS : { nodes, shoals, units };

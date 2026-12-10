@@ -10,7 +10,7 @@ import {
   type ResizeFrame,
   readSide,
 } from '@open-northland/editor/model';
-import type { ObjectCategory } from '@open-northland/editor/objects';
+import type { ObjectSection } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   commitResize,
@@ -46,9 +46,9 @@ export interface ResizeDialogDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly rules: GroundRules;
-  /** The category of a landscape kind by its name, as the Obiekty catalogue shows it; „Inne” for one the
-   *  content lacks. */
-  readonly categoryOf: (name: string) => ObjectCategory;
+  /** The section of a landscape kind by its name, as the Obiekty catalogue shows it; the one of what no
+   *  rule files for one the content lacks. */
+  readonly sectionOf: (name: string) => ObjectSection;
   readonly isHeadquarters: HeadquartersTest;
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
   readonly scale: number;

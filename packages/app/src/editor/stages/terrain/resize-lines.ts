@@ -1,5 +1,5 @@
 import type { CellSize, ResizeAnchor, ResizeFrame } from '@open-northland/editor/model';
-import type { ObjectCategory } from '@open-northland/editor/objects';
+import { OBJECT_SECTIONS, type ObjectSection } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
 import type { ResizeLosses, ResizeStrays } from '@open-northland/editor/terrain';
@@ -55,7 +55,7 @@ export interface LostLinesDeps {
   readonly words: EditorMessages;
   /** The script the losses were read from, which names the seats, the starts and the rules. */
   readonly script: ScriptDocument;
-  readonly categoryOf: (name: string) => ObjectCategory;
+  readonly sectionOf: (name: string) => ObjectSection;
   readonly isHeadquarters: HeadquartersTest;
 }
 
@@ -67,10 +67,10 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
   const { lines } = words.terrain.resize;
   const count = (what: string, amount: number) =>
     amount > 0 ? [formatMessage(lines.count, { what, count: formatNumber(amount) })] : [];
-  const categories = new Map<ObjectCategory, number>();
+  const sections = new Map<ObjectSection, number>();
   for (const [name, amount] of lost.objects) {
-    const category = deps.categoryOf(name);
-    categories.set(category, (categories.get(category) ?? 0) + amount);
+    const section = deps.sectionOf(name);
+    sections.set(section, (sections.get(section) ?? 0) + amount);
   }
   const units = new Map<keyof typeof lines.units, number>();
   for (const unit of lost.units) {
@@ -95,7 +95,7 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
     ...(lost.mapViews > 0 ? [counted(lines.mapViews, lost.mapViews)] : []),
     ...count(lines.weatherRemoved, lost.weather.removed),
     ...count(lines.weatherClipped, lost.weather.clipped),
-    ...[...categories].flatMap(([category, amount]) => count(lines.categories[category], amount)),
+    ...OBJECT_SECTIONS.flatMap((section) => count(lines.sections[section], sections.get(section) ?? 0)),
     ...count(lines.owned, lost.owned),
     ...count(lines.shoals, lost.shoals),
     ...count(lines.roads, lost.roads),

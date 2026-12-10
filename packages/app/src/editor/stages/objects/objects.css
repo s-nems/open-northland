@@ -65,21 +65,25 @@
   padding: 4px 8px;
   font-size: 13px;
 }
-/* Under a search a category without a hit fades (picker/picker.ts). */
+/* Under a search a department or section without a hit fades (picker/tree-nav.ts). */
 .on-hud.editor .editor-objects__chip[data-empty]:not([aria-pressed="true"]) {
   opacity: 0.5;
 }
-/* The category chips (picker/category-chips.ts) fill a grid whose every row but the last is full, each
-   chip spanning its share of the tracks, on as few rows as hold every word on one line. */
-.on-hud .editor-objects__chips.editor-objects__categories {
+/* Rows of chips (picker/chip-rows.ts) fill a grid whose every row but the last is full, each chip
+   spanning its share of the tracks, on as few rows as hold every word on one line; on one row each chip
+   is as wide as its word and they share the room left. */
+.on-hud .editor-objects__chips.editor-objects__chip-rows {
   display: grid;
   grid-template-columns: repeat(var(--editor-chip-tracks), minmax(0, 1fr));
   grid-auto-rows: 1fr;
 }
-.on-hud .editor-objects__categories > * {
+.on-hud .editor-objects__chips.editor-objects__chip-rows[data-natural] {
+  grid-template-columns: repeat(var(--editor-chip-tracks), minmax(max-content, 1fr));
+}
+.on-hud .editor-objects__chip-rows > * {
   grid-column: span var(--editor-chip-span, 1);
 }
-.on-hud.editor .editor-objects__categories > .on-button {
+.on-hud.editor .editor-objects__chip-rows > .on-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,10 +92,42 @@
   padding: 2px 4px;
   line-height: 1.15;
   text-align: center;
-  /* nowrap while picker/category-chips.ts measures whether every word fits its chip */
+  /* nowrap while picker/chip-rows.ts measures whether every word fits its chip */
   white-space: var(--editor-chip-wrap, normal);
   overflow-wrap: anywhere;
   hyphens: auto;
+}
+/* The catalogue's tree (picker/tree-nav.ts): the departments, and under them the sections of the one
+   chosen, smaller, quieter and indented behind a rule, as its parts. */
+.on-hud .editor-objects__tree {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+/* Narrower sides and gaps, so every department of every language stands on one row of the default
+   panel whichever chip is pressed in bold. */
+.on-hud .editor-objects__chips.editor-objects__departments {
+  column-gap: 3px;
+}
+.on-hud.editor .editor-objects__departments > .on-button {
+  padding-inline: 3px;
+}
+.on-hud .editor-objects__sections {
+  margin-left: 6px;
+  padding-left: 8px;
+  border-left: 2px solid color-mix(in srgb, var(--bronze) 60%, transparent);
+}
+.on-hud .editor-objects__sections[hidden] {
+  display: none;
+}
+.on-hud.editor .editor-objects__sections > .on-button {
+  min-height: 22px;
+  font-size: 12px;
+}
+.on-hud.editor .editor-objects__sections > .on-button:not([aria-pressed="true"]) {
+  border-color: color-mix(in srgb, var(--bronze) 40%, transparent);
+  background: #0003;
 }
 /* The way „Postaw” places and „Ostatnie”, which wraps under it where the line is short. */
 .on-hud .editor-objects__lead {

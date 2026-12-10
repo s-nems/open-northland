@@ -4,10 +4,11 @@ import {
   type CensusKind,
   createObjectCounts,
   type FindTarget,
+  filterTakes,
   findHits,
   type LandscapeKind,
-  OBJECT_CATEGORIES,
-  type ObjectCategory,
+  OBJECT_SECTIONS,
+  type ObjectSection,
   type OwnedKindOf,
 } from '@open-northland/editor/objects';
 import { button, element, setDisabled, setHidden, write } from '../../../hud/dom/parts/dom.js';
@@ -16,24 +17,19 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, compareLabels, countText, formatMessage, formatNumber } from '../../../i18n/index.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { ObjectsMap } from './map.js';
+import { treeGroups } from './picker/tree-nav.js';
 
-/** The categories the count line names on a map that holds nothing. */
-const EMPTY_MAP_CATEGORIES: readonly ObjectCategory[] = ['plants', 'deposits', 'animals'];
-/** The categories of units, which a change of the script moves. */
-const UNIT_CATEGORIES: ReadonlySet<ObjectCategory> = new Set([
-  'animals',
-  'buildings',
-  'people',
-  'vehicles',
-  'signposts',
-]);
+/** The sections the count line names on a map that holds nothing. */
+const EMPTY_MAP_SECTIONS: readonly ObjectSection[] = ['plants', 'deposits', 'animals'];
+/** The sections of units, which a change of the script moves. */
+const UNIT_SECTIONS: readonly ObjectSection[] = ['animals', 'buildings', 'people', 'vehicles'];
 /** The choice of no target. */
 const NOTHING = '';
 
 export interface FindDeps {
   readonly words: EditorMessages['objects'];
   readonly scope: () => MapScopeModel;
-  /** Every landscape kind of the content by name, which a category reads. */
+  /** Every landscape kind of the content by name, which a section reads. */
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** The key the units a seat owns are counted and found under. */
   readonly ownedKind: OwnedKindOf;
@@ -54,9 +50,9 @@ export interface FindFoot {
   dispose(): void;
 }
 
-/** A target's choice id: a category, or a kind by what it is. */
+/** A target's choice id: a department or a section, or a kind by what it is. */
 function idOf(target: FindTarget): string {
-  if (target.by === 'category') return `category:${target.category}`;
+  if (target.by === 'filter') return target.filter;
   const { kind } = target;
   switch (kind.thing) {
     case 'landscape':
@@ -72,8 +68,8 @@ function idOf(target: FindTarget): string {
 
 /** Whether `target` finds units, which a change of the script without a box may have moved. */
 function findsUnits(target: FindTarget): boolean {
-  return target.by === 'category'
-    ? UNIT_CATEGORIES.has(target.category)
+  return target.by === 'filter'
+    ? UNIT_SECTIONS.some((section) => filterTakes(target.filter, section))
     : target.kind.thing === 'herd' || target.kind.thing === 'owned';
 }
 
@@ -88,10 +84,10 @@ function placeOf(hits: readonly MapNode[], hit: MapNode): number {
 const HALF = 0.5;
 
 /**
- * „Znajdź na mapie”: a list of the categories the map holds and of the
- * kinds with their counts; choosing one centres the first hit with a white ring and shows „Poprzedni”,
- * „2 z 9” and „Następny”. Finding changes neither the tool nor anything on the map. Under it the count
- * line sums the map by category, animals by head. The count line follows the map while the stage is
+ * „Znajdź na mapie”: a list of the departments and sections of the catalogue's tree the map holds and
+ * of the kinds with their counts; choosing one centres the first hit with a white ring and shows
+ * „Poprzedni”, „2 z 9” and „Następny”. Finding changes neither the tool nor anything on the map. Under it
+ * the count line sums the map by section, animals by head. The count line follows the map while the stage is
  * open, once a task after it changed; the list is listed as it opens, and the hits are found again when a
  * step asks for them or a change meets the hit shown, so an edit costs neither a pass over the map.
  */
@@ -191,19 +187,23 @@ export function createFindFoot(deps: FindDeps): FindFoot {
           }),
     );
   }
-  /** The list of what the map holds, the categories first, then the kinds with their counts. */
+  /** The list of what the map holds, the departments and sections first, then the kinds with their
+   *  counts. */
   function list(): void {
     listStale = false;
     const census = counts.census();
-    const categories = OBJECT_CATEGORIES.filter((category) => (census.categories.get(category) ?? 0) > 0);
+    const held = new Set(OBJECT_SECTIONS.filter((section) => (census.sections.get(section) ?? 0) > 0));
+    const places = treeGroups(words, words.tree.whole, held);
     const kinds = [...census.kinds]
       .map(({ kind, count }) => ({ kind, count, label: deps.labelOf(kind) }))
       .sort((a, b) => compare(a.label, b.label));
     targets = new Map<string, FindTarget>([
-      ...categories.map((category): [string, FindTarget] => {
-        const whole: FindTarget = { by: 'category', category };
-        return [idOf(whole), whole];
-      }),
+      ...places.flatMap(({ choices }) =>
+        choices.map(({ id }): [string, FindTarget] => {
+          const whole: FindTarget = { by: 'filter', filter: id };
+          return [idOf(whole), whole];
+        }),
+      ),
       ...kinds.map(({ kind }): [string, FindTarget] => {
         const one: FindTarget = { by: 'kind', kind };
         return [idOf(one), one];
@@ -211,13 +211,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
     ]);
     const entries: DropdownEntry<string>[] = [
       { id: NOTHING, label: find.choose },
-      {
-        group: find.whole,
-        choices: categories.map((category) => ({
-          id: idOf({ by: 'category', category }),
-          label: words.categories[category].label,
-        })),
-      },
+      ...places,
       {
         group: find.single,
         // The field shows the kind without its count, which the list alone keeps up to date.
@@ -239,17 +233,17 @@ export function createFindFoot(deps: FindDeps): FindFoot {
     }
     picker.setActive(target === null ? NOTHING : idOf(target));
   }
-  /** The count line, by category as the map stands. */
+  /** The count line, by section as the map stands. */
   function showCount(): void {
     pending = null;
     countStale = false;
     const census = counts.census();
-    const held = OBJECT_CATEGORIES.filter((category) => (census.categories.get(category) ?? 0) > 0);
-    const named = held.length === 0 ? EMPTY_MAP_CATEGORIES : held;
+    const held = OBJECT_SECTIONS.filter((section) => (census.sections.get(section) ?? 0) > 0);
+    const named = held.length === 0 ? EMPTY_MAP_SECTIONS : held;
     const line = named
-      .map((category) => {
-        const total = census.categories.get(category) ?? 0;
-        return countText(words.count[category], total, tag, { count: formatNumber(total) });
+      .map((section) => {
+        const total = census.sections.get(section) ?? 0;
+        return countText(words.count[section], total, tag, { count: formatNumber(total) });
       })
       .join(words.count.separator);
     write(count, formatMessage(words.count.line, { list: line }));

@@ -5,16 +5,17 @@ import { depositUnits, objectMeasure, woodTrees } from '../../../../src/editor/s
 import type { CatalogueEntry, LevelField } from '../../../../src/editor/stages/objects/catalogue/entries.js';
 import { GOOD_MUSHROOM, GOOD_WOOD } from '../../../../src/game/sandbox/ids/economy/goods.js';
 
-/** A landscape entry of the catalogue: its kind of `category` and what its level means. */
-function entry(name: string, category: LandscapeKind['category'], level: LevelField): CatalogueEntry {
+/** A landscape entry of the catalogue: its kind of `section` and what its level means. */
+function entry(name: string, section: LandscapeKind['section'], level: LevelField): CatalogueEntry {
   return {
     thing: 'landscape',
     kind: {
       name,
-      category,
+      section,
+      part: null,
       ground: { anywhere: false, land: true, water: false },
       ownable: false,
-      grows: category === 'plants',
+      grows: section === 'plants',
       chest: false,
       highest: 6,
       states: 6,
@@ -22,14 +23,12 @@ function entry(name: string, category: LandscapeKind['category'], level: LevelFi
     label: name,
     gameName: null,
     level,
-    group: null,
-    rarelyPlaced: false,
     size: null,
     bodyCells: 0,
     alike: null,
     drawnAs: null,
     wall: null,
-    search: { name: [], graphic: [], category: [] },
+    search: { name: [], graphic: [], place: [] },
   };
 }
 
@@ -43,7 +42,7 @@ describe('what the comparison makes of the Obiekty catalogue', () => {
         rock,
         entry('iron 01', 'deposits', { kind: 'amount', good: 'Żelazo', goodId: 'iron' }),
         entry('boulder 01', 'rocks', { kind: 'size' }),
-        entry('flowers 01', 'other', { kind: 'fixed' }),
+        entry('flowers 01', 'ornaments', { kind: 'fixed' }),
       ],
       new Set(['tree 01']),
     );

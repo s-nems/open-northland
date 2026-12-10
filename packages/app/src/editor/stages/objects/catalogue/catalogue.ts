@@ -1,15 +1,15 @@
 import { type ContentSet, fullStateBlockAreaCells } from '@open-northland/data';
 import {
   type BuildingHouse,
-  displacementSetsOf,
-  hiddenGraphic,
-  type KindGroup,
+  departmentOf,
+  familyOf,
   landscapeKinds,
-  OBJECT_CATEGORIES,
-  type ObjectCategory,
-  otherGroupOf,
-  plantGroupOf,
-  unitCategory,
+  OBJECT_SECTIONS,
+  type ObjectDepartment,
+  type ObjectSection,
+  SECTION_PARTS,
+  type SectionPart,
+  unitSection,
 } from '@open-northland/editor/objects';
 import { ANIMAL_PALETTE_BY_TRIBE } from '../../../../catalog/animal-roster.js';
 import type { UiString } from '../../../../content/gui/gfx.js';
@@ -34,7 +34,6 @@ import {
 } from '../../../../view/unit-controls/action-hint/nature-name.js';
 import { textWords } from '../../../controls/search-words.js';
 import type {
-  CategoryWords,
   HerdEntry,
   LandscapeEntry,
   LevelField,
@@ -45,7 +44,7 @@ import type {
   ShoalEntry,
   WallPlace,
 } from './entries.js';
-import { type FamilyWords, familyLabels, familyOf, familySynonyms, familyWordOf } from './names.js';
+import { type FamilyWords, familyLabels, familySynonyms, familyWordOf } from './names.js';
 
 /** The most body cells of a small and of a medium rock. Editor design values over the content's rocks,
  *  whose bodies take 4 to 7 cells. */
@@ -73,20 +72,39 @@ export interface PalisadeWords {
   readonly unseen: string;
 }
 
+/** The words search finds a section's kinds by: its name and everyday words. */
+export interface SectionWords {
+  readonly label: string;
+  readonly words: string;
+}
+
 /** The words the catalogue names and finds its kinds by. */
 export interface CatalogueWords {
-  readonly categories: Readonly<Record<ObjectCategory, CategoryWords>>;
-  /** The headings of the parts of „Rośliny”, „Inne” and „Ozdoby”, which search finds a part's kinds by
-   *  too. */
-  readonly groups: Readonly<Record<KindGroup, string>>;
+  readonly departments: Readonly<Record<ObjectDepartment, { readonly label: string }>>;
+  readonly sections: Readonly<Record<ObjectSection, SectionWords>>;
+  /** The headings of the parts of „Rośliny” and „Skały”, which search finds a part's kinds by too. */
+  readonly parts: Readonly<Record<SectionPart, string>>;
   readonly palisades: PalisadeWords;
   /** The headings of the parts of „Budynki” and „Ludzie”, which search finds their kinds by too. */
   readonly soldiers: string;
+  /** The heading of the signpost among the buildings. */
+  readonly signposts: string;
   readonly heroes: string;
   readonly stages: string;
   readonly monsters: string;
   readonly wonders: string;
   readonly names: FamilyWords;
+}
+
+/** The words search finds a kind of `section` by: its department's and section's names, the section's
+ *  everyday words and `more`, as the heading it stands under. */
+export function placeWords(
+  words: Pick<CatalogueWords, 'departments' | 'sections'>,
+  section: ObjectSection,
+  more = '',
+): readonly string[] {
+  const { label, words: everyday } = words.sections[section];
+  return textWords(`${words.departments[departmentOf(section)].label} ${label} ${everyday} ${more}`);
 }
 
 /** The axis of a gate whose closed body takes `areas`, read from its top cell to its bottom cell. */
@@ -105,9 +123,9 @@ const WALL_ORDER: Readonly<Record<WallPlace, number>> = { built: 0, variant: 1, 
 const FIRST_OTHER_VARIANT = 2;
 
 /**
- * Every landscape kind of the content as the catalogue offers it, in the categories of
- * {@link landscapeKinds}, ordered by label within each, the rocks by size and „Palisady” from the palisade
- * a player builds, the first graphic of the wall row, to the open gates.
+ * Every landscape kind of the content as the catalogue offers it, in the sections and parts of
+ * {@link landscapeKinds}, ordered by label within each, the rocks that give stone by size and „Palisady”
+ * from the palisade a player builds, the first graphic of the wall row, to the open gates.
  */
 export function objectCatalogue(
   { ir, content, uiString }: CatalogueContent,
@@ -124,12 +142,6 @@ export function objectCatalogue(
   const walls = playerWallRows(ir);
   const piles = groundGoodByObjectName(ir);
   const harvests = harvestGoodByObjectName(ir);
-  const stages = new Set(
-    content.gatheringPipeline.flatMap((pipeline) => [
-      ...(pipeline.pickup?.gfxIndices ?? []),
-      ...(pipeline.store?.gfxIndices ?? []),
-    ]),
-  );
   const goodType = new Map(content.goods.map((good) => [good.id, good.typeId]));
   const goodName = (id: string | undefined): string[] => {
     const type = goodType.get(id ?? '');
@@ -141,8 +153,6 @@ export function objectCatalogue(
     for (const stage of [pipeline.harvest, pipeline.pickup, pipeline.store])
       for (const index of stage?.gfxIndices ?? [])
         stageGoods.set(index, [...(stageGoods.get(index) ?? []), pipeline.goodId]);
-  const logicKinds = new Map(content.landscape.map((row) => [row.typeId, row.id]));
-  const displacementSets = displacementSetsOf(content.landscapeGfx);
   const hud = messages().hud;
   // The game builds a player's palisade of the wall row's first graphic.
   const builtPost = content.landscapeGfx.find(
@@ -188,24 +198,11 @@ export function objectCatalogue(
             ? { kind: 'fixed' }
             : pile !== undefined
               ? { kind: 'pile' }
-              : (kind.category === 'rocks' || kind.category === 'deposits') && harvest !== undefined
+              : (kind.section === 'rocks' || kind.section === 'deposits') && harvest !== undefined
                 ? { kind: 'amount', good: goodLabel(content, harvest), goodId: harvestId ?? '' }
                 : kind.grows || harvest !== undefined
                   ? { kind: 'growth' }
                   : { kind: 'size' };
-    const group: KindGroup | null =
-      kind.category === 'plants'
-        ? plantGroupOf(logicKinds.get(logicType) ?? '', familyOf(kind.name))
-        : kind.category !== 'other' && kind.category !== 'decor'
-          ? null
-          : otherGroupOf(
-              {
-                gathered: stages.has(graphic?.index ?? -1),
-                editGroups: graphic?.editGroups ?? [],
-                family: familyOf(kind.name),
-              },
-              kind.category === 'decor',
-            );
     const bodyCells = fullStateBlockAreaCells(graphic?.walkBlockAreas).length;
     return {
       wall: wall === undefined ? null : wallPlace(kind.name, wall.logicId),
@@ -215,9 +212,7 @@ export function objectCatalogue(
       kind,
       gameName,
       level,
-      group,
-      rarelyPlaced: graphic !== undefined && hiddenGraphic(graphic, displacementSets),
-      size: kind.category === 'rocks' ? rockSize(bodyCells) : null,
+      size: kind.part === 'stone' ? rockSize(bodyCells) : null,
       bodyCells,
     };
   });
@@ -267,12 +262,10 @@ export function objectCatalogue(
     // A gate's family word names it, open or closed; its axis tells the three apart.
     const label =
       axis === null ? plain : formatMessage(palisades.axis, { name: wallName, axis: palisades.axes[axis] });
-    const category = words.categories[kind.category];
-    const group = entry.group === null ? '' : words.groups[entry.group];
     const search = {
       name: textWords(`${label} ${gameName ?? ''} ${familySynonyms(kind.name, words.names)}`),
       graphic: textWords(kind.name),
-      category: textWords(`${category.label} ${category.words} ${group}`),
+      place: placeWords(words, kind.section, kind.part === null ? '' : words.parts[kind.part]),
     };
     return { thing: 'landscape', ...entry, label, search, alike: null, drawnAs: null };
   });
@@ -285,10 +278,13 @@ export function objectCatalogue(
   );
   const alikeEntries = withAlikes(entries, pictureKeys(ir), goods);
   const compare = compareLabels(locale);
-  const order = (entry: LandscapeEntry): number => OBJECT_CATEGORIES.indexOf(entry.kind.category);
+  const order = ({ kind }: LandscapeEntry): number => OBJECT_SECTIONS.indexOf(kind.section);
+  const partOrder = ({ kind }: LandscapeEntry): number =>
+    kind.part === null ? 0 : (SECTION_PARTS[kind.section]?.indexOf(kind.part) ?? 0);
   return alikeEntries.sort(
     (a, b) =>
       order(a) - order(b) ||
+      partOrder(a) - partOrder(b) ||
       (a.wall !== null && b.wall !== null ? WALL_ORDER[a.wall] - WALL_ORDER[b.wall] : 0) ||
       (a.size !== null && b.size !== null ? a.bodyCells - b.bodyCells : 0) ||
       compare(a.label, b.label),
@@ -350,10 +346,6 @@ export function unitEntries(
   locale: string,
 ): readonly (HerdEntry | ShoalEntry)[] {
   const slugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
-  const categoryWords = (category: ObjectCategory): readonly string[] => {
-    const { label, words: everyday } = words.categories[category];
-    return textWords(`${label} ${everyday}`);
-  };
   const herds = new Map<string, HerdEntry>();
   for (const animal of content.animals) {
     const species = slugs.get(animal.tribeType);
@@ -365,14 +357,14 @@ export function unitEntries(
       species,
       label,
       livestock: animal.catchable,
-      search: { name: textWords(label), graphic: textWords(species), category: categoryWords('animals') },
+      search: { name: textWords(label), graphic: textWords(species), place: placeWords(words, 'animals') },
     });
   }
   const compare = compareLabels(locale);
   const shoal: ShoalEntry = {
     thing: 'shoal',
     label: words.shoal,
-    search: { name: textWords(words.shoal), graphic: [], category: categoryWords('fish') },
+    search: { name: textWords(words.shoal), graphic: [], place: placeWords(words, 'fish') },
   };
   return [...[...herds.values()].sort((a, b) => compare(a.label, b.label)), shoal];
 }
@@ -393,7 +385,7 @@ export interface SetKind extends PeopleKind {
   readonly wonder: boolean;
 }
 
-/** What „Budynki”, „Ludzie”, „Wehikuły” and „Drogowskazy” list, each kind by the game's name. */
+/** What „Budynki”, „Ludzie” and „Wehikuły” list, each kind by the game's name. */
 export interface OwnedKinds {
   /** The building types of each set, the sets in the pack's order. */
   readonly buildings: readonly SetKind[];
@@ -418,7 +410,7 @@ export interface OwnedKinds {
  * soldier classes, the other trades and the life stages of each people, the heroes of each and the
  * monsters, the vehicles of each people, and the signpost. Each is named by the game and ordered by that
  * name within its kind or set, the life stages by age; search finds them by that name, their slug and
- * their category's, part's and set's words.
+ * their section's, part's and set's words.
  */
 export function ownedEntries(
   kinds: OwnedKinds,
@@ -438,9 +430,9 @@ export function ownedEntries(
     rows: readonly PeopleKind[],
     group: OwnedGroup | null = null,
   ): OwnedEntry[] => {
-    const { label, words: everyday } = words.categories[unitCategory(kind)];
     // A kind of a part is found by the heading it stands under too.
-    const category = textWords(`${label} ${everyday} ${group === null ? '' : headings[group]}`);
+    const heading = group !== null ? headings[group] : kind === 'signpost' ? words.signposts : '';
+    const place = placeWords(words, unitSection(kind), heading);
     // The life stages stand by age, the rest by name.
     const ordered =
       group === 'stage' ? rows : [...rows].sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug));
@@ -454,10 +446,9 @@ export function ownedEntries(
       label: row.name,
       house: null,
       looks: 0,
-      search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), category },
+      search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), place },
     }));
   };
-  const { label, words: everyday } = words.categories.buildings;
   // The sets keep the pack's order, the types of each stand by name.
   const setOrder = new Map<string, number>();
   for (const row of kinds.buildings)
@@ -482,7 +473,7 @@ export function ownedEntries(
       search: {
         name: textWords(row.name),
         graphic: textWords(row.slug.replace(/_/g, ' ')),
-        category: textWords(`${label} ${everyday} ${row.setName} ${heading}`),
+        place: placeWords(words, 'buildings', `${row.setName} ${heading}`),
       },
     };
   });

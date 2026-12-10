@@ -5,6 +5,7 @@ import {
   type CopiedLandscape,
   copiedLandscape,
   editLandscapeObject,
+  familyOf,
   type LandscapeKind,
   setShoalFish,
 } from '@open-northland/editor/objects';
@@ -24,7 +25,6 @@ import {
   shownLevel,
   writtenFields,
 } from '../catalogue/entries.js';
-import { familyOf } from '../catalogue/names.js';
 import {
   createInspectorFrame,
   inspectorHeader,

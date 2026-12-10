@@ -14,12 +14,13 @@ const FULL_PILE = 4;
 const LILY_FLOWERS = [1, 2] as const;
 const LILY_LEAVES = [3, 4] as const;
 
-const kind = (name: string, category: LandscapeKind['category'], highest: number): LandscapeKind => ({
+const kind = (name: string, section: LandscapeKind['section'], highest: number): LandscapeKind => ({
   name,
-  category,
+  section,
+  part: section === 'plants' ? 'trees' : null,
   ground: { anywhere: false, land: true, water: false },
   ownable: false,
-  grows: category === 'plants',
+  grows: section === 'plants',
   chest: false,
   highest,
   states: highest,
@@ -30,14 +31,12 @@ const entry = (of: LandscapeKind, label: string): LandscapeEntry => ({
   label,
   gameName: null,
   level: { kind: 'growth' },
-  group: null,
   wall: null,
-  rarelyPlaced: false,
   size: null,
   bodyCells: 1,
   alike: null,
   drawnAs: null,
-  search: { name: [], graphic: [], category: [] },
+  search: { name: [], graphic: [], place: [] },
 });
 const BEECH = kind('beech 01', 'plants', GROWN);
 const OTHER_BEECH = kind('beech 02', 'plants', GROWN);
@@ -55,7 +54,8 @@ const BY_NAME = new Map(
 const GROUPS: readonly LandscapeGroup[] = [
   {
     name: 'Bread',
-    category: 'goods',
+    section: 'goods',
+    part: null,
     items: [
       { kind: BREAD, level: FULL_PILE, weight: 1 },
       { kind: BREAD, level: 2, weight: 3 },
@@ -63,7 +63,8 @@ const GROUPS: readonly LandscapeGroup[] = [
   },
   {
     name: 'Beeches',
-    category: 'plants',
+    section: 'plants',
+    part: 'trees',
     items: [
       { kind: BEECH, level: 1, weight: 1 },
       { kind: OTHER_BEECH, level: GROWN, weight: 2 },
@@ -71,7 +72,8 @@ const GROUPS: readonly LandscapeGroup[] = [
   },
   {
     name: 'Mixed beeches',
-    category: 'plants',
+    section: 'plants',
+    part: 'trees',
     items: [
       { kind: BEECH, level: 1, weight: 1 },
       { kind: UNLISTED, level: 1, weight: 1 },
@@ -79,7 +81,8 @@ const GROUPS: readonly LandscapeGroup[] = [
   },
   {
     name: 'Old beeches',
-    category: 'plants',
+    section: 'plants',
+    part: 'trees',
     items: [
       { kind: BEECH, level: GROWN, weight: 1 },
       { kind: OTHER_BEECH, level: GROWN, weight: 1 },
@@ -87,12 +90,14 @@ const GROUPS: readonly LandscapeGroup[] = [
   },
   {
     name: 'Water lilies',
-    category: 'plants',
+    section: 'plants',
+    part: 'meadow',
     items: [...LILY_FLOWERS, ...LILY_LEAVES].map((level) => ({ kind: WATER_LILY, level, weight: 1 })),
   },
   {
     name: 'lily leaves',
-    category: 'plants',
+    section: 'plants',
+    part: 'meadow',
     items: LILY_LEAVES.map((level) => ({ kind: WATER_LILY, level, weight: 1 })),
   },
 ];
@@ -115,14 +120,15 @@ describe('groupEntries', () => {
     ]);
   });
 
-  it('stands only for the graphics of its own category, so one of another stays listed in that one', async () => {
+  it('stands only for the graphics of its own section, so one of another stays listed in that one', async () => {
     const words = await loadEditorMessages('pol');
-    const ripples = kind('wave swamp 01', 'other', 1);
+    const ripples = kind('wave swamp 01', 'effects', 1);
     const [swamp] = groupEntries(
       [
         {
           name: 'Swamp',
-          category: 'plants',
+          section: 'plants',
+          part: 'trees',
           items: [
             { kind: BEECH, level: GROWN, weight: 1 },
             { kind: ripples, level: 1, weight: 1 },

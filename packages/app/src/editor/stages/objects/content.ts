@@ -9,7 +9,7 @@ import {
   peopleIndex,
   peopleTable,
 } from '@open-northland/data';
-import { landscapeGroups, OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import { landscapeGroups, OBJECT_SECTIONS } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
@@ -27,7 +27,7 @@ import { creatureName } from '../../../view/unit-controls/action-hint/nature-nam
 import type { DrawnLandscape } from '../../view/landscape.js';
 import { objectMeasure, woodTrees } from './amounts.js';
 import { objectCatalogue, unitEntries } from './catalogue/catalogue.js';
-import { type CatalogueEntry, categoryOf } from './catalogue/entries.js';
+import { type CatalogueEntry, entrySection } from './catalogue/entries.js';
 import { groupEntries } from './catalogue/groups.js';
 import type { ChestRewardKind } from './options/chest-choices.js';
 import type { ObjectsContent } from './stage.js';
@@ -82,8 +82,8 @@ export function objectsContent(
     content.landscapeGroups,
     new Map(kinds.map((entry) => [entry.kind.name, entry.kind])),
   );
-  // The animals and the shoal between the deposits and the effects, as the chips stand.
-  const order = (entry: CatalogueEntry): number => OBJECT_CATEGORIES.indexOf(categoryOf(entry));
+  // The animals and the shoal after the deposits, as the tree stands.
+  const order = (entry: CatalogueEntry): number => OBJECT_SECTIONS.indexOf(entrySection(entry));
   const catalogue = [...kinds, ...unitEntries(content, words, bcp47Tag())].sort(
     (a, b) => order(a) - order(b),
   );

@@ -84,7 +84,7 @@ const COVER_NODE = { col: 3, row: 1 };
 const CLICK = { alt: false, clientX: 0, clientY: 0 };
 const ALT_CLICK = { ...CLICK, alt: true };
 
-const SEARCH = { name: [], graphic: [], category: [] };
+const SEARCH = { name: [], graphic: [], place: [] };
 const DEER: CatalogueEntry = {
   thing: 'herd',
   species: 'deer',
@@ -140,14 +140,12 @@ async function toolOver(
     label: 'Skała',
     gameName: null,
     level: { kind: 'fixed' },
-    group: null,
-    rarelyPlaced: false,
     size: null,
     bodyCells: 0,
     alike: null,
     drawnAs: null,
     wall: null,
-    search: { name: [], graphic: [], category: [] },
+    search: { name: [], graphic: [], place: [] },
   };
   const seen = {
     hints: [] as (string | null)[],
@@ -279,8 +277,6 @@ function landscapeEntry(kind: typeof ROCK, label: string): CatalogueEntry {
     label,
     gameName: null,
     level: { kind: 'fixed' },
-    group: null,
-    rarelyPlaced: false,
     size: null,
     bodyCells: 0,
     alike: null,
@@ -878,8 +874,6 @@ function palisade(): { readonly entry: CatalogueEntry; readonly level: number; r
     label: 'Palisada',
     gameName: 'Palisada',
     level: { kind: 'fixed' },
-    group: null,
-    rarelyPlaced: false,
     size: null,
     bodyCells: 1,
     alike: null,

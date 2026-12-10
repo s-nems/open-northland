@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { familyLabels, familyOf } from '../../../../../src/editor/stages/objects/catalogue/names.js';
+import { familyLabels } from '../../../../../src/editor/stages/objects/catalogue/names.js';
 
 const WORDS = {
   numbered: '{name} {number}',
@@ -15,15 +15,6 @@ const WORDS = {
 };
 
 describe('the family names', () => {
-  it('takes a family as the name without the numbers that end its words', () => {
-    expect(['beech 01', 'basic_wall_h_01', 'norne fat00', 'wonder 8th blue'].map(familyOf)).toEqual([
-      'beech',
-      'basic wall h',
-      'norne fat',
-      'wonder 8th blue',
-    ]);
-  });
-
   it('names a family of one by its word alone, its snowy and left-over variants by forms', () => {
     expect(
       familyLabels(

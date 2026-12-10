@@ -1,6 +1,7 @@
 import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
+  familyOf,
   groupItemAt,
   type ScatterContent,
   type ScatterOptions,
@@ -12,9 +13,14 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
-import type { CatalogueEntry, HerdEntry, LandscapeEntry, ShoalEntry } from '../catalogue/entries.js';
+import {
+  type CatalogueEntry,
+  type HerdEntry,
+  type LandscapeEntry,
+  rarelyPlaced,
+  type ShoalEntry,
+} from '../catalogue/entries.js';
 import type { GroupEntry } from '../catalogue/groups.js';
-import { familyOf } from '../catalogue/names.js';
 import type { PresetEntry } from '../catalogue/presets.js';
 import type { KindSettings } from '../options/kind-settings.js';
 import type { PlaceChoice } from '../picker/kind-picker.js';
@@ -38,7 +44,7 @@ function familyVariants(
     (other): other is LandscapeEntry =>
       other.thing === 'landscape' &&
       familyOf(other.kind.name) === family &&
-      (entry.rarelyPlaced || !other.rarelyPlaced),
+      (rarelyPlaced(entry) || !rarelyPlaced(other)),
   );
   return members.includes(entry) ? members : [entry];
 }

@@ -3,7 +3,13 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { IN_SET, type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
-import { type LandscapeGroup, landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
+import {
+  departmentOf,
+  type LandscapeGroup,
+  landscapeKinds,
+  MOST_SELECTED,
+  OBJECT_SECTIONS,
+} from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import {
   CATAPULT_TRACK,
@@ -112,7 +118,7 @@ const WATER_NODE = { col: 4, row: 0 };
 const scrollIntoView = Element.prototype.scrollIntoView;
 
 /** jsdom has no popovers, which the find list opens as, no modal dialogs, which a question opens, and
- *  no layout or fonts, which the category chips are laid by. */
+ *  no layout or fonts, which the chips of the catalogue's tree are laid by. */
 const popoverProto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
 const dialogProto = HTMLDialogElement.prototype as Partial<Pick<HTMLDialogElement, 'showModal' | 'close'>>;
 
@@ -195,14 +201,12 @@ async function openedStage(
       label: 'Buk 1',
       gameName: null,
       level: { kind: 'growth' },
-      group: 'trees',
-      rarelyPlaced: false,
       size: null,
       bodyCells: 0,
       alike: null,
       drawnAs: null,
       wall: null,
-      search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
+      search: { name: ['buk', '1'], graphic: ['beech', '01'], place: [] },
     },
     {
       thing: 'landscape',
@@ -210,14 +214,12 @@ async function openedStage(
       label: 'Buk 2',
       gameName: null,
       level: { kind: 'growth' },
-      group: 'trees',
-      rarelyPlaced: false,
       size: null,
       bodyCells: 0,
       alike: null,
       drawnAs: null,
       wall: null,
-      search: { name: ['buk', '2'], graphic: ['beech', '02'], category: [] },
+      search: { name: ['buk', '2'], graphic: ['beech', '02'], place: [] },
     },
     {
       thing: 'landscape',
@@ -225,22 +227,20 @@ async function openedStage(
       label: 'Palisada',
       gameName: 'Palisada',
       level: { kind: 'fixed' },
-      group: null,
-      rarelyPlaced: false,
       size: null,
       bodyCells: 0,
       alike: null,
       drawnAs: null,
       wall: 'built',
-      search: { name: ['palisada'], graphic: ['palisade', '01'], category: [] },
+      search: { name: ['palisada'], graphic: ['palisade', '01'], place: [] },
     },
-    { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
+    { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], place: [] } },
     {
       thing: 'herd',
       species: 'deer',
       label: 'Jeleń',
       livestock: false,
-      search: { name: ['jeleń'], graphic: [], category: [] },
+      search: { name: ['jeleń'], graphic: [], place: [] },
     },
   ];
   const byName = new Map(
@@ -414,12 +414,27 @@ function chooseTile(stage: HTMLElement, label: string): void {
     .find((tile) => tile.querySelector('.editor-objects__label')?.textContent === label)
     ?.click();
 }
-/** Click the catalogue's chip labelled `label`. */
+/** The words of the catalogue's tree, which a chip is found by. */
+const TREE_WORDS = (await loadEditorMessages('pol')).objects;
+/** Click the shown chip labelled `label`: a department, or a section, its department's chip first where
+ *  that is not open. */
 function chooseChip(stage: HTMLElement, label: string): void {
-  [...stage.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')]
-    .find((chip) => chip.textContent === label)
-    ?.click();
+  const chip = (text: string) =>
+    [...stage.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')].find(
+      (one) => one.textContent === text && one.closest('[hidden]') === null,
+    );
+  const section = OBJECT_SECTIONS.find((id) => TREE_WORDS.sections[id].label === label);
+  if (chip(label) === undefined && section !== undefined)
+    chip(TREE_WORDS.departments[departmentOf(section)].label)?.click();
+  chip(label)?.click();
 }
+/** The labels of the catalogue's pressed chips: a department, and the section of it chosen. */
+const pressedChips = (stage: HTMLElement): (string | null)[] =>
+  [
+    ...stage.querySelectorAll(
+      '.editor-objects__picker:not([hidden]) .editor-objects__chip[aria-pressed="true"]',
+    ),
+  ].map((chip) => chip.textContent);
 /** Which way „Postaw” places, as its switch shows it pressed. */
 const modeShown = (stage: HTMLElement): string | null =>
   stage.querySelector('.editor-objects__block .on-segmented [aria-pressed="true"]')?.textContent ?? null;
@@ -516,7 +531,7 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('erases with a right drag what „Postaw” places singly, its category, and puts the tool down on a right click', async () => {
+  it('erases with a right drag what „Postaw” places singly, its section, and puts the tool down on a right click', async () => {
     const { stage, model, history, canvas, seen, pick } = await placingStage();
     const { lanes, names } = model.main.terrain;
     const at = EMPTY_AT;
@@ -545,14 +560,15 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('counts the map by category and finds a category’s objects one by one, in reading order', async () => {
+  it('counts the map by section and finds a section’s objects one by one, in reading order', async () => {
     const { stage, seen } = await openedStage();
     const foot = stage.element.querySelector('.editor-objects__foot');
-    // The fixture's tree, stone and wall are kinds the catalogue lacks, so „Inne”; one shoal; two people.
+    // The fixture's tree, stone and wall are kinds the catalogue lacks, so „Inne ozdoby”; one shoal; two
+    // people.
     expect(foot?.querySelector('.editor-objects__count')?.textContent).toBe(
-      'Na mapie: 1 ławica, 3 inne obiekty, 2 osoby.',
+      'Na mapie: 1 ławica, 3 inne ozdoby, 2 osoby.',
     );
-    chooseFound(stage.element, 'Inne');
+    chooseFound(stage.element, 'Inne ozdoby');
     expect([seen.centred.at(-1), seen.found.at(-1)]).toEqual([
       { hx: 2, hy: 0 },
       { hx: 2, hy: 0 },
@@ -578,9 +594,9 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('finds a category’s objects on the map with the armed tool left as it was', async () => {
+  it('finds a section’s objects on the map with the armed tool left as it was', async () => {
     const { stage, pick, seen } = await placingStage();
-    chooseFound(stage.element, 'Inne');
+    chooseFound(stage.element, 'Inne ozdoby');
     expect(seen.found.at(-1)).toEqual({ hx: 2, hy: 0 });
     const place = toolTile(stage.element, PLACE_TOOL);
     expect([
@@ -635,9 +651,7 @@ describe('the Objects stage', () => {
   it('places a person of „Ludzie” for the chosen player, one undo step, and names the unit in the way', async () => {
     const { stage, model, history, seen } = await placingStage();
     const picker = '.editor-objects__picker:not([hidden])';
-    [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__chip`)]
-      .find((button) => button.textContent === 'Ludzie')
-      ?.click();
+    chooseChip(stage.element, 'Ludzie');
     [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__tile`)]
       .find((tile) => tile.textContent === 'Kobieta')
       ?.click();
@@ -868,9 +882,7 @@ describe('the Objects stage', () => {
   it('offers no closed player as the owner of a unit to place, and places for an open one once the chosen one closes', async () => {
     const { stage, model, seen } = await placingStage();
     const picker = '.editor-objects__picker:not([hidden])';
-    [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__chip`)]
-      .find((button) => button.textContent === 'Ludzie')
-      ?.click();
+    chooseChip(stage.element, 'Ludzie');
     [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__tile`)]
       .find((tile) => tile.textContent === 'Kobieta')
       ?.click();
@@ -1041,7 +1053,7 @@ describe('the Objects stage', () => {
     const { stage, model, seen } = await openedStage();
     const found = () => stage.element.querySelector('.editor-objects__found')?.textContent;
     const next = () => stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__steps button')[1];
-    chooseFound(stage.element, 'Inne');
+    chooseFound(stage.element, 'Inne ozdoby');
     next()?.click();
     // A stone on node (0, 2), between the hit shown on (3, 1) and the wall on (2, 3).
     const stone = OBJECT_TYPES.indexOf('stone 01');
@@ -1080,22 +1092,16 @@ describe('the Objects stage', () => {
 
   it('marks every shoal while the shoal is chosen, and none once another kind is or the stage is left', async () => {
     const { stage, model, seen } = await placingStage();
-    const chip = (label: string) =>
-      [
-        ...stage.element.querySelectorAll<HTMLButtonElement>(
-          '.editor-objects__picker:not([hidden]) .editor-objects__chip',
-        ),
-      ].find((button) => button.textContent === label);
-    chip('Ławice ryb')?.click();
+    chooseChip(stage.element, 'Ławice ryb');
     // The fixture holds one shoal.
     expect(seen.shoals.at(-1)).toBe(1);
     const edit = model.editTerrain(null);
     edit.addFish({ hx: 5, hy: 3, count: 2 });
     edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
     expect(seen.shoals.at(-1)).toBe(2);
-    chip('Rośliny')?.click();
+    chooseChip(stage.element, 'Rośliny');
     expect(seen.shoals.at(-1)).toBeNull();
-    chip('Ławice ryb')?.click();
+    chooseChip(stage.element, 'Ławice ryb');
     stage.left();
     expect(seen.shoals.at(-1)).toBeNull();
     stage.dispose();
@@ -1188,22 +1194,20 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('lists what an author rarely places last under its own heading, after the others in a search too', async () => {
+  it('keeps what an author rarely places under „Techniczne”, after the others in a search', async () => {
     if (TREE === undefined) throw new Error('no tree kind');
     const falling: CatalogueEntry = {
       thing: 'landscape',
-      kind: TREE,
+      kind: { ...TREE, name: 'beech 01 falling', section: 'markers', part: null },
       label: 'Buk padający',
       gameName: null,
       level: { kind: 'fixed' },
-      group: null,
-      rarelyPlaced: true,
       size: null,
       bodyCells: 0,
       alike: null,
       drawnAs: null,
       wall: null,
-      search: { name: ['buk', 'padający'], graphic: ['beech', 'falling'], category: [] },
+      search: { name: ['buk', 'padający'], graphic: ['beech', 'falling'], place: [] },
     };
     const { stage } = await openedStage(undefined, undefined, undefined, null, CHOICES, [falling]);
     const listed = () =>
@@ -1215,23 +1219,31 @@ describe('the Objects stage', () => {
     const chosen = () =>
       stage.element.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')
         ?.textContent;
-    chooseChip(stage.element, 'Skały');
+    // Listed first, the falling tree stands under „Techniczne” alone; the mixes lead the trees.
     chooseChip(stage.element, 'Rośliny');
-    // Listed first, the falling tree is still no category's default; the mixes lead the trees.
-    const singles = listed().slice(listed().indexOf('Drzewa'));
-    expect([singles, chosen()]).toEqual([
-      ['Drzewa', 'Buk 1', 'Buk 2', 'Etapy i znaczniki', 'Buk padający'],
+    expect([listed().slice(listed().indexOf('Drzewa')), chosen()]).toEqual([
+      ['Drzewa', 'Buk 1', 'Buk 2'],
       'Buk 1',
     ]);
+    chooseChip(stage.element, 'Techniczne');
+    expect([listed(), chosen()]).toEqual([['Etapy i znaczniki', 'Buk padający'], 'Buk padający']);
+    chooseChip(stage.element, 'Rośliny');
     const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
     if (search === null) throw new Error('no search');
     search.value = 'buk';
     search.dispatchEvent(new Event('input'));
-    expect(listed()).toEqual(['Rośliny', 'Gaj bukowy', 'Buk 1', 'Buk 2', 'Buk padający']);
+    expect(listed()).toEqual([
+      'Przyroda · Rośliny',
+      'Gaj bukowy',
+      'Buk 1',
+      'Buk 2',
+      'Techniczne · Etapy i znaczniki',
+      'Buk padający',
+    ]);
     stage.dispose();
   });
 
-  it('searches every category from its first letter, under the categories’ names, and narrows the hits by a chip', async () => {
+  it('searches every department from its first letter, under the departments’ and sections’ names, and narrows the hits by a chip', async () => {
     const { stage } = await openedStage();
     const listed = () =>
       [
@@ -1239,8 +1251,7 @@ describe('the Objects stage', () => {
           '.editor-objects__picker:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
         ),
       ].map((node) => node.textContent);
-    const pressed = () =>
-      stage.element.querySelector('.editor-objects__chip[aria-pressed="true"]')?.textContent;
+    const pressed = () => pressedChips(stage.element);
     const faded = () =>
       [...stage.element.querySelectorAll('.editor-objects__chip[data-empty]')].map(
         (chip) => chip.textContent,
@@ -1253,23 +1264,36 @@ describe('the Objects stage', () => {
     };
     chooseChip(stage.element, 'Ludzie');
     type('pa');
-    expect([pressed(), listed()]).toEqual(['Wszystko', ['Rośliny', 'Gaj palmowy', 'Palisady', 'Palisada']]);
-    expect(faded()).not.toContain('Palisady');
-    expect(faded()).toContain('Ludzie');
+    expect([pressed(), listed()]).toEqual([
+      ['Wszystko'],
+      ['Przyroda · Rośliny', 'Gaj palmowy', 'Gracze · Palisady', 'Palisada'],
+    ]);
+    expect(faded()).toEqual([]);
     // Emptied, the search gives back the chip its first letter left.
     type('');
-    expect(pressed()).toBe('Ludzie');
-    // A chip narrows the hits to its category and keeps the search, which then keeps the chip.
+    expect(pressed()).toEqual(['Gracze', 'Ludzie']);
+    // A chip narrows the hits to its department or section and keeps the search, which then keeps the
+    // chip; a section without a hit fades.
     type('pa');
+    chooseChip(stage.element, 'Gracze');
+    expect([pressed(), listed(), faded()]).toEqual([
+      ['Gracze'],
+      ['Gracze · Palisady', 'Palisada'],
+      ['Budynki', 'Ludzie'],
+    ]);
     chooseChip(stage.element, 'Palisady');
-    expect([pressed(), search.value, listed()]).toEqual(['Palisady', 'pa', ['Palisady', 'Palisada']]);
+    expect([pressed(), search.value, listed()]).toEqual([
+      ['Gracze', 'Palisady'],
+      'pa',
+      ['Gracze · Palisady', 'Palisada'],
+    ]);
     type('pal');
-    expect(pressed()).toBe('Palisady');
+    expect(pressed()).toEqual(['Gracze', 'Palisady']);
     chooseChip(stage.element, 'Wszystko');
     expect(listed()).toContain('Gaj palmowy');
     chooseChip(stage.element, 'Palisady');
     type('');
-    expect(pressed()).toBe('Palisady');
+    expect(pressed()).toEqual(['Gracze', 'Palisady']);
     stage.dispose();
   });
 
@@ -1281,7 +1305,7 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('comes back to the tool, the armed kind, the category, the people, the search and the scroll the author left', async () => {
+  it('comes back to the tool, the armed kind, the section, the people, the search and the scroll the author left', async () => {
     const { stage, seen } = await openedStage();
     const catalogue = stage.element.querySelector<HTMLElement>('.editor-objects__catalogue');
     const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
@@ -1320,9 +1344,7 @@ describe('the Objects stage', () => {
     expect(shown()).toEqual(left);
     search.value = '';
     search.dispatchEvent(new Event('input'));
-    expect(stage.element.querySelector('.editor-objects__chip[aria-pressed="true"]')?.textContent).toBe(
-      'Ludzie',
-    );
+    expect(pressedChips(stage.element)).toEqual(['Gracze', 'Ludzie']);
     stage.dispose();
   });
 
@@ -1361,14 +1383,12 @@ describe('the Objects stage', () => {
       label: 'Ryba',
       gameName: 'Ryba',
       level: { kind: 'pile' },
-      group: null,
-      rarelyPlaced: false,
       size: null,
       bodyCells: 0,
       alike: 'Złoto',
       drawnAs: 'Złoto',
       wall: null,
-      search: { name: ['ryba'], graphic: ['stone', '01'], category: [] },
+      search: { name: ['ryba'], graphic: ['stone', '01'], place: [] },
     };
     const { stage, seen } = await openedStage(undefined, undefined, undefined, null, CHOICES, [fish]);
     toolTile(stage.element, PLACE_TOOL)?.click();
@@ -1519,7 +1539,8 @@ describe('placing singly and brushing with „Postaw”', () => {
     return [
       {
         name: 'Beeches',
-        category: 'plants',
+        section: 'plants',
+        part: 'trees',
         items: [
           { kind: TREE, level: 1, weight: 1 },
           { kind: SECOND_TREE, level: SECOND_TREE.highest, weight: 1 },
@@ -1606,7 +1627,8 @@ describe('placing singly and brushing with „Postaw”', () => {
     if (TREE === undefined) throw new Error('no tree kinds');
     const youngAndOld: LandscapeGroup = {
       name: 'Beech',
-      category: 'plants',
+      section: 'plants',
+      part: 'trees',
       items: [
         { kind: TREE, level: 1, weight: 1 },
         { kind: TREE, level: TREE.highest, weight: 1 },
@@ -1734,9 +1756,7 @@ describe('placing singly and brushing with „Postaw”', () => {
     expect(modeShown(stage.element)).toBe('Pojedynczo');
     key('b');
     const toasts = seen.toasts.length;
-    [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')]
-      .find((chip) => chip.textContent === 'Ludzie')
-      ?.click();
+    chooseChip(stage.element, 'Ludzie');
     expect([modeShown(stage.element), seen.toasts.length]).toEqual(['Pojedynczo', toasts]);
     chooseChip(stage.element, 'Rośliny');
     chooseTile(stage.element, 'Buk 1');
@@ -1795,9 +1815,7 @@ describe('placing singly and brushing with „Postaw”', () => {
       '.editor-objects__tile[aria-selected="true"] .editor-objects__label',
     );
     expect([chosen?.textContent, seen.mouse.at(-1)]).toEqual(['Buk 2', 'stawia: Buk 2']);
-    [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')]
-      .find((chip) => chip.textContent === 'Ławice ryb')
-      ?.click();
+    chooseChip(stage.element, 'Ławice ryb');
     key('r');
     expect(seen.toasts.at(-1)).toBe('Ten obiekt ma jeden wariant.');
     stage.dispose();
@@ -1946,10 +1964,7 @@ describe('placing singly and brushing with „Postaw”', () => {
       [...lanes.objectType].filter((type) => type !== NO_OBJECT).map((type) => names.objects[type]),
     );
     expect([...sown]).toEqual(['beech 02']);
-    const people = [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')].find(
-      (chip) => chip.textContent === 'Ludzie',
-    );
-    people?.click();
+    chooseChip(stage.element, 'Ludzie');
     key('b');
     expect([modeShown(stage.element), seen.toasts.at(-1)]).toEqual([
       'Pojedynczo',
@@ -2837,7 +2852,8 @@ describe('a building’s set, look and stage', () => {
     const { stage, model, history } = opened;
     toolTile(stage.element, PLACE_TOOL)?.click();
     chooseChip(stage.element, 'Budynki');
-    // A second set of one people is named by its id; a set every nation shares by its own name.
+    // A second set of one people is named by its id; a set every nation shares by its own name. The
+    // signpost stands last.
     expect(tiles(stage.element)).toEqual([
       'Wiking',
       'Kwatera',
@@ -2845,6 +2861,8 @@ describe('a building’s set, look and stage', () => {
       'Kwatera',
       'Cuda świata',
       'Piramida',
+      'Drogowskazy',
+      'Drogowskaz',
     ]);
     chooseTile(stage.element, 'Kwatera');
     const looks = () => [
@@ -2924,18 +2942,17 @@ describe('a building’s set, look and stage', () => {
       label: 'Złoże żelaza 1',
       gameName: null,
       level: { kind: 'amount', good: 'Żelazo', goodId: 'iron' },
-      group: null,
-      rarelyPlaced: false,
       size: null,
       bodyCells: 0,
       alike: null,
       drawnAs: null,
       wall: null,
-      search: { name: ['złoże', 'żelaza'], graphic: ['iron', '01'], category: [] },
+      search: { name: ['złoże', 'żelaza'], graphic: ['iron', '01'], place: [] },
     };
     const ironGroup: LandscapeGroup = {
       name: 'Złoże żelaza',
-      category: 'deposits',
+      section: 'deposits',
+      part: null,
       items: [{ kind: ironKind, level: 2, weight: 1 }],
     };
     const model = openMapModel(openedFixture().map);
@@ -2948,10 +2965,7 @@ describe('a building’s set, look and stage', () => {
       [ironEntry],
       [ironGroup],
     );
-    const depositsTab = [
-      ...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__categories button'),
-    ].find((button) => button.textContent?.includes('Złoża') === true);
-    depositsTab?.click();
+    chooseChip(stage.element, 'Złoża');
     chooseTile(stage.element, 'Złoże żelaza');
     // Single placing of a deposit group shows the infinite toggle without switching to Graphics.
     const infiniteSwitch = stage.element.querySelector<HTMLButtonElement>(

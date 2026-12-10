@@ -1,4 +1,4 @@
-import { type CategoryFilter, OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import type { ObjectFilter, ObjectSection } from '@open-northland/editor/objects';
 import {
   button,
   element,
@@ -14,6 +14,7 @@ import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { noteLine } from '../../../controls/note.js';
 import { CLIPBOARD_LETTERS, ctrlName, DELETE_NAME, ESC_NAME } from '../../../shell/keys.js';
+import { treeEntries } from '../picker/tree-nav.js';
 
 /** The keys of the actions, as the keyboard prints them. */
 const KEY_NAMES = {
@@ -30,15 +31,17 @@ const SCROLLED = '.editor-inspector__scroll';
 export interface SelectPanelDeps {
   readonly words: EditorMessages['objects'];
   readonly shell: EditorMessages['shell'];
+  /** The sections the catalogue holds, which „Zaznaczaj” offers. */
+  readonly present: ReadonlySet<ObjectSection>;
   /** The properties or the summary of what is selected, each hidden while it shows nothing. */
   readonly views: readonly HTMLElement[];
-  readonly filter: (filter: CategoryFilter) => void;
+  readonly filter: (filter: ObjectFilter) => void;
   readonly actions: Readonly<Record<Action, () => void>>;
 }
 
 /** What the block of „Zaznacz” shows. */
 export interface SelectState {
-  readonly filter: CategoryFilter;
+  readonly filter: ObjectFilter;
   /** How many things are selected. */
   readonly selected: number;
   /** How many things the clipboard holds and the title of the map they were copied on where it is
@@ -55,7 +58,7 @@ export interface SelectPanel {
 }
 
 /**
- * The block of „Zaznacz”: „Zaznaczaj” as one dropdown of „wszystko” and the categories, the properties
+ * The block of „Zaznacz”: „Zaznaczaj” as one dropdown of the catalogue's tree, the properties
  * of what is selected (they scroll), and one row of the four actions „Kopiuj”, „Wklej”, „Usuń” and
  * „Odznacz”, each saying in its tooltip what it waits for, with a line of what the clipboard holds,
  * which other maps of the session paste too. With nothing selected and nothing copied the actions and
@@ -69,13 +72,10 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
   const filterRow = element('div', 'editor-objects__field');
   const filterCaption = element('span', 'editor-objects__caption');
   write(filterCaption, own.filter);
-  const filter = dropdownControl<CategoryFilter>({
+  const filter = dropdownControl<ObjectFilter>({
     label: own.filter,
     className: 'on-res-select',
-    entries: [
-      { id: 'all', label: own.all },
-      ...OBJECT_CATEGORIES.map((id) => ({ id, label: words.categories[id].label })),
-    ],
+    entries: treeEntries(words, { all: own.all, whole: words.tree.whole }, deps.present),
     active: 'all',
     onPick: (id) => deps.filter(id),
   });

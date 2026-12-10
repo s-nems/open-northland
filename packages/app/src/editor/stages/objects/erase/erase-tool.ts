@@ -3,11 +3,11 @@ import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   brushNodes,
-  type CategoryFilter,
   type EraserMarks,
   eraseObjects,
   eraserMarks,
   type LandscapeKind,
+  type ObjectFilter,
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -22,7 +22,7 @@ import type { ObjectsMap } from '../map.js';
 
 /** What „Gumka” erases with now. */
 export interface EraserOptions {
-  readonly filter: CategoryFilter;
+  readonly filter: ObjectFilter;
   /** The brush's width in cells. */
   readonly size: number;
 }
@@ -33,13 +33,13 @@ export interface EraseToolDeps {
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
   readonly history: History;
-  /** Every landscape kind of the content by name, which the filter reads the category of. */
+  /** Every landscape kind of the content by name, which the filter reads the section of. */
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   readonly map: ObjectsMap;
   readonly options: () => EraserOptions;
   /** Whether the stage is open with „Gumka” chosen, and nothing else holds the keys. */
   readonly erases: () => boolean;
-  /** What the right button erases with while „Postaw” holds the left: the category of the chosen kind
+  /** What the right button erases with while „Postaw” holds the left: the section of the chosen kind
    *  and the brush placing sows with; null while it erases nothing. */
   readonly opposite: () => EraserOptions | null;
   /** A right click without a drag under „Postaw”: the tool goes down for the pointer. */

@@ -1,8 +1,9 @@
+import { RESIDUAL_SECTION } from '@open-northland/editor/objects';
 import type { CameraController } from '../../../view/camera/index.js';
 import { openResizeDialog, type ResizeDialogDeps } from '../../stages/terrain/resize-dialog.js';
 import type { EditorShellDeps } from '../index.js';
 
-export interface MapResizeDeps extends Omit<ResizeDialogDeps, 'categoryOf' | 'scale' | 'closed'> {
+export interface MapResizeDeps extends Omit<ResizeDialogDeps, 'sectionOf' | 'scale' | 'closed'> {
   /** The Obiekty catalogue, which gives each landscape kind its category. */
   readonly catalogue: EditorShellDeps['objects']['catalogue'];
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
@@ -21,10 +22,10 @@ export interface MapResize {
 export function createMapResize(deps: MapResizeDeps): MapResize {
   /** „Zmień rozmiar mapy”, while it is open. */
   let resizing: { close(): void } | null = null;
-  /** The category the Obiekty catalogue gives each landscape kind, by its name. */
-  const categories = new Map(
+  /** The section the Obiekty catalogue gives each landscape kind, by its name. */
+  const sections = new Map(
     deps.catalogue.flatMap((entry) =>
-      entry.thing === 'landscape' ? [[entry.kind.name, entry.kind.category] as const] : [],
+      entry.thing === 'landscape' ? [[entry.kind.name, entry.kind.section] as const] : [],
     ),
   );
   return {
@@ -39,7 +40,7 @@ export function createMapResize(deps: MapResizeDeps): MapResize {
         scope: deps.scope,
         history: deps.history,
         rules: deps.rules,
-        categoryOf: (name) => categories.get(name) ?? 'other',
+        sectionOf: (name) => sections.get(name) ?? RESIDUAL_SECTION,
         isHeadquarters: deps.isHeadquarters,
         scale: deps.scale(),
         toast: deps.toast,

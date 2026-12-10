@@ -1,5 +1,5 @@
 import { AnimalType, type ContentSet, TribeType } from '@open-northland/data';
-import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import { OBJECT_SECTIONS, OBJECT_TREE } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../../sim/test/fixtures/content.js';
@@ -11,12 +11,13 @@ import {
   unitEntries,
 } from '../../../../../src/editor/stages/objects/catalogue/catalogue.js';
 import {
-  categoryOf,
   defaultLevel,
+  entrySection,
   type LandscapeEntry,
   levelRange,
   offered,
   ofNation,
+  rarelyPlaced,
   searchCatalogue,
 } from '../../../../../src/editor/stages/objects/catalogue/entries.js';
 import { objects as polishObjects } from '../../../../../src/i18n/editor/pol/objects.js';
@@ -134,7 +135,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     graphic(4, 'wall 01', WALL, 5, 100),
     graphic(5, 'goods bread', BREAD_PILE, 5, 5, GOODS_PICTURE),
     graphic(6, 'flowers 01', VOID, 1, 1),
-    graphic(7, 'stones 01 Water', VOID, 4, 4),
+    graphic(7, 'stones 01 Water', VOID, 4, 4, { editGroups: ['stones Water'] }),
     graphic(8, 'stones 01 grey', ROCK, 4, 4, { walkBlockAreas: body(4) }),
     graphic(9, 'snow beech 01', TREE, 3, 3),
     graphic(10, 'beech 01 falling', TREE_FALLING, 1, 5, { stageEndTarget: 11 }),
@@ -197,28 +198,26 @@ const STONE_RESOURCE_ROW = 103;
 const strings: UiString = (table, id, fallback) =>
   table !== 'misc' || id === STONE_RESOURCE_ROW ? fallback : id === 112 ? 'Skrzynia drewniana' : `misc ${id}`;
 const WORDS = {
-  categories: {
+  departments: Object.fromEntries(
+    OBJECT_TREE.map(({ department }) => [department, { label: department }]),
+  ) as Parameters<typeof objectCatalogue>[1]['departments'],
+  sections: {
     ...(Object.fromEntries(
-      OBJECT_CATEGORIES.map((category) => [category, { label: category, words: `${category} words` }]),
-    ) as Parameters<typeof objectCatalogue>[1]['categories']),
-    other: { label: 'Inne', words: 'inne kwiaty' },
+      OBJECT_SECTIONS.map((section) => [section, { label: section, words: `${section} words` }]),
+    ) as Parameters<typeof objectCatalogue>[1]['sections']),
+    dungeons: { label: 'Lochy i jaskinie', words: 'loch jaskinia' },
+    ornaments: { label: 'Inne ozdoby', words: 'inne kwiaty' },
   },
-  groups: {
+  parts: {
     trees: 'Drzewa',
     bushes: 'Krzaki',
     mushrooms: 'Grzyby',
-    crops: 'Zioła, zboże i barcie',
+    crops: 'Zioła i zboże',
     meadow: 'Trawy, kwiaty i bagna',
-    gathered: 'Zebrane i wydobyte',
-    dungeon: 'Lochy i jaskinie',
-    bridges: 'Mosty i przystanie',
-    rest: 'Pozostałe',
-    buildings: 'Budynki i namioty',
-    ruins: 'Ruiny i gruz',
-    wrecks: 'Wraki i kości',
-    figures: 'Posągi i postacie',
-    ornaments: 'Inne ozdoby',
+    stone: 'Dają kamień',
+    stoneless: 'Nie dają kamienia',
   },
+  signposts: 'Drogowskazy',
   palisades: {
     axis: '{name}, {axis}',
     axes: { level: 'pozioma', falling: 'skośna ╲', rising: 'skośna ╱' },
@@ -324,81 +323,86 @@ describe('the objects catalogue', () => {
     expect([defaultLevel(wall), wall.kind.highest, wall.kind.ownable]).toEqual([100, 100, true]);
   });
 
-  it('puts the goods apart and „Rośliny” and „Inne” in their parts, marks the rarely placed and orders the rocks by size', () => {
+  it('files each kind in its section and part, marks the technical ones rarely placed and orders the rocks by size', () => {
     const named = catalogue();
     expect(
       [
         'chest 01',
         'goods bread',
+        'stone pile 01',
         'wall 01',
+        'gate 01',
         'door wood open',
         'grass 01',
         'debris stones 01',
         'flowers 01',
-        'skeleton 01',
         'beech 01',
-      ].map((name) => named.get(name)?.group),
-    ).toEqual([null, null, null, 'dungeon', 'meadow', 'ruins', 'rest', 'rest', 'trees']);
-    // The meadow's grass is a plant; the felling stage stays in „Inne”.
-    expect(
-      ['grass 01', 'beech 01 falling'].map((name) => [
-        named.get(name)?.kind.category,
-        named.get(name)?.group,
-      ]),
+        'stones 01 Water',
+        'beech 01 falling',
+        'bread crumbs 01',
+      ].map((name) => [named.get(name)?.kind.section, named.get(name)?.kind.part]),
     ).toEqual([
+      ['chests', null],
+      ['goods', null],
+      ['goods', null],
+      ['walls', null],
+      ['walls', null],
+      ['dungeons', null],
       ['plants', 'meadow'],
-      ['other', 'rest'],
+      ['ruins', null],
+      ['ornaments', null],
+      ['plants', 'trees'],
+      ['rocks', 'stoneless'],
+      ['markers', null],
+      ['gathered', null],
     ]);
-    // A good's piles are „Towary” by the good's landscape type; the chests, the decorations and what a
-    // player may own stand apart from „Inne” too.
-    expect(
-      ['goods bread', 'stone pile 01', 'stone heap 01', 'chest 01', 'debris stones 01', 'gate 01'].map(
-        (name) => named.get(name)?.kind.category,
-      ),
-    ).toEqual(['goods', 'goods', 'goods', 'chests', 'decor', 'walls']);
-    // Only the players' signs, passing states and a plain picture of displacement maps are rarely placed.
+    // Only „Techniczne” is rarely placed: the players' signs, passing states, what draws nothing, a
+    // plain picture of displacement maps and a gathering stage's piece.
     expect(
       [...named.values()]
-        .filter((entry) => entry.rarelyPlaced)
+        .filter(rarelyPlaced)
         .map((entry) => entry.kind.name)
         .sort(),
-    ).toEqual(['beech 01 falling', 'fx wave solid', 'player01 sign 01']);
-    const rocks = entries().filter((entry) => entry.kind.category === 'rocks');
+    ).toEqual(['beech 01 falling', 'bread crumbs 01', 'fx wave solid', 'player01 sign 01', 'wall']);
+    // The rocks that give stone by size, then those that give none.
+    const rocks = entries().filter((entry) => entry.kind.section === 'rocks');
     expect(rocks.map((entry) => [entry.kind.name, entry.size])).toEqual([
       ['stones 01 grey', 'small'],
       ['stones 02 grey', 'large'],
+      ['stones 01 Water', null],
     ]);
   });
 
   it('lays „Palisady” from the palisade a player builds and names its other pictures and gates apart', () => {
     const palisade = messages().hud.palisade;
-    const walls = entries().filter((entry) => entry.kind.category === 'walls');
+    const walls = entries().filter((entry) => entry.kind.section === 'walls');
     expect(walls.map((entry) => [entry.label, entry.wall])).toEqual([
       [palisade, 'built'],
       [`${palisade}, odmiana 2`, 'variant'],
       [`${messages().hud.gate}, skośna ╲`, 'closed'],
     ]);
     // A graphic the game shows nothing of is not a palisade, whatever its name.
-    expect([catalogue().get('wall')?.label, catalogue().get('wall')?.kind.category]).toEqual([
+    expect([catalogue().get('wall')?.label, catalogue().get('wall')?.kind.section]).toEqual([
       'Pusty znacznik',
-      'other',
+      'markers',
     ]);
   });
 
   it('finds kinds folded, by word starts and stems, by their names alone where any name matches', () => {
     const all = entries();
     const names = (query: string) => searchCatalogue(all, query).byName.map((entry) => entry.kind.name);
-    const byCategory = (query: string) =>
-      searchCatalogue(all, query).byCategory.map((entry) => entry.kind.name);
+    const byPlace = (query: string) => searchCatalogue(all, query).byPlace.map((entry) => entry.kind.name);
     expect(names('BUK')).toEqual(['beech 01', 'beech 02', 'snow beech 01']);
     expect(names('zloto')).toEqual(['gold mine 01']);
     expect(names('skrzynie')).toEqual(['chest 01']);
     expect(names('beech 02')).toEqual(['beech 02']);
-    // „Inne”'s words name flowers too: the flowers' own name first, the rest of „Inne” apart.
+    // „Inne ozdoby”'s words name flowers too: the flowers' own name first, the rest of the section apart.
     expect(names('kwiaty')).toEqual(['flowers 01']);
-    expect(byCategory('kwiaty').length).toBeGreaterThan(1);
-    // No name says „lochy”, so the heading of the dungeons' part finds them.
-    expect([names('lochy'), byCategory('lochy')]).toEqual([[], ['door wood open']]);
+    expect(byPlace('kwiaty')).toContain('skeleton 01');
+    // No name says „lochy”, so the name of the dungeons' section finds them.
+    expect([names('lochy'), byPlace('lochy')]).toEqual([[], ['door wood open']]);
+    // A department's name finds every section of it.
+    expect(byPlace('supplies')).toEqual(['goods bread', 'stone pile 01', 'stone heap 01', 'chest 01']);
     // A query split at underscores, and an everyday word of the family.
     expect(names('beech_02')).toEqual(names('beech 02'));
     expect(names('buczek')).toEqual([]);
@@ -453,10 +457,10 @@ describe('the objects catalogue', () => {
       'wolves',
       'shoal',
     ]);
-    expect(searchCatalogue(offered, 'animals').byCategory).toHaveLength(2);
+    expect(searchCatalogue(offered, 'animals').byPlace).toHaveLength(2);
   });
 
-  it('files each unit a seat owns under its own category, which search finds it by', () => {
+  it('files each unit a seat owns under its own section, which search finds it by', () => {
     const building = (set: string, slug: string, name: string, setName: string) => ({
       slug,
       name,
@@ -497,7 +501,7 @@ describe('the objects catalogue', () => {
       'pl',
     );
     const vikings = owned.filter((entry) => ofNation(entry, 'viking'));
-    expect(vikings.map((entry) => [entry.label, categoryOf(entry), entry.group, entry.tribe])).toEqual([
+    expect(vikings.map((entry) => [entry.label, entrySection(entry), entry.group, entry.tribe])).toEqual([
       ['Dom', 'buildings', null, 'viking'],
       ['Piramida', 'buildings', 'wonder', ''],
       // The soldiers lead „Ludzie”.
@@ -511,24 +515,23 @@ describe('the objects catalogue', () => {
       ['Sigurd', 'people', 'hero', 'frank'],
       ['Wężołak', 'people', 'monster', 'weresnake'],
       ['Wóz', 'vehicles', null, 'viking'],
-      ['Drogowskaz', 'signposts', null, ''],
+      // The signpost stands among the buildings.
+      ['Drogowskaz', 'buildings', null, ''],
     ]);
     // A monster is its own kind, by its species.
     expect(owned.find((entry) => entry.group === 'monster')).toMatchObject({
       kind: 'monster',
       slug: 'weresnake',
     });
-    expect(searchCatalogue(vikings, 'vehicles').byCategory.map((entry) => entry.label)).toEqual(['Wóz']);
-    expect(searchCatalogue(vikings, 'bohater').byCategory.map((entry) => entry.label)).toEqual([
+    expect(searchCatalogue(vikings, 'vehicles').byPlace.map((entry) => entry.label)).toEqual(['Wóz']);
+    expect(searchCatalogue(vikings, 'bohater').byPlace.map((entry) => entry.label)).toEqual([
       'Bjarni',
       'Sigurd',
     ]);
-    expect(searchCatalogue(vikings, 'żołnierze').byCategory.map((entry) => entry.label)).toEqual([
-      'Miecznik',
-    ]);
-    expect(searchCatalogue(vikings, 'potwory').byCategory.map((entry) => entry.label)).toEqual(['Wężołak']);
+    expect(searchCatalogue(vikings, 'żołnierze').byPlace.map((entry) => entry.label)).toEqual(['Miecznik']);
+    expect(searchCatalogue(vikings, 'potwory').byPlace.map((entry) => entry.label)).toEqual(['Wężołak']);
     // A building is found by its set's name too.
-    expect(searchCatalogue(vikings, 'cuda').byCategory.map((entry) => entry.label)).toEqual(['Piramida']);
+    expect(searchCatalogue(vikings, 'cuda').byPlace.map((entry) => entry.label)).toEqual(['Piramida']);
     // The Franks' switch shows their house, the wonder, both heroes, the monster and the signpost.
     expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.label)).toEqual([
       'Dom',

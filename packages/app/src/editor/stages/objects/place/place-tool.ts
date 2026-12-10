@@ -84,7 +84,7 @@ export interface PlaceToolDeps {
   readonly replaces: () => boolean;
   /** What of the documents takes a node in the world the view shows. */
   readonly thingOn: ThingOn;
-  /** Every landscape kind of the content by name, whose category the words of a replacement count. */
+  /** Every landscape kind of the content by name, whose section the words of a replacement count. */
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** A unit by the game's name for what it is. */
   readonly unitLabel: (unit: Unit) => string;

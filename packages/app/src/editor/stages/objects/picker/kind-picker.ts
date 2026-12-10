@@ -1,12 +1,9 @@
 import {
   type BuildingHouse,
-  DECOR_GROUPS,
-  type KindGroup,
-  OBJECT_CATEGORIES,
-  type ObjectCategory,
-  OTHER_GROUPS,
-  PLANT_GROUPS,
+  type ObjectSection,
+  rarelyPlacedIn,
   type ScatterPreset,
+  SECTION_PARTS,
 } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import { GLYPH } from '../../../../hud/dom/icons.js';
@@ -15,11 +12,10 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import {
   type CatalogueEntry,
-  categoryOf,
+  entrySection,
   type OwnedGroup,
   type OwnedKind,
   pictureOf,
-  rarelyPlaced,
 } from '../catalogue/entries.js';
 import type { GroupEntry } from '../catalogue/groups.js';
 import type { PresetEntry } from '../catalogue/presets.js';
@@ -68,20 +64,19 @@ const tipped = (group: OwnedGroup | null): group is TippedGroup =>
  *  list. */
 export type PlaceChoice = CatalogueEntry | PresetEntry | GroupEntry;
 
-/** The category `choice` shows under. */
-export function choiceCategory(choice: PlaceChoice): ObjectCategory {
-  if (choice.thing === 'preset') return choice.preset.category;
-  return choice.thing === 'group' ? choice.group.category : categoryOf(choice);
+/** The section `choice` shows in. */
+export function choiceSection(choice: PlaceChoice): ObjectSection {
+  if (choice.thing === 'preset') return choice.preset.section;
+  return choice.thing === 'group' ? choice.group.section : entrySection(choice);
 }
 
 /**
- * How „Postaw” lists what it places: a chip for every category; a category's presets under „Mieszanki”
- * before its single kinds, the editor lists' groups first in the part their face stands in or under
- * „Grupy”, „Rośliny” in its parts after them, „Inne” and „Ozdoby” under their headings,
- * „Budynki” by building set, „Ludzie” in its parts: the soldiers, the life stages, the other
- * trades, the heroes of the people `nation` names and of the others, and the monsters; what an author
- * rarely places last under „Etapy i znaczniki”; each tile's look. A chip leads to the first entry that
- * keeps the way of placing `brushing` says: a preset while the brush is chosen, else a single kind.
+ * How „Postaw” lists what it places: a section's presets under „Mieszanki” before its single kinds, the
+ * editor lists' groups first in their part or under „Grupy”, „Rośliny” and „Skały” in their parts after
+ * them, „Budynki” by building set with the signpost last, „Ludzie” in its parts: the soldiers, the life
+ * stages, the other trades, the heroes of the people `nation` names and of the others, and the monsters;
+ * each tile's look. A chip leads to the first entry that keeps the way of placing `brushing` says: a
+ * preset while the brush is chosen, else a single kind.
  */
 export function placePickerKinds(
   words: EditorMessages['objects'],
@@ -93,36 +88,30 @@ export function placePickerKinds(
 ): PickerKinds<PlaceChoice> {
   const kindLook = kindTileLook(words, pictures, createObjectThumbs());
   return {
-    chips: OBJECT_CATEGORIES.map((id) => ({ id, disabled: null })),
-    categoryOf: choiceCategory,
-    rarelyPlaced: (choice) => choice.thing !== 'preset' && choice.thing !== 'group' && rarelyPlaced(choice),
+    sectionOf: choiceSection,
+    rarelyPlaced: (choice) => rarelyPlacedIn(choiceSection(choice)),
     leads: (choice) => (choice.thing === 'preset') === brushing(),
-    groups(entries, category) {
-      const kinds = entries.filter(
+    groups(entries, section) {
+      const ordinary = entries.filter(
         (entry): entry is CatalogueEntry => entry.thing !== 'preset' && entry.thing !== 'group',
       );
-      const ordinary = kinds.filter((entry) => !rarelyPlaced(entry));
       const offeredGroups = entries.filter((entry) => entry.thing === 'group');
-      // What an author rarely places stands last in its category, under a heading of its own.
-      const markers = [{ heading: words.markers, entries: kinds.filter(rarelyPlaced) }];
-      // A group stands first in the part of its face, one whose face stands in none in the first part.
-      const parts = (groups: readonly KindGroup[]) =>
-        groups.map((group, at) => ({
-          heading: words.groups[group],
-          entries: [
-            ...offeredGroups.filter(({ face }) =>
-              face.group === null || !groups.includes(face.group) ? at === 0 : face.group === group,
-            ),
-            ...ordinary.filter((entry) => entry.thing === 'landscape' && entry.group === group),
-          ],
-        }));
       const presets = entries.filter((entry) => entry.thing === 'preset');
-      if (category === 'plants')
-        return [{ heading: words.mixes, entries: presets }, ...parts(PLANT_GROUPS), ...markers];
-      if (category === 'other' || category === 'decor')
-        return [...parts(category === 'other' ? OTHER_GROUPS : DECOR_GROUPS), ...markers];
+      const sectionParts = SECTION_PARTS[section];
+      // A group stands first in its part.
+      if (sectionParts !== undefined)
+        return [
+          { heading: words.mixes, entries: presets },
+          ...sectionParts.map((part) => ({
+            heading: words.parts[part],
+            entries: [
+              ...offeredGroups.filter((entry) => entry.group.part === part),
+              ...ordinary.filter((entry) => entry.thing === 'landscape' && entry.kind.part === part),
+            ],
+          })),
+        ];
       const part = (group: OwnedGroup | null) => ordinary.filter((entry) => groupOf(entry) === group);
-      if (category === 'people') {
+      if (section === 'people') {
         const heroes = part('hero');
         const own = (entry: CatalogueEntry) => entry.thing === 'owned' && entry.tribe === nation();
         return [
@@ -134,23 +123,28 @@ export function placePickerKinds(
           { heading: words.monsters, entries: part('monster') },
         ];
       }
-      if (category === 'buildings') {
-        // One part per building set, in the order the catalogue lists the sets.
-        const sets = [
-          ...new Set(ordinary.flatMap((entry) => (entry.thing === 'owned' ? [entry.house?.set ?? ''] : []))),
+      if (section === 'buildings') {
+        // One part per building set, in the order the catalogue lists the sets, and the signpost last.
+        const houses = ordinary.flatMap((entry) =>
+          entry.thing === 'owned' && entry.house !== null ? [{ entry, set: entry.house.set }] : [],
+        );
+        return [
+          ...[...new Set(houses.map(({ set }) => set))].map((set) => ({
+            heading: setName(set),
+            entries: houses.filter((house) => house.set === set).map(({ entry }) => entry),
+          })),
+          {
+            heading: words.signposts,
+            entries: ordinary.filter((entry) => entry.thing === 'owned' && entry.kind === 'signpost'),
+          },
         ];
-        return sets.map((set) => ({
-          heading: setName(set),
-          entries: ordinary.filter((entry) => entry.thing === 'owned' && (entry.house?.set ?? '') === set),
-        }));
       }
       const grouped = offeredGroups.length > 0;
-      if (presets.length === 0 && !grouped) return [{ heading: null, entries: ordinary }, ...markers];
+      if (presets.length === 0 && !grouped) return [{ heading: null, entries: ordinary }];
       return [
         { heading: words.mixes, entries: presets },
         { heading: words.groupsHeading, entries: offeredGroups },
         { heading: words.singles, entries: ordinary },
-        ...markers,
       ];
     },
     look: {

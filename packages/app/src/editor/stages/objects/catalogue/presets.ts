@@ -8,6 +8,7 @@ import {
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { textWords } from '../../../controls/search-words.js';
+import { placeWords } from './catalogue.js';
 import type { SearchWords } from './entries.js';
 import { familyWordOf } from './names.js';
 
@@ -32,7 +33,6 @@ export function presetEntries(
   const { scatter } = words;
   return SCATTER_PRESETS.map((preset) => {
     const { label, tip, words: everyday } = scatter.presets[preset.id];
-    const { label: categoryLabel, words: categoryWords } = words.categories[preset.category];
     const parts =
       preset.sows === 'landscape'
         ? preset.parts.map((part) => {
@@ -51,7 +51,7 @@ export function presetEntries(
       search: {
         name: textWords(label),
         graphic: textWords(everyday),
-        category: textWords(`${categoryLabel} ${categoryWords}`),
+        place: placeWords(words, preset.section),
       },
       parts,
     };

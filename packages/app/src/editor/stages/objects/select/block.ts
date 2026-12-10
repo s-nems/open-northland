@@ -1,11 +1,11 @@
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
-  type CategoryFilter,
   copiedCount,
   isOwnedUnit,
   type LandscapeKind,
   nodeIndex,
+  type ObjectFilter,
   type ObjectSet,
   type SetChecks,
   setSize,
@@ -16,6 +16,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { focusFirstKey } from '../../../controls/control-key.js';
 import {
   type CatalogueEntry,
+  entrySection,
   type HerdEntry,
   type LandscapeEntry,
   pictureOf,
@@ -103,7 +104,7 @@ export interface SelectBlock {
  */
 export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
   const { model, scope, owned, content } = deps;
-  let filter: CategoryFilter = 'all';
+  let filter: ObjectFilter = 'all';
   /** The key of the link the author left the stage by, which the way back gives the keyboard again. */
   let leftBy: string | null = null;
   const openGroup = (id: GroupId, at: string): void => {
@@ -236,6 +237,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
   const panel = createSelectPanel({
     words: deps.words.objects,
     shell: deps.words.shell,
+    present: new Set(deps.catalogue.map(entrySection)),
     views: [owned.properties.element, objectProperties.element, summary.element],
     filter(next) {
       filter = next;

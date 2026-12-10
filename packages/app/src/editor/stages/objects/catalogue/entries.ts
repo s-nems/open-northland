@@ -3,12 +3,12 @@ import {
   type BuildingHouse,
   type CopiedLandscape,
   HERD_SIZE,
-  type KindGroup,
   type LandscapeKind,
-  type ObjectCategory,
+  type ObjectSection,
   type OwnedUnit,
+  rarelyPlacedIn,
   SHOAL_FISH,
-  unitCategory,
+  unitSection,
 } from '@open-northland/editor/objects';
 import { searchWords } from '../../../../hud/dom/parts/name-search.js';
 import { findOf, wordRank } from '../../../controls/search-words.js';
@@ -40,13 +40,9 @@ export interface LandscapeEntry {
   /** The game's name of what the graphic is, null where the game names it nowhere. */
   readonly gameName: string | null;
   readonly level: LevelField;
-  /** The part of „Rośliny”, „Inne” or „Ozdoby” it shows in; null in the other categories. */
-  readonly group: KindGroup | null;
   /** Where it stands in „Palisady”; null for the other kinds. */
   readonly wall: WallPlace | null;
-  /** One an author rarely places, listed last in its category under „Etapy i znaczniki”. */
-  readonly rarelyPlaced: boolean;
-  /** A rock's size; null for the other kinds. */
+  /** A size of a rock that gives stone; null for the other kinds. */
   readonly size: RockSize | null;
   /** The cells its body takes, which orders the rocks. */
   readonly bodyCells: number;
@@ -57,7 +53,7 @@ export interface LandscapeEntry {
    *  „Postaw” does not offer it; a placed one is named, selected and kept as any other. Null otherwise. */
   readonly drawnAs: string | null;
   /** What search matches: the label, the game's name and the family's everyday words, the graphic's name,
-   *  the category's words, each as folded words. */
+   *  the words of its section, each as folded words. */
   readonly search: SearchWords;
 }
 
@@ -100,7 +96,7 @@ export interface OwnedEntry {
   /** The building type's, the trade's, the monster species' or the vehicle type's slug; empty for the
    *  signpost. */
   readonly slug: string;
-  /** The part of its category it shows under; null for a people's own trades, buildings and vehicles. */
+  /** The part of its section it shows under; null for a people's own trades, buildings and vehicles. */
   readonly group: OwnedGroup | null;
   /** The people's slug the unit is of, whatever people its owner is: a building's that of its set, a
    *  monster's the tribe whose art draws it; empty for the signpost and a building of a set every nation
@@ -125,24 +121,22 @@ export type CatalogueEntry = LandscapeEntry | HerdEntry | ShoalEntry | OwnedEntr
 export const isFigureEntry = (entry: CatalogueEntry | null): entry is OwnedEntry =>
   entry?.thing === 'owned' && (entry.kind === 'person' || entry.kind === 'monster');
 
-/** The category `entry` shows under. */
-export function categoryOf(entry: CatalogueEntry): ObjectCategory {
+/** The section `entry` shows in. */
+export function entrySection(entry: CatalogueEntry): ObjectSection {
   switch (entry.thing) {
     case 'landscape':
-      return entry.kind.category;
+      return entry.kind.section;
     case 'herd':
       return 'animals';
     case 'shoal':
       return 'fish';
     case 'owned':
-      return unitCategory(entry.kind);
+      return unitSection(entry.kind);
   }
 }
 
 /** Whether `entry` is one an author rarely places. */
-export function rarelyPlaced(entry: CatalogueEntry): boolean {
-  return entry.thing === 'landscape' && entry.rarelyPlaced;
-}
+export const rarelyPlaced = (entry: CatalogueEntry): boolean => rarelyPlacedIn(entrySection(entry));
 
 /** Whether „Postaw” offers `entry`: not a kind the game draws as another good's pile. */
 export const offered = (entry: CatalogueEntry): boolean =>
@@ -153,17 +147,12 @@ export function pictureOf(entry: CatalogueEntry): { readonly name: string; reado
   return entry.thing === 'landscape' ? { name: entry.kind.name, level: defaultLevel(entry) } : null;
 }
 
-/** The words search matches an entry by, folded, in the order they rank it. */
+/** The words search matches an entry by, folded, in the order they rank it: its own names, its graphic's
+ *  name, and the words of where it stands in the catalogue. */
 export interface SearchWords {
   readonly name: readonly string[];
   readonly graphic: readonly string[];
-  readonly category: readonly string[];
-}
-
-/** The words search matches a category by. */
-export interface CategoryWords {
-  readonly label: string;
-  readonly words: string;
+  readonly place: readonly string[];
 }
 
 /** The one number of a kind of unit a seat owns: a building's stage is its look's, which „Etap” picks. */
@@ -221,8 +210,8 @@ export function writtenFields(kind: LandscapeKind, level: number): Pick<CopiedLa
   return kind.chest ? { level: MIN_OBJECT_LEVEL, chest: level } : { level, chest: null };
 }
 
-/** The categories whose kinds are of a people, which the nation switch narrows. */
-export const NATION_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(['buildings', 'people', 'vehicles']);
+/** The sections whose kinds are of a people, which the nation switch narrows. */
+export const NATION_SECTIONS: ReadonlySet<ObjectSection> = new Set(['buildings', 'people', 'vehicles']);
 
 /** Whether `entry` shows while the nation switch stands on people `nation`: a kind of no people, a hero,
  *  a monster and a wonder always. */
@@ -239,25 +228,25 @@ export function objectSearchWords(query: string): readonly string[] {
 }
 
 /** What a part of an entry weighs where it finds a query word: its name over its graphic's name over
- *  its category's words. */
-const PART_WEIGHTS = { name: 3, graphic: 2, category: 1 } as const;
+ *  the words of its place. */
+const PART_WEIGHTS = { name: 3, graphic: 2, place: 1 } as const;
 /** The weights of a word's rank, so the kind of find outranks the part, which outranks the letters
  *  shared (a {@link wordRank} keeps the letters below its kind's scale). */
 const FIND_WEIGHT = 1_000_000;
 const PART_WEIGHT = 1000;
 
-/** What a search finds: the entries it finds by their names, then those only their category finds. */
+/** What a search finds: the entries it finds by their names, then those only their place's words find. */
 export interface CatalogueHits<Entry> {
   readonly byName: readonly Entry[];
-  readonly byCategory: readonly Entry[];
+  readonly byPlace: readonly Entry[];
 }
 
 /**
  * The entries `query` finds, best first, by the shared rule of {@link wordRank}: each of its words must
- * be found in the entry's name and everyday words, its graphic's name or its category's words. An entry
- * every word finds in its names comes first; one that needs its category comes apart. Within each, a
- * word's start ranks above its stem above a find inside a word, then the name above the graphic above the
- * category, then the letters shared, then the catalogue's order.
+ * be found in the entry's name and everyday words, its graphic's name or its place's words. An entry
+ * every word finds in its names comes first; one that needs its place comes apart. Within each, a word's
+ * start ranks above its stem above a find inside a word, then the name above the graphic above the place,
+ * then the letters shared, then the catalogue's order.
  */
 export function searchCatalogue<Entry extends { readonly search: SearchWords }>(
   entries: readonly Entry[],
@@ -276,10 +265,10 @@ export function searchCatalogue<Entry extends { readonly search: SearchWords }>(
     for (const word of words) {
       let best = 0;
       let inNames = false;
-      for (const part of ['name', 'graphic', 'category'] as const) {
+      for (const part of ['name', 'graphic', 'place'] as const) {
         const found = wordRank(entry.search[part], word);
         if (found === 0) continue;
-        if (part !== 'category') inNames = true;
+        if (part !== 'place') inNames = true;
         const weighed =
           findOf(found) * FIND_WEIGHT + PART_WEIGHTS[part] * PART_WEIGHT + (found % PART_WEIGHT);
         best = Math.max(best, weighed);
@@ -296,6 +285,6 @@ export function searchCatalogue<Entry extends { readonly search: SearchWords }>(
   const sorted = ranked.sort((a, b) => b.rank - a.rank || a.at - b.at);
   return {
     byName: sorted.filter((hit) => hit.byName).map(({ entry }) => entry),
-    byCategory: sorted.filter((hit) => !hit.byName).map(({ entry }) => entry),
+    byPlace: sorted.filter((hit) => !hit.byName).map(({ entry }) => entry),
   };
 }

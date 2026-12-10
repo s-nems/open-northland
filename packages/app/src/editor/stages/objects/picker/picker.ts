@@ -1,14 +1,20 @@
-import type { CategoryFilter, ObjectCategory } from '@open-northland/editor/objects';
+import {
+  departmentOf,
+  filterTakes,
+  OBJECT_SECTIONS,
+  type ObjectDepartment,
+  type ObjectFilter,
+  type ObjectSection,
+} from '@open-northland/editor/objects';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { type SearchWords, searchCatalogue } from '../catalogue/entries.js';
-import { layCategoryChips } from './category-chips.js';
 import { createCatalogueTiles, type TileGroup, type TileLook } from './tiles.js';
+import { createTreeNav, presentTree } from './tree-nav.js';
 
 /** Entries „Ostatnie” keeps. An editor design value. */
 const RECENT_KINDS = 4;
@@ -18,18 +24,17 @@ export interface PickerEntry {
   readonly search: SearchWords;
 }
 
-/** How a picker shows its entries: the chips, each category's tiles and each entry's tile. */
+/** How a picker shows its entries: where each stands in the tree, each section's tiles and each entry's
+ *  tile. */
 export interface PickerKinds<Entry extends PickerEntry> {
-  /** The chips in their order; a disabled one names why in its tooltip. */
-  readonly chips: readonly { readonly id: ObjectCategory; readonly disabled: string | null }[];
-  readonly categoryOf: (entry: Entry) => ObjectCategory;
+  readonly sectionOf: (entry: Entry) => ObjectSection;
   /** Whether `entry` is one an author rarely places, which search ranks after the others and a chip
    *  never chooses first. */
   readonly rarelyPlaced: (entry: Entry) => boolean;
-  /** Whether a chip chooses `entry` before the category's other entries. */
+  /** Whether a chip chooses `entry` before the other entries it shows. */
   readonly leads: (entry: Entry) => boolean;
-  /** The tiles of a category's `entries`, under headings where the category has parts. */
-  readonly groups: (entries: readonly Entry[], category: ObjectCategory) => readonly TileGroup<Entry>[];
+  /** The tiles of a section's `entries`, under headings where the section has parts. */
+  readonly groups: (entries: readonly Entry[], section: ObjectSection) => readonly TileGroup<Entry>[];
   readonly look: TileLook<Entry>;
 }
 
@@ -41,7 +46,7 @@ export interface PickerDeps<Entry extends PickerEntry> {
   /** The accessible name of the tiles' list. */
   readonly label: string;
   /** The author chose `entry`: from a tile, „Ostatnie” or search, which `remembered` says puts it in
-   *  „Ostatnie”, or as a category's first entry. */
+   *  „Ostatnie”, or as the first entry of a department or a section. */
   readonly onChoose: (entry: Entry, remembered: boolean) => void;
   /** The owner of what the author places, on one line with the narrowing bars over the tiles, where the
    *  author sees whom the list is for; null for none. */
@@ -50,15 +55,15 @@ export interface PickerDeps<Entry extends PickerEntry> {
   readonly narrows: readonly PickerNarrow<Entry>[];
 }
 
-/** A bar over the tiles that narrows what the catalogue offers, shown over the categories it `heads`
- *  and over search. */
+/** A bar over the tiles that narrows what the catalogue offers, shown over everything, over search and
+ *  over a department or a section that holds a section it `heads`. */
 export interface PickerNarrow<Entry> {
   readonly element: HTMLElement;
   readonly offers: (entry: Entry) => boolean;
-  readonly heads: (category: ObjectCategory) => boolean;
+  readonly heads: (section: ObjectSection) => boolean;
 }
 
-/** A catalogue: chips, search, tiles, and „Ostatnie” for the caller to lay. */
+/** A catalogue: the tree's chips, search, tiles, and „Ostatnie” for the caller to lay. */
 export interface Picker<Entry> {
   readonly element: HTMLElement;
   /** „Ostatnie”, which the caller lays outside `element`; hidden while empty. */
@@ -67,10 +72,10 @@ export interface Picker<Entry> {
   show(chosen: Entry, armed: boolean): void;
   /** Put `entry` first in „Ostatnie”. */
   remember(entry: Entry): void;
-  /** Open `entry`'s category unless search is on, and scroll its tile into view. */
+  /** Scroll `entry`'s tile into view. */
   reveal(entry: Entry): void;
-  /** The entry of a category a chip chooses: the first that leads, else its first. */
-  firstOf(category: ObjectCategory): Entry | undefined;
+  /** The entry a chip of `filter` chooses: the first that leads, else its first. */
+  firstOf(filter: ObjectFilter): Entry | undefined;
   /** What a narrowing bar offers changed: the tiles follow. */
   refresh(): void;
   /** How far the tiles are scrolled, in px, which `scrollTo` gives back. */
@@ -79,28 +84,40 @@ export interface Picker<Entry> {
   dispose(): void;
 }
 
-/** The heading of a part of a category where „Wszystko” lists every category: the category's name, and the
- *  part's after it. */
-const partHeading = (category: string, part: string | null): string =>
-  part === null ? category : `${category} · ${part}`;
+/** A heading of the places it names, the widest first: „Ozdoby · Ruiny i gruz”. */
+const placeHeading = (...places: readonly (string | null)[]): string | null => {
+  const named = places.filter((place) => place !== null);
+  return named.length === 0 ? null : named.join(' · ');
+};
+
+/** Whether `filter` names a department, not a section or everything. */
+const isDepartment = (
+  filter: ObjectFilter,
+  tree: readonly { readonly department: ObjectDepartment }[],
+): boolean => tree.some(({ department }) => department === filter);
 
 /**
- * A catalogue of the Obiekty stage: a chip for everything and one per category; „Ostatnie” with
- * thumbnails; the search, whose first letter turns to every category and whose hits stand under their
- * categories' headings, the category of the best hit first, the entries an author rarely places after the
- * others and those only a category's words find apart, a chip then narrowing them; Enter or Down goes to
- * the first hit; and the tiles, under their category's headings.
+ * A catalogue of the Obiekty stage: the tree's chips, everything and the departments over the sections
+ * of the one chosen; „Ostatnie” with thumbnails; the search, whose first letter turns to everything and
+ * whose hits stand under the headings of their department and section, the section of the best hit
+ * first, the entries an author rarely places after the others and those only a section's words find
+ * apart, a chip then narrowing them; Enter or Down goes to the first hit; and the tiles, under the
+ * headings of their sections and parts.
  */
 export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>): Picker<Entry> {
   const { words, catalogue, kinds } = deps;
-  const { categoryOf, rarelyPlaced } = kinds;
+  const { sectionOf, rarelyPlaced } = kinds;
   const root = element('div', 'editor-objects__picker');
   const lifetime = new AbortController();
-  /** What the chips show: every category or one. */
-  let filter: CategoryFilter = 'plants';
-  /** The chip a search's first letter left for „Wszystko”, which an emptied search gives back; null while
-   *  no search runs or the author pressed a chip in it. */
-  let beforeSearch: CategoryFilter | null = null;
+  /** The sections the catalogue holds, which the tree's chips offer, in the tree's order. */
+  const present = new Set(catalogue.map(sectionOf));
+  const tree = presentTree(present);
+  const sectionsHeld = OBJECT_SECTIONS.filter((section) => present.has(section));
+  /** What the chips show: everything, a department or a section. */
+  let filter: ObjectFilter = 'plants';
+  /** The chips' filter a search's first letter left for everything, which an emptied search gives back;
+   *  null while no search runs or the author pressed a chip in it. */
+  let beforeSearch: ObjectFilter | null = null;
   /** Whether the field held a search as it was last read. */
   let wasSearching = false;
   let recent: Entry[] = [];
@@ -115,54 +132,34 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     ...entries.filter((entry) => !rarelyPlaced(entry)),
     ...entries.filter(rarelyPlaced),
   ];
-
-  const chips = element('div', 'editor-objects__chips');
-  chips.setAttribute('role', 'toolbar');
-  chips.setAttribute('aria-label', words.categories.label);
+  const takes = (entry: Entry): boolean => filterTakes(filter, sectionOf(entry));
   const searching = (): boolean => search.input.value.trim() !== '';
-  const allChip = button('on-button editor-objects__chip');
-  write(allChip, words.allKinds.label);
-  setTip(allChip, words.allKinds.tip);
-  allChip.addEventListener('click', () => {
-    filter = 'all';
+  /** The author pressed the chip of `next`. */
+  const choose = (next: ObjectFilter): void => {
+    filter = next;
     beforeSearch = null;
-    draw();
-    // The whole catalogue opens on the armed entry.
-    if (chosen !== null && !searching()) tiles.reveal(chosen);
+    // Under a search a chip narrows the hits.
+    if (searching()) {
+      draw();
+      tiles.scrollTo(0);
+      return;
+    }
+    const held = chosen !== null && filterTakes(next, sectionOf(chosen));
+    // Everything holds whatever is chosen; a department or a section arms its first kind otherwise.
+    const first = next === 'all' ? undefined : picker.firstOf(next);
+    if (first !== undefined && !held) deps.onChoose(first, false);
+    else draw();
+    // The list opens on the armed entry where it shows it, else at its top.
+    if (held && chosen !== null) tiles.reveal(chosen);
     else tiles.scrollTo(0);
-  });
-  const categoryChips = kinds.chips.map(({ id, disabled }) => {
-    const chip = button('on-button editor-objects__chip');
-    write(chip, words.categories[id].label);
-    setTip(chip, disabled ?? words.categories[id].tip);
-    if (disabled !== null) chip.setAttribute('aria-disabled', 'true');
-    chip.addEventListener('click', () => {
-      if (disabled !== null) return;
-      filter = id;
-      // Under a search the chip narrows the hits to its category.
-      if (searching()) {
-        beforeSearch = null;
-        draw();
-        tiles.scrollTo(0);
-        return;
-      }
-      const first = picker.firstOf(id);
-      const held = chosen !== null && categoryOf(chosen) === id;
-      if (first !== undefined && !held) deps.onChoose(first, false);
-      else draw();
-      // The list opens on the armed entry where the category holds it, else at its top.
-      if (held && chosen !== null) tiles.reveal(chosen);
-      else tiles.scrollTo(0);
-    });
-    return { id, chip };
-  });
-  const chipOf: readonly { readonly id: CategoryFilter; readonly chip: HTMLButtonElement }[] = [
-    { id: 'all', chip: allChip },
-    ...categoryChips,
-  ];
-  chips.append(...chipOf.map(({ chip }) => chip));
-  layCategoryChips(chips, chipOf.length, lifetime.signal);
-  const chipRoving = rovingGrid(chips, (): GridLines => [chipOf.map(({ chip }) => chip)]);
+  };
+  const nav = createTreeNav(
+    words,
+    { caption: null, label: words.tree.label, all: words.allKinds.label, allTip: words.allKinds.tip },
+    present,
+    choose,
+    lifetime.signal,
+  );
 
   const recentRow = element('div', 'editor-objects__recent');
   const recentLabel = element('span', 'editor-objects__caption');
@@ -193,7 +190,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     { placeholder: words.search, label: words.searchLabel, tip: words.searchTip },
     'editor-objects__search',
     () => {
-      // A search's first letter turns to every category; emptied, it gives the chip back.
+      // A search's first letter turns to everything; emptied, it gives the chips back.
       const now = searching();
       if (now && !wasSearching) {
         beforeSearch = filter;
@@ -218,66 +215,73 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   // Whom the list is for: the owner and the people, one line over the tiles.
   const forRow = element('div', 'editor-objects__for');
   forRow.append(...(deps.owner === null ? [] : [deps.owner]), ...narrows.map((narrow) => narrow.element));
-  root.append(chips, search.element, forRow, tiles.element);
+  root.append(nav.element, search.element, forRow, tiles.element);
 
-  const label = (id: ObjectCategory): string => words.categories[id].label;
-  /** The hits of the search, ranked, under the heading of their category: the category of the best hit
-   *  first, and those only a category's words find after every category's found by name. */
+  /** The heading of `section`'s place in the tree, its department first. */
+  const sectionPlace = (section: ObjectSection): string =>
+    `${words.departments[departmentOf(section)].label} · ${words.sections[section].label}`;
+  /** The hits of the search, ranked, under the heading of their department and section: the section of
+   *  the best hit first, and those only a section's words find after every section's found by name. */
   const hitsOf = (
     query: string,
-  ): { readonly groups: readonly TileGroup<Entry>[]; readonly held: ReadonlySet<ObjectCategory> } => {
+  ): { readonly groups: readonly TileGroup<Entry>[]; readonly held: ReadonlySet<ObjectSection> } => {
     const hits = searchCatalogue(offered(), query);
-    const held = new Set([...hits.byName, ...hits.byCategory].map(categoryOf));
-    const shown = (entry: Entry): boolean => filter === 'all' || categoryOf(entry) === filter;
-    const byCategory = (entries: readonly Entry[]): Map<ObjectCategory, Entry[]> => {
-      const parts = new Map<ObjectCategory, Entry[]>();
-      for (const entry of ordinaryFirst(entries.filter(shown))) {
-        const part = parts.get(categoryOf(entry)) ?? [];
+    const held = new Set([...hits.byName, ...hits.byPlace].map(sectionOf));
+    const bySection = (entries: readonly Entry[]): Map<ObjectSection, Entry[]> => {
+      const parts = new Map<ObjectSection, Entry[]>();
+      for (const entry of ordinaryFirst(entries.filter(takes))) {
+        const part = parts.get(sectionOf(entry)) ?? [];
         part.push(entry);
-        parts.set(categoryOf(entry), part);
+        parts.set(sectionOf(entry), part);
       }
       return parts;
     };
     const groups = [
-      ...[...byCategory(hits.byName)].map(([id, entries]) => ({ heading: label(id), entries })),
-      ...[...byCategory(hits.byCategory)].map(([id, entries]) => ({
-        heading: formatMessage(words.fromCategory, { category: label(id) }),
+      ...[...bySection(hits.byName)].map(([id, entries]) => ({ heading: sectionPlace(id), entries })),
+      ...[...bySection(hits.byPlace)].map(([id, entries]) => ({
+        heading: formatMessage(words.fromSection, { section: sectionPlace(id) }),
         entries,
       })),
     ];
     return { groups, held };
   };
-  /** What the tiles show now: the hits of a search, else a category in its parts, else every category
-   *  under its name; and the categories a search's hits fall in, null without a search. */
+  /** What the tiles show now: the hits of a search, else the sections the chips name in their parts,
+   *  each under its own name where several show; and the sections a search's hits fall in, null without
+   *  a search. */
   const shownNow = (): {
     readonly groups: readonly TileGroup<Entry>[];
-    readonly held: ReadonlySet<ObjectCategory> | null;
+    readonly held: ReadonlySet<ObjectSection> | null;
   } => {
     const query = search.input.value.trim();
     if (query !== '') return hitsOf(query);
-    const inCategory = (id: ObjectCategory) =>
+    const shown = offered();
+    const inSection = (section: ObjectSection) =>
       kinds.groups(
-        offered().filter((entry) => categoryOf(entry) === id),
-        id,
+        shown.filter((entry) => sectionOf(entry) === section),
+        section,
       );
-    const groups =
-      filter !== 'all'
-        ? inCategory(filter)
-        : kinds.chips.flatMap(({ id }) =>
-            inCategory(id).map((group) => ({ ...group, heading: partHeading(label(id), group.heading) })),
-          );
+    const sections = sectionsHeld.filter((section) => filterTakes(filter, section));
+    const [only] = sections;
+    if (sections.length === 1 && only !== undefined && only === filter)
+      return { groups: inSection(only), held: null };
+    const department = isDepartment(filter, tree);
+    const groups = sections.flatMap((section) =>
+      inSection(section).map((group) => ({
+        ...group,
+        heading: department
+          ? placeHeading(words.sections[section].label, group.heading)
+          : placeHeading(sectionPlace(section), group.heading),
+      })),
+    );
     return { groups, held: null };
   };
   const draw = (): void => {
     const query = search.input.value.trim();
-    for (const narrow of narrows) narrow.element.hidden = filter !== 'all' && !narrow.heads(filter);
+    for (const narrow of narrows)
+      narrow.element.hidden =
+        filter !== 'all' && !sectionsHeld.some((one) => filterTakes(filter, one) && narrow.heads(one));
     const { groups, held } = shownNow();
-    // Under a search a category without a hit fades.
-    for (const { id, chip } of chipOf) {
-      setAttribute(chip, 'aria-pressed', String(id === filter));
-      chip.toggleAttribute('data-empty', held !== null && id !== 'all' && !held.has(id));
-    }
-    chipRoving.rest();
+    nav.show(filter, held);
     const controls = recent.map(recentButton);
     for (const [entry, control] of recentButtons)
       setAttribute(control, 'aria-pressed', String(entry === chosen));
@@ -298,13 +302,11 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     show(next, nextArmed) {
       chosen = next;
       armed = nextArmed;
-      // „Wszystko” and a search hold whatever the author chooses in them.
-      if (
-        !searching() &&
-        filter !== 'all' &&
-        kinds.chips.some(({ id, disabled }) => id === categoryOf(next) && disabled === null)
-      )
-        filter = categoryOf(next);
+      // „Wszystko” and a search hold whatever the author chooses in them; a department or a section that
+      // does not turns to the chosen one's, as wide as it was.
+      const section = sectionOf(next);
+      if (!searching() && !filterTakes(filter, section))
+        filter = isDepartment(filter, tree) ? departmentOf(section) : section;
       draw();
     },
     remember(entry) {
@@ -313,8 +315,8 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     reveal(entry) {
       tiles.reveal(entry);
     },
-    firstOf(id) {
-      const shown = ordinaryFirst(offered().filter((entry) => categoryOf(entry) === id));
+    firstOf(shownBy) {
+      const shown = ordinaryFirst(offered().filter((entry) => filterTakes(shownBy, sectionOf(entry))));
       return shown.find(kinds.leads) ?? shown[0];
     },
     refresh: () => draw(),

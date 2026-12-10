@@ -63,12 +63,12 @@ export function objectMeasure(
     const { kind, level } = entry;
     if (trees.has(kind.name)) kinds.set(kind.name, () => ({ column: 'trees' }));
     if (level.kind !== 'amount') continue;
-    if (kind.category === 'rocks')
+    if (kind.section === 'rocks')
       kinds.set(kind.name, (at, infinite) => ({
         column: 'stone',
         units: infinite ? Infinity : depositUnits(kind, at),
       }));
-    if (kind.category === 'deposits')
+    if (kind.section === 'deposits')
       kinds.set(kind.name, (at, infinite) => ({
         column: 'deposits',
         good: level.good,

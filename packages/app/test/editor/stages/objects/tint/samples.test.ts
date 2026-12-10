@@ -4,7 +4,8 @@ import { meanColour, sampleKinds } from '../../../../../src/editor/stages/object
 
 const kind = (name: string, highest: number): LandscapeKind => ({
   name,
-  category: 'plants',
+  section: 'plants',
+  part: 'trees',
   ground: { anywhere: true, land: true, water: true },
   ownable: false,
   grows: false,

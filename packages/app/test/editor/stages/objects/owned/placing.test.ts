@@ -136,7 +136,7 @@ describe('the unit „Postaw” places', () => {
     looks: 0,
     people: tribe,
     label: slug,
-    search: { name: [], graphic: [], category: [] },
+    search: { name: [], graphic: [], place: [] },
   });
 
   it('names a people only where it is not the seat’s, a hero always, and stands a monster by species', async () => {

@@ -39,7 +39,7 @@ export const isDepositChoice = (choice: PlaceChoice): boolean =>
     : choice.thing === 'group'
       ? choice.face.level.kind === 'amount'
       : choice.thing === 'preset' &&
-        (choice.preset.category === 'deposits' || choice.preset.category === 'rocks');
+        (choice.preset.section === 'deposits' || choice.preset.section === 'rocks');
 /** Whether `entry` may have an owner: a wall or a gate. */
 const ownable = (entry: CatalogueEntry): entry is LandscapeEntry =>
   entry.thing === 'landscape' && entry.kind.ownable;

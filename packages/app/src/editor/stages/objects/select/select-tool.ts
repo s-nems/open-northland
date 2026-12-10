@@ -2,7 +2,6 @@ import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
-  type CategoryFilter,
   type CopiedObjects,
   commitSetEdit,
   copyFits,
@@ -15,6 +14,7 @@ import {
   NO_OBJECTS,
   nodeIndex,
   type ObjectCategory,
+  type ObjectFilter,
   type ObjectSet,
   placeOfNode,
   planSetEdit,
@@ -80,12 +80,12 @@ export interface SelectToolDeps {
   readonly history: History;
   readonly map: ObjectsMap;
   readonly clipboard: ObjectClipboard;
-  /** Every landscape kind of the content by name, which the filter reads the category of. */
+  /** Every landscape kind of the content by name, which the filter reads the section of. */
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** What a paste or a move reads of the content and the world. */
   readonly checks: SetChecks;
   /** What a rectangle takes. */
-  readonly filter: () => CategoryFilter;
+  readonly filter: () => ObjectFilter;
   /** Whether the stage is open with „Zaznacz” chosen and nothing else holds the keys. */
   readonly selects: () => boolean;
   /** Why a set edit changes nothing, in words. */

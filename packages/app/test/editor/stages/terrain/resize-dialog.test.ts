@@ -56,7 +56,7 @@ async function opened(width = 70, height = 64) {
     scope: model.main,
     history,
     rules: RULES,
-    categoryOf: () => 'plants',
+    sectionOf: () => 'plants',
     isHeadquarters: () => false,
     scale: 1,
     toast: (text) => toasts.push(text),

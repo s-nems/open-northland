@@ -1,3 +1,4 @@
+import { familyOf, NAME_NUMBERS } from '@open-northland/editor/objects';
 import { formatMessage } from '../../../../i18n/index.js';
 
 /** The words that name a family of landscape graphics, and how a family's word takes a variant and a
@@ -18,24 +19,6 @@ export interface FamilyWords {
 /** The words of a graphic's name that make a variant of its family, not a family of its own. */
 const SNOW = 'snow';
 const REST = 'rest';
-/** A number that ends a word of a graphic's name (`beech 01`, `norne fat00`, `wall_h_01`), not one
- *  inside it (`wonder 8th blue`). */
-const NUMBERS = /\d+(?=[\s_]|$)/g;
-
-/** Graphics, by name in lower case, whose art is of another family than their name says: the two ship
- *  hulls among the Saracen ruins. Editor design values, from the art. */
-const FAMILY_BY_ART: Readonly<Record<string, string>> = {
-  'ruin saracen 08': 'broken hull',
-  'ruin saracen 14': 'broken hull',
-};
-
-/** A graphic's family: its name in lower case, underscores as spaces, without its numbers, or the
- *  family its art belongs to. */
-export function familyOf(graphic: string): string {
-  const name = graphic.toLowerCase();
-  return FAMILY_BY_ART[name] ?? name.replace(NUMBERS, ' ').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
 /** The word of the family of `graphic`, or null for a family without a word. */
 export function familyWordOf(graphic: string, words: FamilyWords): string | null {
   return familyWord(familyOf(graphic), words);
@@ -67,7 +50,7 @@ function familyWord(family: string, words: FamilyWords): string | null {
 export function familyLabels(graphics: readonly string[], words: FamilyWords): (string | null)[] {
   const named = graphics.map((graphic, at) => {
     const word = familyWord(familyOf(graphic), words);
-    const numbers = graphic.match(NUMBERS);
+    const numbers = graphic.match(NAME_NUMBERS);
     const number = numbers?.at(-1);
     // The name without its last number keeps a family's variants apart: `grass flower` before
     // `grass flower_2`.

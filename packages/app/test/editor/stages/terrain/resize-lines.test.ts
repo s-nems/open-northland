@@ -65,7 +65,7 @@ describe('the lines of a resize', () => {
       {
         words,
         script,
-        categoryOf: (name) => (name === 'stone 01' ? 'rocks' : 'plants'),
+        sectionOf: (name) => (name === 'stone 01' ? 'rocks' : 'plants'),
         isHeadquarters: ({ houseType }) => houseType === 'viking hq',
       },
       lost,
@@ -101,7 +101,7 @@ describe('the lines of a resize', () => {
     if (point === undefined) throw new Error('the fixture has places');
     const { label: _, ...unnamed } = point;
     const lines = lostLines(
-      { words, script, categoryOf: () => 'plants', isHeadquarters: () => false },
+      { words, script, sectionOf: () => 'plants', isHeadquarters: () => false },
       {
         ...NOTHING,
         objects: new Map([['tree 01', 17_591]]),

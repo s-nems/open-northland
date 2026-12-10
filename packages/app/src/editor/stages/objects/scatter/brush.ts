@@ -49,7 +49,7 @@ export function presetBrush(
     grows: presetGrows(preset, kinds),
     counted: (count, tag) => countText(own.count, count, tag),
     notOn: (where) =>
-      formatMessage(preset.category === 'plants' ? scatter.grows : scatter.lies, {
+      formatMessage(preset.section === 'plants' ? scatter.grows : scatter.lies, {
         things: own.things,
         where,
       }),
@@ -68,16 +68,16 @@ export function groupBrush(
     return { refusal: scatter.landOff };
   const thing = entry.label;
   return {
-    key: `group:${group.category}:${group.name}`,
+    key: `group:${group.section}:${group.name}`,
     label: thing,
     sowing: entry.sowing,
     parts: entry.parts,
     habitat: groupHabitat(group),
     // Each item stands at its own level, which „Różny wiek” leaves alone.
     grows: false,
-    counted: (count, tag) => countText(words.count[group.category], count, tag),
+    counted: (count, tag) => countText(words.count[group.section], count, tag),
     notOn: (where) =>
-      formatMessage(group.category === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
+      formatMessage(group.section === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
   };
 }
 
@@ -124,9 +124,9 @@ export function kindBrush(
         parts: [thing],
         habitat,
         grows: kind.grows && kind.highest > 1,
-        counted: (count, tag) => countText(words.count[kind.category], count, tag),
+        counted: (count, tag) => countText(words.count[kind.section], count, tag),
         notOn: (where) =>
-          formatMessage(kind.category === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
+          formatMessage(kind.section === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
       };
     }
   }

@@ -1,14 +1,17 @@
 import {
+  departmentOf,
+  familyOf,
   groupSowing,
   type LandscapeGroup,
   type LandscapeSowing,
-  type ObjectCategory,
+  type ObjectDepartment,
 } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { textWords } from '../../../controls/search-words.js';
+import { placeWords } from './catalogue.js';
 import type { LandscapeEntry, SearchWords } from './entries.js';
-import { familyOf, familyWordOf } from './names.js';
+import { familyWordOf } from './names.js';
 
 /** A group of an editor's list as „Postaw” offers it while the catalogue shows groups: one choice whose
  *  every placement draws one of its items. */
@@ -18,11 +21,10 @@ export interface GroupEntry {
   readonly label: string;
   /** What its items are, for its tooltip. */
   readonly tip: string;
-  /** The names of the graphics of its category it places, whose own entries it stands for while groups
-   *  show; one of another category stays listed in its own. */
+  /** The names of the graphics of its section it places, whose own entries it stands for while groups
+   *  show; one of another section stays listed in its own. */
   readonly covers: ReadonlySet<string>;
-  /** The entry of the item drawn most often, the first of those: its tile's picture and the part of the
-   *  category it stands in. */
+  /** The entry of the item drawn most often, the first of those: its tile's picture. */
   readonly face: LandscapeEntry;
   /** What its brush sows: a part for each family of its graphics. */
   readonly sowing: LandscapeSowing;
@@ -31,19 +33,19 @@ export interface GroupEntry {
   readonly search: SearchWords;
 }
 
-/** The words the group entries take: each group's name by category and the list's name, its tooltips,
- *  and the words the catalogue names kinds and categories by. */
+/** The words the group entries take: each group's name by department and the list's name, its
+ *  tooltips, and the words the catalogue names kinds and their places by. */
 type GroupWords = Pick<
   EditorMessages['objects'],
-  'groupNames' | 'groupTip' | 'groupLevelsTip' | 'categories' | 'groups' | 'names'
+  'groupNames' | 'groupTip' | 'groupLevelsTip' | 'departments' | 'sections' | 'parts' | 'names'
 >;
 
-/** The name of group `name` of `category` in the author's language; undefined where the catalogue has
+/** The name of group `name` of `department` in the author's language; undefined where the catalogue has
  *  none. */
-function groupName(words: GroupWords, category: ObjectCategory, name: string): string | undefined {
+function groupName(words: GroupWords, department: ObjectDepartment, name: string): string | undefined {
   const names: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> =
     words.groupNames;
-  return names[category]?.[name];
+  return names[department]?.[name];
 }
 
 /**
@@ -65,15 +67,14 @@ export function groupEntries(
     if (face === undefined || covered.length !== group.items.length) return [];
     const shown = [...new Set(covered)];
     const label =
-      groupName(words, group.category, group.name) ?? (shown.length === 1 ? face.label : group.name);
+      groupName(words, departmentOf(group.section), group.name) ??
+      (shown.length === 1 ? face.label : group.name);
     const sowing = groupSowing(group, familyOf);
     const parts = sowing.parts.map((part) => {
       const first = byName.get(part.draws?.[0]?.name ?? '');
       return (first === undefined ? null : familyWordOf(first.kind.name, words.names)) ?? first?.label ?? '';
     });
     const kinds = shown.map((entry) => entry.label).join(', ');
-    const category = words.categories[group.category];
-    const section = face.group === null ? '' : words.groups[face.group];
     return [
       {
         thing: 'group',
@@ -86,7 +87,7 @@ export function groupEntries(
               })
             : formatMessage(words.groupTip, { kinds }),
         covers: new Set(
-          shown.filter((entry) => entry.kind.category === group.category).map((entry) => entry.kind.name),
+          shown.filter((entry) => entry.kind.section === group.section).map((entry) => entry.kind.name),
         ),
         face,
         sowing,
@@ -94,7 +95,7 @@ export function groupEntries(
         search: {
           name: textWords(`${label} ${group.name}`),
           graphic: textWords(`${kinds} ${shown.map((entry) => entry.kind.name).join(' ')}`),
-          category: textWords(`${category.label} ${category.words} ${section}`),
+          place: placeWords(words, group.section, group.part === null ? '' : words.parts[group.part]),
         },
       },
     ];

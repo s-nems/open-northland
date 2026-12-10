@@ -5,11 +5,12 @@ import {
   isOwnedUnit,
   type LandscapeKind,
   nodeIndex,
-  OBJECT_CATEGORIES,
-  type ObjectCategory,
+  OBJECT_SECTIONS,
+  type ObjectSection,
   onLattice,
+  RESIDUAL_SECTION,
   shownUnits,
-  unitCategory,
+  unitSection,
 } from '@open-northland/editor/objects';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { entityById, GROUND_FACT, nodeOfPosition } from '@open-northland/sim';
@@ -183,7 +184,7 @@ export function replacedOf(
 }
 
 /**
- * What a placement replaces, in words: one thing by its name, several by how many of each category in
+ * What a placement replaces, in words: one thing by its name, several by how many of each section in
  * the catalogue's order („3 rośliny, 1 złoże”); and whether it warns, as it does where a building, a
  * person, a vehicle or a signpost goes. Null for nothing.
  */
@@ -204,16 +205,16 @@ export function replacedWords(
       object !== undefined ? names.object(object) : unit !== undefined ? names.unit(unit) : words.shoal;
     return { text, warns };
   }
-  const counts = new Map<ObjectCategory, number>();
-  const count = (category: ObjectCategory): void => {
-    counts.set(category, (counts.get(category) ?? 0) + 1);
+  const counts = new Map<ObjectSection, number>();
+  const count = (section: ObjectSection): void => {
+    counts.set(section, (counts.get(section) ?? 0) + 1);
   };
-  for (const name of objects) count(names.kinds.get(name)?.category ?? 'other');
-  for (const unit of units) count(unitCategory(unit.kind));
+  for (const name of objects) count(names.kinds.get(name)?.section ?? RESIDUAL_SECTION);
+  for (const unit of units) count(unitSection(unit.kind));
   if (shoals > 0) counts.set('fish', (counts.get('fish') ?? 0) + shoals);
-  const list = OBJECT_CATEGORIES.flatMap((category) => {
-    const many = counts.get(category);
-    return many === undefined ? [] : [countText(words.count[category], many, tag)];
+  const list = OBJECT_SECTIONS.flatMap((section) => {
+    const many = counts.get(section);
+    return many === undefined ? [] : [countText(words.count[section], many, tag)];
   });
   return { text: list.join(words.count.separator), warns };
 }
