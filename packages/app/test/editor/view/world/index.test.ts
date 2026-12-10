@@ -2,7 +2,12 @@ import type { LoweredMapScript } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../../src/content/ir/rows.js';
 import type { EditorWorld } from '../../../../src/editor/view/world/build.js';
-import { createEditorWorldHost, type FromEditorWorld } from '../../../../src/editor/view/world/index.js';
+import {
+  createEditorWorldHost,
+  dropEditorWorldPrestart,
+  type FromEditorWorld,
+  prestartEditorWorld,
+} from '../../../../src/editor/view/world/index.js';
 import type { EditorWorldRequest } from '../../../../src/editor/view/world/rebuild.js';
 import { wireError } from '../../../../src/session/worker/protocol.js';
 
@@ -17,9 +22,16 @@ class FakeWorker {
   addEventListener(type: string, listener: (event: unknown) => void): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
-  terminate(): void {}
+  terminated = false;
+  terminate(): void {
+    this.terminated = true;
+  }
   answer(data: FromEditorWorld): void {
     for (const listener of this.listeners.get('message') ?? []) listener({ data });
+  }
+  /** The worker's code did not load, which the browser tells with a bare `Event`. */
+  failToLoad(): void {
+    for (const listener of this.listeners.get('error') ?? []) listener(new Event('error'));
   }
 }
 
@@ -86,5 +98,32 @@ describe("the editor world's host", () => {
     worker.answer({ kind: 'answer', id: 1, build: 1, answer: null });
     await expect(reach).resolves.toEqual({ build: 1, answer: null });
     await expect(networks).rejects.toThrow('no map');
+  });
+
+  it('tells a host the failure of a worker started ahead of it, which failed before the host listened', async () => {
+    prestartEditorWorld();
+    const [worker] = FakeWorker.made;
+    if (worker === undefined) throw new Error('the prestart starts a worker');
+    worker.failToLoad();
+    const failures: Error[] = [];
+    createEditorWorldHost({
+      ir: {} as ContentIr,
+      content: null,
+      read: () => ({ terrain: null, script: null, entities: null }),
+      onWorld: () => {},
+      onFailure: (error) => failures.push(error),
+    });
+    expect(FakeWorker.made).toHaveLength(1);
+    await Promise.resolve();
+    expect(failures.map((error) => error.message)).toEqual(['the sim worker failed to load']);
+  });
+
+  it('ends a worker started ahead of a map that does not open', () => {
+    prestartEditorWorld();
+    dropEditorWorldPrestart();
+    expect(FakeWorker.made.map((worker) => worker.terminated)).toEqual([true]);
+    // The next host starts a worker of its own.
+    hostOf([]);
+    expect(FakeWorker.made).toHaveLength(2);
   });
 });

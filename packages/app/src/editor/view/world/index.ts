@@ -1,6 +1,6 @@
 import type { NodeArea, NodeGridAnswer, ReachArea, SignpostReachPost } from '@open-northland/sim';
 import { type DiagEntry, diag, relayWorkerLog } from '../../../diag/log.js';
-import { endpointPort } from '../../../session/worker/port.js';
+import { endpointPort, type SessionPort } from '../../../session/worker/port.js';
 import { errorFromWire, type WireError, type WorkerFault } from '../../../session/worker/protocol.js';
 import type { EditorWorld } from './build.js';
 import type { EditorWorldContent, EditorWorldRequest } from './rebuild.js';
@@ -81,19 +81,44 @@ export interface EditorWorldHost {
 }
 
 /** A world worker started before its map, which the next host takes. */
-let spare: Worker | null = null;
+let spare: SessionPort | null = null;
 
-const startWorker = (): Worker => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+/** A port to a new world worker that listens for its failure from the start: a worker's `error` event
+ *  is not buffered, and the host listens only once the map is open. */
+function startWorker(): SessionPort {
+  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+  const port = endpointPort(worker, () => worker.terminate());
+  let early: Error | null = null;
+  let listener: ((error: Error) => void) | null = null;
+  port.listenFailure((error) => {
+    if (listener === null) early ??= error;
+    else listener(error);
+  });
+  return {
+    ...port,
+    listenFailure(fail) {
+      listener = fail;
+      const failed = early;
+      // Told as the event would have been, after the host's own start.
+      if (failed !== null) queueMicrotask(() => fail(failed));
+    },
+  };
+}
 
 /** Starts the world's worker ahead of the map it will build, so its code loads while the map does. */
 export function prestartEditorWorld(): void {
   spare ??= startWorker();
 }
 
-export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHost {
-  const worker = spare ?? startWorker();
+/** Ends a worker started ahead of a map that will not open. */
+export function dropEditorWorldPrestart(): void {
+  spare?.close();
   spare = null;
-  const port = endpointPort(worker, () => worker.terminate());
+}
+
+export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHost {
+  const port = spare ?? startWorker();
+  spare = null;
   /** The request the worker builds now. */
   let building: EditorWorldRequest | null = null;
   /** Whether a world was asked for since the worker took its request. */

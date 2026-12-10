@@ -33,7 +33,7 @@ import { mibText } from '../shell/top/save-view.js';
 import { type ListedMaps, showMapView } from './map-view.js';
 import { groundRulesOf } from './scene.js';
 import { openEditorSession } from './session.js';
-import { prestartEditorWorld } from './world/index.js';
+import { dropEditorWorldPrestart, prestartEditorWorld } from './world/index.js';
 
 /** The most missing files the notice names; a hostile meta can list 256 sub-maps of four files. */
 const MISSING_FILES_SHOWN = 4;
@@ -126,6 +126,7 @@ async function openHeldMapView(
   const ir = await loadIr();
   const names = ir === null ? null : mapContentNamesOf(ir);
   if (ir === null || names === null) {
+    dropEditorWorldPrestart();
     haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
     return;
   }
@@ -152,6 +153,7 @@ async function openHeldMapView(
           }),
         );
   if (opened.model === null) {
+    dropEditorWorldPrestart();
     library.dispose();
     dismissBootProgress();
     const reason = unopenedReason(opened, words);
@@ -165,6 +167,7 @@ async function openHeldMapView(
   const mapId = opened.model.meta.header.map;
   await boot.begin('graphics');
   if (!webglAvailable()) {
+    dropEditorWorldPrestart();
     haltOnMissingGraphics();
     return;
   }
