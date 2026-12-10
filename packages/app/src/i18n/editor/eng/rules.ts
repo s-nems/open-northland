@@ -1056,7 +1056,7 @@ export const rules = {
       teleportSeatFromArea:
         'move the people and vehicles of player {seat} from area {area} to point {destination} at once, without walking, at most: people {mostPeople}, vehicles {mostVehicles}',
       setBuildingLevel:
-        'rebuild the buildings of group {buildings} at level {level} (workers, residents and stock are lost)',
+        'rebuild the buildings of group {buildings} at level {level} (10 buildings at most; workers, residents and stock are lost)',
       clearInfoLine: {
         seat: 'clear info line {infoLine} of player {seat}',
         every: 'clear info line {infoLine} of every player',
@@ -1224,7 +1224,7 @@ export const rules = {
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} min {seconds} s',
       limit: 'up to {count} ×',
-      all: 'all of the species',
+      all: 'all (50 at most) of the species',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'no. {number}',

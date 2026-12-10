@@ -41,7 +41,9 @@ import {
   RESULT_FIELDS,
   SEAT_VALUES,
   storedIn,
+  UNARMED_FIGURE_LINES,
 } from '@open-northland/map-format';
+import { isRecord } from '../edits/envelope.js';
 import type { CatalogueEntry } from './entry.js';
 import { optionalFields, templateText } from './template.js';
 import { valueKey } from './values.js';
@@ -293,6 +295,11 @@ function exampleOf(
   names: MapContentNames,
 ) {
   if (field.name === 'species') return pick(names.species, PREFERRED.species);
+  // A profession line names a trade, never a weapon, which the loader refuses there.
+  if (UNARMED_FIGURE_LINES.has(line) && field.value === 'figure' && isRecord(values.figure)) {
+    const { weapon: _, ...unarmed } = values.figure;
+    return unarmed;
+  }
   if (line === CHEST_LINE && field.value === 'landscape') return names.chests[0] ?? ANY_OBJECT;
   if (line === REARMING_LINE && field.value === 'good') {
     const weapons = (names.equipment?.goods ?? []).flatMap(({ good, slot }) =>

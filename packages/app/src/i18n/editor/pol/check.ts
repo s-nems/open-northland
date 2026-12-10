@@ -201,6 +201,21 @@ export const check = {
         few: '{count} liczenia wyjmują policzone ze wszystkich grup, a gracze mają takie jednostki postawione w grupach: wypadną z nich przy sprawdzeniu warunków. „Tylko policz” zostawia grupy.',
         many: '{count} liczeń wyjmuje policzone ze wszystkich grup, a gracze mają takie jednostki postawione w grupach: wypadną z nich przy sprawdzeniu warunków. „Tylko policz” zostawia grupy.',
       },
+      readsItself: {
+        one: '{count} reguła czeka, aż sama zajdzie: gra nie umie jej ocenić, więc nigdy nie zadziała.',
+        few: '{count} reguły czekają, aż same zajdą: gra nie umie ich ocenić, więc nigdy nie zadziałają.',
+        many: '{count} reguł czeka, aż same zajdą: gra nie umie ich ocenić, więc nigdy nie zadziałają.',
+      },
+      movedWithinArea: {
+        one: '{count} przeniesienie z obszaru kończy się w punkcie wewnątrz tego obszaru: gra nikogo wtedy nie przenosi. Wybierz punkt poza obszarem.',
+        few: '{count} przeniesienia z obszaru kończą się w punkcie wewnątrz tego obszaru: gra nikogo wtedy nie przenosi. Wybierz punkty poza obszarami.',
+        many: '{count} przeniesień z obszaru kończy się w punkcie wewnątrz tego obszaru: gra nikogo wtedy nie przenosi. Wybierz punkty poza obszarami.',
+      },
+      travelOnMultiplayer: {
+        one: '{count} akcja przenosi na inną mapę, a pokój gry wieloosobowej nie uruchomi takiej mapy. Usuń ją albo zdejmij mapę z listy gry wieloosobowej.',
+        few: '{count} akcje przenoszą na inną mapę, a pokój gry wieloosobowej nie uruchomi takiej mapy. Usuń je albo zdejmij mapę z listy gry wieloosobowej.',
+        many: '{count} akcji przenosi na inną mapę, a pokój gry wieloosobowej nie uruchomi takiej mapy. Usuń je albo zdejmij mapę z listy gry wieloosobowej.',
+      },
       unusedPlace: {
         one: '{count} miejsce nie jest używane przez żadną regułę ani plan komputera: może zostało po usuniętej regule.',
         few: '{count} miejsca nie są używane przez żadną regułę ani plan komputera: może zostały po usuniętych regułach.',

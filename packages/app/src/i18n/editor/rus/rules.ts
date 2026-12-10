@@ -1057,7 +1057,8 @@ export const rules = {
         'добавь {amount} рыб в воду в области {area}',
       ),
       removeFishInArea: 'вылови всю рыбу из воды в области {area}',
-      setPeopleMaxHitpoints: 'установи людям из группы {people} очки здоровья {hitpoints} и вылечи их полностью',
+      setPeopleMaxHitpoints:
+        'установи людям из группы {people} очки здоровья {hitpoints} и вылечи их полностью',
       setPeopleScale: 'установи людям из группы {people} размер {scalePct}%',
       setPeopleFrostBlows: {
         on: 'дай людям из группы {people} ледяные удары',
@@ -1123,7 +1124,7 @@ export const rules = {
       teleportSeatFromArea:
         'мгновенно перенеси (без ходьбы) людей и машины игрока {seat} из области {area} в точку {destination}, не более: людей {mostPeople}, машин {mostVehicles}',
       setBuildingLevel:
-        'перестрой здания из группы {buildings} на уровень {level} (работники, жители и запасы пропадают)',
+        'перестрой здания из группы {buildings} на уровень {level} (не более 10 зданий; работники, жители и запасы пропадают)',
       clearInfoLine: {
         seat: 'очисти информационную строку {infoLine} у игрока {seat}',
         every: 'очисти информационную строку {infoLine} у всех игроков',
@@ -1290,7 +1291,7 @@ export const rules = {
       seconds: '{seconds} с',
       minutesSeconds: '{minutes} мин {seconds} с',
       limit: 'не более {count} ×',
-      all: 'все животные вида',
+      all: 'все (не более 50) животные вида',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: '№ {number}',

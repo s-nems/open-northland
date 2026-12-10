@@ -1,4 +1,4 @@
-import type { PersonIdentity, SubMapId } from '@open-northland/data';
+import { hexDistanceBetween, type PersonIdentity, type SubMapId } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -47,7 +47,12 @@ const TAKING_ACTIONS: ReadonlySet<string> = new Set<ActionLine['kind']>([
   'regroupVehicles',
   'setBuildingBehavior',
   'setBuildingOverlay',
+  'repairBuildings',
+  'setBuildingHitpoints',
+  'setVehicleHitpoints',
 ]);
+/** The actions that leave for another map, which a network game refuses to start a map with. */
+const TRAVELS: ReadonlySet<string> = new Set<ActionLine['kind']>(['travelToMap', 'returnToMainMap']);
 /** The condition that holds while nothing of a group is left, a group nothing filled included. */
 const NOTHING_LEFT = 'groupGone';
 /** The fields through which a line puts what it makes, counts or renumbers into a group. */
@@ -74,8 +79,10 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
  * repeating rule whose last time paces nothing, an action taking the units never given a group, a
  * wait for a group to be gone that nothing fills, a tribute opened without a price after it, in its rule
  * or another, which counts as paid at once, a signal for a seat whose computer plan does not wait for
- * it, which the game drops, and a count that takes what it counts out of the groups the seat's placed
- * units of that kind are in. A rule „Pomiń w grze” plays as nothing and is no trap.
+ * it, which the game drops, a count that takes what it counts out of the groups the seat's placed
+ * units of that kind are in, a rule waiting for itself to hold, which never fires, a move out of an
+ * area to a point within its range, which moves nobody, and on a map listed for multiplayer a journey
+ * to another map. A rule „Pomiń w grze” plays as nothing and is no trap.
  */
 export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check<MapModel> {
   return {
@@ -88,6 +95,9 @@ export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check
       'rules.tributeWithoutGoods',
       'rules.signalUnheard',
       'rules.countUngroups',
+      'rules.readsItself',
+      'rules.movedWithinArea',
+      'rules.travelOnMultiplayer',
     ],
     run(model) {
       return scopesOf(model).flatMap((scope) => trapsIn(model, scope, indexOf(scope)));
@@ -100,13 +110,18 @@ type LineCheck =
   | 'rules.emptyGroupDied'
   | 'rules.tributeWithoutGoods'
   | 'rules.signalUnheard'
-  | 'rules.countUngroups';
+  | 'rules.countUngroups'
+  | 'rules.readsItself'
+  | 'rules.movedWithinArea'
+  | 'rules.travelOnMultiplayer';
 
 /** What {@link ruleTraps} finds in the rules of `scope`. */
 function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: ScriptIndex): Finding[] {
   const filled = filledGroups(script);
   const grouped = groupedUnitKeys(script.units);
   const pricing = pricingRules(script);
+  // Only the main map starts a network game.
+  const networked = subMap === null && listedForMultiplayer(model.meta.listing.types);
   const findings: Finding[] = [];
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;
@@ -139,9 +154,21 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
         atLine('rules.tributeWithoutGoods');
       if (line.kind === 'setSignal' && !heard(script, line.seat, line.signal)) atLine('rules.signalUnheard');
       if (takesFromGroups(line, grouped)) atLine('rules.countUngroups');
+      if (line.kind === 'ruleHolds' && line.rule === rule.id) atLine('rules.readsItself');
+      if (line.kind === 'teleportSeatFromArea' && endsWithin(script, line.area, line.destination))
+        atLine('rules.movedWithinArea');
+      if (networked && list === 'actions' && TRAVELS.has(line.kind)) atLine('rules.travelOnMultiplayer');
     });
   }
   return findings;
+}
+
+/** Whether point `to` lies within the range of area `from`, where the game moves nobody out of it. */
+function endsWithin(script: ScriptDocument, from: string | null, to: string | null): boolean {
+  const area = script.places.find((place) => place.id === from);
+  const point = script.places.find((place) => place.id === to);
+  if (area?.kind !== 'area' || point === undefined) return false;
+  return hexDistanceBetween(area.hx, area.hy, point.hx, point.hy) <= area.range;
 }
 
 /** The groups a placed unit is in or a line of a rule the game plays fills. */

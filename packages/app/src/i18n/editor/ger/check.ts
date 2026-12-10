@@ -212,6 +212,21 @@ export const check = {
         few: '{count} Zählungen nehmen das Gezählte aus jeder Gruppe, während die Spieler solche Einheiten in Gruppen gesetzt haben: Sie verlassen ihre Gruppen, sobald die Bedingungen geprüft werden. „Nur zählen“ lässt die Gruppen.',
         many: '{count} Zählungen nehmen das Gezählte aus jeder Gruppe, während die Spieler solche Einheiten in Gruppen gesetzt haben: Sie verlassen ihre Gruppen, sobald die Bedingungen geprüft werden. „Nur zählen“ lässt die Gruppen.',
       },
+      readsItself: {
+        one: '{count} Regel wartet darauf, dass sie selbst gilt: Das Spiel kann sie nicht beurteilen, also löst sie nie aus.',
+        few: '{count} Regeln warten darauf, dass sie selbst gelten: Das Spiel kann sie nicht beurteilen, also lösen sie nie aus.',
+        many: '{count} Regeln warten darauf, dass sie selbst gelten: Das Spiel kann sie nicht beurteilen, also lösen sie nie aus.',
+      },
+      movedWithinArea: {
+        one: '{count} Versetzung aus einem Gebiet endet an einem Punkt in diesem Gebiet: Das Spiel versetzt dann niemanden. Wähle einen Punkt außerhalb des Gebiets.',
+        few: '{count} Versetzungen aus einem Gebiet enden an einem Punkt in diesem Gebiet: Das Spiel versetzt dann niemanden. Wähle Punkte außerhalb der Gebiete.',
+        many: '{count} Versetzungen aus einem Gebiet enden an einem Punkt in diesem Gebiet: Das Spiel versetzt dann niemanden. Wähle Punkte außerhalb der Gebiete.',
+      },
+      travelOnMultiplayer: {
+        one: '{count} Aktion wechselt auf eine andere Karte, und ein Mehrspielerraum kann eine solche Karte nicht starten. Entferne sie oder nimm die Karte aus der Mehrspielerliste.',
+        few: '{count} Aktionen wechseln auf eine andere Karte, und ein Mehrspielerraum kann eine solche Karte nicht starten. Entferne sie oder nimm die Karte aus der Mehrspielerliste.',
+        many: '{count} Aktionen wechseln auf eine andere Karte, und ein Mehrspielerraum kann eine solche Karte nicht starten. Entferne sie oder nimm die Karte aus der Mehrspielerliste.',
+      },
       unusedPlace: {
         one: '{count} Ort wird von keiner Regel und keinem Computerplan genutzt: Vielleicht blieb er von einer gelöschten Regel übrig.',
         few: '{count} Orte werden von keiner Regel und keinem Computerplan genutzt: Vielleicht blieben sie von gelöschten Regeln übrig.',

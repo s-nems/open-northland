@@ -353,7 +353,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'infoLine':
       return { kind: 'infoLine', lines: MISSION_INFO_LINES };
     case 'integer':
-      return number(0, INT32_MAX);
+      return number(INT32_MIN, INT32_MAX);
     case 'count':
       return countPick(name, slot, row);
     case 'atLeastOne':

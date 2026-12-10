@@ -205,6 +205,21 @@ export const check = {
         few: '{count} conteggi tolgono ciò che contano da ogni gruppo, mentre i giocatori hanno piazzato unità di quel tipo in gruppi: le lasciano quando le condizioni vengono verificate. «Contali soltanto» mantiene i gruppi.',
         many: '{count} conteggi tolgono ciò che contano da ogni gruppo, mentre i giocatori hanno piazzato unità di quel tipo in gruppi: le lasciano quando le condizioni vengono verificate. «Contali soltanto» mantiene i gruppi.',
       },
+      readsItself: {
+        one: '{count} regola aspetta di valere essa stessa: il gioco non può giudicarla, quindi non scatta mai.',
+        few: '{count} regole aspettano di valere esse stesse: il gioco non può giudicarle, quindi non scattano mai.',
+        many: '{count} regole aspettano di valere esse stesse: il gioco non può giudicarle, quindi non scattano mai.',
+      },
+      movedWithinArea: {
+        one: "{count} spostamento da un'area finisce in un punto dentro quell'area: il gioco allora non sposta nessuno. Scegli un punto fuori dall'area.",
+        few: "{count} spostamenti da un'area finiscono in un punto dentro quell'area: il gioco allora non sposta nessuno. Scegli punti fuori dalle aree.",
+        many: "{count} spostamenti da un'area finiscono in un punto dentro quell'area: il gioco allora non sposta nessuno. Scegli punti fuori dalle aree.",
+      },
+      travelOnMultiplayer: {
+        one: "{count} azione porta su un'altra mappa, e una stanza multigiocatore non può avviare una mappa così. Rimuovila oppure togli la mappa dall'elenco multigiocatore.",
+        few: "{count} azioni portano su un'altra mappa, e una stanza multigiocatore non può avviare una mappa così. Rimuovile oppure togli la mappa dall'elenco multigiocatore.",
+        many: "{count} azioni portano su un'altra mappa, e una stanza multigiocatore non può avviare una mappa così. Rimuovile oppure togli la mappa dall'elenco multigiocatore.",
+      },
       unusedPlace: {
         one: '{count} luogo non è usato da nessuna regola né da nessun piano del computer: forse è rimasto da una regola cancellata.',
         few: '{count} luoghi non sono usati da nessuna regola né da nessun piano del computer: forse sono rimasti da regole cancellate.',

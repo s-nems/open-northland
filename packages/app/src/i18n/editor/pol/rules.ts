@@ -1024,7 +1024,8 @@ export const rules = {
         'dodaj {amount} ryb do wody w obszarze {area}',
       ),
       removeFishInArea: 'wyłów wszystkie ryby z wody w obszarze {area}',
-      setPeopleMaxHitpoints: 'ustaw ludziom z grupy {people} punkty zdrowia na {hitpoints} i ulecz ich do pełna',
+      setPeopleMaxHitpoints:
+        'ustaw ludziom z grupy {people} punkty zdrowia na {hitpoints} i ulecz ich do pełna',
       setPeopleScale: 'ustaw ludziom z grupy {people} rozmiar na {scalePct}%',
       setPeopleFrostBlows: {
         on: 'włącz ludziom z grupy {people} lodowe ciosy',
@@ -1090,7 +1091,7 @@ export const rules = {
       teleportSeatFromArea:
         'przenieś od razu (bez marszu) ludzi i wehikuły gracza {seat} z obszaru {area} do punktu {destination}, najwyżej: ludzie {mostPeople}, wehikuły {mostVehicles}',
       setBuildingLevel:
-        'przebuduj budynki z grupy {buildings} na poziom {level} (pracownicy, mieszkańcy i zapasy przepadają)',
+        'przebuduj budynki z grupy {buildings} na poziom {level} (najwyżej 10 budynków; pracownicy, mieszkańcy i zapasy przepadają)',
       clearInfoLine: {
         seat: 'wyczyść graczowi {seat} wiersz informacji {infoLine}',
         every: 'wyczyść wszystkim graczom wiersz informacji {infoLine}',
@@ -1257,7 +1258,7 @@ export const rules = {
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} min {seconds} s',
       limit: 'najwyżej {count} ×',
-      all: 'wszystkie gatunku',
+      all: 'wszystkie (najwyżej 50) gatunku',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'nr {number}',

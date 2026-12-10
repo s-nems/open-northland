@@ -298,6 +298,7 @@ export const GOAL_ROWS = {
       (line: GoalOf<'casualtyCount'>) =>
         CASUALTY_SINCE_READINGS[line.since ?? 'start'][line.tally ?? 'peopleLost'],
     ),
+    starts: { tally: 'peopleLost' },
     aliases: ['died', 'losses', 'killed', 'kill'],
   },
   animalCount: {

@@ -1,4 +1,4 @@
-import { INT32_MAX } from '@open-northland/data';
+import { INT32_MAX, INT32_MIN } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -55,6 +55,12 @@ describe('what a slot takes', () => {
       min: 1,
     });
     expect(slotPick(action(blankResult('addGoodsToStock')), 'amount')).toMatchObject({ min: 0 });
+    // An info line's second number is of either sign, as the format stores it.
+    expect(slotPick(action(blankResult('showInfoPersonCountInArea')), 'secondNumber')).toMatchObject({
+      kind: 'number',
+      min: INT32_MIN,
+      max: INT32_MAX,
+    });
     expect(slotPick(action(blankResult('setBuildingLevel')), 'level')).toMatchObject({ fromOne: true });
     expect(slotPick(action(blankResult('placeObject')), 'size')).toMatchObject({
       kind: 'size',

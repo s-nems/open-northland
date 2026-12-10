@@ -897,7 +897,8 @@ export const rules = {
       },
       teleportSeatFromArea:
         '將玩家 {seat} 在區域 {area} 內的人和載具直接移到點 {destination}，不必行走，最多：人 {mostPeople}，載具 {mostVehicles}',
-      setBuildingLevel: '將群組 {buildings}的建築重建為 {level} 級（建築中的工人、住戶和庫存都會消失）',
+      setBuildingLevel:
+        '將群組 {buildings}的建築重建為 {level} 級（最多 10 座；建築中的工人、住戶和庫存都會消失）',
       clearInfoLine: {
         seat: '清除玩家 {seat} 的第 {infoLine} 行資訊',
         every: '清除所有玩家的第 {infoLine} 行資訊',
@@ -1049,7 +1050,7 @@ export const rules = {
       seconds: '{seconds} 秒',
       minutesSeconds: '{minutes} 分 {seconds} 秒',
       limit: '至多 {count} ×',
-      all: '全部',
+      all: '全部（最多 50 隻）',
       rule: '#{number}',
       namedRule: '#{number}{name}',
       numbered: '{number} 號',

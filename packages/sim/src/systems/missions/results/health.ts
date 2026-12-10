@@ -27,7 +27,7 @@ import { hitpointsOf } from './hitpoints.js';
  *  100-entry buffer and stops). */
 const HOUSE_DAMAGE_CAP = 100;
 
-/** Refill every wounded human standing within `range` of the point up to its max, whoever owns it
+/** Refill every wounded living human standing within `range` of the point up to its max, whoever owns it
  *  (the original heals friend and foe alike; unlike the original, a temple's surplus above `max` is
  *  kept rather than trimmed back). */
 export function healHumansInArea(pass: MissionPass, point: HalfCellNode, range: number): void {
@@ -35,6 +35,7 @@ export function healHumansInArea(pass: MissionPass, point: HalfCellNode, range: 
   for (const e of world.query(Person, Health, Position)) {
     const health = world.get(e, Health);
     if (health.hitpoints >= health.max) continue; // mut-on-change: a full or temple-blessed human is untouched
+    if (health.hitpoints <= 0) continue; // dead since this pass, the reaper's to take
     if (!withinRange(world, e, point, range)) continue;
     world.mut(e, Health).hitpoints = health.max;
   }

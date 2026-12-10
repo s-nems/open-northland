@@ -1078,7 +1078,7 @@ export const rules = {
       teleportSeatFromArea:
         'versetze die Menschen und Fahrzeuge von Spieler {seat} aus dem Gebiet {area} sofort zum Punkt {destination}, ohne den Weg zurückzulegen, höchstens: Menschen {mostPeople}, Fahrzeuge {mostVehicles}',
       setBuildingLevel:
-        'baue die Gebäude aus Gruppe {buildings} auf Stufe {level} um (Arbeiter, Bewohner und Vorrat gehen verloren)',
+        'baue die Gebäude aus Gruppe {buildings} auf Stufe {level} um (höchstens 10 Gebäude; Arbeiter, Bewohner und Vorrat gehen verloren)',
       clearInfoLine: {
         seat: 'lösche für Spieler {seat} die Infozeile {infoLine}',
         every: 'lösche für alle Spieler die Infozeile {infoLine}',
@@ -1243,7 +1243,7 @@ export const rules = {
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} Min. {seconds} s',
       limit: 'höchstens {count} ×',
-      all: 'alle Tiere der Art',
+      all: 'alle (höchstens 50) Tiere der Art',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'Nr. {number}',

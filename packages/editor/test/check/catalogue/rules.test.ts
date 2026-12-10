@@ -222,6 +222,49 @@ describe('the rule traps', () => {
     ]);
   });
 
+  it('names a rule that waits for itself and a move that ends inside the area it empties', () => {
+    const places = [
+      { id: 'a1', kind: 'area', hx: 10, hy: 10, range: 3 },
+      { id: 'p1', kind: 'point', hx: 11, hy: 10 },
+      { id: 'p2', kind: 'point', hx: 20, hy: 10 },
+    ];
+    const move = (destination: string) => ({
+      kind: 'teleportSeatFromArea',
+      seat: 0,
+      area: 'a1',
+      destination,
+    });
+    const rows = trapRows(
+      [
+        rule('r1', {
+          conditions: [
+            { kind: 'ruleHolds', rule: 'r1' },
+            { kind: 'ruleHolds', rule: 'r2' },
+          ],
+          actions: [move('p1'), move('p2')],
+        }),
+        rule('r2', {}),
+      ],
+      { places },
+    );
+    expect(rows.map((row) => [row.check, row.to])).toEqual([
+      ['rules.readsItself', { kind: 'rule', rule: 'r1', line: { list: 'conditions', index: 0 } }],
+      ['rules.movedWithinArea', { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 0 } }],
+    ]);
+  });
+
+  it('names a journey to another map only on a map listed for multiplayer', () => {
+    const journey = (types: readonly ListingType[]) => {
+      const model = mapOf(scriptWith([rule('r1', { actions: [{ kind: 'returnToMainMap' }] })]));
+      model.setMeta({ ...model.meta, listing: { ...model.meta.listing, types } }, ['seats']);
+      return checked(model).filter((row) => row.check === 'rules.travelOnMultiplayer');
+    };
+    expect(journey(['userSinglePlayer'])).toEqual([]);
+    expect(journey(['userMultiplayer'])).toMatchObject([
+      { to: { rule: 'r1', line: { list: 'actions', index: 0 } } },
+    ]);
+  });
+
   it('names a count that takes out of every group what the seat placed in groups', () => {
     const groups = [
       { id: 'gb300', kind: 'buildings' },

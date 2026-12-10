@@ -468,6 +468,26 @@ describe('HealHumansInArea', () => {
     runLoadPass(sim);
     expect(sim.world.get(blessed, Health).hitpoints).toBe(over);
   });
+
+  it('leaves a human an earlier line of the pass killed to die', () => {
+    const sim = scriptedSim([
+      firingMission([
+        {
+          opcode: 'DamageHumansInArea',
+          player: OWNER,
+          point: POINT,
+          range: AREA,
+          amount: 100,
+          percent: true,
+        },
+        { opcode: 'HealHumansInArea', point: POINT, range: AREA },
+      ]),
+    ]);
+    spawn(sim, { player: OWNER });
+    sim.run(IDLE_TICKS);
+    runLoadPass(sim);
+    expect(humansOf(sim, OWNER)).toEqual([]);
+  });
 });
 
 describe('the house damage results', () => {

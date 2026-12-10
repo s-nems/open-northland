@@ -56,6 +56,7 @@ describe('line kinds', () => {
     const ports = agentPorts();
     const names = {
       ...ports.content.names,
+      jobs: ['soldier_sword_short'],
       buildings: ['barracks'],
       buildingSets: ['viking'],
       buildingLooks: [{ houseType: 'barracks', set: 'viking', stages: 2 }],
@@ -70,6 +71,10 @@ describe('line kinds', () => {
     expect(example('tradedGoodsAmount')).toMatchObject({ seat: 2, from: 0 });
     expect(example('regroupVehicles')).toMatchObject({ vehicles: 'gv1', into: 'gv2' });
     expect(example('unlockMap')).toEqual({ kind: 'unlockMap', map: { campaign: 1, mission: 3 } });
+    // A profession line names no weapon, which the loader refuses there.
+    for (const kind of ['professionDiscovered', 'allowProfession', 'discoverProfession'])
+      expect(example(kind)).not.toHaveProperty('figure.weapon');
+    expect(example('spawnPeople')).toHaveProperty('figure.weapon', 'sword_short');
     const behavior = entries.find((entry) => entry.name === 'setBuildingBehavior');
     expect(JSON.parse(behavior?.example ?? 'null')).toMatchObject({ trait: 'indestructible', active: true });
     expect(behavior?.sentence).toBe('setBuildingBehavior buildings={buildings} trait={trait} (shielded)');

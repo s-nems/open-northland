@@ -202,6 +202,21 @@ export const check = {
         few: '{count} counts take what they count out of every group, while the players have placed such units in groups: they leave them when the counts are checked. "Just count them" keeps the groups.',
         many: '{count} counts take what they count out of every group, while the players have placed such units in groups: they leave them when the counts are checked. "Just count them" keeps the groups.',
       },
+      readsItself: {
+        one: '{count} rule waits for itself to hold: the game cannot judge it, so it never fires.',
+        few: '{count} rules wait for themselves to hold: the game cannot judge them, so they never fire.',
+        many: '{count} rules wait for themselves to hold: the game cannot judge them, so they never fire.',
+      },
+      movedWithinArea: {
+        one: '{count} move out of an area ends at a point inside that area: the game moves nobody there. Pick a point outside the area.',
+        few: '{count} moves out of an area end at a point inside that area: the game moves nobody there. Pick points outside the areas.',
+        many: '{count} moves out of an area end at a point inside that area: the game moves nobody there. Pick points outside the areas.',
+      },
+      travelOnMultiplayer: {
+        one: '{count} action leaves for another map, and a multiplayer room cannot start a map that does. Remove it or take the map off the multiplayer list.',
+        few: '{count} actions leave for another map, and a multiplayer room cannot start a map that does. Remove them or take the map off the multiplayer list.',
+        many: '{count} actions leave for another map, and a multiplayer room cannot start a map that does. Remove them or take the map off the multiplayer list.',
+      },
       unusedPlace: {
         one: '{count} place is used by no rule and no computer plan: it may be left over from a deleted rule.',
         few: '{count} places are used by no rule and no computer plan: they may be left over from deleted rules.',
