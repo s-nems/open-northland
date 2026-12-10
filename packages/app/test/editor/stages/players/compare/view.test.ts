@@ -82,6 +82,18 @@ describe('„Porównanie startów”', () => {
     expect(document.activeElement).toBe(control('roster.compare'));
   });
 
+  it('goes back to the list of players with Esc, which goes no further', async () => {
+    await openPlayersStage(FIELDS, 'skirmish');
+    click(control('roster.compare') as Element);
+    await drawn();
+    const esc = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' });
+    control('compare.seat.0')?.dispatchEvent(esc);
+    await drawn();
+    expect(esc.defaultPrevented).toBe(true);
+    expect(document.querySelector<HTMLElement>('.editor-compare')?.hidden).toBe(true);
+    expect(document.activeElement).toBe(control('roster.compare'));
+  });
+
   it('marks the lowest value of a column where the values differ, and says why a seat has no row of values', async () => {
     await openPlayersStage(FIELDS, 'skirmish');
     click(control('roster.compare') as Element);

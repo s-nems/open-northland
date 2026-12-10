@@ -127,6 +127,12 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   back.append(own.back);
   back.addEventListener('click', () => deps.back());
   tools.append(back);
+  // Esc goes back to the list of players as the button does, once the radius field put back its typing.
+  root.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    event.preventDefault();
+    deps.back();
+  });
   head.append(titles, tools);
 
   const body = element('div', 'editor-compare__body');
