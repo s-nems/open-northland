@@ -325,7 +325,8 @@ export function mapObjectLoader(
     }
   };
 
-  /** The sprite of `type` placed at node `(hx, hy)`, tinted `tint` (`0xRRGGBB`, absent for none). */
+  /** The sprite of `type` placed at node `(hx, hy)`, tinted `tint` (`0xRRGGBB`, absent for none).
+   *  Its optional fields are assigned, not spread: a large map's load builds hundreds of thousands. */
   const placeAt = (type: ResolvedType, hx: number, hy: number, tint: number | undefined): MapObjectSprite => {
     const screen = halfCellToScreen(hx, hy);
     // The lift is a draw offset only; `y` (the feet anchor and depth key) stays pre-lift so objects
@@ -334,29 +335,30 @@ export function mapObjectLoader(
     // The baked `embr` multiplier over the ground this object covers, skipped for the types
     // `unshadedLogicTypeIds` exempts.
     const shade = brightness?.shaded && type.shaded ? brightness : undefined;
-    return {
+    const sprite: { -readonly [K in keyof MapObjectSprite]: MapObjectSprite[K] } = {
       x: screen.x,
       y: screen.y,
       source: type.source,
       frames: type.frames,
-      ...(type.shadow !== undefined ? { shadow: type.shadow } : {}),
       scale: 1,
-      ...(type.environmentSway !== undefined ? { environmentSway: type.environmentSway } : {}),
       decor: type.decor,
-      ...(type.seeThrough ? { seeThrough: true as const } : {}),
-      ...(type.groundPass ? { groundPass: true } : {}),
-      ...(type.grounded ? { grounded: true as const } : {}),
-      ...(type.burns ? { light: 'fire' as const } : {}),
-      ...(lift !== 0 ? { lift } : {}),
       // The map stores no per-object phase, so this gradient is invented here: neighbouring half-cells
       // stay within one frame of each other while the surface avoids pulsing as one stamp.
       phase: hx + hy,
-      // Named approximation: the engine's alpha blit folds the shade into each Double8Bit bob's baked
-      // per-pixel alpha (a = alphaByte·(256−shade)/256), while shading here is a colour multiplier over
-      // unchanged alpha. Identical at neutral shade, divergent on embr-shaded cells.
-      ...(shade !== undefined ? { brightness: footprintBrightness(shade, hx, hy, type.walkFootprint) } : {}),
-      ...(tint !== undefined ? { tint } : {}),
     };
+    if (type.shadow !== undefined) sprite.shadow = type.shadow;
+    if (type.environmentSway !== undefined) sprite.environmentSway = type.environmentSway;
+    if (type.seeThrough) sprite.seeThrough = true;
+    if (type.groundPass) sprite.groundPass = true;
+    if (type.grounded) sprite.grounded = true;
+    if (type.burns) sprite.light = 'fire';
+    if (lift !== 0) sprite.lift = lift;
+    // Named approximation: the engine's alpha blit folds the shade into each Double8Bit bob's baked
+    // per-pixel alpha (a = alphaByte·(256−shade)/256), while shading here is a colour multiplier over
+    // unchanged alpha. Identical at neutral shade, divergent on embr-shaded cells.
+    if (shade !== undefined) sprite.brightness = footprintBrightness(shade, hx, hy, type.walkFootprint);
+    if (tint !== undefined) sprite.tint = tint;
+    return sprite;
   };
 
   /** The colour of a placement's tint, undefined where it has none. */
