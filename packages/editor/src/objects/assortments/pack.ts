@@ -8,6 +8,7 @@ import {
   type GroundName,
   type LandscapePart,
   type LandscapeSowing,
+  type LevelDraw,
   type PartDraw,
 } from './sowing.js';
 
@@ -219,7 +220,8 @@ const sowingKey = (sowing: LandscapeSowing): string =>
 
 /**
  * The sets of the pack's map editor lists ({@link listedRows}), in the lists' order: each of more than one
- * graphic, since one of a graphic alone is that graphic. A set stands in the section and the part most of its
+ * graphic, since one of a graphic at several levels is that graphic's level choice ({@link listedLevels})
+ * and one of a graphic at one level that graphic. A set stands in the section and the part most of its
  * draws fall in; one that places the very graphics of an earlier set or of one of `ours` is left out.
  */
 export function packAssortments(
@@ -243,4 +245,30 @@ export function packAssortments(
     const breadth = familiesOf(placed.map(({ kind }) => kind.name));
     return [{ source: 'pack', name, section, part, sowing, breadth }];
   });
+}
+
+/**
+ * The levels the lists draw a graphic at, where rows of one name place that graphic alone at more than one
+ * level, as the original's list does every pile of goods and a few plants: by graphic, every level those
+ * rows name, lowest first, with their weights summed. „Losowo” of the graphic's level draws by them.
+ */
+export function listedLevels(
+  rows: readonly LandscapeGroupRow[],
+  kinds: ReadonlyMap<string, LandscapeKind>,
+): ReadonlyMap<string, readonly LevelDraw[]> {
+  const levels = new Map<string, Map<number, number>>();
+  for (const listed of listedRows(rows, kinds)) {
+    const items = [...listed.items.values()];
+    const [first] = items;
+    if (first === undefined || placesSeveral(listed) || items.length < 2) continue;
+    const held = levels.get(first.kind.name) ?? new Map<number, number>();
+    for (const { level, weight } of items) held.set(level, (held.get(level) ?? 0) + weight);
+    levels.set(first.kind.name, held);
+  }
+  return new Map(
+    [...levels].map(([name, held]) => [
+      name,
+      [...held].sort(([a], [b]) => a - b).map(([level, weight]) => ({ level, weight })),
+    ]),
+  );
 }

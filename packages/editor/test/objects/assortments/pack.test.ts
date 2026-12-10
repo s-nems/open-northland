@@ -7,6 +7,7 @@ import {
   type LandscapeGroupRow,
   type LandscapeKind,
   type LandscapeSowing,
+  listedLevels,
   packAssortments,
   type ScatterOptions,
 } from '../../../src/objects/index.js';
@@ -207,6 +208,39 @@ describe('packAssortments', () => {
     ]);
     // The trees lead, as dense as the pack's maps hold trees whatever stands between them.
     expect(sowingOf(forest).share).toBeCloseTo((0.2 * 19) / 15);
+  });
+});
+
+describe('listedLevels', () => {
+  it('reads a row of one graphic at several levels as that graphic’s levels, its rows together', () => {
+    const levels = listedLevels(
+      [
+        row('Wood', [
+          ['wood pile 01', 1, 2],
+          ['wood pile 01', 3, 2],
+        ]),
+        row('wood pile 01', [
+          ['wood pile 01', 3, 1],
+          ['wood pile 01', 5, 1],
+        ]),
+        row('Firs', [
+          ['fir 01', 1, 1],
+          ['fir 02', 3, 1],
+        ]),
+        row('Lone beech', [['beech 01', 3, 1]]),
+      ],
+      KINDS,
+    );
+    expect([...levels]).toEqual([
+      [
+        'wood pile 01',
+        [
+          { level: 1, weight: 2 },
+          { level: 3, weight: 3 },
+          { level: 5, weight: 1 },
+        ],
+      ],
+    ]);
   });
 });
 

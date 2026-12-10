@@ -188,6 +188,16 @@ export function levelRange(entry: CatalogueEntry): { readonly least: number; rea
   }
 }
 
+/** Whether „Losowo” may draw `entry`'s level: a landscape kind of more than one growth stage, amount,
+ *  pile of pieces or size. A chest's contents and a wall's condition are chosen, never drawn. */
+export const drawsLevel = (entry: CatalogueEntry): entry is LandscapeEntry =>
+  entry.thing === 'landscape' &&
+  entry.kind.highest > 1 &&
+  (entry.level.kind === 'growth' ||
+    entry.level.kind === 'amount' ||
+    entry.level.kind === 'pile' ||
+    entry.level.kind === 'size');
+
 /** Where a kind of „Palisady” stands in it: the palisade a player builds, its other post pictures, the
  *  other wall pieces, the closed gates and the open ones. */
 export type WallPlace = 'built' | 'variant' | 'post' | 'closed' | 'open';

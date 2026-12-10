@@ -8,6 +8,7 @@ import {
   type LandscapeGroupRow,
   type LandscapeKind,
   landscapeKinds,
+  listedLevels,
   MOST_SELECTED,
   OBJECT_SECTIONS,
   ownAssortments,
@@ -276,6 +277,7 @@ async function openedStage(
     content: {
       catalogue,
       sets: assortmentEntries(sets, byName, words.objects, (species) => species, 'pl'),
+      listedLevels: listedLevels(rows, kinds),
       grounds: GROUNDS,
       measure: () => undefined,
       sprite: async () => null,
@@ -1610,6 +1612,38 @@ describe('placing singly and brushing with „Postaw”', () => {
       key: 'objects.steps.places',
       params: { kind: 'Buki', count: placed.length },
     });
+    stage.dispose();
+  });
+
+  it('draws a kind’s level at „Losowo”, placing singly along a drag and with the brush', async () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      if (array instanceof Uint32Array) array.fill(STROKE_SEED);
+      return array;
+    });
+    const { stage, model, canvas, seen } = await openedStage(meadow());
+    chooseTile(stage.element, 'Buk 1');
+    [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__options [role="option"]')]
+      .find((option) => option.textContent === 'Losowo')
+      ?.click();
+    const { pick } = seen;
+    if (pick === null) throw new Error('single placing armed nothing');
+    const { row } = OPEN_MEADOW;
+    pick.hovering?.({ col: 0, row }, false);
+    pick.dragging?.({ col: 0, row }, 0);
+    pick.hovering?.({ col: MEADOW_SIZE, row }, false);
+    pick.picked({ col: MEADOW_SIZE, row }, 0, { alt: false, clientX: MEADOW_SIZE, clientY: row });
+    const { lanes } = model.main.terrain;
+    const levels = () =>
+      new Set(
+        [...lanes.objectType].flatMap((type, node) => (type === NO_OBJECT ? [] : [lanes.objectLevel[node]])),
+      );
+    expect(levels().size).toBeGreaterThan(1);
+    lanes.objectType.fill(NO_OBJECT);
+    key('b');
+    press(canvas, 'pointerdown', 1, 1);
+    press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
+    press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
+    expect(levels().size).toBeGreaterThan(1);
     stage.dispose();
   });
 

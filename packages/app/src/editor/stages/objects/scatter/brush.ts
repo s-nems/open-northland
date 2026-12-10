@@ -1,4 +1,10 @@
-import { assortmentKey, herdSowing, kindSowing, type Sowing } from '@open-northland/editor/objects';
+import {
+  assortmentKey,
+  herdSowing,
+  kindSowing,
+  type LevelDraw,
+  type Sowing,
+} from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import type { AssortmentEntry } from '../catalogue/assortments.js';
@@ -50,8 +56,9 @@ export function assortmentBrush(
 }
 
 /**
- * The brush of one kind alone, `level` being a herd's size and `owner` its player, wild with null; for the
- * shoal, `fishing`'s. A building, a
+ * The brush of one kind alone, `level` being a herd's size and `owner` its player, wild with null; a
+ * landscape kind stands at a level drawn from `levels`, full grown without them; for the shoal,
+ * `fishing`'s. A building, a
  * person, a vehicle or a signpost and a kind that never stands on land are placed singly only: their
  * reason why instead. A unit stands only where the game's load rules let it, which a sowing does not ask.
  */
@@ -61,6 +68,7 @@ export function kindBrush(
   owner: number | null,
   words: ObjectWords,
   fishing: BrushSource,
+  levels?: readonly LevelDraw[],
 ): BrushSource | { readonly refusal: string } {
   const { scatter } = words;
   switch (entry.thing) {
@@ -83,15 +91,17 @@ export function kindBrush(
     case 'landscape': {
       const { kind } = entry;
       if (!kind.ground.anywhere && !kind.ground.land) return { refusal: scatter.landOff };
-      const { sowing, habitat } = kindSowing(kind);
+      const { sowing, habitat } = kindSowing(kind, levels);
       const thing = entry.label;
+      // Levels drawn alike or by the lists stand as drawn, which „Różny wiek” leaves alone.
+      const drawn = levels !== undefined && levels.length > 1;
       return {
-        key: `kind:${kind.name}`,
+        key: `kind:${kind.name}:${levels?.map(({ level, weight }) => `${level}x${weight}`).join(',') ?? ''}`,
         label: thing,
         sowing,
         parts: [thing],
         habitat,
-        grows: kind.grows && kind.highest > 1,
+        grows: !drawn && kind.grows && kind.highest > 1,
         counted: (count, tag) => countText(words.count[kind.section], count, tag),
         notOn: (where) =>
           formatMessage(kind.section === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),

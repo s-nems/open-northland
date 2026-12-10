@@ -35,6 +35,7 @@ import {
   type HerdSowing,
   type LandscapePart,
   type LandscapeSowing,
+  type LevelDraw,
   type PartDraw,
   type ShoalSowing,
   type Sowing,
@@ -811,6 +812,11 @@ export function drawnAt(
   const drawn = drawing(spots, options, random)(spot.ground);
   return drawn === null ? { reason: 'ground', ground: spot.ground } : { thing: 'landscape', ...drawn };
 }
+
+/** The level of `levels` drawn for node `at` under `seed`, by their weights: the same for the same node
+ *  and seed. Undefined for none. */
+export const drawnLevelAt = (levels: readonly LevelDraw[], at: MapNode, seed: number): number | undefined =>
+  weighted(levels, nodeRandom(at, seed))?.level;
 
 /**
  * Write what a stroke sowed on the main map or sub-map `subMap` as one undo step named by `step`: the

@@ -1055,6 +1055,7 @@ export const objects = {
     chestGroupAnimals: 'Tiere',
     chestGroupVehicles: 'Fahrzeuge',
     pile: 'Wie viele Stück',
+    randomLevel: 'Zufällig',
     size: 'Größe',
     sizeState: '{level} von {highest}',
     herdSize: 'Tiere in der Herde',

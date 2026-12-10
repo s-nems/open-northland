@@ -1038,6 +1038,7 @@ export const objects = {
     chestGroupAnimals: 'Животные',
     chestGroupVehicles: 'Машины',
     pile: 'Сколько штук',
+    randomLevel: 'Случайно',
     size: 'Размер',
     sizeState: '{level} из {highest}',
     herdSize: 'Животных в стаде',

@@ -3,7 +3,13 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import { HERD_SIZE } from '@open-northland/editor/objects';
 import { seatHoldings } from '@open-northland/editor/players';
 import { seatColourName, seatNaming } from '../../../shell/seat-ink.js';
-import { type CatalogueEntry, defaultLevel, type LandscapeEntry, levelRange } from '../catalogue/entries.js';
+import {
+  type CatalogueEntry,
+  defaultLevel,
+  drawsLevel,
+  type LandscapeEntry,
+  levelRange,
+} from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';
 import type { PlaceChoice } from '../picker/kind-picker.js';
 import type { Taken } from '../place/take.js';
@@ -18,6 +24,10 @@ export interface KindSettings {
   placedLevelOf(entry: CatalogueEntry): number;
   /** Keep `level` for `entry`, within its range. */
   keepLevel(entry: CatalogueEntry, level: number): void;
+  /** Whether „Losowo” is chosen for `entry`'s level: each placement draws one. */
+  randomLevelOf(entry: CatalogueEntry): boolean;
+  /** Choose „Losowo” for `entry`'s level, where it offers it. */
+  keepRandomLevel(entry: CatalogueEntry): void;
   /** Whether `choice`, a deposit kind or a set of deposits, is placed as infinite. */
   infiniteOf(choice: PlaceChoice): boolean;
   /** Keep `infinite` for `choice`. */
@@ -70,11 +80,14 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
           ? owner
           : null;
   const levels = new Map<CatalogueEntry, number>();
+  /** The kinds whose level „Losowo” draws. */
+  const random = new Set<CatalogueEntry>();
   const infinite = new Map<PlaceChoice, boolean>();
   const levelOf = (entry: CatalogueEntry): number => levels.get(entry) ?? defaultLevel(entry);
   const keepLevel = (entry: CatalogueEntry, level: number): void => {
     const { least, most } = levelRange(entry);
     levels.set(entry, Math.min(most, Math.max(least, level)));
+    random.delete(entry);
   };
   const infiniteOf = (choice: PlaceChoice): boolean =>
     isDepositChoice(choice) && infinite.get(choice) === true;
@@ -90,6 +103,10 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
           ? entry.kind.highest
           : levelOf(entry),
     keepLevel,
+    randomLevelOf: (entry) => random.has(entry),
+    keepRandomLevel(entry) {
+      if (drawsLevel(entry)) random.add(entry);
+    },
     infiniteOf,
     setInfinite,
     ownerOf,

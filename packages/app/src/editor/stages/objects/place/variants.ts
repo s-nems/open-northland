@@ -3,7 +3,9 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type Drawn,
   drawnAt,
+  drawnLevelAt,
   familyOf,
+  type LevelDraw,
   type ScatterContent,
   type ScatterOptions,
   type Sowing,
@@ -97,7 +99,7 @@ export interface VariantStepperDeps {
   readonly placedLevelOf: KindSettings['placedLevelOf'];
   /** Whether „Postaw” is chosen and places singly. */
   readonly single: () => boolean;
-  /** Whether a click of the choice draws what it places: a set. */
+  /** Whether a click of the choice draws what it places: a set, or a kind at „Losowo” of its level. */
   readonly draws: () => boolean;
   readonly toast: (text: string) => void;
   /** A draw stepped: the ghost follows. */
@@ -115,6 +117,9 @@ export interface VariantStepper {
   readonly element: HTMLElement;
   /** What a click of `set` puts on node `at`, off the map with null. */
   placingAt(set: AssortmentEntry, at: Tile | null): Placing;
+  /** The level of `levels` a click puts on node `at` under the draw now, as „Losowo” of a kind's level
+   *  draws it. */
+  levelAt(levels: readonly LevelDraw[], at: Tile | null): number | undefined;
   /** R steps to the next variant, Shift + R to the one before: a kind's next picture, which the catalogue
    *  shows chosen, a set's next draw. */
   step(by: 1 | -1): void;
@@ -251,6 +256,7 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
       }
       return { ...placed, owner: null, refusal: null, drawnFrom: set.label };
     },
+    levelAt: (levels, at) => drawnLevelAt(levels, nodeOf(at), deps.seed + draw),
     step(by) {
       if (variantCount() < 2) {
         deps.toast(words.variant.one);

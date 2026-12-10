@@ -56,6 +56,8 @@ export interface PlaceOptionsDeps {
   /** What a chest of `kind` with contents type `contents` hands out, null for nothing. */
   readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
   readonly onLevel: (level: number) => void;
+  /** The author chose „Losowo” of the level, which only placing offers. */
+  readonly onRandomLevel?: () => void;
   readonly onOwner: (owner: number | null) => void;
   /** The author switched „Nieskończone złoże” on a deposit kind. */
   readonly onInfinite?: (on: boolean) => void;
@@ -78,13 +80,15 @@ export interface PlaceOptions {
   /** „Zastępuj”'s row, which holds for a set too, so it stands out of `element`. */
   readonly replace: HTMLElement;
   /** Show the options of `entry` at `level` and `owner`; with `placing` a herd shows no size, which is
-   *  the brush's. */
+   *  the brush's. `infinite` is a deposit's „Nieskończone złoże”, null where it is not offered; `random`
+   *  offers „Losowo” of the level, chosen or not, null where it is not. */
   show(
     entry: CatalogueEntry,
     level: number,
     owner: number | null,
     placing: boolean,
-    infinite?: boolean,
+    infinite?: boolean | null,
+    random?: boolean | null,
   ): void;
   /** Show only „Nieskończone złoże” for a set of deposits in single placing. */
   showInfiniteOnly(infinite: boolean): void;
@@ -110,6 +114,8 @@ export function optionSwitch(
 const CONDITION_KEY = 'objects.condition';
 /** The key of the infinite deposit switch, which the keyboard finds again once the options are drawn anew. */
 const INFINITE_KEY = 'objects.infinite';
+/** The level list's entry of „Losowo”, beside the levels' numbers. */
+const RANDOM_LEVEL = 'random';
 
 /** A level the field offers: its value, its words, and the heading it is listed under, if any. */
 interface LevelChoice {
@@ -148,7 +154,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     className: 'on-res-select',
     entries: [],
     active: '',
-    onPick: (id) => deps.onLevel(Number(id)),
+    onPick: (id) => (id === RANDOM_LEVEL ? deps.onRandomLevel?.() : deps.onLevel(Number(id))),
   });
   const chestSearch = createSearchField(
     {
@@ -235,11 +241,13 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const paintChip = (control: HTMLButtonElement, choice: OwnerChoice | null): void =>
     paintOwnerChip(words, control, choice);
 
-  /** The levels of the kind shown and the one chosen, which a chest's search narrows. */
+  /** The levels of the kind shown and the one chosen, which a chest's search narrows, and „Losowo” where
+   *  it is offered. */
   let shown: {
     readonly entry: LandscapeEntry;
     readonly choices: readonly LevelChoice[];
     readonly level: number;
+    readonly random: boolean | null;
   } | null = null;
   const showLevels = (): void => {
     if (shown === null) return;
@@ -261,8 +269,9 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
         entries[entries.length - 1] = { group: last.group, choices: [...last.choices, entry(choice)] };
       else entries.push({ group: choice.group, choices: [entry(choice)] });
     }
+    if (shown.random !== null) entries.push({ id: RANDOM_LEVEL, label: words.options.randomLevel });
     levels.setEntries(entries);
-    levels.setActive(String(shown.level));
+    levels.setActive(shown.random === true ? RANDOM_LEVEL : String(shown.level));
     const held = shown.choices.find((choice) => choice.level === shown?.level);
     setHidden(chestEmpty, shown.entry.level.kind !== 'chest' || held === undefined || held.group !== null);
   };
@@ -315,7 +324,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       setHidden(replace.row, on === null);
       if (on !== null) replace.control.update(on, true);
     },
-    show(entry, level, owner, placing, infinite = false) {
+    show(entry, level, owner, placing, infinite = false, random = null) {
       // Single placing puts one animal; a herd's size is the brush's.
       setHidden(herd.row, entry.thing !== 'herd' || placing);
       setHidden(shoal.row, entry.thing !== 'shoal');
@@ -347,12 +356,13 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       }
       const field: LevelField = entry.thing === 'landscape' ? entry.level : { kind: 'fixed' };
       const isDeposit = entry.thing === 'landscape' && field.kind === 'amount';
-      setHidden(infiniteSwitch.row, !isDeposit);
-      if (isDeposit) infiniteSwitch.control.update(infinite, true);
+      setHidden(infiniteSwitch.row, !isDeposit || infinite === null);
+      if (isDeposit && infinite !== null) infiniteSwitch.control.update(infinite, true);
       conditionOf = entry.thing === 'landscape' && field.kind === 'condition' ? entry : null;
       setHidden(condition.row, conditionOf === null);
       if (conditionOf !== null) condition.field.show(conditionPct(conditionOf.kind, level));
-      const hideLevel = field.kind === 'fixed' || field.kind === 'condition' || (isDeposit && infinite);
+      const hideLevel =
+        field.kind === 'fixed' || field.kind === 'condition' || (isDeposit && infinite === true);
       setHidden(levelRow, hideLevel);
       setHidden(chestSearch.element, field.kind !== 'chest');
       setHidden(chestEmpty, field.kind !== 'chest');
@@ -367,7 +377,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       // Another kind starts with the whole list.
       if (shown?.entry !== entry) chestSearch.input.value = '';
       if (entry.thing !== 'landscape') return;
-      shown = { entry, choices: levelChoices(words, entry, field, level, deps.chestReward), level };
+      shown = { entry, choices: levelChoices(words, entry, field, level, deps.chestReward), level, random };
       showLevels();
     },
   };

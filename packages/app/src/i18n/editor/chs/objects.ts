@@ -961,6 +961,7 @@ export const objects = {
     chestGroupAnimals: '动物',
     chestGroupVehicles: '载具',
     pile: '件数',
+    randomLevel: '随机',
     size: '大小',
     sizeState: '{level}/{highest}',
     herdSize: '每群的动物数量',

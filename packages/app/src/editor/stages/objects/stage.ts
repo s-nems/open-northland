@@ -7,7 +7,12 @@ import {
 } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { type CensusKind, freeNodes, type LandscapeKind } from '@open-northland/editor/objects';
+import {
+  type CensusKind,
+  freeNodes,
+  type LandscapeKind,
+  type LevelDraw,
+} from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
 import type { GroundTable, GroupId, RuleId, TextId, UnitId } from '@open-northland/map-format';
@@ -35,8 +40,10 @@ import {
 import type { AssortmentEntry } from './catalogue/assortments.js';
 import {
   type CatalogueEntry,
+  drawsLevel,
   entrySection,
   type HerdEntry,
+  type LandscapeEntry,
   NATION_SECTIONS,
   offered,
   ofNation,
@@ -96,6 +103,8 @@ export interface ObjectsContent {
   readonly catalogue: readonly CatalogueEntry[];
   /** The sets of the catalogue's graphics, ours and the pack's lists', each part of a section in its order. */
   readonly sets: readonly AssortmentEntry[];
+  /** The levels the pack's lists draw a graphic at, by its name, which „Losowo” of its level draws by. */
+  readonly listedLevels: ReadonlyMap<string, readonly LevelDraw[]>;
   /** The kinds of the map's ground patterns. */
   readonly grounds: GroundTable;
   /** What each landscape object is to „Porównanie startów”. */
@@ -288,6 +297,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   // ---------- catalogue and options ----------
   const block = element('div', 'editor-objects__block');
   const kinds = new Map<string, LandscapeKind>([...byName].map(([name, entry]) => [name, entry.kind]));
+  /** The levels „Losowo” draws `entry` at: as the pack's lists draw it, else every level alike. */
+  const randomLevels = (entry: LandscapeEntry): readonly LevelDraw[] =>
+    content.listedLevels.get(entry.kind.name) ??
+    Array.from({ length: entry.kind.highest }, (_, at) => ({ level: at + 1, weight: 1 }));
   const nations = createNationSwitch(
     words.nations,
     deps.choices.tribes,
@@ -303,6 +316,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     onLevel(level) {
       const kind = kindOf(chosen);
       if (kind !== null) settings.keepLevel(kind, level);
+      show();
+    },
+    onRandomLevel() {
+      const kind = kindOf(chosen);
+      if (kind !== null) settings.keepRandomLevel(kind);
       show();
     },
     onOwner(next) {
@@ -436,11 +454,25 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const fishingSet = content.sets.find((entry) => entry.assortment.sowing.sows === 'shoals');
   const fishing = fishingSet === undefined ? undefined : assortmentBrush(fishingSet, words);
   if (fishing === undefined || 'refusal' in fishing) throw new Error('objects stage: no fishing ground');
+  /** The levels the brush sows a kind alone at: drawn as „Losowo” draws them, or the level chosen. */
+  const brushLevels = (entry: CatalogueEntry): readonly LevelDraw[] | undefined => {
+    if (!drawsLevel(entry)) return undefined;
+    return settings.randomLevelOf(entry)
+      ? randomLevels(entry)
+      : [{ level: settings.levelOf(entry), weight: 1 }];
+  };
   /** What the brush sows of the choice; the reason a choice is placed singly only. */
   const brushOf = (choice: PlaceChoice): BrushSource | { readonly refusal: string } =>
     choice.thing === 'assortment'
       ? assortmentBrush(choice, words)
-      : kindBrush(choice, settings.levelOf(choice), settings.ownerOf(choice), words, fishing);
+      : kindBrush(
+          choice,
+          settings.levelOf(choice),
+          settings.ownerOf(choice),
+          words,
+          fishing,
+          brushLevels(choice),
+        );
   /** The brush of the choice; one placed singly only never brushes, so it stands for none. */
   let brush: BrushSource = fishing;
   const scatter = createScatterBlock({
@@ -533,7 +565,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     brush: () => brush,
     placedLevelOf: settings.placedLevelOf,
     single: () => tool === 'place' && mode === 'single',
-    draws: () => chosen.thing === 'assortment',
+    draws: () => chosen.thing === 'assortment' || (drawsLevel(chosen) && settings.randomLevelOf(chosen)),
     toast: deps.toast,
     stepped: () => placeTool.refresh(),
     stepTo(next) {
@@ -556,9 +588,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       }
       return placed;
     }
+    const drawn =
+      drawsLevel(chosen) && settings.randomLevelOf(chosen) && !settings.infiniteOf(chosen)
+        ? variants.levelAt(randomLevels(chosen), at)
+        : undefined;
     return {
       entry: chosen,
-      level: settings.placedLevelOf(chosen),
+      level: drawn ?? settings.placedLevelOf(chosen),
       owner: settings.ownerOf(chosen),
       ...(settings.infiniteOf(chosen) ? { infinite: true } : {}),
       kit: ownedUnits.placingKit.of(chosen),
@@ -679,10 +715,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     shelf.lay();
     const depositSet = single && kind === null && isDepositChoice(chosen);
     // The options hold while placing singly (including a set of deposits), and while the brush sows a herd,
-    // whose size is the brush's.
+    // whose size is the brush's, or a kind at a level it draws or is given.
     options.element.hidden = !(
       depositSet ||
-      (kind !== null && (single || (brushing && kind.thing === 'herd')))
+      (kind !== null && (single || (brushing && (kind.thing === 'herd' || drawsLevel(kind)))))
     );
     eraseOptions.element.hidden = tool !== 'erase';
     tintOptions.element.hidden = tool !== 'tint';
@@ -716,14 +752,18 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (held instanceof HTMLElement && root.contains(held) && held.closest('[hidden]') !== null)
       tools.focus(tool);
   }
-  /** The options of the single kind chosen. */
+  /** The options of the single kind chosen: „Losowo” of its level while „Postaw” places it, and
+   *  „Nieskończone złoże” only singly, as a stroke sows no infinite deposit. */
   function showKindOptions(kind: CatalogueEntry): void {
+    const placing = tool === 'place';
+    const single = placing && mode === 'single';
     options.show(
       kind,
       settings.levelOf(kind),
       settings.ownerOf(kind),
-      tool === 'place' && mode === 'single',
-      settings.infiniteOf(kind),
+      single,
+      placing && !single ? null : settings.infiniteOf(kind),
+      placing && drawsLevel(kind) ? settings.randomLevelOf(kind) : null,
     );
   }
   /** The status bar names the tool armed, the pointer none. */

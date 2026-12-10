@@ -1,6 +1,12 @@
 import type { LandscapeKind } from '../landscape.js';
 import { familyOf } from '../sections.js';
-import { GROUND_NAMES, type GroundName, type LandscapePart, type LandscapeSowing } from './sowing.js';
+import {
+  GROUND_NAMES,
+  type GroundName,
+  type LandscapePart,
+  type LandscapeSowing,
+  type LevelDraw,
+} from './sowing.js';
 
 /**
  * Where each family of graphics grows and how densely it stands, which a set's parts and one kind alone
@@ -167,16 +173,20 @@ export const kindGrounds = (kind: LandscapeKind): readonly GroundName[] | null =
 
 /**
  * The sowing of one landscape kind alone, and whether it knows where the kind grows: on the grounds of its
- * family, as densely, clumped and steep as its family stands, else on every ground and loose.
+ * family, as densely, clumped and steep as its family stands, else on every ground and loose. With
+ * `levels` it stands at a level drawn from them, else full grown unless „Różny wiek” draws its age.
  */
-export function kindSowing(kind: LandscapeKind): {
-  readonly sowing: LandscapeSowing;
-  readonly habitat: boolean;
-} {
+export function kindSowing(
+  kind: LandscapeKind,
+  levels?: readonly LevelDraw[],
+): { readonly sowing: LandscapeSowing; readonly habitat: boolean } {
   const habitat = habitatOf(familyOf(kind.name));
   const { share, clumping, steepest } = habitat?.tuning ?? LONE;
   const kinds = Object.fromEntries((habitat?.grounds ?? GROUND_NAMES).map((ground) => [ground, [kind.name]]));
-  const part: LandscapePart = { weight: 1, kinds };
+  const part: LandscapePart =
+    levels === undefined
+      ? { weight: 1, kinds }
+      : { weight: 1, kinds, draws: levels.map(({ level, weight }) => ({ name: kind.name, level, weight })) };
   return {
     sowing: { sows: 'landscape', section: kind.section, parts: [part], share, clumping, steepest },
     habitat: habitat !== null,

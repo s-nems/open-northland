@@ -3,7 +3,7 @@ export { type ApartNodes, apartNodes, heldSpacingCells } from './apart.js';
 export { type Assortment, assortmentKey } from './assortments/assortment.js';
 export { kindGrounds, kindSowing } from './assortments/habitat.js';
 export { herdSowing, OWN_SOWINGS, type OwnId, ownAssortments } from './assortments/ours.js';
-export { type LandscapeGroupRow, packAssortments } from './assortments/pack.js';
+export { type LandscapeGroupRow, listedLevels, packAssortments } from './assortments/pack.js';
 export {
   DENSITY,
   type LandscapePart,
@@ -177,6 +177,7 @@ export {
   beginScatter,
   type Drawn,
   drawnAt,
+  drawnLevelAt,
   type ScatterContent,
   type ScatterOptions,
   type ScatterRefusal,

@@ -9,7 +9,12 @@ import {
   peopleIndex,
   peopleTable,
 } from '@open-northland/data';
-import { OBJECT_SECTIONS, ownAssortments, packAssortments } from '@open-northland/editor/objects';
+import {
+  listedLevels,
+  OBJECT_SECTIONS,
+  ownAssortments,
+  packAssortments,
+} from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
@@ -100,6 +105,7 @@ export function objectsContent(
   return {
     catalogue,
     sets: assortmentEntries(sets, graphics, words, speciesLabel, bcp47Tag()),
+    listedLevels: listedLevels(content.landscapeGroups, landscapeKinds),
     grounds: mapGroundTable(ir),
     measure: objectMeasure(kinds, woodTrees(ir, content.goods)),
     sprite: (name, level) => landscape.sprite(name, level),
