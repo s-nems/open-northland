@@ -251,7 +251,7 @@ function mountMapView(
     nextFrame: (step) => requestAnimationFrame(step),
     drawn: world,
     onWorldStale: () => shell.worldStale(),
-    onGroundDrawn: () => shell.groundDrawn(),
+    onGroundDrawn: (box) => shell.groundDrawn(box),
     onGroundSettled: (box) => shell.groundSettled(box),
     onTerrainReplaced: (moved) => rebuilds.terrainReplaced(moved),
     onScopeGone: () => rebuilds.scopeGone(),

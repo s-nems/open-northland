@@ -1,6 +1,7 @@
-import { BufferImageSource, Container, Mesh, Texture } from 'pixi.js';
+import { BufferImageSource, Mesh, Texture } from 'pixi.js';
 import { type CellGrid, type CellRange, groundGeometry } from './cells.js';
 import { rgbChannels } from './rgb.js';
+import type { DrawnTile } from './tiles.js';
 
 const RGBA = 4;
 const ALPHA = 3;
@@ -37,37 +38,30 @@ export function paletteTexture(palette: readonly number[]): Texture {
 /** „Rodzaje podłoża”: every ground triangle in its ground's flat colour, over the shaded and tinted
  *  ground, so where one kind of ground meets another reads at a glance. */
 export interface FlatLayer {
-  readonly container: Container;
-  draw(range: CellRange): void;
+  /** The flat triangles of the cells of `range`. */
+  tile(range: CellRange): DrawnTile;
   dispose(): void;
 }
 
 export function createFlatLayer(cells: CellGrid, colours: FlatColours): FlatLayer {
   const texture = paletteTexture(colours.palette);
   const width = Math.max(1, colours.palette.length);
-  const container = new Container();
-  let mesh: Mesh | null = null;
   return {
-    container,
-    draw(range) {
+    tile(range) {
       const geometry = groundGeometry(
         range,
         cells,
         (col, row, half) => (colours.colourOf(col, row, half) + TEXEL_CENTRE) / width,
       );
-      if (mesh === null) {
-        mesh = new Mesh({ geometry, texture });
-        container.addChild(mesh);
-        return;
-      }
-      const previous = mesh.geometry;
-      mesh.geometry = geometry;
-      previous.destroy();
+      const mesh = new Mesh({ geometry, texture });
+      return {
+        view: mesh,
+        dispose() {
+          mesh.destroy();
+          geometry.destroy();
+        },
+      };
     },
-    dispose() {
-      mesh?.geometry.destroy();
-      container.destroy({ children: true });
-      texture.destroy(true);
-    },
+    dispose: () => texture.destroy(true),
   };
 }

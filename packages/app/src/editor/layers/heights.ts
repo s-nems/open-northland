@@ -12,6 +12,7 @@ import { HEIGHT_WASH_ALPHA, heightRampColour } from './height-ramp.js';
 import { countLandHeights, type HeightRange, type LandHeights } from './land-heights.js';
 import { LABEL_FONT } from './map-label.js';
 import { rgbChannels } from './rgb.js';
+import type { DrawnTile } from './tiles.js';
 
 /** Texels of the wash's ramp from the land's low end to its high end. */
 const RAMP_TEXELS = 256;
@@ -95,13 +96,15 @@ function rampTexture(): Texture {
  * and ground lanes are read as they stand.
  */
 export interface HeightsLayer {
-  readonly wash: Container;
   readonly numbers: Container;
   /** The ramp's ends, the land counted the first time they are read. */
   readonly range: HeightRange;
-  drawWash(range: CellRange): void;
+  /** The wash over the cells of `range`. */
+  washTile(range: CellRange): DrawnTile;
   /** Number the cells of `range`. */
   drawNumbers(range: CellRange): void;
+  /** The numbers of the cells of `box`, of every cell when null, are written anew at the next draw. */
+  forgetNumbers(box: CellRange | null): void;
   /** The cells of `box` changed height or ground: whether the ramp's ends moved. */
   settled(box: CellBox): boolean;
   dispose(): void;
@@ -144,8 +147,6 @@ export function createHeightsLayer(
   };
   const cellOf = (col: number, row: number): number =>
     Math.min(cells.height - 1, Math.max(0, row)) * cells.width + Math.min(cells.width - 1, Math.max(0, col));
-  const wash = new Container();
-  let mesh: Mesh | null = null;
   const numbers = new Container();
   /** The number on each cell shown, by row-major cell index, and numbers off screen to reuse. */
   const shown = new Map<number, BitmapText>();
@@ -165,27 +166,31 @@ export function createHeightsLayer(
     numbers.addChild(made);
     return made;
   };
+  const release = (cell: number, number: BitmapText): void => {
+    number.visible = false;
+    spare.push(number);
+    shown.delete(cell);
+  };
   return {
-    wash,
     numbers,
     get range() {
       return landHeights().range;
     },
-    drawWash(band) {
+    washTile(band) {
       const fit = rampFit(landHeights().range);
       const water = waterPatterns();
       const geometry = latticeGeometry(band, cells, elevation, (col, row, uvs, at) => {
         const cell = cellOf(col, row);
         writeHeightUv(heights[cell] ?? fit.low, waterOf(water, cell), fit, uvs, at);
       });
-      if (mesh === null) {
-        mesh = new Mesh({ geometry, texture });
-        wash.addChild(mesh);
-        return;
-      }
-      const previous = mesh.geometry;
-      mesh.geometry = geometry;
-      previous.destroy();
+      const mesh = new Mesh({ geometry, texture });
+      return {
+        view: mesh,
+        dispose() {
+          mesh.destroy();
+          geometry.destroy();
+        },
+      };
     },
     drawNumbers(band) {
       const wanted = new Set<number>();
@@ -206,17 +211,18 @@ export function createHeightsLayer(
           shown.set(cell, number);
         }
       }
+      for (const [cell, number] of shown) if (!wanted.has(cell)) release(cell, number);
+    },
+    forgetNumbers(box) {
       for (const [cell, number] of shown) {
-        if (wanted.has(cell)) continue;
-        number.visible = false;
-        spare.push(number);
-        shown.delete(cell);
+        const col = cell % cells.width;
+        const row = Math.floor(cell / cells.width);
+        if (box === null || (col >= box.c0 && col <= box.c1 && row >= box.r0 && row <= box.r1))
+          release(cell, number);
       }
     },
     settled: (box) => land?.recount(box) ?? false,
     dispose() {
-      mesh?.geometry.destroy();
-      wash.destroy({ children: true });
       numbers.destroy({ children: true });
       texture.destroy(true);
     },

@@ -45,6 +45,7 @@ import {
   worldBoxOf,
 } from './range.js';
 import { createSurroundingsLayer, type WorldStart } from './surroundings.js';
+import { createTiledPart, type TiledPart } from './tiles.js';
 import { createTintsLayer } from './tints.js';
 import { createWalkLayer } from './walk.js';
 
@@ -65,9 +66,6 @@ const PARTS_CHANGED = {
   roughness: ROUGHNESS_PARTS,
 } as const satisfies Readonly<Record<string, readonly LayerPart[]>>;
 type LayerChange = keyof typeof PARTS_CHANGED;
-
-/** The flat layer lies under the other layers of the ground. */
-const FLAT_CHILD_INDEX = 0;
 
 /** A ground pattern whose page could not be read. An editor design value: a mid grey. */
 const UNREAD_GROUND = 0x808080;
@@ -184,10 +182,10 @@ export interface ViewLayers {
   frame(view: Viewport, scale: number): void;
   /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
   hover(hex: Tile | null): void;
-  /** The ground, the world, the tints, the cells fixed by hand or the roughness exceptions changed: the
-   *  layers that draw it are drawn again where the view shows them. The ground's layers take their flat
-   *  colours anew. */
-  changed(what: LayerChange): void;
+  /** The ground, the world, the tints, the cells fixed by hand or the roughness exceptions changed, in
+   *  `box` or anywhere: the layers that draw it are drawn again there where the view shows them. The
+   *  ground's layers take their flat colours anew. */
+  changed(what: LayerChange, box?: CellBox): void;
   /** An edit of the ground in `box` ended: whether the ends of the „Wysokości” wash moved, which draws
    *  its wash again. */
   groundSettled(box: CellBox): boolean;
@@ -221,9 +219,18 @@ export function createViewLayers({
   const root = new Container();
   let flatFrom = flatColours();
   let flat = createFlatLayer(cells, flatFrom);
+  const flatTiles = createTiledPart(cells, (range) => flat.tile(range));
   const heights = createHeightsLayer(cells, elevation, terrain);
+  const washTiles = createTiledPart(cells, heights.washTile);
   const grid = new Graphics();
   const walk = createWalkLayer(cells, elevation, hexes, roughness);
+  const walkTiles = createTiledPart(cells, walk.washTile);
+  /** The parts drawn in tiles, which an edit draws again only where it changed them. */
+  const tiled = new Map<LayerPart, TiledPart>([
+    ['flat', flatTiles],
+    ['wash', washTiles],
+    ['walk', walkTiles],
+  ]);
   const occupied = createOccupiedLayer(cells, hexes);
   const hovered = createHoverOutline(cells);
   const surroundings = createSurroundingsLayer((hx, hy) => nodeCentre(hx, hy, cells), {
@@ -232,7 +239,7 @@ export function createViewLayers({
     minY: 0,
     maxY: (nodes.height - 1) * NODE_STEP_Y,
   });
-  root.addChild(flat.container, heights.wash, surroundings.wash, grid, heights.numbers);
+  root.addChild(flatTiles.container, washTiles.container, surroundings.wash, grid, heights.numbers);
   renderer.addViewOverlay(root);
   // Over the sprites, translucent: a forest or a building no longer hides the states it causes, a
   // pennant marks a thing, and the cursor's hex shows under a tree or a roof.
@@ -245,7 +252,7 @@ export function createViewLayers({
   overSprites.addChild(
     tinted.container,
     picked.container,
-    walk.wash,
+    walkTiles.container,
     walk.marks,
     occupied.container,
     owners.container,
@@ -275,19 +282,30 @@ export function createViewLayers({
     drawn.set(part, around);
   };
   const cellsOf = (range: NodeRange): CellRange => cellsOfNodes(range, cells);
+  /** Draw the tiles of `part` over `visible` and keep those within the margin round it. */
+  const cover = (part: TiledPart, visible: NodeRange | null): void => {
+    if (visible !== null) part.cover(cellsOf(visible), cellsOf(grownRange(visible, DRAWN_MARGIN, nodes)));
+  };
+  /** The cells whose layers an edit of `box` moved: a lattice vertex is shared with the cells round it. */
+  const touchedBy = (box: CellBox): CellRange => ({
+    c0: Math.max(0, box.minCol - 1),
+    c1: Math.min(cells.width - 1, box.maxCol + 1),
+    r0: Math.max(0, box.minRow - 1),
+    r1: Math.min(cells.height - 1, box.maxRow + 1),
+  });
 
   const redraw = (view: Viewport, scale: number): void => {
     const visible = visibleNodes(view, elevation.maxLift, nodes);
-    flat.container.visible = on.has('flat');
+    flatTiles.container.visible = on.has('flat');
     picked.container.visible = on.has('flat');
     if (on.has('flat')) {
-      keep('flat', visible, (range) => flat.draw(cellsOf(range)));
+      cover(flatTiles, visible);
       // The dots keep their size on screen, so the zoom draws them anew.
       if (scale !== sizedFor) drawn.delete('picks');
       keep('picks', visible, (range) => picked.draw(cellsOf(range), scale));
     }
-    heights.wash.visible = on.has('heights');
-    if (on.has('heights')) keep('wash', visible, (range) => heights.drawWash(cellsOf(range)));
+    washTiles.container.visible = on.has('heights');
+    if (on.has('heights')) cover(washTiles, visible);
     const numbered = on.has('heights') && scale >= HEIGHT_NUMBERS_FROM_ZOOM;
     heights.numbers.visible = numbered;
     if (numbered) keep('numbers', visible, (range) => heights.drawNumbers(cellsOf(range)));
@@ -303,8 +321,8 @@ export function createViewLayers({
     const amounted = on.has('amounts') && scale >= AMOUNTS_FROM_ZOOM;
     amountNumbers.container.visible = amounted;
     if (amounted) keep('amounts', visible, (range) => amountNumbers.draw(range));
-    walk.wash.visible = on.has('walk');
-    if (on.has('walk')) keep('walk', visible, (range) => walk.drawWash(range));
+    walkTiles.container.visible = on.has('walk');
+    if (on.has('walk')) cover(walkTiles, visible);
     const marked = on.has('walk') && scale >= HEX_MARKS_FROM_ZOOM;
     walk.marks.visible = marked;
     if (marked) keep('marks', visible, (range) => walk.drawMarks(range));
@@ -354,8 +372,12 @@ export function createViewLayers({
     set(layer, next) {
       if (next) on.add(layer);
       else on.delete(layer);
-      // A layer switched on draws afresh: the view may have moved while it was off.
-      if (next) for (const part of PARTS_OF[layer]) drawn.delete(part);
+      // A layer switched on draws afresh: the view may have moved while it was off. One switched off lets
+      // go of its tiles.
+      for (const part of PARTS_OF[layer]) {
+        if (next) drawn.delete(part);
+        else tiled.get(part)?.invalidate(null);
+      }
       if (last !== null) redraw(last.view, last.scale);
       outline();
     },
@@ -368,27 +390,34 @@ export function createViewLayers({
       hex = next;
       outline();
     },
-    changed(what) {
+    changed(what, box) {
       const colours = flatColours();
       if (what === 'ground' && colours !== flatFrom) {
         // Another palette: the dictionary gained a pattern.
+        flatTiles.invalidate(null);
         flat.dispose();
         flatFrom = colours;
         flat = createFlatLayer(cells, colours);
-        root.addChildAt(flat.container, FLAT_CHILD_INDEX);
       }
-      for (const part of PARTS_CHANGED[what]) drawn.delete(part);
+      const touched = box === undefined ? null : touchedBy(box);
+      for (const part of PARTS_CHANGED[what]) {
+        const tiles = tiled.get(part);
+        if (tiles !== undefined) tiles.invalidate(touched);
+        else drawn.delete(part);
+        if (part === 'numbers') heights.forgetNumbers(touched);
+      }
       if (last !== null) redraw(last.view, last.scale);
     },
     groundSettled(box) {
       if (!heights.settled(box)) return false;
-      drawn.delete('wash');
+      washTiles.invalidate(null);
       if (last !== null) redraw(last.view, last.scale);
       return true;
     },
     // Hidden or not, the numbers drawn so far follow, so zooming in shows no old number.
     objectsChanged: (box) => amountNumbers.redraw(box),
     dispose() {
+      for (const tiles of tiled.values()) tiles.dispose();
       flat.dispose();
       heights.dispose();
       walk.dispose();

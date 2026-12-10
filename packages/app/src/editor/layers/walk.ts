@@ -1,15 +1,16 @@
-import type { NodeBox } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import { NO_ROUGHNESS_EXCEPTION } from '@open-northland/editor/model';
 import { type ElevationField, halfCellToScreenX, halfCellToScreenY, WashMesh } from '@open-northland/render';
 import { cellNode, nodeLift } from '@open-northland/render/data';
 import type { NodeFactsAnswer } from '@open-northland/sim';
 import { BufferImageSource, Container, Mesh, Texture } from 'pixi.js';
 import { HEX_WASH } from './catalogue.js';
-import { type CellGrid, cellsOfNodes, latticeGeometry } from './cells.js';
+import { type CellGrid, type CellRange, latticeGeometry } from './cells.js';
 import { hexStateOf } from './hexes.js';
 import { lineQuad } from './lines.js';
 import { NODE_STEP_X, type NodeRange } from './range.js';
 import { rgbChannels } from './rgb.js';
+import type { DrawnTile } from './tiles.js';
 
 const RGBA = 4;
 const ALPHA = 3;
@@ -17,6 +18,9 @@ const BYTE = 0xff;
 /** A clear texel round the wash's texture, which the lattice's vertices past the range clamp to. */
 const PAD = 1;
 const TEXEL_CENTRE = 0.5;
+/** Nodes a tile's texture reaches past its cells' centre nodes: a cell's triangles reach two nodes
+ *  across and down, and one more keeps the edge texel its neighbour's own. */
+const TEXTURE_REACH = 3;
 /** The marks, in world px about a hex's centre: a dark slash on walking only, a
  *  white cross on no way through, each arm reaching this share of half a hex's width, its rise this
  *  share of its run. Editor design values. */
@@ -107,9 +111,9 @@ function washTexture(range: NodeRange, box: TurnedBox, hexes: NodeFactsAnswer): 
  * quads of the range.
  */
 export interface WalkLayer {
-  readonly wash: Container;
   readonly marks: Container;
-  drawWash(range: NodeRange): void;
+  /** The wash over the cells of `range`. */
+  washTile(range: CellRange): DrawnTile;
   drawMarks(range: NodeRange): void;
   dispose(): void;
 }
@@ -120,8 +124,8 @@ export function createWalkLayer(
   hexesNow: () => NodeFactsAnswer,
   roughness: Uint8Array,
 ): WalkLayer {
-  const wash = new Container();
-  let mesh: Mesh | null = null;
+  const nodeWidth = cells.width * HALF_CELLS_PER_CELL;
+  const nodeHeight = cells.height * HALF_CELLS_PER_CELL;
   const slashes = new WashMesh();
   const crosses = new WashMesh();
   const ringInk = new WashMesh();
@@ -147,25 +151,31 @@ export function createWalkLayer(
     }
   };
   return {
-    wash,
     marks,
-    drawWash(range) {
+    washTile(band) {
+      // Every node the cells' triangles reach, and one more round, so each texel the lattice samples
+      // holds its own node's state.
+      const range: NodeRange = {
+        x0: Math.max(0, 2 * band.c0 - TEXTURE_REACH),
+        x1: Math.min(nodeWidth - 1, 2 * band.c1 + TEXTURE_REACH),
+        y0: Math.max(0, 2 * band.r0 - TEXTURE_REACH),
+        y1: Math.min(nodeHeight - 1, 2 * band.r1 + TEXTURE_REACH),
+      };
       const box = turnedBox(range);
       const texture = washTexture(range, box, hexesNow());
-      const geometry = latticeGeometry(cellsOfNodes(range, cells), cells, elevation, (col, row, uvs, at) => {
+      const geometry = latticeGeometry(band, cells, elevation, (col, row, uvs, at) => {
         const [hx, hy] = cellNode(col, row);
         writeTurnedUv(hx, hy, box, uvs, at);
       });
-      if (mesh === null) {
-        mesh = new Mesh({ geometry, texture });
-        wash.addChild(mesh);
-        return;
-      }
-      const previous = { geometry: mesh.geometry, texture: mesh.texture };
-      mesh.geometry = geometry;
-      mesh.texture = texture;
-      previous.geometry.destroy();
-      previous.texture.destroy(true);
+      const mesh = new Mesh({ geometry, texture });
+      return {
+        view: mesh,
+        dispose() {
+          mesh.destroy();
+          geometry.destroy();
+          texture.destroy(true);
+        },
+      };
     },
     drawMarks(range) {
       const hexes = hexesNow();
@@ -195,15 +205,10 @@ export function createWalkLayer(
       rings.commit();
     },
     dispose() {
-      if (mesh !== null) {
-        mesh.geometry.destroy();
-        mesh.texture.destroy(true);
-      }
       slashes.destroy();
       crosses.destroy();
       ringInk.destroy();
       rings.destroy();
-      wash.destroy({ children: true });
       marks.destroy({ children: true });
     },
   };

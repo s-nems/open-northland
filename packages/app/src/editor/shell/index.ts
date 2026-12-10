@@ -287,8 +287,8 @@ export interface ShellWorld {
 export interface EditorShell {
   /** The cursor's position; past the map's edge, `beyond` is the node it would be on. */
   showPosition(position: CursorPosition, beyond: Tile | null): void;
-  /** The ground's lanes changed and are drawn: the layers over the ground follow. */
-  groundDrawn(): void;
+  /** The ground's lanes changed in `box` and are drawn: the layers over the ground follow. */
+  groundDrawn(box: CellBox): void;
   /** An edit of the ground in `box` ended and its colours are written: the minimap and the flat layer
    *  follow. */
   groundSettled(box: CellBox): void;
@@ -1249,12 +1249,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
             ),
       );
     },
-    groundDrawn() {
-      layers.changed('ground');
+    groundDrawn(box) {
+      layers.changed('ground', box);
       overlays.groundDrawn();
     },
     groundSettled(box) {
-      layers.changed('ground');
+      layers.changed('ground', box);
       if (layers.groundSettled(box)) viewBar.heightsMoved();
       minimap.redraw(box);
     },

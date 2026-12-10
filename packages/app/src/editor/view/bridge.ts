@@ -32,8 +32,8 @@ export interface BridgeDeps {
   /** The map changed in a way the world is built from, for the first time since the last build was
    *  asked: the world the view shows lags the map. */
   readonly onWorldStale: () => void;
-  /** The ground's lanes changed and the renderer draws them. */
-  readonly onGroundDrawn: () => void;
+  /** The ground's lanes changed in `box` and the renderer draws them. */
+  readonly onGroundDrawn: (box: CellBox) => void;
   /** An edit that changed the ground in `box` ended, and the ground's colours are written. */
   readonly onGroundSettled: (box: CellBox) => void;
   /** An edit that put a new terrain in place ended, as a resize, its undo or its redo does: nothing
@@ -123,7 +123,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     const band = { ...region, maxRow: lastRow };
     renderer.updateTerrainRegion(band, edit);
     groundDrawn = joinedBox(groundDrawn, band);
-    deps.onGroundDrawn();
+    deps.onGroundDrawn(band);
     redraw = lastRow === region.maxRow ? null : { ...region, minRow: lastRow + 1 };
     // After the region redraw, whose shading the objects are graded by. The moved cells lie inside
     // the region.
