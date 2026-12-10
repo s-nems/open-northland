@@ -163,16 +163,19 @@ export function createOccupiedLayer(cells: CellGrid, hexesNow: () => NodeFactsAn
           taken: new Mesh({ geometry: taken, texture: held.taken }),
         };
         container.addChild(meshes.taken, meshes.blocks);
-        return;
+      } else {
+        for (const [mesh, next] of [
+          [meshes.blocks, blocks],
+          [meshes.taken, taken],
+        ] as const) {
+          const previous = mesh.geometry;
+          mesh.geometry = next;
+          previous.destroy();
+        }
       }
-      for (const [mesh, next] of [
-        [meshes.blocks, blocks],
-        [meshes.taken, taken],
-      ] as const) {
-        const previous = mesh.geometry;
-        mesh.geometry = next;
-        previous.destroy();
-      }
+      // A mesh of no quads is hidden: drawn, it warns of a short vertex buffer and leaves its last quads
+      // on screen.
+      for (const mesh of [meshes.blocks, meshes.taken]) mesh.visible = mesh.geometry.indices.length > 0;
     },
     setZoom(scale) {
       const next = glyphStep(scale);
