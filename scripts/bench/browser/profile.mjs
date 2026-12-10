@@ -397,6 +397,73 @@ export async function simWorkerChannel(page) {
   };
 }
 
+/**
+ * CPU profiles of every dedicated worker the page runs, over the page's CDP session as
+ * {@link simWorkerChannel} reaches the sim worker. While armed, a worker is profiled from when it
+ * attaches; `stop` returns each live worker's profile, named by the last two parts of its script's path
+ * and the order it started in. A worker that ends before `stop`, as a reload ends them, leaves none.
+ */
+export async function workerProfiles(page, intervalUs) {
+  const cdp = await page.context().newCDPSession(page);
+  const workers = new Map();
+  const pending = new Map();
+  let nextId = 1;
+  let started = 0;
+  let armed = false;
+  const send = (sessionId, method, params = {}) => {
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      cdp
+        .send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id, method, params }) })
+        .catch(reject);
+    });
+  };
+  const profile = async (sessionId) => {
+    await send(sessionId, 'Profiler.enable');
+    await send(sessionId, 'Profiler.setSamplingInterval', { interval: intervalUs });
+    await send(sessionId, 'Profiler.start');
+  };
+  cdp.on('Target.receivedMessageFromTarget', ({ message }) => {
+    const reply = JSON.parse(message);
+    const waiter = pending.get(reply.id);
+    if (waiter === undefined) return;
+    pending.delete(reply.id);
+    if (reply.error === undefined) waiter.resolve(reply.result);
+    else waiter.reject(new Error(reply.error.message));
+  });
+  cdp.on('Target.attachedToTarget', ({ sessionId, targetInfo }) => {
+    if (targetInfo.type !== 'worker') return;
+    started += 1;
+    const url = new URL(targetInfo.url);
+    // A blob worker's path is its origin and a random id.
+    const script = url.protocol === 'blob:' ? 'blob' : url.pathname.split('/').slice(-2).join('-');
+    workers.set(sessionId, `${script}-${started}`);
+    if (armed) profile(sessionId).catch(() => undefined);
+  });
+  cdp.on('Target.detachedFromTarget', ({ sessionId }) => workers.delete(sessionId));
+  await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: false });
+  return {
+    async start() {
+      armed = true;
+      await Promise.all([...workers.keys()].map((sessionId) => profile(sessionId).catch(() => undefined)));
+    },
+    async stop() {
+      armed = false;
+      const profiles = [];
+      for (const [sessionId, name] of workers) {
+        try {
+          const { profile } = await send(sessionId, 'Profiler.stop');
+          profiles.push({ name, profile });
+        } catch {
+          // The worker ended while it was asked.
+        }
+      }
+      return profiles;
+    },
+  };
+}
+
 /** The share of a CPU profile's sampled wall time the thread spent outside idle. */
 export function busyShare(profile) {
   const idle = new Set(

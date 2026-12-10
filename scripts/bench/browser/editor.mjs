@@ -45,6 +45,7 @@ import {
   UNIT_EDIT,
   unitEditSummary,
 } from './editor-plan.mjs';
+import { workerProfiles } from './profile.mjs';
 
 const [mapId, origin, output = 'bench-out/editor', secondsText = '15'] = process.argv.slice(2);
 if (!mapId || !origin || process.argv.length > 6)
@@ -598,7 +599,28 @@ try {
     };
   });
   metadata.hardware = hardware;
-  const context = { page, cdp, origin: url, mapId, output, progress };
+  const workers = profiled.length === 0 ? null : await workerProfiles(page, PROFILE_INTERVAL_US);
+  /** Writes the profiles of the workers alive now as `<part>-<worker>.cpuprofile`. */
+  const writeWorkerProfiles = async (part) => {
+    for (const { name, profile } of (await workers?.stop()) ?? []) {
+      await writeFile(resolve(output, `${part}-${name}.cpuprofile`), JSON.stringify(profile));
+      progress(`wrote ${part}-${name}.cpuprofile`);
+    }
+  };
+  const context = {
+    page,
+    cdp,
+    origin: url,
+    mapId,
+    output,
+    progress,
+    // A reload ends the workers, so a profiled open keeps theirs before the next.
+    async beforeReopen(at) {
+      if (!profiled.includes('open')) return;
+      await writeWorkerProfiles(`open${at}`);
+      await workers.start();
+    },
+  };
   /** Each part by its name: what it measures, and where its numbers go in the report. */
   const runs = {
     open: async () => {
@@ -644,12 +666,14 @@ try {
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: PROFILE_INTERVAL_US });
       await cdp.send('Profiler.start');
+      await workers.start();
       try {
         await runs[part]();
       } finally {
         const { profile } = await cdp.send('Profiler.stop');
         await writeFile(resolve(output, `${part}.cpuprofile`), JSON.stringify(profile));
         progress(`wrote ${part}.cpuprofile`);
+        await writeWorkerProfiles(part);
       }
     }
     await writeReport();

@@ -449,7 +449,7 @@ Arguments: map id, origin, output directory (default `bench-out/editor`), second
 | `ON_BENCH_EDITOR_SIZE` | `650x650`. `WxH` mirrors the map out to that many cells; `source` keeps the shipped size. A mirrored map needs the workspace built (`npx tsc --build`). |
 | `ON_BENCH_EDITOR_PARTS` | All. Comma-separated subset of `open`, `windows`, `unitEdit`, `strokes`, `placing`, `stages`, `undo`, `fill`, `check`, `typing`, `save`, which run in that order. |
 | `ON_BENCH_EDITOR_WINDOWS` | All windows. Comma-separated subset of the table below. |
-| `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records, as `<part>.cpuprofile` beside the report. A profiled run is marked not comparable. |
+| `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records, as `<part>.cpuprofile` beside the report, with one `<part>-<worker>.cpuprofile` per worker alive at the part's end (the first open's as `open1-…`). A profiled run is marked not comparable. |
 
 Mirroring reflects the source map with a period of twice its size. Seams join equal values. Node lanes,
 objects, chests and fish mirror at node resolution. The script's units and families repeat in every
