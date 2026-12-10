@@ -274,7 +274,7 @@ describe('the entries of a slot list', () => {
   it('tells apart two forms of a people the content names alike by their sex', async () => {
     const babies = (_kind: string, name: string) => (name.startsWith('baby') ? 'Niemowlę' : name);
     const from = await source(rulesScript(), { ...STORED_NAMES, content: babies });
-    const offersOf = (tribe: string) => identityOffers(PEOPLE_TABLE, STORED_NAMES.people, tribe, []);
+    const offersOf = (tribe: string) => identityOffers(PEOPLE_TABLE, STORED_NAMES.people, tribe);
     const entries = slotChoices(
       { kind: 'figure' },
       { ...from, choices: { ...from.choices, offersOf } },
@@ -290,7 +290,7 @@ describe('the entries of a slot list', () => {
 
   it('offers no armed soldier on a line that permits a profession, where the weapon means nothing', async () => {
     const from = await source(rulesScript());
-    const offersOf = (tribe: string) => identityOffers(PEOPLE_TABLE, STORED_NAMES.people, tribe, []);
+    const offersOf = (tribe: string) => identityOffers(PEOPLE_TABLE, STORED_NAMES.people, tribe);
     const choices = { ...from, choices: { ...from.choices, offersOf } };
     const armed = (kind: string) =>
       slotChoices({ kind: 'figure' }, choices, {

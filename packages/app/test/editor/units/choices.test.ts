@@ -138,6 +138,11 @@ describe('playerChoices', () => {
     expect(choices.heroesOf('frank')).toEqual([{ slug: 'hero_sword_bjarni', name: 'Other' }]);
     expect(choices.heroesOf('viking')).toEqual([{ slug: 'hero_sword_bjarni', name: 'hero_sword_bjarni' }]);
     expect(heroes('martian')).toEqual([]);
+    // A person's „Bohater” list offers the same heroes as the catalogue's tiles.
+    expect(['viking', 'byzantine'].map((tribe) => choices.offersOf(tribe).heroes)).toEqual([
+      ['bjarni'],
+      ['xena'],
+    ]);
   });
 
   it("reads a building's stock slots by its look, as the game's own table holds them", () => {

@@ -39,22 +39,22 @@ export type IdentityPick =
 
 /**
  * What people `tribe` offers a person: the identity of each job its content row offers, a soldier's
- * class by the weapon the people binds it to, and the heroes `heroes` it draws. A tribe the content has
- * no row for offers nothing.
+ * class by the weapon the people binds it to; and the heroes `drawn` names where given, those its art
+ * draws with the hero's own figure, else every hero its row offers. A tribe the content has no row for
+ * offers nothing.
  */
 export function identityOffers(
   table: Pick<PeopleTable, 'peoples'>,
   people: PeopleIndex,
   tribe: string,
-  heroes: readonly string[],
+  drawn?: readonly string[],
 ): IdentityOffers {
   const offered = table.peoples.find((row) => row.tribe === tribe)?.offers ?? [];
   const identities = offered.flatMap((job) => people.identityOf(job, tribe) ?? []);
   const soldiers = identities.filter((identity) => identity.profession === SOLDIER_PROFESSION);
-  const named = new Set([
-    ...identities.flatMap((identity) => (identity.hero === undefined ? [] : [identity.hero])),
-    ...heroes,
-  ]);
+  const named = new Set(
+    drawn ?? identities.flatMap((identity) => (identity.hero === undefined ? [] : [identity.hero])),
+  );
   const professions = new Set(identities.map((identity) => identity.profession));
   if (named.size > 0) professions.add(HERO_PROFESSION);
   return {

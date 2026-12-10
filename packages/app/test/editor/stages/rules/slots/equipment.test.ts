@@ -26,7 +26,7 @@ const tribe = (slug: string, name: string) => ({ slug, name });
 const CHOICES: ContentChoices = {
   ...NO_CHOICES,
   tribes: [tribe('viking', 'Wikingowie'), tribe('frank', 'Frankowie')],
-  offersOf: (tribe) => identityOffers(PEOPLE_TABLE, PEOPLE, tribe, []),
+  offersOf: (tribe) => identityOffers(PEOPLE_TABLE, PEOPLE, tribe),
   monsters: PEOPLE_TABLE.monsters,
   equipSlot: (good) => SLOTS[good],
 };

@@ -185,7 +185,7 @@ export function contentChoices(
   const offersOf = (tribe: string): IdentityOffers => {
     let held = offers.get(tribe);
     if (held === undefined) {
-      held = identityOffers(table, names.people, tribe, []);
+      held = identityOffers(table, names.people, tribe);
       offers.set(tribe, held);
     }
     return held;

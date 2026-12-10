@@ -19,7 +19,9 @@ describe('what a people offers a person', () => {
     expect(VIKINGS.professions.slice(0, 3)).toEqual(['civilian', 'soldier', 'hero']);
     expect(VIKINGS.weapons).toEqual(['sword_short', 'sword_long', 'bow_short', 'bow_long']);
     expect([VIKINGS.unarmed, VIKINGS.civilians.length]).toEqual([true, 6]);
-    expect(VIKINGS.heroes).toContain('bjarni');
+    // Of the heroes its jobs name, those its art draws with their own figure; every one where none is told.
+    expect(VIKINGS.heroes).toEqual(['bjarni']);
+    expect(identityOffers(TABLE, PEOPLE, 'viking').heroes.length).toBeGreaterThan(1);
     expect(SARACENS).toEqual({
       professions: ['civilian', 'soldier'],
       weapons: ['bow_long'],
@@ -33,7 +35,7 @@ describe('what a people offers a person', () => {
   });
 
   it('offers nothing for a tribe the content has no people row for', () => {
-    expect(identityOffers(TABLE, PEOPLE, 'werewolf', [])).toMatchObject({ professions: [], weapons: [] });
+    expect(identityOffers(TABLE, PEOPLE, 'werewolf')).toMatchObject({ professions: [], weapons: [] });
   });
 });
 
@@ -49,7 +51,7 @@ describe('a pick of an identity control', () => {
     });
     expect(pickedIdentity(girl, { profession: 'hero' }, VIKINGS)).toEqual({
       profession: 'hero',
-      hero: 'unarmed',
+      hero: 'bjarni',
     });
     expect(
       pickedIdentity({ profession: 'soldier', weapon: 'bow_long' }, { profession: 'civilian' }, VIKINGS),
