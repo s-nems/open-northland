@@ -473,6 +473,9 @@ async function measurePlacing(page) {
   progress(`opening the placing row: ?${search}`);
   await openEditor(page, url, search);
   await page.click('.editor-stages .on-tab:nth-child(2)');
+  // The stage opens on its pointer, which selects; P takes up „Postaw” placing one object a click.
+  await blur(page);
+  await page.keyboard.press('p');
   await page.waitForTimeout(WARM_MS);
   const loadAtStart = machineLoad();
   await page.evaluate(() => {
