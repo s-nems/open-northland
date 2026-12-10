@@ -16,9 +16,10 @@ import { positionYOfNode } from '../../nav/halfcell.js';
 import { columnStepMiddles, isColumnStep } from '../../nav/pathfinding/index.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { dropPath } from '../movement/nav-state.js';
-import { type NodeBounds, nodeBoundsOf, routeBoundsOf } from '../movement/route-bounds.js';
+import { nodeBoundsOf } from '../movement/route-bounds.js';
 import { routeStartCell } from '../movement/route-start.js';
 import { settlerTraversal } from '../movement/traversal.js';
+import { walkersWhoseRoutesMeet } from './route-index.js';
 
 /** A script closes topology immediately; keep the same safe stopping path as a wall closure. */
 export function invalidateLandscapeRoutes(
@@ -53,8 +54,8 @@ export function anyRouteFollowed(world: World): boolean {
 
 /**
  * A walker whose remaining route crosses one of `cells` stops short of them and searches again, so a gate
- * shut or a wall finished in front of it is never walked through. Costs one bounds test per walker, and
- * the remaining stops of the routes whose bounds take in a closed cell.
+ * shut or a wall finished in front of it is never walked through. Costs the routes near the closed cells
+ * and the remaining stops of those whose bounds take in a closed cell.
  */
 export function invalidateRoutesThrough(
   world: World,
@@ -64,9 +65,8 @@ export function invalidateRoutesThrough(
   if (cells.size === 0) return;
   const closed = nodeBoundsOf(terrain, cells);
   const crossing: { e: Entity; stop: number }[] = [];
-  for (const e of world.query(PathFollow, PathRoute, Position)) {
+  for (const e of walkersWhoseRoutesMeet(world, terrain, closed)) {
     const waypoints = world.get(e, PathRoute).waypoints;
-    if (!boundsMeet(routeBoundsOf(terrain, waypoints), closed)) continue;
     const stop = firstStopInto(
       terrain,
       waypoints,
@@ -77,10 +77,6 @@ export function invalidateRoutesThrough(
     if (stop !== null) crossing.push({ e, stop });
   }
   for (const { e, stop } of crossing) haltBefore(world, terrain, e, stop);
-}
-
-function boundsMeet(a: NodeBounds, b: NodeBounds): boolean {
-  return a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
 }
 
 /** The first route stop whose node has closed, or that a column step reaches between two nodes one of
