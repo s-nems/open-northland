@@ -149,6 +149,14 @@ async function settledMemory(page, cdp) {
   };
 }
 
+/** The page's JS heap as the edits left it, before a collection, in MB, then {@link settledMemory}'s
+ *  reading: what editing holds at its height and what stays. */
+async function editingMemory({ page, cdp }) {
+  const held = await cdp.send('Runtime.getHeapUsage').catch(() => null);
+  const settled = await settledMemory(page, cdp);
+  return { heldMb: held === null ? null : held.usedSize / BYTES_PER_MB, settled: settled.reading };
+}
+
 /** The page's used JS heap in bytes after a forced collection, the array buffers' backing stores outside
  *  it where the protocol counts them, and how it was read: the DevTools protocol's exact count, else
  *  `performance.memory`, which Chromium rounds; null where neither is. */
@@ -245,16 +253,18 @@ export async function measureUndo(context) {
       redos.push(await timeKey(page, 'idle', 'Control+y'));
     }
     await timeKey(page, 'idle', 'Control+z');
+    const memory = await editingMemory(context);
     const report = {
       name: row.name,
       undo: momentSummary(undos),
       redo: momentSummary(redos),
       undos,
       redos,
+      memory,
       ...gated(loadAtStart, undos.length > 1),
     };
     progress(
-      `undo ${row.name}: undo median ${fixed(report.undo.medianMs, 0)} ms, redo median ${fixed(report.redo.medianMs, 0)} ms`,
+      `undo ${row.name}: undo median ${fixed(report.undo.medianMs, 0)} ms, redo median ${fixed(report.redo.medianMs, 0)} ms, heap ${fixed(memory.heldMb, 0)} MB held, ${fixed(memory.settled.heapMb, 0)} MB settled, buffers ${fixed(memory.settled.buffersMb, 0)} MB`,
     );
     reports.push(report);
   }
