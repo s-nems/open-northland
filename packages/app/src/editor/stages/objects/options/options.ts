@@ -75,7 +75,7 @@ export interface PlaceOptions {
   readonly element: HTMLElement;
   /** The owner's row, which a caller may lay elsewhere than in `element`; `show` hides it as there. */
   readonly owner: HTMLElement;
-  /** „Zastępuj”'s row, which holds for a preset too, so it stands out of `element`. */
+  /** „Zastępuj”'s row, which holds for a set too, so it stands out of `element`. */
   readonly replace: HTMLElement;
   /** Show the options of `entry` at `level` and `owner`; with `placing` a herd shows no size, which is
    *  the brush's. */
@@ -86,7 +86,7 @@ export interface PlaceOptions {
     placing: boolean,
     infinite?: boolean,
   ): void;
-  /** Show only „Nieskończone złoże” for a deposit group or preset in single placing. */
+  /** Show only „Nieskończone złoże” for a set of deposits in single placing. */
   showInfiniteOnly(infinite: boolean): void;
   /** Show „Zastępuj” as `on` says, or hide it with null for a choice that replaces nothing. */
   showReplace(on: boolean | null): void;

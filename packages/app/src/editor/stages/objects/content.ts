@@ -9,7 +9,7 @@ import {
   peopleIndex,
   peopleTable,
 } from '@open-northland/data';
-import { landscapeGroups, OBJECT_SECTIONS } from '@open-northland/editor/objects';
+import { OBJECT_SECTIONS, ownAssortments, packAssortments } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
@@ -26,9 +26,9 @@ import { chestRewardLabel } from '../../../view/unit-controls/action-hint/chest-
 import { creatureName } from '../../../view/unit-controls/action-hint/nature-name.js';
 import type { DrawnLandscape } from '../../view/landscape.js';
 import { objectMeasure, woodTrees } from './amounts.js';
+import { assortmentEntries } from './catalogue/assortments.js';
 import { objectCatalogue, unitEntries } from './catalogue/catalogue.js';
 import { type CatalogueEntry, entrySection } from './catalogue/entries.js';
-import { groupEntries } from './catalogue/groups.js';
 import type { ChestRewardKind } from './options/chest-choices.js';
 import type { ObjectsContent } from './stage.js';
 
@@ -78,10 +78,13 @@ export function objectsContent(
   const fishGood = content.goods.find((good) => good.typeId === systems.fishGoodOf(content))?.id;
   const labels = new Map(kinds.map((entry) => [entry.kind.name, entry.label]));
   const graphics = new Map(kinds.map((entry) => [entry.kind.name, entry]));
-  const groups = landscapeGroups(
-    content.landscapeGroups,
-    new Map(kinds.map((entry) => [entry.kind.name, entry.kind])),
-  );
+  const landscapeKinds = new Map(kinds.map((entry) => [entry.kind.name, entry.kind]));
+  const speciesLabel = (species: string): string => {
+    const tribe = content.tribes.find((row) => row.id === species);
+    return tribe === undefined ? species : creatureName(content, tribe.typeId);
+  };
+  const ours = ownAssortments(landscapeKinds);
+  const sets = [...ours, ...packAssortments(content.landscapeGroups, landscapeKinds, ours)];
   // The animals and the shoal after the deposits, as the tree stands.
   const order = (entry: CatalogueEntry): number => OBJECT_SECTIONS.indexOf(entrySection(entry));
   const catalogue = [...kinds, ...unitEntries(content, words, bcp47Tag())].sort(
@@ -96,7 +99,7 @@ export function objectsContent(
   );
   return {
     catalogue,
-    groups: groupEntries(groups, graphics, words),
+    sets: assortmentEntries(sets, graphics, words, speciesLabel, bcp47Tag()),
     grounds: mapGroundTable(ir),
     measure: objectMeasure(kinds, woodTrees(ir, content.goods)),
     sprite: (name, level) => landscape.sprite(name, level),
@@ -109,10 +112,7 @@ export function objectsContent(
     graphicName: (index) => names.get(index) ?? null,
     graphicCells: graphicCells(content),
     landscapeReach: landscapeReach(content),
-    speciesLabel(species) {
-      const tribe = content.tribes.find((row) => row.id === species);
-      return tribe === undefined ? species : creatureName(content, tribe.typeId);
-    },
+    speciesLabel,
     animalPicture(image, species, boxPx) {
       const tribe = content.tribes.find((row) => row.id === species);
       return tribe !== undefined && art.animalPicture(image, tribe.typeId, boxPx);

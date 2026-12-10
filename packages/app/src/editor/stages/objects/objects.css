@@ -342,7 +342,7 @@
   color: #fff6de;
   font: 700 11px / 14px var(--font-body);
 }
-/* A group of an editor's list, by a die in the tile's corner: each placement draws one of its items. */
+/* A set, by a die in the tile's corner: each placement draws one of its things. */
 .on-hud .editor-objects__drawn {
   position: absolute;
   top: 2px;
@@ -358,14 +358,6 @@
 .on-hud .editor-objects__drawn > .on-glyph {
   width: 16px;
   height: 16px;
-}
-/* The switch between the editor lists' groups and the single graphics, over the landscape's tiles. */
-.on-hud .editor-objects__view:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  flex-shrink: 0;
 }
 /* A hero's people, by its emblem in the tile's corner. */
 /* How many looks a building's type has in its set. */

@@ -1,16 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { departmentOf, landscapeGroups, SCATTER_PRESETS } from '@open-northland/editor/objects';
+import { departmentOf, OWN_SOWINGS, ownAssortments, packAssortments } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
 import { type GuiStrings, uiStringLookup } from '../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { assortmentEntries } from '../../../src/editor/stages/objects/catalogue/assortments.js';
 import { objectCatalogue } from '../../../src/editor/stages/objects/catalogue/catalogue.js';
 import {
   type LandscapeEntry,
   offered,
   rarelyPlaced,
 } from '../../../src/editor/stages/objects/catalogue/entries.js';
-import { groupEntries } from '../../../src/editor/stages/objects/catalogue/groups.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { bcp47Tag, type Locale, setActiveLocale } from '../../../src/i18n/index.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
@@ -52,34 +52,38 @@ describe.skipIf(!hasRealIr())("the editor's Objects catalogue over the content",
   });
 
   it.each(LOCALES)(
-    '%s: names every group of more than one graphic in its own words, and no two of a department alike',
+    '%s: lists every set in its own words, and no two of a department alike',
     async (locale) => {
       const { merge } = await loadContentUnderTest();
       const catalogue = await catalogueOf(locale);
       const words = (await loadEditorMessages(locale)).objects;
       const names: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> =
-        words.groupNames;
-      const groups = landscapeGroups(
-        merge.content.landscapeGroups,
-        new Map(catalogue.map((entry) => [entry.kind.name, entry.kind])),
+        words.setNames;
+      const kinds = new Map(catalogue.map((entry) => [entry.kind.name, entry.kind]));
+      const ours = ownAssortments(kinds);
+      const sets = [...ours, ...packAssortments(merge.content.landscapeGroups, kinds, ours)];
+      const unnamed = sets.flatMap((set) =>
+        set.source === 'pack' && names[departmentOf(set.section)]?.[set.name] === undefined
+          ? [`${departmentOf(set.section)}: ${set.name}`]
+          : [],
       );
-      const unnamed = groups
-        .filter(({ items }) => new Set(items.map(({ kind }) => kind.name)).size > 1)
-        .filter(({ section, name }) => names[departmentOf(section)]?.[name] === undefined)
-        .map(({ section, name }) => `${departmentOf(section)}: ${name}`);
-      const byLabel = new Map<string, string[]>();
-      for (const { group, label } of groupEntries(
-        groups,
+      const entries = assortmentEntries(
+        sets,
         new Map(catalogue.map((entry) => [entry.kind.name, entry])),
         words,
-      )) {
-        const shown = `${departmentOf(group.section)}: ${label}`;
-        byLabel.set(shown, [...(byLabel.get(shown) ?? []), group.name]);
+        (species) => species,
+        bcp47Tag(locale),
+      );
+      const byLabel = new Map<string, number>();
+      for (const { assortment, label } of entries) {
+        const shown = `${departmentOf(assortment.section)}: ${label}`;
+        byLabel.set(shown, (byLabel.get(shown) ?? 0) + 1);
       }
-      expect({ unnamed, alike: [...byLabel].filter(([, named]) => named.length > 1) }).toEqual({
-        unnamed: [],
-        alike: [],
-      });
+      expect({
+        unnamed,
+        unlisted: sets.length - entries.length,
+        alike: [...byLabel].filter(([, count]) => count > 1),
+      }).toEqual({ unnamed: [], unlisted: 0, alike: [] });
     },
   );
 
@@ -93,17 +97,17 @@ describe.skipIf(!hasRealIr())("the editor's Objects catalogue over the content",
     },
   );
 
-  it('offers every graphic and holds every species the presets of „Rozsiej” sow', async () => {
+  it('offers every graphic and holds every species our sets sow', async () => {
     const { merge } = await loadContentUnderTest();
     const graphics = new Set((await catalogueOf('eng')).filter(offered).map(({ kind }) => kind.name));
     const species = new Set(merge.content.tribes.map(({ id }) => id));
-    const missing = SCATTER_PRESETS.flatMap((preset) =>
-      preset.sows === 'landscape'
-        ? preset.parts
+    const missing = Object.values(OWN_SOWINGS).flatMap((sowing) =>
+      sowing.sows === 'landscape'
+        ? sowing.parts
             .flatMap((part) => Object.values(part.kinds).flat())
             .filter((name) => !graphics.has(name))
-        : preset.sows === 'herds'
-          ? preset.parts.map((part) => part.species).filter((slug) => !species.has(slug))
+        : sowing.sows === 'herds'
+          ? sowing.parts.map((part) => part.species).filter((slug) => !species.has(slug))
           : [],
     );
     expect(missing).toEqual([]);

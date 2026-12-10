@@ -41,7 +41,7 @@ export const help = {
     place: 'Postaw: pojedynczo, pędzlem',
     squad: 'Postaw z człowiekiem: oddział w szeregach',
     run: 'Postaw z palisadą: cały ciąg',
-    variant: 'następny, poprzedni wariant; z grupą: inny los, poprzedni',
+    variant: 'następny, poprzedni wariant; z zestawem: inny los, poprzedni',
     frame: 'zaznacza prostokąt, przenosi zaznaczone',
     addRemove: 'dodaje lub odejmuje z zaznaczenia',
     selectRun: 'zaznacza cały ciąg palisady z bramami',

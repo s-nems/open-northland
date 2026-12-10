@@ -1,7 +1,7 @@
 import type { MapNode } from '@open-northland/data';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
+import { herdSowing, SHOALS } from './assortments/ours.js';
 import { CELL_PX } from './nodes.js';
-import { herdSowing, SCATTER_PRESETS } from './presets.js';
 
 /** Screen points at least `spacing` px apart, each found by the square `spacing` px wide it lies in, so a
  *  test costs the nine squares round it whatever the stroke holds. */
@@ -52,7 +52,5 @@ export function heldSpacingCells(
     | { readonly thing: 'shoal' | 'landscape' | 'owned' },
 ): number {
   if (thing.thing === 'herd') return herdSowing(thing.species, 1).spacing;
-  if (thing.thing !== 'shoal') return HELD_SPACING_CELLS;
-  const shoals = SCATTER_PRESETS.find((preset) => preset.sows === 'shoals');
-  return shoals?.sows === 'shoals' ? shoals.spacing : HELD_SPACING_CELLS;
+  return thing.thing === 'shoal' ? SHOALS.spacing : HELD_SPACING_CELLS;
 }

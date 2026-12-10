@@ -18,7 +18,7 @@ export interface KindSettings {
   placedLevelOf(entry: CatalogueEntry): number;
   /** Keep `level` for `entry`, within its range. */
   keepLevel(entry: CatalogueEntry, level: number): void;
-  /** Whether `choice`, a deposit kind, group or preset, is placed as infinite. */
+  /** Whether `choice`, a deposit kind or a set of deposits, is placed as infinite. */
   infiniteOf(choice: PlaceChoice): boolean;
   /** Keep `infinite` for `choice`. */
   setInfinite(choice: PlaceChoice, infinite: boolean): void;
@@ -32,14 +32,11 @@ export interface KindSettings {
   take(taken: Taken, entry: CatalogueEntry): void;
 }
 
-/** Whether `choice` places a mine deposit (rock or ore/clay deposit), singly, as a group or as a preset. */
+/** Whether `choice` places a mine deposit (rock or ore/clay deposit), singly or as a set. */
 export const isDepositChoice = (choice: PlaceChoice): boolean =>
   choice.thing === 'landscape'
     ? choice.level.kind === 'amount'
-    : choice.thing === 'group'
-      ? choice.face.level.kind === 'amount'
-      : choice.thing === 'preset' &&
-        (choice.preset.section === 'deposits' || choice.preset.section === 'rocks');
+    : choice.thing === 'assortment' && choice.deposit;
 /** Whether `entry` may have an owner: a wall or a gate. */
 const ownable = (entry: CatalogueEntry): entry is LandscapeEntry =>
   entry.thing === 'landscape' && entry.kind.ownable;

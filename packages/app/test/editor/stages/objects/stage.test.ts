@@ -5,10 +5,13 @@ import { createHistory } from '@open-northland/editor/history';
 import { IN_SET, type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
 import {
   departmentOf,
-  type LandscapeGroup,
+  type LandscapeGroupRow,
+  type LandscapeKind,
   landscapeKinds,
   MOST_SELECTED,
   OBJECT_SECTIONS,
+  ownAssortments,
+  packAssortments,
 } from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import {
@@ -28,11 +31,11 @@ import type { NodeRange } from '../../../../src/editor/layers/range.js';
 import { CLIPBOARD_LETTERS } from '../../../../src/editor/shell/keys.js';
 import type { MapPick } from '../../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../../src/editor/shell/map/show-on-map.js';
+import { assortmentEntries } from '../../../../src/editor/stages/objects/catalogue/assortments.js';
 import type {
   CatalogueEntry,
   LandscapeEntry,
 } from '../../../../src/editor/stages/objects/catalogue/entries.js';
-import { groupEntries } from '../../../../src/editor/stages/objects/catalogue/groups.js';
 import {
   createObjectClipboard,
   type ObjectClipboard,
@@ -113,6 +116,18 @@ const FAR_NODE = 20;
 const STROKE_SEED = 7;
 /** The fixture's node (4, 0), the vertex of a cell whose triangles and those round it are water. */
 const WATER_NODE = { col: 4, row: 0 };
+/** A row of the pack's lists as the content holds it. */
+const row = (name: string, items: readonly [string, number, number][]): LandscapeGroupRow => ({
+  name,
+  items: items.map(([graphic, level, weight]) => ({ graphic, level, weight })),
+});
+/** The pack's set of the fixture's two beeches, the first listed young, „Buki” in the author's words. */
+const BEECH_ROWS: readonly LandscapeGroupRow[] = [
+  row('Beeches', [
+    ['beech 01', 1, 1],
+    ['beech 02', 3, 1],
+  ]),
+];
 
 /** jsdom lays nothing out, so it has no scrolling into view. */
 const scrollIntoView = Element.prototype.scrollIntoView;
@@ -162,8 +177,8 @@ async function openedStage(
   choices: PlayerChoices = CHOICES,
   /** Kinds the catalogue lists before the fixture's own. */
   leading: readonly CatalogueEntry[] = [],
-  /** The editor lists' groups of the catalogue's graphics. */
-  groups: readonly LandscapeGroup[] = [],
+  /** The rows of the pack's lists, whose sets of the catalogue's graphics „Postaw” offers. */
+  rows: readonly LandscapeGroupRow[] = BEECH_ROWS,
 ) {
   if (TREE === undefined || SECOND_TREE === undefined || PALISADE === undefined)
     throw new Error('no tree or palisade kind');
@@ -249,6 +264,9 @@ async function openedStage(
     ),
   );
   const words = await loadEditorMessages('pol');
+  const kinds = new Map<string, LandscapeKind>([...byName].map(([name, entry]) => [name, entry.kind]));
+  const ours = ownAssortments(kinds);
+  const sets = [...ours, ...packAssortments(rows, kinds, ours)];
   const stage = createObjectsStage({
     words,
     clothing: stubClothing(),
@@ -257,7 +275,7 @@ async function openedStage(
     history,
     content: {
       catalogue,
-      groups: groupEntries(groups, byName, words.objects),
+      sets: assortmentEntries(sets, byName, words.objects, (species) => species, 'pl'),
       grounds: GROUNDS,
       measure: () => undefined,
       sprite: async () => null,
@@ -1219,7 +1237,7 @@ describe('the Objects stage', () => {
     const chosen = () =>
       stage.element.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')
         ?.textContent;
-    // Listed first, the falling tree stands under „Techniczne” alone; the mixes lead the trees.
+    // Listed first, the falling tree stands under „Techniczne” alone; the sets lead the trees.
     chooseChip(stage.element, 'Rośliny');
     expect([listed().slice(listed().indexOf('Drzewa')), chosen()]).toEqual([
       ['Drzewa', 'Buk 1', 'Buk 2'],
@@ -1234,7 +1252,7 @@ describe('the Objects stage', () => {
     search.dispatchEvent(new Event('input'));
     expect(listed()).toEqual([
       'Przyroda · Rośliny',
-      'Gaj bukowy',
+      'Buki',
       'Buk 1',
       'Buk 2',
       'Techniczne · Etapy i znaczniki',
@@ -1264,11 +1282,11 @@ describe('the Objects stage', () => {
     };
     chooseChip(stage.element, 'Ludzie');
     type('pa');
-    expect([pressed(), listed()]).toEqual([
+    expect([pressed(), listed(), faded()]).toEqual([
       ['Wszystko'],
-      ['Przyroda · Rośliny', 'Gaj palmowy', 'Gracze · Palisady', 'Palisada'],
+      ['Gracze · Palisady', 'Palisada'],
+      ['Przyroda'],
     ]);
-    expect(faded()).toEqual([]);
     // Emptied, the search gives back the chip its first letter left.
     type('');
     expect(pressed()).toEqual(['Gracze', 'Ludzie']);
@@ -1279,7 +1297,7 @@ describe('the Objects stage', () => {
     expect([pressed(), listed(), faded()]).toEqual([
       ['Gracze'],
       ['Gracze · Palisady', 'Palisada'],
-      ['Budynki', 'Ludzie'],
+      ['Przyroda', 'Budynki', 'Ludzie'],
     ]);
     chooseChip(stage.element, 'Palisady');
     expect([pressed(), search.value, listed()]).toEqual([
@@ -1290,7 +1308,7 @@ describe('the Objects stage', () => {
     type('pal');
     expect(pressed()).toEqual(['Gracze', 'Palisady']);
     chooseChip(stage.element, 'Wszystko');
-    expect(listed()).toContain('Gaj palmowy');
+    expect(listed()).toContain('Palisada');
     chooseChip(stage.element, 'Palisady');
     type('');
     expect(pressed()).toEqual(['Gracze', 'Palisady']);
@@ -1418,7 +1436,7 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('opens on the pointer, brushes „Las” chosen from the mixes and sows a stroke as one undo step, each ghost drawn once while it lasts', async () => {
+  it('opens on the pointer, brushes „Buki” chosen from the sets and sows a stroke as one undo step, each ghost drawn once while it lasts', async () => {
     // Every stroke draws from one seed, so its stamps sow the same things each run.
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
       if (array instanceof Uint32Array) array.fill(STROKE_SEED);
@@ -1432,7 +1450,7 @@ describe('the Objects stage', () => {
       stage.element.querySelector('.editor-objects__tool[aria-pressed="true"]')?.textContent,
       seen.tools.at(-1),
     ]).toEqual(['Wskaźnik', null]);
-    chooseTile(stage.element, 'Las');
+    chooseTile(stage.element, 'Buki');
     // The brush takes the left button itself: the map waits for no click.
     expect([modeShown(stage.element), seen.tools.at(-1), pressed(), seen.released]).toEqual([
       'Pędzlem',
@@ -1441,19 +1459,19 @@ describe('the Objects stage', () => {
       true,
     ]);
     stage.hover({ col: 1, row: 1 });
-    expect(seen.ghosts.at(-1)).toMatch(/^około \d+ drzew/);
+    expect(seen.ghosts.at(-1)).toMatch(/^około \d+ roślin/);
     press(canvas, 'pointerdown', 1, 1);
     // Far enough for the brush to leave the nodes it began on, which are decided as it leaves them.
     press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
     const drawn = seen.sown.reduce((sum, added) => sum + added, 0);
     expect(drawn).toBeGreaterThan(0);
     // Each stamp draws only what it added: the ghosts drawn are as many as the label counts.
-    expect(seen.ghosts.at(-1)).toMatch(new RegExp(`^${drawn} drzew`));
+    expect(seen.ghosts.at(-1)).toMatch(new RegExp(`^${drawn} roślin`));
     press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
     expect(seen.sowing.at(-1)).toBeNull();
     expect(history.nextUndo?.name).toEqual({
       key: 'objects.steps.scatter',
-      params: { preset: 'Las', count: expect.any(Number) },
+      params: { set: 'Buki', count: expect.any(Number) },
     });
     const beech = model.main.terrain.names.objects.indexOf('beech 01');
     expect([...model.main.terrain.lanes.objectType]).toContain(beech);
@@ -1464,7 +1482,7 @@ describe('the Objects stage', () => {
 
   it('takes back a stroke Esc cancels and sows nothing', async () => {
     const { stage, history, canvas, seen } = await openedStage();
-    chooseTile(stage.element, 'Las');
+    chooseTile(stage.element, 'Buki');
     press(canvas, 'pointerdown', 1, 1);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     press(canvas, 'pointerup', 1, 1, 0);
@@ -1478,7 +1496,7 @@ describe('the Objects stage', () => {
 
   it('says at the pointer and after the stroke why a click on water sows nothing', async () => {
     const { stage, history, canvas, seen } = await openedStage();
-    chooseTile(stage.element, 'Las');
+    chooseTile(stage.element, 'Buki');
     const narrower = stage.element.querySelector<HTMLInputElement>(
       '.editor-objects__scatter input[type="range"]',
     );
@@ -1486,12 +1504,12 @@ describe('the Objects stage', () => {
     narrower.value = '1';
     narrower.dispatchEvent(new Event('input'));
     stage.hover(WATER_NODE);
-    expect(seen.ghosts.at(-1)).toBe('drzewa nie rosną w wodzie');
+    expect(seen.ghosts.at(-1)).toBe('Rośliny nie rosną w wodzie');
     press(canvas, 'pointerdown', WATER_NODE.col, WATER_NODE.row);
     press(canvas, 'pointerup', WATER_NODE.col, WATER_NODE.row, 0);
     expect([history.nextUndo, seen.toasts.at(-1)]).toEqual([
       null,
-      'Nic tu nie stanęło: drzewa nie rosną w wodzie.',
+      'Nic tu nie stanęło: Rośliny nie rosną w wodzie.',
     ]);
     stage.dispose();
   });
@@ -1508,90 +1526,36 @@ describe('placing singly and brushing with „Postaw”', () => {
   const variantLine = (stage: HTMLElement) =>
     stage.querySelector<HTMLElement>('.editor-objects__variant:not([hidden])')?.textContent ?? null;
 
-  it('places singly the variant of a preset the ground under the pointer offers, R stepping to the next', async () => {
-    const { stage, model, history, seen } = await openedStage(meadow());
-    chooseTile(stage.element, 'Las');
-    key('p');
-    const { pick } = seen;
-    if (pick === null) throw new Error('single placing armed nothing');
-    expect(modeShown(stage.element)).toBe('Pojedynczo');
-    pick.hovering?.(OPEN_MEADOW, false);
-    expect([seen.mouse.at(-1), variantLine(stage.element)]).toEqual([
-      'stawia: Buk 1',
-      'Wariant 1 z 2: Buk 1. Następny: R.',
-    ]);
-    key('r');
-    expect(seen.mouse.at(-1)).toBe('stawia: Buk 2');
-    key('r', true);
-    key('r', true);
-    expect(seen.mouse.at(-1)).toBe('stawia: Buk 2');
-    pick.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
-    const { names, lanes } = model.main.terrain;
-    const node = OPEN_MEADOW.row * MEADOW_SIZE * 2 + OPEN_MEADOW.col;
-    expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 02');
-    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.place', params: { kind: 'Buk 2' } });
-    stage.dispose();
-  });
-
-  /** A group of the fixture's two beeches, the second drawn full-grown. */
-  const beeches = (): LandscapeGroup[] => {
-    if (TREE === undefined || SECOND_TREE === undefined) throw new Error('no tree kinds');
-    return [
-      {
-        name: 'Beeches',
-        section: 'plants',
-        part: 'trees',
-        items: [
-          { kind: TREE, level: 1, weight: 1 },
-          { kind: SECOND_TREE, level: SECOND_TREE.highest, weight: 1 },
-        ],
-      },
-    ];
-  };
-  const groupedStage = () => openedStage(meadow(), undefined, undefined, null, CHOICES, [], beeches());
   const tileLabels = (stage: HTMLElement) =>
     [...stage.querySelectorAll('.editor-objects__picker .editor-objects__tile .editor-objects__label')].map(
       (label) => label.textContent,
     );
-  const chosenTile = (stage: HTMLElement) =>
-    stage.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')?.textContent ??
-    null;
-  const pickView = (stage: HTMLElement, label: string) =>
-    [...stage.querySelectorAll<HTMLButtonElement>('.editor-objects__view button')]
-      .find((option) => option.textContent === label)
-      ?.click();
-  const viewShown = (stage: HTMLElement) =>
-    stage.querySelector('.editor-objects__view button[aria-pressed="true"]')?.textContent ?? null;
-  /** Enough draws of a group of two items for both to show. */
+  const headings = (stage: HTMLElement) =>
+    [...stage.querySelectorAll('.editor-objects__picker:not([hidden]) .editor-objects__heading')].map(
+      (heading) => heading.textContent,
+    );
+  /** Enough draws of a set of two things for both to show. */
   const DRAWS = 16;
-  /** What the fixture's group of beeches places: each beech at its own level. */
-  const BEECH_DRAWS = ['beech 01@1', `beech 02@${SECOND_TREE?.highest}`];
+  /** What the fixture's set of beeches places: each beech full grown, as a growing plant stands. */
+  const BEECH_DRAWS = [`beech 01@${TREE?.highest}`, `beech 02@${SECOND_TREE?.highest}`];
 
-  it('lists the graphics first, „Grupy” a group in place of its graphics, the choice following the view', async () => {
-    const { stage } = await groupedStage();
-    expect(
-      [...stage.element.querySelectorAll('.editor-objects__view button')].map((option) => option.textContent),
-    ).toEqual(['Grafiki', 'Grupy']);
-    expect(tileLabels(stage.element)).toEqual(expect.arrayContaining(['Buk 1', 'Buk 2']));
-    expect(tileLabels(stage.element)).not.toContain('Buki');
-    expect([viewShown(stage.element), chosenTile(stage.element)]).toEqual(['Grafiki', 'Buk 1']);
-    pickView(stage.element, 'Grupy');
-    expect(tileLabels(stage.element)).toContain('Buki');
-    expect(tileLabels(stage.element)).not.toContain('Buk 1');
-    expect(chosenTile(stage.element)).toBe('Buki');
-    pickView(stage.element, 'Grafiki');
-    expect(chosenTile(stage.element)).toBe('Buk 1');
+  it('lists a part’s sets first under its own heading, then every graphic of the part', async () => {
+    const { stage } = await openedStage(meadow());
+    chooseChip(stage.element, 'Rośliny');
+    expect(headings(stage.element).slice(0, 2)).toEqual(['Drzewa · Zestawy', 'Drzewa']);
+    expect(tileLabels(stage.element).slice(0, 3)).toEqual(['Buki', 'Buk 1', 'Buk 2']);
     stage.dispose();
   });
 
-  it('places singly an item of a group at its own level, the one the pointer showed, R drawing another', async () => {
+  it('places singly a thing of a set, the one the pointer showed, R drawing another', async () => {
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
       if (array instanceof Uint32Array) array.fill(STROKE_SEED);
       return array;
     });
-    const { stage, model, history, seen } = await groupedStage();
-    pickView(stage.element, 'Grupy');
-    toolTile(stage.element, PLACE_TOOL)?.click();
+    const { stage, model, history, seen } = await openedStage(meadow());
+    chooseTile(stage.element, 'Buki');
+    expect(modeShown(stage.element)).toBe('Pędzlem');
+    key('p');
     const { pick } = seen;
     if (pick === null) throw new Error('single placing armed nothing');
     expect(modeShown(stage.element)).toBe('Pojedynczo');
@@ -1605,13 +1569,15 @@ describe('placing singly and brushing with „Postaw”', () => {
     expect(drawn.filter((shown, at) => at > 0 && shown === drawn[at - 1])).toEqual([]);
     expect([...new Set(drawn)].sort()).toEqual(['stawia: Buk 1', 'stawia: Buk 2']);
     const shown = seen.mouse.at(-1)?.replace('stawia: ', '');
-    expect(variantLine(stage.element)).toBe(`Z grupy wylosowane: ${shown}. Inne: R.`);
+    expect(variantLine(stage.element)).toBe(`Z zestawu wylosowane: ${shown}. Inne: R.`);
     pick.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
     const { names, lanes } = model.main.terrain;
     const node = OPEN_MEADOW.row * MEADOW_SIZE * 2 + OPEN_MEADOW.col;
     const placed = names.objects[lanes.objectType[node] ?? NO_OBJECT];
     const level = lanes.objectLevel[node];
-    expect([placed, level]).toEqual(shown === 'Buk 1' ? ['beech 01', 1] : ['beech 02', SECOND_TREE?.highest]);
+    expect([placed, level]).toEqual(
+      shown === 'Buk 1' ? ['beech 01', TREE?.highest] : ['beech 02', SECOND_TREE?.highest],
+    );
     // The step holds what the draw placed, which a redo puts back.
     history.undo();
     expect(lanes.objectType[node]).toBe(NO_OBJECT);
@@ -1623,43 +1589,10 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
-  it('names the level a group draws where it draws the kind at more than one', async () => {
-    if (TREE === undefined) throw new Error('no tree kinds');
-    const youngAndOld: LandscapeGroup = {
-      name: 'Beech',
-      section: 'plants',
-      part: 'trees',
-      items: [
-        { kind: TREE, level: 1, weight: 1 },
-        { kind: TREE, level: TREE.highest, weight: 1 },
-      ],
-    };
-    const { stage, seen } = await openedStage(
-      meadow(),
-      undefined,
-      undefined,
-      null,
-      CHOICES,
-      [],
-      [youngAndOld],
-    );
-    pickView(stage.element, 'Grupy');
-    toolTile(stage.element, PLACE_TOOL)?.click();
-    seen.pick?.hovering?.(OPEN_MEADOW, false);
-    const lines = [variantLine(stage.element)];
-    key('r');
-    lines.push(variantLine(stage.element));
-    expect(lines.sort()).toEqual([
-      'Z grupy wylosowane: Buk 1, poziom 1. Inne: R.',
-      `Z grupy wylosowane: Buk 1, poziom ${TREE.highest}. Inne: R.`,
-    ]);
-    stage.dispose();
-  });
-
-  it('places a group along a held drag, each copy drawn, as one undo step named after the group', async () => {
-    const { stage, model, history, seen } = await groupedStage();
-    pickView(stage.element, 'Grupy');
-    toolTile(stage.element, PLACE_TOOL)?.click();
+  it('places a set along a held drag, each copy drawn, as one undo step named after the set', async () => {
+    const { stage, model, history, seen } = await openedStage(meadow());
+    chooseTile(stage.element, 'Buki');
+    key('p');
     const { pick } = seen;
     if (pick === null) throw new Error('single placing armed nothing');
     const { row } = OPEN_MEADOW;
@@ -1680,29 +1613,13 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
-  it('turns to the view that lists what Alt + click takes', async () => {
-    const { stage, seen } = await groupedStage();
-    toolTile(stage.element, PLACE_TOOL)?.click();
-    const { pick } = seen;
-    if (pick === null) throw new Error('single placing armed nothing');
-    const click = { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row };
-    pick.picked(OPEN_MEADOW, 0, click);
-    pickView(stage.element, 'Grupy');
-    expect(chosenTile(stage.element)).toBe('Buki');
-    pick.picked(OPEN_MEADOW, 0, { ...click, alt: true });
-    expect([viewShown(stage.element), chosenTile(stage.element)]).toEqual(['Grafiki', 'Buk 1']);
-    stage.dispose();
-  });
-
-  it('brushes a group: a stroke sows only its items, each at its own level', async () => {
+  it('brushes a set: a stroke sows only its things, a growing plant full grown', async () => {
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
       if (array instanceof Uint32Array) array.fill(STROKE_SEED);
       return array;
     });
-    const { stage, model, history, canvas } = await groupedStage();
-    pickView(stage.element, 'Grupy');
-    toolTile(stage.element, PLACE_TOOL)?.click();
-    key('b');
+    const { stage, model, history, canvas } = await openedStage(meadow());
+    chooseTile(stage.element, 'Buki');
     expect(modeShown(stage.element)).toBe('Pędzlem');
     press(canvas, 'pointerdown', 1, 1);
     press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
@@ -1718,29 +1635,18 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
-  it('shows no variant over a node the preset refuses, and the node’s own again past it', async () => {
+  it('shows no draw over a node the set refuses, and the node’s own again past it', async () => {
     const { stage, seen } = await openedStage();
-    chooseTile(stage.element, 'Las');
+    chooseTile(stage.element, 'Buki');
     key('p');
     const { pick } = seen;
     if (pick === null) throw new Error('single placing armed nothing');
     pick.hovering?.(WATER_NODE, false);
     expect(variantLine(stage.element)).toBeNull();
     pick.hovering?.(FREE_NODE, false);
-    expect(variantLine(stage.element)).toBe('Wariant 1 z 2: Buk 1. Następny: R.');
+    expect(variantLine(stage.element)).toMatch(/^Z zestawu wylosowane: Buk [12]\. Inne: R\.$/);
     pick.hovering?.(WATER_NODE, false);
     expect(variantLine(stage.element)).toBeNull();
-    stage.dispose();
-  });
-
-  it('places a preset’s variants singly whatever its hidden „Skład” keeps', async () => {
-    const { stage, seen } = await openedStage(meadow());
-    chooseTile(stage.element, 'Las');
-    // Its beeches, the fixture's only trees, left out of the brush's mix.
-    stage.element.querySelector<HTMLButtonElement>('.editor-objects__mix .editor-objects__filter')?.click();
-    key('p');
-    seen.pick?.hovering?.(OPEN_MEADOW, false);
-    expect(variantLine(stage.element)).toBe('Wariant 1 z 2: Buk 1. Następny: R.');
     stage.dispose();
   });
 
@@ -1748,11 +1654,11 @@ describe('placing singly and brushing with „Postaw”', () => {
     const { stage, seen } = await openedStage(meadow());
     chooseTile(stage.element, 'Buk 1');
     key('b');
-    chooseTile(stage.element, 'Las');
+    chooseTile(stage.element, 'Buki');
     chooseTile(stage.element, 'Buk 2');
     expect(modeShown(stage.element)).toBe('Pędzlem');
     key('p');
-    chooseTile(stage.element, 'Las');
+    chooseTile(stage.element, 'Buki');
     expect(modeShown(stage.element)).toBe('Pojedynczo');
     key('b');
     const toasts = seen.toasts.length;
@@ -1764,9 +1670,9 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
-  it('narrows the brush of „Las” with [ a step at a time to its least size, and no further', async () => {
+  it('narrows the brush of „Buki” with [ a step at a time to its least size, and no further', async () => {
     const { stage } = await openedStage(meadow());
-    chooseTile(stage.element, 'Las');
+    chooseTile(stage.element, 'Buki');
     const size = stage.element.querySelector<HTMLInputElement>(
       '.editor-objects__scatter input[type="range"]',
     );
@@ -2929,17 +2835,24 @@ describe('a building’s set, look and stage', () => {
     stage.dispose();
   });
 
-  it('places an infinite deposit from a deposit group on meadow with full level and ∞ badge', async () => {
-    const ironKind = landscapeKinds({
+  it('places an infinite deposit from a set of deposits on meadow with full level and ∞ badge', async () => {
+    const irons = landscapeKinds({
       goods: [],
       landscape: [{ typeId: 17, id: 'iron_mine', maxValency: 6, allowedOnEverything: true }],
-      landscapeGfx: [{ editName: 'iron 01', logicType: 17, maxValency: 6, frames: [0, 1, 2, 3, 4, 5] }],
-    }).get('iron 01');
-    if (ironKind === undefined) throw new Error('missing iron kind');
-    const ironEntry: LandscapeEntry = {
+      landscapeGfx: ['iron 01', 'iron 02'].map((editName) => ({
+        editName,
+        logicType: 17,
+        maxValency: 6,
+        frames: [0, 1, 2, 3, 4, 5],
+      })),
+    });
+    const ironKind = irons.get('iron 01');
+    const otherIron = irons.get('iron 02');
+    if (ironKind === undefined || otherIron === undefined) throw new Error('missing iron kind');
+    const ironEntry = (kind: LandscapeKind, label: string): LandscapeEntry => ({
       thing: 'landscape',
-      kind: ironKind,
-      label: 'Złoże żelaza 1',
+      kind,
+      label,
       gameName: null,
       level: { kind: 'amount', good: 'Żelazo', goodId: 'iron' },
       size: null,
@@ -2947,14 +2860,8 @@ describe('a building’s set, look and stage', () => {
       alike: null,
       drawnAs: null,
       wall: null,
-      search: { name: ['złoże', 'żelaza'], graphic: ['iron', '01'], place: [] },
-    };
-    const ironGroup: LandscapeGroup = {
-      name: 'Złoże żelaza',
-      section: 'deposits',
-      part: null,
-      items: [{ kind: ironKind, level: 2, weight: 1 }],
-    };
+      search: { name: ['złoże', 'żelaza'], graphic: [kind.name], place: [] },
+    });
     const model = openMapModel(openedFixture().map);
     const { stage, seen } = await openedStage(
       model,
@@ -2962,12 +2869,18 @@ describe('a building’s set, look and stage', () => {
       undefined,
       null,
       CHOICES,
-      [ironEntry],
-      [ironGroup],
+      [ironEntry(ironKind, 'Złoże żelaza 1'), ironEntry(otherIron, 'Złoże żelaza 2')],
+      [
+        row('Iron ore', [
+          ['iron 01', 2, 1],
+          ['iron 02', 2, 1],
+        ]),
+      ],
     );
     chooseChip(stage.element, 'Złoża');
-    chooseTile(stage.element, 'Złoże żelaza');
-    // Single placing of a deposit group shows the infinite toggle without switching to Graphics.
+    chooseTile(stage.element, 'Złoża żelaza');
+    key('p');
+    // Single placing of a set of deposits shows the infinite toggle.
     const infiniteSwitch = stage.element.querySelector<HTMLButtonElement>(
       '.editor-objects__options [data-key="objects.infinite"]',
     );

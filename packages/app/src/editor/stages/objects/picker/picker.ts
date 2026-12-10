@@ -85,7 +85,7 @@ export interface Picker<Entry> {
 }
 
 /** A heading of the places it names, the widest first: „Ozdoby · Ruiny i gruz”. */
-const placeHeading = (...places: readonly (string | null)[]): string | null => {
+export const placeHeading = (...places: readonly (string | null)[]): string | null => {
   const named = places.filter((place) => place !== null);
   return named.length === 0 ? null : named.join(' · ');
 };

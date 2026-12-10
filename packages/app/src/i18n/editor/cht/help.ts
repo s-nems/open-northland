@@ -41,7 +41,7 @@ export const help = {
     place: '放置：單個，畫筆',
     squad: '用人員放置：列隊的一支小隊',
     run: '放置木柵欄時：放下整段',
-    variant: '下一個、上一個變體；組：重新抽取、上一個',
+    variant: '下一個、上一個變體；組合：重新抽取、上一個',
     frame: '框選矩形，移動所選',
     addRemove: '加入或移出選取',
     selectRun: '選取整段木柵欄及其門',

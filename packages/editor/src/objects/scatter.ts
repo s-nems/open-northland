@@ -27,11 +27,6 @@ import {
   scopeOf,
 } from '../model/index.js';
 import { apartPoints } from './apart.js';
-import { SHOAL_FISH } from './fish.js';
-import type { FreeNodes, NodeTaker } from './free.js';
-import { type AnimalStands, herdNodes, placeAnimals, unitNodes } from './herd.js';
-import type { LandscapeKind } from './landscape.js';
-import { brushNodes, brushReach, CELL_PX, nodeIndex, onLattice } from './nodes.js';
 import {
   DENSITY_FACTORS,
   GROUND_NAMES,
@@ -40,9 +35,15 @@ import {
   type HerdSowing,
   type LandscapePart,
   type LandscapeSowing,
+  type PartDraw,
   type ShoalSowing,
   type Sowing,
-} from './presets.js';
+} from './assortments/sowing.js';
+import { SHOAL_FISH } from './fish.js';
+import type { FreeNodes, NodeTaker } from './free.js';
+import { type AnimalStands, herdNodes, placeAnimals, unitNodes } from './herd.js';
+import type { LandscapeKind } from './landscape.js';
+import { brushNodes, brushReach, CELL_PX, nodeIndex, onLattice } from './nodes.js';
 
 /** Numbers from 0 up to 1, the same run of them for the same seed; a stroke draws every choice from it. */
 type Random = () => number;
@@ -56,7 +57,8 @@ export interface ScatterOptions {
   /** „Tylko tam, gdzie to rośnie”: off, only the hard rules stay (land things never on water, fish never
    *  on land). */
   readonly onlyWhereItGrows: boolean;
-  /** „Różny wiek”: each plant's growth drawn by the stroke's seed, else full grown. */
+  /** „Różny wiek”: each plant that grows in stages at an age drawn by the stroke's seed, else at its
+   *  draw's level, full grown without one. */
   readonly mixedAges: boolean;
   /** „Skład”: the sowing's parts left on, by their index. */
   readonly parts: ReadonlySet<number>;
@@ -194,7 +196,7 @@ const HASH_Y = 0x165667b1;
 const HASH_MIX = [0x85ebca6b, 0xc2b2ae35] as const;
 
 /** A hash of a point and a seed, 0 up to 1. */
-export function hashed(x: number, y: number, seed: number): number {
+function hashed(x: number, y: number, seed: number): number {
   let h = Math.imul(x, HASH_X) ^ Math.imul(y, HASH_Y) ^ seed;
   h = Math.imul(h ^ (h >>> 15), HASH_MIX[0]);
   h = Math.imul(h ^ (h >>> 13), HASH_MIX[1]);
@@ -222,7 +224,7 @@ function edgeWeight(reach: number): number {
 }
 
 /** The item of `items` a draw of `random` picks by weight; undefined for none. */
-export function weighted<Item extends { readonly weight: number }>(
+function weighted<Item extends { readonly weight: number }>(
   items: readonly Item[],
   random: Random,
 ): Item | undefined {
@@ -477,6 +479,43 @@ function passDraw(held: Covered, reach: number, random: Random): number | null {
   return held.draw;
 }
 
+/** The level a sown `kind` stands at: with „Różny wiek” a plant that grows in stages at an age drawn by the
+ *  ages its draw names, else at any alike; otherwise at its draw's level, full grown without one. */
+function sownLevel(
+  kind: LandscapeKind,
+  drawn: PartDraw | undefined,
+  options: ScatterOptions,
+  random: Random,
+): number {
+  if (options.mixedAges && kind.grows && kind.highest > 1) {
+    const age = drawn?.ages === undefined ? undefined : weighted(drawn.ages, random);
+    return age?.level ?? 1 + Math.floor(random() * kind.highest);
+  }
+  return drawn?.level ?? kind.highest;
+}
+
+/** Draws one thing of the parts growing on a ground with its level: a part by weight, then a graphic of
+ *  it on that ground, weighed where the part weighs its graphics, else any alike. Null where none of its
+ *  graphics is in the content. */
+function drawing(
+  spots: ReturnType<typeof landscapeSpots>,
+  options: ScatterOptions,
+  random: Random,
+): (ground: GroundName | null) => { readonly kind: LandscapeKind; readonly level: number } | null {
+  return (ground) => {
+    const part = weighted(spots.partsFor(ground), random);
+    if (part === undefined) return null;
+    const kinds = spots.kindsFor(part, ground);
+    const listed = part.draws?.filter((each) => kinds.some((kind) => kind.name === each.name)) ?? [];
+    const drawn = listed.length > 0 ? weighted(listed, random) : undefined;
+    const kind =
+      drawn === undefined
+        ? kinds[Math.floor(random() * kinds.length)]
+        : kinds.find((each) => each.name === drawn.name);
+    return kind === undefined ? null : { kind, level: sownLevel(kind, drawn, options, random) };
+  };
+}
+
 function landscapeStamper(
   scope: MapScopeModel,
   content: ScatterContent,
@@ -497,32 +536,11 @@ function landscapeStamper(
   let first: MapNode | null = null;
   let nearest: { readonly node: number; readonly ground: GroundName | null; readonly reach: number } | null =
     null;
-  /** One thing of `part` on `ground` with its level: a weighed draw where the part weighs its graphics,
-   *  else any of them alike, full grown or of a drawn age. Null where none of them is in the content. */
-  const draw = (
-    part: LandscapePart,
-    ground: GroundName | null,
-  ): { readonly kind: LandscapeKind; readonly level: number } | null => {
-    const kinds = spots.kindsFor(part, ground);
-    if (part.draws !== undefined) {
-      const byName = new Map(kinds.map((kind) => [kind.name, kind]));
-      const drawn = weighted(
-        part.draws.filter((each) => byName.has(each.name)),
-        random,
-      );
-      const kind = byName.get(drawn?.name ?? '');
-      return drawn === undefined || kind === undefined ? null : { kind, level: drawn.level };
-    }
-    const kind = kinds[Math.floor(random() * kinds.length)];
-    if (kind === undefined) return null;
-    const grows = options.mixedAges && kind.grows && kind.highest > 1;
-    return { kind, level: grows ? 1 + Math.floor(random() * kind.highest) : kind.highest };
-  };
+  const draw = drawing(spots, options, random);
   /** Sow one thing of the parts growing on `ground` on `node`; false where none of its graphics is in the
    *  content. */
   const sow = (node: number, ground: GroundName | null): boolean => {
-    const part = weighted(spots.partsFor(ground), random);
-    const drawn = part === undefined ? null : draw(part, ground);
+    const drawn = draw(ground);
     if (drawn === null) return false;
     const { kind, level } = drawn;
     if (terrain.lanes.objectType[node] !== NO_OBJECT) tally.replaced++;
@@ -745,25 +763,53 @@ export function scatterEstimate(
     : { count: Math.max(1, Math.round(expected)), refusal: null };
 }
 
+/** What one click of single placing of a set puts on a node: a landscape object at a level, one animal of
+ *  a species, or a shoal. */
+export type Drawn =
+  | { readonly thing: 'landscape'; readonly kind: LandscapeKind; readonly level: number }
+  | { readonly thing: 'animal'; readonly species: string }
+  | { readonly thing: 'shoal' };
+
+/** An odd step between the seeds of one node's draws, so a node's draws and a nearby seed's do not meet. */
+const DRAW_STEP = 0x9e3779b9;
+
+/** Numbers 0 up to 1 for node `at` under `seed`: the same run for the same node and seed. */
+function nodeRandom(at: MapNode, seed: number): Random {
+  let draws = 0;
+  return () => hashed(at.hx, at.hy, seed + Math.imul(++draws, DRAW_STEP));
+}
+
 /**
- * The landscape kinds a stroke of `sowing` may sow on node `at` as the map stands, each once in its parts'
- * order: those of the parts left on that grow on the ground under it. Why it takes none where it takes
- * none, something standing there included. Its cost is the node's surroundings.
+ * What one click of single placing of `sowing` puts on node `at` under draw `seed`, as a stroke would draw
+ * it there: a landscape object of the parts left on that grow on the ground there, at its level; one
+ * animal of a species drawn by weight; or a shoal. The same for the same node and seed, another for
+ * another node. Why the node takes none of a landscape sowing's things; what stands on it is the
+ * placement's to say. Its cost is the node's surroundings.
  */
-export function sownKindsAt(
+export function drawnAt(
   scope: MapScopeModel,
   content: ScatterContent,
-  sowing: LandscapeSowing,
+  sowing: Sowing,
   options: ScatterOptions,
   at: MapNode,
-): readonly LandscapeKind[] | ScatterRefusal {
+  seed: number,
+): Drawn | ScatterRefusal {
   if (!onLattice(scope.terrain, at.hx, at.hy)) return { reason: 'outsideMap' };
-  const spots = landscapeSpots(scope, content, sowing, options);
+  const random = nodeRandom(at, seed);
+  if (sowing.sows === 'shoals') return { thing: 'shoal' };
+  if (sowing.sows === 'herds') {
+    const part = weighted(
+      sowing.parts.filter((_, index) => options.parts.has(index)),
+      random,
+    );
+    return part === undefined ? { reason: 'noWay' } : { thing: 'animal', species: part.species };
+  }
+  const spots = landscapeSpots(scope, content, sowing, { ...options, replace: true });
   const node = nodeIndex(scope.terrain, at.hx, at.hy);
   const spot = spots.spotAt(node, spots.kindsOf([node]));
   if (isRefusal(spot)) return spot;
-  const kinds = new Set(spots.partsFor(spot.ground).flatMap((part) => spots.kindsFor(part, spot.ground)));
-  return kinds.size === 0 ? { reason: 'ground', ground: spot.ground } : [...kinds];
+  const drawn = drawing(spots, options, random)(spot.ground);
+  return drawn === null ? { reason: 'ground', ground: spot.ground } : { thing: 'landscape', ...drawn };
 }
 
 /**

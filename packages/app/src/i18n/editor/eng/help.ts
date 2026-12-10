@@ -41,7 +41,7 @@ export const help = {
     place: 'Place: singly, with the brush',
     squad: 'Place with a person: a squad in ranks',
     run: 'Place with a palisade: a whole run',
-    variant: 'next, previous variant; with a group: another draw, the one before',
+    variant: 'next, previous variant; with a set: another draw, the one before',
     frame: 'selects a rectangle, moves the selection',
     addRemove: 'adds to or removes from the selection',
     selectRun: 'selects a whole palisade run with its gates',

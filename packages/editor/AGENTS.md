@@ -111,9 +111,9 @@ mirror `src/` under `test/`.
   regions.
 - `history/`: undo history, document commits and the step watch.
 - `terrain/`: strokes, fills, cell fixes, weather areas, `region/`, `resize/`, blank maps.
-- `objects/`: landscape and the editor lists' groups of it, the catalogue's tree of departments and
-  sections (`tree.ts`) and what files a graphic in it (`sections.ts`), herds, shoals, a seat's units,
-  selections, eraser, census.
+- `objects/`: landscape, the catalogue's tree of departments and sections (`tree.ts`) and what files a
+  graphic in it (`sections.ts`), the sets „Postaw” places and brushes, ours and the pack lists', with
+  where each family grows (`assortments/`), herds, shoals, a seat's units, selections, eraser, census.
 - `players/`: seats, relations, starts, offers, room presets, `plan/`, `comparison/`.
 - `rules/`: `script/`, `sentences/`, line catalogue and slots, `recipes/`, `flow/` (step
   columns and links of a script's rules).

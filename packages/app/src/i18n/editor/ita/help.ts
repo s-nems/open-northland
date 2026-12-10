@@ -44,7 +44,7 @@ export const help = {
     place: 'Posa: uno alla volta, a pennello',
     squad: 'Posa con una persona: una squadra in file',
     run: 'Posa con una palizzata: un tratto intero',
-    variant: 'variante successiva, precedente; con un gruppo: nuova estrazione, precedente',
+    variant: 'variante successiva, precedente; con un set: nuova estrazione, precedente',
     frame: 'seleziona un rettangolo, sposta la selezione',
     addRemove: 'aggiunge o toglie dalla selezione',
     selectRun: 'seleziona un intero tratto di palizzata con i suoi cancelli',

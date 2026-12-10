@@ -1,17 +1,10 @@
-import {
-  groupHabitat,
-  herdSowing,
-  kindSowing,
-  type LandscapeKind,
-  type Sowing,
-} from '@open-northland/editor/objects';
+import { assortmentKey, herdSowing, kindSowing, type Sowing } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
+import type { AssortmentEntry } from '../catalogue/assortments.js';
 import type { CatalogueEntry } from '../catalogue/entries.js';
-import type { GroupEntry } from '../catalogue/groups.js';
-import { type PresetEntry, presetGrows } from '../catalogue/presets.js';
 
-/** What the brush of „Postaw” sows and how its words name it: a preset's mix, or one kind alone. */
+/** What the brush of „Postaw” sows and how its words name it: a set, or one kind alone. */
 export interface BrushSource {
   /** The same for the same choice, which the estimate's memo and „Skład” key on. */
   readonly key: string;
@@ -19,7 +12,7 @@ export interface BrushSource {
   readonly sowing: Sowing;
   /** The labels of its parts, which „Skład” shows; one kind alone has one. */
   readonly parts: readonly string[];
-  /** Whether „Tylko tam, gdzie to rośnie” knows where it grows: a preset, or a kind a preset sows. */
+  /** Whether „Tylko tam, gdzie to rośnie” knows where it grows: the habitat of a graphic it sows is known. */
   readonly habitat: boolean;
   /** Whether „Różny wiek” draws growth: one of its plants grows in stages. */
   readonly grows: boolean;
@@ -31,53 +24,28 @@ export interface BrushSource {
 
 type ObjectWords = EditorMessages['objects'];
 
-/** The brush of `entry`'s preset; `kinds` are the content's landscape kinds by name. */
-export function presetBrush(
-  entry: PresetEntry,
-  words: ObjectWords,
-  kinds: ReadonlyMap<string, LandscapeKind>,
-): BrushSource {
-  const { preset } = entry;
-  const { scatter } = words;
-  const own = scatter.presets[preset.id];
-  return {
-    key: `preset:${preset.id}`,
-    label: entry.label,
-    sowing: preset,
-    parts: entry.parts,
-    habitat: preset.sows === 'landscape',
-    grows: presetGrows(preset, kinds),
-    counted: (count, tag) => countText(own.count, count, tag),
-    notOn: (where) =>
-      formatMessage(preset.section === 'plants' ? scatter.grows : scatter.lies, {
-        things: own.things,
-        where,
-      }),
-  };
-}
-
-/** The brush of `entry`'s group: a stroke draws each thing it sows from the group's items. A group whose
- *  every item stands only on water is placed singly only, as such a kind alone is. */
-export function groupBrush(
-  entry: GroupEntry,
+/** The brush of `entry`'s set. A set whose every graphic stands only on water is placed singly only, as
+ *  such a kind alone is. */
+export function assortmentBrush(
+  entry: AssortmentEntry,
   words: ObjectWords,
 ): BrushSource | { readonly refusal: string } {
   const { scatter } = words;
-  const { group } = entry;
-  if (group.items.every(({ kind }) => !kind.ground.anywhere && !kind.ground.land))
-    return { refusal: scatter.landOff };
-  const thing = entry.label;
+  const { sowing } = entry.assortment;
+  if (entry.waterOnly) return { refusal: scatter.landOff };
   return {
-    key: `group:${group.section}:${group.name}`,
-    label: thing,
-    sowing: entry.sowing,
+    key: assortmentKey(entry.assortment),
+    label: entry.label,
+    sowing,
     parts: entry.parts,
-    habitat: groupHabitat(group),
-    // Each item stands at its own level, which „Różny wiek” leaves alone.
-    grows: false,
-    counted: (count, tag) => countText(words.count[group.section], count, tag),
+    habitat: entry.habitat,
+    grows: entry.grows,
+    counted: (count, tag) => countText(entry.count, count, tag),
     notOn: (where) =>
-      formatMessage(group.section === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
+      formatMessage(sowing.section === 'plants' ? scatter.grows : scatter.lies, {
+        things: entry.things,
+        where,
+      }),
   };
 }
 

@@ -3,22 +3,23 @@ import { groundLatticeOf, groundTable } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { IN_SET, type MapModel, NO_OBJECT } from '../../src/model/index.js';
+import { SHOALS } from '../../src/objects/assortments/ours.js';
+import { DENSITY, DENSITY_FACTORS } from '../../src/objects/assortments/sowing.js';
 import {
   beginScatter,
+  drawnAt,
   freeNodes,
   herdSowing,
   kindSowing,
   type LandscapeKind,
-  SCATTER_PRESETS,
+  type LandscapeSowing,
+  OWN_SOWINGS,
   type ScatterOptions,
-  type ScatterPreset,
   type Sowing,
   type Sown,
   scatterEstimate,
-  sownKindsAt,
   writeScatter,
 } from '../../src/objects/index.js';
-import { DENSITY, DENSITY_FACTORS } from '../../src/objects/presets.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 /** The hand-built map: 20 x 20 cells, meadow in its west half, mountain in its east half, a lake of water
@@ -51,7 +52,7 @@ const EVERY_NODE = Array.from({ length: NODES_ACROSS * NODES_ACROSS }, (_, node)
 }));
 /** A long meadow for a straight drag along its middle row: its size in cells, where the stroke starts in
  *  from the ends, how far apart its stamps fall, the share of the radius the measured band reaches either
- *  side, and how far its density may stray from the preset's share at the density. */
+ *  side, and how far its density may stray from the sowing's share at the density. */
 const LONG = {
   width: 400,
   height: 40,
@@ -74,31 +75,52 @@ const STAMP_EVERY = 5;
 const DENSEST = 5;
 /** Stamps of a stroke across the west half, a node across and two rows down each. */
 const DIAGONAL_STEPS = 17;
+/** Seeds a node's single draws are read under, enough that every species of a set comes up. */
+const SAMPLED_SEEDS = 64;
 
-const presetOf = (id: ScatterPreset['id']): ScatterPreset => {
-  const preset = SCATTER_PRESETS.find((each) => each.id === id);
-  if (preset === undefined) throw new Error(`no preset ${id}`);
-  return preset;
+/** A forest of the editor's design shares: beeches lead, walnuts and firs fill in, a bush now and then; on
+ *  meadow, and the snowy kinds on snow. */
+const FOREST: LandscapeSowing = {
+  sows: 'landscape',
+  section: 'plants',
+  parts: [
+    { weight: 3, kinds: { meadow: ['beech 01', 'beech 02', 'beech 03'], snow: ['snow beech 01'] } },
+    { weight: 2, kinds: { meadow: ['walnut 01', 'walnut 02'], snow: ['walnut snow 01'] } },
+    { weight: 2, kinds: { meadow: ['fir 01', 'fir 02'], snow: ['fir snow 01'] } },
+    { weight: 1, kinds: { meadow: ['bush 01 empty'], snow: ['bush snow 01 empty'] } },
+  ],
+  share: 0.2,
+  clumping: 0.7,
+  steepest: 40,
+};
+/** Palms on meadow and desert sand, in groves. */
+const PALMS: LandscapeSowing = {
+  sows: 'landscape',
+  section: 'plants',
+  parts: [{ weight: 1, kinds: { meadow: ['palm 01', 'palm 02'], desert: ['palm 01', 'palm 02'] } }],
+  share: 0.12,
+  clumping: 0.6,
+  steepest: 40,
 };
 
-/** Every graphic the presets name, as a tree that grows on land in three states. */
+/** Every graphic the forest and the palms name, as a tree that grows on land in three states. */
 const KINDS = new Map<string, LandscapeKind>(
-  SCATTER_PRESETS.flatMap((preset) =>
-    preset.sows === 'landscape' ? preset.parts.flatMap((part) => Object.values(part.kinds).flat()) : [],
-  ).map((name) => [
-    name,
-    {
+  [FOREST, PALMS]
+    .flatMap((sowing) => sowing.parts.flatMap((part) => Object.values(part.kinds).flat()))
+    .map((name) => [
       name,
-      section: 'plants',
-      part: 'trees',
-      ground: { anywhere: false, land: true, water: false },
-      ownable: false,
-      grows: true,
-      chest: false,
-      highest: 3,
-      states: 3,
-    },
-  ]),
+      {
+        name,
+        section: 'plants',
+        part: 'trees',
+        ground: { anywhere: false, land: true, water: false },
+        ownable: false,
+        grows: true,
+        chest: false,
+        highest: 3,
+        states: 3,
+      },
+    ]),
 );
 
 /** What sowing reads besides the map, with no building's walls on any node. */
@@ -158,7 +180,7 @@ const options = (overrides: Partial<ScatterOptions> = {}): ScatterOptions => ({
   ...overrides,
 });
 
-/** One stroke of `preset` stamped across the whole map, ended. */
+/** One stroke of `sowing` stamped across the whole map, ended. */
 function sowAll(model: MapModel, sowing: Sowing, with_: ScatterOptions, seed = 1): readonly Sown[] {
   const stroke = beginScatter(model.main, contentOf(model), sowing, with_, seeded(seed));
   for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
@@ -178,9 +200,9 @@ function groundOf(model: MapModel) {
 }
 
 describe('a stroke of „Rozsiej”', () => {
-  it('never sows a kind on ground its preset leaves out, nor two things on one node', () => {
+  it('never sows a kind on ground its set leaves out, nor two things on one node', () => {
     const model = opened();
-    const sown = sowAll(model, presetOf('forest'), options());
+    const sown = sowAll(model, FOREST, options());
     expect(sown.length).toBeGreaterThan(0);
     const nodes = sown.map(({ hx, hy }) => hy * NODES_ACROSS + hx);
     expect(new Set(nodes).size).toBe(nodes.length);
@@ -199,7 +221,7 @@ describe('a stroke of „Rozsiej”', () => {
 
   it('with „Tylko tam, gdzie to rośnie” off sows the mountain too, and still never a land thing on water', () => {
     const model = opened();
-    const sown = sowAll(model, presetOf('forest'), options({ onlyWhereItGrows: false }));
+    const sown = sowAll(model, FOREST, options({ onlyWhereItGrows: false }));
     const { kinds } = groundOf(model);
     expect(sown.filter(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toEqual([]);
     expect(sown.some(({ hx }) => hx > NODES_ACROSS / 2 + 2)).toBe(true);
@@ -208,7 +230,7 @@ describe('a stroke of „Rozsiej”', () => {
   it('draws each plant’s growth with „Różny wiek”, and sows them full grown without it', () => {
     const levels = (mixedAges: boolean) =>
       new Set(
-        sowAll(opened(), presetOf('conifers'), options({ mixedAges })).map((thing) =>
+        sowAll(opened(), FOREST, options({ mixedAges })).map((thing) =>
           thing.thing === 'landscape' ? thing.level : 0,
         ),
       );
@@ -217,14 +239,13 @@ describe('a stroke of „Rozsiej”', () => {
   });
 
   it('sows more at a higher density', () => {
-    const at = (density: number) => sowAll(opened(), presetOf('forest'), options({ density })).length;
+    const at = (density: number) => sowAll(opened(), FOREST, options({ density })).length;
     expect(at(1)).toBeLessThan(at(3));
     expect(at(3)).toBeLessThan(at(DENSEST));
   });
 
   it('sows the parts left on in „Skład” only', () => {
-    const forest = presetOf('forest');
-    if (forest.sows !== 'landscape') throw new Error('the forest sows landscape');
+    const forest = FOREST;
     const firs = new Set(Object.values(forest.parts[2]?.kinds ?? {}).flat());
     const sown = sowAll(opened(), forest, options({ parts: new Set([2]) }));
     expect(sown.length).toBeGreaterThan(0);
@@ -236,7 +257,7 @@ describe('a stroke of „Rozsiej”', () => {
     const stroke = beginScatter(
       model.main,
       contentOf(model),
-      presetOf('forest'),
+      FOREST,
       options({ size: 1, density: 1 }),
       () => 1 - Number.EPSILON,
     );
@@ -247,7 +268,7 @@ describe('a stroke of „Rozsiej”', () => {
 
   it('sows under a click at once, before the brush moves or lets go', () => {
     const model = opened();
-    const stroke = beginScatter(model.main, contentOf(model), presetOf('forest'), options(), seeded(4));
+    const stroke = beginScatter(model.main, contentOf(model), FOREST, options(), seeded(4));
     stroke.stamp({ hx: 2, hy: 40 });
     const pressed = stroke.sown.length;
     expect(pressed).toBeGreaterThan(0);
@@ -261,7 +282,7 @@ describe('a stroke of „Rozsiej”', () => {
     edit.set('objectType', lake.hy * NODES_ACROSS + lake.hx, edit.nameIndex('objects', 'beech 01'));
     edit.finish(STEP);
     const content = contentOf(model);
-    const stroke = beginScatter(model.main, content, presetOf('forest'), options({ size: 1 }), seeded(5));
+    const stroke = beginScatter(model.main, content, FOREST, options({ size: 1 }), seeded(5));
     stroke.stamp(lake);
     expect(stroke.refusal()).toEqual({ reason: 'water' });
   });
@@ -269,22 +290,22 @@ describe('a stroke of „Rozsiej”', () => {
   it('says why a stroke on the mountain sows nothing, and estimates a click on the meadow', () => {
     const model = opened();
     const content = contentOf(model);
-    const stroke = beginScatter(model.main, content, presetOf('palms'), options({ size: 1 }), seeded(2));
+    const stroke = beginScatter(model.main, content, PALMS, options({ size: 1 }), seeded(2));
     stroke.stamp({ hx: 34, hy: 30 });
     expect([stroke.end(), stroke.refusal()]).toEqual([[], { reason: 'ground', ground: 'mountain' }]);
     expect(
-      scatterEstimate(model.main, content, presetOf('forest'), options({ density: 3 }), { hx: 8, hy: 30 })
-        .count,
+      scatterEstimate(model.main, content, FOREST, options({ density: 3 }), { hx: 8, hy: 30 }).count,
     ).toBeGreaterThan(1);
-    expect(
-      scatterEstimate(model.main, content, presetOf('palms'), options(), { hx: 34, hy: 30 }).refusal,
-    ).toEqual({ reason: 'ground', ground: 'mountain' });
+    expect(scatterEstimate(model.main, content, PALMS, options(), { hx: 34, hy: 30 }).refusal).toEqual({
+      reason: 'ground',
+      ground: 'mountain',
+    });
   });
 
   it('writes what it sowed as one undo step that takes all of it back', () => {
     const model = opened();
     const history = createHistory();
-    const sown = sowAll(model, presetOf('forest'), options());
+    const sown = sowAll(model, FOREST, options());
     expect(writeScatter(model, history, null, sown, STEP)).toBeNull();
     const { objectType } = model.main.terrain.lanes;
     expect(sown.every(({ hx, hy }) => objectType[hy * NODES_ACROSS + hx] !== NO_OBJECT)).toBe(true);
@@ -300,7 +321,7 @@ describe('a stroke of „Rozsiej”', () => {
     const stroke = beginScatter(
       model.main,
       { ...contentOf(model), stands: walks },
-      presetOf('game'),
+      OWN_SOWINGS.game,
       options({ density: DENSEST }),
       seeded(3),
     );
@@ -320,13 +341,7 @@ describe('a stroke of „Rozsiej”', () => {
   it('sows shoals on water only', () => {
     const model = opened();
     const content = contentOf(model);
-    const stroke = beginScatter(
-      model.main,
-      content,
-      presetOf('fishing'),
-      options({ density: DENSEST }),
-      seeded(4),
-    );
+    const stroke = beginScatter(model.main, content, SHOALS, options({ density: DENSEST }), seeded(4));
     for (const at of EVERY_NODE) stroke.stamp(at);
     const { kinds } = groundOf(model);
     const sown = stroke.end();
@@ -337,7 +352,7 @@ describe('a stroke of „Rozsiej”', () => {
   it('sows a shoal on the water a click of the brush covers, its centre on the shore', () => {
     const model = opened();
     const { kinds } = groundOf(model);
-    const stroke = beginScatter(model.main, contentOf(model), presetOf('fishing'), options(), seeded(6));
+    const stroke = beginScatter(model.main, contentOf(model), SHOALS, options(), seeded(6));
     // The node of the cell west of the lake, on its middle row.
     stroke.stamp({ hx: 2 * (LAKE.x0 - 1), hy: LAKE.y0 + LAKE.y1 });
     const sown = stroke.end();
@@ -347,8 +362,7 @@ describe('a stroke of „Rozsiej”', () => {
 
   it('sows the middle of a long drag as densely as a click sows its own, at every size and density', () => {
     const { model } = openGround(uniformGround(LONG.width, LONG.height, 'meadow green', 'meadow 01'));
-    const forest = presetOf('forest');
-    if (forest.sows !== 'landscape') throw new Error('the forest sows landscape');
+    const forest = FOREST;
     const nodesAcross = LONG.width * HALF_CELLS_PER_CELL;
     const middle = LONG.height;
     for (const size of LONG.sizes) {
@@ -379,8 +393,7 @@ describe('a stroke of „Rozsiej”', () => {
 
   it('sows a place denser on each pass of a drag, as a click there again does', () => {
     const { model } = openGround(uniformGround(LONG.width, LONG.height, 'meadow green', 'meadow 01'));
-    const forest = presetOf('forest');
-    if (forest.sows !== 'landscape') throw new Error('the forest sows landscape');
+    const forest = FOREST;
     const nodesAcross = LONG.width * HALF_CELLS_PER_CELL;
     const middle = LONG.height;
     const size = LONG.sizes[1] ?? WIDE;
@@ -415,7 +428,7 @@ describe('a stroke of „Rozsiej”', () => {
 
   it('sows the middle of a scrub to and fro again on every sweep, though it never leaves the brush', () => {
     const { model } = openGround(uniformGround(LONG.width, LONG.height, 'meadow green', 'meadow 01'));
-    const forest = presetOf('forest');
+    const forest = FOREST;
     const size = LONG.sizes[1] ?? WIDE;
     const nodesAcross = LONG.width * HALF_CELLS_PER_CELL;
     const middle = { hx: nodesAcross / 2, hy: LONG.height };
@@ -451,13 +464,7 @@ describe('a stroke of „Rozsiej”', () => {
   it('sows over the objects standing with „Zastępuj”, counting them, as one step undo puts back', () => {
     const model = opened();
     const history = createHistory();
-    const stroke = beginScatter(
-      model.main,
-      contentOf(model),
-      presetOf('forest'),
-      options({ replace: true }),
-      seeded(3),
-    );
+    const stroke = beginScatter(model.main, contentOf(model), FOREST, options({ replace: true }), seeded(3));
     for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
     const sown = stroke.end();
     const over = sown.filter(({ hx, hy }) => STANDING.includes(hy * NODES_ACROSS + hx));
@@ -473,7 +480,7 @@ describe('a stroke of „Rozsiej”', () => {
     expect(over.map(nameAt)).toEqual(over.map(() => 'beech 01'));
     expect(history.nextUndo).toBeNull();
     // Off, the stand keeps every node.
-    const kept = sowAll(opened(), presetOf('forest'), options(), 3);
+    const kept = sowAll(opened(), FOREST, options(), 3);
     expect(kept.filter(({ hx, hy }) => STANDING.includes(hy * NODES_ACROSS + hx))).toEqual([]);
   });
 
@@ -509,7 +516,7 @@ describe('a stroke of „Rozsiej”', () => {
       const stroke = beginScatter(
         model.main,
         { ...contentOf(model), free: freeNodes(model.main, building) },
-        presetOf('forest'),
+        FOREST,
         options({ replace }),
         seeded(9),
       );
@@ -530,7 +537,7 @@ describe('a stroke of „Rozsiej”', () => {
   });
 });
 
-/** A graphic no preset names: a decoration that stands on land. */
+/** A graphic of a family whose habitat is not known: a decoration that stands on land. */
 const LONE: LandscapeKind = {
   name: 'decor 01',
   section: 'ornaments',
@@ -545,9 +552,9 @@ const LONE: LandscapeKind = {
 
 describe('one kind alone', () => {
   const beech = KINDS.get('beech 01');
-  if (beech === undefined) throw new Error('the presets name beech 01');
+  if (beech === undefined) throw new Error('the forest names beech 01');
 
-  it('grows a kind a preset sows only where that preset grows it, and nothing else', () => {
+  it('grows a kind only where its family grows, and nothing else', () => {
     const { sowing, habitat } = kindSowing(beech);
     expect(habitat).toBe(true);
     const model = opened();
@@ -557,7 +564,7 @@ describe('one kind alone', () => {
     expect(sown.filter(({ hx }) => hx >= NODES_ACROSS / 2)).toEqual([]);
   });
 
-  it('lays a kind no preset sows on any ground, never on water', () => {
+  it('lays a kind whose habitat is not known on any ground, never on water', () => {
     const { sowing, habitat } = kindSowing(LONE);
     expect(habitat).toBe(false);
     const model = opened();
@@ -570,37 +577,50 @@ describe('one kind alone', () => {
     expect(sown.filter(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toEqual([]);
   });
 
-  it('sows herds of one species of one size, as far apart as its preset keeps them', () => {
-    const predators = presetOf('predators');
+  it('sows herds of one species of one size, as far apart as our set of it keeps them', () => {
+    const { predators } = OWN_SOWINGS;
     const sowing = herdSowing('wolves', 2);
     expect(sowing.parts).toEqual([{ weight: 1, species: 'wolves', herd: { least: 2, most: 2 } }]);
     expect(predators.sows === 'herds' && sowing.spacing === predators.spacing).toBe(true);
   });
 });
 
-describe('the kinds a stroke may sow on one node', () => {
-  it('names the kinds of the parts left on that grow on the ground there, or why none does', () => {
+describe('one click of single placing of a set', () => {
+  it('draws a thing of the parts left on that grow on the ground there, the same for the same seed', () => {
     const model = opened();
     const content = contentOf(model);
-    const forest = presetOf('forest');
-    if (forest.sows !== 'landscape') throw new Error('the forest sows landscape');
-    const meadow = sownKindsAt(model.main, content, forest, options({ parts: new Set([0]) }), {
-      hx: 8,
-      hy: 30,
-    });
-    expect(Array.isArray(meadow) && meadow.map((kind) => kind.name)).toEqual([
-      'beech 01',
-      'beech 02',
-      'beech 03',
-    ]);
+    const beeches = new Set(Object.values(FOREST.parts[0]?.kinds ?? {}).flat());
+    const at = { hx: 8, hy: 30 };
+    const drawn = drawnAt(model.main, content, FOREST, options({ parts: new Set([0]) }), at, 7);
+    expect(drawn).toEqual(drawnAt(model.main, content, FOREST, options({ parts: new Set([0]) }), at, 7));
+    expect('thing' in drawn && drawn.thing === 'landscape' && beeches.has(drawn.kind.name)).toBe(true);
+    expect('thing' in drawn && drawn.thing === 'landscape' && drawn.level).toBe(3);
     const lake = { hx: ((LAKE.x0 + LAKE.x1) * HALF_CELLS_PER_CELL) / 2, hy: LAKE.y0 + LAKE.y1 };
-    expect(sownKindsAt(model.main, content, forest, options(), lake)).toEqual({ reason: 'water' });
-    expect(sownKindsAt(model.main, content, forest, options(), { hx: 34, hy: 30 })).toEqual({
+    expect(drawnAt(model.main, content, FOREST, options(), lake, 7)).toEqual({ reason: 'water' });
+    expect(drawnAt(model.main, content, FOREST, options(), { hx: 34, hy: 30 }, 7)).toEqual({
       reason: 'ground',
       ground: 'mountain',
     });
-    const stand = STANDING[0] ?? 0;
-    const taken = { hx: stand % NODES_ACROSS, hy: Math.floor(stand / NODES_ACROSS) };
-    expect(sownKindsAt(model.main, content, forest, options(), taken)).toEqual({ reason: 'taken' });
+  });
+
+  it('draws one animal of a species by its weight, and the shoal of the fishing ground', () => {
+    const model = opened();
+    const content = contentOf(model);
+    const at = { hx: 8, hy: 30 };
+    const species = new Set(
+      Array.from({ length: SAMPLED_SEEDS }, (_, seed) => {
+        const drawn = drawnAt(
+          model.main,
+          content,
+          OWN_SOWINGS.predators,
+          options({ parts: new Set([0, 1]) }),
+          at,
+          seed,
+        );
+        return 'thing' in drawn && drawn.thing === 'animal' ? drawn.species : '';
+      }),
+    );
+    expect([...species].sort()).toEqual(['bears', 'wolves']);
+    expect(drawnAt(model.main, content, SHOALS, options(), at, 1)).toEqual({ thing: 'shoal' });
   });
 });

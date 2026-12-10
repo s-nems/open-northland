@@ -65,7 +65,7 @@ export interface ScatterToolDeps {
 export interface ScatterTool {
   /** The node under the pointer, or null off the map. */
   hover(node: Tile | null): void;
-  /** The tool, the preset or the options changed, or the stage opened or closed: the outline, the word at
+  /** The tool, the set or the options changed, or the stage opened or closed: the outline, the word at
    *  the pointer and the mouse line follow. */
   refresh(): void;
   dispose(): void;
@@ -127,7 +127,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
   /** Whether the outline and the word at the pointer are shown, so a tool put away hides them once. */
   let shown = false;
   let ghosted = false;
-  /** The estimate last read, by what it read: the node, the preset, the options and the map's edit. */
+  /** The estimate last read, by what it read: the node, the set, the options and the map's edit. */
   let estimated: { readonly key: string; readonly text: string; readonly refused: boolean } | null = null;
   /** The ghosts' pictures by kind and level, each read once from the map's loader. */
   const pictures = new Map<string, SownMark['picture'] | 'loading'>();
@@ -218,11 +218,11 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       return;
     }
     ghosted = true;
-    const preset = sowing.source.label;
+    const set = sowing.source.label;
     if (at === null || said === null) {
       map.ghost(null);
       map.setMouse({
-        left: formatMessage(words.mouse.scatters, { preset }),
+        left: formatMessage(words.mouse.scatters, { set }),
         right: words.mouse.putsDownOrErases,
         keys: keys(),
       });
@@ -241,7 +241,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     map.setMouse({
       left: said.refused
         ? formatMessage(words.mouse.scatterRefused, { reason: said.text })
-        : formatMessage(words.mouse.scatters, { preset }),
+        : formatMessage(words.mouse.scatters, { set }),
       right: words.mouse.putsDownOrErases,
       keys: keys(),
     });
@@ -261,7 +261,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
   /** Write what a stroke sowed; whether it wrote, else it says why not. */
   const write = (sowing: Sowing, sown: readonly Sown[], count: number): boolean => {
     const { source } = sowing;
-    const name = { key: 'objects.steps.scatter', params: { preset: source.label, count } };
+    const name = { key: 'objects.steps.scatter', params: { set: source.label, count } };
     const refused = writeScatter(model, deps.history, scope.subMap, sown, { name, stage: 'objects' });
     if (refused !== null)
       deps.toast(formatMessage(scatter.nothing, { reason: scatterRefusalText(words, source, refused) }));

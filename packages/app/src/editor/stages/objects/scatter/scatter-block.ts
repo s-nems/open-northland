@@ -54,8 +54,8 @@ export interface ScatterBlock {
   sowsShoals(): boolean;
   /** The options a stroke of `source` sows with. */
   optionsOf(source: BrushSource): ScatterOptions;
-  /** The options single placing of a preset's variants reads: every part, anywhere it fits (never blocked
-   *  by habitat), and „Zastępuj” as single placing's own `replace` says. */
+  /** The options single placing of a set reads: every part, anywhere it fits (never blocked by habitat),
+   *  full grown, and „Zastępuj” as single placing's own `replace` says. */
   placingOptionsOf(source: BrushSource, replace: boolean): ScatterOptions;
   hover(node: Tile | null): void;
   /** The tool lets go of the map or takes it up again as the stage closes or opens. */
@@ -83,9 +83,11 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
   /** The parts „Skład” keeps on, by source; every part until the author turns one off. */
   const partsOn = new Map<string, ReadonlySet<number>>();
   const partsOf = (source: BrushSource): ReadonlySet<number> => partsOn.get(source.key) ?? allParts(source);
-  // „Tylko tam, gdzie to rośnie” holds only where the editor knows where a kind grows.
+  // „Tylko tam, gdzie to rośnie” holds only where the editor knows where a kind grows, „Różny wiek” only
+  // where a plant grows in stages.
   const options = (source: BrushSource): ScatterOptions => ({
     ...sowing,
+    mixedAges: source.grows && sowing.mixedAges,
     onlyWhereItGrows: source.habitat && onlyWhereOf(source),
     parts: partsOf(source),
   });

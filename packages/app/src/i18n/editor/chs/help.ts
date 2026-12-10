@@ -41,7 +41,7 @@ export const help = {
     place: '放置：单个，画笔',
     squad: '用人员放置：列队的一支小队',
     run: '放置木栅栏时：放下整段',
-    variant: '下一个、上一个变体；组：重新抽取、上一个',
+    variant: '下一个、上一个变体；组合：重新抽取、上一个',
     frame: '框选矩形，移动所选',
     addRemove: '加入或移出选择',
     selectRun: '选中整段木栅栏及其门',

@@ -44,7 +44,7 @@ export const help = {
     place: 'Setzen: einzeln, mit dem Pinsel',
     squad: 'Setzen mit einer Person: ein Trupp in Reihen',
     run: 'Setzen mit einer Palisade: eine ganze Linie',
-    variant: 'nächste, vorige Variante; mit einer Gruppe: neu losen, vorige',
+    variant: 'nächste, vorige Variante; mit einem Set: neu losen, vorige',
     frame: 'wählt ein Rechteck, verschiebt die Auswahl',
     addRemove: 'fügt zur Auswahl hinzu oder nimmt heraus',
     selectRun: 'wählt eine ganze Palisadenlinie mit ihren Toren aus',

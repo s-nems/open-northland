@@ -1,5 +1,17 @@
 export { setAnimalOwner, setAnimalTrait, sharedAnimalOwner, sharedAnimalTrait } from './animal-fields.js';
 export { type ApartNodes, apartNodes, heldSpacingCells } from './apart.js';
+export { type Assortment, assortmentKey } from './assortments/assortment.js';
+export { kindGrounds, kindSowing } from './assortments/habitat.js';
+export { herdSowing, OWN_SOWINGS, type OwnId, ownAssortments } from './assortments/ours.js';
+export { type LandscapeGroupRow, packAssortments } from './assortments/pack.js';
+export {
+  DENSITY,
+  type LandscapePart,
+  type LandscapeSowing,
+  type LevelDraw,
+  type PartWord,
+  type Sowing,
+} from './assortments/sowing.js';
 export { setBuildingCondition, sharedBuildingCondition } from './building-fields.js';
 export {
   atHouseStage,
@@ -57,15 +69,6 @@ export {
 } from './family.js';
 export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.js';
 export { type FreeNodes, freeNodes } from './free.js';
-export {
-  type GroupItem,
-  groupHabitat,
-  groupItemAt,
-  groupSowing,
-  type LandscapeGroup,
-  type LandscapeGroupRow,
-  landscapeGroups,
-} from './groups.js';
 export { HERD_SIZE, type HerdRefusal, herdNodes, herdRefusal, placeAnimals, unitNodes } from './herd.js';
 export {
   type CivilianForm,
@@ -171,17 +174,9 @@ export {
   placedAs,
 } from './played.js';
 export {
-  DENSITY,
-  herdSowing,
-  kindSowing,
-  type LandscapePart,
-  type LandscapeSowing,
-  SCATTER_PRESETS,
-  type ScatterPreset,
-  type Sowing,
-} from './presets.js';
-export {
   beginScatter,
+  type Drawn,
+  drawnAt,
   type ScatterContent,
   type ScatterOptions,
   type ScatterRefusal,
@@ -190,7 +185,6 @@ export {
   type SkippedBy,
   type Sown,
   scatterEstimate,
-  sownKindsAt,
   writeScatter,
 } from './scatter.js';
 export {

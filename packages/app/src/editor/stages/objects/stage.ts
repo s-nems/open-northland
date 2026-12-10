@@ -7,12 +7,7 @@ import {
 } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import {
-  type CensusKind,
-  freeNodes,
-  type LandscapeKind,
-  type ObjectSection,
-} from '@open-northland/editor/objects';
+import { type CensusKind, freeNodes, type LandscapeKind } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
 import type { GroundTable, GroupId, RuleId, TextId, UnitId } from '@open-northland/map-format';
@@ -37,6 +32,7 @@ import {
   PLAIN_TINT,
   resourceTint,
 } from './amounts.js';
+import type { AssortmentEntry } from './catalogue/assortments.js';
 import {
   type CatalogueEntry,
   entrySection,
@@ -47,8 +43,6 @@ import {
   rarelyPlaced,
   type ShoalEntry,
 } from './catalogue/entries.js';
-import type { GroupEntry } from './catalogue/groups.js';
-import { presetEntries } from './catalogue/presets.js';
 import { createEraseOptions } from './erase/erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase/erase-tool.js';
 import { createFindFoot } from './find.js';
@@ -61,6 +55,7 @@ import { createPlaceOptions } from './options/options.js';
 import { createNationSwitch } from './owned/nations.js';
 import { createPlacingLook } from './owned/placing-look.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
+import { createAssortmentArt } from './picker/assortment-art.js';
 import {
   choiceSection,
   type HousePicture,
@@ -69,15 +64,13 @@ import {
   placePickerKinds,
 } from './picker/kind-picker.js';
 import { createPicker } from './picker/picker.js';
-import { createPresetArt } from './picker/preset-art.js';
 import { createShelf } from './picker/shelf.js';
-import { createViewSwitch } from './picker/view-switch.js';
 import { createPlaceTool, type Placing } from './place/place-tool.js';
 import { askingReplacement } from './place/replacement.js';
 import { type Taken, takenEntry } from './place/take.js';
 import { createVariantStepper } from './place/variants.js';
 import { worldThings } from './replacing.js';
-import { type BrushSource, groupBrush, kindBrush, presetBrush } from './scatter/brush.js';
+import { assortmentBrush, type BrushSource, kindBrush } from './scatter/brush.js';
 import { createScatterBlock } from './scatter/scatter-block.js';
 import { createSelectBlock } from './select/block.js';
 import type { ObjectClipboard } from './select/clipboard.js';
@@ -93,16 +86,16 @@ import './objects.css';
 const ERASER_SIZE = 5;
 const TINT_SIZE = 1;
 
-/** The single kind a choice is, null for a preset's mix or a group, which place several. */
+/** The single kind a choice is, null for a set, which places several. */
 const kindOf = (choice: PlaceChoice): CatalogueEntry | null =>
-  choice.thing === 'preset' || choice.thing === 'group' ? null : choice;
+  choice.thing === 'assortment' ? null : choice;
 
 /** What the stage reads of the content and the view. */
 export interface ObjectsContent {
   /** Every landscape kind of the content, in the catalogue's order. */
   readonly catalogue: readonly CatalogueEntry[];
-  /** The editor lists' groups of the catalogue's graphics, in the lists' order. */
-  readonly groups: readonly GroupEntry[];
+  /** The sets of the catalogue's graphics, ours and the pack's lists', each part of a section in its order. */
+  readonly sets: readonly AssortmentEntry[];
   /** The kinds of the map's ground patterns. */
   readonly grounds: GroundTable;
   /** What each landscape object is to „Porównanie startów”. */
@@ -220,10 +213,10 @@ export interface ObjectsStage {
 }
 
 /**
- * The Obiekty stage: the pointer, which selects, „Postaw”, „Gumka” and „Barwa”; the catalogue of the presets and
+ * The Obiekty stage: the pointer, which selects, „Postaw”, „Gumka” and „Barwa”; the catalogue of the sets and
  * the content's kinds, which shows under the pointer's selection too, where a click on a kind takes up
  * „Postaw” with it; how „Postaw” places, singly or with the brush, and the options of the choice, and
- * for „Gumka” what it takes off and its width. Choosing a single kind places singly, a preset brushes;
+ * for „Gumka” what it takes off and its width. Choosing a single kind places singly, a set brushes;
  * P and B switch. What the author chooses, the catalogue's place among it, lives for the session; every
  * placement and every stroke is one undo step.
  */
@@ -267,13 +260,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       amounts,
       dispose: () => {},
     };
-  const presets = presetEntries(words, content.speciesLabel);
-  const { groups } = content;
-  /** The group that stands for graphic `name` while the catalogue shows groups. */
-  const groupOf = (name: string): GroupEntry | undefined => groups.find((entry) => entry.covers.has(name));
-  const grouped = new Set(groups.flatMap((entry) => [...entry.covers]));
-  const groupSections = new Set(groups.map((entry) => entry.group.section));
-  const choices: readonly PlaceChoice[] = [...presets, ...groups, ...placeable];
+  const choices: readonly PlaceChoice[] = [...content.sets, ...placeable];
   const herdEntries = new Map(
     catalogue.flatMap((entry): [string, HerdEntry][] =>
       entry.thing === 'herd' ? [[entry.species, entry]] : [],
@@ -301,7 +288,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   // ---------- catalogue and options ----------
   const block = element('div', 'editor-objects__block');
   const kinds = new Map<string, LandscapeKind>([...byName].map(([name, entry]) => [name, entry.kind]));
-  const view = createViewSwitch(words.view, viewChanged);
   const nations = createNationSwitch(
     words.nations,
     deps.choices.tribes,
@@ -341,19 +327,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     narrows: [
       {
         element: nations.element,
-        offers: (entry) =>
-          entry.thing === 'preset' || entry.thing === 'group' || ofNation(entry, nations.nation()),
+        offers: (entry) => entry.thing === 'assortment' || ofNation(entry, nations.nation()),
         heads: (section) => NATION_SECTIONS.has(section),
       },
-      ...(groups.length === 0
-        ? []
-        : [
-            {
-              element: view.element,
-              offers: inView,
-              heads: (section: ObjectSection) => groupSections.has(section),
-            },
-          ]),
     ],
     kinds: placePickerKinds(
       words,
@@ -365,7 +341,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         fish: content.fishPicture,
         emblem: content.nationEmblem,
       },
-      createPresetArt({
+      createAssortmentArt({
         sprite: content.sprite,
         kinds,
         animal: content.animalPicture,
@@ -457,15 +433,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     began: (colour) => tintOptions.used(colour),
     toast: deps.toast,
   });
-  const fishingEntry = presets.find((entry) => entry.preset.sows === 'shoals');
-  if (fishingEntry === undefined) throw new Error('objects stage: no fishing preset');
-  const fishing = presetBrush(fishingEntry, words, kinds);
+  const fishingSet = content.sets.find((entry) => entry.assortment.sowing.sows === 'shoals');
+  const fishing = fishingSet === undefined ? undefined : assortmentBrush(fishingSet, words);
+  if (fishing === undefined || 'refusal' in fishing) throw new Error('objects stage: no fishing ground');
   /** What the brush sows of the choice; the reason a choice is placed singly only. */
-  const brushOf = (choice: PlaceChoice): BrushSource | { readonly refusal: string } => {
-    if (choice.thing === 'preset') return presetBrush(choice, words, kinds);
-    if (choice.thing === 'group') return groupBrush(choice, words);
-    return kindBrush(choice, settings.levelOf(choice), settings.ownerOf(choice), words, fishing);
-  };
+  const brushOf = (choice: PlaceChoice): BrushSource | { readonly refusal: string } =>
+    choice.thing === 'assortment'
+      ? assortmentBrush(choice, words)
+      : kindBrush(choice, settings.levelOf(choice), settings.ownerOf(choice), words, fishing);
   /** The brush of the choice; one placed singly only never brushes, so it stands for none. */
   let brush: BrushSource = fishing;
   const scatter = createScatterBlock({
@@ -545,8 +520,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     words,
     placeable,
     first,
-    // What a stroke and a preset's variants read besides the map.
-    presets: {
+    // What a stroke and a set's draws read besides the map.
+    sets: {
       scope,
       content: { grounds: content.grounds, kinds, free, stands: deps.map.walkable },
       byName,
@@ -558,11 +533,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     brush: () => brush,
     placedLevelOf: settings.placedLevelOf,
     single: () => tool === 'place' && mode === 'single',
+    draws: () => chosen.thing === 'assortment',
     toast: deps.toast,
     stepped: () => placeTool.refresh(),
     stepTo(next) {
       chosen = next;
-      turnViewTo(next);
       picker.reveal(next);
       show();
     },
@@ -570,8 +545,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
   /** What a click of single placing puts on node `at`, off the map with null. */
   const placingAt = (at: Tile | null): Placing => {
-    if (chosen.thing === 'preset' || chosen.thing === 'group') {
-      const placed = variants.placingAt(at);
+    if (chosen.thing === 'assortment') {
+      const placed = variants.placingAt(chosen, at);
       if (
         settings.infiniteOf(chosen) &&
         placed.entry.thing === 'landscape' &&
@@ -702,11 +677,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const brushing = placing && mode === 'brush';
     const kind = kindOf(chosen);
     shelf.lay();
-    const depositGroupOrPreset = single && kind === null && isDepositChoice(chosen);
-    // The options hold while placing singly (including deposit groups/presets), and while the brush sows a
-    // herd, whose size is the brush's.
+    const depositSet = single && kind === null && isDepositChoice(chosen);
+    // The options hold while placing singly (including a set of deposits), and while the brush sows a herd,
+    // whose size is the brush's.
     options.element.hidden = !(
-      depositGroupOrPreset ||
+      depositSet ||
       (kind !== null && (single || (brushing && kind.thing === 'herd')))
     );
     eraseOptions.element.hidden = tool !== 'erase';
@@ -718,9 +693,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const found = brushOf(chosen);
     if (!('refusal' in found)) brush = found;
     shelf.showModes(mode, 'refusal' in found ? found.refusal : null);
-    if (kind !== null)
-      options.show(kind, settings.levelOf(kind), settings.ownerOf(kind), single, settings.infiniteOf(kind));
-    else if (depositGroupOrPreset) options.showInfiniteOnly(settings.infiniteOf(chosen));
+    if (kind !== null) showKindOptions(kind);
+    else if (depositSet) options.showInfiniteOnly(settings.infiniteOf(chosen));
     options.showReplace(single ? replace : null);
     ownedUnits.placingKit.show(single ? kind : null);
     placingLook.show(single ? kind : null);
@@ -741,6 +715,16 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     // A control the tool took with it hands the keyboard to the tool's tile, never to the page.
     if (held instanceof HTMLElement && root.contains(held) && held.closest('[hidden]') !== null)
       tools.focus(tool);
+  }
+  /** The options of the single kind chosen. */
+  function showKindOptions(kind: CatalogueEntry): void {
+    options.show(
+      kind,
+      settings.levelOf(kind),
+      settings.ownerOf(kind),
+      tool === 'place' && mode === 'single',
+      settings.infiniteOf(kind),
+    );
   }
   /** The status bar names the tool armed, the pointer none. */
   function tellTool(): void {
@@ -785,7 +769,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     return !refused;
   }
   /** The way the author chose with the switch or P and B, which the catalogue's next choices keep; null
-   *  until then, when a kind places singly and a mix with the brush. */
+   *  until then, when a kind places singly and a set with the brush. */
   let modePicked: PlaceMode | null = null;
   function pickMode(next: PlaceMode): void {
     if (chooseMode(next, true)) modePicked = next;
@@ -822,35 +806,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const next = same ?? picker.firstOf(entrySection(chosen));
     if (next !== undefined) select(next, tool === 'place');
   }
-  /** Whether the catalogue lists `choice` as the view switch stands: a group, or a graphic of one, not
-   *  both. */
-  function inView(choice: PlaceChoice): boolean {
-    if (choice.thing === 'group') return view.view() === 'groups';
-    return view.view() === 'graphics' || choice.thing !== 'landscape' || !grouped.has(choice.kind.name);
-  }
-  /** Turn the view switch to the view that lists `choice`, which „Ostatnie”, Alt + click or R may have
-   *  chosen from the other. */
-  function turnViewTo(choice: PlaceChoice): void {
-    if (!inView(choice)) view.pick(view.view() === 'groups' ? 'graphics' : 'groups');
-  }
-  /** The view switch moved: the catalogue lists the other view, and a choice it no longer lists gives way
-   *  to what stands for it there, a group's most drawn graphic or a graphic's group. */
-  function viewChanged(): void {
-    picker.refresh();
-    if (inView(chosen)) return;
-    const next =
-      chosen.thing === 'group'
-        ? chosen.face
-        : chosen.thing === 'landscape'
-          ? groupOf(chosen.kind.name)
-          : undefined;
-    if (next !== undefined) select(next, tool === 'place');
-  }
   /** Place `choice` from now on with „Postaw”, taken up where `arm` says, the way the author chose, or
-   *  by its own: a single kind or a group singly, a preset with the brush. */
+   *  by its own: a single kind singly, a set with the brush. */
   function select(choice: PlaceChoice, arm = true): void {
     chosen = choice;
-    turnViewTo(choice);
     // A hero, a monster or a building of another people than the switch's needs that people's art; a
     // building draws as the people of its house record.
     const people =
@@ -862,7 +821,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const tribe = people === undefined ? undefined : content.tribeTypes.get(people);
     if (tribe !== undefined) deps.map.prepareTribe(tribe);
     variants.reset();
-    if (arm) chooseMode(modePicked ?? (choice.thing === 'preset' ? 'brush' : 'single'), false);
+    if (arm) chooseMode(modePicked ?? (choice.thing === 'assortment' ? 'brush' : 'single'), false);
     else show();
   }
 
@@ -897,13 +856,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (change.parts.includes('seats')) followOwner();
       const kind = kindOf(chosen);
       if (kind !== null && change.parts.some((part) => part === 'seats' || part === 'units'))
-        options.show(
-          kind,
-          settings.levelOf(kind),
-          settings.ownerOf(kind),
-          tool === 'place' && mode === 'single',
-          settings.infiniteOf(kind),
-        );
+        showKindOptions(kind);
       return;
     }
     if (

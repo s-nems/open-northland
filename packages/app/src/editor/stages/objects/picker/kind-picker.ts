@@ -1,8 +1,8 @@
 import {
+  type Assortment,
   type BuildingHouse,
   type ObjectSection,
   rarelyPlacedIn,
-  type ScatterPreset,
   SECTION_PARTS,
 } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
@@ -10,6 +10,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import type { AssortmentEntry } from '../catalogue/assortments.js';
 import {
   type CatalogueEntry,
   entrySection,
@@ -17,9 +18,7 @@ import {
   type OwnedKind,
   pictureOf,
 } from '../catalogue/entries.js';
-import type { GroupEntry } from '../catalogue/groups.js';
-import type { PresetEntry } from '../catalogue/presets.js';
-import type { PickerKinds } from './picker.js';
+import { type PickerKinds, placeHeading } from './picker.js';
 import { createObjectThumbs, type ObjectThumbs, paintShoal, THUMB_PX } from './thumbs.js';
 import type { TileLook } from './tiles.js';
 
@@ -60,28 +59,25 @@ type TippedGroup = keyof EditorMessages['objects']['groupTips'];
 const tipped = (group: OwnedGroup | null): group is TippedGroup =>
   group === 'hero' || group === 'monster' || group === 'wonder';
 
-/** What „Postaw” places: one kind of the content, a preset's mix of kinds, or a group of an editor's
- *  list. */
-export type PlaceChoice = CatalogueEntry | PresetEntry | GroupEntry;
+/** What „Postaw” places: one kind of the content, or a set, whose every placement draws one of its
+ *  things. */
+export type PlaceChoice = CatalogueEntry | AssortmentEntry;
 
 /** The section `choice` shows in. */
-export function choiceSection(choice: PlaceChoice): ObjectSection {
-  if (choice.thing === 'preset') return choice.preset.section;
-  return choice.thing === 'group' ? choice.group.section : entrySection(choice);
-}
+export const choiceSection = (choice: PlaceChoice): ObjectSection =>
+  choice.thing === 'assortment' ? choice.assortment.section : entrySection(choice);
 
 /**
- * How „Postaw” lists what it places: a section's presets under „Mieszanki” before its single kinds, the
- * editor lists' groups first in their part or under „Grupy”, „Rośliny” and „Skały” in their parts after
- * them, „Budynki” by building set with the signpost last, „Ludzie” in its parts: the soldiers, the life
- * stages, the other trades, the heroes of the people `nation` names and of the others, and the monsters;
- * each tile's look. A chip leads to the first entry that keeps the way of placing `brushing` says: a
- * preset while the brush is chosen, else a single kind.
+ * How „Postaw” lists what it places: a section's sets under „Zestawy” before its single kinds, in
+ * „Rośliny” and „Skały” at the top of each part, „Budynki” by building set with the signpost last,
+ * „Ludzie” in its parts: the soldiers, the life stages, the other trades, the heroes of the people
+ * `nation` names and of the others, and the monsters; each tile's look. A chip leads to the first entry
+ * that keeps the way of placing `brushing` says: a set while the brush is chosen, else a single kind.
  */
 export function placePickerKinds(
   words: EditorMessages['objects'],
   pictures: KindPictures,
-  presetArt: (preset: ScatterPreset, image: HTMLImageElement) => Promise<boolean>,
+  assortmentArt: (assortment: Assortment, image: HTMLImageElement) => Promise<boolean>,
   brushing: () => boolean,
   nation: () => string,
   setName: (set: string) => string,
@@ -90,26 +86,22 @@ export function placePickerKinds(
   return {
     sectionOf: choiceSection,
     rarelyPlaced: (choice) => rarelyPlacedIn(choiceSection(choice)),
-    leads: (choice) => (choice.thing === 'preset') === brushing(),
+    leads: (choice) => (choice.thing === 'assortment') === brushing(),
     groups(entries, section) {
-      const ordinary = entries.filter(
-        (entry): entry is CatalogueEntry => entry.thing !== 'preset' && entry.thing !== 'group',
-      );
-      const offeredGroups = entries.filter((entry) => entry.thing === 'group');
-      const presets = entries.filter((entry) => entry.thing === 'preset');
+      const ordinary = entries.filter((entry): entry is CatalogueEntry => entry.thing !== 'assortment');
+      const sets = entries.filter((entry) => entry.thing === 'assortment');
       const sectionParts = SECTION_PARTS[section];
-      // A group stands first in its part.
       if (sectionParts !== undefined)
-        return [
-          { heading: words.mixes, entries: presets },
-          ...sectionParts.map((part) => ({
+        return sectionParts.flatMap((part) => [
+          {
+            heading: placeHeading(words.parts[part], words.sets),
+            entries: sets.filter((entry) => entry.assortment.part === part),
+          },
+          {
             heading: words.parts[part],
-            entries: [
-              ...offeredGroups.filter((entry) => entry.group.part === part),
-              ...ordinary.filter((entry) => entry.thing === 'landscape' && entry.kind.part === part),
-            ],
-          })),
-        ];
+            entries: ordinary.filter((entry) => entry.thing === 'landscape' && entry.kind.part === part),
+          },
+        ]);
       const part = (group: OwnedGroup | null) => ordinary.filter((entry) => groupOf(entry) === group);
       if (section === 'people') {
         const heroes = part('hero');
@@ -139,32 +131,27 @@ export function placePickerKinds(
           },
         ];
       }
-      const grouped = offeredGroups.length > 0;
-      if (presets.length === 0 && !grouped) return [{ heading: null, entries: ordinary }];
+      if (sets.length === 0) return [{ heading: null, entries: ordinary }];
       return [
-        { heading: words.mixes, entries: presets },
-        { heading: words.groupsHeading, entries: offeredGroups },
+        { heading: words.sets, entries: sets },
         { heading: words.singles, entries: ordinary },
       ];
     },
     look: {
       label: (choice) => choice.label,
       tip: (choice) =>
-        choice.thing === 'preset' || choice.thing === 'group'
-          ? `${choice.label}: ${choice.tip}`
-          : kindLook.tip(choice),
+        choice.thing === 'assortment' ? `${choice.label}: ${choice.tip}` : kindLook.tip(choice),
       marks(choice) {
-        if (choice.thing === 'preset') return [];
-        if (choice.thing !== 'group') return kindLook.marks(choice);
-        // A group's die says that each placement draws one of its items.
+        if (choice.thing !== 'assortment') return kindLook.marks(choice);
+        // A set's die says that each placement draws one of its things.
         const mark = element('span', 'editor-objects__drawn');
         mark.innerHTML = GLYPH.die;
         return [mark];
       },
-      paint(choice, image) {
-        if (choice.thing === 'preset') return presetArt(choice.preset, image);
-        return kindLook.paint(choice.thing === 'group' ? choice.face : choice, image);
-      },
+      paint: (choice, image) =>
+        choice.thing === 'assortment'
+          ? assortmentArt(choice.assortment, image)
+          : kindLook.paint(choice, image),
     },
   };
 }
