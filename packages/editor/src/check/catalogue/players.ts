@@ -115,31 +115,32 @@ function seatFindings(
 }
 
 /**
- * A plan's defence that takes at least one soldier and sets no cap: the game shares the free soldiers
- * only to a defence with a cap or without a least, so it gets nobody. A row per task, leading to its
- * cap.
+ * The traps of a plan's soldier tasks, a row per task. A defence that takes at least one soldier and
+ * sets no cap gets nobody: the game shares the free soldiers only to a defence with a cap or without a
+ * least. A task whose least is past its most gets nobody either: the game caps its share at the most,
+ * then refuses a share below the least.
  */
 export const planTraps: Check<MapModel> = {
-  ids: ['players.defendWithoutCap'],
+  ids: ['players.defendWithoutCap', 'players.bandLeastPastMost'],
   run(model) {
     return scopesOf(model).flatMap(({ subMap, script }) =>
       script.computer.flatMap((plan) =>
-        plan.tasks.flatMap((task, at) =>
-          task.kind === 'defend' && task.soldiers.min > 0 && task.soldiers.max === undefined
-            ? [
-                finding(
-                  model,
-                  'players.defendWithoutCap',
-                  scopeSubject(subMap, { kind: 'seat', seat: plan.seat }),
-                  {
-                    key: 'players.defendWithoutCap',
-                    params: { seat: plan.seat, task: at + 1, min: task.soldiers.min },
-                  },
-                  { kind: 'plan', seat: plan.seat, path: ['tasks', at, 'soldiers', 'max'] },
-                ),
-              ]
-            : [],
-        ),
+        plan.tasks.flatMap((task, at) => {
+          if (!('soldiers' in task)) return [];
+          const { min, max } = task.soldiers;
+          const trap = (id: 'players.defendWithoutCap' | 'players.bandLeastPastMost', params: object) =>
+            finding(
+              model,
+              id,
+              scopeSubject(subMap, { kind: 'seat', seat: plan.seat }),
+              { key: id, params: { seat: plan.seat, task: at + 1, min, ...params } },
+              { kind: 'plan', seat: plan.seat, path: ['tasks', at, 'soldiers', 'max'] },
+            );
+          if (max !== undefined && min > max) return [trap('players.bandLeastPastMost', { max })];
+          return task.kind === 'defend' && min > 0 && max === undefined
+            ? [trap('players.defendWithoutCap', {})]
+            : [];
+        }),
       ),
     );
   },

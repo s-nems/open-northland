@@ -113,7 +113,8 @@ export const planVocabulary = {
 /** The words of the plan tab of the Players stage. */
 export const planWords = {
   notOffered: 'The computer does not run this player, so it has no plan.',
-  keptPlan: 'The map keeps its plan as it is (conditions: {conditions}, tasks: {tasks}).',
+  keptPlan:
+    'The map keeps its plan (conditions: {conditions}, tasks: {tasks}). The plan runs only while the computer plays this player in a game.',
   trail: 'Computer plan',
   unfilled: plural(
     'To fill in: {count} field. The game will not load the map without it.',
@@ -316,6 +317,6 @@ export const planWords = {
       label: 'repeat',
       tip: 'Repeat: the reinforcements come again each time any condition of the plan changes while this one is true. Off: they come once.',
     },
-    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
+    inactive: { label: 'off', tip: 'Off: the game does not run this task.' },
   },
 };

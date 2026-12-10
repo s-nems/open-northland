@@ -1,8 +1,12 @@
-import { hexDistanceBetween, MAP_AI_CONDITION_SLOTS, type MapAiCondition } from '@open-northland/data';
+import {
+  hexDistanceBetween,
+  MAP_AI_CONDITION_SLOTS,
+  type MapAiCondition,
+  stanceOfCode,
+} from '@open-northland/data';
 import {
   aiExternalFlagRaised,
   Building,
-  type DiplomacyState,
   diplomacyStance,
   hasMetContact,
   MAP_AI_TICK_NEVER,
@@ -33,10 +37,6 @@ export const CONDITION_NEVER = 100001;
 
 /** The player a range condition names to mean any player. */
 export const ANY_PLAYER = 20;
-
-/** The diplomacy codes the script writes; the enemies-only range tests compare against
- *  the third. */
-const DIPLOMACY_BY_CODE: Readonly<Record<number, DiplomacyState>> = { 1: 'friend', 2: 'neutral', 3: 'enemy' };
 
 /** The `OnConditions` combinators. */
 const ALL_OF = 1;
@@ -162,7 +162,7 @@ function judge(
       return since !== MAP_AI_TICK_NEVER && ctx.tick >= since + def.delayTicks;
     }
     case 'onDiplomacyChange':
-      return diplomacyStance(world, def.from, def.to) === DIPLOMACY_BY_CODE[def.state];
+      return diplomacyStance(world, def.from, def.to) === stanceOfCode(def.state);
     case 'onCreatureInRange':
       return creatureInRange(world, ctx, seat, def);
     case 'onHouseInRange':

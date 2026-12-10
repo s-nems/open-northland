@@ -154,9 +154,6 @@ const NEW_ROW = {
   counterValue: 1,
   ratioPct: 100,
 } as const;
-/** The weight of a task no soldier takes, as every converted map writes it. */
-const ONE_OFF_WEIGHT = 100;
-
 /**
  * A new condition of `kind` named `id`: a place and a combined reference unfilled, a seat the plan's
  * own or the other one the map has, any building, a delay counted from `of`, the first other condition,
@@ -235,7 +232,6 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
     case 'spawnPeople':
       return {
         kind,
-        weight: ONE_OFF_WEIGHT,
         condition: null,
         figure: defaults.figure,
         point: null,
@@ -244,7 +240,7 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
         once: true,
       };
     case 'setStance':
-      return { kind, weight: ONE_OFF_WEIGHT, condition: null, to: defaults.other, stance: 'enemy' };
+      return { kind, condition: null, to: defaults.other, stance: 'enemy' };
     case 'disband':
       return { kind, condition: null };
     case 'setParts':

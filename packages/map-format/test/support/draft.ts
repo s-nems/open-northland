@@ -73,7 +73,6 @@ const script = {
         },
         {
           kind: 'spawnPeople',
-          weight: 1,
           condition: null,
           figure: { profession: 'porter' },
           point: null,

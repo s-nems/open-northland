@@ -69,7 +69,6 @@ describe('references stage', () => {
         },
         {
           kind: 'spawnPeople',
-          weight: 1,
           condition: 'always',
           figure: { profession: 'soldier' },
           point: null,

@@ -72,7 +72,7 @@ describe('apply_edits plan', () => {
     });
     expect(plan?.tasks).toEqual([
       { kind: 'defend', weight: 10, condition: 'always', area: 'a1', soldiers: { min: 2, max: 8 } },
-      { kind: 'setStance', weight: 100, condition: 'c0', to: 0, stance: 'enemy' },
+      { kind: 'setStance', condition: 'c0', to: 0, stance: 'enemy' },
       {
         kind: 'attack',
         weight: 10,
@@ -327,7 +327,6 @@ describe('apply_edits plan', () => {
     const map = mapOf(ports);
     const spawn = {
       kind: 'spawnPeople',
-      weight: 5,
       condition: 'always',
       figure: { profession: 'carrier' },
       point: 'p1',

@@ -465,7 +465,6 @@ const mainScript = {
         },
         {
           kind: 'spawnPeople',
-          weight: 1,
           condition: 'always',
           figure: { profession: 'soldier', weapon: 'pike' },
           point: 'p2',
@@ -475,14 +474,13 @@ const mainScript = {
         },
         {
           kind: 'spawnPeople',
-          weight: 1,
           condition: 'c1',
           figure: { tribe: 'fjordfolk', profession: 'porter' },
           point: 'p1',
           into: 'none',
           count: 1,
         },
-        { kind: 'setStance', inactive: true, weight: 1, condition: 'c6', to: 0, stance: 'friend' },
+        { kind: 'setStance', inactive: true, condition: 'c6', to: 0, stance: 'friend' },
         { kind: 'disband', condition: 'c10' },
       ],
     },

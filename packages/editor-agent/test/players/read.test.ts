@@ -57,7 +57,7 @@ describe('read_players', () => {
       stances: 1<->0 neutral; 1<->2 neutral
       papers (index in start papers): none
       bans (index in start bans): none
-      plan of seat 1 | etag c3f5a8b89cd5 | idle soldiers at a2
+      plan of seat 1 | etag a91133fd039a | idle soldiers at a2
       conditions (1):
         [0] sg1 signalRaised: signal="Atak" (sg1)
       tasks (2):

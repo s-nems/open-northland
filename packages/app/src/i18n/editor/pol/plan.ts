@@ -112,7 +112,8 @@ export const planVocabulary = {
 
 export const planWords = {
   notOffered: 'Tym graczem nie steruje komputer, więc planu nie ma.',
-  keptPlan: 'Mapa zachowuje jego plan bez zmian (warunki: {conditions}, zadania: {tasks}).',
+  keptPlan:
+    'Mapa zachowuje jego plan (warunki: {conditions}, zadania: {tasks}). Plan działa tylko wtedy, gdy w grze tym graczem steruje komputer.',
   trail: 'Plan komputera',
   unfilled: plural(
     'Do uzupełnienia: {count} pole. Bez tego gra nie wczyta mapy.',
@@ -317,7 +318,7 @@ export const planWords = {
     },
     inactive: {
       label: 'wyłączone',
-      tip: 'Wyłączone: gra nie wykonuje tego zadania. Plan zachowuje jego wagę.',
+      tip: 'Wyłączone: gra nie wykonuje tego zadania.',
     },
   },
 } as const satisfies EditorMessages['players']['plan'];

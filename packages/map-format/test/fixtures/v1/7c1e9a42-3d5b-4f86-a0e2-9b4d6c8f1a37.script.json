@@ -5870,7 +5870,6 @@
           "kind": "spawnPeople",
           "label": "Posiłki",
           "inactive": true,
-          "weight": 1,
           "condition": "never",
           "figure": {
             "profession": "porter"
@@ -5882,7 +5881,6 @@
         {
           "kind": "setStance",
           "label": "Pokój",
-          "weight": 1,
           "condition": "never",
           "to": 0,
           "stance": "neutral"

@@ -106,7 +106,6 @@ describe('plan sentences', () => {
   it("name a created person's people beside him only where it is not the seat's own, and show his group once he has one", () => {
     const create = {
       kind: 'spawnPeople',
-      weight: 100,
       condition: 'always',
       figure: { profession: 'soldier' },
       point: 'p1',

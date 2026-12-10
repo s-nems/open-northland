@@ -159,6 +159,12 @@ describe('the seat checks', () => {
         to: { kind: 'plan', seat: 1, path: ['tasks', 1, 'soldiers', 'max'] },
       },
     ]);
+    // A least past the most gets nobody either, whatever the task.
+    const band = (min: number) => plan([{ ...attack, soldiers: { min, max: 5 } }]);
+    expect(checked(band(5), 'players.bandLeastPastMost')).toEqual([]);
+    expect(checked(band(6), 'players.bandLeastPastMost')).toMatchObject([
+      { params: { seat: 1, task: 1, min: 6, max: 5 }, to: { path: ['tasks', 0, 'soldiers', 'max'] } },
+    ]);
   });
 
   it("names a seat's buildings of another people's set, counted, and none of its own or a shared set", () => {

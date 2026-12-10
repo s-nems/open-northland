@@ -107,7 +107,6 @@ describe("the plan's lines", () => {
     // A new person comes once unless the row repeats: the option is the flag turned round.
     const created = {
       kind: 'spawnPeople',
-      weight: 100,
       condition: 'c3',
       figure: { profession: 'soldier' },
       point: 'p1',

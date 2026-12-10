@@ -706,7 +706,8 @@ maintenance; `systems/ai-shared` owns common roster, cadence, soldier accounting
 and idle lobby seats have no such identity; idle is therefore not identical to `AI_Disable`.
 Reserved scenario seats use Map AI and respect authored control settings, including permission to
 run the computer player. Map AI is not selectable on open slots. A Computer choice on an offered
-seat enables supported autonomous modules; Idle and, where allowed, None are the other choices.
+seat enables supported autonomous modules and runs the seat's map program beside them, without its
+authored control settings; Idle and, where allowed, None are the other choices.
 
 Approximation: `HAI_DisableMilitary` stops autonomous targets, campaigns, recruitment and military
 outfit publications while civilian modules, map tasks and local defence continue. On disabling a

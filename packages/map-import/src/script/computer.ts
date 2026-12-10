@@ -422,7 +422,7 @@ function liftTask(
       if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) note('legacyUnit');
       return checked(AiTask, {
         kind: 'spawnPeople',
-        ...weight,
+        ...flag('inactive', task.priority === MAP_AI_INACTIVE_PRIORITY),
         condition,
         figure,
         point: registry.point(task.x, task.y),
@@ -434,7 +434,7 @@ function liftTask(
     case 'changeDiplomacy':
       return checked(AiTask, {
         kind: 'setStance',
-        ...weight,
+        ...flag('inactive', task.priority === MAP_AI_INACTIVE_PRIORITY),
         condition,
         to: task.player,
         stance: stanceOfCode(task.state),

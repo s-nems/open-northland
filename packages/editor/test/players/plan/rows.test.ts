@@ -225,7 +225,6 @@ describe('a computer plan', () => {
       tasks: [
         {
           kind: 'spawnPeople',
-          weight: 100,
           condition: 'always',
           figure: { profession: 'soldier' },
           point: 'p1',

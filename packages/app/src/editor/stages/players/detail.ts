@@ -235,8 +235,9 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
 
     const offered = COMPUTER_CONTROLS.has(seatControl(view.script, entry));
     const plan = planOf(view.script, seat);
-    // A player nobody's computer runs has no lines to show: „Komputer” says why.
-    if (!offered && LINE_TABS.has(tab)) tab = 'computer';
+    // A plan the map keeps stays open to its author, whoever runs the player: the loader reads it too.
+    const planShown = offered || plan !== undefined;
+    if (!planShown && LINE_TABS.has(tab)) tab = 'computer';
     tabs.update(
       tab,
       {
@@ -247,8 +248,8 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
         tasks: plan?.tasks.length ?? 0,
       },
       {
-        hidden: offered ? new Set() : LINE_TABS,
-        warned: new Set(plan === undefined || !offered ? [] : emptyPlanFields(plan).map(tabOfField)),
+        hidden: planShown ? new Set() : LINE_TABS,
+        warned: new Set(plan === undefined ? [] : emptyPlanFields(plan).map(tabOfField)),
       },
     );
     for (const id of DETAIL_TABS) setHidden(panes[id], id !== tab);
@@ -269,21 +270,18 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     papers.show(view, entry);
 
     setHidden(noPlan, offered);
-    setHidden(deps.plan.panes.computer, !offered);
+    setHidden(deps.plan.panes.computer, !planShown);
     if (!offered)
       write(
         noPlan,
         plan === undefined
           ? planWords.notOffered
-          : joinSentences(ctx.words.shell, [
-              planWords.notOffered,
-              formatMessage(planWords.keptPlan, {
-                conditions: plan.conditions.length,
-                tasks: plan.tasks.length,
-              }),
-            ]),
+          : formatMessage(planWords.keptPlan, {
+              conditions: plan.conditions.length,
+              tasks: plan.tasks.length,
+            }),
       );
-    if (!offered || !isPlanTab(tab)) {
+    if (!planShown || !isPlanTab(tab)) {
       if (planAt !== null) deps.plan.hide();
       planAt = null;
     } else if (planAt?.seat === seat && planAt.tab === tab) deps.plan.refresh();

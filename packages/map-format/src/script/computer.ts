@@ -214,8 +214,8 @@ export const AiCondition = z.discriminatedUnion('kind', [
 
 /** A task's share beside the other tasks; `inactive` keeps the task from ever running. */
 const weighted = { label, inactive: flag, weight: Count.min(1), condition: AiRef };
-/** A task that takes no share of soldiers: one acting each time its condition turns on, a build, or the
- *  towers' crew. */
+/** A task that takes no share of soldiers: one acting once or each time its condition turns on, a
+ *  build, or the towers' crew. */
 const unweighted = { label, inactive: flag, condition: AiRef };
 /** The soldiers a task takes: at least `min` or none, at most `max`; absent `max` sets no cap. */
 const band = { soldiers: z.strictObject({ min: Count, max: Count.min(1).optional() }) };
@@ -236,7 +236,7 @@ export const AiTask = z.discriminatedUnion('kind', [
   }),
   z.strictObject({
     kind: z.literal('spawnPeople'),
-    ...weighted,
+    ...unweighted,
     /** Whom the task makes; a figure without a tribe is of the people of the computer's seat. */
     figure: Figure,
     point: AiPoint,
@@ -246,7 +246,7 @@ export const AiTask = z.discriminatedUnion('kind', [
     once: flag,
   }),
   /** The seat takes `stance` towards `to`. */
-  z.strictObject({ kind: z.literal('setStance'), ...weighted, to: Seat, stance: Stance }),
+  z.strictObject({ kind: z.literal('setStance'), ...unweighted, to: Seat, stance: Stance }),
   z.strictObject({ kind: z.literal('disband'), label, condition: AiRef }),
   /** Turns `parts` of the seat's computer player on or off each time its condition turns on. */
   z.strictObject({

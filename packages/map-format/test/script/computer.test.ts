@@ -39,7 +39,6 @@ describe('computer seats', () => {
     const unfilled = { weight: 1, condition: null, area: null, soldiers: { min: 0 } };
     const people = {
       kind: 'spawnPeople',
-      weight: 1,
       condition: 'c5',
       figure: { profession: 'soldier' },
       into: 'none',
@@ -64,7 +63,6 @@ describe('computer seats', () => {
         tasks: [
           {
             kind: 'spawnPeople',
-            weight: 1,
             condition: 'c5',
             figure: { tribe: 'frank', profession: 'soldier' },
             point: 'p1',

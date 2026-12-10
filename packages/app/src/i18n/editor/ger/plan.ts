@@ -112,7 +112,8 @@ export const planVocabulary = {
 
 export const planWords = {
   notOffered: 'Der Computer steuert diesen Spieler nicht, also hat er keinen Plan.',
-  keptPlan: 'Die Karte behält ihren Plan unverändert (Bedingungen: {conditions}, Aufgaben: {tasks}).',
+  keptPlan:
+    'Die Karte behält ihren Plan (Bedingungen: {conditions}, Aufgaben: {tasks}). Der Plan läuft nur, wenn der Computer diesen Spieler im Spiel steuert.',
   trail: 'Computerplan',
   unfilled: plural(
     'Auszufüllen: {count} Feld. Ohne es lädt das Spiel die Karte nicht.',
@@ -324,7 +325,7 @@ export const planWords = {
     },
     inactive: {
       label: 'aus',
-      tip: 'Aus: Das Spiel führt diese Aufgabe nicht aus. Der Plan behält ihr Gewicht.',
+      tip: 'Aus: Das Spiel führt diese Aufgabe nicht aus.',
     },
   },
 } as const satisfies EditorMessages['players']['plan'];

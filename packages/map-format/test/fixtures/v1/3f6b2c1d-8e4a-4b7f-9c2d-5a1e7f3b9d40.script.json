@@ -897,7 +897,6 @@
         },
         {
           "kind": "spawnPeople",
-          "weight": 1,
           "condition": "always",
           "figure": {
             "profession": "soldier",
@@ -910,7 +909,6 @@
         },
         {
           "kind": "spawnPeople",
-          "weight": 1,
           "condition": "c1",
           "figure": {
             "tribe": "fjordfolk",
@@ -923,7 +921,6 @@
         {
           "kind": "setStance",
           "inactive": true,
-          "weight": 1,
           "condition": "c6",
           "to": 0,
           "stance": "friend"

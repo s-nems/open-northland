@@ -496,6 +496,11 @@ The editor's control choices:
 | Wybiera pokój | Potyczka | `control: 'computer'`, offers `['human', 'computer', 'none']` | a person's seat; „Komputer” when untaken; „Brak” on the room's choice |
 | Zamknięte | both | `control: 'none'` | absent |
 
+A `computer` entry stays with a seat whatever its control, and the editor shows it. On a seat not
+reserved for the map's computer, its conditions and tasks run whenever the computer plays the seat (a
+room's untaken seat), beside the engine's computer player; its `disabled`, `planOnly` and `switchedOff`
+are read only on a reserved seat.
+
 Any other combination shows as the first match of: Zamknięte; Bezczynny (not closed, no person, no
 machine: idle; never written); AI mapy (reserved, with a `computer` entry); Komputer (reserved,
 without); Człowiek (a person may take it; row absent or offering only `human`); Wybiera pokój (any
@@ -1005,8 +1010,8 @@ Conditions whose meaning the names do not give:
 | `forceInArea` | while the plan's own soldiers in `area` number at least `atLeastPct` (1..1000) percent of the soldiers there of the seats it stands as an enemy to, heroes among both; with no such soldier there it holds, also with none of its own |
 | `signalRaised` | while its `signal` is raised, from the start with `raisedAtStart`. It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
 
-A task has a `condition` (AiRef). Every kind except `disband`, `setParts`, `switchOnRule`, `build` and
-`manTowers` has a `weight` 1..2147483647 (its share); every kind except `disband` has `inactive: true`,
+A task has a `condition` (AiRef). The soldier tasks (`defend`, `attack`, `attackSeat`, `patrol`,
+`landing`) have a `weight` 1..2147483647 (its share); every kind except `disband` has `inactive: true`,
 which stops it (lowered as weight 0, `weight` kept). Soldier tasks have `soldiers: { min, max? }`: at
 least `min` or none, at most `max` (absent no cap).
 
@@ -1017,7 +1022,7 @@ least `min` or none, at most `max` (absent no cap).
 | `attackSeat` | gathers soldiers at `rally` and strikes `target`'s building nearest `rally` on `rally`'s land, the next once it falls, then `target`'s people there; `orders` as for `attack`. Takes nobody while the seat does not stand as an enemy to `target` or `target` has nothing left on that land |
 | `patrol` | walks soldiers through `points` (2..16) in order and from the last back to the first, standing `pauseSeconds` (absent 0) at each; `orders` as for `attack` |
 | `landing` | gathers soldiers at `rally`, sails them on one of the seat's ships moored empty on `rally`'s land (of `vehicleType`; absent, any that carries people) to the shore of its water nearest `landAt`, sets them ashore and attacks `area`; `orders` as for `attack` |
-| `spawnPeople` | places `count` of `figure` (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace. A figure without a tribe is of the computer seat's people |
+| `spawnPeople` | places `count` of `figure` (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else again each time the plan judges its tasks while the condition holds: at map start and whenever one of the seat's conditions changes. A figure without a tribe is of the computer seat's people |
 | `build` | keeps `count` (1..20, absent 1) buildings of `houseType`'s upgrade line standing or going up inside `area`: orders a site for each one missing, which the seat's builders raise and its stores pay for, and one again for one razed |
 | `manTowers` | keeps `archers` (1..32, absent every post) men on each of the seat's finished towers, dealt over the tower's fighters' posts one at a time in their order, none past a post's own count: 5 on a tower of two posts of 4 are 3 and 2 |
 | `setStance`, `disband` | once |
@@ -1031,6 +1036,9 @@ condition and task above, read in game time, and on:
 
 - With several soldier tasks holding, a larger `weight` takes a larger share of soldiers. An
   `inactive` task never runs.
+- `attack` tasks holding at once whose areas have one centre form one band: their weights and soldier
+  bounds add up, with no cap where one of them has none; it strikes the widest of their areas and
+  gathers midway between their rallies.
 - An `attackSeat` band strikes one target at a time: of what `target` holds on `rally`'s land when the
   band picks, its building nearest `rally`, a person only once no building is left. It keeps that target
   until it falls or changes hands, and picks afresh each time its condition holds again. What stands

@@ -87,7 +87,6 @@ describe('content name stage', () => {
           tasks: [
             {
               kind: 'spawnPeople',
-              weight: 1,
               condition: 'c1',
               figure: { profession: 'witch' },
               point: 'p1',

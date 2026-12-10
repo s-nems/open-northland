@@ -112,7 +112,8 @@ export const planVocabulary = {
 
 export const planWords = {
   notOffered: 'Questo giocatore non lo controlla il computer, quindi non ha un piano.',
-  keptPlan: "La mappa conserva il suo piano così com'è (condizioni: {conditions}, compiti: {tasks}).",
+  keptPlan:
+    'La mappa conserva il suo piano (condizioni: {conditions}, compiti: {tasks}). Il piano funziona solo quando il computer controlla questo giocatore in partita.',
   trail: 'Piano del computer',
   unfilled: plural(
     'Da completare: {count} campo. Senza, il gioco non caricherà la mappa.',
@@ -323,7 +324,7 @@ export const planWords = {
     },
     inactive: {
       label: 'disattivato',
-      tip: 'Disattivato: il gioco non esegue questo compito. Il piano conserva il suo peso.',
+      tip: 'Disattivato: il gioco non esegue questo compito.',
     },
   },
 } as const satisfies EditorMessages['players']['plan'];

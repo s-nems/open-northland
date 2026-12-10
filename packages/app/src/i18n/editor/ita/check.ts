@@ -120,6 +120,8 @@ export const check = {
         'Il giocatore {seat} ({seatName}) è chiuso, ma delle regole lo usano ({rules}). Quelle regole non trovano né la sua gente né i suoi edifici.',
       defendWithoutCap:
         "Nel piano del giocatore {seat} ({seatName}) il compito {task} difende un'area con almeno {min} soldati e senza limite superiore, e il gioco a una difesa così non assegna nessuno. Imposta il suo massimo di soldati, oppure il minimo a 0.",
+      bandLeastPastMost:
+        'Nel piano del giocatore {seat} ({seatName}) il compito {task} prende almeno {min} soldati e al massimo {max}, quindi il gioco non gli assegna nessuno. Imposta il minimo non oltre il massimo.',
       offerAtNoComputer:
         'Il giocatore {seat} ({seatName}) ha offerte commerciali, ma il gioco commercia solo negli edifici dei giocatori guidati dal computer: queste offerte non funzionano.',
       foreignBuildings:

@@ -58,7 +58,6 @@ describe('computer seats', () => {
           },
           {
             kind: 'spawnPeople',
-            weight: 1,
             condition: 'c0',
             // The Byzantine wooden spearman is spawned as the dragon, as a placed one is.
             figure: { species: 'dragon' },
@@ -67,7 +66,7 @@ describe('computer seats', () => {
             count: 5,
             once: true,
           },
-          { kind: 'setStance', inactive: true, weight: 1, condition: 'c2', to: 4, stance: 'enemy' },
+          { kind: 'setStance', inactive: true, condition: 'c2', to: 4, stance: 'enemy' },
         ],
       },
     ]);
@@ -113,7 +112,6 @@ describe('computer seats', () => {
         tasks: [
           {
             kind: 'spawnPeople',
-            weight: 1,
             condition: 'c0',
             figure: { tribe: 'viking', profession: 'collector' },
             point: 'p1',

@@ -110,6 +110,8 @@ export const check = {
         '玩家 {seat}（{seatName}）已关闭，但有规则使用它（{rules}）。这些规则找不到它的人和建筑。',
       defendWithoutCap:
         '在玩家 {seat}（{seatName}）的计划中，任务 {task} 用至少 {min} 名士兵防守一个区域且没有上限，而游戏不会给这样的防守分配任何人。请设置它的最多士兵，或把最少士兵设为 0。',
+      bandLeastPastMost:
+        '在玩家 {seat}（{seatName}）的计划中，任务 {task} 至少需要 {min} 名士兵而最多只要 {max} 名，因此游戏不会给它分配任何人。请把最少士兵设为不高于最多士兵。',
       offerAtNoComputer:
         '玩家 {seat}（{seatName}）有交易报价，但游戏只在电脑控制的玩家的建筑里交易：这些报价不起作用。',
       foreignBuildings:

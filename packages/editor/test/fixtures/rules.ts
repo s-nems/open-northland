@@ -134,7 +134,6 @@ export function rulesScript(): ScriptDocument {
           { kind: 'defend', weight: 1, condition: 'sg1', area: 'a2', soldiers: { min: 2, max: 10 } },
           {
             kind: 'spawnPeople',
-            weight: 1,
             condition: 'always',
             figure: { profession: 'carrier' },
             point: 'p1',

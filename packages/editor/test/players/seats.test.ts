@@ -147,7 +147,6 @@ describe('seat settings', () => {
           tasks: [
             {
               kind: 'spawnPeople',
-              weight: 1,
               condition: 'always',
               figure: { profession: 'carrier' },
               point: 'p1',

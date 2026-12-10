@@ -36,7 +36,6 @@ describe('the marks of a computer plan', () => {
         },
         {
           kind: 'spawnPeople',
-          weight: 1,
           condition: 'c0',
           figure: { tribe: 't', profession: 'j' },
           point: 'p1',

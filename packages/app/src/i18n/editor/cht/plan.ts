@@ -110,7 +110,8 @@ export const planVocabulary = {
 
 export const planWords = {
   notOffered: '這位玩家不由電腦操控，所以沒有計畫。',
-  keptPlan: '地圖原樣保留其計畫（條件：{conditions}，任務：{tasks}）。',
+  keptPlan:
+    '地圖保留其計畫（條件：{conditions}，任務：{tasks}）。只有在遊戲中由電腦控制該玩家時，計畫才會執行。',
   trail: '電腦計畫',
   unfilled: plural(
     '待填寫：{count} 個欄位。不填寫，遊戲就不會載入這張地圖。',
@@ -309,6 +310,6 @@ export const planWords = {
       label: '重複',
       tip: '重複：只要這個條件滿足，計畫中任何條件每次改變時，增援都會再次到來。關閉：增援只來一次。',
     },
-    inactive: { label: '關閉', tip: '關閉：遊戲不執行這項任務。計畫保留它的權重。' },
+    inactive: { label: '關閉', tip: '關閉：遊戲不執行這項任務。' },
   },
 } as const satisfies EditorMessages['players']['plan'];

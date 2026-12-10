@@ -118,6 +118,8 @@ export const check = {
         'Player {seat} ({seatName}) is closed but rules use it ({rules}). Those rules find none of its people or buildings.',
       defendWithoutCap:
         'In the plan of player {seat} ({seatName}), task {task} defends an area with at least {min} soldiers and no upper limit, and the game gives such a defence nobody. Set its most soldiers, or its fewest to 0.',
+      bandLeastPastMost:
+        'In the plan of player {seat} ({seatName}), task {task} takes at least {min} soldiers and at most {max}, so the game gives it nobody. Set its fewest no higher than its most.',
       offerAtNoComputer:
         'Player {seat} ({seatName}) has trade offers, but the game trades only at buildings of players the computer runs: these offers do not work.',
       foreignBuildings:

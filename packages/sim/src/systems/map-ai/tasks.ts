@@ -1,6 +1,11 @@
-import { MAP_AI_INACTIVE_PRIORITY, type MapAiTask, MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import {
-  type DiplomacyState,
+  MAP_AI_INACTIVE_PRIORITY,
+  MAP_AI_NO_CAP,
+  type MapAiTask,
+  MISSION_SPAWN_HUMANS,
+  stanceOfCode,
+} from '@open-northland/data';
+import {
   isValidPlayer,
   type MapAiConditionRecord,
   type MapAiTaskRecord,
@@ -20,9 +25,6 @@ import { PATROL_ARRIVE_POINTS, patrolPoint } from './patrol.js';
 
 // The main tasks of one seat's program, as the original's scripted AI handler reads them
 // (`docs/formats/MISSIONS.md`, AI data).
-
-/** The `ChangeDiplomacy` state codes, as `SetDiplomacy` writes them. */
-const DIPLOMACY_BY_CODE: Readonly<Record<number, DiplomacyState>> = { 1: 'friend', 2: 'neutral', 3: 'enemy' };
 
 /** `SelfDestroyPlayer` carries no priority of its own; the loader gives it this one. */
 const SELF_DESTROY_PRIORITY = 1;
@@ -166,7 +168,7 @@ function runOnce(
       return def.once;
     }
     case 'changeDiplomacy': {
-      const state = DIPLOMACY_BY_CODE[def.state];
+      const state = stanceOfCode(def.state);
       if (state !== undefined && isValidPlayer(def.player))
         setDiplomacyStance(world, seat, def.player, state);
       return true;
@@ -301,7 +303,9 @@ export function activeGroups(defs: readonly MapAiTask[], records: readonly MapAi
       joined.tasks.push(index);
       joined.priority += priority;
       joined.min += def.min;
-      joined.max += def.max;
+      // A band of a task without a cap has none, however many the others cap theirs at.
+      joined.max =
+        joined.max === MAP_AI_NO_CAP || def.max === MAP_AI_NO_CAP ? MAP_AI_NO_CAP : joined.max + def.max;
       joined.range = Math.max(joined.range, def.range);
       joined.rally = {
         hx: Math.trunc((joined.rally.hx + def.rallyX) / 2),

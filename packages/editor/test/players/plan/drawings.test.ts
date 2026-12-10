@@ -29,14 +29,13 @@ describe('a computer plan on the map', () => {
         },
         {
           kind: 'spawnPeople',
-          weight: 1,
           condition: 'always',
           figure: { tribe: 't', profession: 'j' },
           point: 'p1',
           into: 'none',
           count: 6,
         },
-        { kind: 'setStance', weight: 1, condition: 'always', to: 1, stance: 'enemy' },
+        { kind: 'setStance', condition: 'always', to: 1, stance: 'enemy' },
         { kind: 'disband', condition: 'c5' },
         {
           kind: 'attackSeat',

@@ -236,19 +236,18 @@ function lowerTask(
     const rule = named(scope.rules, filled(task.rule, `${where}.rule`), `${where}.rule`);
     return { kind: 'activateMission', priority, condition, mission: rule };
   }
-  const priority = priorityOf(task);
   switch (task.kind) {
     case 'defend': {
       const { min, max = MAP_AI_NO_CAP } = task.soldiers;
       const area = areaOf(scope, task.area, `${where}.area`);
-      return { kind: 'defend', priority, condition, ...area, min, max };
+      return { kind: 'defend', priority: priorityOf(task), condition, ...area, min, max };
     }
     case 'attack': {
       const { min, max = MAP_AI_NO_CAP } = task.soldiers;
       const rally = placeOf(scope, filled(task.rally, `${where}.rally`), 'point', `${where}.rally`);
       return {
         kind: 'attack',
-        priority,
+        priority: priorityOf(task),
         condition,
         ...areaOf(scope, task.area, `${where}.area`),
         min,
@@ -263,7 +262,7 @@ function lowerTask(
       const played = names.figure(task.figure, ownTribe, `${where}.figure`);
       return {
         kind: 'createCreatures',
-        priority,
+        priority: unweightedPriorityOf(task),
         condition,
         tribe: names.tribe(played.tribe, `${where}.figure`),
         ...(played.species === undefined ? { job: names.job(played.job, `${where}.figure`) } : {}),
@@ -288,7 +287,7 @@ function lowerTask(
     case 'setStance':
       return {
         kind: 'changeDiplomacy',
-        priority,
+        priority: unweightedPriorityOf(task),
         condition,
         player: task.to,
         state: stanceCode(task.stance),
@@ -302,7 +301,7 @@ function lowerTask(
       });
       return {
         kind: 'patrol',
-        priority,
+        priority: priorityOf(task),
         condition,
         points,
         min,
@@ -317,7 +316,7 @@ function lowerTask(
       const shore = placeOf(scope, filled(task.landAt, `${where}.landAt`), 'point', `${where}.landAt`);
       return {
         kind: 'landing',
-        priority,
+        priority: priorityOf(task),
         condition,
         ...areaOf(scope, task.area, `${where}.area`),
         min,
@@ -338,7 +337,7 @@ function lowerTask(
       const rally = placeOf(scope, filled(task.rally, `${where}.rally`), 'point', `${where}.rally`);
       return {
         kind: 'attackPlayer',
-        priority,
+        priority: priorityOf(task),
         condition,
         player: task.target,
         min,
