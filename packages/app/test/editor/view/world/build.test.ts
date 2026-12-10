@@ -1,16 +1,17 @@
 import { mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
-import { editorTerrainOf } from '@open-northland/editor/model';
-import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
+import { type EditorTerrain, editorTerrainOf, IN_SET, type TerrainLane } from '@open-northland/editor/model';
+import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode, TerrainGraph } from '@open-northland/sim';
+import { describe, expect, it, vi } from 'vitest';
 import { JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../../src/content/map/ground.js';
 import { buildEditorWorld } from '../../../../src/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../../src/editor/view/world/rebuild.js';
 import { withoutEnemies } from '../../../../src/editor/view/world/still.js';
-import type { TerrainPost } from '../../../../src/editor/view/world/terrain-post.js';
+import type { LanePatch, TerrainPost } from '../../../../src/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../../src/game/match/session-url.js';
+import { sandboxContent } from '../../../../src/game/sandbox/content/index.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../../support/authored-entities.js';
 import { loweredScript } from '../../../support/lowered-script.js';
 import { authoredMapFile, decodedTerrain, scriptEntities } from '../../../support/world-maps.js';
@@ -149,6 +150,104 @@ describe('the builder of one opened map', () => {
     expect(() => build({ ...request, terrain: { kind: 'patch', lanes: [], names: {}, fish: null } })).toThrow(
       /carries the whole terrain/,
     );
+  });
+});
+
+describe('the builder of one opened map on content of its own', () => {
+  /** Ground patterns of each walk class: land walks and builds, water neither, rock only walks. */
+  const MEADOW = 0;
+  const WATER = 1;
+  const ROCK = 2;
+  const GROUND_IR: ContentIr = {
+    gfxPatterns: [
+      { editName: 'meadow 01', logicType: 2 },
+      { editName: 'water 01', logicType: 1 },
+      { editName: 'rock 01', logicType: 3 },
+    ],
+    trianglePatternTypes: [
+      { type: 2, humanCanWalkOn: true, houseCanBeBuildOn: true, bioCanPlantOn: true },
+      { type: 1, humanCanWalkOn: false, houseCanBeBuildOn: false },
+      { type: 3, humanCanWalkOn: true, houseCanBeBuildOn: false },
+    ],
+  };
+  const WIDTH = 8;
+  const HEIGHT = 6;
+  const NODES_WIDE = WIDTH * 2;
+  const RAISED = 30;
+  const content = { ir: GROUND_IR, content: sandboxContent() };
+  const request = { terrain: null, script: null, entities: null };
+
+  /** A meadow terrain with a water cell, as the editor holds it. */
+  const opened = (): EditorTerrain => {
+    const a = new Uint16Array(WIDTH * HEIGHT);
+    a[2 * WIDTH + 3] = WATER;
+    const names = GROUND_IR.gfxPatterns?.map(({ editName }) => editName) ?? [];
+    return editorTerrainOf(decodedTerrain(WIDTH, HEIGHT, { ground: { names, a, b: a.slice() } }));
+  };
+  /** `terrain` with lanes of its own, which a builder may write into. */
+  const copyOf = (terrain: EditorTerrain): EditorTerrain => ({
+    ...terrain,
+    lanes: Object.fromEntries(
+      Object.entries(terrain.lanes).map(([lane, values]) => [lane, values.slice()]),
+    ) as unknown as EditorTerrain['lanes'],
+  });
+  /** One lane's box set to `value` in `terrain`, and the patch that carries its rows. */
+  const edit = (
+    terrain: EditorTerrain,
+    lane: TerrainLane,
+    stride: number,
+    [minX, maxX, minY, maxY]: readonly [number, number, number, number],
+    value: number,
+  ): LanePatch => {
+    const values = terrain.lanes[lane];
+    for (let y = minY; y <= maxY; y++) values.fill(value, y * stride + minX, y * stride + maxX + 1);
+    const rows: number[] = [];
+    for (let y = minY; y <= maxY; y++)
+      rows.push(...values.subarray(y * stride + minX, y * stride + maxX + 1));
+    // A slice keeps the lane's own array type.
+    const box = values.slice(0, rows.length);
+    box.set(rows);
+    return { lane, stride, minX, maxX, minY, maxY, values: box };
+  };
+
+  it('patches its world to what a fresh build of the edited terrain gives', () => {
+    const patched = vi.spyOn(TerrainGraph.prototype, 'patched');
+    const terrain = opened();
+    const build = createEditorWorldBuilder(content);
+    build({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
+    const lastCell: [number, number, number, number] = [WIDTH - 1, WIDTH - 1, HEIGHT - 1, HEIGHT - 1];
+    const edits: readonly (readonly [TerrainLane, number, [number, number, number, number], number])[] = [
+      // Water flooding an interior box, the ground under it turning to rock, then land again.
+      ['groundA', WIDTH, [2, 4, 1, 3], WATER],
+      ['groundB', WIDTH, [2, 4, 1, 3], WATER],
+      ['groundA', WIDTH, [3, 3, 2, 2], ROCK],
+      ['groundB', WIDTH, [2, 3, 1, 2], MEADOW],
+      // Boxes on the map's border and in its corners.
+      ['groundA', WIDTH, [0, 0, 0, HEIGHT - 1], WATER],
+      ['groundB', WIDTH, [0, 1, 0, 1], WATER],
+      ['groundA', WIDTH, lastCell, ROCK],
+      ['elevation', WIDTH, [1, 5, 1, 4], RAISED],
+      ['elevation', WIDTH, lastCell, RAISED],
+      ['elevation', WIDTH, [0, WIDTH - 1, 0, 0], 0],
+      ['roads', NODES_WIDE, [4, 9, 6, 6], IN_SET],
+      ['roads', NODES_WIDE, [0, 0, 0, 3], IN_SET],
+    ];
+    for (const [lane, stride, box, value] of edits) {
+      const patch = edit(terrain, lane, stride, box, value);
+      const before = patched.mock.calls.length;
+      const world = build({ ...request, terrain: { kind: 'patch', lanes: [patch], names: {}, fish: null } });
+      const fresh = createEditorWorldBuilder(content)({
+        ...request,
+        terrain: { kind: 'whole', terrain: copyOf(terrain) },
+      });
+      expect(patched.mock.calls.length, `${lane} ${box.join(',')}`).toBe(before + 1);
+      expect(world, `${lane} ${box.join(',')}`).toEqual(fresh);
+    }
+    // A unit edit builds on the patched terrain kept.
+    expect(build(request)).toEqual(
+      createEditorWorldBuilder(content)({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } }),
+    );
+    patched.mockRestore();
   });
 });
 
