@@ -129,8 +129,8 @@ export function createCatalogueTiles<Entry>(
     grids.set(key, grid);
     return grid;
   };
-  const roving = rovingGrid(list, (): GridLines => linesNow());
   const flat = (): HTMLButtonElement[] => groupsShown.flat();
+  const roving = rovingGrid(list, (): GridLines => linesNow(), flat);
   /** Lines a view of the list holds, for Page Up and Page Down. */
   const linesInView = (): number => {
     const tile = flat()[0];

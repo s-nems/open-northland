@@ -21,16 +21,21 @@ function placeOf(lines: GridLines, control: EventTarget | null): GridPlace | nul
 /**
  * The controls of `root` as one tab stop: Tab reaches one of them, and once the
  * keyboard put the focus there the arrows, Home and End walk them by {@link gridWalk}; after a click
- * the arrows stay the map's. `lines` reads the controls as they are drawn now.
+ * the arrows stay the map's. `lines` reads the controls as they are drawn now; `controls` reads them in
+ * order without their lines, for a list whose lines cost a layout to read.
  */
-export function rovingGrid(root: HTMLElement, lines: () => GridLines): RovingGrid {
+export function rovingGrid(
+  root: HTMLElement,
+  lines: () => GridLines,
+  controls: () => readonly HTMLElement[] = () => lines().flat(),
+): RovingGrid {
   const keyboardFocused = keyboardFocusWithin(root);
-  const restOn = (resting: HTMLElement | undefined): void => {
-    for (const control of lines().flat()) control.tabIndex = control === resting ? 0 : -1;
+  const restOn = (resting: HTMLElement | undefined, drawn = controls()): void => {
+    for (const control of drawn) control.tabIndex = control === resting ? 0 : -1;
   };
   root.addEventListener('focusin', (event) => {
-    const drawn = lines();
-    if (placeOf(drawn, event.target) !== null && event.target instanceof HTMLElement) restOn(event.target);
+    const drawn = controls();
+    if (event.target instanceof HTMLElement && drawn.includes(event.target)) restOn(event.target, drawn);
   });
   root.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;
@@ -50,9 +55,9 @@ export function rovingGrid(root: HTMLElement, lines: () => GridLines): RovingGri
   });
   return {
     rest() {
-      const drawn = lines();
-      const focused = drawn.flat().find((control) => control === document.activeElement);
-      restOn(focused ?? drawn[0]?.[0]);
+      const drawn = controls();
+      const focused = drawn.find((control) => control === document.activeElement);
+      restOn(focused ?? drawn[0], drawn);
     },
   };
 }
