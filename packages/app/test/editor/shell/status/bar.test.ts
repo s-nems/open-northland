@@ -6,6 +6,7 @@ import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
 class NoResizes {
   observe(): void {}
+  unobserve(): void {}
   disconnect(): void {}
 }
 
@@ -71,6 +72,7 @@ describe('the status bar', () => {
           fit = callback;
         }
         observe(): void {}
+        unobserve(): void {}
         disconnect(): void {}
       },
     );
@@ -103,6 +105,45 @@ describe('the status bar', () => {
     expect(gone()).toEqual([]);
   });
 
+  it('drops at once the hints one measure finds too far out, reading the width only after them', async () => {
+    let fit = (): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          fit = callback;
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    const { bar } = await statusBar();
+    const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
+    if (line === null) throw new Error('the bar has no mouse line');
+    const [left, moves, zooms] = [...line.querySelectorAll<HTMLElement>('.editor-mouse__hint')];
+    if (left === undefined || moves === undefined || zooms === undefined) throw new Error('no hints');
+    const endsAt = (part: HTMLElement, right: number, width = 0): void => {
+      part.getBoundingClientRect = () => DOMRect.fromRect({ x: right - width, width });
+    };
+    endsAt(line, 100, 100);
+    endsAt(left, 90);
+    endsAt(moves, 200);
+    endsAt(zooms, 300);
+    Object.defineProperty(line, 'offsetWidth', { configurable: true, get: () => 100 });
+    Object.defineProperty(line, 'clientWidth', { configurable: true, get: () => 100 });
+    let reads = 0;
+    Object.defineProperty(line, 'scrollWidth', {
+      configurable: true,
+      get: () => {
+        reads++;
+        return moves.hidden && zooms.hidden ? 100 : 300;
+      },
+    });
+    fit();
+    expect([moves.hidden, zooms.hidden, left.hidden, reads]).toEqual([true, true, false, 2]);
+  });
+
   it('drops the way back to the pointer, then the armed tool’s name, only once every other hint has left', async () => {
     let fit = (): void => {};
     vi.stubGlobal(
@@ -112,6 +153,7 @@ describe('the status bar', () => {
           fit = callback;
         }
         observe(): void {}
+        unobserve(): void {}
         disconnect(): void {}
       },
     );
@@ -151,6 +193,7 @@ describe('the status bar', () => {
           fit = callback;
         }
         observe(): void {}
+        unobserve(): void {}
         disconnect(): void {}
       },
     );
@@ -189,6 +232,37 @@ describe('the status bar', () => {
     bar.setMouse(null, []);
     roomAfter(0);
     expect(said()).toEqual(['opens the clicked object in Objects', 'moves the view', 'zooms']);
+  });
+
+  it('fits a changed line once the observer reports it after the layout, never measuring it at once', async () => {
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(target: Element): void {
+          observed.push(target);
+        }
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    const { bar } = await statusBar();
+    const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
+    if (line === null) throw new Error('the bar has no mouse line');
+    let measured = 0;
+    Object.defineProperty(line, 'scrollWidth', {
+      configurable: true,
+      get: () => {
+        measured++;
+        return 0;
+      },
+    });
+    observed.length = 0;
+    bar.setMouse('places', []);
+    bar.setArmed('Place');
+    bar.setWheel('turns');
+    expect(measured).toBe(0);
+    expect(observed).toEqual([line, line, line]);
   });
 
   it('names the tool armed before what the buttons do, with the way back to the pointer, and none for the pointer', async () => {

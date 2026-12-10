@@ -159,21 +159,33 @@ export function createStatusBar(
   // way back to the pointer and the armed tool's name.
   let toolHints: readonly HTMLElement[] = [];
   const fit = (): void => {
-    const leaving = [
-      ...[...mouse.constants].reverse(),
-      ...[...toolHints].reverse(),
-      cells,
-      mouse.left,
-      ...mouse.armed,
-    ];
+    const line = mouse.element;
+    const hints = [...[...mouse.constants].reverse(), ...[...toolHints].reverse()];
+    const leaving = [...hints, cells, mouse.left, ...mouse.armed];
     for (const part of leaving) part.hidden = false;
-    for (const part of leaving) {
-      if (mouse.element.scrollWidth <= mouse.element.clientWidth) return;
+    if (line.scrollWidth <= line.clientWidth) return;
+    // The hints are the line's last parts and leave from its end, so the ones staying keep their place:
+    // one measure of the line as it stands rules out each count of hints that leaves it more than a
+    // layout px too long, and only the counts after that lay it out again.
+    const room = line.getBoundingClientRect();
+    const slack = (2 * room.width) / (line.offsetWidth || 1);
+    const ends = [...hints, mouse.left].map((part) => part.getBoundingClientRect().right);
+    let gone = 0;
+    while (gone < hints.length && (ends[gone] ?? 0) > room.right + slack) gone++;
+    for (const part of leaving.slice(0, gone)) part.hidden = true;
+    for (const part of leaving.slice(gone)) {
+      if (line.scrollWidth <= line.clientWidth) return;
       part.hidden = true;
     }
   };
   const observer = new ResizeObserver(fit);
   observer.observe(mouse.element);
+  // A line observed anew is reported after the frame's layout, so a change fits once a frame on a fresh
+  // layout instead of forcing one in the task that wrote it.
+  const refit = (): void => {
+    observer.unobserve(mouse.element);
+    observer.observe(mouse.element);
+  };
 
   let scale = 1;
   /** A zoom button refuses at its bound of the range. */
@@ -224,13 +236,13 @@ export function createStatusBar(
       const hints = mouse.setTool(tool);
       if (!said && hints === toolHints) return;
       toolHints = hints;
-      fit();
+      refit();
     },
     setWheel(does) {
-      if (mouse.setWheel(does)) fit();
+      if (mouse.setWheel(does)) refit();
     },
     setArmed(name) {
-      if (mouse.setArmed(name)) fit();
+      if (mouse.setArmed(name)) refit();
     },
     dispose: () => observer.disconnect(),
   };
