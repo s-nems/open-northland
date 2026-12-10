@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forEachPlacement } from '../../../src/content/map/placements.js';
+import { forEachPlacement, forEachPlacementOf } from '../../../src/content/map/placements.js';
 
 /**
  * The shared `[hx, hy, typeIndex]` placement iterator - the one home for the triple stride the object,
@@ -22,5 +22,27 @@ describe('forEachPlacement', () => {
     // One full triple plus a two-value tail: the tail is not a placement and must be skipped.
     forEachPlacement([1, 2, 3, 4, 5], (hx) => seen.push(hx));
     expect(seen).toEqual([1]);
+  });
+});
+
+describe('forEachPlacementOf', () => {
+  it('visits the placements of the types it picks, each type picked once', () => {
+    const picked: string[] = [];
+    const seen: Array<readonly [string, number, number, number]> = [];
+    const objects = { types: ['tree', 'rock'], placements: [1, 2, 0, 3, 4, 1, 5, 6, 0, 7, 8, 9] };
+    forEachPlacementOf(
+      objects,
+      (name) => {
+        picked.push(name);
+        return name === 'tree' ? 'wood' : undefined;
+      },
+      (good, hx, hy, ordinal) => seen.push([good, hx, hy, ordinal]),
+    );
+    expect(picked).toEqual(['tree', 'rock']);
+    // The rock is not picked and type 9 names no type.
+    expect(seen).toEqual([
+      ['wood', 1, 2, 0],
+      ['wood', 5, 6, 2],
+    ]);
   });
 });

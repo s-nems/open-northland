@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data';
 import type { components } from '@open-northland/sim';
 import type { ContentIr } from '../ir/rows.js';
-import { forEachPlacement } from './placements.js';
+import { forEachPlacementOf } from './placements.js';
 
 /**
  * The decoded-map → sim resource join: which placed landscape objects are harvestable
@@ -99,13 +99,15 @@ export function mapFieldSpawns(
     }
   }
   const out: MapFieldSpawn[] = [];
-  forEachPlacement(objects.placements, (hx, hy, typeIndex, placement) => {
-    const name = objects.types[typeIndex];
-    const field = name === undefined ? undefined : byName.get(name);
-    const stage = objects.levels?.[placement];
-    if (field === undefined || stage === undefined || stage < 1 || stage > field.stages) return;
-    out.push({ goodId: field.goodId, gfxIndex: field.gfxIndex, hx, hy, stage, placement });
-  });
+  forEachPlacementOf(
+    objects,
+    (name) => byName.get(name),
+    (field, hx, hy, placement) => {
+      const stage = objects.levels?.[placement];
+      if (stage === undefined || stage < 1 || stage > field.stages) return;
+      out.push({ goodId: field.goodId, gfxIndex: field.gfxIndex, hx, hy, stage, placement });
+    },
+  );
   return out;
 }
 
@@ -121,12 +123,12 @@ export function mapResourceSpawns(
   spawnableGoodIds: ReadonlySet<string>,
 ): MapResourceSpawn[] {
   const goodByName = harvestGoodByObjectName(ir);
-  const { types, placements } = objects;
+  const spawnable = (name: string): HarvestObjectRef | undefined => {
+    const ref = goodByName.get(name);
+    return ref !== undefined && spawnableGoodIds.has(ref.goodId) ? ref : undefined;
+  };
   const out: MapResourceSpawn[] = [];
-  forEachPlacement(placements, (hx, hy, typeIndex, placement) => {
-    const name = types[typeIndex];
-    const ref = name !== undefined ? goodByName.get(name) : undefined;
-    if (ref === undefined || !spawnableGoodIds.has(ref.goodId)) return;
+  forEachPlacementOf(objects, spawnable, (ref, hx, hy, placement) => {
     const level = objects.levels?.[placement];
     const growth =
       level !== undefined && level >= 1 && level <= ref.states ? { level, states: ref.states } : undefined;
@@ -209,13 +211,12 @@ export interface MapBerryBushSpawn extends BerryBushRecord {
  */
 export function mapBerryBushSpawns(objects: TerrainObjects, ir: ContentIr): MapBerryBushSpawn[] {
   const byName = berryBushRecordByName(ir);
-  const { types, placements } = objects;
   const out: MapBerryBushSpawn[] = [];
-  forEachPlacement(placements, (hx, hy, typeIndex, placement) => {
-    const name = types[typeIndex];
-    const record = name !== undefined ? byName.get(name) : undefined;
-    if (record !== undefined) out.push({ ...record, hx, hy, placement });
-  });
+  forEachPlacementOf(
+    objects,
+    (name) => byName.get(name),
+    (record, hx, hy, placement) => out.push({ ...record, hx, hy, placement }),
+  );
   return out;
 }
 
@@ -274,14 +275,13 @@ function chestRecordByName(ir: ContentIr): ReadonlyMap<string, { kind: ChestKind
  */
 export function mapChestSpawns(objects: TerrainObjects, ir: ContentIr): MapChestSpawn[] {
   const byName = chestRecordByName(ir);
-  const { types, placements } = objects;
   const out: MapChestSpawn[] = [];
-  forEachPlacement(placements, (hx, hy, typeIndex, placement) => {
-    const name = types[typeIndex];
-    const record = name !== undefined ? byName.get(name) : undefined;
-    if (record === undefined) return;
-    out.push({ ...record, hx, hy, contents: objects.levels?.[placement] ?? 0, placement });
-  });
+  forEachPlacementOf(
+    objects,
+    (name) => byName.get(name),
+    (record, hx, hy, placement) =>
+      out.push({ ...record, hx, hy, contents: objects.levels?.[placement] ?? 0, placement }),
+  );
   return out;
 }
 
@@ -329,13 +329,12 @@ export interface MapGroundGoodsSpawn {
  */
 export function mapGroundGoodsSpawns(objects: TerrainObjects, ir: ContentIr): MapGroundGoodsSpawn[] {
   const byName = groundGoodByObjectName(ir);
-  const { types, placements } = objects;
   const out: MapGroundGoodsSpawn[] = [];
-  forEachPlacement(placements, (hx, hy, typeIndex, placement) => {
-    const name = types[typeIndex];
-    const goodId = name !== undefined ? byName.get(name) : undefined;
-    if (goodId === undefined) return;
-    out.push({ goodId, hx, hy, amount: objects.levels?.[placement] ?? 1, placement });
-  });
+  forEachPlacementOf(
+    objects,
+    (name) => byName.get(name),
+    (goodId, hx, hy, placement) =>
+      out.push({ goodId, hx, hy, amount: objects.levels?.[placement] ?? 1, placement }),
+  );
   return out;
 }

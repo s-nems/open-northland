@@ -3,7 +3,7 @@ import type { Command } from '@open-northland/sim';
 import type { WorldSetup } from '../../game/world/index.js';
 import type { ContentIr } from '../ir/rows.js';
 import { playerWallRows, wallLevelHitpoints, wallStrengthScales } from './palisade-rows.js';
-import { forEachPlacement } from './placements.js';
+import { forEachPlacementOf } from './placements.js';
 
 export interface MapPalisadeSpawn {
   readonly gfxIndex: number;
@@ -30,10 +30,10 @@ export function mapPalisadeSpawns(objects: TerrainObjects, ir: ContentIr): MapPa
   const byName = palisadeGfxByName(ir);
   const scales = wallStrengthScales(ir);
   const out: MapPalisadeSpawn[] = [];
-  forEachPlacement(objects.placements, (hx, hy, typeIndex, placement) => {
-    const name = objects.types[typeIndex];
-    const gfxIndex = name === undefined ? undefined : byName.get(name);
-    if (gfxIndex !== undefined) {
+  forEachPlacementOf(
+    objects,
+    (name) => byName.get(name),
+    (gfxIndex, hx, hy, placement) => {
       const level = objects.levels?.[placement];
       out.push({
         gfxIndex,
@@ -43,8 +43,8 @@ export function mapPalisadeSpawns(objects: TerrainObjects, ir: ContentIr): MapPa
         owner: objects.owners?.[placement] ?? undefined,
         hitpoints: level === undefined ? undefined : wallLevelHitpoints(level, scales.get(gfxIndex) ?? 1),
       });
-    }
-  });
+    },
+  );
   return out;
 }
 
