@@ -87,11 +87,8 @@ export interface CatalogueWords {
   readonly palisades: PalisadeWords;
   /** The headings of the parts of „Budynki” and „Ludzie”, which search finds their kinds by too. */
   readonly soldiers: string;
-  /** The heading of the signpost among the buildings. */
-  readonly signposts: string;
   readonly heroes: string;
   readonly stages: string;
-  readonly monsters: string;
   readonly wonders: string;
   readonly names: FamilyWords;
 }
@@ -385,7 +382,8 @@ export interface SetKind extends PeopleKind {
   readonly wonder: boolean;
 }
 
-/** What „Budynki”, „Ludzie” and „Wehikuły” list, each kind by the game's name. */
+/** What „Budynki”, „Ludzie”, „Potwory”, „Wehikuły” and „Drogowskazy” list, each kind by the game's
+ *  name. */
 export interface OwnedKinds {
   /** The building types of each set, the sets in the pack's order. */
   readonly buildings: readonly SetKind[];
@@ -397,7 +395,7 @@ export interface OwnedKinds {
   readonly stages: readonly PeopleKind[];
   /** The heroes of each people, which „Ludzie” lists apart. */
   readonly heroes: readonly PeopleKind[];
-  /** The monsters by species, which „Ludzie” lists apart. */
+  /** The monsters by species. */
   readonly monsters: readonly PeopleKind[];
   readonly vehicles: readonly PeopleKind[];
   readonly signpost: string;
@@ -422,7 +420,6 @@ export function ownedEntries(
     soldier: words.soldiers,
     stage: words.stages,
     hero: words.heroes,
-    monster: words.monsters,
     wonder: words.wonders,
   };
   const entriesOf = (
@@ -431,8 +428,7 @@ export function ownedEntries(
     group: OwnedGroup | null = null,
   ): OwnedEntry[] => {
     // A kind of a part is found by the heading it stands under too.
-    const heading = group !== null ? headings[group] : kind === 'signpost' ? words.signposts : '';
-    const place = placeWords(words, unitSection(kind), heading);
+    const place = placeWords(words, unitSection(kind), group === null ? '' : headings[group]);
     // The life stages stand by age, the rest by name.
     const ordered =
       group === 'stage' ? rows : [...rows].sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug));
@@ -483,7 +479,7 @@ export function ownedEntries(
     ...entriesOf('person', kinds.stages, 'stage'),
     ...entriesOf('person', kinds.people),
     ...entriesOf('person', kinds.heroes, 'hero'),
-    ...entriesOf('monster', kinds.monsters, 'monster'),
+    ...entriesOf('monster', kinds.monsters),
     ...entriesOf('vehicle', kinds.vehicles),
     ...entriesOf('signpost', [{ slug: '', name: kinds.signpost, tribe: '' }]),
   ];

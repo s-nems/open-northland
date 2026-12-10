@@ -28,7 +28,7 @@ export const objects = {
     christmas: { label: 'Christmas', tip: 'Christmas figures and decorations.' },
     players: {
       label: 'Players',
-      tip: 'What a player owns: buildings and signposts, people, vehicles and palisades.',
+      tip: 'What a player owns: buildings, people, monsters, vehicles, palisades and signposts.',
     },
     technical: {
       label: 'Technical',
@@ -115,13 +115,18 @@ export const objects = {
     },
     buildings: {
       label: 'Buildings',
-      tip: "The players' buildings and signposts.",
-      words: 'building house hut workshop signpost',
+      tip: "The players' buildings.",
+      words: 'building house hut workshop',
     },
     people: {
       label: 'People',
       tip: "The players' people: children, women, men, trades and soldiers.",
       words: 'people person settler soldier',
+    },
+    monsters: {
+      label: 'Monsters',
+      tip: "The players' monsters, each species on its own. They fight for the chosen player.",
+      words: 'monster beast creature',
     },
     vehicles: { label: 'Vehicles', tip: "The players' carts and ships.", words: 'vehicle cart ship boat' },
     walls: {
@@ -129,6 +134,7 @@ export const objects = {
       tip: 'The palisade a player builds, its gates and posts. It belongs to the chosen player or to no one.',
       words: 'palisade gate fence wall',
     },
+    signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
     markers: {
       label: 'Stages and markers',
       tip: "The players' signs and markers, falling trees, decaying bodies and blockers. The game usually places these itself.",
@@ -175,7 +181,6 @@ export const objects = {
   soldiers: 'Soldiers',
   trades: 'Trades',
   stages: 'Children and adults without a trade',
-  monsters: 'Monsters',
   stageSex: { female: '{name} (girl)', male: '{name} (boy)' },
   wonders: 'Wonders of the world',
   buildingSets: {
@@ -199,7 +204,6 @@ export const objects = {
     wonder:
       '{name}, a wonder of the world. Stands as a building of the chosen player, but nobody lives or works in it.',
   },
-  signposts: 'Signposts',
   variant: {
     line: 'Variant {at} of {count}: {kind}. Next: {key}.',
     one: 'This object has one variant.',
@@ -273,8 +277,10 @@ export const objects = {
     },
     buildings: { one: '{count} building', few: '{count} buildings', many: '{count} buildings' },
     people: { one: '{count} person', few: '{count} people', many: '{count} people' },
+    monsters: { one: '{count} monster', few: '{count} monsters', many: '{count} monsters' },
     vehicles: { one: '{count} vehicle', few: '{count} vehicles', many: '{count} vehicles' },
     walls: { one: '{count} palisade piece', few: '{count} palisade pieces', many: '{count} palisade pieces' },
+    signposts: { one: '{count} signpost', few: '{count} signposts', many: '{count} signposts' },
     markers: {
       one: '{count} stage or marker',
       few: '{count} stages and markers',

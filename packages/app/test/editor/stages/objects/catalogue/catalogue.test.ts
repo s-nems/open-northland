@@ -207,6 +207,7 @@ const WORDS = {
     ) as Parameters<typeof objectCatalogue>[1]['sections']),
     dungeons: { label: 'Lochy i jaskinie', words: 'loch jaskinia' },
     ornaments: { label: 'Inne ozdoby', words: 'inne kwiaty' },
+    monsters: { label: 'Potwory', words: 'potwór' },
   },
   parts: {
     trees: 'Drzewa',
@@ -217,7 +218,6 @@ const WORDS = {
     stone: 'Dają kamień',
     stoneless: 'Nie dają kamienia',
   },
-  signposts: 'Drogowskazy',
   palisades: {
     axis: '{name}, {axis}',
     axes: { level: 'pozioma', falling: 'skośna ╲', rising: 'skośna ╱' },
@@ -227,7 +227,6 @@ const WORDS = {
   soldiers: 'Żołnierze',
   heroes: 'Bohaterowie',
   stages: 'Dzieci i dorośli bez zawodu',
-  monsters: 'Potwory',
   wonders: 'Cuda świata',
   names: {
     numbered: '{name} {number}',
@@ -511,18 +510,15 @@ describe('the objects catalogue', () => {
       ['Kobieta', 'people', 'stage', 'viking'],
       ['Kowal', 'people', null, 'viking'],
       ['Bjarni', 'people', 'hero', 'viking'],
-      // A hero of another people and a monster stand for any player, as the shipped maps place them.
+      // A hero of another people stands for any player, as the shipped maps place him; a monster and the
+      // signpost stand in their own sections, which the nation switch does not narrow.
       ['Sigurd', 'people', 'hero', 'frank'],
-      ['Wężołak', 'people', 'monster', 'weresnake'],
+      ['Wężołak', 'monsters', null, 'weresnake'],
       ['Wóz', 'vehicles', null, 'viking'],
-      // The signpost stands among the buildings.
-      ['Drogowskaz', 'buildings', null, ''],
+      ['Drogowskaz', 'signposts', null, ''],
     ]);
     // A monster is its own kind, by its species.
-    expect(owned.find((entry) => entry.group === 'monster')).toMatchObject({
-      kind: 'monster',
-      slug: 'weresnake',
-    });
+    expect(owned.find((entry) => entry.kind === 'monster')).toMatchObject({ slug: 'weresnake' });
     expect(searchCatalogue(vikings, 'vehicles').byPlace.map((entry) => entry.label)).toEqual(['Wóz']);
     expect(searchCatalogue(vikings, 'bohater').byPlace.map((entry) => entry.label)).toEqual([
       'Bjarni',

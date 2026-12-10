@@ -26,7 +26,7 @@ export const objects = {
       tip: '建築和帳篷、廢墟、殘骸、雕像、地牢、橋梁、效果，以及其他不屬於任何人的裝飾。',
     },
     christmas: { label: '聖誕', tip: '聖誕人物和聖誕裝飾。' },
-    players: { label: '玩家', tip: '屬於玩家的一切：建築和路標、人員、載具和木柵欄。' },
+    players: { label: '玩家', tip: '屬於玩家的一切：建築、人員、怪物、載具、木柵欄和路標。' },
     technical: { label: '技術', tip: '階段和標記，以及砍伐、開採和採集後留下的東西。通常由遊戲自己放置。' },
   },
   sections: {
@@ -87,11 +87,16 @@ export const objects = {
       tip: '聖誕樹、禮物、雪牆和雪球堆。',
       words: '聖誕 聖誕樹 禮物 雪 雪球',
     },
-    buildings: { label: '建築', tip: '玩家的建築和路標。', words: '建築 房屋 小屋 工坊 路標' },
+    buildings: { label: '建築', tip: '玩家的建築。', words: '建築 房屋 小屋 工坊' },
     people: {
       label: '人員',
       tip: '玩家的人員：兒童、婦女、男子、各種職業和士兵。',
       words: '人 人員 居民 士兵',
+    },
+    monsters: {
+      label: '怪物',
+      tip: '玩家的怪物，每個種類單獨列出。牠們為選定的玩家作戰。',
+      words: '怪物 野獸 怪獸',
     },
     vehicles: { label: '載具', tip: '玩家的推車和船隻。', words: '載具 推車 船 小船' },
     walls: {
@@ -99,6 +104,7 @@ export const objects = {
       tip: '玩家建造的木柵欄，及其門和立柱。它屬於選定的玩家，或不屬於任何人。',
       words: '木柵欄 柵欄 門 籬笆 圍欄 圍牆',
     },
+    signposts: { label: '路標', tip: '玩家的路標。', words: '路標 標誌 道路' },
     markers: {
       label: '階段和標記',
       tip: '玩家的標誌和標記、倒下的樹、腐爛的屍體和障礙。通常由遊戲自己放置。',
@@ -142,7 +148,6 @@ export const objects = {
   soldiers: '士兵',
   trades: '職業',
   stages: '兒童和無職業的成人',
-  monsters: '怪物',
   stageSex: { female: '{name}（女孩）', male: '{name}（男孩）' },
   wonders: '世界奇蹟',
   buildingSets: {
@@ -165,7 +170,6 @@ export const objects = {
     monster: '{name}，怪物。為選定的玩家作戰。',
     wonder: '{name}，世界奇蹟。作為選定玩家的建築矗立，但沒有人在裡面居住或工作。',
   },
-  signposts: '路標',
   variant: {
     line: '變體 {at}/{count}：{kind}。下一個：{key}。',
     one: '這個物件只有一種變體。',
@@ -207,8 +211,10 @@ export const objects = {
     christmasOrnaments: { one: '{count} 個聖誕裝飾', few: '{count} 個聖誕裝飾', many: '{count} 個聖誕裝飾' },
     buildings: { one: '{count} 座建築', few: '{count} 座建築', many: '{count} 座建築' },
     people: { one: '{count} 人', few: '{count} 人', many: '{count} 人' },
+    monsters: { one: '{count} 隻怪物', few: '{count} 隻怪物', many: '{count} 隻怪物' },
     vehicles: { one: '{count} 輛載具', few: '{count} 輛載具', many: '{count} 輛載具' },
     walls: { one: '{count} 個木柵欄構件', few: '{count} 個木柵欄構件', many: '{count} 個木柵欄構件' },
+    signposts: { one: '{count} 個路標', few: '{count} 個路標', many: '{count} 個路標' },
     markers: { one: '{count} 個階段或標記', few: '{count} 個階段或標記', many: '{count} 個階段或標記' },
     gathered: { one: '{count} 個採集所得', few: '{count} 個採集所得', many: '{count} 個採集所得' },
   },

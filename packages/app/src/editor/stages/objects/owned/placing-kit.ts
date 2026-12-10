@@ -62,7 +62,7 @@ export interface PlacingKit {
 
 /** Whether a person of `entry` is placed with goods of his own: a monster fights with what its body has,
  *  as the shipped maps place every one, without goods. */
-const armed = (entry: OwnedEntry): boolean => entry.group !== 'monster';
+const armed = (entry: OwnedEntry): boolean => entry.kind !== 'monster';
 
 /** A kit's fields, any of them standing for nothing with undefined. */
 type KitFields = { readonly [Field in keyof PersonKit]?: PersonKit[Field] | undefined };

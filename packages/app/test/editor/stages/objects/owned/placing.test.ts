@@ -173,7 +173,7 @@ describe('the unit „Postaw” places', () => {
       profession: 'hero',
       hero: 'bjarni',
     });
-    expect(placing.unitOf(entry(MONSTER, MONSTER, 'monster', 'monster'), 0)).toEqual({
+    expect(placing.unitOf(entry(MONSTER, MONSTER, null, 'monster'), 0)).toEqual({
       kind: 'monster',
       seat: 0,
       species: MONSTER,

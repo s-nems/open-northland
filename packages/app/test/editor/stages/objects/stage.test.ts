@@ -1301,7 +1301,7 @@ describe('the Objects stage', () => {
     expect([pressed(), listed(), faded()]).toEqual([
       ['Gracze'],
       ['Gracze · Palisady', 'Palisada'],
-      ['Przyroda', 'Budynki', 'Ludzie'],
+      ['Przyroda', 'Ludzie', 'Potwory', 'Drogowskazy'],
     ]);
     chooseChip(stage.element, 'Palisady');
     expect([pressed(), search.value, listed()]).toEqual([
@@ -2794,8 +2794,7 @@ describe('a building’s set, look and stage', () => {
     const { stage, model, history } = opened;
     toolTile(stage.element, PLACE_TOOL)?.click();
     chooseChip(stage.element, 'Budynki');
-    // A second set of one people is named by its id; a set every nation shares by its own name. The
-    // signpost stands last.
+    // A second set of one people is named by its id; a set every nation shares by its own name.
     expect(tiles(stage.element)).toEqual([
       'Wiking',
       'Kwatera',
@@ -2803,8 +2802,6 @@ describe('a building’s set, look and stage', () => {
       'Kwatera',
       'Cuda świata',
       'Piramida',
-      'Drogowskazy',
-      'Drogowskaz',
     ]);
     chooseTile(stage.element, 'Kwatera');
     const looks = () => [

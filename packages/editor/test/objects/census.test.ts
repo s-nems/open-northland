@@ -32,8 +32,8 @@ const KINDS = new Map([['tree', kind('tree', 'plants')]]);
 /** A unit a seat owns counts under its kind and its trade. */
 const OWNED: OwnedKindOf = (unit) => (unit.kind === 'person' ? `person:${JOB_OF(unit)}` : unit.kind);
 
-/** Two trees, a decor the content lacks, a shoal, three deer, a person of the open seat 0 and one of the
- *  closed seat 1. */
+/** Two trees, a decor the content lacks, a shoal, three deer, a person, a monster and a signpost of the
+ *  open seat 0 and a person of the closed seat 1. */
 function opened(): MapModel {
   const { model } = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
   const edit = model.editTerrain(null);
@@ -52,7 +52,14 @@ function opened(): MapModel {
     {
       ...script,
       seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, control: 'none' } : entry)),
-      units: [...script.units, deer('u3', 6, 6), deer('u4', 7, 6), deer('u5', 0, 9)],
+      units: [
+        ...script.units,
+        deer('u3', 6, 6),
+        deer('u4', 7, 6),
+        deer('u5', 0, 9),
+        { id: 'u6', kind: 'monster', hx: 2, hy: 6, seat: 0, species: 'werewolf' },
+        { id: 'u7', kind: 'signpost', hx: 4, hy: 6, seat: 0 },
+      ],
     },
     ['units', 'seats'],
   );
@@ -73,7 +80,7 @@ describe('the census of the map', () => {
     ]);
   });
 
-  it('counts each section, animals by head, and leaves out what a closed seat owns', () => {
+  it('counts each section, animals by head, monsters and signposts apart, and leaves out what a closed seat owns', () => {
     const census = createObjectCounts(opened().main, KINDS, OWNED).census();
     expect(Object.fromEntries(census.sections)).toEqual({
       plants: 2,
@@ -81,6 +88,8 @@ describe('the census of the map', () => {
       fish: 1,
       animals: 3,
       people: 1,
+      monsters: 1,
+      signposts: 1,
     });
     expect(census.kinds).toEqual([
       { kind: { thing: 'landscape', name: 'tree' }, count: 2 },
@@ -88,6 +97,8 @@ describe('the census of the map', () => {
       { kind: { thing: 'shoal' }, count: 1 },
       { kind: { thing: 'herd', species: 'deer' }, count: 3 },
       { kind: { thing: 'owned', kind: 'person:carrier' }, count: 1 },
+      { kind: { thing: 'owned', kind: 'monster' }, count: 1 },
+      { kind: { thing: 'owned', kind: 'signpost' }, count: 1 },
     ]);
   });
 
@@ -115,6 +126,7 @@ describe('the census of the map', () => {
     ]);
     // The person of seat 0 stands on (1, 1); seat 1 is closed.
     expect(findHits(main, KINDS, { by: 'filter', filter: 'people' }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
+    expect(findHits(main, KINDS, { by: 'filter', filter: 'monsters' }, OWNED)).toEqual([{ hx: 2, hy: 6 }]);
     expect(findHits(main, KINDS, { by: 'filter', filter: 'buildings' }, OWNED)).toEqual([]);
     // „Przyroda” holds the trees, the shoal and the deer.
     expect(findHits(main, KINDS, { by: 'filter', filter: 'nature' }, OWNED)).toHaveLength(6);

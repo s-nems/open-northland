@@ -30,7 +30,7 @@ export const objects = {
     christmas: { label: 'Natale', tip: 'Personaggi e decorazioni di Natale.' },
     players: {
       label: 'Giocatori',
-      tip: 'Ciò che appartiene a un giocatore: edifici e cartelli indicatori, persone, veicoli e palizzate.',
+      tip: 'Ciò che appartiene a un giocatore: edifici, persone, mostri, veicoli, palizzate e cartelli indicatori.',
     },
     technical: {
       label: 'Tecnici',
@@ -117,13 +117,18 @@ export const objects = {
     },
     buildings: {
       label: 'Edifici',
-      tip: 'Gli edifici e i cartelli indicatori dei giocatori.',
-      words: 'edificio casa capanna laboratorio cartello',
+      tip: 'Gli edifici dei giocatori.',
+      words: 'edificio casa capanna laboratorio',
     },
     people: {
       label: 'Persone',
       tip: 'Le persone dei giocatori: bambini, donne, uomini, professioni e soldati.',
       words: 'persone persona colono soldato',
+    },
+    monsters: {
+      label: 'Mostri',
+      tip: 'I mostri dei giocatori, ogni specie a sé. Combattono per il giocatore scelto.',
+      words: 'mostro bestia creatura',
     },
     vehicles: {
       label: 'Veicoli',
@@ -134,6 +139,11 @@ export const objects = {
       label: 'Palizzate',
       tip: 'La palizzata che costruisce un giocatore, i suoi cancelli e i suoi pali. Appartiene al giocatore scelto o a nessuno.',
       words: 'palizzata cancello steccato recinto staccionata mura',
+    },
+    signposts: {
+      label: 'Cartelli indicatori',
+      tip: 'I cartelli indicatori dei giocatori.',
+      words: 'cartello indicatore segnale strada',
     },
     markers: {
       label: 'Fasi e marcatori',
@@ -180,7 +190,6 @@ export const objects = {
   soldiers: 'Soldati',
   trades: 'Professioni',
   stages: 'Bambini e adulti senza professione',
-  monsters: 'Mostri',
   stageSex: { female: '{name} (ragazzina)', male: '{name} (ragazzino)' },
   wonders: 'Meraviglie del mondo',
   buildingSets: {
@@ -204,7 +213,6 @@ export const objects = {
     wonder:
       '{name}, una meraviglia del mondo. Sta come edificio del giocatore scelto, ma nessuno ci abita né ci lavora.',
   },
-  signposts: 'Cartelli indicatori',
   variant: {
     line: 'Variante {at} di {count}: {kind}. Successiva: {key}.',
     one: 'Questo oggetto ha una sola variante.',
@@ -278,11 +286,17 @@ export const objects = {
     },
     buildings: { one: '{count} edificio', few: '{count} edifici', many: '{count} edifici' },
     people: { one: '{count} persona', few: '{count} persone', many: '{count} persone' },
+    monsters: { one: '{count} mostro', few: '{count} mostri', many: '{count} mostri' },
     vehicles: { one: '{count} veicolo', few: '{count} veicoli', many: '{count} veicoli' },
     walls: {
       one: '{count} elemento di palizzata',
       few: '{count} elementi di palizzata',
       many: '{count} elementi di palizzata',
+    },
+    signposts: {
+      one: '{count} cartello indicatore',
+      few: '{count} cartelli indicatori',
+      many: '{count} cartelli indicatori',
     },
     markers: {
       one: '{count} fase o marcatore',

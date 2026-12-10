@@ -30,7 +30,7 @@ export const objects = {
     christmas: { label: 'Święta', tip: 'Świąteczne figury i ozdoby.' },
     players: {
       label: 'Gracze',
-      tip: 'To, co należy do gracza: budynki i drogowskazy, ludzie, wehikuły i palisady.',
+      tip: 'To, co należy do gracza: budynki, ludzie, potwory, wehikuły, palisady i drogowskazy.',
     },
     technical: {
       label: 'Techniczne',
@@ -117,13 +117,18 @@ export const objects = {
     },
     buildings: {
       label: 'Budynki',
-      tip: 'Budynki i drogowskazy graczy.',
-      words: 'budynek dom chata warsztat drogowskaz',
+      tip: 'Budynki graczy.',
+      words: 'budynek dom chata warsztat',
     },
     people: {
       label: 'Ludzie',
       tip: 'Ludzie graczy: dzieci, kobiety, mężczyźni, zawody i żołnierze.',
       words: 'ludzie człowiek osadnik żołnierz',
+    },
+    monsters: {
+      label: 'Potwory',
+      tip: 'Potwory graczy, każdy gatunek osobno. Walczą po stronie wybranego gracza.',
+      words: 'potwór bestia stwór',
     },
     vehicles: { label: 'Wehikuły', tip: 'Wozy i statki graczy.', words: 'wehikuł pojazd wóz statek łódź' },
     walls: {
@@ -131,6 +136,7 @@ export const objects = {
       tip: 'Palisada, którą buduje gracz, jej bramy i słupy. Należy do wybranego gracza albo do nikogo.',
       words: 'palisada brama płot ogrodzenie częstokół mur',
     },
+    signposts: { label: 'Drogowskazy', tip: 'Drogowskazy graczy.', words: 'drogowskaz znak droga' },
     markers: {
       label: 'Etapy i znaczniki',
       tip: 'Znaki i znaczniki graczy, padające drzewa, rozkładające się ciała i blokady. Gra stawia je zwykle sama.',
@@ -177,7 +183,6 @@ export const objects = {
   soldiers: 'Żołnierze',
   trades: 'Zawody',
   stages: 'Dzieci i dorośli bez zawodu',
-  monsters: 'Potwory',
   stageSex: { female: '{name} (dziewczynka)', male: '{name} (chłopiec)' },
   wonders: 'Cuda świata',
   buildingSets: {
@@ -202,7 +207,6 @@ export const objects = {
     wonder:
       '{name}, cud świata. Stoi jako budynek wybranego gracza, ale nikt w nim nie mieszka ani nie pracuje.',
   },
-  signposts: 'Drogowskazy',
   variant: {
     line: 'Wariant {at} z {count}: {kind}. Następny: {key}.',
     one: 'Ten obiekt ma jeden wariant.',
@@ -268,12 +272,14 @@ export const objects = {
     },
     buildings: { one: '{count} budynek', few: '{count} budynki', many: '{count} budynków' },
     people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' },
+    monsters: { one: '{count} potwór', few: '{count} potwory', many: '{count} potworów' },
     vehicles: { one: '{count} wehikuł', few: '{count} wehikuły', many: '{count} wehikułów' },
     walls: {
       one: '{count} element palisady',
       few: '{count} elementy palisady',
       many: '{count} elementów palisady',
     },
+    signposts: { one: '{count} drogowskaz', few: '{count} drogowskazy', many: '{count} drogowskazów' },
     markers: {
       one: '{count} etap lub znacznik',
       few: '{count} etapy lub znaczniki',

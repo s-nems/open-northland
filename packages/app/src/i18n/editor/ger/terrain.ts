@@ -561,6 +561,7 @@ export const terrain = {
         person: 'Personen',
         animal: 'Tiere',
         vehicle: 'Fahrzeuge',
+        monster: 'Monster',
         signpost: 'Wegweiser',
       },
       sections: {
@@ -583,8 +584,10 @@ export const terrain = {
         christmasOrnaments: 'Weihnachtsschmuck',
         buildings: 'Gebäude',
         people: 'Menschen',
+        monsters: 'Monster',
         vehicles: 'Fahrzeuge',
         walls: 'Palisaden',
+        signposts: 'Wegweiser',
         markers: 'Stufen und Markierungen',
         gathered: 'Gesammeltes und Abgebautes',
       },

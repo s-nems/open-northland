@@ -536,6 +536,7 @@ export const terrain = {
         person: '人员',
         animal: '动物',
         vehicle: '载具',
+        monster: '怪物',
         signpost: '路标',
       },
       sections: {
@@ -558,8 +559,10 @@ export const terrain = {
         christmasOrnaments: '圣诞装饰',
         buildings: '建筑',
         people: '人员',
+        monsters: '怪物',
         vehicles: '载具',
         walls: '木栅栏',
+        signposts: '路标',
         markers: '阶段和标记',
         gathered: '采集与开采所得',
       },

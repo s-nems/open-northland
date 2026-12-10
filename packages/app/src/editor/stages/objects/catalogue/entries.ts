@@ -80,12 +80,12 @@ export interface ShoalEntry {
 export type OwnedKind = OwnedUnit['kind'];
 
 /** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a soldier
- *  class, a life stage without a trade, a hero, a monster or a wonder. */
-export type OwnedGroup = 'soldier' | 'stage' | 'hero' | 'monster' | 'wonder';
+ *  class, a life stage without a trade, a hero or a wonder. */
+export type OwnedGroup = 'soldier' | 'stage' | 'hero' | 'wonder';
 
-/** The groups whose kinds show whatever people the nation switch stands on: a hero, a monster and a
- *  wonder stand for any player as the kind of their own people, as the shipped maps place them. */
-const EVERY_NATION: ReadonlySet<OwnedGroup> = new Set(['hero', 'monster', 'wonder']);
+/** The groups whose kinds show whatever people the nation switch stands on: a hero and a wonder stand
+ *  for any player as the kind of their own people, as the shipped maps place them. */
+const EVERY_NATION: ReadonlySet<OwnedGroup> = new Set(['hero', 'wonder']);
 
 /** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
  *  by its type in a building set, a person by trade, life stage or as a hero of a people, a monster by
@@ -96,7 +96,8 @@ export interface OwnedEntry {
   /** The building type's, the trade's, the monster species' or the vehicle type's slug; empty for the
    *  signpost. */
   readonly slug: string;
-  /** The part of its section it shows under; null for a people's own trades, buildings and vehicles. */
+  /** The part of its section it shows under; null for a people's own trades, buildings and vehicles, a
+   *  monster and the signpost. */
   readonly group: OwnedGroup | null;
   /** The people's slug the unit is of, whatever people its owner is: a building's that of its set, a
    *  monster's the tribe whose art draws it; empty for the signpost and a building of a set every nation
@@ -223,10 +224,11 @@ export function writtenFields(kind: LandscapeKind, level: number): Pick<CopiedLa
 /** The sections whose kinds are of a people, which the nation switch narrows. */
 export const NATION_SECTIONS: ReadonlySet<ObjectSection> = new Set(['buildings', 'people', 'vehicles']);
 
-/** Whether `entry` shows while the nation switch stands on people `nation`: a kind of no people, a hero,
- *  a monster and a wonder always. */
+/** Whether `entry` shows while the nation switch stands on people `nation`: a kind of no people or of a
+ *  section the switch does not narrow, a hero and a wonder always. */
 export const ofNation = (entry: CatalogueEntry, nation: string): boolean =>
   entry.thing !== 'owned' ||
+  !NATION_SECTIONS.has(entrySection(entry)) ||
   entry.tribe === '' ||
   entry.tribe === nation ||
   (entry.group !== null && EVERY_NATION.has(entry.group));

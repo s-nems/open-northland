@@ -14,7 +14,7 @@ const SECTIONS = {
   supplies: ['goods', 'chests'],
   decor: ['houses', 'ruins', 'wrecks', 'figures', 'dungeons', 'bridges', 'effects', 'ornaments'],
   christmas: ['christmasFigures', 'christmasOrnaments'],
-  players: ['buildings', 'people', 'vehicles', 'walls'],
+  players: ['buildings', 'people', 'monsters', 'vehicles', 'walls', 'signposts'],
   technical: ['markers', 'gathered'],
 } as const satisfies Readonly<Record<ObjectDepartment, readonly string[]>>;
 export type ObjectSection = (typeof SECTIONS)[ObjectDepartment][number];
@@ -63,14 +63,14 @@ const RARELY_PLACED: ObjectDepartment = 'technical';
 /** Whether an author rarely places what shows in `section`. */
 export const rarelyPlacedIn = (section: ObjectSection): boolean => departmentOf(section) === RARELY_PLACED;
 
-/** The section each kind of unit shows in: animals by herd, a seat's buildings with the signpost, people
- *  with the monsters, and the vehicles. */
+/** The section each kind of unit shows in: animals by herd, a seat's buildings, people, monsters,
+ *  vehicles and signposts each in their own. */
 const UNIT_SECTION = {
   animal: 'animals',
   building: 'buildings',
-  signpost: 'buildings',
+  signpost: 'signposts',
   person: 'people',
-  monster: 'people',
+  monster: 'monsters',
   vehicle: 'vehicles',
 } as const satisfies Readonly<Record<ScriptDocument['units'][number]['kind'], ObjectSection>>;
 

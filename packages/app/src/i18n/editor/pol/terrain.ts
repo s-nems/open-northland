@@ -553,6 +553,7 @@ export const terrain = {
         person: 'osoby',
         animal: 'zwierzęta',
         vehicle: 'wehikuły',
+        monster: 'potwory',
         signpost: 'drogowskazy',
       },
       sections: {
@@ -575,8 +576,10 @@ export const terrain = {
         christmasOrnaments: 'ozdoby świąteczne',
         buildings: 'budynki',
         people: 'ludzie',
+        monsters: 'potwory',
         vehicles: 'wehikuły',
         walls: 'palisady',
+        signposts: 'drogowskazy',
         markers: 'etapy i znaczniki',
         gathered: 'zebrane i wydobyte',
       },

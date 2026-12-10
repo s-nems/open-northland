@@ -53,7 +53,10 @@ describe('the lines of a resize', () => {
         ['stone 01', 4],
       ]),
       owned: 1,
-      units: script.units.slice(0, 2),
+      units: [
+        ...script.units.slice(0, 2),
+        { id: 'u90', kind: 'monster', hx: 0, hy: 0, seat: 1, species: 'werewolf' },
+      ],
       places: [
         { place: point, rules: ['r3'], planFields: 1 },
         { place: area, rules: [], planFields: 0 },
@@ -74,6 +77,7 @@ describe('the lines of a resize', () => {
       'start gracza 1 (czerwony): jego kwatera główna stoi w uciętej części',
       'osoby: 1',
       'budynki: 1',
+      'potwory: 1',
       'punkt Plaża: używa go 1 reguła (#3), jej pole zostanie puste',
       'punkt Plaża: wskazuje go 1 pole planu komputera, zostanie puste',
       'obszar Wioska: żadna reguła go nie używa',

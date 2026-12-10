@@ -14,6 +14,7 @@ import type { AssortmentEntry } from '../catalogue/assortments.js';
 import {
   type CatalogueEntry,
   entrySection,
+  type OwnedEntry,
   type OwnedGroup,
   type OwnedKind,
   pictureOf,
@@ -54,10 +55,14 @@ export interface KindPictures {
 /** The part of „Budynki” and „Ludzie” `entry` shows under; null for a people's own kinds. */
 const groupOf = (entry: CatalogueEntry): OwnedGroup | null => (entry.thing === 'owned' ? entry.group : null);
 
-/** The parts whose kinds stand for any player, which a tooltip of their own says. */
-type TippedGroup = keyof EditorMessages['objects']['groupTips'];
-const tipped = (group: OwnedGroup | null): group is TippedGroup =>
-  group === 'hero' || group === 'monster' || group === 'wonder';
+/** The kinds that stand for any player, which a tooltip of their own says: a hero, a wonder, a monster. */
+type Tipped = keyof EditorMessages['objects']['groupTips'];
+const tippedAs = (entry: OwnedEntry): Tipped | null =>
+  entry.kind === 'monster'
+    ? 'monster'
+    : entry.group === 'hero' || entry.group === 'wonder'
+      ? entry.group
+      : null;
 
 /** What „Postaw” places: one kind of the content, or a set, whose every placement draws one of its
  *  things. */
@@ -69,9 +74,9 @@ export const choiceSection = (choice: PlaceChoice): ObjectSection =>
 
 /**
  * How „Postaw” lists what it places: a section's sets under „Zestawy” before its single kinds, in
- * „Rośliny” and „Skały” at the top of each part, „Budynki” by building set with the signpost last,
- * „Ludzie” in its parts: the soldiers, the life stages, the other trades, the heroes of the people
- * `nation` names and of the others, and the monsters; each tile's look. A chip leads to the first entry
+ * „Rośliny” and „Skały” at the top of each part, „Budynki” by building set, „Ludzie” in its parts: the
+ * soldiers, the life stages, the other trades, the heroes of the people `nation` names and of the others;
+ * each tile's look. A chip leads to the first entry
  * that keeps the way of placing `brushing` says: a set while the brush is chosen, else a single kind.
  */
 export function placePickerKinds(
@@ -112,24 +117,17 @@ export function placePickerKinds(
           { heading: words.trades, entries: part(null) },
           { heading: words.heroes, entries: heroes.filter(own) },
           { heading: words.otherHeroes, entries: heroes.filter((entry) => !own(entry)) },
-          { heading: words.monsters, entries: part('monster') },
         ];
       }
       if (section === 'buildings') {
-        // One part per building set, in the order the catalogue lists the sets, and the signpost last.
+        // One part per building set, in the order the catalogue lists the sets.
         const houses = ordinary.flatMap((entry) =>
           entry.thing === 'owned' && entry.house !== null ? [{ entry, set: entry.house.set }] : [],
         );
-        return [
-          ...[...new Set(houses.map(({ set }) => set))].map((set) => ({
-            heading: setName(set),
-            entries: houses.filter((house) => house.set === set).map(({ entry }) => entry),
-          })),
-          {
-            heading: words.signposts,
-            entries: ordinary.filter((entry) => entry.thing === 'owned' && entry.kind === 'signpost'),
-          },
-        ];
+        return [...new Set(houses.map(({ set }) => set))].map((set) => ({
+          heading: setName(set),
+          entries: houses.filter((house) => house.set === set).map(({ entry }) => entry),
+        }));
       }
       if (sets.length === 0) return [{ heading: null, entries: ordinary }];
       return [
@@ -170,9 +168,11 @@ function kindTileLook(
     label: (entry) => entry.label,
     tip(entry) {
       if (entry.thing === 'owned') {
-        const tip = tipped(entry.group)
-          ? formatMessage(words.groupTips[entry.group], { name: entry.label, people: entry.people })
-          : entry.label;
+        const tipped = tippedAs(entry);
+        const tip =
+          tipped === null
+            ? entry.label
+            : formatMessage(words.groupTips[tipped], { name: entry.label, people: entry.people });
         return entry.looks > 1 ? `${tip} · ${formatMessage(words.looks.count, { count: entry.looks })}` : tip;
       }
       let tip =

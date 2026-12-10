@@ -73,10 +73,10 @@ interface ObjectCounts {
 
 /**
  * The census of `scope` as the view holds it: its landscape objects by kind and section, its shoals, its
- * animals by species, and its buildings, people, vehicles and signposts each in its section; a closed seat's
- * units and what stands off the lattice are left out, as the view leaves them, and shoals sharing a node
- * count once. The landscape objects are counted per band of node rows: the first read passes over the
- * node lane once, a later one over the bands the changed boxes met.
+ * animals by species, and its buildings, people, monsters, vehicles and signposts each in its section; a
+ * closed seat's units and what stands off the lattice are left out, as the view leaves them, and shoals
+ * sharing a node count once. The landscape objects are counted per band of node rows: the first read
+ * passes over the node lane once, a later one over the bands the changed boxes met.
  */
 export function createObjectCounts(
   scope: MapScopeModel,

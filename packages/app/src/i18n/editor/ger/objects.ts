@@ -30,7 +30,7 @@ export const objects = {
     christmas: { label: 'Weihnachten', tip: 'Weihnachtsfiguren und Weihnachtsschmuck.' },
     players: {
       label: 'Spieler',
-      tip: 'Was einem Spieler gehört: Gebäude und Wegweiser, Menschen, Fahrzeuge und Palisaden.',
+      tip: 'Was einem Spieler gehört: Gebäude, Menschen, Monster, Fahrzeuge, Palisaden und Wegweiser.',
     },
     technical: {
       label: 'Technik',
@@ -117,13 +117,18 @@ export const objects = {
     },
     buildings: {
       label: 'Gebäude',
-      tip: 'Die Gebäude und Wegweiser der Spieler.',
-      words: 'gebäude haus hütte werkstatt wegweiser',
+      tip: 'Die Gebäude der Spieler.',
+      words: 'gebäude haus hütte werkstatt',
     },
     people: {
       label: 'Menschen',
       tip: 'Die Menschen der Spieler: Kinder, Frauen, Männer, Berufe und Soldaten.',
       words: 'menschen mensch person siedler soldat',
+    },
+    monsters: {
+      label: 'Monster',
+      tip: 'Die Monster der Spieler, jede Art für sich. Sie kämpfen für den gewählten Spieler.',
+      words: 'monster bestie ungeheuer kreatur',
     },
     vehicles: {
       label: 'Fahrzeuge',
@@ -135,6 +140,7 @@ export const objects = {
       tip: 'Die Palisade, die ein Spieler baut, ihre Tore und Pfosten. Sie gehört dem gewählten Spieler oder niemandem.',
       words: 'palisade tor zaun wall mauer',
     },
+    signposts: { label: 'Wegweiser', tip: 'Die Wegweiser der Spieler.', words: 'wegweiser schild weg' },
     markers: {
       label: 'Stufen und Markierungen',
       tip: 'Zeichen und Markierungen der Spieler, fallende Bäume, verwesende Körper und Sperren. Das Spiel setzt sie meist selbst.',
@@ -180,7 +186,6 @@ export const objects = {
   soldiers: 'Soldaten',
   trades: 'Berufe',
   stages: 'Kinder und Erwachsene ohne Beruf',
-  monsters: 'Monster',
   stageSex: { female: '{name} (Mädchen)', male: '{name} (Junge)' },
   wonders: 'Weltwunder',
   buildingSets: {
@@ -205,7 +210,6 @@ export const objects = {
     wonder:
       '{name}, ein Weltwunder. Steht als Gebäude des gewählten Spielers, aber niemand wohnt oder arbeitet darin.',
   },
-  signposts: 'Wegweiser',
   variant: {
     line: 'Variante {at} von {count}: {kind}. Nächste: {key}.',
     one: 'Dieses Objekt hat nur eine Variante.',
@@ -275,8 +279,10 @@ export const objects = {
     },
     buildings: { one: '{count} Gebäude', few: '{count} Gebäude', many: '{count} Gebäude' },
     people: { one: '{count} Person', few: '{count} Personen', many: '{count} Personen' },
+    monsters: { one: '{count} Monster', few: '{count} Monster', many: '{count} Monster' },
     vehicles: { one: '{count} Fahrzeug', few: '{count} Fahrzeuge', many: '{count} Fahrzeuge' },
     walls: { one: '{count} Palisadenteil', few: '{count} Palisadenteile', many: '{count} Palisadenteile' },
+    signposts: { one: '{count} Wegweiser', few: '{count} Wegweiser', many: '{count} Wegweiser' },
     markers: {
       one: '{count} Stufe oder Markierung',
       few: '{count} Stufen und Markierungen',

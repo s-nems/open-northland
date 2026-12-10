@@ -22,7 +22,14 @@ import { treeGroups } from './picker/tree-nav.js';
 /** The sections the count line names on a map that holds nothing. */
 const EMPTY_MAP_SECTIONS: readonly ObjectSection[] = ['plants', 'deposits', 'animals'];
 /** The sections of units, which a change of the script moves. */
-const UNIT_SECTIONS: readonly ObjectSection[] = ['animals', 'buildings', 'people', 'vehicles'];
+const UNIT_SECTIONS: readonly ObjectSection[] = [
+  'animals',
+  'buildings',
+  'people',
+  'monsters',
+  'vehicles',
+  'signposts',
+];
 /** The choice of no target. */
 const NOTHING = '';
 
