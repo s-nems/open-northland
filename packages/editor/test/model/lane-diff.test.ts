@@ -57,6 +57,22 @@ describe('lane diff', () => {
     expect(recorder.finish()?.bytes).toBe(RUN_BYTES + CHANGED * Uint8Array.BYTES_PER_ELEMENT);
   });
 
+  it('joins a run across the recorder pages and restores a range kept over them', () => {
+    const CELLS = 20_000;
+    const FROM = 4090;
+    const TO = 8200;
+    const RUN_BYTES = 2 * Uint32Array.BYTES_PER_ELEMENT;
+    const lane = new Uint16Array(CELLS).fill(7);
+    const recorder = recordLanes();
+    recorder.set(lane, CELLS - 1, 9);
+    recorder.keep(lane, FROM, TO);
+    lane.fill(8, FROM, TO);
+    const diff = recorder.finish();
+    expect(diff?.bytes).toBe(2 * RUN_BYTES + (TO - FROM + 1) * Uint16Array.BYTES_PER_ELEMENT);
+    diff?.revert();
+    expect(lane.every((value) => value === 7)).toBe(true);
+  });
+
   it('keeps no diff when every written value came back', () => {
     const lane = new Uint8Array(8);
     const recorder = recordLanes();

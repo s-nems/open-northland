@@ -21,8 +21,9 @@ interface LaneDiff {
  * Remembers each lane cell's value before the first write of one edit, such as a brush stroke over
  * many stamps; the edit runs between the history's `begin` and `end`, so no undo lands inside it.
  * `set` writes through the recorder; `keep` remembers a range that the caller then writes itself,
- * as a box recompute does. Until `finish` it holds, per touched lane, a zeroed lane-length buffer
- * filled only at touched cells, so finishing walks them in index order without sorting.
+ * as a box recompute does. Until `finish` it holds, per touched page of a lane, the page's first
+ * values and the marks of its touched cells, so a stroke costs the pages it reaches, not the lane, and
+ * finishing walks them in index order without sorting.
  */
 interface LaneRecorder {
   keep(lane: LaneArray, from: number, to: number): void;
@@ -38,12 +39,21 @@ const BITS_PER_BYTE = 8;
 const BITS_PER_WORD = 32;
 const WORD_SHIFT = 5;
 const BIT_MASK = BITS_PER_WORD - 1;
+/** A page holds `1 << PAGE_SHIFT` cells of a lane: a radius-12 stamp on a 650-cell row reaches a few. */
+const PAGE_SHIFT = 12;
+const PAGE_CELLS = 1 << PAGE_SHIFT;
+const PAGE_MASK = PAGE_CELLS - 1;
+const PAGE_WORDS = PAGE_CELLS / BITS_PER_WORD;
 
-/** `before` holds a touched cell's first value at its own index; `touched` marks those cells. */
-interface Tracker {
+/** One page of a lane: `before` holds a touched cell's first value at its place in the page, and
+ *  `touched` marks those cells. */
+interface Page {
   readonly touched: Uint32Array;
   readonly before: LaneArray;
 }
+
+/** A lane's pages by their index, absent until the edit first touches one. */
+type Tracker = (Page | undefined)[];
 
 /** One lane's share of a diff: `runs` holds `start, length` pairs in ascending index order. */
 interface LanePart {
@@ -60,24 +70,38 @@ export function recordLanes(): LaneRecorder {
     if (finished) throw new Error('lane recorder: used after finish');
     let tracker = trackers.get(lane);
     if (tracker === undefined) {
-      const touched = new Uint32Array(Math.ceil(lane.length / BITS_PER_WORD));
-      tracker = { touched, before: emptyLike(lane, lane.length) };
+      tracker = [];
       trackers.set(lane, tracker);
     }
     return tracker;
+  };
+  const pageOf = (lane: LaneArray, tracker: Tracker, index: number): Page => {
+    const at = index >>> PAGE_SHIFT;
+    let page = tracker[at];
+    if (page === undefined) {
+      page = { touched: new Uint32Array(PAGE_WORDS), before: emptyLike(lane, PAGE_CELLS) };
+      tracker[at] = page;
+    }
+    return page;
   };
 
   const keep = (lane: LaneArray, from: number, to: number): void => {
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to > lane.length || from > to)
       throw new RangeError(`lane recorder: range ${from}..${to} outside a lane of ${lane.length}`);
-    const { touched, before } = trackerOf(lane);
-    for (let index = from; index < to; index += 1) {
-      const word = index >>> WORD_SHIFT;
-      const bit = 1 << (index & BIT_MASK);
-      const bits = touched[word] ?? 0;
-      if ((bits & bit) !== 0) continue;
-      touched[word] = bits | bit;
-      before[index] = lane[index] ?? 0;
+    const tracker = trackerOf(lane);
+    let index = from;
+    while (index < to) {
+      const { touched, before } = pageOf(lane, tracker, index);
+      const pageEnd = Math.min(to, (index | PAGE_MASK) + 1);
+      for (; index < pageEnd; index += 1) {
+        const cell = index & PAGE_MASK;
+        const word = cell >>> WORD_SHIFT;
+        const bit = 1 << (cell & BIT_MASK);
+        const bits = touched[word] ?? 0;
+        if ((bits & bit) !== 0) continue;
+        touched[word] = bits | bit;
+        before[cell] = lane[index] ?? 0;
+      }
     }
   };
 
@@ -91,11 +115,11 @@ export function recordLanes(): LaneRecorder {
       lane[index] = value;
     },
     before(lane, index) {
-      const tracker = trackers.get(lane);
+      const page = trackers.get(lane)?.[index >>> PAGE_SHIFT];
+      const cell = index & PAGE_MASK;
       const kept =
-        tracker !== undefined &&
-        ((tracker.touched[index >>> WORD_SHIFT] ?? 0) & (1 << (index & BIT_MASK))) !== 0;
-      return (kept ? tracker.before[index] : lane[index]) ?? 0;
+        page !== undefined && ((page.touched[cell >>> WORD_SHIFT] ?? 0) & (1 << (cell & BIT_MASK))) !== 0;
+      return (kept ? page.before[cell] : lane[index]) ?? 0;
     },
     finish() {
       if (finished) throw new Error('lane recorder: finished twice');
@@ -111,24 +135,31 @@ export function recordLanes(): LaneRecorder {
   };
 }
 
-function changedPart(lane: LaneArray, { touched, before }: Tracker): LanePart | null {
+function changedPart(lane: LaneArray, tracker: Tracker): LanePart | null {
   const runs: number[] = [];
   const values: number[] = [];
   let runEnd = -1;
-  for (let word = 0; word < touched.length; word += 1) {
-    const bits = touched[word] ?? 0;
-    if (bits === 0) continue;
-    for (let bit = 0; bit < BITS_PER_WORD; bit += 1) {
-      if ((bits & (1 << bit)) === 0) continue;
-      const index = (word << WORD_SHIFT) | bit;
-      const value = before[index] ?? 0;
-      if (lane[index] === value) continue;
-      if (index === runEnd) runs[runs.length - 1] = (runs[runs.length - 1] ?? 0) + 1;
-      else runs.push(index, 1);
-      runEnd = index + 1;
-      values.push(value);
+  // A sparse array: the loop visits the touched pages alone, in ascending order.
+  tracker.forEach((page, at) => {
+    if (page === undefined) return;
+    const { touched, before } = page;
+    const pageStart = at << PAGE_SHIFT;
+    for (let word = 0; word < PAGE_WORDS; word += 1) {
+      const bits = touched[word] ?? 0;
+      if (bits === 0) continue;
+      for (let bit = 0; bit < BITS_PER_WORD; bit += 1) {
+        if ((bits & (1 << bit)) === 0) continue;
+        const cell = (word << WORD_SHIFT) | bit;
+        const index = pageStart + cell;
+        const value = before[cell] ?? 0;
+        if (lane[index] === value) continue;
+        if (index === runEnd) runs[runs.length - 1] = (runs[runs.length - 1] ?? 0) + 1;
+        else runs.push(index, 1);
+        runEnd = index + 1;
+        values.push(value);
+      }
     }
-  }
+  });
   if (values.length === 0) return null;
   const stored = emptyLike(lane, values.length);
   stored.set(values);
