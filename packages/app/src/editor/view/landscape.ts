@@ -10,6 +10,7 @@ import {
 } from '@open-northland/render';
 import type { MapObjectLoader, MapObjectsData } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
+import { type MovedCells, takeMovedCells } from './moved-cells.js';
 
 /** The renderer's layer of landscape objects, as the editor writes it. */
 export interface LandscapeSurface {
@@ -24,6 +25,9 @@ interface Placed {
   readonly level: number;
   readonly sprite: MapObjectSprite;
 }
+
+/** Whether the node `(hx, hy)` is to be placed again. */
+type NodeTest = (hx: number, hy: number) => boolean;
 
 /** A box's objects as the loader reads them, placement by placement with its node and type name. */
 interface Listed {
@@ -53,7 +57,7 @@ export interface DrawnLandscape {
   /** The object lanes changed inside `box`. */
   objectsChanged(box: NodeBox): void;
   /** The heights or the shade changed inside `box`: the objects whose node or walk footprint lies on
-   *  it take the new ground. */
+   *  it take the new ground. With the moved cells given, only the objects near a moved cell of `box`. */
   groundChanged(box: CellBox): void;
   /** The nodes the world draws itself or stands on, row-major over the half-cell lattice. */
   setBare(nodes: ReadonlySet<number>): void;
@@ -71,11 +75,24 @@ export interface DrawnLandscape {
   boundsAt(node: number): ReturnType<typeof mapObjectBounds>;
 }
 
+/** Whether an object on node `(hx, hy)` stands near a moved cell: the cells whose box a
+ *  {@link DrawnLandscape.groundChanged} of that one cell would place the object again in. */
+function standsNearMoved(cells: MovedCells, hx: number, hy: number, footprintReach: number): boolean {
+  const first = (node: number): number =>
+    Math.ceil((node - footprintReach + 1) / HALF_CELLS_PER_CELL) - SHADE_SAMPLE_CELLS - 1;
+  const last = (node: number): number =>
+    Math.floor((node + footprintReach) / HALF_CELLS_PER_CELL) + SHADE_SAMPLE_CELLS;
+  return cells.anyWithin(first(hx), last(hx), first(hy), last(hy));
+}
+
+/** `moved` marks the cells whose height or shade moved (`GroundScene.moved`); without it a ground change
+ *  places every object of its box again. */
 export function createDrawnLandscape(
   terrain: EditorTerrain,
   surface: LandscapeSurface,
   loader: MapObjectLoader,
   footprintReach: number,
+  moved?: Uint8Array,
 ): DrawnLandscape {
   const { lanes, names } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
@@ -103,8 +120,8 @@ export function createDrawnLandscape(
   };
 
   /** The objects the lanes hold inside `box` now as a list the loader reads, with the node and the
-   *  type of each. */
-  const listed = (box: NodeBox): Listed => {
+   *  type of each; only the nodes `keep` keeps. */
+  const listed = (box: NodeBox, keep: NodeTest | undefined): Listed => {
     const types: string[] = [];
     const typeIndex = new Map<string, number>();
     const placements: number[] = [];
@@ -117,7 +134,7 @@ export function createDrawnLandscape(
       for (let hx = box.minHx; hx <= box.maxHx; hx++) {
         const node = hy * nodeWidth + hx;
         const type = names.objects[lanes.objectType[node] ?? NO_OBJECT];
-        if (type === undefined) continue;
+        if (type === undefined || (keep !== undefined && !keep(hx, hy))) continue;
         let index = typeIndex.get(type);
         if (index === undefined) {
           index = types.length;
@@ -145,17 +162,18 @@ export function createDrawnLandscape(
     maxHy: Math.min(nodeHeight - 1, box.maxHy),
   });
 
-  /** Place the objects of `box` again and bring the layer to them; resolves with the list placed. */
-  const refresh = async (asked: NodeBox): Promise<MapObjectsData> => {
+  /** Place the objects of `box` again, of its nodes those `keep` keeps, and bring the layer to them;
+   *  resolves with the list placed. */
+  const refresh = async (asked: NodeBox, keep?: NodeTest): Promise<MapObjectsData> => {
     const box = clip(asked);
-    const { objects, nodes, typeOf } = listed(box);
+    const { objects, nodes, typeOf } = listed(box, keep);
     const loaded = nodes.length === 0 ? null : await loader(objects);
     const stands = new Set(nodes);
     for (let hy = box.minHy; hy <= box.maxHy; hy++) {
       for (let hx = box.minHx; hx <= box.maxHx; hx++) {
         const node = hy * nodeWidth + hx;
         const before = placed.get(node);
-        if (before === undefined || stands.has(node)) continue;
+        if (before === undefined || stands.has(node) || (keep !== undefined && !keep(hx, hy))) continue;
         placed.delete(node);
         if (!bare.has(node)) surface.removeMapObject(before.sprite);
       }
@@ -198,15 +216,26 @@ export function createDrawnLandscape(
       enqueue(async () => {
         await refresh(box);
       }),
-    groundChanged: (box) =>
+    groundChanged: (box) => {
+      // Taken now, when the renderer has drawn the moved cells of `box`: a later change marks its own.
+      const cells = moved === undefined ? undefined : takeMovedCells(moved, terrain.width, box);
+      if (cells === null) return;
+      const keep =
+        cells === undefined
+          ? undefined
+          : (hx: number, hy: number) => standsNearMoved(cells, hx, hy, footprintReach);
       enqueue(async () => {
-        await refresh({
-          minHx: (box.minCol - SHADE_SAMPLE_CELLS) * HALF_CELLS_PER_CELL - footprintReach,
-          maxHx: (box.maxCol + SHADE_SAMPLE_CELLS + 1) * HALF_CELLS_PER_CELL - 1 + footprintReach,
-          minHy: (box.minRow - SHADE_SAMPLE_CELLS) * HALF_CELLS_PER_CELL - footprintReach,
-          maxHy: (box.maxRow + SHADE_SAMPLE_CELLS + 1) * HALF_CELLS_PER_CELL - 1 + footprintReach,
-        });
-      }),
+        await refresh(
+          {
+            minHx: (box.minCol - SHADE_SAMPLE_CELLS) * HALF_CELLS_PER_CELL - footprintReach,
+            maxHx: (box.maxCol + SHADE_SAMPLE_CELLS + 1) * HALF_CELLS_PER_CELL - 1 + footprintReach,
+            minHy: (box.minRow - SHADE_SAMPLE_CELLS) * HALF_CELLS_PER_CELL - footprintReach,
+            maxHy: (box.maxRow + SHADE_SAMPLE_CELLS + 1) * HALF_CELLS_PER_CELL - 1 + footprintReach,
+          },
+          keep,
+        );
+      });
+    },
     setBare: (next) =>
       enqueue(() => {
         const back: MapObjectSprite[] = [];

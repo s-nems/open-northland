@@ -203,6 +203,30 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     expect(shadeOfStone()).toBe(70);
   });
 
+  it('places again only the objects near the moved cells of a changed box, and takes their marks', async () => {
+    const { model, terrain } = openMap();
+    const fake = layer(terrain, new Map());
+    const moved = new Uint8Array(WIDTH * HEIGHT);
+    const landscape = createDrawnLandscape(terrain, fake.surface, fake.loader, REACH, moved);
+    await landscape.load();
+    const listed = fake.calls.listed;
+    const far = Math.floor(STONE.hy / 2) * WIDTH + Math.floor((STONE.hx + REACH) / 2);
+    const edit = model.editTerrain(null);
+    edit.set('elevation', far, 70);
+    edit.finish(STEP);
+    moved[far] = 1;
+    const whole = { minCol: 0, maxCol: WIDTH - 1, minRow: 0, maxRow: HEIGHT - 1 };
+    landscape.groundChanged(whole);
+    await landscape.settled();
+    // The stone, whose walk footprint reaches the moved cell; the tree is not listed.
+    expect(fake.calls.listed - listed).toBe(1);
+    expect([...fake.sprites].find((sprite) => sprite.x === STONE.hx)?.brightness).toBe(70);
+    expect(moved.every((mark) => mark === 0)).toBe(true);
+    landscape.groundChanged(whole);
+    await landscape.settled();
+    expect(fake.calls.listed - listed).toBe(1);
+  });
+
   it('keeps the objects on bare nodes off the layer and brings back the ones a later world frees', async () => {
     const { model, landscape, shown } = drawn();
     await landscape.load();

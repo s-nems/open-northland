@@ -201,6 +201,7 @@ export async function buildMapScene(
       renderer,
       withWallLooks(landscapeObjectLoader(app, renderer, ir, elevation, pack), ir),
       walkFootprintReach(ir),
+      ground.moved,
     );
     const records = landscapeRecordsByName(ir);
     const waves = createDrawnWaves(

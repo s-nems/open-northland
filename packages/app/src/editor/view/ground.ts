@@ -36,6 +36,9 @@ export interface GroundRedraw {
  */
 export interface GroundScene {
   readonly drawn: DrawnGround;
+  /** 1 for each cell, row-major, whose height or shade a write moved and which the landscape has not
+   *  taken yet (`takeMovedCells`). */
+  readonly moved: Uint8Array;
   /** Write `box` of a changed lane into the scene lanes; null for a lane the ground does not draw. */
   write(lane: CellLane, box: CellBox): GroundRedraw | null;
   /** Write the nodes of `box` of the changed road kind lane into the scene lane. */
@@ -106,6 +109,7 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
   };
   const elevation = new Uint8Array(cells);
   const brightness = new Uint8Array(cells);
+  const moved = new Uint8Array(cells);
   const whole: CellBox = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
 
   const ruleSource = {
@@ -123,7 +127,7 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
       for (let column = box.minCol; column <= box.maxCol; column++) write(row * width + column, column, row);
     }
   };
-  /** Shade `box` again; returns the cells whose shade changed, null for none. */
+  /** Shade `box` again, marking the cells whose shade changed as moved; returns them, null for none. */
   const shade = (box: CellBox): CellBox | null => {
     let minCol = width;
     let maxCol = -1;
@@ -134,6 +138,7 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
       const value = exception === NO_SHADE_EXCEPTION ? shadeAt(column, row) : (exception ?? 0);
       if (brightness[cell] === value) return;
       brightness[cell] = value;
+      moved[cell] = 1;
       minCol = Math.min(minCol, column);
       maxCol = Math.max(maxCol, column);
       minRow = Math.min(minRow, row);
@@ -183,6 +188,9 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
         const reach = shadeReachOfElevation(box, width, height);
         shade(reach);
         // The ground's own hillshade follows the heights over the whole reach.
+        each(reach, (cell) => {
+          moved[cell] = 1;
+        });
         return { box: reach, edit: 'height', lifted: reach };
       }
       case 'shade':
@@ -203,11 +211,13 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
       elevation[cell] = lanes.elevation[cell] ?? 0;
     });
     shade(whole);
+    moved.fill(0);
     copyRoadKinds({ minHx: 0, maxHx: nodeWidth - 1, minHy: 0, maxHy: height * HALF_CELLS_PER_CELL - 1 });
   }
 
   return {
     drawn: { width, height, ground, transitions, elevation, brightness, roadKinds },
+    moved,
     write,
     writeRoadKinds: copyRoadKinds,
     renamed(dictionary) {
