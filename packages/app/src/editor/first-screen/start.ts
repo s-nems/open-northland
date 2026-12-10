@@ -50,10 +50,7 @@ export function createStartDialogs(deps: StartDialogsDeps): StartDialogs {
   const swatchesOf = (grounds: readonly string[]): Promise<ReadonlyMap<string, GroundSwatch>> => {
     const rules = groundRulesOf(deps.ir);
     const patterns = buildGroundPatternIndex(deps.ir);
-    return loadGroundSwatches(
-      { ...rules, materials: rules.materials.filter((material) => grounds.includes(material.name)) },
-      { groundFor: (name) => patterns.get(name) },
-    );
+    return loadGroundSwatches(rules, { groundFor: (name) => patterns.get(name) }, grounds);
   };
   const listed = (): Promise<readonly GameMapRow[] | null> =>
     loadMapSources().then(

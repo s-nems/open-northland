@@ -21,16 +21,21 @@ const VOID_SWATCH: GroundSwatch = { colour: 0x000000, picture: undefined };
 /**
  * The swatch of each material a tool paints, as the ground's pages give it: the pattern the material
  * takes at the map's first cell, and void black as the map shows it. A material whose pattern the
- * texture set lacks has none.
+ * texture set lacks has none. With `only`, the swatches of those materials alone, reading their pages
+ * alone.
  */
 export async function loadGroundSwatches(
   rules: Pick<GroundRules, 'materials' | 'patternAt' | 'rankOf'>,
   textures: Pick<TerrainTextureSet, 'groundFor'>,
+  only?: readonly string[],
 ): Promise<ReadonlyMap<string, GroundSwatch>> {
   // Void is the last material.
   const voidMaterial = rules.materials.at(-1)?.name;
   const painted = rules.materials.filter(
-    (material) => material.tool !== null && material.name !== voidMaterial,
+    (material) =>
+      material.tool !== null &&
+      material.name !== voidMaterial &&
+      (only === undefined || only.includes(material.name)),
   );
   const patterns = painted.map((material) =>
     textures.groundFor?.(rules.patternAt(rules.rankOf(material.name), 0, 0)),
@@ -44,7 +49,8 @@ export async function loadGroundSwatches(
     }),
   );
   const swatches = new Map<string, GroundSwatch>();
-  if (voidMaterial !== undefined) swatches.set(voidMaterial, VOID_SWATCH);
+  if (voidMaterial !== undefined && (only === undefined || only.includes(voidMaterial)))
+    swatches.set(voidMaterial, VOID_SWATCH);
   for (const [index, material] of painted.entries()) {
     const pattern = patterns[index];
     if (pattern === undefined) continue;
