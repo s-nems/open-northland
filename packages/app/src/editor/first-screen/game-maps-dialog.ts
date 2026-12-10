@@ -1,4 +1,4 @@
-import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
+import { button, element, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
@@ -7,7 +7,7 @@ import { shownMapText } from '../shell/map-text.js';
 import { foundRows, type GameMapRow } from './game-map-rows.js';
 
 /** Design px, an editor design value. */
-const DIALOG_WIDTH = 760;
+const DIALOG_WIDTH = 1040;
 const LINE_JOINER = ' · ';
 
 export interface GameMapsDialogDeps {
@@ -34,7 +34,9 @@ function rowLine(row: GameMapRow, words: EditorMessages): string {
 
 /**
  * „Otwórz kopię mapy z gry”: the game's maps by name with a search that folds case and diacritics, each
- * with „Otwórz kopię”. The search field holds the keyboard when it opens; Tab walks the rows' buttons.
+ * with „Otwórz kopię”, and beside the list the preview, description and „Otwórz kopię” of the row under
+ * the pointer or the keyboard. The search field holds the keyboard when it opens; Tab walks the rows'
+ * buttons.
  */
 export function openGameMapsDialog(deps: GameMapsDialogDeps): { close(): void } {
   const { words } = deps;
@@ -52,8 +54,55 @@ export function openGameMapsDialog(deps: GameMapsDialogDeps): { close(): void } 
   dialog.element.classList.add('editor-first__mapsdialog');
   const search = createSearchField(own.search, 'editor-first__search', () => draw());
   const list = element('ul', 'editor-first__maps');
-  dialog.body.append(search.element, list);
+  const pane = element('aside', 'editor-first__preview');
+  const frame = element('div', 'editor-first__previewframe');
+  const picture = element('img', '');
+  picture.alt = '';
+  frame.append(picture);
+  const paneName = element('b', 'editor-maptext');
+  const paneLine = element('span', 'editor-first__previewline');
+  const paneText = element('p', 'editor-first__previewtext');
+  const paneOpen = button('on-button on-button--primary');
+  write(paneOpen, own.open);
+  pane.append(frame, paneName, paneLine, paneText, paneOpen);
+  setHidden(pane, true);
+  const columns = element('div', 'editor-first__mapscolumns');
+  columns.append(list, pane);
+  dialog.body.append(search.element, columns);
   search.input.focus();
+
+  const openCopy = (row: GameMapRow): void => {
+    dialog.close();
+    deps.open(row.id);
+  };
+  const items = new Map<GameMapRow, HTMLElement>();
+  const rowOf = new WeakMap<Element, GameMapRow>();
+  /** The row the pane shows; null while the list is empty. */
+  let previewed: GameMapRow | null = null;
+  const preview = (row: GameMapRow | null): void => {
+    if (previewed !== null) items.get(previewed)?.removeAttribute('aria-current');
+    previewed = row;
+    setHidden(pane, row === null);
+    if (row === null) return;
+    items.get(row)?.setAttribute('aria-current', 'true');
+    setHidden(picture, row.previewUrl === null);
+    if (row.previewUrl !== null && picture.getAttribute('src') !== row.previewUrl)
+      picture.src = row.previewUrl;
+    write(paneName, rowName(row));
+    write(paneLine, rowLine(row, words));
+    write(paneText, row.description === null ? '' : shownMapText(row.description, { lineBreaks: true }));
+    setTip(paneOpen, formatMessage(own.openTip, { name: rowName(row) }));
+  };
+  paneOpen.addEventListener('click', () => {
+    if (previewed !== null) openCopy(previewed);
+  });
+  const previewUnder = (event: Event): void => {
+    const item = event.target instanceof Element ? event.target.closest('.editor-first__map') : null;
+    const row = item === null ? undefined : rowOf.get(item);
+    if (row !== undefined && row !== previewed) preview(row);
+  };
+  list.addEventListener('pointerover', previewUnder);
+  list.addEventListener('focusin', previewUnder);
 
   const rowElement = (row: GameMapRow): HTMLElement => {
     const item = element('li', 'editor-first__map');
@@ -67,11 +116,10 @@ export function openGameMapsDialog(deps: GameMapsDialogDeps): { close(): void } 
     write(open, own.open);
     setTip(open, formatMessage(own.openTip, { name: rowName(row) }));
     open.dataset.mapId = row.id;
-    open.addEventListener('click', () => {
-      dialog.close();
-      deps.open(row.id);
-    });
+    open.addEventListener('click', () => openCopy(row));
     item.append(text, open);
+    items.set(row, item);
+    rowOf.set(item, row);
     return item;
   };
   const note = (text: string): HTMLElement => {
@@ -81,12 +129,16 @@ export function openGameMapsDialog(deps: GameMapsDialogDeps): { close(): void } 
   };
   function draw(): void {
     if (rows === undefined) return;
+    items.clear();
     if (rows === null) {
       list.replaceChildren(note(own.unavailable));
+      preview(null);
       return;
     }
     const shown = foundRows(rows, search.input.value);
     list.replaceChildren(...(shown.length === 0 ? [note(own.none)] : shown.map(rowElement)));
+    // The pane keeps the row it showed while a search still lists it, else takes the first.
+    preview(previewed !== null && shown.includes(previewed) ? previewed : (shown[0] ?? null));
   }
   void deps.rows.then((read) => {
     rows = read;

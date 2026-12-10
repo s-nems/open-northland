@@ -86,6 +86,22 @@ describe('the game maps a copy is made of', () => {
     ]);
   });
 
+  it('previews a map by its terrain minimap, else its own picture, with its description', () => {
+    const rows = gameMapRows(
+      [
+        source('nil', {}, { description: { pol: 'Dolina rzeki.' } }),
+        source('pobrana', { pictureUrl: 'blob:own' }, { minimap: false }),
+        source('goła', {}, { minimap: false }),
+      ],
+      'pol',
+      compare,
+    );
+    const row = (id: string) => rows.find((each) => each.id === id);
+    expect(row('nil')).toMatchObject({ description: 'Dolina rzeki.', previewUrl: '/maps/nil.map.png' });
+    expect(row('pobrana')).toMatchObject({ description: null, previewUrl: 'blob:own' });
+    expect(row('goła')?.previewUrl).toBeNull();
+  });
+
   it('finds a map by any word of its name or id, without diacritics', () => {
     const rows = gameMapRows(
       [source('wody_nilu', {}, { name: { pol: 'WODY NILU' } }), source('zamek')],

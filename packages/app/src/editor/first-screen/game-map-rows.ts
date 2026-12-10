@@ -1,5 +1,6 @@
 import { isMultiplayerMapType, type Language } from '@open-northland/data';
 import type { MapKind } from '@open-northland/editor/players';
+import { minimapUrl } from '../../content/map-source/files.js';
 import type { MapSource } from '../../content/map-source/sources.js';
 import { localizedMapText } from '../../game/map/strings.js';
 import { tutorialStepOf } from '../../game/map/tutorial.js';
@@ -20,6 +21,11 @@ export interface GameMapRow {
   readonly group: GameMapGroup;
   /** The seats a person or the computer may play. */
   readonly players: number;
+  /** What the game's list says of it in the reader's language; null without a description. */
+  readonly description: string | null;
+  /** Where its preview shows from: the terrain minimap the game ships, else its own picture; null
+   *  without either. */
+  readonly previewUrl: string | null;
 }
 
 /**
@@ -36,7 +42,7 @@ export function gameMapRows(
 ): readonly GameMapRow[] {
   const placed = sources
     .filter((source) => source.editor !== true && source.refused === undefined && !source.stale)
-    .map(({ entry }) => {
+    .map(({ entry, pictureUrl, catalog, local }) => {
       const { campaign } = entry;
       const row: GameMapRow = {
         id: entry.id,
@@ -45,6 +51,12 @@ export function gameMapRows(
         group:
           campaign === undefined ? 'free' : tutorialStepOf(campaign) === undefined ? 'campaign' : 'tutorial',
         players: (entry.players ?? []).filter((slot) => slot.type !== 'none').length,
+        description: localizedMapText(entry.description, language) ?? null,
+        // Only a shipped map's minimap is served; an installed map shows its own picture.
+        previewUrl:
+          entry.minimap && catalog === undefined && local === undefined
+            ? minimapUrl(entry.id)
+            : (pictureUrl ?? null),
       };
       return { row, campaign };
     });
