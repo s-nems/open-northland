@@ -17,7 +17,7 @@ import {
   Settler,
   StayPoint,
 } from '../../components/index.js';
-import { includesSortedId, insertSortedById, removeSortedById } from '../../core/sorted-id.js';
+import { includesSortedId, insertSortedById } from '../../core/sorted-id.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { territoryRangeIn } from '../livestock/assignment.js';
@@ -102,8 +102,13 @@ export function heldByAngerAlone(world: World, e: Entity): boolean {
  * the last one rather than the herd.
  */
 export class GrazingFields {
-  /** Grazers the standing drive can move, ascending id; see {@link wanderers}. */
-  private readonly wandererIds: Entity[] = [];
+  /** Grazers the standing drive can move, ascending id, as of the last read; see {@link wanderers}. */
+  private wandererIds: Entity[] = [];
+  /** The ids that started wandering since {@link wandererIds} was merged, in no order: a read merges them
+   *  in one pass, where a sorted insert or removal per flip shifts the whole list. */
+  private readonly startedWandering: Entity[] = [];
+  /** Whether an id stopped wandering since the merge. */
+  private stoppedWandering = false;
   private wandering = new Uint8Array(0);
   private roles = new Uint8Array(0);
   /** Each stander's node, {@link NO_NODE} off the field. */
@@ -140,7 +145,28 @@ export class GrazingFields {
   /** The grazers the standing drive can move, ascending id: one stacked off a kept field, or claimed
    *  livestock with a leash to range over. A wild keeper or a leashless one only holds its spot. */
   get wanderers(): readonly Entity[] {
+    if (this.startedWandering.length > 0 || this.stoppedWandering) this.mergeWanderers();
     return this.wandererIds;
+  }
+
+  /** {@link wandererIds} with the flips since the last merge: the ids still flagged, and the started ones
+   *  sorted in, each once. */
+  private mergeWanderers(): void {
+    const started = this.startedWandering.sort((a, b) => a - b);
+    const held = this.wandererIds;
+    const merged: Entity[] = [];
+    let at = 0;
+    const take = (e: Entity): void => {
+      if (this.wandering[e] === 1 && merged[merged.length - 1] !== e) merged.push(e);
+    };
+    for (const e of started) {
+      while (at < held.length && (held[at] as Entity) <= e) take(held[at++] as Entity);
+      take(e);
+    }
+    while (at < held.length) take(held[at++] as Entity);
+    this.wandererIds = merged;
+    started.length = 0;
+    this.stoppedWandering = false;
   }
 
   /** Whether `e` stands on the field with no other drive holding it. */
@@ -206,7 +232,9 @@ export class GrazingFields {
     this.nextOnNode = new Int32Array(size);
     this.firstOnNode.fill(NO_ENTRY);
     this.keeperByNode.fill(NO_ENTRY);
-    this.wandererIds.length = 0;
+    this.wandererIds = [];
+    this.startedWandering.length = 0;
+    this.stoppedWandering = false;
     this.dirty.length = 0;
     for (const e of this.world.canonicalQuery(...ANIMAL_MEMBERSHIP)) this.resync(e);
     this.elect();
@@ -244,8 +272,8 @@ export class GrazingFields {
       (this.keepers[e] !== 1 || (this.claims[e] === 1 && (this.ranges[e] ?? 0) > 0));
     if (wanders === (this.wandering[e] === 1)) return;
     this.wandering[e] = wanders ? 1 : 0;
-    if (wanders) insertSortedById(this.wandererIds, e, idOf);
-    else removeSortedById(this.wandererIds, e, idOf);
+    if (wanders) this.startedWandering.push(e);
+    else this.stoppedWandering = true;
   }
 
   private enter(e: Entity, node: NodeId): void {
@@ -372,7 +400,7 @@ export class GrazingFields {
       const stacked = this.keeperAt(this.nodeOf(e)) !== e;
       if (stacked || (this.claimed(e) && this.rangeOf(e) > 0)) wanderers.push(e);
     }
-    const held = this.wandererIds;
+    const held = this.wanderers;
     if (wanderers.length !== held.length || wanderers.some((e, i) => held[i] !== e)) wrong++;
     return wrong === 0 ? [] : [`grazingFields: ${wrong} checks disagree with a fresh election`];
   }
