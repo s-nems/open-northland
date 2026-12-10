@@ -65,7 +65,8 @@ export function unitEditSummary(times) {
  * land under the height and water rows, so they measure the same ground whatever the map holds there.
  * A `diagonal` row drags from corner to corner of the view instead, so its stroke's box is as large as
  * a stroke's gets and its end pays what is done over that box. A `swatch` row picks that place of the
- * tint palette first. The `area` row drags a weather area, which changes the map once, at its end.
+ * tint palette first. The `area` row drags a weather area, which changes the map once, at its end. A row
+ * with `layers` switches those view bar layers on for its drag, so each stamp pays their redraw.
  */
 export const STROKE = {
   stamps: 30,
@@ -76,6 +77,7 @@ export const STROKE = {
   targetP95Ms: 33,
   rows: [
     { name: 'ground, radius 5', key: 'b', size: 11, keeps: false },
+    { name: 'ground, radius 12, flat layer', key: 'b', size: 25, keeps: false, layers: ['flat'] },
     { name: 'ground, radius 12', key: 'b', size: 25, keeps: true },
     { name: 'height, radius 5', key: 'r', size: 11, keeps: false },
     { name: 'height, radius 12', key: 'r', size: 25, keeps: false },

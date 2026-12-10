@@ -336,6 +336,8 @@ async function measureStrokes(page) {
       await blur(page);
       await stepBrush(page, row.roadWidth - 1);
     }
+    for (const layer of row.layers ?? []) await page.click(`.editor-viewbar__layer[data-layer="${layer}"]`);
+    await blur(page);
     if (row.swatch !== undefined) {
       await page.locator('.editor-tints__grid .editor-swatch').nth(row.swatch).click();
       await blur(page);
@@ -455,6 +457,8 @@ async function measureStrokes(page) {
       `${row.name}: ${stamp.stamps} stamps, median ${fixed(stamp.medianMs, 2)} ms, worst ${fixed(stamp.maxMs, 2)} ms, target ${STROKE.targetStampMs} ms`,
     );
     reports.push(report);
+    for (const layer of row.layers ?? []) await page.click(`.editor-viewbar__layer[data-layer="${layer}"]`);
+    await blur(page);
     if (row.keeps) continue;
     await page.keyboard.press('Control+z');
     await page.evaluate(() => window.__opennorthlandEditor.idle());
