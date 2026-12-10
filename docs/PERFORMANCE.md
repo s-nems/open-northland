@@ -258,7 +258,9 @@ A browser reached over CDP keeps the flags and window position it started with, 
 with a fresh profile, `--mute-audio`, `--autoplay-policy=no-user-gesture-required` and
 `--enable-automation`, plus the ANGLE backend to measure (`--use-gl=angle --use-angle=d3d11` for Windows
 Chrome driven from WSL). `--enable-automation` sets `navigator.webdriver` as a Playwright launch does;
-without it the menu fetches the live news feed and its console error voids the run. Its load is
+without it the menu fetches the live news feed and its console error voids the run. Add
+`--disable-back-forward-cache`, as a Playwright launch does: otherwise each page a run navigates away from
+stays on the renderer heap. The browser's load is
 outside the load gate's host, which then reads only the dev server and the script; the report says so
 and names the browser version and endpoint beside the adapter. Over CDP, `ON_BENCH_VIEWPORT` is emulated
 on the page rather than applied to the window, so the page renders at `WxH` whatever the window's frame

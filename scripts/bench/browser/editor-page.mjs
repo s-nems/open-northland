@@ -31,7 +31,19 @@ export async function taskSeconds(cdp) {
 /** Opens the editor at `?search` on `origin` and waits until it shows the map; the page's ms from the
  *  navigation to the first frame the map's status bar stood in. */
 export async function openEditor(page, origin, search) {
-  await page.goto(new URL(`/?${search}`, origin).href);
+  // A browser reached over CDP keeps the back/forward cache Playwright's own launch turns off, so every
+  // map left would stay on the renderer heap until it thrashes. A replaced history entry cannot come back,
+  // so its page is let go.
+  const navigated = page.waitForEvent('framenavigated', {
+    predicate: (frame) => frame === page.mainFrame(),
+    timeout: OPEN_TIMEOUT_MS,
+  });
+  // After this evaluation returns, so the navigation does not destroy the context it answers from.
+  await page.evaluate(
+    (href) => setTimeout(() => location.replace(href)),
+    new URL(`/?${search}`, origin).href,
+  );
+  await navigated;
   await page.waitForFunction(
     () => {
       const shown = document.querySelector('.boot-card') === null && document.querySelector('.editor-status');
