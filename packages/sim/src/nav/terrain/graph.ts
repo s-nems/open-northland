@@ -73,6 +73,19 @@ export function compactLane(values: ArrayLike<number>): ArrayLike<number> {
 /** The road revision of a graph no road network has been mirrored into yet; world revisions start at 0. */
 const UNSYNCED_ROAD_REVISION = -1;
 
+/** A road network's nodes in the order they were laid, with the distances and networks they make. */
+interface ForgottenRoads {
+  readonly nodes: readonly NodeId[];
+  readonly distances: RoadDistanceField;
+  readonly networks: RoadNetworks;
+}
+
+function sameNodes(a: readonly NodeId[], b: readonly NodeId[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 /** The half-cell box holding every node of one static component. */
 export interface ComponentBox {
   readonly minX: number;
@@ -111,6 +124,9 @@ export class TerrainGraph extends TerrainEdges {
   private roadDistances: RoadDistanceField | undefined;
   /** The connected road networks, allocated with the first road. */
   private roadNetworks: RoadNetworks | undefined;
+  /** The roads {@link forgetRoads} dropped with their distances and networks, which a sync laying the
+   *  same nodes in the same order takes back instead of computing them again. */
+  private forgotten: ForgottenRoads | null = null;
   /** Per-node {@link routeFactorOf} the land route search weighs a step onto the node by. */
   private readonly routeFactors: Uint8Array;
   /** Per-node {@link resistanceAt} on walkable ground and 0 where a walker never stands, the one read a
@@ -278,11 +294,22 @@ export class TerrainGraph extends TerrainEdges {
       this.roadNodes.push(node);
     }
     if (this.roadNodes.length > 0 || this.roadDistances !== undefined) {
-      this.roadDistances ??= new RoadDistanceField(this.width, this.height);
-      this.roadDistances.rebuild(this.roadNodes);
-      this.roadNetworks ??= new RoadNetworks(this.width, this.height);
-      this.roadNetworks.clear();
-      for (const node of this.roadNodes) this.roadNetworks.add(node);
+      const forgotten = this.forgotten;
+      this.forgotten = null;
+      if (
+        this.roadDistances === undefined &&
+        forgotten !== null &&
+        sameNodes(forgotten.nodes, this.roadNodes)
+      ) {
+        this.roadDistances = forgotten.distances;
+        this.roadNetworks = forgotten.networks;
+      } else {
+        this.roadDistances ??= new RoadDistanceField(this.width, this.height);
+        this.roadDistances.rebuild(this.roadNodes);
+        this.roadNetworks ??= new RoadNetworks(this.width, this.height);
+        this.roadNetworks.clear();
+        for (const node of this.roadNodes) this.roadNetworks.add(node);
+      }
     }
     this.roadRevision = revision;
   }
@@ -294,6 +321,8 @@ export class TerrainGraph extends TerrainEdges {
    */
   forgetRoads(): void {
     for (const node of this.roadNodes) this.setRoad(node, false);
+    if (this.roadDistances !== undefined && this.roadNetworks !== undefined)
+      this.forgotten = { nodes: this.roadNodes, distances: this.roadDistances, networks: this.roadNetworks };
     this.roadNodes = [];
     this.roadDistances = undefined;
     this.roadNetworks = undefined;
