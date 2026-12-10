@@ -203,12 +203,16 @@ export function createDrawnLandscape(
   /** Take off the layer the objects of `box` placed before whose node, of those `keep` keeps, holds
    *  none of `nodes` now. */
   const removeGone = (box: NodeBox, nodes: readonly number[], keep: NodeTest | undefined): void => {
-    const stands = new Set(nodes);
+    if (placed.size === 0) return;
+    // `nodes` ascend as the box is walked, so one cursor tells which node still holds an object.
+    let next = 0;
     for (let hy = box.minHy; hy <= box.maxHy; hy++) {
       for (let hx = box.minHx; hx <= box.maxHx; hx++) {
         const node = hy * nodeWidth + hx;
+        const stands = nodes[next] === node;
+        if (stands) next++;
         const before = placed.get(node);
-        if (before === undefined || stands.has(node) || (keep !== undefined && !keep(hx, hy))) continue;
+        if (before === undefined || stands || (keep !== undefined && !keep(hx, hy))) continue;
         placed.delete(node);
         if (!bare.has(node)) surface.removeMapObject(before.sprite);
       }
