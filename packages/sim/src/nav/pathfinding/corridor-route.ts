@@ -47,7 +47,7 @@ const OUTSIDE = 1;
 /** The standing bodies a collider's node search also keeps off: per-node player bits and the bits that
  *  block the walker, as a {@link BlockLanes} holds them. */
 export interface CorridorBodies {
-  readonly players: Uint16Array;
+  readonly players: Uint32Array;
   readonly hostile: number;
 }
 

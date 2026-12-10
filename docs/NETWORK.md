@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 89` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 90` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -858,7 +858,7 @@ Each value verified against its constant; the owning package is in brackets.
 | --- | --- | --- |
 | `TICKS_PER_SECOND`, `TICK_MS` [protocol] | 12, 1000/12 ms | Frames per second at speed 1, the sim's rate. |
 | `MAX_SPEED` [protocol] | 8 | Requested speed. |
-| `MAX_SEATS` [protocol] | 16 | Seat indices, the sim's `MAX_PLAYERS`; observers have no slot limit. |
+| `MAX_SEATS` [protocol] | 20 | Seat indices, the sim's `MAX_PLAYERS`; observers have no slot limit. |
 | `DEFAULT_MAX_ROOMS` [server] | 64 | Rooms per relay when `RELAY_MAX_ROOMS` is unset. |
 | `MAX_COMMANDS_PER_TICK` [protocol] | 20 | Gestures one member lands on one tick; a client's gestures in flight. |
 | `MAX_ENVELOPE_BYTES`, `MAX_COMMAND_BYTES_PER_TICK` [protocol] | 512 KiB, 1 MiB | One envelope as JSON; envelopes one member lands on one tick. |

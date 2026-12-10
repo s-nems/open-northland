@@ -21,7 +21,7 @@ export type UntypedReason =
 /** Why a source row the game reads is left out: the typed form cannot hold it, so it may change play.
  *  No shipped map has one; each is counted and warned of. */
 export type LostReason =
-  /** A row naming a seat past 15, and the program of such a seat. */
+  /** A row naming a seat past 19, and the program of such a seat. */
   | 'seatPastSeats'
   /** A row naming a tribe, job, house type or good no slug of the content stands for. */
   | 'nameWithoutRecord'
@@ -173,7 +173,9 @@ export type ChangeKind =
   | 'labelCut'
   /** An animal spawned at an age that is neither the adult's nor the young one's job, stored as
    *  `adult`: the game spawns it grown. */
-  | 'grownAnimal';
+  | 'grownAnimal'
+  /** A `FindPos` of a player past 15, stored as `always`: the game keeps no explored map of one. */
+  | 'exploredAtOnce';
 
 /** How the lift of one script went: what it resolved, lost, left out and changed, by reason. */
 export interface ScriptLiftReport {

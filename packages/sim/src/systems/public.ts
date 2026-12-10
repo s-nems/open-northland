@@ -4,8 +4,9 @@
 // follow the sim instead of copying it; those exports carry no note of their own.
 
 // The scripted handlers' round, so a real-content probe can step to a seat's turn, and the turns between
-// two scans of a range condition, which the map editor's plan states.
-export { AI_HANDLER_ROUND_TICKS } from './ai-shared/cadence.js';
+// two scans of a range condition, which the map editor's plan states; and a seat's decision interval, so a
+// real-content scenario steps whole decisions.
+export { AI_HANDLER_ROUND_TICKS, COMPUTER_DECISION_INTERVAL_TICKS } from './ai-shared/cadence.js';
 // The scout chase's cap, asserted by the scout-village scene.
 export { SCOUT_CHASERS_PER_SCOUT } from './ai-shared/military/defence/militia.js';
 // The band the assistant's flag follow keeps a gatherer's flag in.

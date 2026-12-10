@@ -23,7 +23,7 @@ export function isAmount(value: number): boolean {
   return isInt32(value) && value >= 1;
 }
 
-/** Whether script player `player` is a seat: 0..15, one per sim player. */
+/** Whether script player `player` is a seat: 0..19, one per sim player. */
 export function isSeat(player: number): boolean {
   return Number.isInteger(player) && player >= 0 && player <= SEAT_MAX;
 }

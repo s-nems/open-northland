@@ -266,7 +266,7 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 4 | `GoodsInVehicles` | `goodsAmountInGroup` (vehicles) | 12, 6, 7 | vehicles with the id hold at least `amount` of the good in total, read under the hold's alias | 3 |
 | 5 | `GoodsInHouses` | `goodsAmountInGroup` (buildings) | 14, 6, 7 | houses with the id hold at least `amount` of the good in total | 10 |
 | 6 | `GoodsGlobal` | `goodsAmount` | 1, 6, 7 | the player's houses hold at least `amount` of the good as their own stock: everything a storage or a home shelves, of a workplace only what it makes, never its inputs | 11 |
-| 7 | `FindPos` | `pointRevealed` | 1, 16, 17 | the map point has been explored by the player (player 16 or more: always) | 23 |
+| 7 | `FindPos` | `pointRevealed` | 1, 16, 17 | the map point has been explored by the player (player 16 or more: always). Here: every seat keeps an explored map; an imported line of player 16 or more is stored as `always` ([MAP-FOLDER.md](MAP-FOLDER.md) `exploredAtOnce`) | 23 |
 | 8 | `FindHumans` | `groupRevealed` (people) | 1, 10 | any human with the id stands on a point explored by the player, a human aboard a vehicle counting where the vehicle stands | 0 |
 | 9 | `FindVehicles` | `groupRevealed` (vehicles) | 1, 12 | as above for vehicles | 6 |
 | 10 | `FindHouses` | `groupRevealed` (buildings) | 1, 14 | as above for houses | 0 |

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aiControlEntity,
   Building,
+  Carrying,
   ComputerColony,
   Female,
   mapBriefOf,
@@ -52,7 +53,7 @@ import {
   stepUntil,
 } from '../../../../fixtures/colony-islands.js';
 import { ctxOf } from '../../../../fixtures/context.js';
-import { JOINERY_TYPE, SEAT, STOCK_TYPE, VIKING, WOOD } from '../../support.js';
+import { CIVILIST, JOINERY_TYPE, SEAT, STOCK_TYPE, VIKING, WOOD } from '../../support.js';
 
 const SITE_DUE_TICKS = minutesToTicks(2);
 /** The failed voyages a seat gives one colony. */
@@ -93,7 +94,8 @@ describe('a colony scouts its site', () => {
     const sim = colonyWorld();
     expect(stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined)).toBe(true);
     const men = spareMen(sim.world, ctxOf(sim), SEAT);
-    const fed = men.at(-1);
+    // A man of no trade: a builder the build order puts to a site leaves the spare men before the claim.
+    const fed = men.filter((e) => sim.world.get(e, Settler).jobType === CIVILIST).at(-1);
     if (fed === undefined) throw new Error('no men');
     // Every other settler, not only the men spare now: who is spare when the ship is claimed is the
     // workforce's and the build order's timing.
@@ -379,6 +381,9 @@ describe('a colony fitting out', () => {
         WOOD,
         e === joinery ? shelfWood : !before.has(e) ? siteWood : e === base ? storeWood : 0,
       );
+    // Nor in any hand: what the seat's men carry at this tick is its timing's, not the case's.
+    for (const e of [...sim.world.query(Carrying)])
+      if (sim.world.get(e, Carrying).goodType === WOOD) sim.world.remove(e, Carrying);
     if (food !== undefined)
       for (const e of homeBuildings(sim.world, ctxOf(sim), SEAT))
         setStockAmount(sim.world, e, FOOD, e === base ? food : 0);

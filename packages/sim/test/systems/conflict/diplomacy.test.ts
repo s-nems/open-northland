@@ -5,6 +5,7 @@ import {
   Engagement,
   FOG_MODE,
   Health,
+  MAX_PLAYERS,
   PlayerContacts,
   setDiplomacyStance,
 } from '../../../src/components/index.js';
@@ -52,8 +53,8 @@ describe('diplomacyStance - the DiplomacyRules read/write pair', () => {
   it('reads enemy for an invalid slot instead of aliasing a valid pair through the key arithmetic', () => {
     const sim = skirmishSim();
     setDiplomacyStance(sim.world, P0, P1, 'friend');
-    // -1 * MAX_PLAYERS + 17 lands on the (0, 1) key; the slot guard must answer before the lookup.
-    expect(diplomacyStance(sim.world, -1, 17)).toBe('enemy');
+    // -1 * MAX_PLAYERS + (MAX_PLAYERS + 1) lands on the (0, 1) key; the slot guard must answer before the lookup.
+    expect(diplomacyStance(sim.world, -1, MAX_PLAYERS + 1)).toBe('enemy');
   });
 
   it('a blow from or on an unowned combatant, or between default enemies, never grows the table', () => {

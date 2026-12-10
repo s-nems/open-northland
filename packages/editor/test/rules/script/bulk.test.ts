@@ -64,7 +64,7 @@ describe('bulk edits', () => {
     expect(ruleOf(edit.script, 'r4').actions[0]).toEqual({ kind: 'winMatch', seat: 0 });
     expect(edit.step).toEqual({ key: 'rules.steps.replaceSeat', params: { count: 2 } });
     expect(edit.replaced).toBe(2);
-    expect(() => replaceInRules(rulesScript(), ['r1'], 0, 16, PEOPLE)).toThrow('no seat');
+    expect(() => replaceInRules(rulesScript(), ['r1'], 0, 20, PEOPLE)).toThrow('no seat');
   });
 
   it("keeps a person beside a swapped seat of the new seat's people where he names none, and of the one the author chose", () => {

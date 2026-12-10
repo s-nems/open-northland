@@ -102,7 +102,7 @@ export const HOLD_TUNING: Readonly<Record<MilitaryPlan, HoldTuning>> = {
   balanced: { spareShare: { num: 3, den: 4 } },
 };
 
-/** Every how many of a seat's decisions its posture is reviewed (authored): 12 s at the 4 s beat, quick
+/** Every how many of a seat's decisions its posture is reviewed (authored): 15 s at the 5 s beat, quick
  *  enough to call an army home before a forecast attack lands. */
 export const POSTURE_REVIEW_EVERY_DECISIONS = 3;
 /** How many reviews in a row a calm change of posture must win (authored); a forecast attack or a raid on

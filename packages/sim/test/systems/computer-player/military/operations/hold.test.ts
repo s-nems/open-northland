@@ -25,7 +25,10 @@ import {
   serializeSaveGame,
 } from '../../../../../src/index.js';
 import type { TerrainGraph } from '../../../../../src/nav/terrain/index.js';
-import { moduleBeatDue } from '../../../../../src/systems/ai-shared/cadence.js';
+import {
+  COMPUTER_DECISION_INTERVAL_TICKS,
+  moduleBeatDue,
+} from '../../../../../src/systems/ai-shared/cadence.js';
 import {
   militaryModule,
   type OperationView,
@@ -62,7 +65,7 @@ const RANGE = 8;
 const CORNER = { hx: 10, hy: 80 };
 /** Men at the door: the home floor plus a band's worth. */
 const ARMY = 16;
-const DECISION = 48;
+const DECISION = COMPUTER_DECISION_INTERVAL_TICKS;
 const REWARD_SECONDS = 300;
 
 /** A map that pays the seat one diamond at the corner for every timer check its men stand in the centre,

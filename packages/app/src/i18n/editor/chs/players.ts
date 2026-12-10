@@ -71,7 +71,7 @@ export const players = {
     scenario: '在剧本中，第一位玩家的控制方为“{human}”，其余玩家为“{computer}”。可以在列表中更改。',
   },
   add: '添加玩家',
-  addFull: '一张地图最多容纳 16 位玩家，编号为 0 到 15。',
+  addFull: '一张地图最多容纳 20 位玩家，编号为 0 到 19。',
   count: {
     withoutUnits: {
       one: '{count} 位玩家没有任何单位，无法开始游戏。',

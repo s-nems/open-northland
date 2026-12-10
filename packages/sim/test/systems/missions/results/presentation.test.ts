@@ -121,7 +121,7 @@ describe('the one-shot display results', () => {
       eventsAtLoadPass([
         { opcode: 'ShowNotice', player: OWNER, titleStringId: STRING, detailStringId: STRING + 1 },
         { opcode: 'ShowNotice', player: 20, titleStringId: STRING },
-        { opcode: 'ShowNotice', player: 17, titleStringId: STRING },
+        { opcode: 'ShowNotice', player: 21, titleStringId: STRING },
       ]),
     ).toEqual([
       { kind: 'missionNotice', seat: OWNER, notice: { title: STRING, detail: STRING + 1 } },
@@ -221,7 +221,7 @@ describe('the highlights', () => {
   const CLEAR_SECONDS = 3;
   const CLEAR_ALL_SECONDS = 2 * CLEAR_SECONDS;
   /** A seat past the table, and a house type the content lacks. */
-  const OUTSIDE_SEAT = 17;
+  const OUTSIDE_SEAT = 21;
   const UNKNOWN_HOUSE = 999;
 
   it('keep one highlight per seat and target until a clear, through a save', () => {
@@ -305,7 +305,7 @@ describe('the highlights', () => {
 describe('the map recordings and music', () => {
   const RECORDING = 2;
   const SOUND = 56;
-  const OUTSIDE_SEAT = 17;
+  const OUTSIDE_SEAT = 21;
   const LATER_SECONDS = 3;
 
   it('play a recording or a game sound at a point or everywhere for a seat, and refuse a seat past the table', () => {

@@ -78,7 +78,7 @@ export const players = {
       'In a scenario the first player gets the control “{human}” and the others “{computer}”. You can change that in the list.',
   },
   add: 'Add player',
-  addFull: 'A map holds at most 16 players, numbers 0 to 15.',
+  addFull: 'A map holds at most 20 players, numbers 0 to 19.',
   count: {
     withoutUnits: plural(
       '{count} player without any unit blocks play.',

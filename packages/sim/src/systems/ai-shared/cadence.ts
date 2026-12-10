@@ -2,11 +2,14 @@ import { aiControlEntity, mapAiRuns } from '../../components/ai/control.js';
 import type { World } from '../../ecs/world.js';
 
 /**
- * Ticks between one seat's decision passes - 4 s at the 12 ticks/s base clock (owner ruling: combat,
+ * Ticks between one seat's decision passes - 5 s at the 12 ticks/s base clock (owner ruling: combat,
  * alarms and the scripted handlers run on their own clocks, so the strategy may notice a change this
- * late). Approximation: a genre-convention seconds-scale strategy cadence, not an original value.
+ * late; what counts is the plan it follows, not how soon it decides). Twenty slots of
+ * {@link AI_SEAT_SLOT_STEP_TICKS}, one per player, as the original's 60-tick handler round gives its twenty
+ * players a turn each ({@link AI_HANDLER_ROUND_TICKS}). Approximation: a genre-convention seconds-scale
+ * strategy cadence, not an original value.
  */
-export const COMPUTER_DECISION_INTERVAL_TICKS = 48;
+export const COMPUTER_DECISION_INTERVAL_TICKS = 60;
 
 /**
  * How far apart neighbouring decision slots lie, in ticks (authored, a performance trade): every player
@@ -49,17 +52,17 @@ export function decisionIndex(tick: number): number {
 /**
  * Every how many of a seat's decisions its workforce allocator runs (authored, a performance trade): the
  * allocator is the dearest module of a late settlement. Hires, staffing, the flag upkeep, the army floor
- * and the garrison drafts run on this 16 s beat, and the allocator's limits (one collector post per good,
+ * and the garrison drafts run on this 20 s beat, and the allocator's limits (one collector post per good,
  * the post ramp) count per run. The settlement defence and the military module's orders run on every
- * decision, the 4 s beat. Observed on magiczny_las and diamentowa_dolina: against an 8 s beat the seats
- * ended a whole game with no fewer settlers or buildings and with more fighters.
+ * decision, the 5 s beat. Observed on magiczny_las and diamentowa_dolina at a 4 s decision: against every
+ * second decision the seats ended a whole game with no fewer settlers or buildings and with more fighters.
  */
 export const WORKFORCE_EVERY_DECISIONS = 4;
 
 /**
  * Every how many of a seat's decisions its build order runs (authored, a performance trade): its line
  * statuses and site searches are the second dearest module of a late settlement. It gives one command a
- * run, so a seat opens or lifts at most one site every 8 s; the sites it keeps open are bounded by its site
+ * run, so a seat opens or lifts at most one site every 10 s; the sites it keeps open are bounded by its site
  * pace and take minutes to build. It runs on decisions the workforce allocator skips
  * ({@link BUILD_ORDER_BEAT}), so a seat's decision holds at most one of the two.
  */

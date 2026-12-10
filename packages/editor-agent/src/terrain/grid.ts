@@ -1,3 +1,4 @@
+import { MAP_PLAYER_SLOTS } from '@open-northland/data';
 import type { Place } from '@open-northland/map-format';
 import { unitWhat } from '../reads/thing-rows.js';
 import type { Region } from './area.js';
@@ -35,14 +36,15 @@ const WALLS = 'H';
 const DOOR = '+';
 const WILD = '!';
 const OFF_MAP = ' ';
-/** Seats 0..15 print as one hexadecimal digit; the rank past them is a wild unit's. */
-const SEAT_RADIX = 16;
+/** Each seat prints as one digit of this radix, 0-9 then A-J; the rank past them is a wild unit's. */
+const SEAT_RADIX = MAP_PLAYER_SLOTS;
+const LAST_SEAT_DIGIT = (SEAT_RADIX - 1).toString(SEAT_RADIX).toUpperCase();
 const PLACE_MARKS = 'abcdefghijklmnopqrstuvwxyz';
 const MORE_PLACES = '*';
 
 const legend = (step: number): string =>
   [
-    `Legend: . land a person may stand on, = road a person may stand on, # blocked (an object, a building's ground or a unit stands there), ^ too steep (or ground nobody walks), ~ water, ${step === 1 ? '' : `${SHORE} land and water, `}0-9 A-F a unit of that seat, ${WILD} a wild unit, ${WALLS} a building's walls, ${DOOR} its door, a-z a place's node (key below), ${MORE_PLACES} more places, a space off the map.`,
+    `Legend: . land a person may stand on, = road a person may stand on, # blocked (an object, a building's ground or a unit stands there), ^ too steep (or ground nobody walks), ~ water, ${step === 1 ? '' : `${SHORE} land and water, `}0-9 A-${LAST_SEAT_DIGIT} a unit of that seat, ${WILD} a wild unit, ${WALLS} a building's walls, ${DOOR} its door, a-z a place's node (key below), ${MORE_PLACES} more places, a space off the map.`,
     step === 1
       ? `One character per node, the first of: a seat's unit, a building, a place, a wild unit, a road, else the ground. Each row starts with its hy; the column labels give hx every ${GRID_LABEL_EVERY} characters. Rows are drawn unshifted, but on the map an odd row sits half a node east: on an odd row hx,hy touches hx and hx+1 on the rows above and below, on an even row hx-1 and hx.`
       : `Each character is the ${step} x ${step} nodes eastward and southward from the node its row label and column give, the first of: a seat's unit, a building's walls or door, a place, ~ where at least ${WATER_SHARE * PERCENT}% of them is water, a wild unit, a road, ${SHORE} where at least ${SHORE_SHARE * PERCENT}% is water, else what most of them are. Read single nodes with at.`,

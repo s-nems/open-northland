@@ -411,7 +411,7 @@ describe('a line no typed line holds', () => {
       ['BuildHumans', '0', 'vehicle_cart', '1', '0'],
       'never',
     ],
-    ['playerNotASeat', 'goal "Population" 17 0', ['Population', '17', '0'], 'never'],
+    ['playerNotASeat', 'goal "Population" 21 0', ['Population', '21', '0'], 'never'],
     ['playerNotASeat', 'result "ExploreArea" 110 4 4 2', ['ExploreArea', '110', '4', '4', '2'], 'dropped'],
     // Script player 20 is no seat where the field has no named form for it.
     ['playerNotASeat', 'result "ExploreArea" 20 4 4 2', ['ExploreArea', '20', '4', '4', '2'], 'dropped'],

@@ -4187,7 +4187,7 @@
                           "film": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.film"
                               },
                               {
                                 "type": "null"
@@ -8936,7 +8936,7 @@
     "Seat": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 15
+      "maximum": 19
     },
     "SignalId": {
       "type": "string",
@@ -9140,6 +9140,11 @@
           ]
         }
       ]
+    },
+    "line.film": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15
     },
     "line.fishCount": {
       "type": "integer",

@@ -352,7 +352,7 @@ function bannedIdentity(
   return who;
 }
 
-/** The `[multiplayer]` table. A row for a seat past 15 is lost; a line nothing reads is left out. */
+/** The `[multiplayer]` table. A row for a seat past 19 is lost; a line nothing reads is left out. */
 function liftLobby(
   { tally }: RosterContext,
   table: NonNullable<MapScript['multiplayer']>,

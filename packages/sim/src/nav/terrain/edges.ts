@@ -66,7 +66,7 @@ export class StepGate {
   private bytes: Uint8Array | undefined;
   private extra: Uint8Array | undefined;
   private unsure: Uint8Array | undefined;
-  private players: Uint16Array | undefined;
+  private players: Uint32Array | undefined;
   private hostile = 0;
 
   reset(lane: Uint8Array, blocked: BlockOverlay | undefined, readmitted: number): void {

@@ -238,7 +238,7 @@ describe('units', () => {
         'sethouse 0 "viking ruin" 0 1 12 12 0',
         'sethouse 0 "viking home" 0 1 400 4 0',
         'setvehicle 20 "viking" "handcart" 8 8 0',
-        'setguide 16 9 9',
+        'setguide 21 9 9',
         'sethuman 0 "viking" "no such job" 5 5 0 0',
         'sethuman 0 "viking" "collector" 10 10 0 0',
         'setproducedgood "no such good"',
@@ -296,9 +296,9 @@ describe('units', () => {
   it('keeps an animal of a player that is no seat without an owner, and leaves out any other unit', () => {
     const lifted = liftIni(
       objects(
-        'sethouse 17 "viking home" 0 1 4 4 0',
+        'sethouse 21 "viking home" 0 1 4 4 0',
         'sethuman 20 "viking" "collector" 5 5 0 0',
-        'setanimal 17 "cattle" "adult" 6 6 0 0',
+        'setanimal 21 "cattle" "adult" 6 6 0 0',
         'setanimal 20 "cattle" "adult" 7 7 0 0',
       ),
     );

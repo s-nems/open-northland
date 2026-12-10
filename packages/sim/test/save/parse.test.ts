@@ -219,8 +219,8 @@ describe('parseSaveGame rng, fog, and command rejection', () => {
       [1, 2],
     ];
     expect(() => parseSaveGame(doc)).toThrow(/sharedVision\[1\]: group 1 does not ascend past 4/);
-    fog.sharedVision = [[1, 2, 16]];
-    expect(() => parseSaveGame(doc)).toThrow(/sharedVision\[0\]\[2\]: player 16 is not a slot/);
+    fog.sharedVision = [[1, 2, 20]];
+    expect(() => parseSaveGame(doc)).toThrow(/sharedVision\[0\]\[2\]: player 20 is not a slot/);
   });
 
   it('rejects a malformed pending envelope naming its position', () => {

@@ -27,7 +27,7 @@ export interface UnitWalkBlocks {
   /** Row-major posts per node, zero off every post. */
   readonly posts: Uint16Array;
   /** Row-major slot bits of the players with a post on each node, zero off every post. */
-  readonly playersAt: Uint16Array;
+  readonly playersAt: Uint32Array;
   /** Per player with any, how many posts it has on the lattice. */
   readonly totalByPlayer: ReadonlyMap<number, number>;
 }
@@ -118,7 +118,7 @@ function rebuild(world: World, content: ContentSet, terrain: TerrainGraph): Post
   moves.drain(() => {});
   settlerTradeLog(world, 'standingPosts').clear();
   let posts: Uint16Array;
-  let playersAt: Uint16Array;
+  let playersAt: Uint32Array;
   if (held !== undefined && held.terrain === terrain) {
     posts = held.posts;
     playersAt = held.playersAt;
@@ -128,7 +128,7 @@ function rebuild(world: World, content: ContentSet, terrain: TerrainGraph): Post
     }
   } else {
     posts = new Uint16Array(terrain.nodeCount);
-    playersAt = new Uint16Array(terrain.nodeCount);
+    playersAt = new Uint32Array(terrain.nodeCount);
   }
   const index: PostIndex = {
     collect: (hx, hy, out, at) => collectPosts(index, hx, hy, out, at),
@@ -452,7 +452,7 @@ function verifyIndex(world: World): string[] {
  */
 export class ColliderWalkBlocks implements BlockOverlay {
   private readonly dynamic: BlockOverlay;
-  private readonly playersAt: Uint16Array;
+  private readonly playersAt: Uint32Array;
   private readonly hostile: number;
   /** {@link blockLanes}' answer, rebuilt when the dynamic overlay hands over other lanes. */
   private innerLanes: BlockLanes | undefined;
@@ -479,7 +479,7 @@ export class ColliderWalkBlocks implements BlockOverlay {
     return this.dynamic === structures;
   }
   /** The bodies alone, as per-node player bits and the bits that block this requester. */
-  bodies(): { readonly players: Uint16Array; readonly hostile: number } {
+  bodies(): { readonly players: Uint32Array; readonly hostile: number } {
     return { players: this.playersAt, hostile: this.hostile };
   }
   /** The dynamic overlay's byte lanes with the hostile posts beside them; none when the dynamic overlay

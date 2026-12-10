@@ -496,7 +496,7 @@ describe('computerPlayerSystem - cadence, stagger, and module gates', () => {
         return [];
       },
     };
-    // Past the tick-0 decision's second module, and one phase past the interval, so the tick-48 decision's
+    // Past the tick-0 decision's second module, and one phase past the interval, so the next decision's
     // second module runs too.
     for (
       let tick = 2 * COMPUTER_MODULE_PHASE_TICKS;

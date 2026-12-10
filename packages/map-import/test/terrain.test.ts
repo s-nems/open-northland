@@ -271,7 +271,7 @@ describe('mapDatToTerrain', () => {
       warn,
     );
     expect(invalidOwner.objects).toBeUndefined();
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/owner 16.*outside player slots 0\.\.15/));
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/owner 20.*outside player slots 0\.\.19/));
   });
 
   it('emits the per-cell elevation lane from lmhe (one byte per cell, not half-cell)', () => {

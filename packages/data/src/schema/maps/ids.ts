@@ -22,7 +22,7 @@ export const ASSET_ID_HEX_DIGITS = 16;
 export const AssetId = z.string().regex(new RegExp(`^[0-9a-f]{${ASSET_ID_HEX_DIGITS}}$`));
 export type AssetId = z.infer<typeof AssetId>;
 
-/** The highest seat: seats are the script numbers 0..15, one per sim player. */
+/** The highest seat: seats are the script numbers 0..19, one per sim player. */
 export const SEAT_MAX = MAP_PLAYER_SLOTS - 1;
 export const Seat = z.number().int().min(0).max(SEAT_MAX);
 export type Seat = z.infer<typeof Seat>;
