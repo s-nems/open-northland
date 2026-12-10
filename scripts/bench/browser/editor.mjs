@@ -664,14 +664,21 @@ try {
       try {
         await runs[part]();
       } finally {
-        const { page: pageProfile, workers, lost } = await profiles.stop();
-        await writeFile(resolve(output, `${part}.cpuprofile`), JSON.stringify(pageProfile));
+        const { pages, workers, lost } = await profiles.stop();
+        for (const [at, profile] of pages.entries())
+          await writeFile(
+            resolve(
+              output,
+              at === pages.length - 1 ? `${part}.cpuprofile` : `${part}.page-${at + 1}.cpuprofile`,
+            ),
+            JSON.stringify(profile),
+          );
         for (const [at, worker] of workers.entries())
           await writeFile(
             resolve(output, workerProfileName(part, at, worker.url)),
             JSON.stringify(worker.profile),
           );
-        progress(`wrote ${part}.cpuprofile and ${workers.length} worker profiles, ${lost} lost`);
+        progress(`wrote ${pages.length} page and ${workers.length} worker profiles of ${part}, ${lost} lost`);
       }
     }
     await writeReport();

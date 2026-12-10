@@ -464,7 +464,7 @@ ON_BENCH_EDITOR_PARTS=open npm run bench:editor -- wielka_kolonizacja_iii_1_0 ht
 | `ON_BENCH_EDITOR_SIZE` | `650x650`. `WxH` mirrors the map out to that many cells; `source` keeps the shipped size. |
 | `ON_BENCH_EDITOR_PARTS` | All. Comma-separated subset of `open`, `windows`, `unitEdit`, `strokes`, `placing`, `stages`, `undo`, `fill`, `check`, `typing`, `save`, which run in that order. |
 | `ON_BENCH_EDITOR_WINDOWS` | All windows. Comma-separated subset of the table below. |
-| `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records, as `<part>.cpuprofile` beside the report, and each worker the page starts, from its first module, as `<part>.worker-<n>-<script>.cpuprofile`; a worker that a worker starts is not recorded. A profiled run is marked not comparable. |
+| `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records beside the report, the part's last page as `<part>.cpuprofile` and the pages it navigated away from as `<part>.page-<n>.cpuprofile`, and each worker the page starts, from its first module, as `<part>.worker-<n>-<script>.cpuprofile`; a worker that a worker starts is not recorded. A profiled run is marked not comparable. |
 | `ON_BENCH_EDITOR_OPEN_TIMEOUT` | `180`. Seconds an open may take before the run fails; raise it for a 1500x1500 map. |
 
 Mirroring reflects the source map with a period of twice its size. Seams join equal values. Node lanes,

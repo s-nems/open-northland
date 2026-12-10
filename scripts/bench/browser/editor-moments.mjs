@@ -100,6 +100,7 @@ export async function measureOpen({ page, cdp, origin, mapId, progress }) {
     const heap = await jsHeap(page, cdp);
     heapSource = heap.source;
     opens.push({ shownMs, ...timed, heapMb: heap.bytes === null ? null : heap.bytes / BYTES_PER_MB });
+    progress(`open ${at + 1}: shown ${fixed(shownMs, 0)} ms, idle ${fixed(timed.idleMs, 0)} ms`);
   }
   const report = { opens, heapSource, ...gated(loadAtStart, opens.length > 0) };
   progress(
