@@ -174,6 +174,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
         const row = line.list === 'conditions' ? plan().conditions[line.index] : plan().tasks[line.index];
         const ref = row === undefined ? undefined : leadRef(row, field);
         if (ref !== undefined) deps.links.condition(ref, line, field);
+        return ref !== undefined;
       },
     },
     showOnMap: {

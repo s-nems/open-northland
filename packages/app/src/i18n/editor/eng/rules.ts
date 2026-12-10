@@ -449,15 +449,15 @@ export const rules = {
       'Without a text the player does not see this objective: the mission book leaves out a rule that has none.',
     goalEmphasis:
       "The text starts with “@”: the game prints it without the sign, in the mission book's emphasis colour.",
+    goalNumbers: 'Counter or countdown in the text',
     goalCounter: 'Counter in the text',
     goalCounterNone: 'none',
-    goalCounterNote: 'The first %d of the text shows the live value of this counter in the mission book.',
+    goalCounterNote: 'The first %d of the text shows the live value of this counter.',
     goalCountdown: 'Countdown in the text',
     goalCountdownNote:
-      'The first %t of the text shows in the mission book, as mm:ss, how much of this time is left since the rule was switched on. 00:00 means no countdown.',
+      'The first %t of the text shows how much of this time is left since the rule was switched on. 00:00 means no countdown.',
     goalEmptied:
       'The player sees no objective from this rule any more. The text and its translations are now under “Unused” in Texts.',
-    otherLanguages: 'Other languages are written in Texts.',
     links: 'Links',
     linkKinds: {
       on: 'Switched on by:',

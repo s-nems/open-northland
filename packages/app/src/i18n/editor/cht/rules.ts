@@ -392,14 +392,13 @@ export const rules = {
     goalShownByMany: '規則 {rules} 中的任意一條在任務目標中顯示它之後，玩家才會看到這段文字。',
     goalMissing: '沒有文字，玩家就看不到這個目標：任務之書會跳過沒有文字的規則。',
     goalEmphasis: '文字以「@」開頭：遊戲會去掉這個符號，用任務之書的強調顏色顯示它。',
+    goalNumbers: '文字中的計數器或倒數計時',
     goalCounter: '文字中的計數器',
     goalCounterNone: '無',
-    goalCounterNote: '文字中的第一個 %d 會在任務之書中顯示該計數器的即時值。',
+    goalCounterNote: '文字中的第一個 %d 會顯示該計數器的即時值。',
     goalCountdown: '文字中的倒數計時',
-    goalCountdownNote:
-      '文字中的第一個 %t 會在任務之書中以 mm:ss 顯示從規則開啟算起這段時間還剩多少。00:00 表示沒有倒數計時。',
+    goalCountdownNote: '文字中的第一個 %t 會顯示從規則開啟算起這段時間還剩多少。00:00 表示沒有倒數計時。',
     goalEmptied: '玩家將不再看到這條規則的目標。這段文字及其翻譯現在位於「文字和檔案」階段的「未使用」中。',
-    otherLanguages: '其他語言請在「文字和檔案」階段填寫。',
     links: '關聯',
     linkKinds: {
       on: '啟用它的規則：',

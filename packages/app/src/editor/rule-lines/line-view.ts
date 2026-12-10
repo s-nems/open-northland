@@ -73,10 +73,11 @@ export interface LineDeps {
   readonly seatChip: (seat: number) => SeatChip | undefined;
   readonly actions: LineActions;
   /** The button beside a slot of {@link LineView.leads}, named `label`, which goes where the slot
-   *  leads; a list without it shows none. */
+   *  leads; a list without it shows none. A click with Ctrl or Cmd on any filled slot goes there too.
+   *  `run` answers whether the slot led anywhere. */
   readonly follow?: {
     readonly label: string;
-    run(line: LineView, field: string, from: HTMLButtonElement): void;
+    run(line: LineView, field: string, from: HTMLButtonElement): boolean;
   };
   /** The grip a line is dragged by, named `label`, to place `to` of its list, counted without it; with
    *  Alt and the up or down arrow the line moves one place. `fits` says whether a line may land at a
@@ -189,7 +190,13 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps, holder: Opti
           slot.dataset.seat = '';
           setStyleVar(slot, '--editor-seat', chip.fill);
         }
-        slot.addEventListener('click', () => actions.slot(view, part.field, slot, within, within !== null));
+        slot.addEventListener('click', (event) => {
+          const led =
+            part.text !== null &&
+            (event.ctrlKey || event.metaKey) &&
+            deps.follow?.run(view, part.field, slot) === true;
+          if (!led) actions.slot(view, part.field, slot, within, within !== null);
+        });
         const beside: HTMLElement[] = [];
         const { follow, showOnMap } = deps;
         if (follow !== undefined && part.text !== null && view.leads.includes(part.field)) {

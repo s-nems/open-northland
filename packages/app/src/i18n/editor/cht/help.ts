@@ -75,6 +75,7 @@ export const help = {
     backToPlayers: '返回玩家清單',
     shiftPlanLine: '移動電腦計畫中的條件或任務',
     shiftRuleLine: '將開啟的規則中的條件或動作移動一位',
+    followSlot: '開啟該行某個欄位所指的規則、地點、群組、貢品、簡報頁或文字；在電腦計畫中開啟條件',
     dragRuleLine:
       '用把手調整開啟的規則中條件或動作的順序；放到清單中的規則上，它會移到該規則的條件或動作末尾，條件放在其間隔之前',
   },

@@ -211,7 +211,7 @@ export const players = {
   bans: {
     title: 'Zakazy mapy',
     kinds: { profession: 'Zawody', houseType: 'Budynki', good: 'Wyroby' },
-    soldier: 'Żołnierz (każda klasa)',
+    soldier: 'Żołnierz',
     otherTribe: '{name} [plemię: {tribe}]',
     remove: 'Zdejmij zakaz: {name}',
     add: 'Dodaj zakaz…',

@@ -199,7 +199,7 @@ export const players = {
   bans: {
     title: 'Map bans',
     kinds: { profession: 'Professions', houseType: 'Buildings', good: 'Products' },
-    soldier: 'Soldier (every class)',
+    soldier: 'Soldier',
     otherTribe: '{name} [tribe: {tribe}]',
     remove: 'Lift the ban: {name}',
     add: 'Add a ban…',

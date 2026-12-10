@@ -541,8 +541,7 @@ describe('the opened rule', () => {
       false,
       words.rules.list.tags.goal,
     ]);
-    expect(control('goalTexts')?.closest('p')?.textContent).toContain(words.rules.opened.otherLanguages);
-    expect(control('goalTexts')?.hidden).toBe(true);
+    expect(control('goalTexts')?.closest('p')?.hidden).toBe(true);
     expect(field.closest('.editor-form__field')?.textContent).toContain('Tekst celu (PL)');
     field.focus();
     field.value = ' Zbuduj osadę ';

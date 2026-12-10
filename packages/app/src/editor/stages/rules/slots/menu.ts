@@ -126,8 +126,9 @@ export interface SlotMenuDeps {
 /** The popovers of the opened rule's slots, one open at a time. */
 export interface SlotMenus {
   open(target: SlotTarget): void;
-  /** Open the briefing page the target's slot names in Teksty i pliki, as its popover's first entry. */
-  follow(target: SlotTarget): void;
+  /** Go where the target's slot leads, as its popover's way there does: to the rule, place, group,
+   *  tribute, briefing page or text it names. Whether it led anywhere. */
+  follow(target: SlotTarget): boolean;
   /** Close a slot's popover, as when another rule opens. */
   close(): void;
   /** The popover or dialog of a slot while one is open, which takes the keys. */
@@ -560,9 +561,12 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     follow(target) {
       // A value typed into another slot's popover is taken as leaving it takes it; one it refuses keeps
       // that popover open, the author still there.
-      if (popover?.open === true && !left()) return;
+      if (popover?.open === true && !left()) return true;
       const slot = found(target);
-      if (slot !== null) makers.follow(editingOf(target, slot), slotPick(slot, target.field))?.();
+      if (slot === null || target.field === EQUIPMENT_FIELD || target.field === KIND_FIELD) return false;
+      const lead = makers.lead(editingOf(target, slot), slotPick(slot, target.field));
+      lead?.();
+      return lead !== null;
     },
     open(target) {
       closeMenu();

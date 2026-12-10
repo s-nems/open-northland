@@ -81,6 +81,8 @@ export const help = {
     backToPlayers: 'kehrt zur Spielerliste zurück',
     shiftPlanLine: 'verschiebt eine Bedingung oder Aufgabe des Computerplans',
     shiftRuleLine: 'verschiebt eine Bedingung oder Aktion der geöffneten Regel um eine Stelle',
+    followSlot:
+      'öffnet die Regel, den Ort, die Gruppe, den Tribut, die Einleitungsseite oder den Text, den ein Feld der Zeile nennt; im Computerplan die Bedingung',
     dragRuleLine:
       'ordnet eine Bedingung oder Aktion der geöffneten Regel an ihrem Griff um; auf eine Regel der Liste gezogen, wandert sie ans Ende von deren Bedingungen oder Aktionen, eine Bedingung vor deren Pause',
   },

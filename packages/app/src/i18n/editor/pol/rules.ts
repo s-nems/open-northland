@@ -478,15 +478,15 @@ export const rules = {
     goalMissing: 'Bez tekstu gracz nie zobaczy tego celu: księga misji pomija regułę, która nie ma tekstu.',
     goalEmphasis:
       'Tekst zaczyna się od „@”: gra wypisze go bez tego znaku, w kolorze wyróżnienia księgi misji.',
+    goalNumbers: 'Licznik lub odliczanie w tekście',
     goalCounter: 'Licznik w tekście',
     goalCounterNone: 'brak',
-    goalCounterNote: 'Pierwsze %d w tekście pokazuje w księdze misji bieżącą wartość tego licznika.',
+    goalCounterNote: 'Pierwsze %d w tekście pokazuje bieżącą wartość tego licznika.',
     goalCountdown: 'Odliczanie w tekście',
     goalCountdownNote:
-      'Pierwsze %t w tekście pokazuje w księdze misji, jako mm:ss, ile zostało z tego czasu od włączenia reguły. 00:00 to brak odliczania.',
+      'Pierwsze %t w tekście pokazuje, ile zostało z tego czasu od włączenia reguły. 00:00 to brak odliczania.',
     goalEmptied:
       'Gracz nie zobaczy już celu z tej reguły. Tekst z tłumaczeniami jest teraz w „Nieużywane” w Tekstach.',
-    otherLanguages: 'Inne języki wpiszesz w Tekstach.',
     links: 'Powiązania',
     linkKinds: {
       on: 'Włączają ją:',

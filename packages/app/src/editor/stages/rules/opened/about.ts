@@ -28,7 +28,7 @@ import {
 import { formatCountdown } from '../../../../game/map/countdown.js';
 import { GOAL_EMPHASIS_MARK } from '../../../../game/map/mission-brief.js';
 import { localizedMapText } from '../../../../game/map/strings.js';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
@@ -96,9 +96,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   const row = element('label', 'editor-rule__switch editor-rule__goal');
   const text = element('span', '');
   write(text, opened.showGoal);
-  const sub = element('small', 'editor-rule__sub');
-  write(sub, opened.showGoalNote);
-  text.append(sub);
+  setTip(text, opened.showGoalNote);
   const visible = createSwitch(opened.showGoal, opened.showGoalTip, (on) => {
     const rule = current();
     if (rule === undefined) return;
@@ -180,9 +178,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     if (shown !== undefined) deps.openText(shown, opened.objectives, () => toTexts.focus());
   });
   const translations = element('p', 'editor-note editor-rule__translate');
-  const others = element('span', '');
-  write(others, opened.otherLanguages);
-  translations.append(others, ' ', toTexts);
+  translations.append(toTexts);
 
   // The counter the text's first %d prints, while the map has any.
   const counterNote = createNote();
@@ -234,16 +230,24 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   countdown.input.dataset.focus = COUNTDOWN_KEY;
   const countdownField = field(opened.goalCountdown, countdown.element, null, countdownNote).element;
   countdownField.append(noteLine(opened.goalCountdownNote));
+  // Few objectives print a number: both fields wait folded until the rule holds one or the author
+  // opens them.
+  const numbers = element('details', 'editor-rule__goalnumbers');
+  const numbersTitle = element('summary', '');
+  write(numbersTitle, opened.goalNumbers);
+  numbers.append(numbersTitle, counterField, countdownField);
   let shownRule: RuleId | null = null;
   return {
-    elements: [sectionHeading(opened.objectives), row, goalField, translations, counterField, countdownField],
+    elements: [sectionHeading(opened.objectives), row, goalField, translations, numbers],
     update(rule) {
       visible.update(rule.visible === true, true);
+      const prints = rule.objectiveCounter !== undefined || rule.objectiveCountdown !== undefined;
       // A note belongs to the rule it was said for.
       if (rule.id !== shownRule) {
         setHidden(note.element, true);
         emptied = null;
-      }
+        numbers.open = prints;
+      } else if (prints) numbers.open = true;
       shownRule = rule.id;
       goal.show(rule, true);
       shared.show(rule.objective === undefined ? 0 : deps.reading.places(rule.objective));
@@ -259,15 +263,14 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       setHidden(missing, !blank);
       setHidden(emphasis, !read.startsWith(GOAL_EMPHASIS_MARK));
       setHidden(goalField, !asked);
-      setHidden(translations, !asked);
-      setHidden(toTexts, !held);
+      setHidden(translations, !held);
       counter.show(rule, true);
       setHidden(
         counterField,
         !asked || ((deps.script().counters ?? []).length === 0 && rule.objectiveCounter === undefined),
       );
       countdown.show(rule, true);
-      setHidden(countdownField, !asked);
+      setHidden(numbers, !asked);
     },
   };
 }

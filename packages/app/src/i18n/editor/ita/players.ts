@@ -208,7 +208,7 @@ export const players = {
   bans: {
     title: 'Divieti della mappa',
     kinds: { profession: 'Professioni', houseType: 'Edifici', good: 'Prodotti' },
-    soldier: 'Soldato (ogni classe)',
+    soldier: 'Soldato',
     otherTribe: '{name} [tribù: {tribe}]',
     remove: 'Togli il divieto: {name}',
     add: 'Aggiungi un divieto…',

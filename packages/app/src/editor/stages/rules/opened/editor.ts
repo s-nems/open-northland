@@ -70,8 +70,8 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   /** The editor's frame and the visible box of the column, which a line's options keep inside. */
   readonly frame: () => HTMLElement;
   readonly area: () => HTMLElement;
-  /** Open the briefing page a slot names, as its popover's first entry does. */
-  readonly followSlot: (target: SlotTarget) => void;
+  /** Go where a slot leads, as its popover's way there does; whether it led anywhere. */
+  readonly followSlot: (target: SlotTarget) => boolean;
   /** What shows the place or group a slot stores on the map; null for anything else. */
   readonly shower: (stored: unknown) => (() => void) | null;
   /** Whether a line that gives people offers its equipment. */
@@ -135,6 +135,8 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   const focusKey = (key: string): boolean => {
     const control = withData('focus', key);
     if (control === null) return false;
+    // A control folded away shows before it takes the keyboard.
+    control.closest('details')?.setAttribute('open', '');
     control.focus({ preventScroll: true });
     control.scrollIntoView({ block: 'nearest' });
     return true;
@@ -297,7 +299,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
           lineKey(line.list, line.index, `slot:${field}`),
         ];
         const target = targetOf(line, field, from, null, false, keys);
-        if (target !== undefined) deps.followSlot(target);
+        return target !== undefined && deps.followSlot(target);
       },
     },
     showOnMap: {

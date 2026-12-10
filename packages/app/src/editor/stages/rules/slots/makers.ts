@@ -23,6 +23,7 @@ import {
   type PageId,
   type RuleId,
   type ScriptDocument,
+  type TextId,
   type TributeId,
   untaggedKind,
 } from '@open-northland/map-format';
@@ -59,6 +60,9 @@ export interface SlotMakers {
   /** Open the briefing page the filled slot names in Teksty i pliki; null where it names none the map
    *  has. The popover's first entry and the line's button beside the slot take it. */
   follow(editing: SlotEditing, pick: SlotPick): (() => void) | null;
+  /** Go to what the filled slot names: a rule, a place or group in its tab, a tribute's form, a
+   *  briefing page or a text's row in Teksty i pliki; null where it names nothing the map has. */
+  lead(editing: SlotEditing, pick: SlotPick): (() => void) | null;
   /** The dialog that names a new thing while it is open. */
   dialog(): { close(): void } | null;
 }
@@ -187,6 +191,35 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     return () => leaveFor(() => deps.openPage(value as PageId, trail, target.refocus));
   }
 
+  function lead(editing: SlotEditing, pick: SlotPick): (() => void) | null {
+    const { value, target, leaveFor } = editing;
+    if (typeof value !== 'string') return null;
+    switch (pick.kind) {
+      case 'page':
+        return follow(editing, pick);
+      case 'rule':
+        return deps.index.rule(value as RuleId) === undefined
+          ? null
+          : () => leaveFor(() => deps.select(value as RuleId));
+      case 'place':
+        return reading.names.place(value) === undefined ? null : () => leaveFor(() => deps.openThing(value));
+      case 'group': {
+        const held = reading.names.group(value);
+        return held === undefined ? null : () => leaveFor(() => deps.openThing(held.id));
+      }
+      case 'tribute':
+        return scope.script.tributes.some((tribute) => tribute.id === value)
+          ? () => leaveFor(() => deps.openTribute(value as TributeId))
+          : null;
+      case 'text':
+        return scope.texts.texts[value] === undefined
+          ? null
+          : () => leaveFor(() => deps.openText(value as TextId, reading.title(target.rule), target.refocus));
+      default:
+        return null;
+    }
+  }
+
   function parts(editing: SlotEditing, pick: SlotPick): HTMLElement[] {
     const { value, target } = editing;
     switch (pick.kind) {
@@ -222,10 +255,8 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           // A place made off the part of the map in view is brought into it.
           deps.map.reveal(spot.hx, spot.hy);
         };
-        const shown =
-          typeof value === 'string' && reading.names.place(value) !== undefined
-            ? [wide(slots.openPlace, () => editing.leaveFor(() => deps.openThing(value)))]
-            : [];
+        const shownPlace = lead(editing, pick);
+        const shown = shownPlace === null ? [] : [wide(slots.openPlace, shownPlace)];
         const texts = {
           purpose: formatMessage(slots.banners.place, { slot: target.noun }),
           detail: formatMessage(slots.bannerTips[place], { sentence: sentenceOf(editing) }),
@@ -318,10 +349,10 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         };
         return [wide(slots.newPage, () => editing.leaveFor(newPage))];
       }
-      case 'rule':
-        return typeof value === 'string'
-          ? [wide(slots.goToRule, () => editing.leaveFor(() => deps.select(value as RuleId)))]
-          : [];
+      case 'rule': {
+        const go = lead(editing, pick);
+        return go === null ? [] : [wide(slots.goToRule, go)];
+      }
       case 'map':
         return [noteLine(slots.singlePlayer)];
       default:
@@ -329,5 +360,5 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     }
   }
 
-  return { parts, follow, dialog: () => dialog };
+  return { parts, follow, lead, dialog: () => dialog };
 }

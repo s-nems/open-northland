@@ -76,6 +76,8 @@ export const help = {
     backToPlayers: 'goes back to the list of players',
     shiftPlanLine: "moves a condition or a task of the computer's plan",
     shiftRuleLine: 'moves a condition or an action of the opened rule one place',
+    followSlot:
+      'opens the rule, place, group, tribute, briefing page or text a slot of a line names; in a computer plan, the condition',
     dragRuleLine:
       'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its conditions or actions, a condition before its pause',
   },

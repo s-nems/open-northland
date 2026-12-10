@@ -79,6 +79,8 @@ export const help = {
     backToPlayers: 'torna alla lista dei giocatori',
     shiftPlanLine: 'sposta una condizione o un compito del piano del computer',
     shiftRuleLine: "sposta di un posto una condizione o un'azione della regola aperta",
+    followSlot:
+      'apre la regola, il luogo, il gruppo, il tributo, la pagina del briefing o il testo indicato da un campo della riga; nel piano del computer, la condizione',
     dragRuleLine:
       "riordina una condizione o un'azione della regola aperta tramite la sua maniglia; rilasciata su una regola della lista, passa in fondo alle sue condizioni o azioni, una condizione prima della sua pausa",
   },

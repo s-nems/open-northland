@@ -450,15 +450,15 @@ export const rules = {
       'Ohne Text sieht der Spieler dieses Ziel nicht: Das Missionsbuch lässt eine Regel ohne Text aus.',
     goalEmphasis:
       'Der Text beginnt mit „@“: Das Spiel schreibt ihn ohne das Zeichen, in der Hervorhebungsfarbe des Missionsbuchs.',
+    goalNumbers: 'Zähler oder Countdown im Text',
     goalCounter: 'Zähler im Text',
     goalCounterNone: 'keiner',
-    goalCounterNote: 'Das erste %d im Text zeigt im Missionsbuch den aktuellen Wert dieses Zählers.',
+    goalCounterNote: 'Das erste %d im Text zeigt den aktuellen Wert dieses Zählers.',
     goalCountdown: 'Countdown im Text',
     goalCountdownNote:
-      'Das erste %t im Text zeigt im Missionsbuch als mm:ss, wie viel von dieser Zeit seit dem Einschalten der Regel noch bleibt. 00:00 heißt kein Countdown.',
+      'Das erste %t im Text zeigt, wie viel von dieser Zeit seit dem Einschalten der Regel noch bleibt. 00:00 heißt kein Countdown.',
     goalEmptied:
       'Der Spieler sieht kein Ziel dieser Regel mehr. Der Text steht mit seinen Übersetzungen jetzt unter „Unbenutzt“ in „Texte und Dateien“.',
-    otherLanguages: 'Andere Sprachen schreibst du in „Texte und Dateien“.',
     links: 'Verknüpfungen',
     linkKinds: {
       on: 'Eingeschaltet von:',

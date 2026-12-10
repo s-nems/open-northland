@@ -392,14 +392,13 @@ export const rules = {
     goalShownByMany: '规则 {rules} 中的任意一条在任务目标中显示它之后，玩家才会看到这段文本。',
     goalMissing: '没有文本，玩家就看不到这个目标：任务之书会跳过没有文本的规则。',
     goalEmphasis: '文本以“@”开头：游戏会去掉这个符号，用任务之书的强调颜色显示它。',
+    goalNumbers: '文本中的计数器或倒计时',
     goalCounter: '文本中的计数器',
     goalCounterNone: '无',
-    goalCounterNote: '文本中的第一个 %d 会在任务之书中显示该计数器的实时值。',
+    goalCounterNote: '文本中的第一个 %d 会显示该计数器的实时值。',
     goalCountdown: '文本中的倒计时',
-    goalCountdownNote:
-      '文本中的第一个 %t 会在任务之书中以 mm:ss 显示从规则开启算起这段时间还剩多少。00:00 表示没有倒计时。',
+    goalCountdownNote: '文本中的第一个 %t 会显示从规则开启算起这段时间还剩多少。00:00 表示没有倒计时。',
     goalEmptied: '玩家将不再看到这条规则的目标。这段文本及其翻译现在位于“文本和文件”阶段的“未使用”中。',
-    otherLanguages: '其他语言请在“文本和文件”阶段填写。',
     links: '关联',
     linkKinds: {
       on: '启用它的规则：',

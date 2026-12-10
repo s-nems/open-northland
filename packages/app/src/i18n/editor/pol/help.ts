@@ -77,6 +77,8 @@ export const help = {
     backToPlayers: 'wraca do listy graczy',
     shiftPlanLine: 'przestawia warunek lub zadanie planu komputera',
     shiftRuleLine: 'przesuwa warunek lub skutek otwartej reguły o jedno miejsce',
+    followSlot:
+      'otwiera regułę, miejsce, grupę, trybut, odprawę albo tekst, które wskazuje pole linii; w planie komputera warunek',
     dragRuleLine:
       'przestawia warunek lub skutek otwartej reguły za jego uchwyt; upuszczony na regule z listy przechodzi na koniec jej warunków lub skutków, warunek przed jej przerwą',
   },

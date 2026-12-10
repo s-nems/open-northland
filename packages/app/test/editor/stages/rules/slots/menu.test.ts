@@ -274,6 +274,25 @@ describe('a slot of the opened rule', () => {
     expect(document.activeElement).toBe(beside);
   });
 
+  it('goes where a filled slot leads on a click with Ctrl or Cmd, and opens its popover where it leads nowhere', async () => {
+    const { opens } = await openRulesStage();
+    click(ruleRow(1));
+    click(control('actions:0:slot:page'), { metaKey: true });
+    expect([menu(), opens]).toEqual([null, ['texts:pg1']]);
+    click(control('actions:1:slot:seat'), { ctrlKey: true });
+    expect(menu()).not.toBeNull();
+    click(control('actions:2:slot:rule'), { ctrlKey: true });
+    expect([menu(), ruleRow(2).getAttribute('aria-current')]).toEqual([null, 'true']);
+    click(control('actions:0:slot:text'), { ctrlKey: true });
+    expect(opens).toEqual(['texts:pg1', 'text:t1']);
+    click(ruleRow(2));
+    click(control('actions:0:slot:tribute'), { ctrlKey: true });
+    expect([menu(), document.querySelector('.on-tab[aria-selected="true"]')?.textContent]).toEqual([
+      null,
+      expect.stringContaining('Trybuty'),
+    ]);
+  });
+
   it('opens a text slot in Teksty i pliki after writing what the author typed', async () => {
     const { model, opens, travels } = await openRulesStage();
     click(ruleRow(2));

@@ -454,16 +454,15 @@ export const rules = {
       'Senza testo il giocatore non vede questo obiettivo: il libro delle missioni salta una regola senza testo.',
     goalEmphasis:
       'Il testo inizia con «@»: il gioco lo scrive senza il segno, nel colore di risalto del libro delle missioni.',
+    goalNumbers: 'Contatore o conto alla rovescia nel testo',
     goalCounter: 'Contatore nel testo',
     goalCounterNone: 'nessuno',
-    goalCounterNote:
-      'Il primo %d del testo mostra nel libro della missione il valore aggiornato di questo contatore.',
+    goalCounterNote: 'Il primo %d del testo mostra il valore aggiornato di questo contatore.',
     goalCountdown: 'Conto alla rovescia nel testo',
     goalCountdownNote:
-      "Il primo %t del testo mostra nel libro della missione, come mm:ss, quanto resta di questo tempo dall'attivazione della regola. 00:00 vuol dire nessun conto alla rovescia.",
+      "Il primo %t del testo mostra quanto resta di questo tempo dall'attivazione della regola. 00:00 vuol dire nessun conto alla rovescia.",
     goalEmptied:
       'Il giocatore non vede più alcun obiettivo da questa regola. Il testo con le sue traduzioni ora è in «Inutilizzati» in «Testi e file».',
-    otherLanguages: 'Le altre lingue si scrivono in «Testi e file».',
     links: 'Collegamenti',
     linkKinds: {
       on: 'La attivano:',
