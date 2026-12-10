@@ -15,8 +15,8 @@ export interface WaveSurface {
  * where the heights change the waves standing there are made again with the new lift.
  */
 export interface DrawnWaves {
-  /** Draw the waves among `objects`, the landscape's list. */
-  load(objects: MapObjectsData): Promise<void>;
+  /** Draw the waves among `bands`, the landscape's lists. */
+  load(bands: readonly MapObjectsData[]): Promise<void>;
   /** The heights changed inside `box`. */
   groundChanged(box: CellBox): void;
   /** The object lanes changed inside `box`: the waves standing there now are made, the ones gone are
@@ -48,16 +48,20 @@ export function createDrawnWaves(
   const byNode = new Map<number, GroundWave>();
   /** Counts the loads asked, so only the newest one draws. */
   let loads = 0;
-  const load = async (objects: MapObjectsData): Promise<void> => {
+  const load = async (bands: readonly MapObjectsData[]): Promise<void> => {
     const asked = ++loads;
-    const { byPlacement } = await loader(objects);
-    if (asked !== loads) return;
-    byNode.clear();
-    for (const [placement, wave] of byPlacement) {
-      const hx = objects.placements[placement * PLACEMENT_STRIDE] ?? 0;
-      const hy = objects.placements[placement * PLACEMENT_STRIDE + 1] ?? 0;
-      byNode.set(hy * nodeWidth + hx, wave);
+    const found = new Map<number, GroundWave>();
+    for (const objects of bands) {
+      const { byPlacement } = await loader(objects);
+      if (asked !== loads) return;
+      for (const [placement, wave] of byPlacement) {
+        const hx = objects.placements[placement * PLACEMENT_STRIDE] ?? 0;
+        const hy = objects.placements[placement * PLACEMENT_STRIDE + 1] ?? 0;
+        found.set(hy * nodeWidth + hx, wave);
+      }
     }
+    byNode.clear();
+    for (const [node, wave] of found) byNode.set(node, wave);
     surface.setGroundWaves([...byNode.values()]);
   };
   return {

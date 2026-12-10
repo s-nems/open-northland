@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, NEUTRAL_TINT, type NodeBox, PLACEMENT_STRIDE } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT, type NodeBox } from '@open-northland/data';
 import { type EditorTerrain, NO_CHEST, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CellBox,
@@ -30,11 +30,14 @@ interface Placed {
 /** Whether the node `(hx, hy)` is to be placed again. */
 type NodeTest = (hx: number, hy: number) => boolean;
 
-/** A box's objects as the loader reads them, placement by placement with its node and type name. */
+/** A band of a box's objects as the loader reads them, placement by placement with its node and type
+ *  name. */
 interface Listed {
   readonly objects: MapObjectsData;
   readonly nodes: readonly number[];
   readonly typeOf: readonly string[];
+  /** The last row listed. */
+  readonly maxHy: number;
 }
 
 /** A changed cell's brightness is read between cell centres, so it shades ground a cell further. */
@@ -55,17 +58,6 @@ function nextTask(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve));
 }
 
-/** Placements `first` to `end` of `objects`, their type indexes into its whole type list. */
-function sliceOf(objects: MapObjectsData, first: number, end: number): MapObjectsData {
-  if (first === 0 && end * PLACEMENT_STRIDE === objects.placements.length) return objects;
-  return {
-    types: objects.types,
-    placements: objects.placements.slice(first * PLACEMENT_STRIDE, end * PLACEMENT_STRIDE),
-    levels: objects.levels?.slice(first, end),
-    ...(objects.tints === undefined ? {} : { tints: objects.tints.slice(first, end) }),
-  };
-}
-
 /**
  * The map's landscape objects on the renderer, one per node of the terrain's object lanes, each shaded by
  * the ground under its whole footprint (`footprintReach`). A change places its box's objects again through
@@ -73,9 +65,9 @@ function sliceOf(objects: MapObjectsData, first: number, end: number): MapObject
  * draws itself or builds over, stay off the layer until the node is bare no more.
  */
 export interface DrawnLandscape {
-  /** Draw every object of the map; resolves with the list drawn, in node order, and rejects when the
-   *  loader does. */
-  load(): Promise<MapObjectsData>;
+  /** Draw every object of the map, in node order, handing `heard` the list of each band placed;
+   *  rejects when the loader does. */
+  load(heard?: (objects: MapObjectsData) => void): Promise<void>;
   /** The object lanes changed inside `box`. */
   objectsChanged(box: NodeBox): void;
   /** The heights or the shade changed inside `box`: the objects whose node or walk footprint lies near
@@ -144,9 +136,10 @@ export function createDrawnLandscape(
     });
   };
 
-  /** The objects the lanes hold inside `box` now as a list the loader reads, with the node and the
-   *  type of each; only the nodes `keep` keeps. */
-  const listed = (box: NodeBox, keep: NodeTest | undefined): Listed => {
+  /** The objects the lanes hold in the rows of `box` from `minHy` as a list the loader reads, with the
+   *  node and the type of each; only the nodes `keep` keeps. The list ends with the first row that brings
+   *  it to {@link SLICE_PLACEMENTS}, or with the box. */
+  const listed = (box: NodeBox, minHy: number, keep: NodeTest | undefined): Listed => {
     const types: string[] = [];
     const typeIndex = new Map<string, number>();
     const placements: number[] = [];
@@ -155,7 +148,8 @@ export function createDrawnLandscape(
     let tinted = false;
     const nodes: number[] = [];
     const typeOf: string[] = [];
-    for (let hy = box.minHy; hy <= box.maxHy; hy++) {
+    let hy = minHy;
+    for (; hy <= box.maxHy && nodes.length < SLICE_PLACEMENTS; hy++) {
       for (let hx = box.minHx; hx <= box.maxHx; hx++) {
         const node = hy * nodeWidth + hx;
         const type = names.objects[lanes.objectType[node] ?? NO_OBJECT];
@@ -177,7 +171,12 @@ export function createDrawnLandscape(
         typeOf.push(type);
       }
     }
-    return { objects: { types, placements, levels, ...(tinted ? { tints } : {}) }, nodes, typeOf };
+    return {
+      objects: { types, placements, levels, ...(tinted ? { tints } : {}) },
+      nodes,
+      typeOf,
+      maxHy: hy - 1,
+    };
   };
 
   const clip = (box: NodeBox): NodeBox => ({
@@ -187,25 +186,27 @@ export function createDrawnLandscape(
     maxHy: Math.min(nodeHeight - 1, box.maxHy),
   });
 
-  /** Place the objects of `box` again, of its nodes those `keep` keeps, and bring the layer to them;
-   *  resolves with the list placed. A long list is placed {@link SLICE_PLACEMENTS} at a time, a task
-   *  apart, so a large map's load leaves the page free to draw between them. */
-  const refresh = async (asked: NodeBox, keep?: NodeTest): Promise<MapObjectsData> => {
+  /** Place the objects of `box` again, of its nodes those `keep` keeps, and bring the layer to them. A
+   *  box of more than {@link SLICE_PLACEMENTS} objects is listed and placed in bands of rows that many
+   *  at a time, a task apart, so a large map's load leaves the page free to draw between them. */
+  const refresh = async (
+    asked: NodeBox,
+    keep?: NodeTest,
+    heard?: (objects: MapObjectsData) => void,
+  ): Promise<void> => {
     const box = clip(asked);
-    if (disposed) return { types: [], placements: [] };
-    const { objects, nodes, typeOf } = listed(box, keep);
-    const count = nodes.length;
-    for (let first = 0; first === 0 || first < count; first += SLICE_PLACEMENTS) {
-      if (first > 0) await nextTask();
-      // A view torn down between slices, or while the loader drew one, places nothing more.
-      if (disposed) return objects;
-      const end = Math.min(count, first + SLICE_PLACEMENTS);
-      const loaded = count === 0 ? null : await loader(sliceOf(objects, first, end));
-      if (disposed) return objects;
-      if (first === 0) removeGone(box, nodes, keep);
-      place(objects, nodes, typeOf, first, end, loaded);
+    for (let minHy = box.minHy; minHy <= box.maxHy; ) {
+      if (minHy > box.minHy) await nextTask();
+      // A view torn down between bands, or while the loader drew one, places nothing more.
+      if (disposed) return;
+      const { objects, nodes, typeOf, maxHy } = listed(box, minHy, keep);
+      const loaded = nodes.length === 0 ? null : await loader(objects);
+      if (disposed) return;
+      removeGone({ ...box, minHy, maxHy }, nodes, keep);
+      place(objects, nodes, typeOf, loaded);
+      heard?.(objects);
+      minHy = maxHy + 1;
     }
-    return objects;
   };
 
   /** Take off the layer the objects of `box` placed before whose node, of those `keep` keeps, holds
@@ -227,23 +228,20 @@ export function createDrawnLandscape(
     }
   };
 
-  /** Bring the layer to the placements `first` to `end` of `objects`, as `loaded` drew them from that
-   *  stretch of the list. */
+  /** Bring the layer to the placements of `objects`, as `loaded` drew them. */
   const place = (
     objects: MapObjectsData,
     nodes: readonly number[],
     typeOf: readonly string[],
-    first: number,
-    end: number,
     loaded: LoadedMapObjects | null,
   ): void => {
     const moves = new Map<MapObjectSprite, MapObjectSprite>();
     const added: MapObjectSprite[] = [];
-    for (let ordinal = first; ordinal < end; ordinal++) {
+    for (let ordinal = 0; ordinal < nodes.length; ordinal++) {
       const node = nodes[ordinal] ?? 0;
       const type = typeOf[ordinal] ?? '';
       const level = objects.levels?.[ordinal] ?? 0;
-      const sprite = loaded?.byPlacement.get(ordinal - first);
+      const sprite = loaded?.byPlacement.get(ordinal);
       const before = placed.get(node);
       const shown = !bare.has(node);
       const same = before !== undefined && before.type === type && before.level === level;
@@ -265,11 +263,10 @@ export function createDrawnLandscape(
   };
 
   return {
-    load: () =>
+    load: (heard) =>
       new Promise((resolve, reject) => {
-        enqueue(() =>
-          refresh({ minHx: 0, maxHx: nodeWidth - 1, minHy: 0, maxHy: nodeHeight - 1 }).then(resolve, reject),
-        );
+        const map = { minHx: 0, maxHx: nodeWidth - 1, minHy: 0, maxHy: nodeHeight - 1 };
+        enqueue(() => refresh(map, undefined, heard).then(resolve, reject));
       }),
     objectsChanged: (box) =>
       enqueue(async () => {

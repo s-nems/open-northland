@@ -33,6 +33,8 @@ interface Shown {
 function layer(terrain: EditorTerrain, typeOf: Map<MapObjectSprite, string>) {
   const sprites = new Set<MapObjectSprite>();
   const calls = { added: 0, removed: 0, moved: 0, loads: 0, listed: 0 };
+  /** Every list the loader was asked for, in order. */
+  const asked: MapObjectsData[] = [];
   const surface: LandscapeSurface = {
     addMapObjects(objects) {
       calls.added += objects.length;
@@ -52,6 +54,7 @@ function layer(terrain: EditorTerrain, typeOf: Map<MapObjectSprite, string>) {
   const loader = async (objects: MapObjectsData): Promise<LoadedMapObjects> => {
     calls.loads++;
     calls.listed += objects.placements.length / 3;
+    asked.push(objects);
     const byPlacement = new Map<number, MapObjectSprite>();
     for (let ordinal = 0; ordinal * 3 < objects.placements.length; ordinal++) {
       const [hx = 0, hy = 0, type = 0] = objects.placements.slice(ordinal * 3, ordinal * 3 + 3);
@@ -82,7 +85,7 @@ function layer(terrain: EditorTerrain, typeOf: Map<MapObjectSprite, string>) {
     [...sprites]
       .map((s) => ({ hx: s.x, hy: s.y, type: typeOf.get(s) ?? '', level: s.scale, lift: s.lift ?? 0 }))
       .sort((a, b) => node(a.hx, a.hy) - node(b.hx, b.hy));
-  return { surface, loader, shown, calls, sprites };
+  return { surface, loader, shown, calls, sprites, asked };
 }
 
 /** A flat map with a tree at (2, 2), a stone of level 3 at (9, 4) and an invisible block at (5, 5). */
@@ -126,24 +129,27 @@ const STONE_TINT = 0x675e57;
 
 describe('the landscape objects of the editor terrain on the renderer', () => {
   it('draws every object of the map that has a picture, and lists them all in node order', async () => {
-    const { landscape, shown } = drawn();
-    const objects = await landscape.load();
+    const { landscape, shown, asked } = drawn();
+    await landscape.load();
     expect(shown()).toEqual([TREE, STONE]);
-    expect(objects).toEqual({
-      types: ['tree', 'stone', 'block'],
-      placements: [2, 2, 0, 9, 4, 1, 5, 5, 2],
-      levels: [0, 3, 0],
-    });
+    expect(asked).toEqual([
+      {
+        types: ['tree', 'stone', 'block'],
+        placements: [2, 2, 0, 9, 4, 1, 5, 5, 2],
+        levels: [0, 3, 0],
+      },
+    ]);
   });
 
   it('lists a chest at the number of its contents, as lowering writes it for a match', async () => {
-    const { model, landscape } = drawn();
+    const { model, landscape, asked } = drawn();
     const edit = model.editTerrain(null);
     edit.set('objectType', node(2, 2), edit.nameIndex('objects', 'chest wooden'));
     edit.set('objectLevel', node(2, 2), MIN_OBJECT_LEVEL);
     edit.set('objectChest', node(2, 2), CHEST_TYPES.wolves);
     edit.finish(STEP);
-    expect((await landscape.load()).levels).toEqual([CHEST_TYPES.wolves, 3, 0]);
+    await landscape.load();
+    expect(asked.at(-1)?.levels).toEqual([CHEST_TYPES.wolves, 3, 0]);
   });
 
   it('places only the objects of a changed box again: a new one, a changed one, a removed one', async () => {
@@ -170,7 +176,7 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
   });
 
   it('lists the tints only once an object is tinted, and draws a tinted object again in its tint', async () => {
-    const { model, landscape, sprites } = drawn();
+    const { model, landscape, sprites, asked } = drawn();
     await landscape.load();
     const tintOf = (hx: number) => [...sprites].find((sprite) => sprite.x === hx)?.tint;
     const edit = model.editTerrain(null);
@@ -178,7 +184,9 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     edit.finish(STEP);
     await landscape.settled();
     expect([tintOf(TREE.hx), tintOf(STONE.hx)]).toEqual([undefined, STONE_TINT]);
-    expect((await landscape.load()).tints).toEqual([NEUTRAL_TINT, STONE_TINT, NEUTRAL_TINT]);
+    expect(asked[0]?.tints).toBeUndefined();
+    await landscape.load();
+    expect(asked.at(-1)?.tints).toEqual([NEUTRAL_TINT, STONE_TINT, NEUTRAL_TINT]);
   });
 
   it('removes an object whose node was emptied', async () => {
@@ -289,7 +297,7 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     expect(fake.shown()).toEqual([STONE]);
   });
 
-  it('places a list longer than a slice a task apart, in node order, and lists it whole', async () => {
+  it('lists and places more objects than a slice in bands of whole rows a task apart, in node order', async () => {
     // A square map whose every node holds a tree, more than one slice of them.
     const side = Math.ceil(Math.sqrt(SLICE_PLACEMENTS) / 2) + 1;
     const opened = openGround(uniformGround(side, side, 'meadow green', 'meadow 01'));
@@ -309,15 +317,17 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
       },
     };
     const moved = new Uint8Array(side * side);
-    const objects = await createDrawnLandscape(opened.terrain, surface, fake.loader, REACH, moved).load();
-    expect(objects.placements.length / 3).toBe(nodes);
-    expect(adds.map((added) => added.length)).toEqual([SLICE_PLACEMENTS, nodes - SLICE_PLACEMENTS]);
+    await createDrawnLandscape(opened.terrain, surface, fake.loader, REACH, moved).load();
+    const rowNodes = side * 2;
+    const firstBand = Math.ceil(SLICE_PLACEMENTS / rowNodes) * rowNodes;
+    expect(fake.asked.map((list) => list.placements.length / 3)).toEqual([firstBand, nodes - firstBand]);
+    expect(adds.map((added) => added.length)).toEqual([firstBand, nodes - firstBand]);
     expect(addsBeforeTask).toBe(1);
     const order = adds.flat().map((sprite) => sprite.y * side * 2 + sprite.x);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('asks the loader and the layer for nothing more once disposed between slices', async () => {
+  it('asks the loader and the layer for nothing more once disposed between bands', async () => {
     const side = Math.ceil(Math.sqrt(SLICE_PLACEMENTS) / 2) + 1;
     const opened = openGround(uniformGround(side, side, 'meadow green', 'meadow 01'));
     const edit = opened.model.editTerrain(null);
@@ -332,21 +342,27 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
       ...fake.surface,
       addMapObjects() {
         adds++;
-        // The view is torn down while the first slice is drawn.
+        // The view is torn down while the first band is drawn.
         view.landscape?.dispose();
       },
       removeMapObject() {
         removes++;
       },
     };
-    view.landscape = createDrawnLandscape(opened.terrain, surface, fake.loader, REACH);
+    view.landscape = createDrawnLandscape(
+      opened.terrain,
+      surface,
+      fake.loader,
+      REACH,
+      new Uint8Array(side * side),
+    );
     await view.landscape.load();
-    expect([fake.calls.loads, adds]).toEqual([1, 1]);
+    expect([fake.asked.length, adds]).toEqual([1, 1]);
     // A later change would list the tree on node 0 again and take node 1's off for the world.
     view.landscape.objectsChanged({ minHx: 0, maxHx: 0, minHy: 0, maxHy: 0 });
     view.landscape.setBare(new Set([1]));
     await view.landscape.settled();
-    expect([fake.calls.loads, adds, removes]).toEqual([1, 1, 0]);
+    expect([fake.asked.length, adds, removes]).toEqual([1, 1, 0]);
   });
 
   it('picks a picture that reaches rows below its node', async () => {

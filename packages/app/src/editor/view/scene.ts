@@ -11,7 +11,7 @@ import type { ContentIr } from '../../content/ir/rows.js';
 import { groundMaterials, mapGroundTable } from '../../content/map/ground.js';
 import { loadGroundWaves } from '../../content/map/ground-waves.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
-import { walkFootprintReach } from '../../content/object-gfx/objects.js';
+import { type MapObjectsData, walkFootprintReach } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 import { playerColour } from '../../game/map/roster.js';
 import { sandboxContent, sandboxGoods } from '../../game/sandbox/index.js';
@@ -217,8 +217,9 @@ export async function buildMapScene(
       },
     );
     try {
-      const objects = await landscape.load();
-      await waves.load(objects).catch((err: unknown) => {
+      const bands: MapObjectsData[] = [];
+      await landscape.load((band) => bands.push(band));
+      await waves.load(bands).catch((err: unknown) => {
         diag.warn('content', `shore waves unavailable: ${String(err)}`);
       });
     } catch (err) {

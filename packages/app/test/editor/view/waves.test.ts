@@ -40,8 +40,11 @@ async function waves(lifts: Map<number, number>, types = new Map<number, string>
       isWave: (type) => type === 'wave',
     },
   );
-  // Placements as `hx, hy, type`: the second is no wave.
-  await view.load({ types: ['wave', 'tree'], placements: [2, 2, 0, 5, 5, 1, 9, 6, 0] });
+  // Two bands of the landscape's list, placements as `hx, hy, type`: the second is no wave.
+  await view.load([
+    { types: ['wave', 'tree'], placements: [2, 2, 0, 5, 5, 1] },
+    { types: ['wave'], placements: [9, 6, 0] },
+  ]);
   return { view, drawn, asked };
 }
 
@@ -90,15 +93,15 @@ describe('the drawn shore waves', () => {
     // The tree's node and an empty node change nothing.
     view.objectsChanged({ minHx: 5, maxHx: 5, minHy: 5, maxHy: 5 });
     view.objectsChanged({ minHx: 0, maxHx: 1, minHy: 0, maxHy: 1 });
-    expect([drawn.length, asked]).toEqual([1, [3]]);
+    expect([drawn.length, asked]).toEqual([1, [2, 1]]);
     // A wave placed: the loader makes it alone.
     types.set(1 * NODE_WIDTH + 1, 'wave');
     view.objectsChanged({ minHx: 1, maxHx: 1, minHy: 1, maxHy: 1 });
     await new Promise((resolve) => setTimeout(resolve));
-    expect([drawn.at(-1)?.length, asked]).toEqual([3, [3, 1]]);
+    expect([drawn.at(-1)?.length, asked]).toEqual([3, [2, 1, 1]]);
     // A wave taken away goes at once.
     types.delete(6 * NODE_WIDTH + 9);
     view.objectsChanged({ minHx: 9, maxHx: 9, minHy: 6, maxHy: 6 });
-    expect([drawn.at(-1)?.length, asked]).toEqual([2, [3, 1]]);
+    expect([drawn.at(-1)?.length, asked]).toEqual([2, [2, 1, 1]]);
   });
 });

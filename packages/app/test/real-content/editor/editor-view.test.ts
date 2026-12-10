@@ -80,7 +80,11 @@ import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { decodeTerrainDocument, lowerMapTerrain, mapGroundTable } from '../../../src/content/map/ground.js';
 import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { mapFetch } from '../../../src/content/map-source/index.js';
-import { mapObjectLoader, walkFootprintReach } from '../../../src/content/object-gfx/objects.js';
+import {
+  type MapObjectsData,
+  mapObjectLoader,
+  walkFootprintReach,
+} from '../../../src/content/object-gfx/objects.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
 import { startGround, startRefusal } from '../../../src/editor/units/start-ground.js';
@@ -351,15 +355,16 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         0,
         new Uint8Array(terrain.width * terrain.height),
       );
-      const objects = await landscape.load();
-      const named = ({ types, placements, levels }: typeof objects) =>
+      const bands: MapObjectsData[] = [];
+      await landscape.load((band) => bands.push(band));
+      const named = ({ types, placements, levels }: MapObjectsData) =>
         Array.from({ length: placements.length / PLACEMENT_STRIDE }, (_, ordinal) => [
           placements[ordinal * PLACEMENT_STRIDE],
           placements[ordinal * PLACEMENT_STRIDE + 1],
           types[placements[ordinal * PLACEMENT_STRIDE + 2] ?? -1],
           levels?.[ordinal],
         ]);
-      expect(named(objects)).toEqual(named(game.objects));
+      expect(bands.flatMap(named)).toEqual(named(game.objects));
 
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });
