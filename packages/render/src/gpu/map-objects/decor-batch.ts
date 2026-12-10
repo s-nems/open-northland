@@ -1,6 +1,14 @@
 import { NEUTRAL_TINT } from '@open-northland/data';
 import { FOG_STATE } from '@open-northland/sim';
-import { Container, Mesh, MeshGeometry, type Shader, Texture, type TextureSource } from 'pixi.js';
+import {
+  type Buffer,
+  Container,
+  Mesh,
+  MeshGeometry,
+  type Shader,
+  Texture,
+  type TextureSource,
+} from 'pixi.js';
 import { aabbIntersects, screenToCell, TILE_HALF_W, type Viewport } from '../../data/projection/index.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 import { PAGE_SAMPLER_SLOTS } from '../terrain/page-samplers.js';
@@ -537,6 +545,31 @@ export function retireDecorQuad(quad: DecorQuadRef): void {
   }
 }
 
+/**
+ * The byte ranges of the decor buffers a batch of moves rewrote, uploaded once per buffer at the end:
+ * a stroke over a forest moves thousands of quads, and one upload call per quad and attribute cost more
+ * than the bytes.
+ */
+export class QuadUploads {
+  private readonly ranges = new Map<Buffer, { first: number; end: number }>();
+
+  add(geometry: MeshGeometry, attribute: string, meshQuad: number, quadBytes: number): void {
+    const buffer = geometry.getBuffer(attribute);
+    const first = meshQuad * quadBytes;
+    const range = this.ranges.get(buffer);
+    if (range === undefined) this.ranges.set(buffer, { first, end: first + quadBytes });
+    else {
+      range.first = Math.min(range.first, first);
+      range.end = Math.max(range.end, first + quadBytes);
+    }
+  }
+
+  flush(): void {
+    for (const [buffer, { first, end }] of this.ranges) updateByteRange(buffer, first, end - first);
+    this.ranges.clear();
+  }
+}
+
 /** A decor object's quads: its body, and its cast shadow when it carries one. */
 export interface DecorObjectQuads {
   readonly body: DecorQuadRef;
@@ -546,14 +579,15 @@ export interface DecorObjectQuads {
 /**
  * Draw `to` through the quads of the object `quads` belong to: `to` is that object placed again, with
  * only its lift and shade changed. Each quad's corners, feet and shade are rewritten where they lie
- * and uploaded, and its batches take `to` in the object's slot, as a build from `to` would have them.
+ * and join `uploads`, and its batches take `to` in the object's slot, as a build from `to` would have
+ * them.
  */
-export function moveDecorQuads(quads: DecorObjectQuads, to: MapObjectSprite): void {
-  moveQuad(quads.body, 'body', to);
-  if (quads.shadow !== null) moveQuad(quads.shadow, 'shadow', to);
+export function moveDecorQuads(quads: DecorObjectQuads, to: MapObjectSprite, uploads: QuadUploads): void {
+  moveQuad(quads.body, 'body', to, uploads);
+  if (quads.shadow !== null) moveQuad(quads.shadow, 'shadow', to, uploads);
 }
 
-function moveQuad(quad: DecorQuadRef, lane: DecorLane, to: MapObjectSprite): void {
+function moveQuad(quad: DecorQuadRef, lane: DecorLane, to: MapObjectSprite, uploads: QuadUploads): void {
   const { geometry, quadIndex, animated } = quad;
   const meshQuad = quad.firstQuad + quadIndex;
   // The pose the quad holds: an animated batch's last write, else the build's pose of tick 0. A pose
@@ -561,12 +595,12 @@ function moveQuad(quad: DecorQuadRef, lane: DecorLane, to: MapObjectSprite): voi
   const frame = animated !== null ? animated.written[quadIndex] : laneFrameAt(to, lane, 0);
   if (frame !== undefined) {
     writeObjectQuad(quad.buffers, quadIndex, to, frame, laneMargin(lane));
-    uploadQuad(geometry, 'aPosition', meshQuad, CORNERS_QUAD_BYTES);
+    uploads.add(geometry, 'aPosition', meshQuad, CORNERS_QUAD_BYTES);
   }
   const anchors = geometry.attributes.aAnchor?.buffer.data;
   if (anchors instanceof Float32Array) {
     writeAnchor(anchors, meshQuad, to);
-    uploadQuad(geometry, 'aAnchor', meshQuad, ANCHOR_QUAD_BYTES);
+    uploads.add(geometry, 'aAnchor', meshQuad, ANCHOR_QUAD_BYTES);
   }
   // `to` is lit as its old record was (`litObject`): a defined shade means a lit batch, whose mesh carries
   // it per quad; an undefined one leaves what the build wrote, plain or neutral. A lit batch's mesh
@@ -574,12 +608,12 @@ function moveQuad(quad: DecorQuadRef, lane: DecorLane, to: MapObjectSprite): voi
   const brightness = geometry.attributes.aBrightness?.buffer.data;
   if (to.brightness !== undefined && brightness instanceof Float32Array) {
     writeShade(brightness, meshQuad, to.brightness);
-    uploadQuad(geometry, 'aBrightness', meshQuad, BRIGHTNESS_QUAD_BYTES);
+    uploads.add(geometry, 'aBrightness', meshQuad, BRIGHTNESS_QUAD_BYTES);
   }
   const tints = geometry.attributes.aTint?.buffer.data;
   if (tints instanceof Float32Array) {
     writeShade(tints, meshQuad, to.tint ?? NEUTRAL_TINT);
-    uploadQuad(geometry, 'aTint', meshQuad, BRIGHTNESS_QUAD_BYTES);
+    uploads.add(geometry, 'aTint', meshQuad, BRIGHTNESS_QUAD_BYTES);
   }
   if (animated !== null) animated.objects[quadIndex] = to;
   if (quad.clipped !== null) quad.clipped.objects[quadIndex] = to;

@@ -179,12 +179,14 @@ describe('MapObjectLayer.move', () => {
     moved.layer.update(WIDE, 2);
     const before = buffersOf(moved.layer);
     moved.layer.move(moves);
-    // Every attribute the move rewrote is queued for upload.
-    const unqueued = [...before].filter(
-      ([buffer, held]) =>
-        buffer._updateID === held.updates &&
-        [...(buffer.data as Float32Array)].some((v, i) => v !== held.data[i]),
-    );
+    // Every attribute the move rewrote is queued for upload over every float it rewrote, in one upload.
+    const unqueued = [...before].filter(([buffer, held]) => {
+      const data = buffer.data as Float32Array;
+      const first = buffer._updateOffset / data.BYTES_PER_ELEMENT;
+      const end = first + buffer._updateSize / data.BYTES_PER_ELEMENT;
+      const queued = buffer._updateID === held.updates + 1;
+      return [...data].some((v, i) => v !== held.data[i] && (!queued || i < first || i >= end));
+    });
     expect(unqueued.map(([, held]) => held.name)).toEqual([]);
     const fresh = loaded(edited);
     const records = [...edited, ...edited.flatMap((obj) => obj.once?.rest ?? [])];

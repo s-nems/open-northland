@@ -20,6 +20,7 @@ import {
   fadeDecorChunk,
   litObject,
   moveDecorQuads,
+  QuadUploads,
   retireDecorQuad,
 } from './decor-batch.js';
 import { DecorClipTable, makeDecorClipUniforms, writeDecorClipUniforms } from './decor-clip.js';
@@ -230,6 +231,7 @@ export class MapObjectLayer {
   move(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void {
     const added: MapObjectSprite[] = [];
     const rekeyed = new Map<DecorChunk, Map<MapObjectSprite, MapObjectSprite>>();
+    const uploads = new QuadUploads();
     for (const [from, to] of moves) {
       const drawn = this.objects.has(from);
       if (!drawn && !this.restOf.has(from)) continue;
@@ -252,7 +254,7 @@ export class MapObjectLayer {
       const chunk = key === undefined ? undefined : this.decorChunks.get(key);
       const quads = chunk?.quads.get(from);
       if (key === undefined || chunk === undefined || quads === undefined) continue;
-      moveDecorQuads(quads, to);
+      moveDecorQuads(quads, to, uploads);
       this.decorByObject.delete(from);
       this.decorByObject.set(to, key);
       let renamed = rekeyed.get(chunk);
@@ -262,6 +264,7 @@ export class MapObjectLayer {
       }
       renamed.set(from, to);
     }
+    uploads.flush();
     // In the build's order, so a later rebuild of the chunk batches as a load would.
     for (const [chunk, renamed] of rekeyed) {
       const quads = new Map<MapObjectSprite, DecorObjectQuads>();
