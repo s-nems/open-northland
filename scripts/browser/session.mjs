@@ -3,7 +3,7 @@ import { cpus, loadavg, platform } from 'node:os';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { loadConfigFromFile } from 'vite';
-import { verifyPreview } from '../../packages/app/scripts/dev-verify.mjs';
+import { verifyBuildPreview, verifyPreview } from '../../packages/app/scripts/dev-verify.mjs';
 import { repoRoot } from '../content/dir.mjs';
 import { seedHarnessSettings } from './harness-settings.mjs';
 
@@ -149,18 +149,39 @@ export function checkpointSession(save) {
   return { header, stateHash: stamp.stateHash, params };
 }
 
-/** Check that `previewUrl` is served by this checkout's current client build over generated content. */
-export async function verifyDevServer(previewUrl) {
+/** This checkout's app constants as its Vite config defines them. */
+async function checkoutDefines() {
   const loaded = await loadConfigFromFile(
     { command: 'serve', mode: 'development' },
     undefined,
     resolve(repoRoot, 'packages/app'),
   );
   if (!loaded) throw new Error('Cannot load this checkout Vite config');
+  return loaded.config.define;
+}
+
+/** Check that `previewUrl` is served by this checkout's current client build over generated content. */
+export async function verifyDevServer(previewUrl) {
   return verifyPreview(previewUrl, {
     checkout: await realpath(repoRoot),
-    clientBuild: JSON.parse(loaded.config.define.__CLIENT_BUILD__),
+    clientBuild: JSON.parse((await checkoutDefines()).__CLIENT_BUILD__),
   });
+}
+
+const SERVER_PROBE_TIMEOUT_MS = 5000;
+
+/**
+ * Check that `previewUrl` serves this checkout over generated content: its dev server, which answers
+ * `/__dev/checkout`, or `vite preview` of a build of its current sources. `kind` names which.
+ */
+export async function verifyBenchServer(previewUrl) {
+  const probe = await fetch(new URL('/__dev/checkout', previewUrl), {
+    signal: AbortSignal.timeout(SERVER_PROBE_TIMEOUT_MS),
+  });
+  if (probe.ok && probe.headers.get('content-type')?.startsWith('application/json'))
+    return { kind: 'dev', ...(await verifyDevServer(previewUrl)) };
+  const restore = JSON.parse((await checkoutDefines()).__RESTORE_IDENTITY__);
+  return { kind: 'build', ...(await verifyBuildPreview(previewUrl, { restore })) };
 }
 
 /** The camera that centres world-screen `point` at `scale`. */

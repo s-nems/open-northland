@@ -1,8 +1,9 @@
 /** The editor page as `npm run bench:editor` drives it: opening a map, arming a brush, and timing one
  *  input from its event to the frame after the editor settles. */
 
-/** A 650 x 650 map opens in seconds; a loaded machine can take far longer. */
-export const OPEN_TIMEOUT_MS = 180000;
+import { parseOpenTimeout } from './editor-plan.mjs';
+
+const OPEN_TIMEOUT_MS = parseOpenTimeout(process.env.ON_BENCH_EDITOR_OPEN_TIMEOUT);
 /** The longest a timed input may take to settle before the run gives up on it. */
 const MOMENT_TIMEOUT_MS = 180000;
 
@@ -28,9 +29,27 @@ export async function taskSeconds(cdp) {
   return metrics.find((metric) => metric.name === 'TaskDuration')?.value ?? 0;
 }
 
+/**
+ * The app module at `path` under `packages/app/src`, as `npx tsc --build` compiles it, imported here in
+ * Node: a build preview serves no source a page could import, so constants and pure helpers come from
+ * here in both kinds of server.
+ */
+export function appModule(path) {
+  return import(`../../../packages/app/dist-tsc/src/${path}`);
+}
+
+let beforeNavigation = null;
+
+/** Runs `hook` before each navigation {@link openEditor} makes, such as a profile collecting the
+ *  workers the navigation ends; null removes it. */
+export function onEditorNavigation(hook) {
+  beforeNavigation = hook;
+}
+
 /** Opens the editor at `?search` on `origin` and waits until it shows the map; the page's ms from the
  *  navigation to the first frame the map's status bar stood in. */
 export async function openEditor(page, origin, search) {
+  await beforeNavigation?.();
   // A browser reached over CDP keeps the back/forward cache Playwright's own launch turns off, so every
   // map left would stay on the renderer heap until it thrashes. A replaced history entry cannot come back,
   // so its page is let go.
@@ -67,17 +86,14 @@ export async function armBrush(page, { key, size }) {
   await page.keyboard.press(key);
   // The sixth ground of the palette, one the middle of a map seldom holds already.
   if (key === 'b') await page.locator('.editor-palette__groups .editor-swatch').nth(5).click();
-  const { spacing, steps } = await page.evaluate(async (size) => {
-    const { stampSpacing } = await import('/src/editor/brush/path.ts');
-    const { steppedSize } = await import('/src/editor/stages/terrain/options.ts');
-    const step = (at, direction) => steppedSize({ tool: 'ground', size: at }, direction).size;
-    let steps = 0;
-    for (let at = step(0, -1); at < size; at = step(at, 1)) steps++;
-    return { spacing: stampSpacing(size), steps };
-  }, size);
+  const { stampSpacing } = await appModule('editor/brush/path.js');
+  const { steppedSize } = await appModule('editor/stages/terrain/options.js');
+  const step = (at, direction) => steppedSize({ tool: 'ground', size: at }, direction).size;
+  let steps = 0;
+  for (let at = step(0, -1); at < size; at = step(at, 1)) steps++;
   await blur(page);
   await stepBrush(page, steps);
-  return spacing;
+  return stampSpacing(size);
 }
 
 /** The most steps a brush or a road takes from its smallest size. */

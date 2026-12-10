@@ -44,3 +44,11 @@ test('a profiled side widens the band and another scenario is named', () => {
   assert.equal(comparison.rows[0]?.verdict, '~');
   assert.deepEqual(comparison.differs, ['size']);
 });
+
+test('a build against a dev server is another scenario, a report without the field a dev one', () => {
+  const dev = report({ 'open.first.idle': 60000 });
+  const build = report({ 'open.first.idle': 20000 }, { server: 'build' });
+  assert.deepEqual(compareSummaries(dev, build).differs, ['server']);
+  assert.deepEqual(compareSummaries(dev, report({}, { server: 'dev' })).differs, []);
+  assert.match(formatComparison(dev, build, compareSummaries(dev, build)), /not the same scenario: server/);
+});

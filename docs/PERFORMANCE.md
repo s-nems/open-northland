@@ -444,14 +444,28 @@ ON_BENCH_EDITOR_SIZE=source npm run bench:editor -- mroczny_swiat <origin>
 
 Arguments: map id, origin, output directory (default `bench-out/editor`), seconds per window (default
 15). It runs in `bench:browser`'s muted headed Chromium with the frame cap off. The
-[browser and window](#browser-and-window) variables apply.
+[browser and window](#browser-and-window) variables apply. It needs the workspace built
+(`npx tsc --build`): constants and brush steps come from `packages/app/dist-tsc`.
+
+The origin is this checkout's dev server or `vite preview` of its production build; the bench tells
+them apart and checks either serves the current sources. Every part runs on both. On the dev server
+each open loads the unbundled modules, page and world worker, which a player never pays: measure
+opening on a build. `report.json` names the server in `server`, `report.md` in its header, and
+`bench:editor-compare` flags two servers as another scenario.
+
+```bash
+npm run build --workspace @open-northland/app
+(cd packages/app && npx vite preview --host 127.0.0.1 --port 5210 --strictPort)
+ON_BENCH_EDITOR_PARTS=open npm run bench:editor -- wielka_kolonizacja_iii_1_0 http://127.0.0.1:5210
+```
 
 | Variable | Default and effect |
 | --- | --- |
-| `ON_BENCH_EDITOR_SIZE` | `650x650`. `WxH` mirrors the map out to that many cells; `source` keeps the shipped size. A mirrored map needs the workspace built (`npx tsc --build`). |
+| `ON_BENCH_EDITOR_SIZE` | `650x650`. `WxH` mirrors the map out to that many cells; `source` keeps the shipped size. |
 | `ON_BENCH_EDITOR_PARTS` | All. Comma-separated subset of `open`, `windows`, `unitEdit`, `strokes`, `placing`, `stages`, `undo`, `fill`, `check`, `typing`, `save`, which run in that order. |
 | `ON_BENCH_EDITOR_WINDOWS` | All windows. Comma-separated subset of the table below. |
-| `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records, as `<part>.cpuprofile` beside the report, with one `<part>-<worker>.cpuprofile` per worker alive at the part's end (the first open's as `open1-…`). A profiled run is marked not comparable. |
+| `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records, as `<part>.cpuprofile` beside the report, and each worker the page starts, from its first module, as `<part>.worker-<n>-<script>.cpuprofile`; a worker that a worker starts is not recorded. A profiled run is marked not comparable. |
+| `ON_BENCH_EDITOR_OPEN_TIMEOUT` | `180`. Seconds an open may take before the run fails; raise it for a 1500x1500 map. |
 
 Mirroring reflects the source map with a period of twice its size. Seams join equal values. Node lanes,
 objects, chests and fish mirror at node resolution. The script's units and families repeat in every
@@ -496,7 +510,7 @@ API) inside that span and the longest. None has a design target.
 `report.json` carries `summary`, a flat map of every headline number (ms unless the key names its
 unit, lower is faster). `npm run bench:editor-compare -- <before/report.json> <after/report.json>`
 prints both with the ratio and a verdict, banded ±8 %, ±20 % when a side failed or was profiled, and
-names a scenario field (map, size, viewport, renderer) that differs.
+names a scenario field (server, map, size, viewport, renderer) that differs.
 
 Stroke rows: „Podłoże” and „Podnieś” at radius 5 (11 cells) and radius 12 (25 cells), „Podłoże” at
 radius 12 again with „Rodzaje podłoża” on, „Woda” at radius

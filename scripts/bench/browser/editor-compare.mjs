@@ -22,9 +22,13 @@ function warnings(report) {
   ];
 }
 
+/** The server a report measured; reports from before the field were all of the dev server. */
+const serverOf = (report) => report.server ?? 'dev';
+
 /** The scenario fields that must match for two runs to measure the same thing. */
 function scenario(report) {
   return {
+    server: serverOf(report),
     map: report.mapId,
     size: JSON.stringify(report.size),
     viewport: JSON.stringify(report.viewport),
@@ -64,7 +68,7 @@ export function formatComparison(before, after, comparison) {
   const value = (number) => (number === null ? '-' : number.toFixed(1));
   const width = Math.max(6, ...comparison.rows.map((row) => row.name.length)) + 2;
   const side = (label, report) =>
-    `${label.padEnd(7)}${report.startedAt ?? '?'}  ${report.mapId} ${JSON.stringify(report.size)}  ${report.hardware?.renderer ?? 'renderer unknown'}${warnings(
+    `${label.padEnd(7)}${report.startedAt ?? '?'}  ${serverOf(report)}  ${report.mapId} ${JSON.stringify(report.size)}  ${report.hardware?.renderer ?? 'renderer unknown'}${warnings(
       report,
     )
       .map((w) => `  [${w}]`)

@@ -7,6 +7,7 @@ import {
   momentSummary,
   PARTS,
   parseMapSize,
+  parseOpenTimeout,
   parseParts,
   parseProfileParts,
   parseWindows,
@@ -78,6 +79,12 @@ test('the windows name their targets, and the size defaults to the plan’s larg
   assert.deepEqual(parseMapSize('1000x800'), { width: 1000, height: 800 });
   assert.equal(parseMapSize('source'), null);
   assert.throws(() => parseMapSize('650'), /WxH or source/);
+});
+
+test('an open gives up after three minutes unless the knob names whole seconds', () => {
+  assert.equal(parseOpenTimeout(undefined), 180000);
+  assert.equal(parseOpenTimeout('600'), 600000);
+  assert.throws(() => parseOpenTimeout('1.5'), /whole seconds/);
 });
 
 test('a mirrored map reflects its cell lanes, node sets and objects at each seam', () => {

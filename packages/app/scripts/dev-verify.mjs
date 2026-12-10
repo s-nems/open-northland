@@ -4,17 +4,35 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfigFromFile } from 'vite';
 
-export async function verifyPreview(url, expected) {
-  async function get(path, type = 'application/json', method = 'GET') {
+function getter(url) {
+  return async function get(path, type = 'application/json', method = 'GET') {
     const response = await fetch(new URL(path, url), { method, signal: AbortSignal.timeout(5000) });
     assert.ok(response.ok, `${path}: HTTP ${response.status}; prepare generated content before handoff`);
     assert.ok(response.headers.get('content-type')?.startsWith(type), `${path}: expected ${type}`);
     return response;
-  }
+  };
+}
+
+export async function verifyPreview(url, expected) {
+  const get = getter(url);
   const identity = await (await get('/__dev/checkout')).json();
   assert.equal(identity.checkout, expected.checkout, 'Preview serves a different checkout');
   assert.equal(identity.clientBuild, expected.clientBuild, 'Preview has a stale client build; restart it');
+  await verifyContent(url, get);
+  return identity;
+}
 
+/** Checks that `vite preview` at `url` serves a build of `expected.restore`'s sources and IR over
+ *  generated content; the build's `version.json`. */
+export async function verifyBuildPreview(url, expected) {
+  const get = getter(url);
+  const built = await (await get('/version.json')).json();
+  assert.equal(built.restore, expected.restore, 'Build of other sources or content; rebuild it');
+  await verifyContent(url, get);
+  return built;
+}
+
+async function verifyContent(url, get) {
   await get('/ir.json', 'application/json', 'HEAD');
   const maps = await (await get('/maps-index.json')).json();
   const bobs = await (await get('/bobs-index.json')).json();
@@ -39,7 +57,6 @@ export async function verifyPreview(url, expected) {
     sheet.endsWith('.png') ? 'image/png' : 'image/webp',
     'HEAD',
   );
-  return identity;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

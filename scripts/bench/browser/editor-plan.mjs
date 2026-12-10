@@ -343,6 +343,19 @@ export function parseMapSize(text) {
   return { width: Number(match[1]), height: Number(match[2]) };
 }
 
+/** A 650 x 650 map opens in seconds; a loaded machine, a dev server or a larger map can take far longer. */
+const DEFAULT_OPEN_TIMEOUT_S = 180;
+const MS_PER_S = 1000;
+
+/** `ON_BENCH_EDITOR_OPEN_TIMEOUT`: the seconds an open may take before the run gives up, in ms. */
+export function parseOpenTimeout(text) {
+  if (text === undefined || text === '') return DEFAULT_OPEN_TIMEOUT_S * MS_PER_S;
+  const seconds = Number(text);
+  if (!Number.isInteger(seconds) || seconds <= 0)
+    throw new Error(`ON_BENCH_EDITOR_OPEN_TIMEOUT must be whole seconds, not '${text}'`);
+  return seconds * MS_PER_S;
+}
+
 /** Reflect `x` into `[0, size)` with period `2 * size`, so a seam joins equal values. */
 function reflect(x, size) {
   const m = x % (2 * size);

@@ -11,7 +11,7 @@ import {
   openBenchPage,
   overloaded,
   VIEWPORT,
-  verifyDevServer,
+  verifyBenchServer,
 } from '../../browser/session.mjs';
 import { repoRoot } from '../../content/dir.mjs';
 import {
@@ -24,7 +24,15 @@ import {
   measureUndo,
   momentRows,
 } from './editor-moments.mjs';
-import { armBrush, blur, openEditor, recordLongTasks, stepBrush, taskSeconds } from './editor-page.mjs';
+import {
+  appModule,
+  armBrush,
+  blur,
+  openEditor,
+  recordLongTasks,
+  stepBrush,
+  taskSeconds,
+} from './editor-page.mjs';
 import {
   diagonalPath,
   intervalQuantiles,
@@ -45,7 +53,7 @@ import {
   UNIT_EDIT,
   unitEditSummary,
 } from './editor-plan.mjs';
-import { workerProfiles } from './profile.mjs';
+import { startProfiles, workerProfileName } from './editor-profile.mjs';
 
 const [mapId, origin, output = 'bench-out/editor', secondsText = '15'] = process.argv.slice(2);
 if (!mapId || !origin || process.argv.length > 6)
@@ -59,12 +67,11 @@ const profiled = parseProfileParts(process.env.ON_BENCH_EDITOR_PROFILE).filter((
 );
 const windows = parseWindows(process.env.ON_BENCH_EDITOR_WINDOWS);
 const url = new URL(origin);
-if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Origin must be an HTTP development server');
+if (!['http:', 'https:'].includes(url.protocol))
+  throw new Error('Origin must be an HTTP dev server or build preview');
 /** Unmeasured settling once the view shows: first draws, texture binds, the weather's first fall. */
 const WARM_MS = 5000;
 const MS_PER_SECOND = 1000;
-/** The CPU profile's sampling interval in microseconds: fine enough for a single input's tasks. */
-const PROFILE_INTERVAL_US = 500;
 /** A diagonal stroke keeps this far from the view's edges, clear of the bars over them and of the
  *  band that scrolls the view. */
 const VIEW_MARGIN_PX = 140;
@@ -99,6 +106,11 @@ const metadata = {
 };
 const progress = (message) => console.log(`bench:editor ${message}`);
 const fixed = (value, digits) => (typeof value === 'number' ? value.toFixed(digits) : '-');
+/** How `report.md` names the kind of server measured. */
+const SERVERS = {
+  dev: 'Vite dev server: every open loads the unbundled modules',
+  build: 'production build in vite preview',
+};
 
 async function writeReport() {
   metadata.summary = summaryOf(metadata);
@@ -106,7 +118,7 @@ async function writeReport() {
   const rows = [
     `# bench:editor ${mapId} at ${size === null ? 'its own size' : `${size.width}x${size.height}`}`,
     '',
-    `Adapter: ${metadata.hardware?.renderer ?? 'unknown'}. Browser: ${metadata.browser?.version ?? 'not started'}.`,
+    `Server: ${SERVERS[metadata.server] ?? 'unverified'}. Adapter: ${metadata.hardware?.renderer ?? 'unknown'}. Browser: ${metadata.browser?.version ?? 'not started'}.`,
     `${VIEWPORT.width}x${VIEWPORT.height} at device scale ${DEVICE_SCALE}; ${seconds} s per window; RAF intervals in ms.${metadata.failure ? ` Failed: ${metadata.failure.message}` : ''}`,
     ...(metadata.comparable ? [] : [`Profiled (${profiled.join(', ')}): not comparable.`]),
     '',
@@ -540,8 +552,10 @@ async function measurePlacing(page) {
 let browser;
 try {
   await mkdir(output, { recursive: true });
-  progress('verifying development server and content');
-  metadata.preview = await verifyDevServer(new URL(`/?editor=${mapId}`, url));
+  progress('verifying the server and content');
+  metadata.preview = await verifyBenchServer(new URL(`/?editor=${mapId}`, url));
+  metadata.server = metadata.preview.kind;
+  progress(`measuring a ${SERVERS[metadata.server]}`);
   browser = await openBenchBrowser();
   metadata.browser = benchBrowserInfo(browser);
   const page = await openBenchPage(browser);
@@ -584,50 +598,26 @@ try {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   await page.goto(url.origin);
-  const { zooms, hardware } = await page.evaluate(async () => {
-    const { EDITOR_ZOOM_RANGE } = await import('/src/editor/view/camera.ts');
-    const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, LABELS_FROM_ZOOM } = await import(
-      '/src/editor/layers/catalogue.ts'
-    );
+  const { EDITOR_ZOOM_RANGE } = await appModule('editor/view/camera.js');
+  const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, LABELS_FROM_ZOOM } = await appModule(
+    'editor/layers/catalogue.js',
+  );
+  const zooms = {
+    farthest: EDITOR_ZOOM_RANGE.min,
+    hexes: GRID_FROM_ZOOM,
+    numbers: HEIGHT_NUMBERS_FROM_ZOOM,
+    labels: LABELS_FROM_ZOOM,
+  };
+  metadata.hardware = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
     return {
-      zooms: {
-        farthest: EDITOR_ZOOM_RANGE.min,
-        hexes: GRID_FROM_ZOOM,
-        numbers: HEIGHT_NUMBERS_FROM_ZOOM,
-        labels: LABELS_FROM_ZOOM,
-      },
-      hardware: {
-        userAgent: navigator.userAgent,
-        hardwareConcurrency: navigator.hardwareConcurrency,
-        renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null,
-      },
+      userAgent: navigator.userAgent,
+      hardwareConcurrency: navigator.hardwareConcurrency,
+      renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null,
     };
   });
-  metadata.hardware = hardware;
-  const workers = profiled.length === 0 ? null : await workerProfiles(page, PROFILE_INTERVAL_US);
-  /** Writes the profiles of the workers alive now as `<part>-<worker>.cpuprofile`. */
-  const writeWorkerProfiles = async (part) => {
-    for (const { name, profile } of (await workers?.stop()) ?? []) {
-      await writeFile(resolve(output, `${part}-${name}.cpuprofile`), JSON.stringify(profile));
-      progress(`wrote ${part}-${name}.cpuprofile`);
-    }
-  };
-  const context = {
-    page,
-    cdp,
-    origin: url,
-    mapId,
-    output,
-    progress,
-    // A reload ends the workers, so a profiled open keeps theirs before the next.
-    async beforeReopen(at) {
-      if (!profiled.includes('open')) return;
-      await writeWorkerProfiles(`open${at}`);
-      await workers.start();
-    },
-  };
+  const context = { page, cdp, origin: url, mapId, output, progress };
   /** Each part by its name: what it measures, and where its numbers go in the report. */
   const runs = {
     open: async () => {
@@ -670,17 +660,18 @@ try {
   for (const part of parts) {
     if (!profiled.includes(part)) await runs[part]();
     else {
-      await cdp.send('Profiler.enable');
-      await cdp.send('Profiler.setSamplingInterval', { interval: PROFILE_INTERVAL_US });
-      await cdp.send('Profiler.start');
-      await workers.start();
+      const profiles = await startProfiles(cdp);
       try {
         await runs[part]();
       } finally {
-        const { profile } = await cdp.send('Profiler.stop');
-        await writeFile(resolve(output, `${part}.cpuprofile`), JSON.stringify(profile));
-        progress(`wrote ${part}.cpuprofile`);
-        await writeWorkerProfiles(part);
+        const { page: pageProfile, workers, lost } = await profiles.stop();
+        await writeFile(resolve(output, `${part}.cpuprofile`), JSON.stringify(pageProfile));
+        for (const [at, worker] of workers.entries())
+          await writeFile(
+            resolve(output, workerProfileName(part, at, worker.url)),
+            JSON.stringify(worker.profile),
+          );
+        progress(`wrote ${part}.cpuprofile and ${workers.length} worker profiles, ${lost} lost`);
       }
     }
     await writeReport();

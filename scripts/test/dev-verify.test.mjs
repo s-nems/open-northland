@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
-import { verifyPreview } from '../../packages/app/scripts/dev-verify.mjs';
+import { verifyBuildPreview, verifyPreview } from '../../packages/app/scripts/dev-verify.mjs';
 
 const expected = { checkout: '/task', clientBuild: 'current' };
 
@@ -83,4 +83,14 @@ test('checks the map an editor URL names, the first indexed map for a bare one, 
   assert.deepEqual(await verifyPreview(f.url, expected), expected);
   f.url.search = '?map=';
   await assert.rejects(verifyPreview(f.url, expected), /Map {2}is absent/);
+});
+
+test('accepts a build of these sources over generated content, rejects one of others', async (t) => {
+  const f = await fixture(t);
+  f.files.delete('/__dev/checkout');
+  f.files.set('/version.json', { version: 'dev', restore: 'current', content: null });
+  assert.equal((await verifyBuildPreview(f.url, { restore: 'current' })).restore, 'current');
+  await assert.rejects(verifyBuildPreview(f.url, { restore: 'other' }), /other sources or content/);
+  f.files.delete('/ir.json');
+  await assert.rejects(verifyBuildPreview(f.url, { restore: 'current' }), /ir.json/);
 });

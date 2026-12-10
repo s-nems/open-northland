@@ -81,13 +81,12 @@ function gated(loadAtStart, valid) {
  * editor's status bar stands in, and to the frame after the editor's first idle; with the longest
  * page-thread task in between. After each, settled, the page's JS heap after a forced collection.
  */
-export async function measureOpen({ page, cdp, origin, mapId, progress, beforeReopen }) {
+export async function measureOpen({ page, cdp, origin, mapId, progress }) {
   const search = searchOf(mapId, 1);
   const loadAtStart = machineLoad();
   const opens = [];
   let heapSource = null;
   for (let at = 0; at < OPEN.opens; at++) {
-    if (at > 0) await beforeReopen(at);
     progress(`opening the map, ${at + 1} of ${OPEN.opens}: ?${search}`);
     const shownMs = await openEditor(page, origin, search);
     const timed = await page.evaluate(async () => {
