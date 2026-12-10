@@ -139,7 +139,7 @@ export function strokeSummary(stampMs, dragMs) {
 }
 
 /** The placing row: clicks of „Postaw” on free nodes over the view, each placing one object; a click's
- *  main-thread time from the button's release to the next task, held to `targetMs`. A pass of `tries`
+ *  main-thread time from the press, which places, to the next task, held to `targetMs`. A pass of `tries`
  *  clicks that places too few moves the view on, holding `moveKey` for `moveMs`, at most `moves` times:
  *  the middle of a mirrored 1000 x 1000 map is open water. */
 export const PLACING = {

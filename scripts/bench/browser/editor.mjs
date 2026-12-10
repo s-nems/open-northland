@@ -161,7 +161,7 @@ async function writeReport() {
       ? [
           `| placing | objects on the map | clicks | median ms | max | target median | meets | valid |`,
           '| --- | --- | --- | --- | --- | --- | --- | --- |',
-          `| a click of „Postaw”, release to the next task | ${metadata.placing.objects} | ${metadata.placing.clicks} | ${fixed(metadata.placing.medianMs, 2)} | ${fixed(metadata.placing.maxMs, 2)} | ${PLACING.targetMs} | ${metadata.placing.medianMs < PLACING.targetMs ? 'yes' : 'no'} | ${metadata.placing.valid ? 'yes' : 'no'} |`,
+          `| a click of „Postaw”, press to the next task | ${metadata.placing.objects} | ${metadata.placing.clicks} | ${fixed(metadata.placing.medianMs, 2)} | ${fixed(metadata.placing.maxMs, 2)} | ${PLACING.targetMs} | ${metadata.placing.medianMs < PLACING.targetMs ? 'yes' : 'no'} | ${metadata.placing.valid ? 'yes' : 'no'} |`,
           '',
         ]
       : []),
@@ -485,8 +485,8 @@ async function measureStrokes(page) {
 
 /**
  * Open the Objects stage with „Postaw” and click free nodes over the view, each click one placed object,
- * timing each from the button's release to the next task: the stage's checks, the edit and its undo step,
- * and the bridge's redraw of the node box. The world rebuilt off the main thread is not counted.
+ * timing each from the press, which places, to the next task: the stage's checks, the edit and its undo
+ * step, and the bridge's redraw of the node box. The world rebuilt off the main thread is not counted.
  */
 async function measurePlacing(page) {
   const search = new URLSearchParams({ editor: mapId, zoom: '1', weather: 'clear', fullscreen: 'off' });
@@ -499,15 +499,15 @@ async function measurePlacing(page) {
   await page.waitForTimeout(WARM_MS);
   const loadAtStart = machineLoad();
   await page.evaluate(() => {
-    const probe = { released: 0, times: [] };
+    const probe = { pressed: 0, times: [] };
     window.__editorPlacing = probe;
     const canvas = document.querySelector('canvas');
-    canvas?.addEventListener('pointerup', () => (probe.released = performance.now()), { capture: true });
+    canvas?.addEventListener('pointerdown', () => (probe.pressed = performance.now()), { capture: true });
     window.__opennorthlandEditor.model.listen((change) => {
-      if (change.kind !== 'nodes' || change.lane !== 'objectType' || probe.released === 0) return;
-      const released = probe.released;
-      probe.released = 0;
-      setTimeout(() => probe.times.push(performance.now() - released), 0);
+      if (change.kind !== 'nodes' || change.lane !== 'objectType' || probe.pressed === 0) return;
+      const pressed = probe.pressed;
+      probe.pressed = 0;
+      setTimeout(() => probe.times.push(performance.now() - pressed), 0);
     });
   });
   const { NO_OBJECT } = await import('../../../packages/editor/dist/model/index.js');

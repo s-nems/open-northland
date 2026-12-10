@@ -491,7 +491,7 @@ The other parts run under a clear sky.
 | --- | --- | --- | --- |
 | `unitEdit` | 100 % | Edit to the frame drawing the rebuilt world, for a building moved two nodes and back over seven moves: median, fastest, slowest. The first move is dropped. | median 300 ms |
 | `strokes` | 30 % | Per row: stamps a second; page-thread stamp median, p95 and worst, as "stamp" (to the end of its region redraw) and "with frame" (to the next task); the first stamp apart; the drag's RAF p95; the stroke end's own task, time until the view is idle, and long tasks between. | stamp 8 ms; drag p95 33 ms |
-| `placing` | 100 % | Page-thread time per „Postaw” click on Obiekty, up to the next task, for 12 objects: the map's object count, median, slowest. The worker's rebuild is not counted. The first click is dropped. | median 8 ms |
+| `placing` | 100 % | Page-thread time per „Postaw” click on Obiekty, from the press, which places, up to the next task, for 12 objects: the map's object count, median, slowest. The worker's rebuild is not counted. The first click is dropped. | median 8 ms |
 
 The responsiveness parts time one real key or click each, from the event's time stamp to the frame
 after the editor settles: its `idle()` (the view, the rebuilt world and the map's check caught up)
