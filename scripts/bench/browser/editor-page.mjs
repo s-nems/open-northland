@@ -63,9 +63,12 @@ export async function openEditor(page, origin, search) {
     new URL(`/?${search}`, origin).href,
   );
   await navigated;
+  // A boolean, not the element: the handle Playwright keeps of an element result would hold the shell
+  // of a map view a rebuild has replaced, and every object it draws, in the heap the bench reads.
   await page.waitForFunction(
     () => {
-      const shown = document.querySelector('.boot-card') === null && document.querySelector('.editor-status');
+      const shown =
+        document.querySelector('.boot-card') === null && document.querySelector('.editor-status') !== null;
       if (shown) window.__benchShownAt ??= performance.now();
       return shown;
     },
