@@ -114,6 +114,8 @@ export function createDrawnLandscape(
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
   const placed = new Map<number, Placed>();
+  /** 1 for each node `placed` holds, row-major: a box's walk reads it before the map. */
+  const held = new Uint8Array(nodeWidth * nodeHeight);
   /** How far the pictures drawn so far reach from their nodes, in world px: up, down and to a side,
    *  which bounds the nodes a pick looks at. */
   const reach = { up: 0, down: 0, side: 0 };
@@ -152,7 +154,10 @@ export function createDrawnLandscape(
     for (; hy <= box.maxHy && nodes.length < SLICE_PLACEMENTS; hy++) {
       for (let hx = box.minHx; hx <= box.maxHx; hx++) {
         const node = hy * nodeWidth + hx;
-        const type = names.objects[lanes.objectType[node] ?? NO_OBJECT];
+        const object = lanes.objectType[node] ?? NO_OBJECT;
+        // The empty value lies past an array's indexes, where a read is a slow property lookup.
+        if (object === NO_OBJECT) continue;
+        const type = names.objects[object];
         if (type === undefined || (keep !== undefined && !keep(hx, hy))) continue;
         let index = typeIndex.get(type);
         if (index === undefined) {
@@ -220,9 +225,11 @@ export function createDrawnLandscape(
         const node = hy * nodeWidth + hx;
         const stands = nodes[next] === node;
         if (stands) next++;
+        if (stands || held[node] === 0) continue;
         const before = placed.get(node);
-        if (before === undefined || stands || (keep !== undefined && !keep(hx, hy))) continue;
+        if (before === undefined || (keep !== undefined && !keep(hx, hy))) continue;
         placed.delete(node);
+        held[node] = 0;
         if (!bare.has(node)) surface.removeMapObject(before.sprite);
       }
     }
@@ -252,9 +259,12 @@ export function createDrawnLandscape(
         if (sprite !== undefined && shown) added.push(sprite);
       }
       // A type that draws nothing leaves no sprite.
-      if (sprite === undefined) placed.delete(node);
-      else {
+      if (sprite === undefined) {
+        placed.delete(node);
+        held[node] = 0;
+      } else {
         placed.set(node, { type, level, sprite });
+        held[node] = 1;
         stretchReach(sprite);
       }
     }
