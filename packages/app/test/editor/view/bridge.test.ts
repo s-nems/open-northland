@@ -201,6 +201,84 @@ describe('the bridge from the map model to the view', () => {
     ]);
   });
 
+  describe('with a band queued', () => {
+    const width = 64;
+    const rows = REDRAW_BAND_CELLS / width;
+    const height = 2 * rows + 1;
+    const across = `0..${width - 1}`;
+    /** A bridge whose first band of a whole-map raise is drawn and whose next waits for a frame. */
+    const banded = async () => {
+      const bound = bridged(() => undefined, width, height);
+      const edit = bound.model.editTerrain(null);
+      for (let cell = 0; cell < width * height; cell++) edit.set('elevation', cell, 9);
+      edit.finish(STEP);
+      await Promise.resolve();
+      expect(bound.told.filter((line) => line.startsWith('redraw'))).toEqual([
+        `redraw height ${across} x 0..${rows - 1}`,
+      ]);
+      return bound;
+    };
+    /** Lets every frame asked for so far, and the one each asks for after, pass. */
+    const passFrames = async (): Promise<void> => {
+      for (let band = 0; band < Math.ceil(height / rows); band++)
+        await new Promise((passed) => setTimeout(passed));
+    };
+
+    it('draws nothing more of a terrain replaced before the band, and says so at the edit’s end', async () => {
+      const { model, bridge, told } = await banded();
+      const { terrain } = model.main;
+      model.replaceTerrain(
+        null,
+        movedTerrain(terrain, resizeFrame(terrain, { width: width + 1, height, anchor: 'e' })),
+        STEP,
+        { columns: 1, rows: 0 },
+      );
+      await passFrames();
+      bridge.settle();
+      await bridge.idle();
+      expect(told.filter((line) => /^(redraw|moved|settled|replaced)/.test(line))).toEqual([
+        `redraw height ${across} x 0..${rows - 1}`,
+        `moved ${across} x 0..${rows - 1}`,
+        'replaced 1 0',
+      ]);
+    });
+
+    it('draws nothing more once disposed before the band', async () => {
+      const { bridge, told } = await banded();
+      bridge.dispose();
+      const before = told.length;
+      await passFrames();
+      expect(told.slice(before).filter((line) => line !== 'frame')).toEqual([]);
+    });
+
+    it('joins an edit made before the band to the rows left, and draws them from its first row', async () => {
+      const { model, bridge, told } = await banded();
+      // A cell of the first band, whose shade reaches its first row.
+      const edit = model.editTerrain(null);
+      edit.set('elevation', width + 10, 20);
+      edit.finish(STEP);
+      bridge.settle();
+      await bridge.idle();
+      const shown = told
+        .filter((line) => /^(redraw|moved|settled|frame)/.test(line))
+        .filter((line, at, kept) => line !== 'frame' || kept[at - 1] !== 'frame');
+      const bands = [
+        `0..${rows - 1}`,
+        `0..${rows - 1}`,
+        `${rows}..${2 * rows - 1}`,
+        `${2 * rows}..${2 * rows}`,
+      ];
+      expect(shown).toEqual([
+        ...bands.flatMap((band, at) => [
+          ...(at === 0 ? [] : ['frame']),
+          `redraw height ${across} x ${band}`,
+          `moved ${across} x ${band}`,
+        ]),
+        `settled ${across} x 0..${2 * rows}`,
+      ]);
+    });
+  });
+
   it('places the objects whose lanes changed after the ground is drawn', async () => {
     const { model, told } = bridged();
     const edit = model.editTerrain(null);
