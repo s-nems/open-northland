@@ -531,17 +531,22 @@ function uploadQuad(geometry: MeshGeometry, attribute: string, meshQuad: number,
   updateByteRange(geometry.getBuffer(attribute), meshQuad * quadBytes, quadBytes);
 }
 
-/** Collapse a quad for good: zeroed in place, and dropped from its batch's rewrite loop. */
-export function retireDecorQuad(quad: DecorQuadRef): void {
+/** Collapse a quad for good: zeroed in place, and dropped from its batch's rewrite loop. Its bytes are
+ *  uploaded at once, or with `uploads` when that is flushed. */
+export function retireDecorQuad(quad: DecorQuadRef, uploads?: QuadUploads): void {
   quad.buffers.positions.fill(0, quad.quadIndex * FLOATS_PER_QUAD, (quad.quadIndex + 1) * FLOATS_PER_QUAD);
   const meshQuad = quad.firstQuad + quad.quadIndex;
-  uploadQuad(quad.geometry, 'aPosition', meshQuad, CORNERS_QUAD_BYTES);
+  const upload = (attribute: string, quadBytes: number): void => {
+    if (uploads === undefined) uploadQuad(quad.geometry, attribute, meshQuad, quadBytes);
+    else uploads.add(quad.geometry, attribute, meshQuad, quadBytes);
+  };
+  upload('aPosition', CORNERS_QUAD_BYTES);
   if (quad.animated !== null) quad.animated.objects[quad.quadIndex] = null;
   if (quad.clipped !== null) quad.clipped.objects[quad.quadIndex] = null;
   // A quad drawn as written draws its zeroed corners: nothing.
   if (quad.clips !== null) {
     writeClip(quad.clips, meshQuad, STILL_CLIP);
-    uploadQuad(quad.geometry, 'aClip', meshQuad, CLIP_QUAD_BYTES);
+    upload('aClip', CLIP_QUAD_BYTES);
   }
 }
 

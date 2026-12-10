@@ -65,6 +65,13 @@ interface PendingDecor extends DecorBounds {
   objects: Set<MapObjectSprite>;
 }
 
+/** The quads of a removed decor object, with the block and chunk they were batched in. */
+interface RetiringQuads {
+  readonly key: string;
+  readonly chunk: DecorChunk;
+  readonly quads: DecorObjectQuads;
+}
+
 /** A one-shot object still showing its clip, with the tick it ends on. */
 interface PlayingClip {
   readonly obj: MapObjectSprite;
@@ -284,16 +291,49 @@ export class MapObjectLayer {
    * a no-op.
    */
   remove(obj: MapObjectSprite): void {
+    this.removeInto(obj, null);
+  }
+
+  /**
+   * One change of many objects: each of `removed` taken out as {@link remove} takes it, then `moves` drawn
+   * as {@link move} draws them, then `added` put in as {@link add} puts them, with `build`. A removed decor
+   * quad whose block this change batches anew goes with its old chunk instead of being zeroed, and the
+   * others are zeroed in one upload per buffer.
+   */
+  change(
+    removed: readonly MapObjectSprite[],
+    moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>,
+    added: readonly MapObjectSprite[],
+    build: DecorBuild = 'now',
+  ): void {
+    const retiring: RetiringQuads[] = [];
+    for (const obj of removed) this.removeInto(obj, retiring);
+    if (moves.size > 0) this.move(moves);
+    if (added.length > 0) this.add(added, build);
+    const uploads = new QuadUploads();
+    for (const { key, chunk, quads } of retiring) {
+      // A chunk batched anew since holds none of the removed quads.
+      if (this.decorChunks.get(key) !== chunk) continue;
+      retireDecorQuad(quads.body, uploads);
+      if (quads.shadow !== null) retireDecorQuad(quads.shadow, uploads);
+    }
+    uploads.flush();
+    this.lastInputs = null;
+  }
+
+  /** {@link remove}, the zeroing of a removed decor object's quads left to the caller in `retiring`
+   *  where it is given. */
+  private removeInto(obj: MapObjectSprite, retiring: RetiringQuads[] | null): void {
     const rest = this.restOf.get(obj);
     if (rest !== undefined) {
       this.restOf.delete(obj);
-      this.remove(rest);
+      this.removeInto(rest, retiring);
       return;
     }
     const playing = this.playing.findIndex((clip) => clip.obj === obj);
     // The cached earliest end may now name a removed clip; the next check just finds nothing due.
     if (playing >= 0) this.playing.splice(playing, 1);
-    this.detach(obj);
+    this.detach(obj, retiring);
   }
 
   /**
@@ -393,7 +433,7 @@ export class MapObjectLayer {
   }
 
   /** {@link remove} without the one-shot bookkeeping. */
-  private detach(obj: MapObjectSprite): void {
+  private detach(obj: MapObjectSprite, retiring: RetiringQuads[] | null = null): void {
     if (!this.objects.delete(obj)) return;
     this.lights.remove(obj);
     if (this.tall.remove(obj)) return;
@@ -416,6 +456,10 @@ export class MapObjectLayer {
       destroyDecorChunk(chunk);
       this.decorChunks.delete(key);
       this.decorOrder.delete(key);
+      return;
+    }
+    if (retiring !== null) {
+      retiring.push({ key, chunk, quads });
       return;
     }
     retireDecorQuad(quads.body);

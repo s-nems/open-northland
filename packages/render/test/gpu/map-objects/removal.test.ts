@@ -62,3 +62,34 @@ describe('MapObjectLayer.remove (the handover seam)', () => {
     expect(spriteLayer.children).toHaveLength(1);
   });
 });
+
+describe('MapObjectLayer.change', () => {
+  it('leaves the decor its removals, moves and additions one by one leave', () => {
+    const gone = decorObject(0, [FRAME_0]);
+    const kept = decorObject(100, [FRAME_0]);
+    const moved = decorObject(200, [FRAME_0]);
+    const lifted = { ...moved, lift: 3 };
+    const fresh = decorObject(300, [FRAME_0]);
+    const byChange = new MapObjectLayer(new Container(), new TextureCache());
+    const oneByOne = new MapObjectLayer(new Container(), new TextureCache());
+    byChange.set([gone, kept, moved]);
+    oneByOne.set([gone, kept, moved]);
+
+    byChange.change([gone], new Map([[moved, lifted]]), [fresh]);
+    oneByOne.remove(gone);
+    oneByOne.move(new Map([[moved, lifted]]));
+    oneByOne.add([fresh]);
+    expect([...decorPositions(byChange)]).toEqual([...decorPositions(oneByOne)]);
+  });
+
+  it('zeroes a removed quad in place where nothing batches its block anew', () => {
+    const layer = new MapObjectLayer(new Container(), new TextureCache());
+    const removed = decorObject(0, [FRAME_0]);
+    const kept = decorObject(100, [FRAME_0]);
+    layer.set([removed, kept]);
+    layer.change([removed], new Map(), []);
+    const positions = decorPositions(layer);
+    expect([...positions.slice(0, 8)]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(positions[8]).toBe(100);
+  });
+});

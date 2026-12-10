@@ -13,11 +13,15 @@ import type { LoadedMapObjects, MapObjectLoader, MapObjectsData } from '../../co
 import { diag } from '../../diag/index.js';
 import { type MovedCells, takeMovedCells } from './moved-cells.js';
 
-/** The renderer's layer of landscape objects, as the editor writes it. */
+/** The renderer's layer of landscape objects, as the editor writes it: each change takes out
+ *  `removed`, draws `moves` and puts in `added`, in that order (`WorldRenderer.changeMapObjects`). */
 export interface LandscapeSurface {
-  addMapObjects(objects: readonly MapObjectSprite[], build?: DecorBuild): void;
-  removeMapObject(object: MapObjectSprite): void;
-  moveMapObjects(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void;
+  changeMapObjects(
+    removed: readonly MapObjectSprite[],
+    moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>,
+    added: readonly MapObjectSprite[],
+    build?: DecorBuild,
+  ): void;
 }
 
 /** A node's object as it was last placed: what it is, and the sprite that draws it. */
@@ -50,6 +54,7 @@ const STILL_TICK = 0;
 /** The flat decor of a block is batched once the view first shows it, so opening a large map pays for
  *  the blocks on screen. */
 const DECOR_BUILD: DecorBuild = 'whenShown';
+const NO_MOVES: ReadonlyMap<MapObjectSprite, MapObjectSprite> = new Map();
 /** The placements a change places in one task: about a tenth of a second's work on a desktop. */
 export const SLICE_PLACEMENTS = 50_000;
 
@@ -207,16 +212,22 @@ export function createDrawnLandscape(
       const { objects, nodes, typeOf, maxHy } = listed(box, minHy, keep);
       const loaded = nodes.length === 0 ? null : await loader(objects);
       if (disposed) return;
-      removeGone({ ...box, minHy, maxHy }, nodes, keep);
-      place(objects, nodes, typeOf, loaded);
+      const removed: MapObjectSprite[] = [];
+      removeGone({ ...box, minHy, maxHy }, nodes, keep, removed);
+      place(objects, nodes, typeOf, loaded, removed);
       heard?.(objects);
       minHy = maxHy + 1;
     }
   };
 
-  /** Take off the layer the objects of `box` placed before whose node, of those `keep` keeps, holds
-   *  none of `nodes` now. */
-  const removeGone = (box: NodeBox, nodes: readonly number[], keep: NodeTest | undefined): void => {
+  /** Take the objects of `box` placed before whose node, of those `keep` keeps, holds none of `nodes`
+   *  now, adding the sprites drawn of them to `removed`. */
+  const removeGone = (
+    box: NodeBox,
+    nodes: readonly number[],
+    keep: NodeTest | undefined,
+    removed: MapObjectSprite[],
+  ): void => {
     if (placed.size === 0) return;
     // `nodes` ascend as the box is walked, so one cursor tells which node still holds an object.
     let next = 0;
@@ -230,17 +241,19 @@ export function createDrawnLandscape(
         if (before === undefined || (keep !== undefined && !keep(hx, hy))) continue;
         placed.delete(node);
         held[node] = 0;
-        if (!bare.has(node)) surface.removeMapObject(before.sprite);
+        if (!bare.has(node)) removed.push(before.sprite);
       }
     }
   };
 
-  /** Bring the layer to the placements of `objects`, as `loaded` drew them. */
+  /** Bring the layer to the placements of `objects`, as `loaded` drew them, taking `removed` off it
+   *  first. */
   const place = (
     objects: MapObjectsData,
     nodes: readonly number[],
     typeOf: readonly string[],
     loaded: LoadedMapObjects | null,
+    removed: MapObjectSprite[],
   ): void => {
     const moves = new Map<MapObjectSprite, MapObjectSprite>();
     const added: MapObjectSprite[] = [];
@@ -255,7 +268,7 @@ export function createDrawnLandscape(
       if (sprite !== undefined && same && standsAlike(before.sprite, sprite)) continue;
       if (sprite !== undefined && same && shown) moves.set(before.sprite, sprite);
       else {
-        if (before !== undefined && shown) surface.removeMapObject(before.sprite);
+        if (before !== undefined && shown) removed.push(before.sprite);
         if (sprite !== undefined && shown) added.push(sprite);
       }
       // A type that draws nothing leaves no sprite.
@@ -268,8 +281,8 @@ export function createDrawnLandscape(
         stretchReach(sprite);
       }
     }
-    if (moves.size > 0) surface.moveMapObjects(moves);
-    if (added.length > 0) surface.addMapObjects(added, DECOR_BUILD);
+    if (removed.length > 0 || moves.size > 0 || added.length > 0)
+      surface.changeMapObjects(removed, moves, added, DECOR_BUILD);
   };
 
   return {
@@ -307,12 +320,14 @@ export function createDrawnLandscape(
           const sprite = next.has(node) ? undefined : placed.get(node)?.sprite;
           if (sprite !== undefined) back.push(sprite);
         }
+        const covered: MapObjectSprite[] = [];
         for (const node of next) {
           const sprite = bare.has(node) ? undefined : placed.get(node)?.sprite;
-          if (sprite !== undefined) surface.removeMapObject(sprite);
+          if (sprite !== undefined) covered.push(sprite);
         }
         bare = next;
-        if (back.length > 0) surface.addMapObjects(back, DECOR_BUILD);
+        if (covered.length > 0 || back.length > 0)
+          surface.changeMapObjects(covered, NO_MOVES, back, DECOR_BUILD);
       }),
     settled: () => queue,
     dispose: () => {

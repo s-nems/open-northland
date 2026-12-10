@@ -264,12 +264,10 @@ function drawnLanes(scene: ReturnType<typeof terrainMapToScene>) {
 /** A layer that holds the sprites the landscape put on it. */
 function layerOf(sprites: Set<MapObjectSprite>): LandscapeSurface {
   return {
-    addMapObjects: (objects) => {
-      for (const object of objects) sprites.add(object);
-    },
-    removeMapObject: (object) => void sprites.delete(object),
-    moveMapObjects: (moves) => {
+    changeMapObjects: (removed, moves, added) => {
+      for (const object of removed) sprites.delete(object);
       for (const [from, to] of moves) if (sprites.delete(from)) sprites.add(to);
+      for (const object of added) sprites.add(object);
     },
   };
 }
@@ -350,7 +348,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       const landscape = createDrawnLandscape(
         terrain,
-        { addMapObjects: () => {}, removeMapObject: () => {}, moveMapObjects: () => {} },
+        { changeMapObjects: () => {} },
         async () => ({ sprites: [], byPlacement: new Map() }),
         0,
         new Uint8Array(terrain.width * terrain.height),

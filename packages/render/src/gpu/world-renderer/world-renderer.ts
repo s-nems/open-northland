@@ -549,6 +549,17 @@ export class WorldRenderer {
     this.mapObjects.add(objects, build);
   }
 
+  /** One change of many landscape objects, cheaper than its removals, moves and additions one by one:
+   *  `removed` taken out, `moves` drawn, then `added` put in (`MapObjectLayer.change`). */
+  changeMapObjects(
+    removed: readonly MapObjectSprite[],
+    moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>,
+    added: readonly MapObjectSprite[],
+    build?: DecorBuild,
+  ): void {
+    this.mapObjects.change(removed, moves, added, build);
+  }
+
   /** Draw each landscape object of `moves` in the place of the one it is keyed by, after
    *  {@link updateTerrainRegion} moved the ground under it: the same object placed again with its new
    *  lift and shade, redrawn where it lies (`MapObjectLayer.move`). */

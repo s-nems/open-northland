@@ -36,19 +36,15 @@ function layer(terrain: EditorTerrain, typeOf: Map<MapObjectSprite, string>) {
   /** Every list the loader was asked for, in order. */
   const asked: MapObjectsData[] = [];
   const surface: LandscapeSurface = {
-    addMapObjects(objects) {
-      calls.added += objects.length;
-      for (const object of objects) sprites.add(object);
-    },
-    removeMapObject(object) {
-      calls.removed++;
-      sprites.delete(object);
-    },
-    moveMapObjects(moves) {
+    changeMapObjects(removed, moves, added) {
+      calls.removed += removed.length;
+      for (const object of removed) sprites.delete(object);
       calls.moved += moves.size;
       for (const [from, to] of moves) {
         if (sprites.delete(from)) sprites.add(to);
       }
+      calls.added += added.length;
+      for (const object of added) sprites.add(object);
     },
   };
   const loader = async (objects: MapObjectsData): Promise<LoadedMapObjects> => {
@@ -310,10 +306,10 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     const adds: MapObjectSprite[][] = [];
     let addsBeforeTask: number | null = null;
     const surface: LandscapeSurface = {
-      ...fake.surface,
-      addMapObjects(objects) {
+      changeMapObjects(_removed, _moves, added) {
+        if (added.length === 0) return;
         if (adds.length === 0) setTimeout(() => (addsBeforeTask = adds.length));
-        adds.push([...objects]);
+        adds.push([...added]);
       },
     };
     const moved = new Uint8Array(side * side);
@@ -339,14 +335,12 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     let removes = 0;
     const view: { landscape?: DrawnLandscape } = {};
     const surface: LandscapeSurface = {
-      ...fake.surface,
-      addMapObjects() {
+      changeMapObjects(removed, _moves, added) {
+        removes += removed.length;
+        if (added.length === 0) return;
         adds++;
         // The view is torn down while the first band is drawn.
         view.landscape?.dispose();
-      },
-      removeMapObject() {
-        removes++;
       },
     };
     view.landscape = createDrawnLandscape(
@@ -386,7 +380,7 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
       }
       return { sprites: [...byPlacement.values()], byPlacement };
     };
-    const surface: LandscapeSurface = { addMapObjects() {}, removeMapObject() {}, moveMapObjects() {} };
+    const surface: LandscapeSurface = { changeMapObjects() {} };
     const landscape = createDrawnLandscape(terrain, surface, loader, REACH, new Uint8Array(WIDTH * HEIGHT));
     await landscape.load();
     // The tree at (2, 2): its picture spans 60 to 80 px below its feet.
