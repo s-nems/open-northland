@@ -443,7 +443,7 @@ export const plGame = {
       claim: 'Przejmij',
       openChest: 'Otwórz skrzynię',
       eat: 'Zjedz',
-      putOn: 'Załóż',
+      changeEquipment: 'Zmień ekwipunek',
       gather: 'Zbieraj',
       addToRoute: 'Dodaj do trasy',
       removeFromRoute: 'Usuń z trasy',

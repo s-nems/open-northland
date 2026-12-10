@@ -439,7 +439,7 @@ export const chsGame = {
       claim: '收服',
       openChest: '打开箱子',
       eat: '进食',
-      putOn: '穿戴',
+      changeEquipment: '更换装备',
       gather: '采集',
       addToRoute: '加入路线',
       removeFromRoute: '移出路线',
