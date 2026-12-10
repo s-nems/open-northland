@@ -216,6 +216,7 @@ export {
 } from './gpu/gallery/index.js';
 export type { GroundWave } from './gpu/ground-waves/index.js';
 export {
+  type DecorBuild,
   type MapObjectSprite,
   mapObjectBounds,
   mapObjectPixelHit,

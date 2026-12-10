@@ -49,7 +49,7 @@ import type { WeatherConditions } from '../../data/weather/types.js';
 import { GroundTone } from '../ground-foot/index.js';
 import { type GroundWave, GroundWaveLayer } from '../ground-waves/index.js';
 import { SceneLight } from '../lighting/scene-light.js';
-import { MapObjectLayer, type MapObjectSprite } from '../map-objects/index.js';
+import { type DecorBuild, MapObjectLayer, type MapObjectSprite } from '../map-objects/index.js';
 import {
   type BuildingSignGfx,
   type ExperienceStarGfx,
@@ -538,8 +538,9 @@ export class WorldRenderer {
     this.groundWaves.remove(wave);
   }
 
-  addMapObjects(objects: readonly MapObjectSprite[]): void {
-    this.mapObjects.add(objects);
+  /** `build` says when a decor block without a chunk is batched (`MapObjectLayer.add`). */
+  addMapObjects(objects: readonly MapObjectSprite[], build?: DecorBuild): void {
+    this.mapObjects.add(objects, build);
   }
 
   /** Draw each landscape object of `moves` in the place of the one it is keyed by, after

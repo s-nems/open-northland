@@ -15,9 +15,12 @@ import {
   animateDecorChunk,
   buildDecorChunk,
   type DecorBatchStyle,
+  type DecorBounds,
   type DecorChunk,
   type DecorObjectQuads,
+  emptyDecorBounds,
   fadeDecorChunk,
+  includeDecorObject,
   litObject,
   moveDecorQuads,
   QuadUploads,
@@ -52,6 +55,16 @@ interface UpdateInputs {
   readonly collectOccluders: boolean;
 }
 
+/** When {@link MapObjectLayer.add} batches a decor block that has no chunk yet: at once, or once a
+ *  cull first shows it, so a load pays for the blocks on screen and the rest wait to be looked at. */
+export type DecorBuild = 'now' | 'whenShown';
+
+/** A decor block waiting for a cull to show it: its objects in the order a chunk batches them, and the
+ *  box they can draw in, the bounds its chunk will have or wider. */
+interface PendingDecor extends DecorBounds {
+  objects: Set<MapObjectSprite>;
+}
+
 /** A one-shot object still showing its clip, with the tick it ends on. */
 interface PlayingClip {
   readonly obj: MapObjectSprite;
@@ -82,6 +95,13 @@ export class MapObjectLayer {
   /** The style the decor shadow uniforms hold; it starts as the authored silhouette, which is `null`. */
   private writtenShadowStyle: ShadowStyle | null = null;
   private readonly decorChunks = new Map<string, DecorChunk>();
+  /** The blocks added with {@link DecorBuild} `whenShown` that no cull has shown yet. */
+  private readonly pendingDecor = new Map<string, PendingDecor>();
+  /** Each decor block's place in paint order, given as the block first comes: the chunks stand in
+   *  {@link decorContainer} in this order whenever each is built, as an eager load would lay them. */
+  private readonly decorOrder = new Map<string, number>();
+  private readonly orderOfChunk = new WeakMap<Container, number>();
+  private nextDecorOrder = 0;
   private readonly decorByObject = new Map<MapObjectSprite, string>();
   private readonly objects = new Set<MapObjectSprite>();
   private readonly tall: TallObjectLayer;
@@ -161,8 +181,10 @@ export class MapObjectLayer {
     this.add(objects);
   }
 
-  /** Add script placements, rebuilding only affected decor blocks. Existing object references are ignored. */
-  add(objects: readonly MapObjectSprite[]): void {
+  /** Add script placements, rebuilding only affected decor blocks. Existing object references are ignored.
+   *  `build` says when a decor block without a chunk is batched; one that waits for a cull takes later
+   *  additions too, whatever they ask. */
+  add(objects: readonly MapObjectSprite[], build: DecorBuild = 'now'): void {
     const byBlock = new Map<string, MapObjectSprite[]>();
     const tallByBlock = new Map<string, MapObjectSprite[]>();
     for (const obj of objects) {
@@ -175,6 +197,10 @@ export class MapObjectLayer {
         this.nextClipEnd = Math.min(this.nextClipEnd, end);
       }
       const key = `${Math.floor(obj.x / DECOR_CHUNK_PX)},${Math.floor(obj.y / DECOR_CHUNK_PX)}`;
+      if (obj.decor) {
+        this.decorByObject.set(obj, key);
+        if (this.holdDecor(key, obj, build, byBlock)) continue;
+      }
       const buckets = obj.decor ? byBlock : tallByBlock;
       let block = buckets.get(key);
       if (block === undefined) {
@@ -182,23 +208,73 @@ export class MapObjectLayer {
         buckets.set(key, block);
       }
       block.push(obj);
-      if (obj.decor) this.decorByObject.set(obj, key);
     }
     for (const [key, block] of byBlock) {
       const previous = this.decorChunks.get(key);
-      const index =
-        previous === undefined
-          ? this.decorContainer.children.length
-          : this.decorContainer.getChildIndex(previous.container);
-      if (previous !== undefined) destroyDecorChunk(previous);
-      const chunk = buildDecorChunk(block, this.decorStyle);
-      fadeDecorChunk(chunk, this.decorFade);
-      this.decorContainer.addChildAt(chunk.container, index);
-      this.decorShadowContainer.addChildAt(chunk.shadowContainer, index);
-      this.decorChunks.set(key, chunk);
+      if (previous === undefined) this.decorOrder.set(key, this.nextDecorOrder++);
+      this.mountDecorChunk(key, buildDecorChunk(block, this.decorStyle), previous);
     }
     this.tall.build(tallByBlock);
     this.lastInputs = null;
+  }
+
+  /** Keep decor `obj` of block `key` back from batching: in the block's waiting list, or in a new one
+   *  when `build` asks to wait and the block has no chunk and none batching in this add. */
+  private holdDecor(
+    key: string,
+    obj: MapObjectSprite,
+    build: DecorBuild,
+    batching: ReadonlyMap<string, readonly MapObjectSprite[]>,
+  ): boolean {
+    let pending = this.pendingDecor.get(key);
+    if (pending === undefined) {
+      if (build === 'now' || this.decorChunks.has(key) || batching.has(key)) return false;
+      pending = { ...emptyDecorBounds(), objects: new Set() };
+      this.pendingDecor.set(key, pending);
+      this.decorOrder.set(key, this.nextDecorOrder++);
+    }
+    pending.objects.add(obj);
+    includeDecorObject(pending, obj);
+    return true;
+  }
+
+  /** Attach block `key`'s `chunk` in place of `previous`, which it destroys, or where the block's paint
+   *  order puts it. */
+  private mountDecorChunk(key: string, chunk: DecorChunk, previous: DecorChunk | undefined): void {
+    const order = this.decorOrder.get(key) ?? this.nextDecorOrder++;
+    const index =
+      previous === undefined
+        ? this.decorIndexOf(order)
+        : this.decorContainer.getChildIndex(previous.container);
+    if (previous !== undefined) destroyDecorChunk(previous);
+    fadeDecorChunk(chunk, this.decorFade);
+    this.orderOfChunk.set(chunk.container, order);
+    this.decorContainer.addChildAt(chunk.container, index);
+    this.decorShadowContainer.addChildAt(chunk.shadowContainer, index);
+    this.decorChunks.set(key, chunk);
+  }
+
+  /** The child index of {@link decorContainer} a chunk of paint order `order` goes in. */
+  private decorIndexOf(order: number): number {
+    const chunks = this.decorContainer.children;
+    let low = 0;
+    let high = chunks.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      const at = chunks[middle];
+      if (at !== undefined && (this.orderOfChunk.get(at) ?? 0) < order) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
+
+  /** Batch the waiting decor blocks `vp` meets. */
+  private buildShownDecor(vp: Viewport): void {
+    for (const [key, pending] of this.pendingDecor) {
+      if (!aabbIntersects(vp, pending)) continue;
+      this.pendingDecor.delete(key);
+      this.mountDecorChunk(key, buildDecorChunk([...pending.objects], this.decorStyle), undefined);
+    }
   }
 
   /**
@@ -231,6 +307,7 @@ export class MapObjectLayer {
   move(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void {
     const added: MapObjectSprite[] = [];
     const rekeyed = new Map<DecorChunk, Map<MapObjectSprite, MapObjectSprite>>();
+    const pendingRenames = new Map<PendingDecor, Map<MapObjectSprite, MapObjectSprite>>();
     const uploads = new QuadUploads();
     for (const [from, to] of moves) {
       const drawn = this.objects.has(from);
@@ -251,6 +328,18 @@ export class MapObjectLayer {
       }
       if (this.tall.replace(from, to)) continue;
       const key = this.decorByObject.get(from);
+      const pending = key === undefined ? undefined : this.pendingDecor.get(key);
+      if (key !== undefined && pending !== undefined) {
+        this.decorByObject.delete(from);
+        this.decorByObject.set(to, key);
+        let renamed = pendingRenames.get(pending);
+        if (renamed === undefined) {
+          renamed = new Map();
+          pendingRenames.set(pending, renamed);
+        }
+        renamed.set(from, to);
+        continue;
+      }
       const chunk = key === undefined ? undefined : this.decorChunks.get(key);
       const quads = chunk?.quads.get(from);
       if (key === undefined || chunk === undefined || quads === undefined) continue;
@@ -272,6 +361,10 @@ export class MapObjectLayer {
         quads.set(renamed.get(obj) ?? obj, placed);
       });
       chunk.quads = quads;
+    }
+    // A pair that batches alike draws in the same box, so the waiting block's bounds hold.
+    for (const [pending, renamed] of pendingRenames) {
+      pending.objects = new Set([...pending.objects].map((obj) => renamed.get(obj) ?? obj));
     }
     if (added.length > 0) this.add(added);
     this.lastInputs = null;
@@ -307,6 +400,14 @@ export class MapObjectLayer {
     const key = this.decorByObject.get(obj);
     this.decorByObject.delete(obj);
     if (key === undefined) return;
+    const pending = this.pendingDecor.get(key);
+    if (pending !== undefined) {
+      pending.objects.delete(obj);
+      if (pending.objects.size > 0) return;
+      this.pendingDecor.delete(key);
+      this.decorOrder.delete(key);
+      return;
+    }
     const chunk = this.decorChunks.get(key);
     const quads = chunk?.quads.get(obj);
     if (chunk === undefined || quads === undefined) return;
@@ -314,6 +415,7 @@ export class MapObjectLayer {
     if (chunk.quads.size === 0) {
       destroyDecorChunk(chunk);
       this.decorChunks.delete(key);
+      this.decorOrder.delete(key);
       return;
     }
     retireDecorQuad(quads.body);
@@ -380,6 +482,7 @@ export class MapObjectLayer {
           collectOccluders,
         }
       : null;
+    if (this.pendingDecor.size > 0) this.buildShownDecor(vp);
     for (const chunk of this.decorChunks.values()) {
       const visible = aabbIntersects(vp, chunk);
       chunk.container.visible = visible;
@@ -458,6 +561,8 @@ export class MapObjectLayer {
   destroy(): void {
     for (const chunk of this.decorChunks.values()) destroyDecorChunk(chunk);
     this.decorChunks.clear();
+    this.pendingDecor.clear();
+    this.decorOrder.clear();
     this.decorStyle.clips.table.clear();
     this.decorByObject.clear();
     this.objects.clear();

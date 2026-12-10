@@ -2,6 +2,7 @@ import { ATLAS_PALETTE_BYTES } from '@open-northland/formats/atlas/paletted-shee
 import { type Buffer, Container, type Mesh, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
+import type { Viewport } from '../../../src/data/projection/index.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import {
@@ -124,27 +125,30 @@ function layerState(layer: MapObjectLayer, spriteLayer: Container, records: read
   return {
     bodies: meshes(layer.decorContainer),
     shadows: meshes(layer.decorShadowContainer),
-    chunks: [...decorChunksOf(layer)].map(([key, chunk]) => ({
-      key,
-      bounds: [chunk.minX, chunk.minY, chunk.maxX, chunk.maxY],
-      quads: [...chunk.quads.keys()].map(id),
-      animated: chunk.animated.map((batch) => ({
-        lane: batch.lane,
-        objects: batch.objects.map(id),
-        written: batch.written.map((frame) => (frame === undefined ? null : LOOP.indexOf(frame))),
-        firstQuad: batch.firstQuad,
+    // A chunk a cull built later is held as one built at once.
+    chunks: [...decorChunksOf(layer)]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, chunk]) => ({
+        key,
+        bounds: [chunk.minX, chunk.minY, chunk.maxX, chunk.maxY],
+        quads: [...chunk.quads.keys()].map(id),
+        animated: chunk.animated.map((batch) => ({
+          lane: batch.lane,
+          objects: batch.objects.map(id),
+          written: batch.written.map((frame) => (frame === undefined ? null : LOOP.indexOf(frame))),
+          firstQuad: batch.firstQuad,
+        })),
+        clipped: chunk.clipped.map((batch) => ({
+          objects: batch.objects.map(id),
+          firstQuad: batch.firstQuad,
+          watched: [...batch.watched],
+        })),
+        bins: chunk.animatedBins.map((bin) => ({
+          bounds: [bin.minX, bin.minY, bin.maxX, bin.maxY],
+          runs: bin.runs.map((run) => ({ quads: run.quads, cells: [...run.cells] })),
+          clipRuns: bin.clipRuns.map((run) => ({ quads: run.quads, cells: [...run.cells] })),
+        })),
       })),
-      clipped: chunk.clipped.map((batch) => ({
-        objects: batch.objects.map(id),
-        firstQuad: batch.firstQuad,
-        watched: [...batch.watched],
-      })),
-      bins: chunk.animatedBins.map((bin) => ({
-        bounds: [bin.minX, bin.minY, bin.maxX, bin.maxY],
-        runs: bin.runs.map((run) => ({ quads: run.quads, cells: [...run.cells] })),
-        clipRuns: bin.clipRuns.map((run) => ({ quads: run.quads, cells: [...run.cells] })),
-      })),
-    })),
     // The sorted layer paints by depth, so attach order is no part of the picture.
     tall: tallSprites(spriteLayer).sort((a, b) => a.zIndex - b.zIndex),
     lights: lights.sites.map(({ x, y }) => [x, y]).sort(([a = 0], [b = 0]) => a - b),
@@ -272,5 +276,61 @@ describe('MapObjectLayer.move', () => {
     layer.remove(from);
     layer.move(new Map([[from, { ...from, lift: RAISE_PX }]]));
     expect([...decorChunksOf(layer).values()].flatMap((chunk) => [...chunk.quads.keys()])).toEqual([kept]);
+  });
+});
+
+/** A view that meets no record, and one that meets every record. */
+const NOWHERE: Viewport = { minX: -1e6, minY: -1e6, maxX: -1e6 + 1, maxY: -1e6 + 1 };
+const EVERYWHERE: Viewport = { minX: -1e6, minY: -1e6, maxX: 1e6, maxY: 1e6 };
+
+/** A layer whose decor blocks wait for a cull. */
+function waiting(records: readonly MapObjectSprite[]) {
+  const spriteLayer = new Container();
+  const layer = new MapObjectLayer(spriteLayer, new TextureCache());
+  layer.add(records, 'whenShown');
+  return { layer, spriteLayer };
+}
+
+describe('MapObjectLayer decor that waits for a cull', () => {
+  const records = [...placed, unmoved];
+  const named = [...records, ...records.flatMap((obj) => obj.once?.rest ?? [])];
+
+  it('batches a block once a cull shows it, laid in the order a load lays the chunks', () => {
+    const lazy = waiting(records);
+    expect(decorChunksOf(lazy.layer).size).toBe(0);
+    lazy.layer.update({ minX: SECOND_CHUNK_X, minY: 0, maxX: SECOND_CHUNK_X + 1, maxY: 100 }, 2);
+    expect([...decorChunksOf(lazy.layer).values()].flatMap((chunk) => [...chunk.quads.keys()])).toEqual(
+      placed.slice(-2),
+    );
+    lazy.layer.update(EVERYWHERE, 2);
+    const eager = loaded(records);
+    eager.layer.update(EVERYWHERE, 2);
+    expect(layerState(lazy.layer, lazy.spriteLayer, named)).toEqual(
+      layerState(eager.layer, eager.spriteLayer, named),
+    );
+  });
+
+  it('moves, removes and ends the clips of waiting records as a load of what stands then builds', () => {
+    const moves = raised();
+    const lazy = waiting(records);
+    lazy.layer.move(moves);
+    lazy.layer.remove(unmoved);
+    lazy.layer.update(NOWHERE, AFTER_CLIP);
+    lazy.layer.update(EVERYWHERE, AFTER_CLIP);
+    const edited = placed.map((obj) => moves.get(obj) ?? obj);
+    const eager = loaded(edited);
+    eager.layer.update(EVERYWHERE, AFTER_CLIP);
+    const all = [...edited, ...edited.flatMap((obj) => obj.once?.rest ?? [])];
+    expect(layerState(lazy.layer, lazy.spriteLayer, all)).toEqual(
+      layerState(eager.layer, eager.spriteLayer, all),
+    );
+  });
+
+  it('takes a waiting block away once its last record goes', () => {
+    const lone = decor(SECOND_CHUNK_X * 2);
+    const lazy = waiting([lone]);
+    lazy.layer.remove(lone);
+    lazy.layer.update(WIDE, 0);
+    expect(lazy.layer.decorContainer.children).toEqual([]);
   });
 });

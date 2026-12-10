@@ -451,7 +451,7 @@ interface ClipRun {
  * The animated quads of a chunk whose objects anchor in one square, culled as one box over every frame
  * they can show, so a frame rewrites the quads in view rather than the whole chunk.
  */
-interface AnimatedBin extends Bounds {
+interface AnimatedBin extends DecorBounds {
   readonly runs: readonly AnimatedRun[];
   readonly clipRuns: readonly ClipRun[];
   /** The tick and the fog its CPU-written quads were last written for. Per bin, so a bin scrolling into
@@ -704,14 +704,15 @@ function buildLane(
   flush();
 }
 
-interface Bounds {
+/** A world box, in px. */
+export interface DecorBounds {
   minX: number;
   minY: number;
   maxX: number;
   maxY: number;
 }
 
-function emptyBounds(): Bounds {
+export function emptyDecorBounds(): DecorBounds {
   return {
     minX: Number.POSITIVE_INFINITY,
     minY: Number.POSITIVE_INFINITY,
@@ -722,7 +723,7 @@ function emptyBounds(): Bounds {
 
 /** How far every frame an object can show reaches from its feet, its silhouettes included, at one scale
  *  and with one silhouette list. */
-interface FrameReach extends Bounds {
+interface FrameReach extends DecorBounds {
   readonly shadow: readonly (AtlasFrame | undefined)[] | undefined;
   readonly scale: number;
 }
@@ -734,7 +735,7 @@ function frameReachOf(obj: MapObjectSprite): FrameReach {
   const shadow = obj.shadow?.frames;
   const known = frameReaches.get(obj.frames);
   if (known !== undefined && known.shadow === shadow && known.scale === obj.scale) return known;
-  const reach: FrameReach = { ...emptyBounds(), shadow, scale: obj.scale };
+  const reach: FrameReach = { ...emptyDecorBounds(), shadow, scale: obj.scale };
   const lanes: readonly [DecorLane, readonly (AtlasFrame | undefined)[]][] = [
     ['body', obj.frames],
     ['shadow', shadow ?? []],
@@ -756,7 +757,7 @@ function frameReachOf(obj: MapObjectSprite): FrameReach {
 /** Grow `bounds` over every frame `obj` can show (frames differ a little in size/offset), its
  *  silhouettes included. Adding the feet to the reach bounds what adding them to each frame bounds, as
  *  a float sum keeps the order of its terms. */
-function includeObject(bounds: Bounds, obj: MapObjectSprite): void {
+export function includeDecorObject(bounds: DecorBounds, obj: MapObjectSprite): void {
   const reach = frameReachOf(obj);
   bounds.minX = Math.min(bounds.minX, obj.x + reach.minX);
   bounds.minY = Math.min(bounds.minY, obj.y + reach.minY);
@@ -770,7 +771,7 @@ const BIN_KEY_STRIDE = 0x100000;
 /** Sort a chunk's animated quads into bins by their object's anchor. */
 function binAnimated(animation: ChunkAnimation): AnimatedBin[] {
   interface Gathering {
-    readonly bounds: Bounds;
+    readonly bounds: DecorBounds;
     readonly runs: Map<AnimatedDecorBatch, number[]>;
     readonly clipRuns: Map<ClipDecorBatch, number[]>;
   }
@@ -779,10 +780,10 @@ function binAnimated(animation: ChunkAnimation): AnimatedBin[] {
     const key = Math.floor(obj.x / ANIMATED_BIN_PX) * BIN_KEY_STRIDE + Math.floor(obj.y / ANIMATED_BIN_PX);
     let bin = bins.get(key);
     if (bin === undefined) {
-      bin = { bounds: emptyBounds(), runs: new Map(), clipRuns: new Map() };
+      bin = { bounds: emptyDecorBounds(), runs: new Map(), clipRuns: new Map() };
       bins.set(key, bin);
     }
-    includeObject(bin.bounds, obj);
+    includeDecorObject(bin.bounds, obj);
     return bin;
   };
   const gather = <B>(runs: Map<B, number[]>, batch: B, q: number): void => {
@@ -825,8 +826,8 @@ function cellsOf(
 
 /** Batch one decor block. The caller owns attaching the returned chunk's containers to its layers. */
 export function buildDecorChunk(block: readonly MapObjectSprite[], style: DecorBatchStyle): DecorChunk {
-  const bounds = emptyBounds();
-  for (const obj of block) includeObject(bounds, obj);
+  const bounds = emptyDecorBounds();
+  for (const obj of block) includeDecorObject(bounds, obj);
   const container = new Container();
   const shadowContainer = new Container();
   const animation: ChunkAnimation = { animated: [], clipped: [] };

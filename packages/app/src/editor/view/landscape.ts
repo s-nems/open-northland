@@ -2,6 +2,7 @@ import { HALF_CELLS_PER_CELL, NEUTRAL_TINT, type NodeBox } from '@open-northland
 import { type EditorTerrain, NO_CHEST, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CellBox,
+  type DecorBuild,
   type MapObjectSprite,
   mapObjectBounds,
   mapObjectPixelHit,
@@ -14,7 +15,7 @@ import { type MovedCells, takeMovedCells } from './moved-cells.js';
 
 /** The renderer's layer of landscape objects, as the editor writes it. */
 export interface LandscapeSurface {
-  addMapObjects(objects: readonly MapObjectSprite[]): void;
+  addMapObjects(objects: readonly MapObjectSprite[], build?: DecorBuild): void;
   removeMapObject(object: MapObjectSprite): void;
   moveMapObjects(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void;
 }
@@ -43,6 +44,9 @@ const NODE_STEP_X = TILE_HALF_W;
 const NODE_STEP_Y = TILE_HALF_H / 2;
 /** The clock a still view reads its pictures at. */
 const STILL_TICK = 0;
+/** The flat decor of a block is batched once the view first shows it, so opening a large map pays for
+ *  the blocks on screen. */
+const DECOR_BUILD: DecorBuild = 'whenShown';
 
 /**
  * The map's landscape objects on the renderer, one per node of the terrain's object lanes, each shaded by
@@ -200,7 +204,7 @@ export function createDrawnLandscape(
       }
     }
     if (moves.size > 0) surface.moveMapObjects(moves);
-    if (added.length > 0) surface.addMapObjects(added);
+    if (added.length > 0) surface.addMapObjects(added, DECOR_BUILD);
     return objects;
   };
 
@@ -244,7 +248,7 @@ export function createDrawnLandscape(
           if (sprite !== undefined) surface.removeMapObject(sprite);
         }
         bare = next;
-        if (back.length > 0) surface.addMapObjects(back);
+        if (back.length > 0) surface.addMapObjects(back, DECOR_BUILD);
       }),
     settled: () => queue,
     sprite: async (type, level) =>
