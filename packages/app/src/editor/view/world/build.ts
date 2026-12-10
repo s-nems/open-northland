@@ -10,18 +10,19 @@ import {
 import { OBSERVER_SEAT } from '@open-northland/lockstep';
 import type { MinimapObjects } from '@open-northland/render/data';
 import {
+  components,
   type LandscapeEditView,
   type MissionScript,
   type NodeFactsAnswer,
   nodeOfPosition,
   type Simulation,
+  takeSnapshot,
   type WorldSnapshot,
 } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import type { WorldTerrain } from '../../../entries/map/world.js';
 import { buildMapWorldFromInputs } from '../../../entries/map/world-inputs.js';
 import { mapSession } from '../../../game/match/session-url.js';
-import { num, positionOf } from '../../../game/snapshot/index.js';
 import { MINIMAP_OBJECT_TYPES } from '../../../hud/minimap/bake.js';
 import { minimapFeatureOfGoodTypes } from '../../../hud/minimap/live-objects.js';
 import { unitsAtRest, withoutEnemies } from './still.js';
@@ -102,12 +103,15 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
     false,
   );
   const { sim, extras } = built;
-  const { tick, entities: started } = sim.snapshot();
+  // In id order, as a placement spawns after the one before.
+  const staticIds = extras.harvestablePlacements.map(([entity]) => entity).sort((a, b) => a - b);
+  const statics = new Set(staticIds);
+  // The statics, most of a map's entities, are read off the world the build holds and never cloned.
+  const { tick, entities: started } = takeSnapshot(sim.world, sim.tick, [], (entity) => !statics.has(entity));
   const tribes = new Map((content?.tribes ?? []).map((row) => [row.id, row.typeId]));
   const entities = animalsOnStoredNodes(unitsAtRest(started), inputs.entities?.animals ?? [], (species) =>
     tribes.get(species),
   );
-  const statics = new Set<number>(extras.harvestablePlacements.map(([entity]) => entity));
   const hexes = sim.nodeFacts();
   if (hexes === null) throw new Error('the editor world is built on a map, so it has nodes');
   const groundEdges = built.terrain?.collision.groundEdges;
@@ -117,22 +121,22 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
   const resourceGraphics = new Map<number, number>();
   const featureOfGood = minimapFeatureOfGoodTypes(sim.content.goods);
   const minimapPlacements: number[] = [];
-  for (const entity of entities) {
-    if (!statics.has(entity.id)) continue;
-    const resource = entity.components.Resource as { goodType?: unknown; gfxIndex?: unknown } | undefined;
-    const good = num(resource?.goodType);
-    const graphic = num(resource?.gfxIndex);
-    if (good !== undefined) resourceGoods.set(entity.id, good);
-    if (graphic !== undefined) resourceGraphics.set(entity.id, graphic);
+  for (const entity of staticIds) {
+    if (!sim.world.isAlive(entity)) continue;
+    const resource = sim.world.tryGet(entity, components.Resource);
+    const good = resource?.goodType;
+    const graphic = resource?.gfxIndex;
+    if (good !== undefined) resourceGoods.set(entity, good);
+    if (graphic !== undefined) resourceGraphics.set(entity, graphic);
     const feature = good === undefined ? undefined : featureOfGood.get(good);
-    const at = positionOf(entity);
+    const at = sim.world.tryGet(entity, components.Position);
     if (feature === undefined || at === undefined) continue;
     const { hx, hy } = nodeOfPosition(at.x, at.y);
     minimapPlacements.push(hx, hy, MINIMAP_OBJECT_TYPES.indexOf(feature));
   }
   return {
     world: {
-      snapshot: { tick, entities: entities.filter((entity) => !statics.has(entity.id)), events: [] },
+      snapshot: { tick, entities, events: [] },
       pooledNodes: nodesOfPlacements(map, extras.pooledPlacements),
       sandboxLooks: content === null ? sim.content.buildingLooks : null,
       missions: sim.missions,

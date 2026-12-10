@@ -1,6 +1,6 @@
 import type { SimEvent } from '../core/events.js';
 import { isPlainRecord } from '../core/plain-value.js';
-import type { World } from '../ecs/world.js';
+import type { Entity, World } from '../ecs/world.js';
 import { cloneEvents, snapshotClonesFor } from './snapshot-clones.js';
 
 /**
@@ -47,13 +47,19 @@ export function homeQualityView(snapshot: WorldSnapshot, home: number): HomeQual
  * canonical ordering `hashState` uses. An untouched entity reuses its cached clone object; a touched one
  * receives a new entity object while retaining the detached clones of unchanged components. The list is
  * rebuilt over every alive entity per call; a `SnapshotMirror` fed by `SnapshotDeltaStream` keeps one
- * per change instead.
+ * per change instead. `admit` keeps the entities it holds true for and clones no other.
  */
-export function takeSnapshot(world: World, tick: number, events: readonly SimEvent[]): WorldSnapshot {
+export function takeSnapshot(
+  world: World,
+  tick: number,
+  events: readonly SimEvent[],
+  admit?: (id: Entity) => boolean,
+): WorldSnapshot {
   const clones = snapshotClonesFor(world);
   clones.refresh();
   const entities: EntitySnapshot[] = [];
-  for (const id of world.canonicalEntities()) entities.push(clones.snapOf(id));
+  for (const id of world.canonicalEntities())
+    if (admit === undefined || admit(id)) entities.push(clones.snapOf(id));
   return { tick, entities, events: cloneEvents(events) };
 }
 
