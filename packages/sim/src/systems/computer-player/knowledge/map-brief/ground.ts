@@ -46,12 +46,85 @@ export interface GroundLayers {
 /** What stood on a buildable node at the scan. */
 type GroundUse = 'free' | 'clearable' | 'blocked' | 'occupied';
 
+/** What the ground scan reads of the terrain alone, which never changes. */
+interface StaticGround {
+  readonly zoneNodes: number;
+  readonly land: readonly number[];
+  readonly water: readonly number[];
+  readonly dominantLand: readonly number[];
+  readonly componentNodes: ReadonlyMap<number, number>;
+  /** The buildable nodes zone by zone, zone `z` owning `[zoneStarts[z], zoneStarts[z + 1])`. */
+  readonly buildable: Int32Array;
+  readonly zoneStarts: Int32Array;
+}
+
+/** Per terrain graph, the scan of its static ground, as every world on the graph scans it alike. */
+const staticGrounds = new WeakMap<TerrainGraph, StaticGround>();
+
+/** The zone tallies of `terrain`'s ground: its land, water and dominant land component per zone, and
+ *  its buildable nodes. A zone's dominant component is the one holding most of its walkable land, the
+ *  lower label on a tie. */
+function staticGroundOf(terrain: TerrainGraph, grid: ZoneGrid): StaticGround {
+  const held = staticGrounds.get(terrain);
+  if (held !== undefined && held.zoneNodes === grid.zoneNodes) return held;
+  const zones = grid.zonesWide * grid.zonesHigh;
+  const land = new Array<number>(zones).fill(0);
+  const water = new Array<number>(zones).fill(0);
+  const dominantLand = new Array<number>(zones).fill(NO_COMPONENT);
+  const buildable: number[] = [];
+  const zoneStarts = new Int32Array(zones + 1);
+  const componentNodes = new Map<number, number>();
+  const zoneTally = new Map<number, number>();
+  for (let zy = 0; zy < grid.zonesHigh; zy++) {
+    for (let zx = 0; zx < grid.zonesWide; zx++) {
+      const zone = zy * grid.zonesWide + zx;
+      zoneTally.clear();
+      zoneStarts[zone] = buildable.length;
+      const maxY = Math.min(grid.height, (zy + 1) * grid.zoneNodes);
+      const maxX = Math.min(grid.width, (zx + 1) * grid.zoneNodes);
+      for (let y = zy * grid.zoneNodes; y < maxY; y++) {
+        for (let x = zx * grid.zoneNodes; x < maxX; x++) {
+          const node = terrain.nodeAt(x, y);
+          if (terrain.isWater(node)) water[zone] = (water[zone] ?? 0) + 1;
+          else if (terrain.isWalkable(node)) {
+            land[zone] = (land[zone] ?? 0) + 1;
+            const component = terrain.componentOf(node);
+            if (component !== NO_COMPONENT) zoneTally.set(component, (zoneTally.get(component) ?? 0) + 1);
+          }
+          if (terrain.isBuildable(node)) buildable.push(node);
+        }
+      }
+      let dominant = NO_COMPONENT;
+      let most = 0;
+      for (const [component, count] of zoneTally) {
+        componentNodes.set(component, (componentNodes.get(component) ?? 0) + count);
+        if (count > most || (count === most && component < dominant)) {
+          dominant = component;
+          most = count;
+        }
+      }
+      dominantLand[zone] = dominant;
+    }
+  }
+  zoneStarts[zones] = buildable.length;
+  const scanned: StaticGround = {
+    zoneNodes: grid.zoneNodes,
+    land,
+    water,
+    dominantLand,
+    componentNodes,
+    buildable: Int32Array.from(buildable),
+    zoneStarts,
+  };
+  staticGrounds.set(terrain, scanned);
+  return scanned;
+}
+
 /**
- * The per-zone ground counts, read zone by zone so one small tally names each zone's dominant land
- * component. A buildable node is free with no blocker count on it, blocked under the static landscape
- * layer (the non-resource placements no player removes) or a script's closed node, clearable when the
- * resource layer accounts for every obstacle on it (trees, rocks and other harvestable nodes), and
- * occupied otherwise (buildings, walls, signposts, vehicles).
+ * The per-zone ground counts. A buildable node is free with no blocker count on it, blocked under the
+ * static landscape layer (the non-resource placements no player removes) or a script's closed node,
+ * clearable when the resource layer accounts for every obstacle on it (trees, rocks and other
+ * harvestable nodes), and occupied otherwise (buildings, walls, signposts, vehicles).
  */
 export function scanGround(
   world: World,
@@ -60,15 +133,11 @@ export function scanGround(
   grid: ZoneGrid,
 ): GroundLayers {
   const zones = grid.zonesWide * grid.zonesHigh;
-  const layers = {
-    land: new Array<number>(zones).fill(0),
-    water: new Array<number>(zones).fill(0),
-    free: new Array<number>(zones).fill(0),
-    clearable: new Array<number>(zones).fill(0),
-    blocked: new Array<number>(zones).fill(0),
-    plantable: new Array<number>(zones).fill(0),
-    dominantLand: new Array<number>(zones).fill(NO_COMPONENT),
-  };
+  const ground = staticGroundOf(terrain, grid);
+  const free = new Array<number>(zones).fill(0);
+  const clearable = new Array<number>(zones).fill(0);
+  const blocked = new Array<number>(zones).fill(0);
+  const plantable = new Array<number>(zones).fill(0);
   const placement = placementBlockerGrid(world, content, terrain);
   const resourceCounts = resourceBlockedLayer(world, terrain).counts;
   const landscape = landscapeBlocks(world, terrain);
@@ -84,55 +153,26 @@ export function scanGround(
     // Without a landscape build cell on the node, its exclusion count is resource build margins alone.
     return structure === 0 && obstacle === (resourceCounts[node] ?? 0) ? 'clearable' : 'occupied';
   };
-  const componentNodes = new Map<number, number>();
-  const zoneTally = new Map<number, number>();
-  for (let zy = 0; zy < grid.zonesHigh; zy++) {
-    for (let zx = 0; zx < grid.zonesWide; zx++) {
-      const zone = zy * grid.zonesWide + zx;
-      zoneTally.clear();
-      let land = 0;
-      let water = 0;
-      let free = 0;
-      let clearable = 0;
-      let blocked = 0;
-      let plantable = 0;
-      const maxY = Math.min(grid.height, (zy + 1) * grid.zoneNodes);
-      const maxX = Math.min(grid.width, (zx + 1) * grid.zoneNodes);
-      for (let y = zy * grid.zoneNodes; y < maxY; y++) {
-        for (let x = zx * grid.zoneNodes; x < maxX; x++) {
-          const node = terrain.nodeAt(x, y);
-          if (terrain.isWater(node)) water++;
-          else if (terrain.isWalkable(node)) {
-            land++;
-            const component = terrain.componentOf(node);
-            if (component !== NO_COMPONENT) zoneTally.set(component, (zoneTally.get(component) ?? 0) + 1);
-          }
-          if (!terrain.isBuildable(node)) continue;
-          const use = useOf(node);
-          if (use === 'free') {
-            free++;
-            if (terrain.isPlantable(node)) plantable++;
-          } else if (use === 'clearable') clearable++;
-          else if (use === 'blocked') blocked++;
-        }
-      }
-      layers.land[zone] = land;
-      layers.water[zone] = water;
-      layers.free[zone] = free;
-      layers.clearable[zone] = clearable;
-      layers.blocked[zone] = blocked;
-      layers.plantable[zone] = plantable;
-      let dominant = NO_COMPONENT;
-      let most = 0;
-      for (const [component, count] of zoneTally) {
-        componentNodes.set(component, (componentNodes.get(component) ?? 0) + count);
-        if (count > most || (count === most && component < dominant)) {
-          dominant = component;
-          most = count;
-        }
-      }
-      layers.dominantLand[zone] = dominant;
+  for (let zone = 0; zone < zones; zone++) {
+    const end = ground.zoneStarts[zone + 1] ?? 0;
+    for (let at = ground.zoneStarts[zone] ?? 0; at < end; at++) {
+      const node = (ground.buildable[at] ?? 0) as NodeId;
+      const use = useOf(node);
+      if (use === 'free') {
+        free[zone] = (free[zone] ?? 0) + 1;
+        if (terrain.isPlantable(node)) plantable[zone] = (plantable[zone] ?? 0) + 1;
+      } else if (use === 'clearable') clearable[zone] = (clearable[zone] ?? 0) + 1;
+      else if (use === 'blocked') blocked[zone] = (blocked[zone] ?? 0) + 1;
     }
   }
-  return { ...layers, componentNodes };
+  return {
+    land: ground.land.slice(),
+    water: ground.water.slice(),
+    free,
+    clearable,
+    blocked,
+    plantable,
+    dominantLand: ground.dominantLand.slice(),
+    componentNodes: new Map(ground.componentNodes),
+  };
 }
