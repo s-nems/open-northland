@@ -86,6 +86,19 @@ describe('the shared ir.json fetch', { timeout: IR_LOADER_TIMEOUT_MS }, () => {
     expect(urls).toHaveLength(3); // the retry re-fetches once, then both views share it
   });
 
+  it('merges the shared content once for every view a page boots', async () => {
+    const { impl } = countingFetch(() => new Response(JSON.stringify(MINIMAL_IR)));
+    vi.stubGlobal('fetch', impl);
+    vi.resetModules();
+    const { loadRuntimeRealContent } = await import('../../../src/content/real-content.js');
+
+    const first = await loadRuntimeRealContent();
+    const again = await loadRuntimeRealContent();
+
+    expect(first).not.toBeNull();
+    expect(again?.content).toBe(first?.content);
+  });
+
   it('leaves an injected transport uncached and independent of the shared memo', async () => {
     const shared = countingFetch(() => new Response(JSON.stringify(MINIMAL_IR)));
     vi.stubGlobal('fetch', shared.impl);

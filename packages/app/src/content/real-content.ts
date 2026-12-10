@@ -183,6 +183,9 @@ export function mergeRealContent(real: ContentSet): RealContentMerge {
   };
 }
 
+/** Each content set's merge, so a page that boots several views on the shared set validates it once. */
+const merges = new WeakMap<ContentSet, RealContentMerge>();
+
 /**
  * Load the served real content and ready it for the sim in one call. Returns `null` on a bare checkout
  * (no `content/ir.json`), so the interactive entries fall back to the clean-room sandbox content.
@@ -191,7 +194,13 @@ export async function loadRuntimeRealContent(
   fetchImpl: ContentFetch = contentFetch,
 ): Promise<RealContentMerge | null> {
   const real = await loadRealContent(fetchImpl);
-  return real === null ? null : mergeRealContent(real);
+  if (real === null) return null;
+  let merge = merges.get(real);
+  if (merge === undefined) {
+    merge = mergeRealContent(real);
+    merges.set(real, merge);
+  }
+  return merge;
 }
 
 /** Log the gaps {@link mergeRealContent} surfaced as one line. No-op when there is nothing to report. */
