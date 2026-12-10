@@ -180,7 +180,8 @@ export async function buildMapScene(
       playerColour(scriptNow(), player),
     );
     const ground = createGroundScene(terrain, mapGroundTable(ir));
-    renderer.setTerrain(ground.drawn, textures);
+    // A large map's blocks are meshed as the view first shows them.
+    renderer.setTerrain(ground.drawn, textures, 'whenShown');
     const elevation = renderer.elevationField();
     const settings = readStoredSettings();
     renderer.setDetailMode(detailModeOf(settings.distantDetail));

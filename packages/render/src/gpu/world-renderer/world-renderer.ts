@@ -77,7 +77,7 @@ import { worldShaderSettings } from '../shaders/warmup.js';
 import { type EntityBounds, SpritePool } from '../sprite-pool/index.js';
 import { OCCLUDER_FADE_ALPHA } from '../sprite-pool/occlusion.js';
 import { StillSpriteMesh } from '../still-mesh/still-mesh.js';
-import { type TerrainEdit, TerrainLayer } from '../terrain/index.js';
+import { type GroundMeshing, type TerrainEdit, TerrainLayer } from '../terrain/index.js';
 import type { TerrainTextureSet } from '../terrain/textures.js';
 import { TextureCache } from '../textures/texture-cache.js';
 import { WeatherGround } from '../weather/ground-weather.js';
@@ -372,12 +372,12 @@ export class WorldRenderer {
   }
 
   /** Call once per map, and again when a map changes size; an edit within the map goes through
-   *  {@link updateTerrainRegion}. */
-  setTerrain(terrain: SceneTerrain, textures?: TerrainTextureSet): void {
+   *  {@link updateTerrainRegion}. `meshing` says when each ground block is first meshed. */
+  setTerrain(terrain: SceneTerrain, textures?: TerrainTextureSet, meshing?: GroundMeshing): void {
     this.fog.setRoadLattice(2 * terrain.width);
     this.mapSize = { width: terrain.width, height: terrain.height };
     this.elevation = makeElevationField(terrain.elevation, terrain.width, terrain.height);
-    this.terrain.set(terrain, textures, this.elevation);
+    this.terrain.set(terrain, textures, this.elevation, meshing);
     this.weatherGround.setTerrain({
       width: terrain.width,
       height: terrain.height,

@@ -21,6 +21,13 @@ import { terrainNodesOf } from './vertex-colors.js';
 /** Bytes of one vertex's `aPosition`, x and y as f32. */
 const POSITION_BYTES = 2 * Float32Array.BYTES_PER_ELEMENT;
 
+/** When a map's ground blocks are first meshed: all at once, or each as a cull first shows it, so a
+ *  load pays for the blocks on screen. */
+export type GroundMeshing = 'now' | 'whenShown';
+
+/** A mesher of no triangles: the empty block that stands in for one meshed once a cull shows it. */
+const UNMESHED: BlockMesher = () => [];
+
 /**
  * The map's ground meshed in {@link TERRAIN_CHUNK_TILES}-square blocks, kept by their place in paint
  * order, so an edit of a box of cells re-meshes or lifts only the blocks it reaches. A block to be
@@ -38,10 +45,15 @@ export class GroundBlocks {
     private readonly terrain: SceneTerrain,
     private readonly elevation: ElevationField,
     private readonly mesher: BlockMesher,
+    meshing: GroundMeshing = 'now',
   ) {
     this.paddedLift = elevation.maxLift;
-    for (const chunk of buildChunks(parent, terrain, this.paddedLift, mesher))
-      this.byKey.set(blockKeyOf(chunk.c0, chunk.r0, terrain.width), chunk);
+    const first = meshing === 'now' ? mesher : UNMESHED;
+    for (const chunk of buildChunks(parent, terrain, this.paddedLift, first)) {
+      const key = blockKeyOf(chunk.c0, chunk.r0, terrain.width);
+      this.byKey.set(key, chunk);
+      if (meshing === 'whenShown') this.stale.add(key);
+    }
   }
 
   chunks(): IterableIterator<TerrainChunk> {

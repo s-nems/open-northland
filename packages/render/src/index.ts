@@ -338,7 +338,12 @@ export {
 } from './gpu/sprite-pool/index.js';
 export { humanPaletteIdentity } from './gpu/sprite-pool/layers/human-palette-row.js';
 export type { ClothIndexRanges } from './gpu/sway/cloth-wind.js';
-export { flatTileColour, type TerrainEdit, TerrainLayer } from './gpu/terrain/index.js';
+export {
+  flatTileColour,
+  type GroundMeshing,
+  type TerrainEdit,
+  TerrainLayer,
+} from './gpu/terrain/index.js';
 export type {
   GroundPattern,
   TerrainTextureSet,

@@ -24,7 +24,7 @@ import {
   liftFn,
   type TerrainChunk,
 } from './geometry.js';
-import { GroundBlocks } from './ground-blocks.js';
+import { GroundBlocks, type GroundMeshing } from './ground-blocks.js';
 import { TerrainMaterials } from './materials.js';
 import { RoadLayer } from './road-layer.js';
 import { RowDepthPasses } from './row-depth.js';
@@ -113,12 +113,13 @@ export class TerrainLayer {
   /**
    * (Re)build the cached terrain from a grid, once per map. With `textures` the draw-call count is about
    * one per texture page per draw layer per visible block; without them it draws the flat placeholder
-   * triangles.
+   * triangles. `meshing` says when each block is first meshed.
    */
   set(
     terrain: SceneTerrain,
     textures?: TerrainTextureSet,
     elevation: EditableElevationField = FLAT_ELEVATION,
+    meshing: GroundMeshing = 'now',
   ): void {
     this.destroy();
     this.ground = dominantGroundColour(terrain.typeIds ?? []);
@@ -145,7 +146,7 @@ export class TerrainLayer {
       textures !== undefined
         ? texturedMesher(terrain, textures, elevation, brightness, lane, writer)
         : flatMesher(terrain, elevation, brightness, lane, writer);
-    const blocks = new GroundBlocks(this.container, terrain, elevation, mesher);
+    const blocks = new GroundBlocks(this.container, terrain, elevation, mesher, meshing);
     this.map = { terrain, elevation, shading, lane, materials, blocks, water };
     this.vertexColors.reset(2 * terrain.width, 2 * terrain.height);
     for (const chunk of blocks.chunks()) this.bindColours(chunk);

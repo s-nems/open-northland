@@ -280,6 +280,38 @@ function edited(map: MapLanes, edit: TerrainEdit, change: (lanes: Lanes) => Cell
   return { region, full: fullSet(lanes), lanes };
 }
 
+describe('TerrainLayer meshed as a cull shows its blocks', () => {
+  const lazySet = (lanes: Lanes): TerrainLayer => {
+    const layer = new TerrainLayer();
+    layer.set(sceneOf(lanes), textures, makeElevationField(lanes.elevation, WIDTH, HEIGHT), 'whenShown');
+    return layer;
+  };
+  const meshedBlocks = (layer: TerrainLayer): number =>
+    layer.container.children.filter((block) => meshesOf(block).length > 0).length;
+
+  it('meshes a block only once a cull shows it, and then as a set that meshes every block at once', () => {
+    const lanes = lanesOf({ lake: true, lost: false });
+    const lazy = lazySet(lanes);
+    expect(meshedBlocks(lazy)).toBe(0);
+    lazy.cull({ minX: 0, maxX: 1, minY: 0, maxY: 1 });
+    expect(meshedBlocks(lazy)).toBe(1);
+    expect(blockGeometry(lazy)).toEqual(blockGeometry(fullSet(lanes)));
+  });
+
+  it('meshes a block an edit reached before any cull showed it as the edited lanes', () => {
+    const lanes = lanesOf({ lake: true, lost: false });
+    const lazy = lazySet(lanes);
+    const box = { minCol: 5, maxCol: 8, minRow: 5, maxRow: 8 };
+    paint(lanes, box, MEADOW_DARK);
+    lazy.updateRegion(box, 'ground');
+    // Centred on a block corner, the raise reaches four blocks, and it lifts the map's highest ground.
+    lazy.updateRegion(raise(lanes, TERRAIN_CHUNK_TILES, TERRAIN_CHUNK_TILES, 5, 2 * HILL.peak), 'height');
+    const full = fullSet(lanes);
+    expect(blockGeometry(lazy)).toEqual(blockGeometry(full));
+    expect(cullSweep(lazy)).toEqual(cullSweep(full));
+  });
+});
+
 describe('TerrainLayer.updateRegion', () => {
   it('moves the vertices of a height edit in place to the geometry a full set of the edited map builds', () => {
     // Centred on a block corner, the edit reaches four blocks, and it lifts the map's highest ground.
