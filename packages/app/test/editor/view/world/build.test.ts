@@ -6,6 +6,7 @@ import { JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../../src/content/map/ground.js';
 import { buildEditorWorld } from '../../../../src/editor/view/world/build.js';
+import { NO_ENTITY_VALUE } from '../../../../src/editor/view/world/entity-values.js';
 import { createEditorWorldBuilder } from '../../../../src/editor/view/world/rebuild.js';
 import { withoutEnemies } from '../../../../src/editor/view/world/still.js';
 import type { LanePatch, TerrainPost } from '../../../../src/editor/view/world/terrain-post.js';
@@ -253,9 +254,10 @@ describe('the builder of one opened map on content of its own', () => {
 
 it('names the resource nodes it leaves out by their good and graphic, and the builder by the hex he holds', () => {
   const { world } = buildEditorWorld(INPUTS);
-  expect([...world.resourceGoods.values()]).toEqual([WOOD, WOOD]);
+  const held = (values: Int32Array) => [...values].filter((value) => value !== NO_ENTITY_VALUE);
+  expect(held(world.resourceGoods)).toEqual([WOOD, WOOD]);
   // Both trees stand as the record of index 10.
-  expect([...world.resourceGraphics.values()]).toEqual([10, 10]);
+  expect(held(world.resourceGraphics)).toEqual([10, 10]);
   const [builder] = entitiesWith(world.snapshot, 'Settler');
   const { hexes } = world;
   expect((hexes.facts[BUILDER.hy * hexes.width + BUILDER.hx] ?? 0) & NODE_FACT.held).toBe(NODE_FACT.held);

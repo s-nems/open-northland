@@ -31,6 +31,7 @@ import { chestName, creatureName, resourceName } from '../../view/unit-controls/
 import { contentLookups } from '../../view/unit-controls/right-click/context.js';
 import type { HexTaker } from '../layers/hexes.js';
 import type { LabelKind, ThingLabel } from '../layers/label-layout.js';
+import { type EntityValues, entityValue } from './world/entity-values.js';
 
 /** What a thing that takes a hex is: a tree or another plant, a deposit, a building, or anything else. */
 export type ThingKind = 'plant' | 'deposit' | 'building' | 'other';
@@ -67,8 +68,8 @@ export interface HexNamesDeps {
   readonly world: WorldSnapshot;
   /** The goods of the resource nodes the snapshot leaves to the static layer, and the landscape graphics
    *  they stand as. */
-  readonly resourceGoods: ReadonlyMap<number, number>;
-  readonly resourceGraphics: ReadonlyMap<number, number>;
+  readonly resourceGoods: EntityValues;
+  readonly resourceGraphics: EntityValues;
   /** The name the Obiekty stage gives a landscape graphic by its content index; null for none. */
   readonly graphicLabel: (index: number) => string | null;
   readonly content: ContentSet;
@@ -160,10 +161,10 @@ export function createHexNames({
     thing(taker) {
       if (taker.kind === 'landscape')
         return { name: graphicLabel(taker.typeId) ?? words.shell.hexLine.landscape, owner: null };
-      const graphic = resourceGraphics.get(taker.id);
+      const graphic = entityValue(resourceGraphics, taker.id);
       const label = graphic === undefined ? null : graphicLabel(graphic);
       if (label !== null) return { name: label, owner: null };
-      const good = resourceGoods.get(taker.id);
+      const good = entityValue(resourceGoods, taker.id);
       if (good !== undefined) return { name: resourceName(content, uiString, good), owner: null };
       const thing = entityById(world, taker.id);
       const name = thing === undefined ? null : entityName(thing);
@@ -178,10 +179,10 @@ export function createHexNames({
       return name === null ? null : { kind, name, count: 1, owner: ownerPlayerOf(thing) ?? null };
     },
     graphic: (taker) =>
-      taker.kind === 'landscape' ? taker.typeId : (resourceGraphics.get(taker.id) ?? null),
+      taker.kind === 'landscape' ? taker.typeId : (entityValue(resourceGraphics, taker.id) ?? null),
     kind(taker) {
       if (taker.kind === 'landscape') return 'other';
-      const good = resourceGoods.get(taker.id);
+      const good = entityValue(resourceGoods, taker.id);
       if (good !== undefined) {
         const row = contentLookups(content).goods.get(good);
         return row?.gathering?.bioLandscape === true || row?.farming !== undefined ? 'plant' : 'deposit';

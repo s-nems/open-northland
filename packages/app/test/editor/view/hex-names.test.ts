@@ -1,6 +1,7 @@
 import { type MapConversionView, materialTable } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHexNames } from '../../../src/editor/view/hex-names.js';
+import { NO_ENTITY_VALUE } from '../../../src/editor/view/world/entity-values.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
@@ -33,6 +34,13 @@ const VIEW: Pick<MapConversionView, 'patterns' | 'pointTypes'> = {
   ],
   pointTypes: [],
 };
+
+/** The world's numbers per entity id as it posts them. */
+function byEntity(entries: readonly (readonly [number, number])[]): Int32Array {
+  const values = new Int32Array(Math.max(...entries.map(([id]) => id)) + 1).fill(NO_ENTITY_VALUE);
+  for (const [id, value] of entries) values[id] = value;
+  return values;
+}
 
 async function editorNames() {
   const words = await loadEditorMessages('pol');
@@ -90,12 +98,12 @@ async function editorNames() {
     world,
     names: createHexNames({
       world,
-      resourceGoods: new Map([
+      resourceGoods: byEntity([
         [TREE, wood.typeId],
         [BEECH, wood.typeId],
         [STONE, stone.typeId],
       ]),
-      resourceGraphics: new Map([[BEECH, BEECH]]),
+      resourceGraphics: byEntity([[BEECH, BEECH]]),
       graphicLabel: (index) => GRAPHIC_LABELS.get(index) ?? null,
       content,
       uiString: (_table, _id, fallback) => fallback,

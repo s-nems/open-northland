@@ -9,12 +9,13 @@ import {
   takerOn,
   type WorldGround,
 } from '../units/start-ground.js';
+import { type EntityValues, entityValue } from '../view/world/entity-values.js';
 
 /** An editor world as the agent's placement reads it: what every node allows and its ground lattice. */
 export interface PlacementWorld extends StartWorld {
   readonly groundEdges: ArrayLike<number>;
   /** The landscape graphic of each resource node the snapshot leaves out, by entity id. */
-  readonly resourceGraphics?: ReadonlyMap<number, number>;
+  readonly resourceGraphics?: EntityValues;
 }
 
 /** The name the terrain gives a landscape graphic, by its content index; null for none. */
@@ -33,7 +34,12 @@ export function objectNames(content: Pick<ContentSet, 'landscapeGfx'>): ObjectNa
 function takerOf(world: PlacementWorld, objectName: ObjectNameOf, hx: number, hy: number): NodeTaker | null {
   const taker = hexAt(world.hexes, hx, hy)?.taker ?? null;
   if (taker === null) return null;
-  const graphic = taker.kind === 'landscape' ? taker.typeId : world.resourceGraphics?.get(taker.id);
+  const graphic =
+    taker.kind === 'landscape'
+      ? taker.typeId
+      : world.resourceGraphics === undefined
+        ? undefined
+        : entityValue(world.resourceGraphics, taker.id);
   if (graphic !== undefined) {
     const name = objectName(graphic);
     return name === null ? null : { kind: 'object', name };

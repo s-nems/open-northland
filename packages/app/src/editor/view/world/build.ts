@@ -26,6 +26,7 @@ import { buildMapWorldFromInputs } from '../../../entries/map/world-inputs.js';
 import { mapSession } from '../../../game/match/session-url.js';
 import { MINIMAP_OBJECT_TYPES } from '../../../hud/minimap/bake.js';
 import { minimapFeatureOfGoodTypes } from '../../../hud/minimap/live-objects.js';
+import { type EntityValues, NO_ENTITY_VALUE } from './entity-values.js';
 import { unitsAtRest, withoutEnemies } from './still.js';
 import { animalsOnStoredNodes } from './stored-animals.js';
 
@@ -60,9 +61,9 @@ export interface EditorWorld {
   readonly groundEdges: Uint8Array;
   /** The good each resource node the static layer draws yields, by entity id: the snapshot leaves them
    *  out, and {@link hexes} names them. */
-  readonly resourceGoods: ReadonlyMap<number, number>;
+  readonly resourceGoods: EntityValues;
   /** The landscape graphic each of those nodes stands as, by entity id, where it names one. */
-  readonly resourceGraphics: ReadonlyMap<number, number>;
+  readonly resourceGraphics: EntityValues;
   /** The forest and ore of those nodes as the game's minimap draws them on its ground. */
   readonly minimapObjects: MinimapObjects;
 }
@@ -125,8 +126,9 @@ export function buildEditorWorld(
   const groundEdges = built.terrain?.collision.groundEdges;
   if (groundEdges === undefined)
     throw new Error('the editor world is built on a map, so its ground has edges');
-  const resourceGoods = new Map<number, number>();
-  const resourceGraphics = new Map<number, number>();
+  const idSpan = (staticIds.at(-1) ?? NO_ENTITY_VALUE) + 1;
+  const resourceGoods = new Int32Array(idSpan).fill(NO_ENTITY_VALUE);
+  const resourceGraphics = new Int32Array(idSpan).fill(NO_ENTITY_VALUE);
   const featureOfGood = minimapFeatureOfGoodTypes(sim.content.goods);
   const minimapPlacements: number[] = [];
   for (const entity of staticIds) {
@@ -134,8 +136,8 @@ export function buildEditorWorld(
     const resource = sim.world.tryGet(entity, components.Resource);
     const good = resource?.goodType;
     const graphic = resource?.gfxIndex;
-    if (good !== undefined) resourceGoods.set(entity, good);
-    if (graphic !== undefined) resourceGraphics.set(entity, graphic);
+    if (good !== undefined) resourceGoods[entity] = good;
+    if (graphic !== undefined) resourceGraphics[entity] = graphic;
     const feature = good === undefined ? undefined : featureOfGood.get(good);
     const at = sim.world.tryGet(entity, components.Position);
     if (feature === undefined || at === undefined) continue;
