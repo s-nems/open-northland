@@ -720,24 +720,52 @@ function emptyBounds(): Bounds {
   };
 }
 
-/** Grow `bounds` over every frame `obj` can show (frames differ a little in size/offset), its
- *  silhouettes included. */
-function includeObject(bounds: Bounds, obj: MapObjectSprite): void {
+/** How far every frame an object can show reaches from its feet, its silhouettes included, at one scale
+ *  and with one silhouette list. */
+interface FrameReach extends Bounds {
+  readonly shadow: readonly (AtlasFrame | undefined)[] | undefined;
+  readonly scale: number;
+}
+
+/** The reach last worked out for each body frame list, which the objects of one type share. */
+const frameReaches = new WeakMap<readonly AtlasFrame[], FrameReach>();
+
+function frameReachOf(obj: MapObjectSprite): FrameReach {
+  const shadow = obj.shadow?.frames;
+  const known = frameReaches.get(obj.frames);
+  if (known !== undefined && known.shadow === shadow && known.scale === obj.scale) return known;
+  const reach: FrameReach = { ...emptyBounds(), shadow, scale: obj.scale };
   const lanes: readonly [DecorLane, readonly (AtlasFrame | undefined)[]][] = [
     ['body', obj.frames],
-    ['shadow', obj.shadow?.frames ?? []],
+    ['shadow', shadow ?? []],
   ];
   for (const [lane, frames] of lanes) {
     const margin = laneMargin(lane);
     for (const frame of frames) {
       if (frame === undefined) continue;
-      bounds.minX = Math.min(bounds.minX, obj.x + (frame.offsetX - margin) * obj.scale);
-      bounds.minY = Math.min(bounds.minY, obj.y + (frame.offsetY - margin) * obj.scale);
-      bounds.maxX = Math.max(bounds.maxX, obj.x + (frame.offsetX + frame.width + margin) * obj.scale);
-      bounds.maxY = Math.max(bounds.maxY, obj.y + (frame.offsetY + frame.height + margin) * obj.scale);
+      reach.minX = Math.min(reach.minX, (frame.offsetX - margin) * obj.scale);
+      reach.minY = Math.min(reach.minY, (frame.offsetY - margin) * obj.scale);
+      reach.maxX = Math.max(reach.maxX, (frame.offsetX + frame.width + margin) * obj.scale);
+      reach.maxY = Math.max(reach.maxY, (frame.offsetY + frame.height + margin) * obj.scale);
     }
   }
+  frameReaches.set(obj.frames, reach);
+  return reach;
 }
+
+/** Grow `bounds` over every frame `obj` can show (frames differ a little in size/offset), its
+ *  silhouettes included. Adding the feet to the reach bounds what adding them to each frame bounds, as
+ *  a float sum keeps the order of its terms. */
+function includeObject(bounds: Bounds, obj: MapObjectSprite): void {
+  const reach = frameReachOf(obj);
+  bounds.minX = Math.min(bounds.minX, obj.x + reach.minX);
+  bounds.minY = Math.min(bounds.minY, obj.y + reach.minY);
+  bounds.maxX = Math.max(bounds.maxX, obj.x + reach.maxX);
+  bounds.maxY = Math.max(bounds.maxY, obj.y + reach.maxY);
+}
+
+/** The numeric key of animated bin `(column, row)`: unique while a row stays within half the stride. */
+const BIN_KEY_STRIDE = 0x100000;
 
 /** Sort a chunk's animated quads into bins by their object's anchor. */
 function binAnimated(animation: ChunkAnimation): AnimatedBin[] {
@@ -746,9 +774,9 @@ function binAnimated(animation: ChunkAnimation): AnimatedBin[] {
     readonly runs: Map<AnimatedDecorBatch, number[]>;
     readonly clipRuns: Map<ClipDecorBatch, number[]>;
   }
-  const bins = new Map<string, Gathering>();
+  const bins = new Map<number, Gathering>();
   const binOf = (obj: MapObjectSprite): Gathering => {
-    const key = `${Math.floor(obj.x / ANIMATED_BIN_PX)},${Math.floor(obj.y / ANIMATED_BIN_PX)}`;
+    const key = Math.floor(obj.x / ANIMATED_BIN_PX) * BIN_KEY_STRIDE + Math.floor(obj.y / ANIMATED_BIN_PX);
     let bin = bins.get(key);
     if (bin === undefined) {
       bin = { bounds: emptyBounds(), runs: new Map(), clipRuns: new Map() };

@@ -76,6 +76,19 @@ describe('animated decor follows the view, not the chunk', () => {
     layer.destroy();
   });
 
+  it('culls a chunk by the frames its objects reach at their own scale, frames shared at another', () => {
+    const layer = new MapObjectLayer(new Container(), new TextureCache());
+    const scale = 4;
+    const grown = { ...ACROSS, scale };
+    layer.set([NEAR, grown]);
+    // Past the reach of the frames at scale 1, within their reach at `scale`.
+    const reach = FRAME_0.width * scale;
+    const past = { minX: ACROSS.x + reach - 1, minY: ACROSS.y, maxX: ACROSS.x + reach, maxY: ACROSS.y + 1 };
+    layer.update(past, 0);
+    expect(layer.decorContainer.children.map((chunk) => chunk.visible)).toEqual([false, true]);
+    layer.destroy();
+  });
+
   it('hides the shown chunks a framed pass misses and shows them again, leaving a culled one hidden', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());
     layer.set([NEAR, SAME_CHUNK, ACROSS]);
