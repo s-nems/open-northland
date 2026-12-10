@@ -151,11 +151,19 @@ export class WalkBlockMask implements BlockOverlay {
     }
   }
 
+  /** Set every node from the layers' count lanes: the union {@link layersOverlay} answers, without a call
+   *  per node. */
   private reread(layers: WalkBlockLayers): void {
     this.revision++;
-    const overlay = layersOverlay(layers);
-    for (let node = 0 as NodeId; node < this.terrain.nodeCount; node++)
-      if (this.mask.set(node, overlay.has(node)) && this.terrain.isWalkable(node)) this.stampFlip(node);
+    const building = layers.building.counts;
+    const resource = layers.resource.counts;
+    const landscape = layers.landscape.walkCounts;
+    const { mask, terrain } = this;
+    const nodeCount = terrain.nodeCount;
+    for (let node = 0 as NodeId; node < nodeCount; node++) {
+      const blocked = ((building[node] ?? 0) | (resource[node] ?? 0) | (landscape[node] ?? 0)) !== 0;
+      if (mask.set(node, blocked) && terrain.isWalkable(node)) this.stampFlip(node);
+    }
     this.flips.length = 0;
     this.flipsLost = true;
   }
