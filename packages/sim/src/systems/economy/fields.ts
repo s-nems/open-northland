@@ -10,7 +10,7 @@ import {
   positionOfNode,
 } from '../../nav/halfcell.js';
 import type { ContentContext, System, SystemContext } from '../context.js';
-import { buildingFieldZone, translatedCells } from '../footprint/geometry.js';
+import { buildingFieldZone, fieldZoneReach, translatedCells } from '../footprint/geometry.js';
 import {
   dynamicBlockOverlay,
   stampResourceFootprint,
@@ -19,6 +19,7 @@ import {
   workFlagBlockerCounts,
 } from '../footprint/index.js';
 import { dueForGrowth } from '../landscape/growth-clock.js';
+import { someBuildingNear } from '../spatial/buildings.js';
 import { cropsNearNode } from '../spatial/crops.js';
 import { resourcesAtNode } from '../spatial/resources.js';
 import { stockpilesAtNode } from '../spatial/stockpiles.js';
@@ -99,7 +100,7 @@ export function sowNodeOccupied(world: World, hx: number, hy: number): boolean {
 
 /** Walkable ground under a building's art is still unavailable for crops. */
 function insideBuildingFieldZone(world: World, content: ContentSet, hx: number, hy: number): boolean {
-  for (const entity of world.query(Building, Position)) {
+  return someBuildingNear(world, hx, hy, fieldZoneReach(content), (entity) => {
     const zone = buildingFieldZone(content, world.get(entity, Building));
     const position = world.get(entity, Position);
     const anchorHx = nodeHxOfPosition(position.x, position.y);
@@ -107,12 +108,12 @@ function insideBuildingFieldZone(world: World, content: ContentSet, hx: number, 
     const reach = zoneReachOf(zone);
     const dx = hx - anchorHx;
     const dy = hy - anchorHy;
-    if (dx < reach.minDx || dx > reach.maxDx || dy < reach.minDy || dy > reach.maxDy) continue;
+    if (dx < reach.minDx || dx > reach.maxDx || dy < reach.minDy || dy > reach.maxDy) return false;
     for (const cell of zone) {
       if (footprintCellDx(anchorHy, cell) === dx && cell.dy === dy) return true;
     }
-  }
-  return false;
+    return false;
+  });
 }
 
 /** The anchor-relative box a zone's cells can land in under either anchor-row parity. */

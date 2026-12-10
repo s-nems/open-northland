@@ -25,3 +25,15 @@ export function forEachBuildingNear(
 ): void {
   index.visitNear(world, hx, hy, reach, visit);
 }
+
+/** Whether a building whose anchor node lies within the box `reach` nodes around `(hx, hy)` passes `test`:
+ *  first hit, in no particular order, for an existence question. */
+export function someBuildingNear(
+  world: World,
+  hx: number,
+  hy: number,
+  reach: number,
+  test: (e: Entity) => boolean,
+): boolean {
+  return index.someNear(world, hx, hy, reach, test);
+}

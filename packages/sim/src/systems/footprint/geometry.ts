@@ -84,10 +84,29 @@ export const ANCHOR_ONLY: readonly FootprintCell[] = [{ dx: 0, dy: 0 }];
 
 /** Ground a standing building reserves against fields, including walkable margins under its art. */
 export function buildingFieldZone(content: ContentSet, house: HouseKey): readonly FootprintCell[] {
-  const footprint = houseFootprintOf(content, house);
+  return fieldZoneOf(houseFootprintOf(content, house));
+}
+
+function fieldZoneOf(footprint: BuildingFootprint | undefined): readonly FootprintCell[] {
   if (footprint?.reserved.length) return footprint.reserved;
   if (footprint?.blocked.length) return footprint.blocked;
   return ANCHOR_ONLY;
+}
+
+const fieldZoneReaches = new WeakMap<ContentSet, number>();
+
+/** The Chebyshev bound of every look's {@link buildingFieldZone} in `content`: the box a building-index
+ *  query spans to hold every building whose zone can cover a node. */
+export function fieldZoneReach(content: ContentSet): number {
+  let reach = fieldZoneReaches.get(content);
+  if (reach === undefined) {
+    reach = 0;
+    for (const look of contentIndex(content).looks.byId)
+      for (const c of fieldZoneOf(look.footprint))
+        reach = Math.max(reach, footprintCellMaxAbsDx(c), Math.abs(c.dy));
+    fieldZoneReaches.set(content, reach);
+  }
+  return reach;
 }
 
 /** The cells the walls of `buildingType` own, anchor-relative: its family body (a level-0 house reserves
