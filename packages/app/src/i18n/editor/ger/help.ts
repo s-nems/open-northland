@@ -87,6 +87,9 @@ export const help = {
       'ordnet eine Bedingung oder Aktion der geöffneten Regel an ihrem Griff um; auf eine Regel der Liste gezogen, wandert sie ans Ende von deren Bedingungen oder Aktionen, eine Bedingung vor deren Pause',
   },
   goodToKnow: 'Gut zu wissen',
+  search: 'Kürzel suchen: auswählen, rückgängig, Raster',
+  searchLabel: 'Hilfe durchsuchen',
+  noMatch: 'Nichts passt zu dieser Suche.',
   notes: {
     saved:
       'Eine Karte in „{library}“ steht in der Kartenliste des Spiels und speichert sich selbst, solange beim Speicherstand in der oberen Leiste „Automatisch speichern“ angehakt ist.',

@@ -1,8 +1,11 @@
 import { STAGES, type StageId } from '@open-northland/editor/model';
 import { lobbySeatNumber } from '../../content/map/refusal-text.js';
-import { element, write } from '../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '../../hud/dom/parts/dom.js';
+import { searchWords } from '../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
+import { createSearchField } from '../controls/search-field.js';
+import { findsWords } from '../controls/search-words.js';
 import { CHECK_SECONDS } from '../reading/reading.js';
 import { MOVE_ARROWS } from '../shell/glyphs.js';
 import {
@@ -75,8 +78,11 @@ const NOTES = [
 /** The points only the desktop game makes true: a browser keeps its maps in no folder. */
 const DESKTOP_NOTES: ReadonlySet<(typeof NOTES)[number]> = new Set(['mapsFolder']);
 
+/** The keys of a shortcut: one chord, or the chords that each do the same. */
+type Keys = string | readonly string[];
+
 interface Shortcut {
-  readonly keys: string;
+  readonly keys: Keys;
   readonly does: string;
 }
 
@@ -85,7 +91,9 @@ interface ShortcutGroup {
   readonly rows: readonly Shortcut[];
 }
 
-const both = (...keys: readonly string[]): string => keys.join(', ');
+const both = (...keys: readonly string[]): readonly string[] => keys;
+/** What stands between the chords of one shortcut. */
+const CHORD_SEPARATOR = ', ';
 const plus = (...keys: readonly string[]): string => keys.join(' + ');
 /** Keys that do the same, each a pair: `[ ] / , .`. */
 const either = (...pairs: readonly (readonly [string, string])[]): string =>
@@ -104,7 +112,7 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
     most: Math.round(EDITOR_ZOOM_RANGE.max * PERCENT),
   };
   /** A row of `does` that works only on the stages `stages`, which it names after what it does. */
-  const scoped = (keys: string, what: string, ...stages: readonly StageId[]): Shortcut => ({
+  const scoped = (keys: Keys, what: string, ...stages: readonly StageId[]): Shortcut => ({
     keys,
     does: formatMessage(words.help.scoped, {
       does: what,
@@ -243,9 +251,13 @@ function groupTable({ title, rows }: ShortcutGroup): HTMLElement {
     const line = element('tr', '');
     const keys = element('th', '');
     keys.setAttribute('scope', 'row');
-    const key = element('kbd', 'on-key');
-    write(key, row.keys);
-    keys.append(key);
+    const chords = typeof row.keys === 'string' ? [row.keys] : row.keys;
+    for (const [index, chord] of chords.entries()) {
+      if (index > 0) keys.append(element('span', 'editor-keys__or', CHORD_SEPARATOR));
+      const key = element('kbd', 'on-key');
+      write(key, chord);
+      keys.append(key);
+    }
     const does = element('td', '');
     write(does, row.does);
     line.append(keys, does);
@@ -257,19 +269,34 @@ function groupTable({ title, rows }: ShortcutGroup): HTMLElement {
   return group;
 }
 
-/** Fill the help popover (F1): the shortcuts, then the few facts an author cannot see on the screen.
+/** Shows of `rows` those that hold every word of `query`, and answers how many it shows. */
+function showMatching(rows: Iterable<HTMLElement>, query: string): number {
+  const words = searchWords(query);
+  let shown = 0;
+  for (const row of rows) {
+    const found = findsWords(row.textContent ?? '', words);
+    setHidden(row, !found);
+    if (found) shown++;
+  }
+  return shown;
+}
+
+/** Fill the help popover (F1): a field that narrows it to the rows holding the words typed, the
+ *  shortcuts, then the few facts an author cannot see on the screen.
  *  `clean` and `seeThrough` are the clean and the see-through view's keys as the player bound them;
- *  `desktop` adds what holds only in the desktop game. */
+ *  `desktop` adds what holds only in the desktop game; `resized` hears that a filter changed its height. */
 export function fillHelp(
   body: HTMLElement,
   words: EditorMessages,
   clean = CLEAN_VIEW_BINDING,
   seeThrough = SEE_THROUGH_BINDING,
   desktop = false,
+  resized: () => void = () => undefined,
 ): void {
   const own = words.help;
+  const groups = shortcutGroups(words, clean, seeThrough).map(groupTable);
   const shortcuts = element('div', 'editor-help__shortcuts');
-  shortcuts.append(...shortcutGroups(words, clean, seeThrough).map(groupTable));
+  shortcuts.append(...groups);
   const notes = element('ul', 'editor-help__notes');
   const tokens = {
     save: ctrlName(SAVE_LETTER),
@@ -287,5 +314,30 @@ export function fillHelp(
     write(point, formatMessage(own.notes[note], tokens));
     notes.append(point);
   }
-  body.append(shortcuts, heading(own.goodToKnow), notes);
+  const notesHeading = heading(own.goodToKnow);
+  const none = element('p', 'editor-help__none');
+  write(none, own.noMatch);
+  const search = createSearchField(
+    { placeholder: own.search, label: own.searchLabel, tip: '' },
+    'editor-help__search',
+    () => {
+      const query = search.input.value;
+      let shown = 0;
+      for (const group of groups) {
+        const rows = showMatching(group.querySelectorAll<HTMLElement>('tr'), query);
+        setHidden(group, rows === 0);
+        shown += rows;
+      }
+      const points = showMatching(notes.querySelectorAll<HTMLElement>('li'), query);
+      setHidden(notesHeading, points === 0);
+      setHidden(none, shown + points > 0);
+      resized();
+    },
+    // Esc in the empty field keeps the keyboard in the popover, which its owner then closes.
+    () => body.focus(),
+  );
+  setHidden(none, true);
+  const rows = element('div', 'editor-help__rows');
+  rows.append(shortcuts, notesHeading, notes, none);
+  body.append(search.element, rows);
 }

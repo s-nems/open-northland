@@ -85,6 +85,9 @@ export const help = {
       "riordina una condizione o un'azione della regola aperta tramite la sua maniglia; rilasciata su una regola della lista, passa in fondo alle sue condizioni o azioni, una condizione prima della sua pausa",
   },
   goodToKnow: 'Da sapere',
+  search: 'Cerca una scorciatoia: seleziona, annulla, griglia',
+  searchLabel: 'Cerca nella guida',
+  noMatch: 'Niente corrisponde a questa ricerca.',
   notes: {
     saved:
       'Una mappa in "{library}" è nell\'elenco mappe del gioco e si salva da sola finché "Salvataggio automatico" è spuntato sotto lo stato del salvataggio nella barra in alto.',

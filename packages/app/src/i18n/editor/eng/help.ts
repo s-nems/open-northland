@@ -82,6 +82,9 @@ export const help = {
       'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its conditions or actions, a condition before its pause',
   },
   goodToKnow: 'Good to know',
+  search: 'Find a shortcut: select, undo, grid',
+  searchLabel: 'Search the help',
+  noMatch: 'Nothing matches this search.',
   notes: {
     saved:
       'A map in "{library}" is on the game\'s map list and saves itself while "Autosave" is ticked under the save state on the top bar.',

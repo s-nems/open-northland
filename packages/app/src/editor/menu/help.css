@@ -1,21 +1,45 @@
 /* ---------- the help popover (F1) ---------- */
-.on-hud .editor-help {
-  width: min(980px, calc(100vw - 40px));
+/* The filter stands still above the rows, which scroll under it on their own. */
+.on-hud .editor-help:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(1180px, calc(100vw - 40px));
+  overflow: hidden;
 }
-/* The shortcut groups flow into as many columns as fit. */
+.on-hud .editor-help__search {
+  flex: none;
+  width: min(420px, 100%);
+}
+.on-hud .editor-help__rows {
+  min-height: 0;
+  padding-right: 8px;
+  overflow-y: auto;
+}
+.on-hud .editor-help__none {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.on-hud .editor-help :is(.editor-help__group, .on-section, .editor-help__none, tr, li)[hidden] {
+  display: none;
+}
+/* The shortcut groups flow into as many columns as fit; a long group goes on in the next column, its
+   heading never parted from its first row. */
 .on-hud .editor-help__shortcuts {
-  columns: 250px;
-  column-gap: 24px;
+  columns: 330px;
+  column-gap: 32px;
+  column-rule: 1px solid #ffffff12;
 }
-.on-hud .editor-help__group {
-  break-inside: avoid;
+.on-hud .editor-help__group + .editor-help__group {
+  margin-top: 14px;
 }
 .on-hud .editor-help__group .on-section {
-  margin-top: 10px;
+  break-after: avoid;
 }
 .on-hud .editor-help__notes {
   columns: 2 360px;
-  column-gap: 24px;
+  column-gap: 32px;
   margin: 0;
   padding-left: 18px;
   font-size: 13px;
@@ -25,24 +49,38 @@
   break-inside: avoid;
   margin-bottom: 3px;
 }
+/* The keys keep a fixed share of the column, where chords wrap, so every description starts on one line. */
 .on-hud .editor-keys {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  line-height: 1.35;
+  table-layout: fixed;
+}
+.on-hud .editor-keys tr {
+  break-inside: avoid;
+}
+.on-hud .editor-keys tr + tr > * {
+  border-top: 1px solid #ffffff0d;
 }
 .on-hud .editor-keys th {
-  padding: 2px 10px 2px 0;
+  width: 38%;
+  padding: 3px 10px 1px 0;
   font-weight: 400;
   text-align: left;
-  white-space: nowrap;
   vertical-align: top;
 }
 .on-hud .editor-keys td {
-  width: 100%;
-  padding: 2px 0;
+  padding: 4px 0;
   vertical-align: top;
 }
 .on-hud .editor-keys .on-key {
   display: inline-block;
+  margin: 0 4px 3px 0;
   color: #e8dcbd;
+  text-align: left;
+}
+/* The chips part the chords; the comma is for a reader of the text alone. */
+.on-hud .editor-keys__or {
+  font-size: 0;
 }

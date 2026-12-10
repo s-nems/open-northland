@@ -146,4 +146,27 @@ describe('the help popover', () => {
     document.body.replaceChildren();
     expect(folderNote(true)).toContain('przycisk „Otwórz folder map”');
   });
+
+  it('narrows to the rows that hold the typed words, and says when none does', () => {
+    const { body } = help();
+    const field = body.querySelector<HTMLInputElement>('.editor-help__search input');
+    if (field === null) throw new Error('no search field');
+    const shown = () =>
+      [...body.querySelectorAll<HTMLElement>('.editor-keys tr')]
+        .filter((row) => !row.hidden && row.closest<HTMLElement>('.editor-help__group')?.hidden === false)
+        .map((row) => row.querySelector('td')?.textContent ?? '');
+    const type = (text: string) => {
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+    };
+    const all = shown().length;
+    type('siatk');
+    expect(shown()).toEqual([words.help.does.grid]);
+    expect(body.querySelector<HTMLElement>('.editor-help__none')?.hidden).toBe(true);
+    type('qqqq');
+    expect(shown()).toEqual([]);
+    expect(body.querySelector<HTMLElement>('.editor-help__none')?.hidden).toBe(false);
+    type('');
+    expect(shown()).toHaveLength(all);
+  });
 });

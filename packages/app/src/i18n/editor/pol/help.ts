@@ -83,6 +83,9 @@ export const help = {
       'przestawia warunek lub skutek otwartej reguły za jego uchwyt; upuszczony na regule z listy przechodzi na koniec jej warunków lub skutków, warunek przed jej przerwą',
   },
   goodToKnow: 'Warto wiedzieć',
+  search: 'Szukaj skrótu: zaznacz, cofnij, siatka',
+  searchLabel: 'Szukaj w pomocy',
+  noMatch: 'Nic nie pasuje do tego wyszukiwania.',
   notes: {
     saved:
       'Mapa w „Moich mapach” jest na liście map w grze i zapisuje się sama, dopóki w stanie zapisu na górnym pasku jest zaznaczony „Autozapis”.',

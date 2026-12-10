@@ -46,7 +46,9 @@ export function createTopMenus(deps: TopMenusDeps): TopMenus {
   const shell = words.shell;
   const popovers: Popover[] = [deps.save];
   const help = createPopover(deps.frame, top.help, 'editor-help', shell.help);
-  fillHelp(help.body, words, deps.keys.clean, deps.keys.seeThrough, desktopMaps() !== null);
+  fillHelp(help.body, words, deps.keys.clean, deps.keys.seeThrough, desktopMaps() !== null, () =>
+    help.place(),
+  );
   popovers.push(help);
   const agent = createAgentPanel({
     words: words.agent,
