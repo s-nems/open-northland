@@ -9,6 +9,7 @@ import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { ToolMouse } from '../../shell/status/mouse-line.js';
 import type { StartWorld } from '../../units/start-ground.js';
 import type { HexNames } from '../../view/hex-names.js';
+import type { UnitKind } from '../../view/pointer.js';
 import type { SignpostAids } from '../../view/signposts.js';
 import type { UnitPreview } from '../../view/unit-preview.js';
 import type { GhostView } from './ghost.js';
@@ -54,9 +55,9 @@ export interface ObjectsMap {
   buildingOn(node: number): UnitId | null;
   /** The node of the landscape object drawn front-most under a client point; null for none. */
   objectAt(clientX: number, clientY: number): Tile | null;
-  /** The unit of the documents whose building, settler, vehicle or signpost is drawn front-most under a
-   *  client point in the world the view shows; null for none. */
-  unitAt(clientX: number, clientY: number): UnitId | null;
+  /** The unit of the documents whose building, settler, vehicle or signpost a click on a client point
+   *  takes in the world the view shows, of the drawn kind `only` where given; null for none. */
+  unitAt(clientX: number, clientY: number, only?: UnitKind): UnitId | null;
   /** The unit of the documents entity `id` of the world the view shows stands as; null for an entity no
    *  unit places, as a resource. */
   unitOfEntity(id: number): UnitId | null;

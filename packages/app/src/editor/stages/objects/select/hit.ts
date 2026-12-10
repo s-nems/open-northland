@@ -17,7 +17,7 @@ import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
 import type { Tile } from '../../../../view/picking.js';
 import type { WorldBox } from '../../../marks/hexagon.js';
 import type { ObjectsMap } from '../map.js';
-import { ownedOn } from '../owned/hit.js';
+import { standingOn } from '../owned/hit.js';
 
 /** A thing „Zaznacz” takes: a landscape object or the shoals on a node, as an index into the node lanes,
  *  or a unit by id. */
@@ -74,14 +74,15 @@ export function joined(a: ObjectSet, b: ObjectSet): ObjectSet {
 }
 
 /**
- * The thing a press on node `at` takes: the unit drawn front-most under the pointer, else the landscape
- * object drawn there, else what stands on the node: a building, person, vehicle or signpost (`ownedOn`),
- * an animal, the shoals, the landscape object. Null for nothing. A closed seat's units, which the view
+ * The thing a press on node `at` takes: the unit drawn under the pointer, ranked as the game's click
+ * ranks them, else the landscape object drawn there, else what stands on the node: a building, person,
+ * vehicle or signpost (`standingOn`), an animal, the shoals, the landscape object. A building's walls
+ * beside its picture take nothing. Null for nothing. A closed seat's units, which the view
  * does not hold, are never taken. It costs a pass over the units and the shoals.
  */
 export function thingAt(
   scope: MapScopeModel,
-  map: Pick<ObjectsMap, 'unitAt' | 'objectAt' | 'buildingOn'>,
+  map: Pick<ObjectsMap, 'unitAt' | 'objectAt'>,
   at: Tile,
   press: { readonly clientX: number; readonly clientY: number },
 ): Thing | null {
@@ -90,7 +91,7 @@ export function thingAt(
   if (drawn !== null) return { kind: 'unit', id: drawn };
   const object = map.objectAt(press.clientX, press.clientY);
   if (object !== null) return { kind: 'landscape', node: nodeIndex(terrain, object.col, object.row) };
-  const owned = ownedOn(scope, map, at.col, at.row);
+  const owned = standingOn(scope, at.col, at.row);
   if (owned !== null) return { kind: 'unit', id: owned.id };
   const shown = shownUnits(script);
   const animal = script.units.find(

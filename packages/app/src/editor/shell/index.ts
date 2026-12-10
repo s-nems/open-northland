@@ -80,6 +80,7 @@ import { createVersionsPanel } from '../versions/panel.js';
 import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
+import type { UnitKind } from '../view/pointer.js';
 import type { SignpostAids } from '../view/signposts.js';
 import type { UnitPreview } from '../view/unit-preview.js';
 import { followFieldEdit } from './field-edit.js';
@@ -217,9 +218,14 @@ export interface EditorShellDeps {
   /** The node of the landscape object drawn front-most under a client point, of a picture `leastPx` px or
    *  more on the screen; null for none. */
   readonly objectAt: (clientX: number, clientY: number, leastPx?: number) => Tile | null;
-  /** The world entity of a building, settler, vehicle or signpost drawn front-most under a client point,
-   *  `leastPx` px or more on the screen; null for none. */
-  readonly unitEntityAt: (clientX: number, clientY: number, leastPx?: number) => number | null;
+  /** The world entity of a building, settler, vehicle or signpost a click on a client point takes, of a
+   *  picture `leastPx` px or more on the screen and of the drawn kind `only` where given; null for none. */
+  readonly unitEntityAt: (
+    clientX: number,
+    clientY: number,
+    leastPx?: number,
+    only?: UnitKind,
+  ) => number | null;
   /** The world box of the landscape object drawn on a node of the half-cell lattice; undefined for none. */
   readonly objectBounds: (node: number) => EntityBounds | undefined;
   /** The saves of the open map. */

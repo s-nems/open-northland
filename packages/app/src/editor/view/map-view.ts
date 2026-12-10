@@ -298,7 +298,7 @@ function mountMapView(
     cellAt: (x, y) => pointer.cellAt(x, y),
     objectAt: (x, y, leastPx) => pointer.objectAt(x, y, leastPx),
     objectBounds: (node) => scene.landscape.boundsAt(node),
-    unitEntityAt: (x, y, leastPx) => pointer.unitEntityAt(x, y, leastPx),
+    unitEntityAt: (x, y, leastPx, only) => pointer.unitEntityAt(x, y, leastPx, only),
     saver,
     copyOf,
     copyStamp,

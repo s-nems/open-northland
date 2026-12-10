@@ -24,7 +24,7 @@ interface ClientPoint {
 export interface MapPointerDeps {
   readonly canvas: HTMLCanvasElement;
   readonly app: Application;
-  readonly renderer: Pick<WorldRenderer, 'drawnItems' | 'entityBounds'>;
+  readonly renderer: Pick<WorldRenderer, 'drawnItems' | 'entityBounds' | 'entityPixelHit'>;
   readonly camera: Pick<CameraController, 'camera'>;
   readonly elevation: ElevationField;
   /** The map's size in cells. */
@@ -44,10 +44,39 @@ export interface MapPointer
   moved(): { readonly position: CursorPosition; readonly beyond: Tile | null } | undefined;
 }
 
-/** The pick box of a drawn kind a building, a person, a vehicle or a signpost of the documents stands
+/** The kinds a click takes a unit of the documents as, in the order the game's click ranks them: a
+ *  person or animal before a building, a vehicle and a signpost, whatever draws in front. */
+const UNIT_RANK = ['settler', 'building', 'vehicle', 'signpost'] as const;
+export type UnitKind = (typeof UNIT_RANK)[number];
+
+/** The pick box of a drawn kind a person, animal, building, vehicle or signpost of the documents stands
  *  as; null for any other kind. */
-function unitKindOf(kind: DrawItem['kind']): 'building' | 'settler' | 'vehicle' | 'signpost' | null {
-  return kind === 'building' || kind === 'settler' || kind === 'vehicle' || kind === 'signpost' ? kind : null;
+function unitKindOf(kind: DrawItem['kind']): UnitKind | null {
+  return UNIT_RANK.find((each) => each === kind) ?? null;
+}
+
+/** A building's or vehicle's box overhangs its picture, so it takes a click on a solid texel alone, as
+ *  in the game; a person keeps its generous box. */
+const usesPixels = (kind: UnitKind): boolean => kind === 'building' || kind === 'vehicle';
+
+/** The target under world point `(wx, wy)` of the first kind of {@link UNIT_RANK} with one there, the
+ *  front-most of that kind, or of kind `only` alone where given, as a pick of one kind reads only its
+ *  own; null for none. */
+export function rankedUnitAt(
+  targets: readonly Pickable[],
+  wx: number,
+  wy: number,
+  only?: UnitKind,
+): Pickable | null {
+  for (const kind of only === undefined ? UNIT_RANK : [only]) {
+    const hit = topTargetAt(
+      targets.filter((target) => target.kind === kind),
+      wx,
+      wy,
+    );
+    if (hit !== null) return hit;
+  }
+  return null;
 }
 
 export function watchMapPointer(deps: MapPointerDeps, signal: AbortSignal): MapPointer {
@@ -114,7 +143,7 @@ export function watchMapPointer(deps: MapPointerDeps, signal: AbortSignal): MapP
       const nodeWidth = nodeBounds(mapSize).width;
       return node === null ? null : { col: node % nodeWidth, row: Math.floor(node / nodeWidth) };
     },
-    unitEntityAt(x, y, leastPx = 0) {
+    unitEntityAt(x, y, leastPx = 0, only) {
       if (claims(x, y)) return null;
       const at = worldAt({ x, y });
       const least = worldPx(leastPx);
@@ -124,11 +153,13 @@ export function watchMapPointer(deps: MapPointerDeps, signal: AbortSignal): MapP
         const box = renderer.entityBounds(item.ref);
         const large =
           least === 0 || (box !== undefined && Math.max(box.maxX - box.minX, box.maxY - box.minY) >= least);
-        return kind === null || !isHitTarget(item) || !large
-          ? []
-          : [{ ref: item.ref, x: item.x, y: item.y, kind, box }];
+        if (kind === null || !isHitTarget(item) || !large) return [];
+        const pixelHit = usesPixels(kind)
+          ? (wx: number, wy: number) => renderer.entityPixelHit(item.ref, wx, wy)
+          : undefined;
+        return [{ ref: item.ref, x: item.x, y: item.y, kind, box, pixelHit }];
       });
-      return topTargetAt(targets, at.x, at.y)?.ref ?? null;
+      return rankedUnitAt(targets, at.x, at.y, only)?.ref ?? null;
     },
     moved() {
       const view = camera.camera();

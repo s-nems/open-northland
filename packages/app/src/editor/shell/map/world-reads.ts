@@ -46,8 +46,8 @@ export function createWorldReads(deps: WorldReadsDeps): WorldReads {
       const unit = worldUnits.unitOf(snapshot, hex.taker.id);
       return unit?.kind === 'building' ? unit.id : null;
     },
-    unitAt(clientX, clientY) {
-      const entity = deps.unitEntityAt(clientX, clientY);
+    unitAt(clientX, clientY, only) {
+      const entity = deps.unitEntityAt(clientX, clientY, 0, only);
       return entity === null ? null : (worldUnits.unitOf(deps.world().snapshot, entity)?.id ?? null);
     },
     unitOfEntity: (id) => worldUnits.unitOf(deps.world().snapshot, id)?.id ?? null,

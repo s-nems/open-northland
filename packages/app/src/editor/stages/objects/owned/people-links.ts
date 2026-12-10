@@ -32,7 +32,7 @@ import {
   type SectionView,
 } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
-import { ownedOn } from './hit.js';
+import { ownedOn, standingOn } from './hit.js';
 import type { OwnedNames } from './names.js';
 import type { OwnedPlacing } from './placing.js';
 
@@ -110,17 +110,20 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     formatMessage(deps.words.objects.properties.refused, { reason: own.refusals[refused] });
 
   /** The person or building of the kind `kind` drawn under a press on the map, else standing on node
-   *  `(hx, hy)` or, a building, with its walls there. */
+   *  `(hx, hy)`; without a press, as a pick by the keys, a building also with its walls there. */
   const pickedUnit = (
     kind: 'person' | 'building',
     hx: number,
     hy: number,
     press: MapPress | null,
   ): Unit | null => {
-    const drawn = press === null ? null : map.unitAt(press.clientX, press.clientY);
+    const drawn =
+      press === null
+        ? null
+        : map.unitAt(press.clientX, press.clientY, kind === 'person' ? 'settler' : 'building');
     const unit = drawn === null ? undefined : unitOf(drawn);
     if (unit?.kind === kind) return unit;
-    const standing = ownedOn(scope, map, hx, hy);
+    const standing = press === null ? ownedOn(scope, map, hx, hy) : standingOn(scope, hx, hy);
     return standing?.kind === kind ? standing : null;
   };
 
