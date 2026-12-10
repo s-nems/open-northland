@@ -260,6 +260,12 @@ describe('the rule list of the Reguły tab', () => {
       (item) => item.textContent,
     );
     expect(items).toEqual(['#2', '#1 „Odprawa”: włącz regułę #2', '#3: wyłącz regułę #2']);
+    // The rule is still named elsewhere, so the dialog opens on „Anuluj”, which Enter presses.
+    expect(document.activeElement?.textContent).toBe(words.rules.list.delete.cancel);
+    key(dialog as Element, { key: 'Enter' });
+    expect(document.querySelector('dialog.editor-dialog')).toBeNull();
+    expect(rulesOf(model)).toHaveLength(5);
+    click(buttonNamed(words.rules.list.bulk.delete));
     click(buttonNamed('Usuń regułę, linie zostaw'));
     expect(document.querySelector('dialog.editor-dialog')).toBeNull();
     expect(rulesOf(model).map((rule) => rule.id)).toEqual(['r1', 'r3', 'r4', 'r5']);

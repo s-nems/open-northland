@@ -36,7 +36,7 @@ export interface DeleteDialog {
 /**
  * The dialog „Usuń” opens: the rules to delete and the lines of other rules that name them, which stay
  * with an empty field (blocking play until filled) or go with the rules, and the computer plans whose field
- * that names them stays empty. Enter confirms, Esc cancels.
+ * that names them stays empty. It opens on „Anuluj”, since the choice takes something away.
  */
 export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   const { words, deletion } = deps;
@@ -95,6 +95,7 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
         label: countText(named === 0 ? words.delete : words.deleteWithLines, rules, tag),
         run: choose('remove'),
       },
+      startOn: 'cancel',
       danger: true,
     },
   });
