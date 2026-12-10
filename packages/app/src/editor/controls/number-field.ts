@@ -12,6 +12,15 @@ export interface NumberField {
 
 const WHOLE = /^\s*\d+\s*$/;
 
+/** Esc on a field holding typing puts back `held` and answers the key; on one showing `held`, Esc goes on
+ *  to the shell, which leaves the field. */
+function putBack(event: KeyboardEvent, input: HTMLInputElement, held: string): void {
+  if (input.value === held && !input.validity.badInput) return;
+  event.preventDefault();
+  setValue(input, held);
+  input.select();
+}
+
 /**
  * A whole number typed exactly, beside a slider that moves it coarsely. Enter or leaving the field
  * commits; the arrows step by one. A value outside `least` to `most`, or no number at all, is refused:
@@ -56,6 +65,7 @@ export function createNumberField(
   input.addEventListener('change', commit);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') commit();
+    if (event.key === 'Escape') putBack(event, input, String(held));
   });
   return {
     input,
@@ -119,6 +129,7 @@ export function createOptionalNumberField(
   input.addEventListener('change', commit);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') commit();
+    if (event.key === 'Escape') putBack(event, input, held === null ? '' : String(held));
   });
   return {
     input,

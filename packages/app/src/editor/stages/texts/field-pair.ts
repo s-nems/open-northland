@@ -41,10 +41,14 @@ export function textField<Field extends Control>(
   });
   control.addEventListener('keydown', (event) => {
     if (!(event instanceof KeyboardEvent) || event.key !== 'Escape') return;
-    if (leave !== undefined && !typedOver(control)) {
+    // A field holding nothing typed is left: for `leave` where it is given, else by the shell.
+    if (!typedOver(control)) {
+      if (leave === undefined) return;
+      event.preventDefault();
       leave();
       return;
     }
+    event.preventDefault();
     writeStored(control, stored());
     count();
     control.select();

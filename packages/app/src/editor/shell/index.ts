@@ -93,6 +93,7 @@ import { createEditorHold } from './hold.js';
 import {
   CLEAN_VIEW_BINDING,
   handleShellKey,
+  keyboardToHolder,
   SEE_THROUGH_BINDING,
   type ShellKeyActions,
   watchFieldTyping,
@@ -1086,6 +1087,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       players.openPopover() ??
       texts.openPopover(),
     armed: () => armed.current(),
+    leaveField(field) {
+      if (!keyboardToHolder(field) && !panels.focusFirst(stage)) tabs.focusSelected();
+    },
     escape(target) {
       // A text field and a dialog answer Esc themselves, and a popover of the page's own closes on it.
       const own =

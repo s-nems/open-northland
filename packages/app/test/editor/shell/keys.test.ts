@@ -9,6 +9,7 @@ import {
   FRAME_LETTER,
   GRID_LETTER,
   handleShellKey,
+  keyboardToHolder,
   LAST_STAGE_DIGIT,
   SEARCH_LETTER,
   SEE_THROUGH_BINDING,
@@ -250,6 +251,7 @@ describe('handleShellKey', () => {
               continuous,
             }
           : null,
+      leaveField: (field) => done.push(`leave ${field.tagName.toLowerCase()}`),
       escape: () => done.push('ladder'),
       help: () => done.push('help'),
       save: () => done.push('save'),
@@ -389,6 +391,56 @@ describe('handleShellKey', () => {
     press({ key: 'Escape', code: 'Escape' });
     press({ key: 'Escape', code: 'Escape' }, true);
     expect(done).toEqual(['disarm']);
+  });
+
+  it('leaves a focused field with the Esc it left to the shell before the armed map, but not a field of a dialog or a popover', () => {
+    const { done, actions } = shell(false, true);
+    const escFrom = (target: HTMLElement): boolean => {
+      const event = new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: 'Escape',
+        code: 'Escape',
+      });
+      target.focus();
+      target.addEventListener('keydown', (pressed) => handleShellKey(pressed, actions, TYPING), {
+        once: true,
+      });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const panel = document.body.appendChild(document.createElement('div'));
+    const number = panel.appendChild(document.createElement('input'));
+    number.type = 'number';
+    expect(escFrom(number)).toBe(true);
+    expect(escFrom(panel.appendChild(document.createElement('textarea')))).toBe(true);
+    // A field that handed the keyboard on itself took its layer with it.
+    const name = panel.appendChild(document.createElement('input'));
+    const home = panel.appendChild(document.createElement('button'));
+    name.addEventListener('keydown', () => home.focus());
+    expect(escFrom(name)).toBe(true);
+    escFrom(home);
+    expect(done).toEqual(['leave input', 'leave textarea', 'disarm']);
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    const popover = document.body.appendChild(document.createElement('div'));
+    popover.setAttribute('popover', '');
+    escFrom(dialog.appendChild(document.createElement('input')));
+    escFrom(popover.appendChild(document.createElement('input')));
+    expect(done).toEqual(['leave input', 'leave textarea', 'disarm', 'ladder', 'ladder']);
+  });
+
+  it('hands the keyboard from a field to the nearest part round it that holds it, never to the page', () => {
+    const panel = document.body.appendChild(document.createElement('div'));
+    panel.tabIndex = -1;
+    const form = panel.appendChild(document.createElement('div'));
+    const field = form.appendChild(document.createElement('input'));
+    field.focus();
+    expect(keyboardToHolder(field)).toBe(true);
+    expect(document.activeElement).toBe(panel);
+    const loose = document.body.appendChild(document.createElement('input'));
+    loose.focus();
+    expect(keyboardToHolder(loose)).toBe(false);
+    expect(document.activeElement).toBe(loose);
   });
 
   it('plays once per press, never under a popover or from a dialog, and keeps F5 from the browser', () => {

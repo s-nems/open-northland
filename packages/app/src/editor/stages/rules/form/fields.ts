@@ -62,6 +62,7 @@ function typedInput(
     if (event.key === 'Enter') settle(input);
     if (event.key !== 'Escape') return;
     if (input.value !== input.defaultValue) {
+      event.preventDefault();
       input.value = input.defaultValue;
       input.select();
       return;

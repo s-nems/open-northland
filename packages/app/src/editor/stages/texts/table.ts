@@ -414,7 +414,9 @@ export function createTextTable(
     const field = target instanceof HTMLTextAreaElement ? target : null;
     const inCell = target.closest('.editor-texts__cellbox') !== null;
     if (event.key === 'Escape' && field !== null) {
-      // Esc puts the stored text back and stays; the shell's Esc closes nothing here.
+      // Esc puts the stored text back and stays, so the shell's Esc neither leaves the field nor closes
+      // anything.
+      event.preventDefault();
       const view = events.describe(parts.row).cells.find((cell) => cell.language === field.dataset.language);
       if (view !== undefined) writeCell(field, view.value);
       field.select();

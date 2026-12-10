@@ -83,6 +83,32 @@ const LIST_SELECTOR =
   'ul, ol, table, [role="listbox"], [role="list"], [role="grid"], [role="tree"], [role="treegrid"]';
 /** A dialog or a popover keeps its keys. */
 const OVERLAY_SELECTOR = 'dialog, [popover]';
+/** The fields Esc leaves when they did not answer it themselves. */
+const LEFT_FIELDS = 'input, textarea, select';
+/** A part that holds the keyboard for the controls inside it: focusable from code alone. */
+const KEYBOARD_HOLDER = '[tabindex="-1"]';
+
+/** The field outside a dialog or a popover that `target` is, the innermost layer Esc unwinds; null for
+ *  anything else. */
+function fieldOf(target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof HTMLElement) || !isTypingTarget(target) || !target.matches(LEFT_FIELDS))
+    return null;
+  return target.closest(OVERLAY_SELECTOR) === null ? target : null;
+}
+
+/** Whether `field` still holds the keyboard, or gave it to the page: else it handed it on itself. */
+function keepsKeyboard(field: HTMLElement): boolean {
+  const held = field.ownerDocument.activeElement;
+  return held === null || held === field || held === field.ownerDocument.body;
+}
+
+/** Hand the keyboard from `field` to the nearest part round it that holds it; false where none does. */
+export function keyboardToHolder(field: HTMLElement): boolean {
+  const holder = field.parentElement?.closest<HTMLElement>(KEYBOARD_HOLDER);
+  if (holder === null || holder === undefined) return false;
+  holder.focus({ preventScroll: true, focusVisible: false });
+  return true;
+}
 
 /** Whether nothing has the focus, or the map's canvas. */
 function nothingFocused(target: EventTarget | null, canvas?: HTMLCanvasElement): boolean {
@@ -247,6 +273,9 @@ export function shellKeyOf(
 export interface ShellKeyActions {
   readonly openPopover: () => { close(): void } | undefined;
   readonly armed: () => { close(): void; readonly continuous: boolean } | null;
+  /** Esc that a focused field outside a dialog or a popover left to the shell: the keyboard leaves it for
+   *  the part round it that holds the keyboard, else for the stage's panel, never for the page. */
+  readonly leaveField: (field: HTMLElement) => void;
   /** Esc that nothing nearer took, pressed on `target`: the next rung of the ladder. */
   readonly escape: (target: EventTarget | null) => void;
   readonly help: () => void;
@@ -299,9 +328,15 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
   }
   if (key === 'escape') {
     // Esc undoes the innermost thing only: a control that answered it itself, as a search field emptying
-    // its text or a stroke taken back, keeps it; then a popover, a dialog or an armed pick closes; then
-    // the shell's ladder goes on.
+    // its text or a stroke taken back, keeps it; then the focused field is left; then a popover, a dialog
+    // or an armed pick closes; then the shell's ladder goes on.
     if (event.defaultPrevented) return;
+    const field = fieldOf(event.target);
+    if (field !== null) {
+      event.preventDefault();
+      if (keepsKeyboard(field)) actions.leaveField(field);
+      return;
+    }
     const inner = open ?? actions.armed();
     if (inner === null || inner === undefined) actions.escape(event.target);
     else inner.close();
