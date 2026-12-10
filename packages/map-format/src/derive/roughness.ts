@@ -4,6 +4,7 @@ import {
   ROAD_RESISTANCE,
   TRIANGLE_A_NODES,
   TRIANGLE_B_NODES,
+  TRIANGLE_NODE_SPAN,
 } from '@open-northland/data';
 import { continentLabels, MIN_CONTINENT_NODES, NO_CONTINENT } from './continents.js';
 import {
@@ -53,27 +54,51 @@ export function roughnessLane(
   kinds: ArrayLike<number>,
   continents: ArrayLike<number>,
 ): Uint8Array {
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
+  const whole = { minHx: 0, maxHx: nodeWidth - 1, minHy: 0, maxHy: nodeHeight - 1 };
+  return roughnessOfBox(terrain, table, kinds, continents, whole);
+}
+
+/**
+ * The roughness {@link roughnessLane} gives the nodes of `box`, row-major over the box, read off the
+ * map's whole lanes of node kinds and continents: the triangles of the cells that touch the box and
+ * the road nodes inside it.
+ */
+export function roughnessOfBox(
+  terrain: RoughnessSource,
+  table: GroundTable,
+  kinds: ArrayLike<number>,
+  continents: ArrayLike<number>,
+  box: NodeBox,
+): Uint8Array {
   const { width, height, ground } = terrain;
   const nodeWidth = width * HALF_CELLS_PER_CELL;
-  const nodeHeight = height * HALF_CELLS_PER_CELL;
+  const { minHx, maxHx, minHy, maxHy } = box;
+  const columns = maxHx - minHx + 1;
   const grounds = patternGrounds(ground, table);
-  const sums = new Uint32Array(nodeWidth * nodeHeight);
-  const counts = new Uint8Array(nodeWidth * nodeHeight);
+  const sums = new Uint32Array(columns * (maxHy - minHy + 1));
+  const counts = new Uint8Array(sums.length);
   const touch = (pattern: number, hx: number, hy: number, offsets: Int8Array): void => {
     const triangle = grounds[pattern];
     if (triangle === undefined) return;
     for (let n = 0; n < offsets.length; n += NODE_STRIDE) {
       const x = hx + (offsets[n] ?? 0);
       const y = hy + (offsets[n + 1] ?? 0);
-      if (x < 0 || y < 0 || x >= nodeWidth || y >= nodeHeight) continue;
-      const node = y * nodeWidth + x;
-      if (kinds[node] !== triangle.kind) continue;
-      sums[node] = (sums[node] ?? 0) + triangle.resistance;
-      counts[node] = (counts[node] ?? 0) + 1;
+      if (x < minHx || y < minHy || x > maxHx || y > maxHy) continue;
+      if (kinds[y * nodeWidth + x] !== triangle.kind) continue;
+      const at = (y - minHy) * columns + (x - minHx);
+      sums[at] = (sums[at] ?? 0) + triangle.resistance;
+      counts[at] = (counts[at] ?? 0) + 1;
     }
   };
-  for (let row = 0; row < height; row++) {
-    for (let column = 0; column < width; column++) {
+  // The cells whose triangles reach a node of the box; an odd row sits a node east.
+  const firstRow = Math.max(0, Math.floor((minHy - TRIANGLE_NODE_SPAN.south) / HALF_CELLS_PER_CELL));
+  const lastRow = Math.min(height - 1, Math.floor(maxHy / HALF_CELLS_PER_CELL));
+  const firstColumn = Math.max(0, Math.floor((minHx - TRIANGLE_NODE_SPAN.east - 1) / HALF_CELLS_PER_CELL));
+  const lastColumn = Math.min(width - 1, Math.floor((maxHx + TRIANGLE_NODE_SPAN.west) / HALF_CELLS_PER_CELL));
+  for (let row = firstRow; row <= lastRow; row++) {
+    for (let column = firstColumn; column <= lastColumn; column++) {
       const cell = row * width + column;
       const hx = HALF_CELLS_PER_CELL * column + (row & 1);
       const hy = HALF_CELLS_PER_CELL * row;
@@ -81,18 +106,24 @@ export function roughnessLane(
       touch(ground.b[cell] ?? 0, hx, hy, B_NODE_OFFSETS);
     }
   }
-  const out = new Uint8Array(nodeWidth * nodeHeight);
-  for (let node = 0; node < out.length; node++) {
-    // A node of a continent is land or water, so a triangle of its kind touches it: `count` > 0.
-    out[node] =
-      continents[node] === NO_CONTINENT
-        ? UNREACHED_ROUGHNESS
-        : Math.floor((sums[node] ?? 0) / (counts[node] ?? 0));
+  const out = new Uint8Array(sums.length);
+  for (let hy = minHy; hy <= maxHy; hy++) {
+    for (let hx = minHx; hx <= maxHx; hx++) {
+      const at = (hy - minHy) * columns + (hx - minHx);
+      // A node of a continent is land or water, so a triangle of its kind touches it: `count` > 0.
+      out[at] =
+        continents[hy * nodeWidth + hx] === NO_CONTINENT
+          ? UNREACHED_ROUGHNESS
+          : Math.floor((sums[at] ?? 0) / (counts[at] ?? 0));
+    }
   }
   const roads = terrain.roads.nodes;
   for (let i = 0; i < roads.length; i++) {
     const node = roads[i] ?? 0;
-    if (continents[node] !== NO_CONTINENT) out[node] = ROAD_RESISTANCE;
+    const hx = node % nodeWidth;
+    const hy = (node - hx) / nodeWidth;
+    if (hx < minHx || hx > maxHx || hy < minHy || hy > maxHy) continue;
+    if (continents[node] !== NO_CONTINENT) out[(hy - minHy) * columns + (hx - minHx)] = ROAD_RESISTANCE;
   }
   return out;
 }

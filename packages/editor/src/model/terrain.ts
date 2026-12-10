@@ -8,7 +8,12 @@ import {
   SHADE_MAX,
   TINT_COLOUR_MAX,
 } from '@open-northland/data';
-import { type DecodedTerrain, type TerrainDocument, TRANSITION_VARIANTS } from '@open-northland/map-format';
+import {
+  type DecodedTerrain,
+  type ReloweredSource,
+  type TerrainDocument,
+  TRANSITION_VARIANTS,
+} from '@open-northland/map-format';
 import type { ModelPart } from './parts.js';
 
 // A lane's largest value marks a cell or node that holds nothing in it.
@@ -276,13 +281,51 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
   const ownedNodes = ownedOf(objectNodes, lanes.objectOwner);
   const tintedNodes = tintedOf(objectNodes, lanes.objectTint);
   const infiniteNodes = infiniteOf(objectNodes, lanes.objectInfinite);
-  const shadeCells = gather(lanes.shade, NO_SHADE_EXCEPTION);
-  const roughNodes = gather(lanes.roughness, NO_ROUGHNESS_EXCEPTION);
+  const ground = decodedGroundOf(terrain);
   return {
     header: terrain.header,
     width: terrain.width,
     height: terrain.height,
     materials: { names: names.materials, cells: lanes.materials },
+    ground: ground.ground,
+    transitions: ground.transitions,
+    elevation: ground.elevation,
+    tints: lanes.tints,
+    shade: ground.shade,
+    roughness: ground.roughness,
+    roads: ground.roads,
+    objects: {
+      names: names.objects,
+      nodes: objectNodes,
+      types: valuesAt(lanes.objectType, objectNodes, new Uint16Array(objectNodes.length)),
+      levels: valuesAt(lanes.objectLevel, objectNodes, new Uint8Array(objectNodes.length)),
+      owners: {
+        nodes: ownedNodes,
+        seats: valuesAt(lanes.objectOwner, ownedNodes, new Uint8Array(ownedNodes.length)),
+      },
+      ...(tintedNodes.length > 0 && {
+        tints: {
+          nodes: tintedNodes,
+          values: valuesAt(lanes.objectTint, tintedNodes, new Uint32Array(tintedNodes.length)),
+        },
+      }),
+      ...(infiniteNodes.length > 0 && { infinite: infiniteNodes }),
+      chests: chestsOf(objectNodes, lanes.objectChest, terrain.width * HALF_CELLS_PER_CELL),
+    },
+    fish: ground.fish,
+    picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
+  };
+}
+
+/** The part of {@link decodedTerrainOf} a lowering of the terrain again reads: all but the landscape
+ *  objects and the parts lowering never reads, so it costs nothing per object. */
+export function decodedGroundOf(terrain: EditorTerrain): ReloweredSource {
+  const { lanes, names } = terrain;
+  const shadeCells = gather(lanes.shade, NO_SHADE_EXCEPTION);
+  const roughNodes = gather(lanes.roughness, NO_ROUGHNESS_EXCEPTION);
+  return {
+    width: terrain.width,
+    height: terrain.height,
     ground: { names: names.patterns, a: lanes.groundA, b: lanes.groundB },
     transitions: {
       names: names.transitions,
@@ -302,26 +345,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
       values: valuesAt(lanes.roughness, roughNodes, new Uint8Array(roughNodes.length)),
     },
     roads: roadsOf(lanes, names.roadKinds),
-    objects: {
-      names: names.objects,
-      nodes: objectNodes,
-      types: valuesAt(lanes.objectType, objectNodes, new Uint16Array(objectNodes.length)),
-      levels: valuesAt(lanes.objectLevel, objectNodes, new Uint8Array(objectNodes.length)),
-      owners: {
-        nodes: ownedNodes,
-        seats: valuesAt(lanes.objectOwner, ownedNodes, new Uint8Array(ownedNodes.length)),
-      },
-      ...(tintedNodes.length > 0 && {
-        tints: {
-          nodes: tintedNodes,
-          values: valuesAt(lanes.objectTint, tintedNodes, new Uint32Array(tintedNodes.length)),
-        },
-      }),
-      ...(infiniteNodes.length > 0 && { infinite: infiniteNodes }),
-      chests: chestsOf(objectNodes, lanes.objectChest, terrain.width * HALF_CELLS_PER_CELL),
-    },
     fish: [...terrain.fish],
-    picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
   };
 }
 

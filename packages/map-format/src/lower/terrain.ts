@@ -44,16 +44,25 @@ export function lowerTerrain(
     continents: Array.from(continents),
     roughness: Array.from(roughness),
     fishSwarms: terrain.fish,
-    roads: Array.from(terrain.roads.nodes),
-    ...(terrain.roads.kinds !== undefined &&
-      terrain.roads.kinds.nodes.length > 0 && {
+    ...lowerRoads(terrain),
+    lattice,
+  };
+}
+
+/** The painted road nodes, and their kinds where any is not stone. */
+export function lowerRoads({
+  roads,
+}: Pick<DecodedTerrain, 'roads'>): Pick<TerrainMapFile, 'roads' | 'roadKinds'> {
+  return {
+    roads: Array.from(roads.nodes),
+    ...(roads.kinds !== undefined &&
+      roads.kinds.nodes.length > 0 && {
         roadKinds: {
-          names: terrain.roads.kinds.names,
-          nodes: Array.from(terrain.roads.kinds.nodes),
-          values: Array.from(terrain.roads.kinds.values),
+          names: roads.kinds.names,
+          nodes: Array.from(roads.kinds.nodes),
+          values: Array.from(roads.kinds.values),
         },
       }),
-    lattice,
   };
 }
 

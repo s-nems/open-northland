@@ -259,3 +259,78 @@ export function groundLattice(
   }
   return { kinds, edges };
 }
+
+/**
+ * Writes into `lattice`, the {@link groundLattice} of a `width x height`-cell map, the kinds and edges
+ * that rule gives the nodes of `box` for the triangle kinds `a` and `b`: the rule run over the cells
+ * whose triangles touch the box or a node beside it, which decide every node and edge of the box.
+ */
+export function writeGroundLatticeBox(
+  lattice: GroundLattice,
+  width: number,
+  height: number,
+  a: ArrayLike<GroundKind>,
+  b: ArrayLike<GroundKind>,
+  box: NodeBox,
+): void {
+  const nodeW = width * 2;
+  const nodeH = height * 2;
+  // The box and the nodes beside it, whose kinds and forward edges the box's edges read.
+  const ox = Math.max(0, box.minHx - 1);
+  const oy = Math.max(0, box.minHy - 1);
+  const outerW = Math.min(nodeW - 1, box.maxHx + 1) - ox + 1;
+  const outerH = Math.min(nodeH - 1, box.maxHy + 1) - oy + 1;
+  const nodeKinds = new Int8Array(outerW * outerH).fill(NO_KIND);
+  const edgeKinds = new Int8Array(outerW * outerH * FORWARD_EDGES).fill(NO_KIND);
+  const firstRow = Math.max(0, Math.floor((oy - TRIANGLE_NODE_SPAN.south) / 2));
+  const lastRow = Math.min(height - 1, Math.floor((oy + outerH - 1) / 2));
+  const firstColumn = Math.max(0, Math.floor((ox - TRIANGLE_NODE_SPAN.east - 1) / 2));
+  const lastColumn = Math.min(width - 1, Math.floor((ox + outerW - 1 + TRIANGLE_NODE_SPAN.west) / 2));
+  for (let row = firstRow; row <= lastRow; row++) {
+    for (let col = firstColumn; col <= lastColumn; col++) {
+      const cell = row * width + col;
+      const hx = 2 * col + (row & 1) - ox;
+      const hy = 2 * row - oy;
+      const kindA = a[cell] ?? GROUND_VOID;
+      const kindB = b[cell] ?? GROUND_VOID;
+      paintTriangle(nodeKinds, edgeKinds, outerW, outerH, hx, hy, kindA, A_NODE_OFFSETS, A_EDGE_OFFSETS);
+      paintTriangle(nodeKinds, edgeKinds, outerW, outerH, hx, hy, kindB, B_NODE_OFFSETS, B_EDGE_OFFSETS);
+    }
+  }
+  const kindAt = (x: number, y: number): number => {
+    const kind = nodeKinds[(y - oy) * outerW + (x - ox)] ?? NO_KIND;
+    return kind === NO_KIND ? GROUND_VOID : kind;
+  };
+  const inBox = (x: number, y: number): boolean =>
+    x >= box.minHx && x <= box.maxHx && y >= box.minHy && y <= box.maxHy;
+  for (let hy = box.minHy; hy <= box.maxHy; hy++) {
+    for (let hx = box.minHx; hx <= box.maxHx; hx++) {
+      lattice.kinds[hy * nodeW + hx] = kindAt(hx, hy);
+      lattice.edges[hy * nodeW + hx] = 0;
+    }
+  }
+  for (let hy = oy; hy < oy + outerH; hy++) {
+    for (let hx = ox; hx < ox + outerW; hx++) {
+      const kind = kindAt(hx, hy);
+      if (kind === GROUND_VOID || inFrame(hx, hy, nodeW, nodeH)) continue;
+      const local = (hy - oy) * outerW + (hx - ox);
+      for (let edge = 0; edge < FORWARD_EDGES; edge++) {
+        if (edgeKinds[local * FORWARD_EDGES + edge] !== kind) continue;
+        const x = hexEdgeNeighbourX(hx, hy, edge);
+        const y = hexEdgeNeighbourY(hy, edge);
+        const fromBox = inBox(hx, hy);
+        const toBox = inBox(x, y);
+        // An edge with neither node in the box leaves it as it is; one with a node in it stays in the
+        // nodes beside the box.
+        if (!fromBox && !toBox) continue;
+        if (x < 0 || x >= nodeW || y >= nodeH || inFrame(x, y, nodeW, nodeH)) continue;
+        if (kindAt(x, y) !== kind) continue;
+        if (fromBox) lattice.edges[hy * nodeW + hx] = (lattice.edges[hy * nodeW + hx] ?? 0) | (1 << edge);
+        if (toBox) {
+          const j = y * nodeW + x;
+          lattice.edges[j] = (lattice.edges[j] ?? 0) | (1 << oppositeHexEdge(edge));
+        }
+      }
+    }
+  }
+}

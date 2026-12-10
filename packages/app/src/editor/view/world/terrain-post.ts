@@ -2,17 +2,23 @@ import type { SubMapId } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import {
   type Bounds,
+  cellBoxOf,
+  DICTIONARY_PARTS,
   type EditorTerrain,
   emptyBounds,
   type FishShoal,
   include,
+  isEmpty,
   type MapModel,
+  nodeBoxOf,
   scopeOf,
+  TERRAIN_LANES,
   type TerrainDictionary,
   type TerrainLane,
   type TerrainLanes,
   type TerrainNames,
 } from '@open-northland/editor/model';
+import type { TerrainChange } from '@open-northland/map-format';
 
 /** The rows of one lane's changed box: `values` holds columns `minX..maxX` of rows `minY..maxY`, row
  *  after row, in the lane's own typed array; `stride` is the lane's row length, in cells or in nodes. */
@@ -133,4 +139,24 @@ export function patchedTerrain(
     }
   }
   return { ...terrain, names: { ...terrain.names, ...post.names }, fish: post.fish ?? terrain.fish };
+}
+
+/** Where a patch changed the terrain's cell lanes and its node lanes, for lowering it again; null when
+ *  it changed the landscape objects, which only a whole lowering takes in. */
+export function loweredChangeOf(
+  post: Extract<TerrainPost, { readonly kind: 'patch' }>,
+): TerrainChange | null {
+  const names = Object.keys(post.names) as TerrainDictionary[];
+  if (names.some((dictionary) => DICTIONARY_PARTS[dictionary] === 'objects')) return null;
+  const cells = emptyBounds();
+  const nodes = emptyBounds();
+  for (const { lane, minX, maxX, minY, maxY } of post.lanes) {
+    const { grid, part } = TERRAIN_LANES[lane];
+    if (part === 'objects') return null;
+    include(grid === 'cells' ? cells : nodes, minX, maxX, minY, maxY);
+  }
+  return {
+    cells: isEmpty(cells) ? null : cellBoxOf(cells),
+    nodes: isEmpty(nodes) ? null : nodeBoxOf(nodes),
+  };
 }

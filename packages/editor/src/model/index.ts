@@ -93,6 +93,8 @@ export { cellOfNode, standsOnLand } from './standing.js';
 export { patchStrings, type StringsPatch, stringsPatchOf, type TextRecord } from './strings-patch.js';
 export {
   type CellLane,
+  DICTIONARY_PARTS,
+  decodedGroundOf,
   decodedTerrainOf,
   type EditorTerrain,
   editorTerrainOf,
@@ -105,6 +107,7 @@ export {
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
   OUT_OF_SET,
+  TERRAIN_LANES,
   type TerrainDictionary,
   type TerrainLane,
   type TerrainLanes,

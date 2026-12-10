@@ -1,11 +1,12 @@
 import type { ContentSet, LoweredMapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
-import { decodedTerrainOf, type EditorTerrain } from '@open-northland/editor/model';
+import { decodedGroundOf, decodedTerrainOf, type EditorTerrain } from '@open-northland/editor/model';
+import { lowerTerrain, relowerTerrain, type TerrainChange } from '@open-northland/map-format';
 import type { Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
-import { lowerMapTerrain } from '../../../content/map/ground.js';
+import { mapGroundTable } from '../../../content/map/ground.js';
 import type { WorldTerrain } from '../../../entries/map/world.js';
 import { buildEditorWorld, type EditorWorld } from './build.js';
-import { patchedTerrain, type TerrainPost } from './terrain-post.js';
+import { loweredChangeOf, patchedTerrain, type TerrainPost } from './terrain-post.js';
 
 /** What every world of one opened map is built on. */
 export interface EditorWorldContent {
@@ -29,25 +30,34 @@ export interface EditorWorldRequest {
  * Builds the editor's world again and again for one opened map. A request without a terrain builds on
  * the lowered map, the collision terrain and the terrain graph of the build before, which a unit edit
  * leaves as they are; a request with one writes it into the builder's own copy of the terrain, lowers
- * that as a match does and makes them anew. `built` hears the simulation of each world built.
+ * that as a match does, again only where a patch reaches when it leaves the landscape objects, and makes
+ * the others anew. `built` hears the simulation of each world built.
  */
 export function createEditorWorldBuilder(
   { ir, content }: EditorWorldContent,
   built?: (sim: Simulation) => void,
 ): (request: EditorWorldRequest) => EditorWorld {
+  const grounds = mapGroundTable(ir);
   let terrain: EditorTerrain | null = null;
-  /** The lowering of `terrain` as it stands; null once a post changed it. */
+  /** The lowering of `terrain` as it stands; null once a post changed it until it is lowered again. */
   let map: TerrainMapFile | null = null;
   let kept: WorldTerrain | undefined;
   return ({ terrain: post, script, entities }) => {
+    let change: TerrainChange | null = null;
     if (post?.kind === 'whole') terrain = post.terrain;
-    else if (post?.kind === 'patch' && terrain !== null) terrain = patchedTerrain(terrain, post);
-    if (post !== null) {
-      map = null;
-      kept = undefined;
+    else if (post?.kind === 'patch' && terrain !== null) {
+      terrain = patchedTerrain(terrain, post);
+      change = loweredChangeOf(post);
     }
     if (terrain === null) throw new Error("the editor world's first build carries the whole terrain");
-    map ??= lowerMapTerrain(decodedTerrainOf(terrain), ir);
+    if (post !== null) {
+      const before = map;
+      map = null;
+      kept = undefined;
+      if (before !== null && change !== null)
+        map = relowerTerrain(before, decodedGroundOf(terrain), grounds, change)?.map ?? null;
+    }
+    map ??= lowerTerrain(decodedTerrainOf(terrain), grounds);
     const adopted = kept;
     // A build that throws leaves a graph half taken over, so the next one makes its own.
     kept = undefined;

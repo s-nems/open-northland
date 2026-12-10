@@ -10,6 +10,7 @@ import {
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
   oppositeHexEdge,
+  writeGroundLatticeBox,
 } from '../src/index.js';
 
 /** Cells enough that the middle of the map clears the frame no edge enters. */
@@ -108,5 +109,42 @@ describe('groundLattice', () => {
     expect(g.edges(5, 6)).not.toBe(0);
     expect(g.edges(2 * WIDTH - 6, 5)).not.toBe(0); // row 5 on the right: five columns
     expect(g.edges(2 * WIDTH - 5, 5)).toBe(0);
+  });
+});
+
+describe('writeGroundLatticeBox', () => {
+  it('writes the nodes of any box as the whole lattice has them and leaves the others', () => {
+    const nodeW = 2 * WIDTH;
+    const nodeH = 2 * HEIGHT;
+    const full = groundLattice(WIDTH, HEIGHT, mixedKinds(1), mixedKinds(2));
+    let seed = 11;
+    const roll = (below: number): number => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return Math.floor(seed / 65_536) % below;
+    };
+    for (let round = 0; round < 200; round++) {
+      const [minHx, maxHx] = [roll(nodeW), roll(nodeW)].sort((p, q) => p - q) as [number, number];
+      const [minHy, maxHy] = [roll(nodeH), roll(nodeH)].sort((p, q) => p - q) as [number, number];
+      const noise = () =>
+        Array.from({ length: WIDTH * HEIGHT }, () => KINDS[roll(KINDS.length)] ?? GROUND_LAND);
+      const stale = groundLattice(WIDTH, HEIGHT, noise(), noise());
+      const written = { kinds: stale.kinds.slice(), edges: stale.edges.slice() };
+      writeGroundLatticeBox(written, WIDTH, HEIGHT, mixedKinds(1), mixedKinds(2), {
+        minHx,
+        maxHx,
+        minHy,
+        maxHy,
+      });
+      for (let i = 0; i < full.kinds.length; i++) {
+        const hx = i % nodeW;
+        const hy = Math.floor(i / nodeW);
+        const inside = hx >= minHx && hx <= maxHx && hy >= minHy && hy <= maxHy;
+        const want = inside ? full : stale;
+        expect([written.kinds[i], written.edges[i]], `round ${round} (${hx},${hy})`).toEqual([
+          want.kinds[i],
+          want.edges[i],
+        ]);
+      }
+    }
   });
 });
