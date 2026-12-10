@@ -1,8 +1,8 @@
-import type { MapText, NodeBox } from '@open-northland/data';
-import { scopeOf } from '@open-northland/editor/model';
+import type { MapText, NodeBox, SubMapId } from '@open-northland/data';
+import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { loweringNames, loweringRowsOf } from '@open-northland/map-format';
 import { createWindowPixiApp } from '@open-northland/render';
-import type { Application } from 'pixi.js';
+import { type Application, TexturePool } from 'pixi.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { installedMapStore } from '../../content/map-source/index.js';
 import { createGoodIconPainter } from '../../hud/dom/good-art.js';
@@ -20,7 +20,6 @@ import { nodeBounds } from '../../view/picking.js';
 import { makeGhostPlotAt } from '../../view/placement/ghost-plot.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { createEntryExit } from '../../view/runtime/entry-exit.js';
-import { createWorldTeardown } from '../../view/runtime/world/teardown.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { targetSearch } from '../../view/target-search.js';
 import {
@@ -54,12 +53,13 @@ import { playerChoices } from '../units/choices.js';
 import { createClothing } from '../units/clothing.js';
 import { buildingSetNames, stageLabel } from '../units/names.js';
 import { loweredPerson } from '../units/played.js';
-import { bindModelToView } from './bridge.js';
+import { type BridgeDeps, bindModelToView, type ModelBridge } from './bridge.js';
 import { createMapCamera } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
+import type { KeptScope, KeptScopes } from './kept-scopes.js';
 import { startMapViewLoop } from './loop.js';
 import { watchMapPointer } from './pointer.js';
-import { followViewRebuilds } from './rebuilds.js';
+import { followViewRebuilds, type ViewEnd } from './rebuilds.js';
 import type { Reopening } from './reopen.js';
 import { buildMapScene, type MapScene } from './scene.js';
 import type { EditorSession } from './session.js';
@@ -95,6 +95,99 @@ export interface MapViewSetup {
   readonly session: EditorSession;
   /** The game's maps, read while the map loads. */
   readonly listed: Promise<ListedMaps>;
+  /** The scope the view last left for another, which the way back shows again. */
+  readonly scopes: KeptScopes<DrawnScope>;
+}
+
+/** What the shell over a drawn scope hears of its bridge. */
+type ScopeListener = Pick<
+  BridgeDeps,
+  'onWorldStale' | 'onGroundDrawn' | 'onGroundSettled' | 'onTerrainReplaced' | 'onScopeGone'
+>;
+
+/** The main map or a sub-map drawn on its own renderer, with the bridge that keeps the drawing to the
+ *  documents: what outlasts a view that leaves the scope for another. */
+export interface DrawnScope extends KeptScope {
+  readonly app: Application;
+  readonly canvas: HTMLCanvasElement;
+  readonly scene: MapScene;
+  readonly bridge: ModelBridge;
+  /** The shell that hears the bridge from now on; null while no view shows the scope. */
+  listen(listener: ScopeListener | null): void;
+}
+
+function drawScope(
+  model: MapModel,
+  subMap: SubMapId | null,
+  canvas: HTMLCanvasElement,
+  app: Application,
+  scene: MapScene,
+): DrawnScope {
+  let listener: ScopeListener | null = null;
+  const bridge = bindModelToView({
+    model,
+    subMap,
+    renderer: scene.renderer,
+    ground: scene.ground,
+    landscape: scene.landscape,
+    waves: scene.waves,
+    colours: scene.colours,
+    world: scene.worldHost,
+    nextFrame: (step) => requestAnimationFrame(step),
+    drawn: scene.world,
+    onWorldStale: () => listener?.onWorldStale(),
+    onGroundDrawn: (box) => listener?.onGroundDrawn(box),
+    onGroundSettled: (box) => listener?.onGroundSettled(box),
+    onTerrainReplaced: (moved) => listener?.onTerrainReplaced(moved),
+    onScopeGone: () => listener?.onScopeGone(),
+  });
+  return {
+    subMap,
+    app,
+    canvas,
+    scene,
+    bridge,
+    listen(next) {
+      listener = next;
+    },
+    dispose() {
+      bridge.dispose();
+      scene.worldHost.dispose();
+      scene.world.dispose();
+      scene.renderer.dispose();
+      // The filter system still binds its last pooled target when the destroyed view prunes the pool,
+      // which Pixi warns about; the pool forgets its idle targets first.
+      TexturePool.clear(false);
+      app.destroy(false, { children: true });
+    },
+  };
+}
+
+/** The scope `subMap` of the open map drawn on `canvas`; null when missing or stale content halted the
+ *  boot with the game's notice. */
+async function buildDrawnScope(
+  setup: MapViewSetup,
+  canvas: HTMLCanvasElement,
+  boot: BootProgress,
+  subMap: SubMapId | null,
+): Promise<DrawnScope | null> {
+  // Before the renderer starts, so the programs compile through the loading steps.
+  const shaders = graphicsShaderWarmup();
+  const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
+  let drawn: DrawnScope | null = null;
+  try {
+    const { model } = setup.session.opened;
+    const scene = await buildMapScene(app, setup.params, model, subMap, setup.ir, boot);
+    if (scene === null) return null;
+    await boot.begin('shaders');
+    await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
+      boot.begin('nightShaders'),
+    );
+    drawn = drawScope(model, subMap, canvas, app, scene);
+    return drawn;
+  } finally {
+    if (drawn === null) app.destroy(false, { children: true });
+  }
 }
 
 /** What the view knows of the game's maps beside the open map. */
@@ -117,23 +210,21 @@ export async function showMapView(
   opening: Reopening,
   first: boolean,
 ): Promise<boolean> {
-  // Before the renderer starts, so the programs compile through the loading steps.
-  const shaders = graphicsShaderWarmup();
-  const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
+  // The scope the view left for this one shows again as it was kept, its documents followed meanwhile.
+  const kept = setup.scopes.take(opening.subMap);
+  if (kept !== null) canvas.replaceWith(kept.canvas);
+  const drawn = kept ?? (await buildDrawnScope(setup, canvas, boot, opening.subMap));
+  if (drawn === null) return false;
   let mounted: MapView | null = null;
   try {
-    const { model } = setup.session.opened;
-    const scene = await buildMapScene(app, setup.params, model, opening.subMap, setup.ir, boot);
-    if (scene === null) return false;
-    await boot.begin('shaders');
-    await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
-      boot.begin('nightShaders'),
-    );
     // The map's first view says once what its conversion from the original format carried over.
     const converted = first ? takeConvertedNote(setup.mapId) : null;
-    mounted = mountMapView(setup, canvas, app, scene, await setup.listed, opening, converted);
+    mounted = mountMapView(setup, drawn, await setup.listed, opening, converted, kept !== null);
   } finally {
-    if (mounted === null) app.destroy(false, { children: true });
+    if (mounted === null) {
+      if (kept !== null) kept.canvas.replaceWith(canvas);
+      drawn.dispose();
+    }
   }
   await boot.finish();
   // A draft's „Otwórz w edytorze” marks its first row that blocks play, and „Zagraj” on a library card
@@ -168,13 +259,13 @@ interface MapView {
  */
 function mountMapView(
   setup: MapViewSetup,
-  canvas: HTMLCanvasElement,
-  app: Application,
-  scene: MapScene,
+  drawn: DrawnScope,
   { ruleMaps, gameMapName }: ListedMaps,
   opening: Reopening,
   converted: ConvertedNote | null,
+  reshown: boolean,
 ): MapView {
+  const { app, canvas, scene, bridge } = drawn;
   const { subMap } = opening;
   const { params, ir, words, mapId, session } = setup;
   const { model, copyOf } = session.opened;
@@ -248,23 +339,18 @@ function mountMapView(
     },
     converted?.notes ?? null,
   );
-  const bridge = bindModelToView({
-    model,
-    subMap,
-    renderer,
-    ground: scene.ground,
-    landscape: scene.landscape,
-    waves: scene.waves,
-    colours,
-    world: scene.worldHost,
-    nextFrame: (step) => requestAnimationFrame(step),
-    drawn: world,
+  drawn.listen({
     onWorldStale: () => shell.worldStale(),
     onGroundDrawn: (box) => shell.groundDrawn(box),
     onGroundSettled: (box) => shell.groundSettled(box),
     onTerrainReplaced: (moved) => rebuilds.terrainReplaced(moved),
     onScopeGone: () => rebuilds.scopeGone(),
   });
+  // The session ends with the scope kept for the way back.
+  const endSession = (): void => {
+    setup.scopes.dispose();
+    session.dispose();
+  };
   const shell = mountEditorShell({
     root,
     canvas,
@@ -345,13 +431,19 @@ function mountMapView(
     onLeave: () => leave(menuSearch()),
     onPlay: (back) => leave(targetSearch(matchStartEntry(back))),
     onScope: (next, notice, landing) => rebuilds.showScope(next, notice, landing ?? null),
-    onSettings: (landing) => void rebuilds.settingsChanged(landing),
+    onSettings: (landing) => {
+      // A kept scope draws in the settings and the words before.
+      setup.scopes.drop();
+      void rebuilds.settingsChanged(landing);
+    },
   });
   const stopWorld = world.listen((shown, rebuilt) => {
     shellWorld = shellWorldOf(shown, worldOfShell);
     if (rebuilt) shell.worldShown();
     else shell.unitsShown();
   });
+  // A kept scope draws what an edit's end brings of the edits it followed while no view showed it.
+  if (reshown) bridge.settle();
   // The scene read the documents before the bridge listened; an edit between reached no view.
   bridge.catchUp(scene.newestWorld().documents);
   // Once the shell is up, the session's edits settle this view.
@@ -387,8 +479,8 @@ function mountMapView(
     scope,
     history,
     camera,
-    session,
-    teardown: () => teardown(),
+    session: { show: session.show, waitFor: session.waitFor, dispose: endSession },
+    teardown: (end) => teardown(end),
     show: (fresh, reopening, built) =>
       showMapView(
         { ...setup, words: built },
@@ -436,30 +528,38 @@ function mountMapView(
     },
   });
 
-  const teardown = createWorldTeardown({
-    app,
-    canvas,
-    renderer,
-    cameraCtl: camera,
-    disposeSession: () => {
-      session.show(null);
-      loop.stop();
-      stopWorld();
-      rebuilds.dispose();
-      units.dispose();
-      signposts.dispose();
-      bridge.dispose();
-      scene.worldHost.dispose();
-      world.dispose();
-      lifetime.abort();
-      shell.dispose();
-      root.dispose();
-    },
-  });
+  /** The canvas that took this view's place, once it ended. */
+  let fresh: HTMLCanvasElement | null = null;
+  /** Ends this view for `end` and answers the canvas the next one draws on. */
+  const teardown = (end: ViewEnd): HTMLCanvasElement => {
+    if (fresh !== null) return fresh;
+    // A sub-map taken off the map leaves nothing to come back to.
+    const keep = end.kind === 'scope' && (subMap === null || model.subMaps.has(subMap));
+    session.show(null);
+    loop.stop();
+    stopWorld();
+    rebuilds.dispose();
+    units.dispose();
+    signposts.dispose();
+    // A scope let go draws nothing the interface's end may still edit.
+    if (!keep) bridge.dispose();
+    lifetime.abort();
+    shell.dispose();
+    root.dispose();
+    camera.dispose();
+    drawn.listen(null);
+    fresh = canvas.cloneNode(false) as HTMLCanvasElement;
+    canvas.replaceWith(fresh);
+    if (keep) {
+      renderer.clearViewAids();
+      setup.scopes.park(drawn, end.next);
+    } else drawn.dispose();
+    return fresh;
+  };
   const leave = createEntryExit({
     teardown: () => {
-      teardown();
-      session.dispose();
+      teardown({ kind: 'whole' });
+      endSession();
     },
     // The editor keeps no replay, so nothing waits before the handover.
     before: () => Promise.resolve(),

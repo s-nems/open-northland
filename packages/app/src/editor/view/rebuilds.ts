@@ -18,6 +18,13 @@ import type { MapCentre } from './camera.js';
 import { type Reopening, reopenView, scopeRequests } from './reopen.js';
 import type { EditorSession } from './session.js';
 
+/** What a view ends for: another scope `next`, which keeps this one for the way back; its own scope
+ *  built anew in place; or for good. */
+export type ViewEnd =
+  | { readonly kind: 'scope'; readonly next: SubMapId | null }
+  | { readonly kind: 'inPlace' }
+  | { readonly kind: 'whole' };
+
 export interface ViewRebuildsDeps {
   readonly words: EditorMessages;
   /** The address's parameters the view was built with, which a view built anew reads too. */
@@ -29,8 +36,8 @@ export interface ViewRebuildsDeps {
   readonly history: History;
   readonly camera: Pick<CameraController, 'camera' | 'uncoveredView'>;
   readonly session: Pick<EditorSession, 'show' | 'waitFor' | 'dispose'>;
-  /** Takes this view down, answering the canvas a new view draws on. */
-  readonly teardown: () => HTMLCanvasElement;
+  /** Takes this view down for `end`, answering the canvas a new view draws on. */
+  readonly teardown: (end: ViewEnd) => HTMLCanvasElement;
   /** Draws the view `opening` asks for on `canvas` in `words`; false when missing content halted the
    *  boot with the game's notice. */
   readonly show: (canvas: HTMLCanvasElement, opening: Reopening, words: EditorMessages) => Promise<boolean>;
@@ -111,10 +118,13 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
     landing: ShellLanding | null,
     built: EditorMessages = words,
     view: MapCentre | null = null,
+    settings = false,
   ): void {
     const before = centreOf(camera);
     replaceEntryUrl(withSubMap(window.location.href, next));
-    let canvas = deps.teardown();
+    let canvas = deps.teardown(
+      next !== subMap ? { kind: 'scope', next } : settings ? { kind: 'whole' } : { kind: 'inPlace' },
+    );
     const shown = reopenView(
       { subMap: next, camera: view, notice, landing },
       { subMap, camera: before, notice: { text: built.subMaps.failed, undo: false }, landing: null },
@@ -151,7 +161,7 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
       const before = replacedAt ?? centreOf(camera);
       // An undo put the terrain there when the step it was taking back now waits to be redone.
       const back = undoing !== null && history.nextRedo === undoing ? 'redo' : 'undo';
-      let canvas = deps.teardown();
+      let canvas = deps.teardown({ kind: 'inPlace' });
       const { width, height } = deps.scope.terrain;
       const text = formatMessage(words.terrain.resize.rebuilt, { width, height });
       const failed = words.terrain.resize.rebuildFailed;
@@ -203,7 +213,7 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
       if (language === null) deps.params.delete(LANGUAGE_PARAM);
       else deps.params.set(LANGUAGE_PARAM, language);
       const notice = { text: words.shell.menu.applied, undo: false };
-      buildScope(subMap, notice, landing, words, centreOf(camera));
+      buildScope(subMap, notice, landing, words, centreOf(camera), true);
     },
     dispose: stopHolding,
   };

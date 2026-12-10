@@ -30,7 +30,8 @@ import {
   type Unopened,
 } from '../save/open.js';
 import { mibText } from '../shell/top/save-view.js';
-import { type ListedMaps, showMapView } from './map-view.js';
+import { keptScopes } from './kept-scopes.js';
+import { type DrawnScope, type ListedMaps, showMapView } from './map-view.js';
 import { groundRulesOf } from './scene.js';
 import { openEditorSession } from './session.js';
 import { dropEditorWorldPrestart, prestartEditorWorld } from './world/index.js';
@@ -204,14 +205,18 @@ async function openPrestartedMapView(
   const { subMap, missing } = addressedSubMap(addressed, opened.model.subMaps.keys());
   if (missing) replaceEntryUrl(withSubMap(window.location.href, null));
   const notice = missing ? { text: words.subMaps.missing, undo: false } : null;
+  const scopes = keptScopes<DrawnScope>(opened.model);
   let shown = false;
   try {
-    const setup = { params, mapId, words, ir, session, listed };
+    const setup = { params, mapId, words, ir, session, listed, scopes };
     const showing = showMapView(setup, canvas, boot, { subMap, camera: null, notice, landing: null }, true);
     session.waitFor(showing.then(() => undefined));
     shown = await showing;
   } finally {
-    if (!shown) session.dispose();
+    if (!shown) {
+      scopes.dispose();
+      session.dispose();
+    }
   }
   return shown;
 }

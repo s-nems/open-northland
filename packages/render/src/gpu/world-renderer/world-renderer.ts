@@ -952,6 +952,14 @@ export class WorldRenderer {
     this.viewMarks.visible = shown;
   }
 
+  /** Take every layer given to {@link addViewOverlay} and {@link addViewMarks} off the world, shown again,
+   *  for the interface that next draws over it. */
+  clearViewAids(): void {
+    this.viewOverlay.removeChildren();
+    this.viewMarks.removeChildren();
+    this.setViewAidsShown(true);
+  }
+
   updatePlacementOverlay(frame: PlacementOverlayFrame | null): void {
     this.placementOverlay.set(frame, this.elevation);
   }
