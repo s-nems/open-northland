@@ -31,8 +31,12 @@ interface Placed {
   readonly sprite: MapObjectSprite;
 }
 
-/** Whether the node `(hx, hy)` is to be placed again. */
-type NodeTest = (hx: number, hy: number) => boolean;
+/** Which nodes are to be placed again: the node `(hx, hy)`, and whether any of the nodes `minHx` to
+ *  `maxHx` of row `hy` is, so a walk passes over a run of nodes none of which is. */
+interface NodeTest {
+  at(hx: number, hy: number): boolean;
+  anyOf(minHx: number, maxHx: number, hy: number): boolean;
+}
 
 /** A band of a box's objects as the loader reads them, placement by placement with its node and type
  *  name. */
@@ -97,15 +101,22 @@ export interface DrawnLandscape {
   dispose(): void;
 }
 
-/** Whether an object on node `(hx, hy)` stands near a moved cell: the cells whose box a
- *  {@link DrawnLandscape.groundChanged} of that one cell would place the object again in. */
-function standsNearMoved(cells: MovedCells, hx: number, hy: number, footprintReach: number): boolean {
+/** Which objects stand near a moved cell: the cells whose box a {@link DrawnLandscape.groundChanged} of
+ *  that one cell would place the object again in. */
+function nearMoved(cells: MovedCells, footprintReach: number): NodeTest {
   const first = (node: number): number =>
     Math.ceil((node - footprintReach + 1) / HALF_CELLS_PER_CELL) - SHADE_SAMPLE_CELLS - 1;
   const last = (node: number): number =>
     Math.floor((node + footprintReach) / HALF_CELLS_PER_CELL) + SHADE_SAMPLE_CELLS;
-  return cells.anyWithin(first(hx), last(hx), first(hy), last(hy));
+  // A node's cells grow with its column, so a run's are those of its ends and between.
+  const anyOf = (minHx: number, maxHx: number, hy: number): boolean =>
+    cells.anyWithin(first(minHx), last(maxHx), first(hy), last(hy));
+  return { at: (hx, hy) => anyOf(hx, hx, hy), anyOf };
 }
+
+/** The nodes a walk with a {@link NodeTest} asks about at once: a run none of which is kept is passed
+ *  over. An editor design value. */
+const KEPT_RUN_NODES = 32;
 
 /** `moved` marks the cells whose height or shade moved (`GroundScene.moved`). */
 export function createDrawnLandscape(
@@ -143,6 +154,28 @@ export function createDrawnLandscape(
     });
   };
 
+  /** Calls `visit` with each node of row `hy` from `minHx` to `maxHx` that `keep` keeps, every one
+   *  without it, in order. */
+  const forEachKept = (
+    minHx: number,
+    maxHx: number,
+    hy: number,
+    keep: NodeTest | undefined,
+    visit: (node: number, hx: number, hy: number) => void,
+  ): void => {
+    const first = hy * nodeWidth;
+    if (keep === undefined) {
+      for (let hx = minHx; hx <= maxHx; hx++) visit(first + hx, hx, hy);
+      return;
+    }
+    if (!keep.anyOf(minHx, maxHx, hy)) return;
+    for (let start = minHx; start <= maxHx; start += KEPT_RUN_NODES) {
+      const end = Math.min(maxHx, start + KEPT_RUN_NODES - 1);
+      if (!keep.anyOf(start, end, hy)) continue;
+      for (let hx = start; hx <= end; hx++) if (keep.at(hx, hy)) visit(first + hx, hx, hy);
+    }
+  };
+
   /** The objects the lanes hold in the rows of `box` from `minHy` as a list the loader reads, with the
    *  node and the type of each; only the nodes `keep` keeps. The list ends with the first row that brings
    *  it to {@link SLICE_PLACEMENTS}, or with the box. */
@@ -155,32 +188,31 @@ export function createDrawnLandscape(
     let tinted = false;
     const nodes: number[] = [];
     const typeOf: string[] = [];
-    let hy = minHy;
-    for (; hy <= box.maxHy && nodes.length < SLICE_PLACEMENTS; hy++) {
-      for (let hx = box.minHx; hx <= box.maxHx; hx++) {
-        const node = hy * nodeWidth + hx;
-        const object = lanes.objectType[node] ?? NO_OBJECT;
-        // The empty value lies past an array's indexes, where a read is a slow property lookup.
-        if (object === NO_OBJECT) continue;
-        const type = names.objects[object];
-        if (type === undefined || (keep !== undefined && !keep(hx, hy))) continue;
-        let index = typeIndex.get(type);
-        if (index === undefined) {
-          index = types.length;
-          typeIndex.set(type, index);
-          types.push(type);
-        }
-        placements.push(hx, hy, index);
-        // A chest's entry is the number of its contents, as lowering writes it for a match.
-        const chest = lanes.objectChest[node] ?? NO_CHEST;
-        levels.push(chest === NO_CHEST ? (lanes.objectLevel[node] ?? 0) : chest);
-        const tint = lanes.objectTint[node] ?? NEUTRAL_TINT;
-        tints.push(tint);
-        tinted ||= tint !== NEUTRAL_TINT;
-        nodes.push(node);
-        typeOf.push(type);
+    const visit = (node: number, hx: number, hy: number): void => {
+      const object = lanes.objectType[node] ?? NO_OBJECT;
+      // The empty value lies past an array's indexes, where a read is a slow property lookup.
+      if (object === NO_OBJECT) return;
+      const type = names.objects[object];
+      if (type === undefined) return;
+      let index = typeIndex.get(type);
+      if (index === undefined) {
+        index = types.length;
+        typeIndex.set(type, index);
+        types.push(type);
       }
-    }
+      placements.push(hx, hy, index);
+      // A chest's entry is the number of its contents, as lowering writes it for a match.
+      const chest = lanes.objectChest[node] ?? NO_CHEST;
+      levels.push(chest === NO_CHEST ? (lanes.objectLevel[node] ?? 0) : chest);
+      const tint = lanes.objectTint[node] ?? NEUTRAL_TINT;
+      tints.push(tint);
+      tinted ||= tint !== NEUTRAL_TINT;
+      nodes.push(node);
+      typeOf.push(type);
+    };
+    let hy = minHy;
+    for (; hy <= box.maxHy && nodes.length < SLICE_PLACEMENTS; hy++)
+      forEachKept(box.minHx, box.maxHx, hy, keep, visit);
     return {
       objects: { types, placements, levels, ...(tinted ? { tints } : {}) },
       nodes,
@@ -231,19 +263,19 @@ export function createDrawnLandscape(
     if (placed.size === 0) return;
     // `nodes` ascend as the box is walked, so one cursor tells which node still holds an object.
     let next = 0;
-    for (let hy = box.minHy; hy <= box.maxHy; hy++) {
-      for (let hx = box.minHx; hx <= box.maxHx; hx++) {
-        const node = hy * nodeWidth + hx;
-        const stands = nodes[next] === node;
-        if (stands) next++;
-        if (stands || held[node] === 0) continue;
-        const before = placed.get(node);
-        if (before === undefined || (keep !== undefined && !keep(hx, hy))) continue;
-        placed.delete(node);
-        held[node] = 0;
-        if (!bare.has(node)) removed.push(before.sprite);
+    const visit = (node: number): void => {
+      if (nodes[next] === node) {
+        next++;
+        return;
       }
-    }
+      if (held[node] === 0) return;
+      const before = placed.get(node);
+      if (before === undefined) return;
+      placed.delete(node);
+      held[node] = 0;
+      if (!bare.has(node)) removed.push(before.sprite);
+    };
+    for (let hy = box.minHy; hy <= box.maxHy; hy++) forEachKept(box.minHx, box.maxHx, hy, keep, visit);
   };
 
   /** Bring the layer to the placements of `objects`, as `loaded` drew them, taking `removed` off it
@@ -299,7 +331,7 @@ export function createDrawnLandscape(
       // Taken now, when the renderer has drawn the moved cells of `box`: a later change marks its own.
       const cells = takeMovedCells(moved, terrain.width, box);
       if (cells === null) return;
-      const keep = (hx: number, hy: number): boolean => standsNearMoved(cells, hx, hy, footprintReach);
+      const keep = nearMoved(cells, footprintReach);
       enqueue(async () => {
         await refresh(
           {
