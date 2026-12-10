@@ -539,6 +539,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       },
       hitpoints: { least: PLACED_HITPOINTS_MIN, most: PLACED_HITPOINTS_MAX },
       scalePct: { least: PLACED_SCALE_MIN_PCT, most: PLACED_SCALE_MAX_PCT },
+      frostBlows: 'boolean',
       armorClass: 'integer',
       equipment: EQUIPMENT,
       moveSpeed: 'integer',

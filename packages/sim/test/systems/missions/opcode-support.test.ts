@@ -256,6 +256,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   EquipHumans: { opcode: 'EquipHumans', humanId: 7, good: 1 },
   SetHumansHitpoints: { opcode: 'SetHumansHitpoints', humanId: 7, hitpoints: 800 },
   SetHumansScale: { opcode: 'SetHumansScale', humanId: 7, scalePct: 150 },
+  SetHumansFrostBlows: { opcode: 'SetHumansFrostBlows', humanId: 7, active: true },
   SetHumansFightExperience: { opcode: 'SetHumansFightExperience', humanId: 7, fightPoints: 100 },
   SetCounter: { opcode: 'SetCounter', counter: 0, value: 3 },
   AddToCounter: { opcode: 'AddToCounter', counter: 0, amount: -1 },

@@ -136,7 +136,7 @@ Set health accepts 1–100% and applies on the next tick. It keeps at least one 
 uses the built pool and upgrades use the standing building's pool. Normal repair/regeneration continues.
 
 Chill adds a quarter of a full frost to a person, which melts again; Freeze adds a whole one, which
-holds the person in a block of ice for 30 seconds. `?scene=frost` shows both beside a fight.
+holds the person in a block of ice for 10 seconds. `?scene=frost` shows both beside a fight.
 
 ## Browser automation
 

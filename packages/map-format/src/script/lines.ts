@@ -749,6 +749,10 @@ const OWN_RESULT_FIELDS = {
     { field: 'people', value: 'people', into: 'humanId' },
     { field: 'scalePct', value: 'personScale', into: 'scalePct' },
   ],
+  SetHumansFrostBlows: [
+    { field: 'people', value: 'people', into: 'humanId' },
+    { field: 'active', value: 'flag', into: 'active' },
+  ],
   SetHumansFightExperience: [
     { field: 'people', value: 'people', into: 'humanId' },
     { field: 'fightPoints', value: 'fightPoints', into: 'fightPoints' },

@@ -133,6 +133,8 @@ export const TerrainEntities = z.strictObject({
            *  writes either: only a map made in the editor carries them. */
           hitpoints: PlacedHitpoints.optional(),
           scalePct: PlacedScalePct.optional(),
+          /** His blows and shots chill what they hit; only a map made in the editor carries it. */
+          frostBlows: z.literal(true).optional(),
         })
         .refine((human) => (human.role === undefined) !== (human.species === undefined), {
           message: 'a person names his role and a monster its species, never both',

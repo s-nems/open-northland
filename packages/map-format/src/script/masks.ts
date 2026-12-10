@@ -39,7 +39,6 @@ export const PERSON_TRAITS = {
   walksFast: MISSION_BEHAVIOUR.WALKS_FAST,
   ageless: MISSION_BEHAVIOUR.AGELESS,
   glows: MISSION_BEHAVIOUR.GLOWS,
-  frostBlows: MISSION_BEHAVIOUR.FROST_BLOWS,
 } as const satisfies MaskTable;
 export type PersonTrait = MaskName<typeof PERSON_TRAITS>;
 

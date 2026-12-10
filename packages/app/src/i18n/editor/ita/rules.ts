@@ -1026,6 +1026,10 @@ export const rules = {
       removeFishInArea: "pesca tutti i pesci dall'acqua nell'area {area}",
       setPeopleHitpoints: 'imposta i punti di salute del gruppo {people} a {hitpoints} e curali del tutto',
       setPeopleScale: 'imposta la dimensione del gruppo {people} al {scalePct}%',
+      setPeopleFrostBlows: {
+        on: 'dai al gruppo {people} i colpi di gelo',
+        off: 'togli al gruppo {people} i colpi di gelo',
+      },
       setPeopleFightExperience:
         "imposta l'esperienza in combattimento del gruppo {people} a {fightPoints} punti",
       setCounter: 'imposta il contatore {counter} a {value}',
@@ -1288,7 +1292,6 @@ export const rules = {
       walksFast: 'cammina più veloce',
       ageless: 'non cresce',
       glows: 'un alone da eroe',
-      frostBlows: 'colpi di gelo',
       guard: 'fa la guardia al suo posto',
       storyCharacter: 'personaggio della storia',
     },
@@ -1415,6 +1418,7 @@ export const rules = {
         setSeatLootless: 'bottino lascia caduti morte equipaggiamento',
         setPeopleHitpoints: 'salute vita punti hp resistenza',
         setPeopleScale: 'dimensione altezza statura scala gigante nano',
+        setPeopleFrostBlows: 'gelo ghiaccio congelare freddo colpi',
         setPeopleFightExperience: 'esperienza combattimento veterano addestramento xp',
         setCounter: 'contatore variabile punteggio azzera imposta',
         addToCounter: 'contatore variabile punteggio aumenta diminuisci conta',

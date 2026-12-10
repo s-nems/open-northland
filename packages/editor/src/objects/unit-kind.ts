@@ -66,7 +66,7 @@ const heldGoods = (person: Person): number => {
 /** `person` as a monster of `species`: what a monster holds of him kept, his node, owner, group,
  *  behavior and body. */
 function monsterOf(person: Person, species: string): Monster {
-  const { id, label, hx, hy, seat, group, behavior, hitpoints, scalePct } = person;
+  const { id, label, hx, hy, seat, group, behavior, hitpoints, scalePct, frostBlows } = person;
   return {
     id,
     kind: 'monster',
@@ -79,6 +79,7 @@ function monsterOf(person: Person, species: string): Monster {
     ...(behavior === undefined ? {} : { behavior }),
     ...(hitpoints === undefined ? {} : { hitpoints }),
     ...(scalePct === undefined ? {} : { scalePct }),
+    ...(frostBlows === undefined ? {} : { frostBlows }),
   };
 }
 

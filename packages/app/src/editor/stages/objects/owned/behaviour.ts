@@ -1,5 +1,5 @@
-import { type SharedField, setTrait, sharedTrait } from '@open-northland/editor/objects';
-import { maskNames, PERSON_TRAITS, type PersonTrait, type ScriptDocument } from '@open-northland/map-format';
+import { type PersonSwitch, type SharedField, setSwitch, sharedSwitch } from '@open-northland/editor/objects';
+import { maskNames, PERSON_TRAITS, type ScriptDocument } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
@@ -18,13 +18,13 @@ type GroupId = keyof BehaviourWords['groups'];
 
 /**
  * The behaviours an author may give a placed person, in the groups and the order the section lists them,
- * each with the trait of the person's behaviour the game reads for it. A trait that is not listed stays
+ * each with the trait or the flag of the person the game reads for it. A trait that is not listed stays
  * as the map wrote it: the marker a script's import sets, the stance a monster spawns in, and the bits
  * the game reads nowhere.
  */
 const BEHAVIOUR_GROUPS: readonly {
   readonly id: GroupId;
-  readonly items: readonly { readonly id: BehaviourId; readonly trait: PersonTrait }[];
+  readonly items: readonly { readonly id: BehaviourId; readonly trait: PersonSwitch }[];
 }[] = [
   {
     id: 'work',
@@ -72,9 +72,9 @@ const BEHAVIOUR_GROUPS: readonly {
 ];
 
 /** The trait „Nie słucha rozkazów” gives: beyond the player's orders and every scripted task. */
-export const IGNORES_ORDERS: PersonTrait = 'uncontrollable';
+export const IGNORES_ORDERS = 'uncontrollable' satisfies PersonSwitch;
 /** Every trait the groups offer. */
-export const OFFERED_BEHAVIOUR: ReadonlySet<PersonTrait> = new Set(
+export const OFFERED_BEHAVIOUR: ReadonlySet<PersonSwitch> = new Set(
   BEHAVIOUR_GROUPS.flatMap((group) => group.items.map(({ trait }) => trait)),
 );
 
@@ -86,11 +86,11 @@ const KEY = 'unit.behaviour';
 export interface BehaviourHolder {
   /** The traits the game gives every one of them whatever the map says, shown on and not to be
    *  changed; none where left out. */
-  readonly given?: readonly PersonTrait[];
+  readonly given?: readonly PersonSwitch[];
   /** Whether they have `trait`, or that they differ. */
-  held(trait: PersonTrait): SharedField<boolean>;
+  held(trait: PersonSwitch): SharedField<boolean>;
   /** Give `trait` to each of them, or take it away. */
-  set(trait: PersonTrait, on: boolean): void;
+  set(trait: PersonSwitch, on: boolean): void;
 }
 
 /** A switch a line with its name beside it; „(różne)” after the name where the holders differ. */
@@ -120,7 +120,7 @@ export function behaviourSwitch(
 export function behaviourRows(
   words: EditorMessages,
   holder: BehaviourHolder,
-  offered: ReadonlySet<PersonTrait> = OFFERED_BEHAVIOUR,
+  offered: ReadonlySet<PersonSwitch> = OFFERED_BEHAVIOUR,
 ): HTMLElement[] {
   const own = words.objects.properties.behaviours;
   const given = new Set(holder.given ?? []);
@@ -168,7 +168,7 @@ export function peopleBehaviour(
   return {
     // Original behavior: every hero is created with these bits beside its map's own.
     given: people.length > 0 && people.every(hero) ? maskNames(PERSON_TRAITS, systems.HERO_BEHAVIOUR) : [],
-    held: (trait) => sharedTrait(people, trait),
-    set: (trait, on) => commit(setTrait(script(), ids, trait, on)),
+    held: (trait) => sharedSwitch(people, trait),
+    set: (trait, on) => commit(setSwitch(script(), ids, trait, on)),
   };
 }

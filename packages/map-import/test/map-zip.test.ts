@@ -147,7 +147,7 @@ describe('a map zip', () => {
 
   it('is overfull before inflating when its entries declare more than a map holds', async () => {
     const zeros = deflated(new Uint8Array(1));
-    const documents = (65 * MIB) / 2;
+    const documents = (129 * MIB) / 2;
     expect(
       await refusal(
         encodeZip([

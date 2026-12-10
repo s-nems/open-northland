@@ -5888,6 +5888,30 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "setPeopleFrostBlows"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "active": {
+                            "type": ["boolean", "null"]
+                          }
+                        },
+                        "required": ["kind", "people", "active"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "setPeopleFightExperience"
                           },
                           "people": {
@@ -8310,7 +8334,7 @@
                             "needsFrozen", "idle", "passive", "invulnerable", "noMessages",
                             "uncontrollable", "jobLocked", "imported", "walksAnywhere", "walksSlowly",
                             "noJobExperience", "shoesLast", "hiddenFromAnimals", "ghost", "quietBlow",
-                            "spawnsDefending", "walksFast", "ageless", "glows", "frostBlows"
+                            "spawnsDefending", "walksFast", "ageless", "glows"
                           ]
                         },
                         {
@@ -8398,6 +8422,10 @@
                     "minimum": 50,
                     "maximum": 200,
                     "x-checks": ["full size is absent"]
+                  },
+                  "frostBlows": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": ["id", "kind", "hx", "hy", "seat", "profession"],
@@ -8469,7 +8497,7 @@
                             "needsFrozen", "idle", "passive", "invulnerable", "noMessages",
                             "uncontrollable", "jobLocked", "imported", "walksAnywhere", "walksSlowly",
                             "noJobExperience", "shoesLast", "hiddenFromAnimals", "ghost", "quietBlow",
-                            "spawnsDefending", "walksFast", "ageless", "glows", "frostBlows"
+                            "spawnsDefending", "walksFast", "ageless", "glows"
                           ]
                         },
                         {
@@ -8557,6 +8585,10 @@
                     "minimum": 50,
                     "maximum": 200,
                     "x-checks": ["full size is absent"]
+                  },
+                  "frostBlows": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": ["id", "kind", "hx", "hy", "seat", "noPeople"],
@@ -8609,7 +8641,7 @@
                         "needsFrozen", "idle", "passive", "invulnerable", "noMessages",
                         "uncontrollable", "jobLocked", "imported", "walksAnywhere", "walksSlowly",
                         "noJobExperience", "shoesLast", "hiddenFromAnimals", "ghost", "quietBlow",
-                        "spawnsDefending", "walksFast", "ageless", "glows", "frostBlows"
+                        "spawnsDefending", "walksFast", "ageless", "glows"
                       ]
                     },
                     {
@@ -8628,6 +8660,10 @@
                 "minimum": 50,
                 "maximum": 200,
                 "x-checks": ["full size is absent"]
+              },
+              "frostBlows": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["id", "kind", "hx", "hy", "seat", "species"],
@@ -9320,7 +9356,7 @@
               "needsFrozen", "idle", "passive", "invulnerable", "noMessages", "uncontrollable",
               "jobLocked", "imported", "walksAnywhere", "walksSlowly", "noJobExperience", "shoesLast",
               "hiddenFromAnimals", "ghost", "quietBlow", "spawnsDefending", "walksFast", "ageless",
-              "glows", "frostBlows"
+              "glows"
             ]
           },
           {

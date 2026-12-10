@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Health, Settler, VisualScale } from '../../../../src/components/index.js';
+import { FrostBlows, Health, Settler, VisualScale } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
 import { CIVILIST_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import {
+  setScriptedHumansFrostBlows,
   setScriptedHumansHitpoints,
   setScriptedHumansScale,
 } from '../../../../src/systems/missions/results/body.js';
@@ -70,5 +71,14 @@ describe('a body of their own', () => {
     expect(scaled()).toEqual([LARGE_PCT, null, null, null]);
     setScriptedHumansScale(passOf(sim), GROUP, FULL_PCT);
     expect(scaled()).toEqual([null, null, null, null]);
+  });
+
+  it("gives the group's living members frost blows, and takes them away", () => {
+    const { sim, people } = placed();
+    const chilling = () => people.map((e) => sim.world.has(e, FrostBlows));
+    setScriptedHumansFrostBlows(passOf(sim), GROUP, true);
+    expect(chilling()).toEqual([true, true, false, false]);
+    setScriptedHumansFrostBlows(passOf(sim), GROUP, false);
+    expect(chilling()).toEqual([false, false, false, false]);
   });
 });

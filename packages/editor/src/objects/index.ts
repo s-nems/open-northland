@@ -144,13 +144,14 @@ export {
 export {
   type BodyTakes,
   type ExperienceTrack,
+  type PersonSwitch,
   type SharedField,
   setBody,
   setExperience,
   setGathers,
-  setTrait,
+  setSwitch,
   sharedBody,
-  sharedTrait,
+  sharedSwitch,
 } from './person-fields.js';
 export {
   nameShares,

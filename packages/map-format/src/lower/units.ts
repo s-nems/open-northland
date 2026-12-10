@@ -125,6 +125,7 @@ export function lowerUnits(
           ...(unit.behavior === undefined ? {} : { behaviourFlags: namesMask(PERSON_TRAITS, unit.behavior) }),
           ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
           ...(unit.scalePct === undefined ? {} : { scalePct: unit.scalePct }),
+          ...(unit.frostBlows === true ? { frostBlows: true as const } : {}),
         });
         break;
       }
@@ -190,6 +191,7 @@ export function lowerUnits(
             : { equipment: { ...(played.weapon === undefined ? {} : { weapon: played.weapon }), ...held } }),
           ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
           ...(unit.scalePct === undefined ? {} : { scalePct: unit.scalePct }),
+          ...(unit.frostBlows === true ? { frostBlows: true as const } : {}),
         });
         break;
       }

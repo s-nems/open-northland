@@ -291,7 +291,7 @@ const script = {
       behavior: [
         ...['needsFrozen', 'idle', 'passive', 'invulnerable', 'noMessages', 'uncontrollable', 'jobLocked'],
         ...['imported', 'walksAnywhere', 'walksSlowly', 'noJobExperience', 'shoesLast', 'hiddenFromAnimals'],
-        ...['ghost', 'quietBlow', 'spawnsDefending', 'walksFast', 'ageless', 'glows', 'frostBlows', 'bit10'],
+        ...['ghost', 'quietBlow', 'spawnsDefending', 'walksFast', 'ageless', 'glows', 'bit10'],
       ],
       equipment: { armor: 'mail', boots: 'shoes' },
     },

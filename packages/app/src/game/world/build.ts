@@ -218,6 +218,7 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
         ...(p.behaviourFlags !== undefined ? { behaviourFlags: p.behaviourFlags } : {}),
         ...(p.hitpoints !== undefined ? { hitpoints: p.hitpoints } : {}),
         ...(p.scalePct !== undefined ? { scalePct: p.scalePct } : {}),
+        ...(p.frostBlows === true ? { frostBlows: true } : {}),
       });
     }
   }

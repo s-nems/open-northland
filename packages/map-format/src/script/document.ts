@@ -259,6 +259,8 @@ const personDetails = {
   /** How large he draws, in percent of his look's size, about his feet; a grown person's only.
    *  Absent rather than full size. */
   scalePct: PlacedScalePct.refine((pct) => pct !== PLACED_SCALE_FULL_PCT, 'full size is absent').optional(),
+  /** His blows and shots chill what they hit. */
+  frostBlows: flag,
 };
 /** The fields a man of no people leaves out. */
 const noIdentity = {
@@ -323,6 +325,7 @@ export const Unit = z.discriminatedUnion('kind', [
     behavior: PersonBehavior,
     hitpoints: personDetails.hitpoints,
     scalePct: personDetails.scalePct,
+    frostBlows: personDetails.frostBlows,
   }),
   z.strictObject({
     id: UnitId,

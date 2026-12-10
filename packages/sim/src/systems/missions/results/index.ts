@@ -7,7 +7,7 @@ import {
   setImportMarker,
   setPlayerBehaviour,
 } from './behaviour.js';
-import { setScriptedHumansHitpoints, setScriptedHumansScale } from './body.js';
+import { setScriptedHumansFrostBlows, setScriptedHumansHitpoints, setScriptedHumansScale } from './body.js';
 import { allowCampaignMap, playCampaignVideo } from './campaign.js';
 import { setRandomChest } from './chests.js';
 import { writeScriptCounter } from './counters.js';
@@ -279,6 +279,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'SetHumansScale':
       setScriptedHumansScale(pass, result.humanId, result.scalePct);
+      return;
+    case 'SetHumansFrostBlows':
+      setScriptedHumansFrostBlows(pass, result.humanId, result.active);
       return;
     case 'SetHumansFightExperience':
       setScriptedHumansFightExperience(pass, result.humanId, result.fightPoints);

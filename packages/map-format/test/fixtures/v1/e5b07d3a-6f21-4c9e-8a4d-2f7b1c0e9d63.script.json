@@ -855,6 +855,11 @@
               "scalePct": null
             },
             {
+              "kind": "setPeopleFrostBlows",
+              "people": null,
+              "active": null
+            },
+            {
               "kind": "setPeopleFightExperience",
               "people": null,
               "fightPoints": null
@@ -1180,7 +1185,8 @@
         "tool": "axe"
       },
       "hitpoints": 500,
-      "scalePct": 80
+      "scalePct": 80,
+      "frostBlows": true
     },
     {
       "id": "u4",

@@ -42,9 +42,20 @@ export function sharedBody(
   return shared(people, (person) => person[field], undefined);
 }
 
-/** Whether every one of `people` has trait `trait`. */
-export function sharedTrait(people: readonly Figure[], trait: PersonTrait): SharedField<boolean> {
-  return shared(people, (person) => person.behavior?.includes(trait) === true, false);
+/** A behaviour the format holds as a field of the person, not as a trait of his `behavior`. */
+export const PERSON_FLAGS = ['frostBlows'] as const;
+export type PersonFlag = (typeof PERSON_FLAGS)[number];
+/** A behaviour „Zachowanie” switches on a person: a trait, or a flag of his own. */
+export type PersonSwitch = PersonTrait | PersonFlag;
+
+const isPersonFlag = (name: PersonSwitch): name is PersonFlag =>
+  (PERSON_FLAGS as readonly string[]).includes(name);
+
+/** Whether every one of `people` has behaviour `name`. */
+export function sharedSwitch(people: readonly Figure[], name: PersonSwitch): SharedField<boolean> {
+  return isPersonFlag(name)
+    ? shared(people, (person) => person[name] === true, false)
+    : shared(people, (person) => person.behavior?.includes(name) === true, false);
 }
 
 /** `script` with each person or monster of `ids` made by `edit`; the very script where none changes. An
@@ -122,18 +133,25 @@ export function setBody(
   );
 }
 
-/** `script` with trait `trait` given to or taken from every person and monster of `ids`, the behavior
- *  left out once it holds no trait. */
-export function setTrait(
+/** `script` with behaviour `name` given to or taken from every person and monster of `ids`: a flag as
+ *  a field of the unit, a trait in its `behavior`, which is left out once it holds no trait. The very
+ *  script where that changes nothing. */
+export function setSwitch(
   script: ScriptDocument,
   ids: ReadonlySet<UnitId>,
-  trait: PersonTrait,
+  name: PersonSwitch,
   on: boolean,
 ): ScriptDocument {
   return editFigures(script, ids, <Each extends Figure>(figure: Each): Each => {
+    if (isPersonFlag(name)) {
+      if ((figure[name] === true) === on) return figure;
+      const { [name]: _, ...rest } = figure;
+      // Only the flag changes, so the unit stays of its kind.
+      return (on ? { ...rest, [name]: true } : rest) as Each;
+    }
     const held = figure.behavior ?? [];
-    if (held.includes(trait) === on) return figure;
-    const traits = withMaskName(PERSON_TRAITS, held, trait, on);
+    if (held.includes(name) === on) return figure;
+    const traits = withMaskName(PERSON_TRAITS, held, name, on);
     const { behavior: _, ...rest } = figure;
     // Only the behavior changes, so the unit stays of its kind.
     return (traits.length === 0 ? rest : { ...rest, behavior: traits }) as Each;

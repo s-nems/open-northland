@@ -1022,7 +1022,8 @@
         ]
       },
       "hitpoints": 9999,
-      "scalePct": 150
+      "scalePct": 150,
+      "frostBlows": true
     },
     {
       "id": "u5",
@@ -1138,7 +1139,8 @@
         "passive"
       ],
       "hitpoints": 500,
-      "scalePct": 120
+      "scalePct": 120,
+      "frostBlows": true
     },
     {
       "id": "u16",

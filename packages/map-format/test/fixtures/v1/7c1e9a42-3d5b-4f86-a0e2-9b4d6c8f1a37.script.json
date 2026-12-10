@@ -1806,8 +1806,7 @@
                 "spawnsDefending",
                 "walksFast",
                 "ageless",
-                "glows",
-                "frostBlows"
+                "glows"
               ],
               "active": true
             }
@@ -1846,8 +1845,7 @@
                 "spawnsDefending",
                 "walksFast",
                 "ageless",
-                "glows",
-                "frostBlows"
+                "glows"
               ],
               "active": true
             },
@@ -2503,8 +2501,7 @@
                 "spawnsDefending",
                 "walksFast",
                 "ageless",
-                "glows",
-                "frostBlows"
+                "glows"
               ],
               "count": 1
             },
@@ -2536,8 +2533,7 @@
                 "spawnsDefending",
                 "walksFast",
                 "ageless",
-                "glows",
-                "frostBlows"
+                "glows"
               ],
               "count": 2
             }
@@ -2872,6 +2868,28 @@
               "kind": "setPeopleScale",
               "people": "gp1",
               "scalePct": 100
+            }
+          ]
+        },
+        {
+          "id": "r199",
+          "label": "setPeopleFrostBlows",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleFrostBlows",
+              "people": "gp1",
+              "active": true
+            },
+            {
+              "kind": "setPeopleFrostBlows",
+              "people": "untaggedPeople",
+              "active": false
             }
           ]
         },
@@ -5599,6 +5617,10 @@
               "not": true
             },
             {
+              "kind": "always",
+              "not": true
+            },
+            {
               "kind": "counterIs",
               "not": true,
               "counter": "ct1",
@@ -6357,8 +6379,7 @@
         "spawnsDefending",
         "walksFast",
         "ageless",
-        "glows",
-        "frostBlows"
+        "glows"
       ],
       "equipment": {
         "armor": "mail",

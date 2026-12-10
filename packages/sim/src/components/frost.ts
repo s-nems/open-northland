@@ -2,7 +2,7 @@ import { TICKS_PER_SECOND } from '../core/loop.js';
 import { defineComponent, type Entity, type World } from '../ecs/world.js';
 
 /**
- * Frost on a living body, an Open Northland addition. Chill adds points and the points slow the body
+ * Frost on a living body. Chill adds points and the points slow the body
  * ({@link frostDragPct}); at {@link FROST_FULL} it freezes solid for {@link FROZEN_TICKS}, held like a
  * stun, and comes out with {@link FROST_AFTER_THAW} left. Frost below full melts by
  * {@link FROST_THAW_PER_TICK} until none is left. Every number here is an approximation awaiting balance.
@@ -13,6 +13,17 @@ export const Frost = defineComponent<{
   amount: number;
   tick: number;
 }>('Frost', 'settlers');
+
+/** A person whose damaging blows and shots chill their target by {@link FROST_BLOW_PCT}, as a carried
+ *  frost amulet makes them. */
+export const FrostBlows = defineComponent<Record<string, never>>('FrostBlows', 'settlers');
+
+/** Give `e` chilling blows, or take them away. */
+export function setFrostBlows(world: World, e: Entity, on: boolean): void {
+  if (!on) {
+    if (world.has(e, FrostBlows)) world.remove(e, FrostBlows);
+  } else if (!world.has(e, FrostBlows)) world.add(e, FrostBlows, {});
+}
 
 export const FROST_FULL = 1000;
 export const FROST_THAW_PER_TICK = 4;

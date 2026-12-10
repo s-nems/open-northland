@@ -6,9 +6,9 @@ import {
   setBody,
   setExperience,
   setGathers,
-  setTrait,
+  setSwitch,
   sharedBody,
-  sharedTrait,
+  sharedSwitch,
 } from '../../src/objects/person-fields.js';
 import { JOB_OF, PEOPLE } from '../fixtures/people.js';
 import { scriptWithUnits } from '../fixtures/players.js';
@@ -61,14 +61,25 @@ describe('person fields', () => {
     const guarded: Person = { ...SOLDIER, behavior: ['passive', 'bit10'] };
     const script = scriptWithUnits([guarded, CHILD]);
     const both: ReadonlySet<UnitId> = new Set(['u1', 'u3']);
-    const on = setTrait(script, both, IGNORES_ORDERS, true);
+    const on = setSwitch(script, both, IGNORES_ORDERS, true);
     expect(people(on).map((person) => person.behavior)).toEqual([
       ['passive', IGNORES_ORDERS, 'bit10'],
       [IGNORES_ORDERS],
     ]);
-    expect(sharedTrait(people(on), IGNORES_ORDERS)).toEqual({ kind: 'same', value: true });
-    expect(sharedTrait(people(script), IGNORES_ORDERS)).toEqual({ kind: 'same', value: false });
-    expect(people(setTrait(on, both, IGNORES_ORDERS, false))).toEqual([guarded, CHILD]);
+    expect(sharedSwitch(people(on), IGNORES_ORDERS)).toEqual({ kind: 'same', value: true });
+    expect(sharedSwitch(people(script), IGNORES_ORDERS)).toEqual({ kind: 'same', value: false });
+    expect(people(setSwitch(on, both, IGNORES_ORDERS, false))).toEqual([guarded, CHILD]);
+  });
+
+  it('gives and takes frost blows as a field of the person, his traits untouched', () => {
+    const guarded: Person = { ...SOLDIER, behavior: ['passive'] };
+    const script = scriptWithUnits([guarded, CHILD]);
+    const one: ReadonlySet<UnitId> = new Set(['u1']);
+    const on = setSwitch(script, one, 'frostBlows', true);
+    expect(people(on)).toEqual([{ ...guarded, frostBlows: true }, CHILD]);
+    expect(sharedSwitch(people(on), 'frostBlows')).toEqual({ kind: 'mixed' });
+    expect(setSwitch(on, one, 'frostBlows', true)).toBe(on);
+    expect(people(setSwitch(on, one, 'frostBlows', false))).toEqual([guarded, CHILD]);
   });
 
   it('takes off with a change of trade the body the new trade may not take', () => {

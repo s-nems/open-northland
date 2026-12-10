@@ -247,8 +247,8 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
     behaviourRows(
       deps.words,
       {
-        held: (trait) => ({ kind: 'same', value: kitFor(entry)?.behavior?.includes(trait) === true }),
-        set: (trait, on) => change(entry, { behavior: on ? [trait] : undefined }),
+        held: () => ({ kind: 'same', value: kitFor(entry)?.behavior?.includes(IGNORES_ORDERS) === true }),
+        set: (_only, on) => change(entry, { behavior: on ? [IGNORES_ORDERS] : undefined }),
       },
       new Set([IGNORES_ORDERS]),
     );

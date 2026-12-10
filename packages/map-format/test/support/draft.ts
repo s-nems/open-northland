@@ -145,6 +145,7 @@ const script = {
       equipment: { tool: 'axe' },
       hitpoints: HITPOINTS,
       scalePct: SCALE_PCT,
+      frostBlows: true,
     },
     { id: 'u4', kind: 'person', hx: 5, hy: 4, seat: 1, noPeople: true },
   ],

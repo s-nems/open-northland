@@ -130,6 +130,7 @@ export const SUPPORTED_RESULTS = [
   'EquipHumans',
   'SetHumansHitpoints',
   'SetHumansScale',
+  'SetHumansFrostBlows',
   'SetHumansFightExperience',
   'SetCounter',
   'AddToCounter',

@@ -348,6 +348,7 @@
                 "misc": ["mead", "mead"],
                 "tool": "axe"
               },
+              "frostBlows": true,
               "hitpoints": 9999,
               "hx": 6,
               "hy": 6,
@@ -415,6 +416,7 @@
             },
             {
               "behaviourFlags": 4,
+              "frostBlows": true,
               "hitpoints": 500,
               "hx": 13,
               "hy": 9,
@@ -1888,7 +1890,7 @@
           ],
           "humans": [
             {
-              "behaviourFlags": 2097151,
+              "behaviourFlags": 1048575,
               "equipment": {
                 "armor": "mail",
                 "boots": "shoes"
@@ -4618,7 +4620,7 @@
               "other": [],
               "results": [
                 {
-                  "amount": 2097151,
+                  "amount": 1048575,
                   "flag": true,
                   "opcode": "SetPlayerBehaviourFlag",
                   "player": 0
@@ -4639,7 +4641,7 @@
               "other": [],
               "results": [
                 {
-                  "amount": 2097151,
+                  "amount": 1048575,
                   "flag": true,
                   "humanId": 1,
                   "opcode": "SetHumanBehaviourFlag"
@@ -5486,7 +5488,7 @@
               "other": [],
               "results": [
                 {
-                  "behaviour": 2097151,
+                  "behaviour": 1048575,
                   "hero": {
                     "name": "unarmed",
                     "ref": "name"
@@ -5510,7 +5512,7 @@
                 },
                 {
                   "amount": 2,
-                  "behaviour": 2097151,
+                  "behaviour": 1048575,
                   "humanId": 0,
                   "opcode": "SetHumanX",
                   "pinned": true,
@@ -5919,6 +5921,31 @@
             },
             {
               "active": false,
+              "debugName": "setPeopleFrostBlows",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "active": true,
+                  "humanId": 1,
+                  "opcode": "SetHumansFrostBlows"
+                },
+                {
+                  "active": false,
+                  "humanId": 0,
+                  "opcode": "SetHumansFrostBlows"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "setPeopleFightExperience",
               "descriptionStringId": -1,
               "goals": [
@@ -6014,7 +6041,7 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 138,
+                  "missionIndex": 139,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -9241,6 +9268,10 @@
                 {
                   "negated": true,
                   "opcode": "False"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

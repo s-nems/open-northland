@@ -241,6 +241,8 @@ export interface OwnResultArgs {
   };
   readonly SetHumansHitpoints: { readonly humanId: number; readonly hitpoints: number };
   readonly SetHumansScale: { readonly humanId: number; readonly scalePct: number };
+  /** Whether the blows and shots of the members of group `humanId` chill what they hit. */
+  readonly SetHumansFrostBlows: { readonly humanId: number; readonly active: boolean };
   readonly SetHumansFightExperience: { readonly humanId: number; readonly fightPoints: number };
   readonly SetCounter: { readonly counter: number; readonly value: number };
   readonly AddToCounter: { readonly counter: number; readonly amount: number };
@@ -351,6 +353,7 @@ export const OWN_RESULT_NAMES = [
   'EquipHumans',
   'SetHumansHitpoints',
   'SetHumansScale',
+  'SetHumansFrostBlows',
   'SetHumansFightExperience',
   'SetCounter',
   'AddToCounter',

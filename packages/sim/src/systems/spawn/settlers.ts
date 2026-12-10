@@ -25,6 +25,7 @@ import {
   Owner,
   Position,
   ScriptedLook,
+  setFrostBlows,
   setVisualScale,
   stampMissionBehaviour,
   stampMissionId,
@@ -254,6 +255,7 @@ export function createSettler(
     world.add(e, ScriptedLook, { recipes: [...spec.paletteRecipes] });
   }
   if (spec.scalePct !== undefined) setVisualScale(world, e, spec.scalePct);
+  if (spec.frostBlows === true) setFrostBlows(world, e, true);
   // The default stance is owned-only, so an unowned or golden settler carries no Stance at all.
   if (world.has(e, Owner)) stampDefaultStance(world, content, e);
   return e;

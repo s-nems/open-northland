@@ -502,6 +502,11 @@ export const RESULT_ROWS = {
   },
   setPeopleHitpoints: { category: 'people', aliases: ['hitpoints', 'health', 'life', 'hp', 'body'] },
   setPeopleScale: { category: 'people', aliases: ['size', 'scale', 'height', 'growth', 'body', 'giant'] },
+  setPeopleFrostBlows: {
+    category: 'people',
+    readings: byFlag('active'),
+    aliases: ['frost', 'freeze', 'chill', 'cold', 'ice', 'blow'],
+  },
   setPeopleFightExperience: {
     category: 'people',
     aliases: ['experience', 'veteran', 'fight', 'combat', 'training', 'xp'],

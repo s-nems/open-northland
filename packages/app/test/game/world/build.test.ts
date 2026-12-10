@@ -37,6 +37,7 @@ it("gives a placed person the map's own hit points and drawn size, and another h
           owner: HUMAN_PLAYER,
           hitpoints: POOL,
           scalePct: SCALE_PCT,
+          frostBlows: true,
         },
         { kind: 'human', jobType: JOB_BUILDER, tribe: VIKING, x: plain.hx, y: plain.hy, owner: HUMAN_PLAYER },
       ]),
@@ -45,6 +46,7 @@ it("gives a placed person the map's own hit points and drawn size, and another h
   const people = [...sim.world.canonicalQuery(components.Settler)];
   expect(people.map((e) => sim.world.get(e, components.Health).max)).toEqual([POOL, systems.HUMAN_HITPOINTS]);
   expect(people.map((e) => sim.world.tryGet(e, components.VisualScale)?.pct)).toEqual([SCALE_PCT, undefined]);
+  expect(people.map((e) => sim.world.has(e, components.FrostBlows))).toEqual([true, false]);
 });
 
 it("places a person of his seat's people, and one the map pins to his people as pinned", () => {

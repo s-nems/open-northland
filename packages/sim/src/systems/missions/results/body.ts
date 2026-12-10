@@ -1,4 +1,4 @@
-import { Health, ownerOf, Settler, setVisualScale } from '../../../components/index.js';
+import { Health, ownerOf, Settler, setFrostBlows, setVisualScale } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { ruledUnitPool } from '../../match/strength-rules.js';
 import { stageOf } from '../../readviews/index.js';
@@ -30,6 +30,15 @@ export function setScriptedHumansHitpoints(pass: MissionPass, humanId: number, h
 export function setScriptedHumansScale(pass: MissionPass, humanId: number, scalePct: number): void {
   const { world } = pass;
   for (const e of bodiesOf(world, humanId)) setVisualScale(world, e, scalePct);
+}
+
+/** Our line, not the original's: the blows and shots of every living member of group `humanId` chill
+ *  what they hit from now on, or no longer do. */
+export function setScriptedHumansFrostBlows(pass: MissionPass, humanId: number, active: boolean): void {
+  const { world } = pass;
+  for (const e of missionHumans(world, humanId)) {
+    if ((world.tryGet(e, Health)?.hitpoints ?? 0) > 0) setFrostBlows(world, e, active);
+  }
 }
 
 /** The members of group `humanId` a line may give a body of their own: living, and grown. */

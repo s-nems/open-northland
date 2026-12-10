@@ -184,8 +184,10 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'units[kind=person].equipment.misc': 'none',
   'units[kind=person].hitpoints': 'standard',
   'units[kind=person].scalePct': 'none',
+  'units[kind=person].frostBlows': 'none',
   'units[kind=monster].hitpoints': 'standard',
   'units[kind=monster].scalePct': 'none',
+  'units[kind=monster].frostBlows': 'none',
 };
 
 /** The meta document's optional fields. */

@@ -1,4 +1,3 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   ActionPace,
@@ -22,7 +21,7 @@ import {
   Owner,
   PathFollow,
   Position,
-  setMissionBehaviour,
+  setFrostBlows,
   stampMissionId,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -165,7 +164,7 @@ describe('frost', () => {
     expect(deaths).toMatchObject([{ kind: 'settlerDied', entity: e, frozen: true }]);
   });
 
-  it('applies frost from damaging melee blows via FROST_BLOWS trait or frost amulet without stacking', () => {
+  it('applies frost from damaging melee blows via frost blows or a frost amulet without stacking', () => {
     const base = testContent();
     const FROST_AMULET = 999;
     const sampleGood = base.goods[0];
@@ -216,9 +215,9 @@ describe('frost', () => {
     const dealt = wound && 'damage' in wound ? wound.damage : 0;
     expect(frostAt(sim.world, target, ctx.tick)).toBe(frostFromDamage(dealt, 100, FROST_BLOW_PCT));
 
-    // With FROST_BLOWS trait on a blow that pushes frost to full: freezes and beats flinch/stun in the same batch.
+    // With frost blows of his own on a blow that pushes frost to full: freezes and beats flinch/stun in the same batch.
     sim.world.remove(attacker, Equipment);
-    setMissionBehaviour(sim.world, attacker, MISSION_BEHAVIOUR.FROST_BLOWS, true);
+    setFrostBlows(sim.world, attacker, true);
     pending.length = 0;
     pending.push({ kind: 'stun', victim: target });
     resolveCombatHit(sim.world, ctx, attacker, target, { damage: 50 }, pending, 'melee');

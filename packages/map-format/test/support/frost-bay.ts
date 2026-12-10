@@ -138,6 +138,7 @@ const mainScript = {
       equipment: { tool: 'axe', misc: ['mead', 'mead'] },
       hitpoints: 9999,
       scalePct: 150,
+      frostBlows: true,
     },
     { id: 'u5', kind: 'person', hx: 12, hy: 8, seat: 1, profession: 'porter' },
     {
@@ -213,6 +214,7 @@ const mainScript = {
       behavior: ['passive'],
       hitpoints: 500,
       scalePct: 120,
+      frostBlows: true,
     },
     { id: 'u16', kind: 'vehicle', hx: 12, hy: 9, seat: 1, tribe: 'fjordfolk', vehicleType: 'skiff' },
   ],

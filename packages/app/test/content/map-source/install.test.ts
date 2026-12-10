@@ -396,6 +396,8 @@ describe('installing a catalogue entry', () => {
     // The sub-map's full records, then the last one's characters, that fill the cap exactly.
     const perRecord = sizeAt(1, 1) - sizeAt(0, 1);
     let full = Math.floor((MAX_MAP_DOCUMENT_BYTES - sizeAt(0, 1)) / perRecord);
+    // A later record's id has more digits than the first one's, so the estimate may overshoot.
+    while (sizeAt(full, 1) > MAX_MAP_DOCUMENT_BYTES) full--;
     // The last record keeps room for one character more, so only the cap refuses that.
     while (MAX_MAP_DOCUMENT_BYTES - sizeAt(full, 1) >= MAX_TEXT_CHARS - 1) full++;
     const rest = 1 + MAX_MAP_DOCUMENT_BYTES - sizeAt(full, 1);

@@ -140,6 +140,8 @@ export type SpawnCommand =
       /** How large the settler draws, in percent of its look's size (stamps a `VisualScale`); omit for full
        *  size. An imported payload holds it to the placed bounds (`PLACED_SCALE_MIN_PCT`..`MAX_PCT`). */
       readonly scalePct?: number;
+      /** His blows and shots chill what they hit (stamps a `FrostBlows`); omit for none. */
+      readonly frostBlows?: boolean;
     }
   | {
       /**

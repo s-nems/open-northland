@@ -260,7 +260,7 @@ lane width.
 - Keys in schema order. Absent optional fields are left out, never `null`. `null` marks only an
   unfilled rule line or computer seat field ("Typed lines").
 - Flags outside rule lines are written only as `true`, named for the exception (`active`, `visible`,
-  `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`), as is a condition's `not`; `false` is
+  `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`, `frostBlows`), as is a condition's `not`; `false` is
   refused. A rule line `flag` takes both values.
 - Required lists are always written. Optional lists refused empty: `lobby.hidden`, `switchedOff`,
   `counters`, a group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`, and
@@ -551,7 +551,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `profession`, `hero`, `stage`, `sex` | person | `profession` required | who he is ("Content names") |
 | `tribe` | person, vehicle | own people | the people of another tribe than the seat's; a hero always holds it. A vehicle's is the tribe whose look it is drawn in |
 | `noPeople` | person | none | `true`: no identity, `tribe`, equipment, home or work; placed idle in tribe 0, drawn nowhere, counted as an adult man of his seat, as the original places a nameless `sethuman` ([MISSIONS.md](MISSIONS.md)) |
-| `species` | monster | required | a monster species ("Content names"). A monster joins a `people` group and holds only `behavior`, `hitpoints` and `scalePct` beside it: no home, work, vehicle, experience, equipment or family |
+| `species` | monster | required | a monster species ("Content names"). A monster joins a `people` group and holds only `behavior`, `hitpoints`, `scalePct` and `frostBlows` beside it: no home, work, vehicle, experience, equipment or family |
 | `behavior` | person, monster, animal | none | trait names ("Masks") |
 | `home`, `work` | person | none | building units. Original behavior: a home takes him only with room for his family, a workplace only if it employs his trade and has a free post; a misfit attaches nothing |
 | `crews` | person | none | `{ vehicle, inside?: true }`: his vehicle, aboard with `inside` |
@@ -560,6 +560,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `equipment` | person | none | `{ weapon?, armor?, boots?, tool?, misc? }`, `misc` 1..4 carried goods. `weapon` is a soldier's alone: he holds the good, which plays him as its class, and stores the soldier's job. The job he is played as must allow each other slot (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown non-hero man what his trade may wear, a hero only carried goods that work without needs, women and children nothing |
 | `hitpoints` | person, monster | standard: his people's | 1..1000000, his own pool; he starts full and heals to it |
 | `scalePct` | person, monster | none: full | 50..200, never 100; changes only look and picking box about his feet |
+| `frostBlows` | person, monster | none | `true`: his damaging blows and shots chill what they hit ("Rule semantics" 32) |
 | `seat` | animal | required | a seat, or `'wild'` |
 | `species` | animal | required | animal tribe slug; also a tribe without a living record (butterflies), drawn and never simulated |
 
@@ -581,7 +582,7 @@ the original's bits.
 
 - An unnamed bit is written `bit<n>`, `n` 0..31, kept and lowered as is. `bit<n>` reads for every bit
   and parses to the bit's name where one exists. A bit named twice is refused.
-- Our own flags never take a free bit; they become named fields.
+- Our own flags never take a free bit; they become named fields, as a person's `frostBlows`.
 - The one named building trait, set by `setBuildingBehavior`, is bit 0, `indestructible`.
 
 ### Start
@@ -651,7 +652,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
   `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
-  `replacePeopleWeapon`, `setSeatLootless` and `setDarkness` stands for an original goal or result
+  `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople` and
+  `setPeopleFrostBlows` stands for an original goal or result
   (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
@@ -737,6 +739,8 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `darkness` | 0..100 (`FULL_DARKNESS_PCT`), percent of the way from the map's own light to a full night | |
 | `hitpointUnit` | `'points' \| 'percent'`: hit points, or a share in percent of each target's full hit points; in `'percent'` the line's hit points field (`HITPOINT_QUANTITIES`) holds 1..100 (`HEALTH_SHARE_MAX_PCT`), in `'points'` its own value's bounds | `percent: true` for `'percent'`; nothing for `'points'` |
 | `fishCount` | 1..300 (`FISH_PER_LINE_MAX`, ten full swarms) | |
+| `effect` | `'frost'` (`SCRIPT_EFFECTS`, `packages/data/src/missions/opcodes.ts`) | the name |
+| `effectShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a full effect | |
 
 Named forms (the untagged groups, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker
@@ -763,6 +767,8 @@ Fields with a meaning their name does not give:
 | `replacePeopleWeapon` | `weapon`, `newWeapon` | the weapon good a member fights with; the fresh one he takes up instead |
 | `setSeatLootless` | `lootless` | state after the line; false lets the seat's fallen drop their goods again |
 | `setDarkness` | `darknessPct` | how far the whole world's light falls toward a full night ("Rule semantics" 31); 0 lifts it |
+| `applyEffectInArea`, `applyEffectToPeople` | `effect`, `amountPct` | what is laid on each person; how much of a full effect ("Rule semantics" 32) |
+| `setPeopleFrostBlows` | `active` | state after the line; false takes the frost blows away |
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
@@ -929,6 +935,16 @@ MISSIONS.md's goal and result tables give.
     it; a save keeps it. It never brightens: a map already as dark keeps its own darkness. It changes no
     tint: `tintArea`'s colours stay on the ground under it. At 100 the night lamps burn as at a scripted
     night; each change fades over three seconds of game time. How a level looks is free to change.
+32. **Frost.** `applyEffectInArea` adds `amountPct` percent of a full frost to each living person of
+    its seat, or of every seat, within its area as the line runs, and `applyEffectToPeople` to each
+    living member of its group; 100 freezes a person solid at once. A person aboard a vehicle and one
+    already frozen take none. Frost slows a person's walking,
+    striking and working the more of it he holds, holds him in ice for a while once full, and melts by
+    itself. A person with `frostBlows` chills what his damaging blows and shots hit, by the share of the
+    target's full hit points the blow takes; a carried good that chills alike adds nothing to it.
+    `setPeopleFrostBlows` gives it to each living member of its group, or takes it away; a save keeps
+    it. How much frost slows, how long the ice holds, how fast frost melts and how much a blow chills
+    are free to change.
 
 ### Computer seats
 
@@ -1176,9 +1192,9 @@ player never sees. Equal bytes are one asset.
 - A room sends a joiner the main map's five documents and assets in one gzip envelope within the
   32 MiB relay limit ([NETWORK.md](../NETWORK.md#maps)). Sub-map documents never travel: sub-maps are
   single-player only. If the whole does not fit, the documents go alone and the joiner plays without
-  pictures and recordings: a 1500 x 1500 terrain gzips to about 11 MiB (measured on a synthetic terrain
-  of 600 ground patterns with an object on one node in twenty), so such a map sends at most about
-  21 MiB of assets with it. A map whose documents alone pass the limit cannot be played in a room. A delivered asset passes the installed-asset checks before it is stored or shown.
+  pictures and recordings. Estimate: a synthetic 1500 x 1500 terrain of 600 ground patterns with an
+  object on one node in twenty gzips to about 11 MiB, so a map of that size leaves about 20 MiB for its
+  other documents and assets. A map whose documents alone pass the limit cannot be played in a room. A delivered asset passes the installed-asset checks before it is stored or shown.
 
 ### Recording conversion
 

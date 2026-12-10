@@ -89,6 +89,8 @@ export type AuthoredPlacement =
       /** The settler's own hit point pool and drawn size in percent. */
       hitpoints?: number;
       scalePct?: number;
+      /** His blows and shots chill what they hit. */
+      frostBlows?: true;
     }
   | {
       /** A `setvehicle` row: the type by its `[vehicletype]` name, for an occupied seat only. */
@@ -311,6 +313,7 @@ export function resolveAuthoredPlacements(
       ...(equipment?.held !== undefined ? { equipment: equipment.held } : {}),
       ...(h.hitpoints !== undefined ? { hitpoints: h.hitpoints } : {}),
       ...(h.scalePct !== undefined ? { scalePct: h.scalePct } : {}),
+      ...(h.frostBlows === true ? { frostBlows: true as const } : {}),
     });
   }
   let skippedAnimals = 0;
