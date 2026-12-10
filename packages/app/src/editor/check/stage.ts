@@ -53,6 +53,9 @@ export interface CheckStage {
   rows(): readonly ProblemRow[];
   /** Read the rows again and draw the list and the walk's trail. */
   refresh(): void;
+  /** Whether Sprawdzenie is the open stage: a closed one draws its list when it opens, not on every
+   *  refresh while another stage shows. */
+  shown(open: boolean): void;
   step(direction: 1 | -1): void;
   /** Open the fix of finding `finding` of the row `row` stands for now, as its button in the list
    *  does. */
@@ -69,6 +72,9 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   /** The trail entry of the walk, and the sentence of the problem it stands on. */
   let walkTrail: TrailEntry | null = null;
   let about = '';
+  let showing = false;
+  /** The rows or the mark changed while the stage was closed, so the list draws when it opens. */
+  let behind = false;
   const stopAt = (index: number, finding: number): WalkStop | null => {
     const row = rows[index];
     return row === undefined ? null : { row, finding };
@@ -133,7 +139,10 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
       walkable: count > 0,
     };
   };
-  const draw = (): void => list.show(rows, listState());
+  const draw = (): void => {
+    behind = !showing;
+    if (showing) list.show(rows, listState());
+  };
 
   /** Where `finding` stands on the map the view draws; null for none there. */
   function placeOfFinding(finding: Finding | undefined): MapPoint | null {
@@ -216,6 +225,10 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
       const row = rows[whereIs(rows, mark)?.index ?? -1];
       if (row !== undefined) about = deps.sentence(row);
       walkTrail.relabel(trailText(), about);
+    },
+    shown(open) {
+      showing = open;
+      if (showing && behind) draw();
     },
     step,
     open(row, finding) {

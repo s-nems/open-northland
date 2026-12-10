@@ -1019,7 +1019,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     planSeats.setShown(next === 'rules');
     frame.setStage(next, panels.stretches(next));
     panels.show(next);
+    if (next !== 'check') check.shown(false);
     showProblems();
+    // Entering Sprawdzenie draws the rows just read, once.
+    if (next === 'check') check.shown(true);
     trail.stageOpened(next);
     if (next === 'objects') objects.opened();
     if (next === 'rules' && entering) rules.opened();

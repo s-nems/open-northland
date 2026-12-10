@@ -97,7 +97,9 @@ async function shellAround(problems: TestProblems, opening: StageId, field?: HTM
   const shown: ProblemSubject[] = [];
   const openStage = (next: StageId): void => {
     stage = next;
+    if (next !== 'check') check.shown(false);
     check.refresh();
+    if (next === 'check') check.shown(true);
     trail.stageOpened(next);
   };
   const trail = createTrail(
@@ -129,6 +131,7 @@ async function shellAround(problems: TestProblems, opening: StageId, field?: HTM
   });
   document.body.append(check.element, trail.element, ...(field === undefined ? [] : [field]));
   check.refresh();
+  check.shown(opening === 'check');
   const buttonIn = (root: Element, name: string): HTMLButtonElement | undefined =>
     [...root.querySelectorAll('button')].find((node) => node.textContent === name);
   return {
@@ -317,6 +320,19 @@ describe('the Check stage', () => {
     ).toEqual([
       'Sprawdzenie, czy gra wczyta mapę, nie ruszyło. Lista pokazuje to, co edytor sprawdził sam; spróbuje znowu po następnej zmianie.',
       'Gra wymieniła tylko część uwag (pominęła co najmniej 3). Popraw te z listy, a pokażą się kolejne.',
+    ]);
+  });
+
+  it('draws its list while closed only when it opens, with the rows read last', async () => {
+    const shell = await shellAround(problemsOf([row('blocks', 'players', 'noStart')]), 'terrain');
+    expect(shell.listButton('test.fix-noStart-0')).toBeUndefined();
+    shell.problems.list = [row('warning', 'players', 'noIron')];
+    shell.check.refresh();
+    expect(shell.listButton('test.fix-noIron-0')).toBeUndefined();
+    shell.check.shown(true);
+    expect([shell.listButton('test.fix-noStart-0'), shell.listButton('test.fix-noIron-0')]).toEqual([
+      undefined,
+      expect.any(HTMLButtonElement),
     ]);
   });
 
