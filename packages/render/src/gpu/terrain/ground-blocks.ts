@@ -23,10 +23,13 @@ const POSITION_BYTES = 2 * Float32Array.BYTES_PER_ELEMENT;
 
 /**
  * The map's ground meshed in {@link TERRAIN_CHUNK_TILES}-square blocks, kept by their place in paint
- * order, so an edit of a box of cells re-meshes or lifts only the blocks it reaches.
+ * order, so an edit of a box of cells re-meshes or lifts only the blocks it reaches. A block to be
+ * re-meshed waits until a cull shows it, so an edit's cost follows the screen, not the box.
  */
 export class GroundBlocks {
   private readonly byKey = new Map<number, TerrainChunk>();
+  /** The blocks whose mesh is stale, re-meshed by {@link meshShown}. */
+  private readonly stale = new Set<number>();
   /** The highest lift every block's cull box is padded by. */
   private paddedLift: number;
 
@@ -45,32 +48,48 @@ export class GroundBlocks {
     return this.byKey.values();
   }
 
-  /** Re-mesh every block `box` meets, each swapped in at its old child index and shown as it was. */
-  rebuild(box: CellBox): TerrainChunk[] {
-    return this.blocksMeeting(box).map((block) => this.remesh(block));
+  /** Mark every block `box` meets to be re-meshed. */
+  rebuild(box: CellBox): void {
+    for (const key of blockKeysMeeting(box, this.terrain.width)) {
+      if (this.byKey.has(key)) this.stale.add(key);
+    }
   }
 
   /**
    * Rewrite in place the lifted y of every vertex on the node of an `edited` cell, whose elevation
    * changed, and upload the rewritten range of each mesh. A block whose flat triangles bake their cell's
-   * shade into a tint is re-meshed instead, since the shade around the edit changed too.
+   * shade into a tint is marked to be re-meshed instead, since the shade around the edit changed too.
    */
-  lift(edited: CellBox): TerrainChunk[] {
+  lift(edited: CellBox): void {
     const lift = liftFn(this.terrain, this.elevation);
-    const rebuilt: TerrainChunk[] = [];
     // A cell's triangles reach one row down and one column across, so the triangles on an edited node,
     // and the cells whose shade the edit changed, lie in the edited box grown by one.
     const reach = growBox(edited, 1, this.terrain.width, this.terrain.height);
-    for (const block of this.blocksMeeting(reach)) {
+    for (const key of blockKeysMeeting(reach, this.terrain.width)) {
+      const block = this.byKey.get(key);
+      if (block === undefined || this.stale.has(key)) continue;
       if (bakesShade(block)) {
-        rebuilt.push(this.remesh(block));
+        this.stale.add(key);
         continue;
       }
       for (const child of block.container.children) {
         if (child instanceof Mesh) liftVertices(child.geometry, edited, lift);
       }
     }
-    return rebuilt;
+  }
+
+  /** Re-mesh the marked blocks a cull shows, each swapped in at its old child index and shown; returns
+   *  them. */
+  meshShown(): TerrainChunk[] {
+    if (this.stale.size === 0) return [];
+    const meshed: TerrainChunk[] = [];
+    for (const key of this.stale) {
+      const block = this.byKey.get(key);
+      if (block !== undefined && !block.container.visible) continue;
+      this.stale.delete(key);
+      if (block !== undefined) meshed.push(this.remesh(block));
+    }
+    return meshed;
   }
 
   /** Pad every block's cull box by the map's highest lift once an edit raised it. */
@@ -84,10 +103,7 @@ export class GroundBlocks {
   destroy(): void {
     for (const chunk of this.byKey.values()) destroyTerrainMeshes(chunk.container);
     this.byKey.clear();
-  }
-
-  private blocksMeeting(box: CellBox): TerrainChunk[] {
-    return blockKeysMeeting(box, this.terrain.width).flatMap((key) => this.byKey.get(key) ?? []);
+    this.stale.clear();
   }
 
   private remesh(old: TerrainChunk): TerrainChunk {

@@ -178,20 +178,15 @@ export class TerrainLayer {
     map.elevation.raiseMaxLift(box);
     const reach = (cells: number): CellBox => growBox(box, cells, terrain.width, terrain.height);
     shading.recompose(terrain.brightness, terrain.elevation, reach(SHADE_EDIT_REACH));
-    let rebuilt: TerrainChunk[];
     if (edit === 'ground') {
       this.updateWater(map, box);
-      rebuilt = map.blocks.rebuild(reach(GROUND_EDIT_REACH));
+      map.blocks.rebuild(reach(GROUND_EDIT_REACH));
     } else {
-      rebuilt = map.blocks.lift(box);
+      map.blocks.lift(box);
     }
     map.blocks.refit();
-    for (const chunk of rebuilt) {
-      this.bindColours(chunk);
-      this.roads?.swapChunk(chunk);
-    }
     this.roads?.relift(box);
-    // A raised cull box or a swapped block: the next cull walks every block again.
+    // A raised cull box or a block to re-mesh: the next cull walks every block again.
     this.culled = null;
   }
 
@@ -256,7 +251,8 @@ export class TerrainLayer {
   }
 
   /** A bounded minimum zoom keeps the visible-block count small even fully zoomed out. A repeat of
-   *  the last cull's box only re-meshes the road blocks laid since, as every block shows as it did. */
+   *  the last cull's box only re-meshes the road blocks laid since, as every block shows as it did.
+   *  The blocks an edit left to re-mesh are meshed once a cull shows them. */
   cull(vp: Viewport): void {
     const last = this.culled;
     if (
@@ -272,6 +268,10 @@ export class TerrainLayer {
     for (const chunk of this.map?.blocks.chunks() ?? []) {
       chunk.container.visible = aabbIntersects(vp, chunk);
       this.roads?.cullChunk(chunk);
+    }
+    for (const chunk of this.map?.blocks.meshShown() ?? []) {
+      this.bindColours(chunk);
+      this.roads?.swapChunk(chunk);
     }
     this.roads?.meshVisible();
     this.culled = vp;
