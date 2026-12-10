@@ -68,9 +68,14 @@ export interface BuiltMapWorld extends BuiltWorld<MapWorldPlacements> {
 
 /**
  * Build or restore the world standing at a tick boundary; throws when a save does not fit it. A fresh
- * world takes over `terrain`, which an earlier world of the same map, IR and content gave.
+ * world takes over `terrain`, which an earlier world of the same map, IR and content gave; `stepped`
+ * false builds one that is never stepped ({@link MapWorldOptions.stepped}).
  */
-export function buildMapWorldFromInputs(inputs: MapWorldInputs, terrain?: WorldTerrain): BuiltMapWorld {
+export function buildMapWorldFromInputs(
+  inputs: MapWorldInputs,
+  terrain?: WorldTerrain,
+  stepped = true,
+): BuiltMapWorld {
   const { ir, map, script, session, save } = inputs;
   // The render layers read the raw map; the sim runs on the collision resolution of the same map.
   const seated = sessionMapScript(session, script, ir);
@@ -105,6 +110,7 @@ export function buildMapWorldFromInputs(inputs: MapWorldInputs, terrain?: WorldT
     missions: inputs.missions,
     seatTribes: seated.remap,
     ...(terrain === undefined ? {} : { terrain }),
+    stepped,
   });
   return {
     sim: world.sim,

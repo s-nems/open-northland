@@ -99,6 +99,7 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
       save: null,
     },
     terrain,
+    false,
   );
   const { sim, extras } = built;
   const { tick, entities: started } = sim.snapshot();

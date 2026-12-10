@@ -103,6 +103,9 @@ export interface MapWorldOptions extends SimSessionRules {
   /** The terrain of an earlier world of this `map`, `ir` and content, which is stepped no more: the
    *  world takes it over instead of making its own. */
   readonly terrain?: WorldTerrain;
+  /** False for a world that is never stepped, as the editor's preview: its derived indexes build on their
+   *  first read instead of ahead of the first tick. True when omitted. */
+  readonly stepped?: boolean;
 }
 
 /**
@@ -149,7 +152,7 @@ export function buildMapWorld(options: MapWorldOptions): MapWorld {
   applySessionRules(sim, options);
   const { harvestablePlacements, pooledPlacements } = spawnHarvestables(sim, options);
   sim.step();
-  warmWorldIndexes(sim);
+  if (options.stepped !== false) warmWorldIndexes(sim);
   enableScript(sim, options);
   const graph = sim.terrain;
   return {
