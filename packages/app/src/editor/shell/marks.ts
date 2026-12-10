@@ -29,15 +29,14 @@ export interface StageMark {
 }
 
 /**
- * A stage tab's mark: its own rows that block play, else its warnings, else whether the author began
- * the stage. The Check stage speaks for the whole map, and its tick means nothing is left to do.
+ * A stage tab's mark: its own rows that block play, else its warnings, else a ring while it has steps
+ * left before the first game, else a tick. The Check stage speaks for the whole map.
  */
-export function stageMark(stage: StageId, problems: readonly ProblemRow[], started: boolean): StageMark {
+export function stageMark(stage: StageId, problems: readonly ProblemRow[]): StageMark {
   const counts = countProblems(problems, stage === 'check' ? undefined : stage);
   if (counts.blocks > 0) return { state: 'blocking', count: counts.blocks };
   if (counts.warnings > 0) return { state: 'warnings', count: counts.warnings };
-  if (stage === 'check') return { state: counts.todo > 0 ? 'empty' : 'started', count: 0 };
-  return { state: started ? 'started' : 'empty', count: 0 };
+  return { state: counts.todo > 0 ? 'empty' : 'started', count: 0 };
 }
 
 export interface ProblemSummary {

@@ -76,7 +76,7 @@ describe('the problem list', () => {
     await listOf(rows);
     expect(rowsOf('blocks')).toHaveLength(4);
     for (const stage of STAGES) {
-      const { state, count } = stageMark(stage, rows, true);
+      const { state, count } = stageMark(stage, rows);
       const own = (section: ProblemSection) => rowsOf(section, stage === 'check' ? undefined : stage).length;
       if (state === 'blocking') expect(count).toBe(own('blocks'));
       else if (state === 'warnings') expect([count, own('blocks')]).toEqual([own('warning'), 0]);

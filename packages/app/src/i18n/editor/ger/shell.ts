@@ -56,8 +56,8 @@ export const shell = {
   libraryTip: 'Alle deine Karten und der Weg zurück ins Menü',
   stagesLabel: 'Arbeitsschritte an der Karte',
   stageState: {
-    empty: 'noch nichts',
-    started: 'begonnen',
+    empty: 'Schritte offen',
+    started: 'nichts zu beheben',
     warnings: 'zu prüfen',
     blocking: 'verhindert das Spiel',
   },

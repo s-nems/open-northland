@@ -131,8 +131,6 @@ import './shell.css';
 
 export type { CursorPosition } from './status/position.js';
 
-/** A map the editor opens from the game is past every stage's first steps. */
-const STARTED: ReadonlySet<StageId> = new Set(STAGES);
 /** The node lanes the layers of the map's objects draw, beside the shoals. */
 const OBJECT_LANES: ReadonlySet<string> = new Set([
   'objectType',
@@ -685,7 +683,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       ownerColour: deps.ownerColour,
     },
   });
-  const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
+  const markOf = (id: StageId): StageMark => stageMark(id, check.rows());
   // „Zapisz do pliku” of the open map, a draft while the game refuses it.
   const openExport = createOpenMapExport({
     editorWords: words,

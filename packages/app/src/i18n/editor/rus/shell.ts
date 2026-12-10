@@ -53,8 +53,8 @@ export const shell = {
   libraryTip: 'Все ваши карты и возврат в меню',
   stagesLabel: 'Этапы работы над картой',
   stageState: {
-    empty: 'пока пусто',
-    started: 'начат',
+    empty: 'остались шаги',
+    started: 'замечаний нет',
     warnings: 'стоит проверить',
     blocking: 'мешает игре',
   },

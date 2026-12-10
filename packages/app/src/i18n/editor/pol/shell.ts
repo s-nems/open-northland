@@ -54,8 +54,8 @@ export const shell = {
   libraryTip: 'Wszystkie twoje mapy i powrót do menu',
   stagesLabel: 'Etapy pracy nad mapą',
   stageState: {
-    empty: 'jeszcze nic',
-    started: 'zaczęty',
+    empty: 'kroki do zrobienia',
+    started: 'bez uwag',
     warnings: 'do sprawdzenia',
     blocking: 'blokuje grę',
   },

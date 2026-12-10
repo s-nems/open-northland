@@ -52,8 +52,8 @@ export const shell = {
   libraryTip: '你的所有地圖，以及返回選單',
   stagesLabel: '地圖的工作階段',
   stageState: {
-    empty: '尚無內容',
-    started: '已開始',
+    empty: '還有步驟',
+    started: '沒有問題',
     warnings: '待檢查',
     blocking: '無法遊戲',
   },
