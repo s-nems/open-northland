@@ -349,6 +349,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         { addMapObjects: () => {}, removeMapObject: () => {}, moveMapObjects: () => {} },
         async () => ({ sprites: [], byPlacement: new Map() }),
         0,
+        new Uint8Array(terrain.width * terrain.height),
       );
       const objects = await landscape.load();
       const named = ({ types, placements, levels }: typeof objects) =>
@@ -412,6 +413,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         layerOf(drawn),
         mapObjectLoader(ir, ...fields),
         walkFootprintReach(ir),
+        ground.moved,
       );
       await landscape.load();
       const bridge = bindModelToView({
@@ -442,7 +444,14 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         const whole = terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir));
         expect(drawnLanes(ground.drawn)).toEqual(drawnLanes(whole));
         const loaded = new Set<MapObjectSprite>();
-        await createDrawnLandscape(terrain, layerOf(loaded), mapObjectLoader(ir, ...fields), 0).load();
+        const unmoved = new Uint8Array(width * height);
+        await createDrawnLandscape(
+          terrain,
+          layerOf(loaded),
+          mapObjectLoader(ir, ...fields),
+          0,
+          unmoved,
+        ).load();
         expect(placed(drawn)).toEqual(placed(loaded));
       };
 

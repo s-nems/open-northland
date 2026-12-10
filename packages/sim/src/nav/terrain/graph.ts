@@ -213,16 +213,13 @@ export class TerrainGraph extends TerrainEdges {
    * {@link buildTerrainGraph} makes of `map` with them, built at a cost that follows `changed` but for
    * copying the lanes. It holds no road; this graph stays as it is.
    */
-  patched(
-    map: TerrainMap,
-    changed: NodeBox | null,
-    typeIds: Int32Array = Int32Array.from(map.typeIds),
-  ): TerrainGraph {
+  patched(map: TerrainMap, changed: NodeBox | null): TerrainGraph {
     if (map.width !== this.width || map.height !== this.height) {
       throw new Error(
         `terrain graph of ${this.width}x${this.height} nodes patched for a ${map.width}x${map.height} map`,
       );
     }
+    const typeIds = Int32Array.from(map.typeIds);
     if (changed !== null) {
       for (let y = changed.minHy; y <= changed.maxHy; y++) {
         for (let node = y * this.width + changed.minHx; node <= y * this.width + changed.maxHx; node++) {

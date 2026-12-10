@@ -56,8 +56,8 @@ export interface DrawnLandscape {
   load(): Promise<MapObjectsData>;
   /** The object lanes changed inside `box`. */
   objectsChanged(box: NodeBox): void;
-  /** The heights or the shade changed inside `box`: the objects whose node or walk footprint lies on
-   *  it take the new ground. With the moved cells given, only the objects near a moved cell of `box`. */
+  /** The heights or the shade changed inside `box`: the objects whose node or walk footprint lies near
+   *  a moved cell of it take the new ground. */
   groundChanged(box: CellBox): void;
   /** The nodes the world draws itself or stands on, row-major over the half-cell lattice. */
   setBare(nodes: ReadonlySet<number>): void;
@@ -85,14 +85,13 @@ function standsNearMoved(cells: MovedCells, hx: number, hy: number, footprintRea
   return cells.anyWithin(first(hx), last(hx), first(hy), last(hy));
 }
 
-/** `moved` marks the cells whose height or shade moved (`GroundScene.moved`); without it a ground change
- *  places every object of its box again. */
+/** `moved` marks the cells whose height or shade moved (`GroundScene.moved`). */
 export function createDrawnLandscape(
   terrain: EditorTerrain,
   surface: LandscapeSurface,
   loader: MapObjectLoader,
   footprintReach: number,
-  moved?: Uint8Array,
+  moved: Uint8Array,
 ): DrawnLandscape {
   const { lanes, names } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
@@ -218,12 +217,9 @@ export function createDrawnLandscape(
       }),
     groundChanged: (box) => {
       // Taken now, when the renderer has drawn the moved cells of `box`: a later change marks its own.
-      const cells = moved === undefined ? undefined : takeMovedCells(moved, terrain.width, box);
+      const cells = takeMovedCells(moved, terrain.width, box);
       if (cells === null) return;
-      const keep =
-        cells === undefined
-          ? undefined
-          : (hx: number, hy: number) => standsNearMoved(cells, hx, hy, footprintReach);
+      const keep = (hx: number, hy: number): boolean => standsNearMoved(cells, hx, hy, footprintReach);
       enqueue(async () => {
         await refresh(
           {

@@ -99,10 +99,17 @@ function openMap(): { model: MapModel; terrain: EditorTerrain } {
 function drawn() {
   const { model, terrain } = openMap();
   const fake = layer(terrain, new Map());
-  const landscape = createDrawnLandscape(terrain, fake.surface, fake.loader, REACH);
+  const moved = new Uint8Array(WIDTH * HEIGHT);
+  const landscape = createDrawnLandscape(terrain, fake.surface, fake.loader, REACH, moved);
   model.listen((change) => {
     if (change.kind === 'nodes') landscape.objectsChanged(change.box);
-    else if (change.kind === 'cells' && change.lane === 'elevation') landscape.groundChanged(change.box);
+    else if (change.kind === 'cells' && change.lane === 'elevation') {
+      // As the ground marks them: every cell of the box moved.
+      const { minCol, maxCol, minRow, maxRow } = change.box;
+      for (let row = minRow; row <= maxRow; row++)
+        moved.fill(1, row * WIDTH + minCol, row * WIDTH + maxCol + 1);
+      landscape.groundChanged(change.box);
+    }
   });
   return { model, terrain, landscape, ...fake };
 }
@@ -264,6 +271,7 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
         return loaded;
       },
       REACH,
+      new Uint8Array(WIDTH * HEIGHT),
     );
     const loading = landscape.load();
     const edit = model.editTerrain(null);
@@ -298,7 +306,7 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
       return { sprites: [...byPlacement.values()], byPlacement };
     };
     const surface: LandscapeSurface = { addMapObjects() {}, removeMapObject() {}, moveMapObjects() {} };
-    const landscape = createDrawnLandscape(terrain, surface, loader, REACH);
+    const landscape = createDrawnLandscape(terrain, surface, loader, REACH, new Uint8Array(WIDTH * HEIGHT));
     await landscape.load();
     // The tree at (2, 2): its picture spans 60 to 80 px below its feet.
     const x = halfCellToScreenX(TREE.hx, TREE.hy);
