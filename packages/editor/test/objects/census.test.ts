@@ -17,9 +17,10 @@ const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
 /** A map tall enough for its node rows to fill more than two bands of the census. */
 const WIDE = 40;
 const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
-const kind = (name: string, category: LandscapeKind['category']): LandscapeKind => ({
+const kind = (name: string, section: LandscapeKind['section']): LandscapeKind => ({
   name,
-  category,
+  section,
+  part: null,
   ground: { anywhere: true, land: true, water: true },
   ownable: false,
   grows: false,
@@ -66,17 +67,17 @@ describe('the census of the map', () => {
     edit.finish(STEP);
     // A list the loader would refuse: the census still reads only the lattice.
     (model.main.terrain.fish as FishShoal[]).push({ hx: NODE_WIDTH, hy: 0, count: 2 });
-    expect(createObjectCounts(model.main, KINDS, OWNED).census().categories.get('fish')).toBe(1);
+    expect(createObjectCounts(model.main, KINDS, OWNED).census().sections.get('fish')).toBe(1);
     expect(findHits(model.main, KINDS, { by: 'kind', kind: { thing: 'shoal' } }, OWNED)).toEqual([
       { hx: 4, hy: 4 },
     ]);
   });
 
-  it('counts each category, animals by head, and leaves out what a closed seat owns', () => {
+  it('counts each section, animals by head, and leaves out what a closed seat owns', () => {
     const census = createObjectCounts(opened().main, KINDS, OWNED).census();
-    expect(Object.fromEntries(census.categories)).toEqual({
+    expect(Object.fromEntries(census.sections)).toEqual({
       plants: 2,
-      other: 1,
+      ornaments: 1,
       fish: 1,
       animals: 3,
       people: 1,
@@ -100,21 +101,23 @@ describe('the census of the map', () => {
     expect(hiddenUnits(open)).toEqual(new Map());
   });
 
-  it('finds every object of a kind or a category in reading order', () => {
+  it('finds every object of a kind, a section or a department in reading order', () => {
     const { main } = opened();
     const tree = { thing: 'landscape', name: 'tree' } as const;
     expect(findHits(main, KINDS, { by: 'kind', kind: tree }, OWNED)).toEqual([
       { hx: 9, hy: 1 },
       { hx: 3, hy: 5 },
     ]);
-    expect(findHits(main, KINDS, { by: 'category', category: 'animals' }, OWNED)).toEqual([
+    expect(findHits(main, KINDS, { by: 'filter', filter: 'animals' }, OWNED)).toEqual([
       { hx: 6, hy: 6 },
       { hx: 7, hy: 6 },
       { hx: 0, hy: 9 },
     ]);
     // The person of seat 0 stands on (1, 1); seat 1 is closed.
-    expect(findHits(main, KINDS, { by: 'category', category: 'people' }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
-    expect(findHits(main, KINDS, { by: 'category', category: 'buildings' }, OWNED)).toEqual([]);
+    expect(findHits(main, KINDS, { by: 'filter', filter: 'people' }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
+    expect(findHits(main, KINDS, { by: 'filter', filter: 'buildings' }, OWNED)).toEqual([]);
+    // „Przyroda” holds the trees, the shoal and the deer.
+    expect(findHits(main, KINDS, { by: 'filter', filter: 'nature' }, OWNED)).toHaveLength(6);
     const carriers = { thing: 'owned', kind: 'person:carrier' } as const;
     expect(findHits(main, KINDS, { by: 'kind', kind: carriers }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
   });
@@ -126,7 +129,7 @@ describe('the census of the map', () => {
     const told = model.listen((change) => {
       if (change.kind === 'nodes' && change.lane === 'objectType') counts.changed(change.box);
     });
-    const trees = () => counts.census().categories.get('plants');
+    const trees = () => counts.census().sections.get('plants');
     const plant = (rows: readonly number[]) => {
       const edit = model.editTerrain(null);
       const tree = edit.nameIndex('objects', 'tree');
@@ -150,7 +153,7 @@ describe('the census of the map', () => {
   it('counts anew once a resize puts another terrain in place, and once its undo puts the old one back', () => {
     const model = opened();
     const counts = createObjectCounts(model.main, KINDS, OWNED);
-    const trees = () => counts.census().categories.get('plants');
+    const trees = () => counts.census().sections.get('plants');
     expect(trees()).toBe(2);
     // Half the width, kept on the west: the tree at node (9, 1) is cut off.
     const frame = { width: WIDTH / 2, height: HEIGHT, west: 0, north: 0 };

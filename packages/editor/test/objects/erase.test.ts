@@ -17,12 +17,13 @@ const HEIGHT = 12;
 const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
 const STEP = { name: { key: 'objects.steps.erase', params: {} }, stage: 'objects' } as const;
 const node = (hx: number, hy: number) => hy * NODE_WIDTH + hx;
-const kind = (name: string, category: LandscapeKind['category']): LandscapeKind => ({
+const kind = (name: string, section: LandscapeKind['section']): LandscapeKind => ({
   name,
-  category,
+  section,
+  part: null,
   ground: { anywhere: false, land: true, water: false },
   ownable: false,
-  grows: category === 'plants',
+  grows: section === 'plants',
   chest: false,
   highest: 1,
   states: 1,
@@ -117,7 +118,7 @@ describe('the eraser', () => {
     expect(history.nextUndo).toBeNull();
   });
 
-  it('marks only the category the filter names, and leaves no step for a stroke that marked nothing', () => {
+  it('marks only the section or the department the filter names, and leaves no step for a stroke that marked nothing', () => {
     const model = opened();
     const history = createHistory();
     const covered = brushNodes(model.main.terrain, { hx: 10, hy: 10 }, 3);
@@ -131,6 +132,14 @@ describe('the eraser', () => {
     const animals = eraserMarks(model.main, KINDS, 'animals', NO_BUILDING);
     animals.mark(covered);
     expect([...animals.marked.units]).toEqual(['u9']);
+    // A department takes every section of it: the tree, the rock, the shoal and the deer.
+    const nature = eraserMarks(model.main, KINDS, 'nature', NO_BUILDING);
+    nature.mark(covered);
+    expect([nature.marked.nodes.size, nature.marked.shoals.size, [...nature.marked.units]]).toEqual([
+      2,
+      1,
+      ['u9'],
+    ]);
     const people = eraserMarks(model.main, KINDS, 'people', NO_BUILDING);
     people.mark(covered);
     expect([...people.marked.units]).toEqual(['u10']);

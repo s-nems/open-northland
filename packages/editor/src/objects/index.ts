@@ -76,17 +76,6 @@ export {
   writtenIdentity,
 } from './identity-offers.js';
 export {
-  DECOR_GROUPS,
-  displacementSetsOf,
-  hiddenGraphic,
-  type KindGroup,
-  OTHER_GROUPS,
-  otherGroupOf,
-  PLANT_GROUPS,
-  plantGroupOf,
-} from './kind-groups.js';
-export {
-  type CategoryFilter,
   CONDITION_PCT,
   conditionLevel,
   conditionPct,
@@ -99,11 +88,8 @@ export {
   landscapeRefusal,
   landscapeRefusals,
   NO_COVER,
-  OBJECT_CATEGORIES,
-  type ObjectCategory,
   placeLandscapeObject,
   placeLandscapeObjects,
-  unitCategory,
 } from './landscape.js';
 export {
   freePosts,
@@ -208,6 +194,13 @@ export {
   writeScatter,
 } from './scatter.js';
 export {
+  familyOf,
+  NAME_NUMBERS,
+  RESIDUAL_SECTION,
+  SECTION_PARTS,
+  type SectionPart,
+} from './sections.js';
+export {
   type CopiedLandscape,
   type CopiedObjects,
   copiedCount,
@@ -236,6 +229,18 @@ export {
   type StandWhy,
 } from './set-edit.js';
 export { beginObjectTintStroke, type ObjectTintStroke } from './tint.js';
+export {
+  departmentOf,
+  filterTakes,
+  OBJECT_SECTIONS,
+  OBJECT_TREE,
+  type ObjectBranch,
+  type ObjectDepartment,
+  type ObjectFilter,
+  type ObjectSection,
+  rarelyPlacedIn,
+  unitSection,
+} from './tree.js';
 export {
   jobAs,
   type PeopleChange,

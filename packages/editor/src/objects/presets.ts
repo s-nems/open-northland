@@ -1,5 +1,6 @@
 import type { Seat } from '@open-northland/data';
-import type { LandscapeKind, ObjectCategory } from './landscape.js';
+import type { LandscapeKind } from './landscape.js';
+import type { ObjectSection } from './tree.js';
 
 /**
  * The presets of the brush of „Postaw”: what one stroke sows and where each part
@@ -99,13 +100,13 @@ const PRESET_IDS = [
 ] as const;
 type PresetId = (typeof PRESET_IDS)[number];
 
-/** What a stroke of landscape objects sows: its catalogue category, its parts, the share of the brush's
+/** What a stroke of landscape objects sows: its catalogue section, its parts, the share of the brush's
  *  free nodes it sows at „Gęstość” 3, how strongly it gathers in clumps (0 evenly to 1 in clumps with
  *  clearings between), and the steepest ground it grows on, the most its node's corners differ in height,
  *  null for any. */
 export interface LandscapeSowing {
   readonly sows: 'landscape';
-  readonly category: ObjectCategory;
+  readonly section: ObjectSection;
   readonly parts: readonly LandscapePart[];
   readonly share: number;
   readonly clumping: number;
@@ -115,7 +116,7 @@ export interface LandscapeSowing {
 /** What a stroke of animals sows: its parts and the cells' width between two herds at „Gęstość” 3. */
 export interface HerdSowing {
   readonly sows: 'herds';
-  readonly category: 'animals';
+  readonly section: 'animals';
   readonly parts: readonly HerdPart[];
   readonly spacing: number;
   /** The player the herds belong to; wild where absent. */
@@ -125,7 +126,7 @@ export interface HerdSowing {
 /** What a stroke of fish shoals sows: the cells' width between two shoals at „Gęstość” 3. */
 export interface ShoalSowing {
   readonly sows: 'shoals';
-  readonly category: 'fish';
+  readonly section: 'fish';
   readonly spacing: number;
 }
 
@@ -241,7 +242,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'forest',
     sows: 'landscape',
-    category: 'plants',
+    section: 'plants',
     parts: [
       { weight: LEADS, kinds: BEECHES },
       { weight: FILLS, kinds: { meadow: numbered('walnut #', 1, 3), snow: ['walnut snow 01'] } },
@@ -255,7 +256,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'conifers',
     sows: 'landscape',
-    category: 'plants',
+    section: 'plants',
     parts: [
       { weight: LEADS, kinds: FIRS },
       { weight: LEADS, kinds: { meadow: numbered('pine #', 1, 2), snow: numbered('snow pine #', 1, 2) } },
@@ -268,7 +269,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'beeches',
     sows: 'landscape',
-    category: 'plants',
+    section: 'plants',
     parts: [
       { weight: NEARLY_ALL, kinds: BEECHES },
       { weight: SELDOM, kinds: BUSHES },
@@ -280,7 +281,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'palms',
     sows: 'landscape',
-    category: 'plants',
+    section: 'plants',
     parts: [{ weight: LEADS, kinds: { meadow: numbered('palm #', 1, 4), desert: numbered('palm #', 1, 4) } }],
     share: PALM_SHARE,
     clumping: GROVE_CLUMPING,
@@ -289,7 +290,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'deadTrees',
     sows: 'landscape',
-    category: 'plants',
+    section: 'plants',
     parts: [{ weight: LEADS, kinds: DEAD_TREES }],
     share: DEAD_TREE_SHARE,
     clumping: LOOSE_CLUMPING,
@@ -298,7 +299,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'mushrooms',
     sows: 'landscape',
-    category: 'plants',
+    section: 'plants',
     parts: [
       {
         weight: NEARLY_ALL,
@@ -314,7 +315,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'justMushrooms',
     sows: 'landscape',
-    category: 'plants',
+    section: 'plants',
     parts: [{ weight: LEADS, kinds: { meadow: MUSHROOMS, mud: MUSHROOMS }, word: 'mushrooms' }],
     share: MUSHROOM_SHARE,
     clumping: MUSHROOM_CLUMPING,
@@ -323,7 +324,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'herbs',
     sows: 'landscape',
-    category: 'plants',
+    section: 'plants',
     parts: [
       { weight: LEADS, kinds: { meadow: ['herb mine 01'], desertStone: ['herb mine 01'] }, word: 'herbs' },
       { weight: SELDOM, kinds: { meadow: ['herb 01'] }, word: 'bloom' },
@@ -346,7 +347,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'rubble',
     sows: 'landscape',
-    category: 'rocks',
+    section: 'rocks',
     parts: [
       { weight: LEADS, kinds: rocks(SMALL_ROCKS), word: 'smallRocks' },
       { weight: FILLS, kinds: ROCK_REMAINS, word: 'rockRemains' },
@@ -367,7 +368,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'bigRocks',
     sows: 'landscape',
-    category: 'rocks',
+    section: 'rocks',
     parts: [{ weight: LEADS, kinds: rocks(LARGE_ROCKS), word: 'largeRocks' }],
     share: BOULDER_SHARE,
     clumping: LOOSE_CLUMPING,
@@ -376,7 +377,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'iron',
     sows: 'landscape',
-    category: 'deposits',
+    section: 'deposits',
     parts: [{ weight: LEADS, kinds: { mountain: numbered('iron mine #', 1, 3) } }],
     share: IRON_SHARE,
     clumping: SEAM_CLUMPING,
@@ -385,7 +386,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'gold',
     sows: 'landscape',
-    category: 'deposits',
+    section: 'deposits',
     parts: [{ weight: LEADS, kinds: { mountain: numbered('gold mine #', 1, 3) } }],
     share: GOLD_SHARE,
     clumping: SEAM_CLUMPING,
@@ -394,7 +395,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'quarry',
     sows: 'landscape',
-    category: 'deposits',
+    section: 'rocks',
     parts: [
       { weight: LEADS, kinds: rocks(MEDIUM_ROCKS), word: 'mediumRocks' },
       { weight: LEADS, kinds: rocks(LARGE_ROCKS), word: 'largeRocks' },
@@ -406,7 +407,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'clay',
     sows: 'landscape',
-    category: 'deposits',
+    section: 'deposits',
     parts: [{ weight: LEADS, kinds: { mud: numbered('clay mine #', 1, 2) } }],
     share: CLAY_SHARE,
     clumping: SEAM_CLUMPING,
@@ -415,7 +416,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'game',
     sows: 'herds',
-    category: 'animals',
+    section: 'animals',
     parts: [
       { weight: LEADS, species: 'deer', herd: DEER_HERD },
       { weight: SELDOM, species: 'stags', herd: DEER_HERD },
@@ -427,14 +428,14 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'predators',
     sows: 'herds',
-    category: 'animals',
+    section: 'animals',
     parts: [
       { weight: LEADS, species: 'wolves', herd: WOLF_PACK },
       { weight: SELDOM, species: 'bears', herd: BEAR_HERD },
     ],
     spacing: PREDATOR_SPACING,
   },
-  { id: 'fishing', sows: 'shoals', category: 'fish', spacing: SHOAL_SPACING },
+  { id: 'fishing', sows: 'shoals', section: 'fish', spacing: SHOAL_SPACING },
 ];
 
 /** „Gęstość”: 1 to 5, 3 as the stage opens. */
@@ -490,7 +491,7 @@ function alone(
   const kinds = Object.fromEntries(grounds.map((ground) => [ground, [kind.name]]));
   return {
     sows: 'landscape',
-    category: kind.category,
+    section: kind.section,
     parts: [{ weight: 1, kinds }],
     share,
     clumping,
@@ -507,7 +508,7 @@ export function herdSowing(species: string, size: number, seat?: Seat): HerdSowi
   const spacing = preset?.sows === 'herds' ? preset.spacing : GAME_SPACING;
   return {
     sows: 'herds',
-    category: 'animals',
+    section: 'animals',
     parts: [{ weight: 1, species, herd: { least: size, most: size } }],
     spacing,
     ...(seat === undefined ? {} : { seat }),

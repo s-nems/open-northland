@@ -35,7 +35,8 @@ export const GROUNDS = groundTable({
 });
 const kind = (name: string, ownableKind = false): LandscapeKind => ({
   name,
-  category: ownableKind ? 'other' : 'plants',
+  section: ownableKind ? 'walls' : 'plants',
+  part: ownableKind ? null : 'trees',
   ground: { anywhere: false, land: true, water: false },
   ownable: ownableKind,
   grows: !ownableKind,

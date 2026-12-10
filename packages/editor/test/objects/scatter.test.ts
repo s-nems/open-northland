@@ -89,7 +89,8 @@ const KINDS = new Map<string, LandscapeKind>(
     name,
     {
       name,
-      category: 'plants',
+      section: 'plants',
+      part: 'trees',
       ground: { anywhere: false, land: true, water: false },
       ownable: false,
       grows: true,
@@ -532,7 +533,8 @@ describe('a stroke of „Rozsiej”', () => {
 /** A graphic no preset names: a decoration that stands on land. */
 const LONE: LandscapeKind = {
   name: 'decor 01',
-  category: 'other',
+  section: 'ornaments',
+  part: null,
   ground: { anywhere: false, land: true, water: false },
   ownable: false,
   grows: false,

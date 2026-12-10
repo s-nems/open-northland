@@ -9,12 +9,7 @@ import {
   SEAT_MAX,
   type SubMapId,
 } from '@open-northland/data';
-import {
-  type GroundTable,
-  MAX_DICTIONARY_NAMES,
-  nodeKindsInBox,
-  type ScriptDocument,
-} from '@open-northland/map-format';
+import { type GroundTable, MAX_DICTIONARY_NAMES, nodeKindsInBox } from '@open-northland/map-format';
 import type { Change, History } from '../history/index.js';
 import {
   type EditorTerrain,
@@ -24,108 +19,20 @@ import {
   NO_OBJECT,
   scopeOf,
 } from '../model/index.js';
-import { GROWING_KINDS } from './kind-groups.js';
 import { groundKindAt, nodeIndex, onLattice } from './nodes.js';
+import {
+  displacementSetsOf,
+  familyOf,
+  GROWING_KINDS,
+  hiddenGraphic,
+  partOf,
+  type SectionPart,
+  sectionOf,
+} from './sections.js';
+import type { ObjectSection } from './tree.js';
 
-/** The categories of the Objects stage's catalogue, in the order of their chips. */
-export const OBJECT_CATEGORIES = [
-  'plants',
-  'rocks',
-  'deposits',
-  'animals',
-  'fish',
-  'effects',
-  'goods',
-  'chests',
-  'decor',
-  'other',
-  'walls',
-  'buildings',
-  'people',
-  'vehicles',
-  'signposts',
-] as const;
-export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
-
-/** The category each kind of unit counts under: animals by herd, a seat's buildings, people with its
- *  monsters, vehicles and signposts each under their own. */
-const UNIT_CATEGORY = {
-  animal: 'animals',
-  building: 'buildings',
-  person: 'people',
-  monster: 'people',
-  vehicle: 'vehicles',
-  signpost: 'signposts',
-} as const satisfies Readonly<Record<ScriptDocument['units'][number]['kind'], ObjectCategory>>;
-
-/** The category a unit of kind `kind` counts under, which the eraser, a rectangle of „Zaznacz” and
- *  „Znajdź na mapie” take it by. */
-export const unitCategory = (kind: keyof typeof UNIT_CATEGORY): ObjectCategory => UNIT_CATEGORY[kind];
-
-/** Everything, or the objects of one category: what „Gumka” takes off and what a rectangle of „Zaznacz”
- *  takes. */
-export type CategoryFilter = 'all' | ObjectCategory;
-
-/** The IR kinds „Skały” and „Złoża” take. */
-const CATEGORY_OF_KIND: Readonly<Record<string, ObjectCategory>> = {
-  rock: 'rocks',
-  iron_mine: 'deposits',
-  gold_mine: 'deposits',
-  mud_mine: 'deposits',
-};
-
-/** The edit groups of the meadow's plants, by the start of the group's name: grass, reeds, ferns,
- *  flowers and a blooming herb, which stand for their looks alone. */
-const MEADOW_EDIT_GROUP = 'meadows';
-/** The plants of mixed edit groups, by the start of their graphic's name: swamps, water lilies and tree
- *  stumps. Editor design values. */
-const PLANT_NAMES: readonly string[] = ['swamp ', 'waterlily ', 'tree debris '];
-
-/** The edit groups of „Efekty”: fog, waterfalls, shore waves, fire and smoke. Of them a
- *  still picture, one bob that does not loop as the crystals of the eighth wonder, is an object. */
-const EFFECT_EDIT_GROUPS: ReadonlySet<string> = new Set(['effects', 'xMissionCD_effects']);
-
-/** The edit group of „Skrzynie”: the chests, closed and open. */
-const CHEST_EDIT_GROUP = 'chests';
 /** The landscape types of a closed chest, whose contents `objectChest` holds. */
 const CHEST_LANDSCAPE_TYPES: ReadonlySet<string> = new Set(Object.values(CHEST_LANDSCAPE_SLUG));
-
-/** The edit groups of „Ozdoby”, by the start of the group's name: ruins and rubble, wrecks, bones,
- *  statues and story figures, tents, houses that stand for show, stone circles and the like. */
-const DECOR_EDIT_GROUPS: readonly string[] = [
-  'ruins_',
-  'misc_shipwrecks',
-  'misc_skeletons',
-  'misc_stonehenge',
-  'misc_beduines',
-  'misc_storyCreatures',
-  'misc_sirens',
-  'xMissionCD_goetter',
-  'misc_gathering',
-  'misc_scenarioGfx',
-  'houses vikings',
-  'c1 buildings',
-  'c1 ruins',
-  'c1 statues',
-  'c1 props',
-  'c1 figures',
-  'xmas figures',
-  'xmas ornaments',
-];
-
-/** The category of graphic `name` none of the categories of its logic type takes: a wall or a gate a
- *  player may own under „Palisady”, a chest, a plant of the meadow or the swamp, a decoration, else
- *  „Inne”. */
-function sceneryCategory(name: string, ownable: boolean, editGroups: readonly string[]): ObjectCategory {
-  if (ownable) return 'walls';
-  if (editGroups.includes(CHEST_EDIT_GROUP)) return 'chests';
-  const plant =
-    editGroups.some((group) => group.startsWith(MEADOW_EDIT_GROUP)) ||
-    PLANT_NAMES.some((prefix) => name.startsWith(prefix));
-  if (plant) return 'plants';
-  const decor = editGroups.some((group) => DECOR_EDIT_GROUPS.some((prefix) => group.startsWith(prefix)));
-  return decor ? 'decor' : 'other';
-}
 
 /** Whether a graphic's picture moves: it loops, or a state of it shows more than one bob. */
 function moves(graphic: {
@@ -157,13 +64,24 @@ export interface LandscapeRows {
     readonly playerIdAllowed?: boolean | undefined;
   }[];
   readonly landscapeGfx: readonly {
+    readonly index?: number | undefined;
     readonly editName?: string | undefined;
     readonly editGroups?: readonly string[] | undefined;
     readonly logicType: number;
     readonly maxValency?: number | undefined;
     readonly frames?: readonly unknown[] | undefined;
     readonly loopAnimation?: boolean | undefined;
+    readonly stageEndTarget?: number | undefined;
+    readonly bmd?: string | undefined;
+    readonly userFxMatrix?: boolean | undefined;
   }[];
+  /** The gathering stages, whose pickup and store graphics, by index, are the pieces gathered. */
+  readonly gatheringPipeline?:
+    | readonly {
+        readonly pickup?: { readonly gfxIndices: readonly number[] } | undefined;
+        readonly store?: { readonly gfxIndices: readonly number[] } | undefined;
+      }[]
+    | undefined;
 }
 
 /** The ground a kind may stand on (`allowedoneverything`, `allowedonland`, `allowedonwater`): anywhere,
@@ -181,7 +99,9 @@ const ANY_GROUND: LandscapeGround = { anywhere: true, land: true, water: true };
 export interface LandscapeKind {
   /** The graphic's `EditName`, the name the terrain's `objects.types` holds. */
   readonly name: string;
-  readonly category: ObjectCategory;
+  readonly section: ObjectSection;
+  /** The part of its section it shows in; null in a section without parts. */
+  readonly part: SectionPart | null;
   readonly ground: LandscapeGround;
   /** Whether a placed one may have an owner: the walls and gates. */
   readonly ownable: boolean;
@@ -210,30 +130,42 @@ function goodTypes(rows: LandscapeRows): ReadonlySet<number> {
   );
 }
 
-/** Every graphic of `rows` with a name, by name; the first of a repeated name, as the game's loader joins.
- *  A graphic of a good's landscape type is a good. */
+/** Every graphic of `rows` with a name, by name, filed in its section; the first of a repeated name, as
+ *  the game's loader joins. */
 export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, LandscapeKind> {
   const logic = new Map(rows.landscape.map((row) => [row.typeId, row]));
   const goods = goodTypes(rows);
+  const displacementSets = displacementSetsOf(rows.landscapeGfx);
+  const gathered = new Set(
+    (rows.gatheringPipeline ?? []).flatMap((pipeline) => [
+      ...(pipeline.pickup?.gfxIndices ?? []),
+      ...(pipeline.store?.gfxIndices ?? []),
+    ]),
+  );
   const kinds = new Map<string, LandscapeKind>();
   for (const graphic of rows.landscapeGfx) {
     const { editName } = graphic;
     if (editName === undefined || kinds.has(editName)) continue;
     const type = logic.get(graphic.logicType);
     const ofType = type?.maxValency ?? 0;
-    const editGroups = graphic.editGroups ?? [];
-    const effect = editGroups.some((group) => EFFECT_EDIT_GROUPS.has(group)) && moves(graphic);
     const ownable = type?.playerIdAllowed === true;
-    const grows = GROWING_KINDS.has(type?.id ?? '');
-    const chest = CHEST_LANDSCAPE_TYPES.has(type?.id ?? '');
+    const logicKind = type?.id ?? '';
+    const chest = CHEST_LANDSCAPE_TYPES.has(logicKind);
+    const facts = {
+      editGroups: graphic.editGroups ?? [],
+      family: familyOf(editName),
+      logicKind,
+      moves: moves(graphic),
+      good: goods.has(graphic.logicType),
+      ownable,
+      hidden: hiddenGraphic(graphic, displacementSets),
+      gathered: graphic.index !== undefined && gathered.has(graphic.index),
+    };
+    const section = sectionOf(facts);
     kinds.set(editName, {
       name: editName,
-      category: effect
-        ? 'effects'
-        : grows
-          ? 'plants'
-          : (CATEGORY_OF_KIND[type?.id ?? ''] ??
-            (goods.has(graphic.logicType) ? 'goods' : sceneryCategory(editName, ownable, editGroups))),
+      section,
+      part: partOf(section, facts),
       ground:
         type === undefined
           ? ANY_GROUND
@@ -243,7 +175,7 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
               water: type.allowedOnWater === true,
             },
       ownable,
-      grows,
+      grows: GROWING_KINDS.has(logicKind),
       chest,
       highest: chest ? MIN_OBJECT_LEVEL : Math.max(1, Math.min(graphic.maxValency ?? ofType, ofType)),
       states: graphic.frames?.length ?? 0,

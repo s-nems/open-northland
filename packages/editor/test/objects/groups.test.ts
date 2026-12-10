@@ -14,23 +14,31 @@ import {
 } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
-const kind = (name: string, category: LandscapeKind['category'], highest: number): LandscapeKind => ({
+const kind = (
+  name: string,
+  [section, part]: readonly [LandscapeKind['section'], LandscapeKind['part']],
+  highest: number,
+): LandscapeKind => ({
   name,
-  category,
+  section,
+  part,
   ground: { anywhere: false, land: true, water: false },
   ownable: false,
-  grows: category === 'plants',
+  grows: section === 'plants',
   chest: false,
   highest,
   states: highest,
 });
 const KINDS = new Map(
   [
-    kind('fir 01', 'plants', 3),
-    kind('fir 02', 'plants', 3),
-    kind('beech 01', 'plants', 3),
-    kind('stones 01 khaki', 'rocks', 4),
-    kind('debris stones 01', 'decor', 1),
+    kind('fir 01', ['plants', 'trees'], 3),
+    kind('fir 02', ['plants', 'trees'], 3),
+    kind('beech 01', ['plants', 'trees'], 3),
+    kind('mushroom 01', ['plants', 'mushrooms'], 1),
+    kind('mushroom 02', ['plants', 'mushrooms'], 1),
+    kind('mushroom 03', ['plants', 'mushrooms'], 1),
+    kind('stones 01 khaki', ['rocks', 'stone'], 4),
+    kind('debris stones 01', ['ruins', null], 1),
   ].map((each) => [each.name, each]),
 );
 const row = (name: string, items: readonly [string, number, number][]): LandscapeGroupRow => ({
@@ -41,7 +49,7 @@ const items = (group: LandscapeGroup | undefined) =>
   group?.items.map(({ kind, level, weight }) => `${kind.name}@${level}x${weight}`);
 
 describe('landscapeGroups', () => {
-  it('offers a group of more than one item, under the category most of its items take', () => {
+  it('offers a group of more than one item, in the section and the part most of its draws fall in', () => {
     const groups = landscapeGroups(
       [
         row('Firs', [
@@ -50,10 +58,27 @@ describe('landscapeGroups', () => {
           ['stones 01 khaki', 2, 1],
         ]),
         row('Lone beech', [['beech 01', 3, 1]]),
+        // More mushrooms than firs, but the firs are drawn far more often: a forest.
+        row('Forest', [
+          ['fir 01', 3, 10],
+          ['fir 02', 3, 10],
+          ['mushroom 01', 1, 1],
+          ['mushroom 02', 1, 1],
+          ['mushroom 03', 1, 1],
+        ]),
+        // A few rocks among many pebbles lie with the rubble.
+        row('Pebbles', [
+          ['stones 01 khaki', 2, 1],
+          ['debris stones 01', 1, 5],
+        ]),
       ],
       KINDS,
     );
-    expect(groups.map(({ name, category }) => `${name}:${category}`)).toEqual(['Firs:plants']);
+    expect(groups.map(({ name, section, part }) => `${name}:${section}:${part}`)).toEqual([
+      'Firs:plants:trees',
+      'Forest:plants:trees',
+      'Pebbles:ruins:null',
+    ]);
     expect(items(groups[0])).toEqual(['fir 01@1x5', 'fir 01@3x30', 'stones 01 khaki@2x1']);
   });
 
@@ -77,7 +102,7 @@ describe('landscapeGroups', () => {
     expect(items(groups[0])).toEqual(['fir 01@3x1', 'fir 02@2x1']);
   });
 
-  it('offers groups of one name and category as one, an item listed twice drawn by both weights', () => {
+  it('offers groups of one name and section as one, an item listed twice drawn by both weights', () => {
     const groups = landscapeGroups(
       [
         row('Khaki stone', [
@@ -100,7 +125,7 @@ describe('landscapeGroups', () => {
       KINDS,
     );
     // The decor row lists one item twice, which leaves one item: that graphic alone.
-    expect(groups.map(({ name, category }) => `${name}:${category}`)).toEqual([
+    expect(groups.map(({ name, section }) => `${name}:${section}`)).toEqual([
       'Khaki stone:rocks',
       'Firs:plants',
     ]);
@@ -135,7 +160,8 @@ describe('landscapeGroups', () => {
 
 const FIRS: LandscapeGroup = {
   name: 'Firs',
-  category: 'plants',
+  section: 'plants',
+  part: 'trees',
   items: [
     { kind: KINDS.get('fir 01') as LandscapeKind, level: 1, weight: 1 },
     { kind: KINDS.get('fir 02') as LandscapeKind, level: 3, weight: 3 },

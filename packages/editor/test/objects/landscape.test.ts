@@ -96,21 +96,21 @@ function freeNode(model: MapModel, land: boolean): { hx: number; hy: number } {
 }
 
 describe('landscape kinds', () => {
-  it('sorts each graphic into a category by its IR kind, a good by its landscape type, a wall a player owns by its logic row, and the moving effects, the chests, the meadow’s plants and the decorations by their edit group', () => {
+  it('files each graphic in a section by its IR kind, a good by its landscape type, a wall a player owns by its logic row, the moving effects, the chests, the meadow’s plants and the decorations by their edit group, and what draws nothing under the markers', () => {
     const names = ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'crystal 01', 'flowers 01'];
     const rest = ['chest open', 'ruin 01', 'brick pile 01', 'lost 01'];
-    expect([...names, ...rest].map((name) => kind(name).category)).toEqual([
-      'plants',
-      'rocks',
-      'deposits',
-      'walls',
-      'effects',
-      'other',
-      'plants',
-      'chests',
-      'decor',
-      'goods',
-      'other',
+    expect([...names, ...rest].map((name) => [kind(name).section, kind(name).part])).toEqual([
+      ['plants', 'trees'],
+      ['rocks', 'stone'],
+      ['deposits', null],
+      ['walls', null],
+      ['effects', null],
+      ['ornaments', null],
+      ['plants', 'meadow'],
+      ['chests', null],
+      ['ruins', null],
+      ['goods', null],
+      ['markers', null],
     ]);
     // Of the plants only a tree's levels are its growth; the flowers stand for their looks alone.
     expect([kind('tree 01').grows, kind('flowers 01').grows]).toEqual([true, false]);

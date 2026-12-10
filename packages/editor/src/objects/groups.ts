@@ -1,5 +1,5 @@
 import type { MapNode } from '@open-northland/data';
-import type { LandscapeKind, ObjectCategory } from './landscape.js';
+import type { LandscapeKind } from './landscape.js';
 import {
   GROUND_NAMES,
   type GroundName,
@@ -9,6 +9,8 @@ import {
   type LandscapeSowing,
 } from './presets.js';
 import { hashed, weighted } from './scatter.js';
+import { SECTION_PARTS, type SectionPart } from './sections.js';
+import { OBJECT_SECTIONS, type ObjectSection } from './tree.js';
 
 /** A group of the map editor's list as the content holds it: its name and the graphics it places, each
  *  at a level and with how often it is drawn. */
@@ -24,11 +26,12 @@ export interface GroupItem {
   readonly weight: number;
 }
 
-/** A group as „Postaw” offers it: its name in its editor's list, the category it shows under and what
- *  it places. */
+/** A group as „Postaw” offers it: its name in its editor's list, the section and the part of it it
+ *  shows in and what it places. */
 export interface LandscapeGroup {
   readonly name: string;
-  readonly category: ObjectCategory;
+  readonly section: ObjectSection;
+  readonly part: SectionPart | null;
   readonly items: readonly GroupItem[];
 }
 
@@ -42,15 +45,33 @@ function placeable(row: LandscapeGroupRow, kinds: ReadonlyMap<string, LandscapeK
   });
 }
 
-/** The category most of `items` show under, the earlier one on a tie. */
-function categoryOf(items: readonly GroupItem[]): ObjectCategory | null {
-  const counts = new Map<ObjectCategory, number>();
-  for (const { kind } of items) counts.set(kind.category, (counts.get(kind.category) ?? 0) + 1);
-  let best: ObjectCategory | null = null;
-  for (const [category, count] of counts)
-    if (best === null || count > (counts.get(best) ?? 0)) best = category;
+/** The key of `order` whose items `keyOf` gives the most draw weight, the earlier on a tie; null where
+ *  `keyOf` gives none. */
+function heaviest<Key>(
+  items: readonly GroupItem[],
+  keyOf: (item: GroupItem) => Key | null,
+  order: readonly Key[],
+): Key | null {
+  const weights = new Map<Key, number>();
+  for (const item of items) {
+    const key = keyOf(item);
+    if (key !== null) weights.set(key, (weights.get(key) ?? 0) + item.weight);
+  }
+  let best: Key | null = null;
+  for (const key of order)
+    if ((weights.get(key) ?? 0) > (best === null ? 0 : (weights.get(best) ?? 0))) best = key;
   return best;
 }
+
+/** The section most of what `items` place shows in, by their draws: a forest of rare mushrooms among
+ *  its trees stands with the trees. */
+const sectionOfItems = (items: readonly GroupItem[]): ObjectSection | null =>
+  heaviest(items, ({ kind }) => kind.section, OBJECT_SECTIONS);
+
+/** The part of `section` most of what `items` place there shows in, by their draws; null in a section
+ *  without parts. */
+const partOfItems = (items: readonly GroupItem[], section: ObjectSection): SectionPart | null =>
+  heaviest(items, ({ kind }) => (kind.section === section ? kind.part : null), SECTION_PARTS[section] ?? []);
 
 /** The things `items` place and how often, as one key whatever their order. */
 const drawKey = (items: readonly GroupItem[]): string =>
@@ -61,27 +82,27 @@ const drawKey = (items: readonly GroupItem[]): string =>
 
 /**
  * The groups of `rows` „Postaw” offers, in the lists' order: each that places more than one item, since
- * one of a single item is that graphic, which the catalogue offers on its own. A list repeats some names
- * in one category (two groups of palms, of beeches, of khaki and grey debris); rows of more than one item
- * are offered as one, their items together, an item listed twice drawn by its weights summed. A row that
- * draws the very items of an earlier one, as the community list repeats most of the original's under
- * names of its own, is left out. An item of a kind the content lacks, or at a level the kind does not
- * take, is left out.
+ * one of a single item is that graphic, which the catalogue offers on its own. A group stands in the
+ * section and the part most of its draws fall in. A list repeats some names in one section (two groups of
+ * palms, of beeches, of khaki and grey debris); rows of more than one item are offered as one, their items
+ * together, an item listed twice drawn by its weights summed. A row that draws the very items of an
+ * earlier one, as the community list repeats most of the original's under names of its own, is left out.
+ * An item of a kind the content lacks, or at a level the kind does not take, is left out.
  */
 export function landscapeGroups(
   rows: readonly LandscapeGroupRow[],
   kinds: ReadonlyMap<string, LandscapeKind>,
 ): readonly LandscapeGroup[] {
-  const merged = new Map<string, { name: string; category: ObjectCategory; items: Map<string, GroupItem> }>();
+  const merged = new Map<string, { name: string; section: ObjectSection; items: Map<string, GroupItem> }>();
   const drawn = new Set<string>();
   for (const row of rows) {
     const items = placeable(row, kinds);
-    const category = categoryOf(items);
+    const section = sectionOfItems(items);
     const key = drawKey(items);
-    if (items.length < 2 || category === null || drawn.has(key)) continue;
+    if (items.length < 2 || section === null || drawn.has(key)) continue;
     drawn.add(key);
-    const named = `${category}\u0000${row.name}`;
-    const group = merged.get(named) ?? { name: row.name, category, items: new Map<string, GroupItem>() };
+    const named = `${section}\u0000${row.name}`;
+    const group = merged.get(named) ?? { name: row.name, section, items: new Map<string, GroupItem>() };
     merged.set(named, group);
     for (const item of items) {
       const at = `${item.kind.name}\u0000${item.level}`;
@@ -89,9 +110,10 @@ export function landscapeGroups(
       group.items.set(at, held === undefined ? item : { ...held, weight: held.weight + item.weight });
     }
   }
-  return [...merged.values()].flatMap(({ name, category, items }) =>
-    items.size < 2 ? [] : [{ name, category, items: [...items.values()] }],
-  );
+  return [...merged.values()].flatMap(({ name, section, items }) => {
+    const placed = [...items.values()];
+    return placed.length < 2 ? [] : [{ name, section, part: partOfItems(placed, section), items: placed }];
+  });
 }
 
 /**
@@ -114,7 +136,7 @@ export function groupSowing(group: LandscapeGroup, partOf: (name: string) => str
   };
   return {
     sows: 'landscape',
-    category: group.category,
+    section: group.section,
     parts: [...parts.values()].map((items): LandscapePart => {
       const kinds: Partial<Record<GroundName, string[]>> = {};
       for (const { kind } of items)

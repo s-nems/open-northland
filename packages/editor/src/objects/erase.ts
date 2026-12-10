@@ -4,8 +4,9 @@ import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditStep, type MapModel, type MapScopeModel, NO_OBJECT, scopeOf } from '../model/index.js';
 import { groupOf, withoutUnitsAndTrades } from '../players/unit-removal.js';
 import { shownUnits } from './census.js';
-import { type CategoryFilter, type LandscapeKind, type ObjectCategory, unitCategory } from './landscape.js';
+import type { LandscapeKind } from './landscape.js';
 import { nodeIndex, onLattice } from './nodes.js';
+import { filterTakes, type ObjectFilter, type ObjectSection, unitSection } from './tree.js';
 
 /** What a stroke of the eraser takes off: the nodes of landscape objects, the shoals by their place in
  *  the terrain's list, and units by id. */
@@ -32,7 +33,7 @@ export interface EraserMarks {
 
 /**
  * The marks of one stroke of the eraser on `scope` with `filter`: the landscape objects of the kinds
- * `kinds` puts in the filter's category, and the shoals, the animals and the buildings, people, vehicles
+ * `kinds` puts in a section the filter takes, and the shoals, the animals and the buildings, people, vehicles
  * and signposts where the filter takes them, a unit on its node and a building also on its walls
  * (`buildingOn`). A closed seat's units, which the view does not hold, stay. It reads the units and
  * shoals once as it begins; then a mark costs the nodes it covers.
@@ -40,11 +41,11 @@ export interface EraserMarks {
 export function eraserMarks(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
-  filter: CategoryFilter,
+  filter: ObjectFilter,
   buildingOn: BuildingOn,
 ): EraserMarks {
   const { terrain } = scope;
-  const takes = (category: ObjectCategory): boolean => filter === 'all' || filter === category;
+  const takes = (section: ObjectSection): boolean => filterTakes(filter, section);
   const byNode = <Value>(entries: Iterable<readonly [number, Value]>): Map<number, Value[]> => {
     const index = new Map<number, Value[]>();
     for (const [node, value] of entries) {
@@ -57,7 +58,7 @@ export function eraserMarks(
   const shown = shownUnits(scope.script);
   const unitsAt = byNode(
     scope.script.units.flatMap((unit) =>
-      shown(unit) && takes(unitCategory(unit.kind)) && onLattice(terrain, unit.hx, unit.hy)
+      shown(unit) && takes(unitSection(unit.kind)) && onLattice(terrain, unit.hx, unit.hy)
         ? [[nodeIndex(terrain, unit.hx, unit.hy), unit.id] as const]
         : [],
     ),
@@ -82,8 +83,8 @@ export function eraserMarks(
       for (const node of covered) {
         const type = lanes.objectType[node] ?? NO_OBJECT;
         const kind = type === NO_OBJECT ? undefined : kinds.get(names.objects[type] ?? '');
-        // A kind the content lacks has no category but „Wszystko”'s.
-        if (type !== NO_OBJECT && (filter === 'all' || (kind !== undefined && takes(kind.category))))
+        // A kind the content lacks has no section but „Wszystko”'s.
+        if (type !== NO_OBJECT && (filter === 'all' || (kind !== undefined && takes(kind.section))))
           nodes.add(node);
         for (const at of shoalsAt.get(node) ?? []) shoals.add(at);
         for (const id of unitsAt.get(node) ?? []) units.add(id);
