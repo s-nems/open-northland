@@ -17,7 +17,7 @@ untrustworthy and rerun. Profiled timings include overhead: never use them as co
 | What costs GPU time? | `npm run bench:gpu` |
 | What does each graphics setting cost on the GPU? | `npm run bench:gpu-settings` |
 | What does the HUD cost the main thread and the compositor? | `npm run bench:hud` |
-| How smoothly does the map editor's view draw a large map? | `npm run bench:editor` |
+| How smoothly does the map editor's view draw a large map, and how fast does it answer? | `npm run bench:editor` |
 | How much JavaScript does each entry load? | Size table from `npm run build` |
 
 ## Simulation benchmarks
@@ -447,8 +447,9 @@ Arguments: map id, origin, output directory (default `bench-out/editor`), second
 | Variable | Default and effect |
 | --- | --- |
 | `ON_BENCH_EDITOR_SIZE` | `650x650`. `WxH` mirrors the map out to that many cells; `source` keeps the shipped size. A mirrored map needs the workspace built (`npx tsc --build`). |
-| `ON_BENCH_EDITOR_PARTS` | All four. Comma-separated subset of `windows`, `unitEdit`, `strokes`, `placing`. |
+| `ON_BENCH_EDITOR_PARTS` | All. Comma-separated subset of `open`, `windows`, `unitEdit`, `strokes`, `placing`, `stages`, `undo`, `fill`, `check`, `typing`, `save`, which run in that order. |
 | `ON_BENCH_EDITOR_WINDOWS` | All windows. Comma-separated subset of the table below. |
+| `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records, as `<part>.cpuprofile` beside the report. A profiled run is marked not comparable. |
 
 Mirroring reflects the source map with a period of twice its size. Seams join equal values. Node lanes,
 objects, chests and fish mirror at node resolution. The script's units and families repeat in every
@@ -474,6 +475,24 @@ The other parts run under a clear sky.
 | `unitEdit` | 100 % | Edit to the frame drawing the rebuilt world, for a building moved two nodes and back over seven moves: median, fastest, slowest. The first move is dropped. | median 300 ms |
 | `strokes` | 30 % | Per row: stamps a second; page-thread stamp median, p95 and worst, as "stamp" (to the end of its region redraw) and "with frame" (to the next task); the first stamp apart; the drag's RAF p95; the stroke end's own task, time until the view is idle, and long tasks between. | stamp 8 ms; drag p95 33 ms |
 | `placing` | 100 % | Page-thread time per „Postaw” click on Obiekty, up to the next task, for 12 objects: the map's object count, median, slowest. The worker's rebuild is not counted. The first click is dropped. | median 8 ms |
+
+The responsiveness parts time one real key or click each, from the event's time stamp to the frame
+after the editor settles: its `idle()` (the view, the rebuilt world and the map's check caught up)
+unless the row says otherwise. Each gives the page thread's long tasks (50 ms and over, the Long Tasks
+API) inside that span and the longest. None has a design target.
+
+| Part | Zoom | `report.md` gives |
+| --- | --- | --- |
+| `open` | 100 % | Two opens, each from its navigation, as the page counts it: to the status bar's first frame and to the first idle frame; long tasks in between; then, settled, the JS heap after a forced GC (`Runtime.getHeapUsage`). The second open's heap still holds the first page, nearly doubling it; the summary keeps the first's. A mirrored map's documents come through the bench's route, which adds their transfer. |
+| `stages` | 100 % | Each stage opened by its digit in working order and back to Teren, twice: cold and warm ms and long tasks per stage. |
+| `undo` | 30 % | Ctrl+Z and Ctrl+Y of a radius-12 „Podłoże” stroke, a radius-12 „Podnieś” stroke and a building moved two nodes, six each: median, slowest, the median until the view drew it without the rebuilt world, longest task. The first of each is dropped. |
+| `fill` | 30 % | „Zaznacz”, Ctrl+A and „Wypełnij podłożem…” over the whole map: the dialog opening, the fill from „Wypełnij” until its progress dialog closed, and its Ctrl+Z. |
+| `check` | 100 % | „Sprawdzenie” by its digit until its list stands, three times at rest and three right after a building moved: median, slowest, rows, long tasks. |
+| `typing` | 100 % | Twenty letters typed into the Obiekty catalogue search, each followed by Backspace, 150 ms apart; key to the next frame: median, p95, slowest. The first key is dropped. |
+| `save` | 100 % | Ctrl+S after a building moved, until the saver says saved: the copy's first save installs it in the library, the second updates it. Over CDP each run leaves its copy in that browser's library. |
+
+`report.json` carries `summary`, a flat map of every headline number (ms unless the key names its
+unit, lower is faster).
 
 Stroke rows: „Podłoże” and „Podnieś” at radius 5 (11 cells) and radius 12 (25 cells), „Woda” at radius
 5, „Barwa” at both radii, „Droga” at 3 nodes, an „Obszar pogody” area, and a „Podnieś” radius 5 drag

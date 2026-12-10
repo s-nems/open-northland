@@ -4,11 +4,15 @@ import {
   diagonalPath,
   mirrorTerrain,
   mirrorUnits,
+  momentSummary,
+  PARTS,
   parseMapSize,
   parseParts,
+  parseProfileParts,
   parseWindows,
   strokePath,
   strokeSummary,
+  summaryOf,
   unitEditSummary,
   WINDOWS,
 } from '../../bench/browser/editor-plan.mjs';
@@ -201,9 +205,61 @@ test('a stroke summary leaves the first stamp out of its quantiles', () => {
 });
 
 test('the parts of a run are all of them unless some are named, in their order', () => {
-  assert.deepEqual(parseParts(undefined), ['windows', 'unitEdit', 'strokes', 'placing']);
-  assert.deepEqual(parseParts('strokes, windows'), ['windows', 'strokes']);
+  assert.deepEqual(parseParts(undefined), PARTS);
+  assert.deepEqual(parseParts('strokes, windows, open'), ['open', 'windows', 'strokes']);
   assert.throws(() => parseParts('stamps'), /ON_BENCH_EDITOR_PARTS/);
+  assert.deepEqual(parseProfileParts(undefined), []);
+  assert.deepEqual(parseProfileParts('save,undo'), ['undo', 'save']);
+  assert.throws(() => parseProfileParts('all'), /ON_BENCH_EDITOR_PROFILE/);
+});
+
+test('a timed input summary leaves the first sample out', () => {
+  const samples = [900, 20, 40, 30].map((ms, at) => ({
+    ms,
+    longestTaskMs: at === 0 ? 900 : ms > 30 ? 60 : 0,
+  }));
+  assert.deepEqual(momentSummary(samples), {
+    samples: 3,
+    medianMs: 30,
+    p95Ms: 40,
+    maxMs: 40,
+    drawnMedianMs: null,
+    longestTaskMs: 60,
+  });
+  assert.equal(momentSummary([]).medianMs, null);
+});
+
+test('the summary flattens every part into keys of numbers, leaving out what was not measured', () => {
+  const sample = (ms) => ({ ms, longTasks: 0, longestTaskMs: 0 });
+  const summary = summaryOf({
+    open: { opens: [{ shownMs: 900, idleMs: 1000, longestTaskMs: 120, heapMb: 300 }] },
+    reports: [{ name: 'wide', raf: { p95: 17 }, mainThreadMsPerFrame: 4 }],
+    unitEdit: { medianMs: null },
+    strokes: [
+      { name: 'ground, radius 5', stamp: { medianMs: 2, p95Ms: 3 }, raf: { p95: 20 }, endToIdleMs: 50 },
+    ],
+    stages: [{ stage: 'objects', rounds: [sample(40), sample(20)] }],
+    undo: [
+      { name: 'unit move', undo: { medianMs: 10, maxMs: 12, longestTaskMs: 0 }, redo: { medianMs: 11 } },
+    ],
+    fill: { dialog: sample(30), fill: sample(500), undo: sample(200) },
+    check: [{ name: 'at rest', ...sample(25) }],
+    typing: { medianMs: 8, p95Ms: 16, longestTaskMs: 0 },
+    save: [{ name: 'install', ...sample(700) }],
+  });
+  assert.equal(summary['open.first.idle'], 1000);
+  assert.equal(summary['open.first.heapMb'], 300);
+  assert.equal(summary['windows.wide.rafP95'], 17);
+  assert.equal(summary['strokes.ground-radius-5.stampMedian'], 2);
+  assert.equal(summary['stages.objects.cold'], 40);
+  assert.equal(summary['stages.objects.warm'], 20);
+  assert.equal(summary['undo.unit-move.redo.median'], 11);
+  assert.equal(summary['fill.fill'], 500);
+  assert.equal(summary['check.at-rest'], 25);
+  assert.equal(summary['typing.p95'], 16);
+  assert.equal(summary['save.install'], 700);
+  assert.ok(!('unitEdit.median' in summary));
+  assert.ok(Object.values(summary).every((value) => typeof value === 'number'));
 });
 
 test('the windows of a run are all of them unless some are named, in their order', () => {

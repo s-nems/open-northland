@@ -165,17 +165,165 @@ export function placingSummary(times) {
 export const PAN_LEG_MS = 1500;
 export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];
 
+/** The `open` part: the map opened this many times, each from a navigation to the editor's first idle
+ *  frame. The first pays the editor's code and the map's first read; the rest are warm. */
+export const OPEN = { opens: 2 };
+
+/** The `stages` part: every stage opened by its digit in working order and the first opened again, in
+ *  this many rounds; the first round is cold, the rest warm. */
+export const STAGE_ROUNDS = 2;
+
+/** The `undo` part: each row's edit made once, then undone and redone `repeats` times, the first of each
+ *  left out. A brush row drags `stamps` stamps of its tool at radius 12 over `dragMs`. */
+export const UNDO = {
+  repeats: 6,
+  stamps: 20,
+  dragMs: 1500,
+  rows: [
+    { name: 'ground stroke, radius 12', key: 'b', size: 25 },
+    { name: 'raise stroke, radius 12', key: 'r', size: 25 },
+    { name: 'unit move', unit: true },
+  ],
+};
+
+/** The `check` part opens „Sprawdzenie” this many times at rest and as many after a unit move. */
+export const CHECK_REPEATS = 3;
+
+/** The `typing` part: each of `letters` typed into the Objects stage's search and Backspace after it,
+ *  so every other key draws the whole catalogue; `pauseMs` between keys, a typist's pace. */
+export const TYPING = { letters: 'aeiorstnldkmpbcguwyz', pauseMs: 150 };
+
+/** A timed input's numbers over repeated samples (ms), the first left out: the median, p95, slowest,
+ *  the median until the view was drawn without the rebuilt world, and the longest page-thread task any
+ *  sample held. */
+export function momentSummary(samples) {
+  const counted = samples.slice(1);
+  const times = counted.map((sample) => sample.ms);
+  return {
+    samples: counted.length,
+    medianMs: quantile(times, 0.5),
+    p95Ms: quantile(times, 0.95),
+    maxMs: times.length === 0 ? null : Math.max(...times),
+    drawnMedianMs: quantile(
+      counted.flatMap((sample) => (sample.drawnMs === undefined ? [] : [sample.drawnMs])),
+      0.5,
+    ),
+    longestTaskMs: counted.length === 0 ? null : Math.max(...counted.map((sample) => sample.longestTaskMs)),
+  };
+}
+
 /** The parts of a run, in order. */
-export const PARTS = ['windows', 'unitEdit', 'strokes', 'placing'];
+export const PARTS = [
+  'open',
+  'windows',
+  'unitEdit',
+  'strokes',
+  'placing',
+  'stages',
+  'undo',
+  'fill',
+  'check',
+  'typing',
+  'save',
+];
+
+/** A comma-separated list of parts, each one of {@link PARTS}, in the run's order. */
+function partList(text, variable) {
+  const asked = text.split(',').map((part) => part.trim());
+  const unknown = asked.filter((part) => !PARTS.includes(part));
+  if (unknown.length > 0)
+    throw new Error(`${variable} takes ${PARTS.join(', ')}, not '${unknown.join(', ')}'`);
+  return PARTS.filter((part) => asked.includes(part));
+}
 
 /** `ON_BENCH_EDITOR_PARTS`: the parts to run, comma-separated; every part when unset. */
 export function parseParts(text) {
   if (text === undefined || text === '') return PARTS;
-  const asked = text.split(',').map((part) => part.trim());
-  const unknown = asked.filter((part) => !PARTS.includes(part));
-  if (unknown.length > 0)
-    throw new Error(`ON_BENCH_EDITOR_PARTS takes ${PARTS.join(', ')}, not '${unknown.join(', ')}'`);
-  return PARTS.filter((part) => asked.includes(part));
+  return partList(text, 'ON_BENCH_EDITOR_PARTS');
+}
+
+/** `ON_BENCH_EDITOR_PROFILE`: the parts whose page thread a CPU profile records; none when unset. */
+export function parseProfileParts(text) {
+  if (text === undefined || text === '') return [];
+  return partList(text, 'ON_BENCH_EDITOR_PROFILE');
+}
+
+/** A row's name as a summary key: „ground, radius 5” is `ground-radius-5`. */
+export function slug(name) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/**
+ * The report's headline numbers as one flat map, so two runs diff by key: `part.row.metric`, each in ms
+ * unless its name says otherwise, every one lower for a faster editor. A metric a run did not measure is
+ * left out.
+ */
+export function summaryOf(report) {
+  const out = {};
+  const put = (key, value) => {
+    if (typeof value === 'number' && Number.isFinite(value)) out[key] = value;
+  };
+  const moment = (key, summary) => {
+    put(`${key}.median`, summary?.medianMs);
+    put(`${key}.max`, summary?.maxMs);
+    put(`${key}.drawnMedian`, summary?.drawnMedianMs);
+    put(`${key}.longestTask`, summary?.longestTaskMs);
+  };
+  for (const [at, open] of (report.open?.opens ?? []).entries()) {
+    const key = at === 0 ? 'open.first' : `open.again${at}`;
+    put(`${key}.idle`, open.idleMs);
+    put(`${key}.shown`, open.shownMs);
+    put(`${key}.longestTask`, open.longestTaskMs);
+  }
+  // A later open's heap still holds the pages before it.
+  put('open.first.heapMb', report.open?.opens[0]?.heapMb);
+  for (const window of report.reports ?? []) {
+    put(`windows.${window.name}.rafP95`, window.raf?.p95);
+    put(`windows.${window.name}.mainThreadPerFrame`, window.mainThreadMsPerFrame);
+  }
+  put('unitEdit.median', report.unitEdit?.medianMs);
+  for (const stroke of report.strokes ?? []) {
+    const key = `strokes.${slug(stroke.name)}`;
+    put(`${key}.stampMedian`, stroke.stamp?.medianMs);
+    put(`${key}.stampP95`, stroke.stamp?.p95Ms);
+    put(`${key}.rafP95`, stroke.raf?.p95);
+    put(`${key}.endToIdle`, stroke.endToIdleMs);
+  }
+  put('placing.median', report.placing?.medianMs);
+  for (const stage of report.stages ?? []) {
+    for (const [at, round] of stage.rounds.entries()) {
+      const key = `stages.${stage.stage}.${at === 0 ? 'cold' : 'warm'}`;
+      put(key, round.ms);
+      put(`${key}LongestTask`, round.longestTaskMs);
+    }
+  }
+  for (const row of report.undo ?? []) {
+    moment(`undo.${slug(row.name)}.undo`, row.undo);
+    moment(`undo.${slug(row.name)}.redo`, row.redo);
+  }
+  if (report.fill) {
+    for (const step of ['dialog', 'fill', 'undo']) {
+      put(`fill.${step}`, report.fill[step]?.ms);
+      put(`fill.${step}LongestTask`, report.fill[step]?.longestTaskMs);
+    }
+  }
+  for (const row of report.check ?? []) {
+    put(`check.${slug(row.name)}`, row.ms);
+    put(`check.${slug(row.name)}LongestTask`, row.longestTaskMs);
+  }
+  if (report.typing) {
+    put('typing.median', report.typing.medianMs);
+    put('typing.p95', report.typing.p95Ms);
+    put('typing.longestTask', report.typing.longestTaskMs);
+  }
+  for (const save of report.save ?? []) {
+    put(`save.${save.name}`, save.ms);
+    put(`save.${save.name}LongestTask`, save.longestTaskMs);
+  }
+  return out;
 }
 
 /** The large map the editor's design targets are set on, in cells. */

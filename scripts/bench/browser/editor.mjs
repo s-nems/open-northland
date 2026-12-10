@@ -15,6 +15,17 @@ import {
 } from '../../browser/session.mjs';
 import { repoRoot } from '../../content/dir.mjs';
 import {
+  measureCheck,
+  measureFill,
+  measureOpen,
+  measureSave,
+  measureStages,
+  measureTyping,
+  measureUndo,
+  momentRows,
+} from './editor-moments.mjs';
+import { armBrush, blur, openEditor, recordLongTasks, stepBrush, taskSeconds } from './editor-page.mjs';
+import {
   diagonalPath,
   intervalQuantiles,
   mirrorTerrain,
@@ -24,11 +35,13 @@ import {
   PLACING,
   parseMapSize,
   parseParts,
+  parseProfileParts,
   parseWindows,
   placingSummary,
   STROKE,
   strokePath,
   strokeSummary,
+  summaryOf,
   UNIT_EDIT,
   unitEditSummary,
 } from './editor-plan.mjs';
@@ -40,14 +53,17 @@ const seconds = Number(secondsText);
 if (!Number.isFinite(seconds) || seconds < 1) throw new Error('window seconds must be positive');
 const size = parseMapSize(process.env.ON_BENCH_EDITOR_SIZE);
 const parts = parseParts(process.env.ON_BENCH_EDITOR_PARTS);
+const profiled = parseProfileParts(process.env.ON_BENCH_EDITOR_PROFILE).filter((part) =>
+  parts.includes(part),
+);
 const windows = parseWindows(process.env.ON_BENCH_EDITOR_WINDOWS);
 const url = new URL(origin);
 if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Origin must be an HTTP development server');
 /** Unmeasured settling once the view shows: first draws, texture binds, the weather's first fall. */
 const WARM_MS = 5000;
-/** A 650 x 650 map opens in seconds; a loaded machine can take far longer. */
-const OPEN_TIMEOUT_MS = 180000;
 const MS_PER_SECOND = 1000;
+/** The CPU profile's sampling interval in microseconds: fine enough for a single input's tasks. */
+const PROFILE_INTERVAL_US = 500;
 /** A diagonal stroke keeps this far from the view's edges, clear of the bars over them and of the
  *  band that scrolls the view. */
 const VIEW_MARGIN_PX = 140;
@@ -65,9 +81,16 @@ const metadata = {
     cpus: cpus().map((c) => ({ model: c.model, speed: c.speed })),
     loadAtStart: loadavg(),
   },
+  parts,
+  profiled,
+  comparable: profiled.length === 0,
   limitations: [
     'No idle-machine certification; compare OS load and repeat condition before interpreting timing.',
     'Main-thread ms per frame is Chromium TaskDuration over the window, every task on the page thread.',
+    'Long tasks are the Long Tasks API entries of the page thread, 50 ms and over; none reads as 0.',
+    ...(profiled.length === 0
+      ? []
+      : [`CPU profiles of ${profiled.join(', ')} slow the page thread: this run is not comparable.`]),
     ...[loadGateNote()].filter((note) => note !== null),
   ],
   reports: [],
@@ -77,20 +100,26 @@ const progress = (message) => console.log(`bench:editor ${message}`);
 const fixed = (value, digits) => (typeof value === 'number' ? value.toFixed(digits) : '-');
 
 async function writeReport() {
+  metadata.summary = summaryOf(metadata);
   await writeFile(resolve(output, 'report.json'), JSON.stringify(metadata, null, 2));
   const rows = [
     `# bench:editor ${mapId} at ${size === null ? 'its own size' : `${size.width}x${size.height}`}`,
     '',
     `Adapter: ${metadata.hardware?.renderer ?? 'unknown'}. Browser: ${metadata.browser?.version ?? 'not started'}.`,
     `${VIEWPORT.width}x${VIEWPORT.height} at device scale ${DEVICE_SCALE}; ${seconds} s per window; RAF intervals in ms.${metadata.failure ? ` Failed: ${metadata.failure.message}` : ''}`,
+    ...(metadata.comparable ? [] : [`Profiled (${profiled.join(', ')}): not comparable.`]),
     '',
-    '| window | layers | valid | frames | RAF p50 | p95 | p99 | max | over target | target p95 | meets | main-thread ms/frame | open ms |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-    ...metadata.reports.map(
-      (r) =>
-        `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
-    ),
-    '',
+    ...(metadata.reports.length > 0
+      ? [
+          '| window | layers | valid | frames | RAF p50 | p95 | p99 | max | over target | target p95 | meets | main-thread ms/frame | open ms |',
+          '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+          ...metadata.reports.map(
+            (r) =>
+              `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
+          ),
+          '',
+        ]
+      : []),
     ...(metadata.strokes
       ? [
           `Strokes at zoom ${STROKE.zoom}: ${STROKE.stamps} stamps dragged over ${STROKE.dragMs} ms. "stamp" is the page thread from the pointer event to the region redraw; "with frame" runs on to the next task, the frame's render included; the first stamp of a stroke is left out of the quantiles.`,
@@ -120,14 +149,9 @@ async function writeReport() {
           '',
         ]
       : []),
+    ...momentRows(metadata),
   ];
   await writeFile(resolve(output, 'report.md'), rows.join('\n'));
-}
-
-/** The page thread's busy seconds so far, every task counted. */
-async function taskSeconds(cdp) {
-  const { metrics } = await cdp.send('Performance.getMetrics');
-  return metrics.find((metric) => metric.name === 'TaskDuration')?.value ?? 0;
 }
 
 /** Hold the arrow keys in turn for `ms`, a leg each. */
@@ -138,16 +162,6 @@ async function pan(page, ms) {
     await page.waitForTimeout(Math.min(PAN_LEG_MS, ms - leg * PAN_LEG_MS));
     await page.keyboard.up(key);
   }
-}
-
-/** Opens the editor at `?search` and waits until it shows the map. */
-async function openEditor(page, search) {
-  await page.goto(new URL(`/?${search}`, url).href);
-  await page.waitForFunction(
-    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
-    null,
-    { timeout: OPEN_TIMEOUT_MS },
-  );
 }
 
 /** Open the map as window `name` shows it, settle, and measure its frame intervals and page-thread time. */
@@ -161,11 +175,11 @@ async function measureWindow(page, cdp, name, spec, zooms) {
   });
   progress(`opening ${name}: ?${search}`);
   const openedAt = Date.now();
-  await openEditor(page, search);
+  await openEditor(page, url, search);
   const openMs = Date.now() - openedAt;
   for (const layer of spec.layers) await page.click(`.editor-viewbar__layer[data-layer="${layer}"]`);
   // A toggle the mouse pressed keeps the focus; the arrows then pan the map.
-  await page.evaluate(() => document.activeElement?.blur());
+  await blur(page);
   // The pointer rests over the middle of the view, away from the edges that scroll it.
   await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
   await page.waitForTimeout(WARM_MS);
@@ -223,7 +237,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
 async function measureUnitEdit(page) {
   const search = new URLSearchParams({ editor: mapId, zoom: '1', weather: 'clear', fullscreen: 'off' });
   progress(`opening the unit edit row: ?${search}`);
-  await openEditor(page, search);
+  await openEditor(page, url, search);
   await page.waitForTimeout(WARM_MS);
   const loadAtStart = machineLoad();
   const times = await page.evaluate(async ({ moves, byNodes }) => {
@@ -299,7 +313,7 @@ async function measureStrokes(page) {
     fullscreen: 'off',
   });
   progress(`opening the stroke rows: ?${search}`);
-  await openEditor(page, search);
+  await openEditor(page, url, search);
   await page.waitForTimeout(WARM_MS);
   const { view, corners } = await page.evaluate((margin) => {
     const box = document.querySelector('.editor-view').getBoundingClientRect();
@@ -313,26 +327,18 @@ async function measureStrokes(page) {
   }, VIEW_MARGIN_PX);
   const reports = [];
   for (const row of STROKE.rows) {
-    await page.keyboard.press(row.key);
-    // The sixth ground of the palette, one the middle of a map seldom holds already.
-    if (row.key === 'b') await page.locator('.editor-palette__groups .editor-swatch').nth(5).click();
-    if (row.swatch !== undefined)
+    let spacing = 1;
+    if (row.roadWidth === undefined) spacing = await armBrush(page, { key: row.key, size: row.size ?? 1 });
+    else {
+      // A road's width counts nodes from one.
+      await page.keyboard.press(row.key);
+      await blur(page);
+      await stepBrush(page, row.roadWidth - 1);
+    }
+    if (row.swatch !== undefined) {
       await page.locator('.editor-tints__grid .editor-swatch').nth(row.swatch).click();
-    // A road's width counts nodes from one, a brush's size cells in its steps.
-    const { spacing, steps } =
-      row.roadWidth !== undefined
-        ? { spacing: 1, steps: row.roadWidth - 1 }
-        : await page.evaluate(async (size) => {
-            const { stampSpacing } = await import('/src/editor/brush/path.ts');
-            const { steppedSize } = await import('/src/editor/stages/terrain/options.ts');
-            const step = (at, direction) => steppedSize({ tool: 'ground', size: at }, direction).size;
-            let steps = 0;
-            for (let at = step(0, -1); at < size; at = step(at, 1)) steps++;
-            return { spacing: stampSpacing(size), steps };
-          }, row.size ?? 1);
-    await page.evaluate(() => document.activeElement?.blur());
-    for (let press = 0; press < 20; press++) await page.keyboard.press('[');
-    for (let press = 0; press < steps; press++) await page.keyboard.press(']');
+      await blur(page);
+    }
     const start = row.diagonal ? corners.from : view;
     const path = row.diagonal
       ? diagonalPath(corners.from, corners.to, STROKE.stamps - 1)
@@ -464,7 +470,7 @@ async function measureStrokes(page) {
 async function measurePlacing(page) {
   const search = new URLSearchParams({ editor: mapId, zoom: '1', weather: 'clear', fullscreen: 'off' });
   progress(`opening the placing row: ?${search}`);
-  await openEditor(page, search);
+  await openEditor(page, url, search);
   await page.click('.editor-stages .on-tab:nth-child(2)');
   await page.waitForTimeout(WARM_MS);
   const loadAtStart = machineLoad();
@@ -495,7 +501,7 @@ async function measurePlacing(page) {
   const placed = () => page.evaluate(() => window.__editorPlacing.times.length);
   for (let pass = 0; pass <= PLACING.moves && (await placed()) < PLACING.clicks; pass++) {
     if (pass > 0) {
-      await page.evaluate(() => document.activeElement?.blur());
+      await blur(page);
       await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
       await page.keyboard.down(PLACING.moveKey);
       await page.waitForTimeout(PLACING.moveMs);
@@ -533,6 +539,7 @@ try {
   const page = await openBenchPage(browser);
   // Frames follow the display, whatever cap the stored settings hold.
   await page.addInitScript(seedStoredSettings, { fpsLimit: null });
+  await page.addInitScript(recordLongTasks);
   page.on('pageerror', (e) => metadata.errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') metadata.errors.push(m.text());
@@ -591,23 +598,76 @@ try {
     };
   });
   metadata.hardware = hardware;
-  for (const [name, spec] of parts.includes('windows') ? windows : []) {
-    metadata.reports.push(await measureWindow(page, cdp, name, spec, zooms));
+  const context = { page, cdp, origin: url, mapId, output, progress };
+  /** Each part by its name: what it measures, and where its numbers go in the report. */
+  const runs = {
+    open: async () => {
+      metadata.open = await measureOpen(context);
+    },
+    windows: async () => {
+      for (const [name, spec] of windows) {
+        metadata.reports.push(await measureWindow(page, cdp, name, spec, zooms));
+        await writeReport();
+      }
+    },
+    unitEdit: async () => {
+      metadata.unitEdit = await measureUnitEdit(page);
+    },
+    strokes: async () => {
+      metadata.strokes = await measureStrokes(page);
+    },
+    placing: async () => {
+      metadata.placing = await measurePlacing(page);
+    },
+    stages: async () => {
+      metadata.stages = await measureStages(context);
+    },
+    undo: async () => {
+      metadata.undo = await measureUndo(context);
+    },
+    fill: async () => {
+      metadata.fill = await measureFill(context);
+    },
+    check: async () => {
+      metadata.check = await measureCheck(context);
+    },
+    typing: async () => {
+      metadata.typing = await measureTyping(context);
+    },
+    save: async () => {
+      metadata.save = await measureSave(context);
+    },
+  };
+  for (const part of parts) {
+    if (!profiled.includes(part)) await runs[part]();
+    else {
+      await cdp.send('Profiler.enable');
+      await cdp.send('Profiler.setSamplingInterval', { interval: PROFILE_INTERVAL_US });
+      await cdp.send('Profiler.start');
+      try {
+        await runs[part]();
+      } finally {
+        const { profile } = await cdp.send('Profiler.stop');
+        await writeFile(resolve(output, `${part}.cpuprofile`), JSON.stringify(profile));
+        progress(`wrote ${part}.cpuprofile`);
+      }
+    }
     await writeReport();
   }
-  if (parts.includes('unitEdit')) metadata.unitEdit = await measureUnitEdit(page);
-  await writeReport();
-  if (parts.includes('strokes')) metadata.strokes = await measureStrokes(page);
-  await writeReport();
-  if (parts.includes('placing')) metadata.placing = await measurePlacing(page);
-  await writeReport();
   const invalid = metadata.reports.filter((report) => !report.valid).map((report) => report.name);
+  if (metadata.open?.valid === false) invalid.push('open');
   if (metadata.unitEdit?.valid === false) invalid.push('unit edit');
   for (const stroke of metadata.strokes ?? []) if (!stroke.valid) invalid.push(stroke.name);
   if (metadata.placing?.valid === false) invalid.push('placing');
+  for (const stage of metadata.stages ?? []) if (!stage.valid) invalid.push(`stage ${stage.stage}`);
+  for (const row of metadata.undo ?? []) if (!row.valid) invalid.push(`undo ${row.name}`);
+  if (metadata.fill?.valid === false) invalid.push('fill');
+  for (const row of metadata.check ?? []) if (!row.valid) invalid.push(`check ${row.name}`);
+  if (metadata.typing?.valid === false) invalid.push('typing');
+  for (const row of metadata.save ?? []) if (!row.valid) invalid.push(`save ${row.name}`);
   if (metadata.errors.length > 0 || invalid.length > 0)
     throw new Error(
-      `Invalid editor measurement: ${metadata.errors.length} browser errors, invalid windows: ${invalid.join(', ') || 'none'}`,
+      `Invalid editor measurement: ${metadata.errors.length} browser errors, invalid: ${invalid.join(', ') || 'none'}`,
     );
   metadata.completed = true;
 } catch (error) {

@@ -1,0 +1,174 @@
+/** The editor page as `npm run bench:editor` drives it: opening a map, arming a brush, and timing one
+ *  input from its event to the frame after the editor settles. */
+
+/** A 650 x 650 map opens in seconds; a loaded machine can take far longer. */
+export const OPEN_TIMEOUT_MS = 180000;
+/** The longest a timed input may take to settle before the run gives up on it. */
+const MOMENT_TIMEOUT_MS = 180000;
+
+/**
+ * Runs in the page before its scripts: keeps every long task (50 ms and over, the browser's threshold)
+ * of the page thread from the navigation on, so an input's window can read the longest one inside it.
+ */
+export function recordLongTasks() {
+  const tasks = [];
+  window.__benchLongTasks = tasks;
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) tasks.push({ start: entry.startTime, ms: entry.duration });
+    }).observe({ type: 'longtask', buffered: true });
+  } catch {
+    // A browser without the Long Tasks API reports no long task.
+  }
+}
+
+/** The page thread's busy seconds so far, every task counted. */
+export async function taskSeconds(cdp) {
+  const { metrics } = await cdp.send('Performance.getMetrics');
+  return metrics.find((metric) => metric.name === 'TaskDuration')?.value ?? 0;
+}
+
+/** Opens the editor at `?search` on `origin` and waits until it shows the map; the page's ms from the
+ *  navigation to the first frame the map's status bar stood in. */
+export async function openEditor(page, origin, search) {
+  await page.goto(new URL(`/?${search}`, origin).href);
+  await page.waitForFunction(
+    () => {
+      const shown = document.querySelector('.boot-card') === null && document.querySelector('.editor-status');
+      if (shown) window.__benchShownAt ??= performance.now();
+      return shown;
+    },
+    null,
+    { timeout: OPEN_TIMEOUT_MS },
+  );
+  return page.evaluate(() => window.__benchShownAt);
+}
+
+/** Takes the keyboard from whatever control holds it, so the next key reaches the map and the shell. */
+export function blur(page) {
+  return page.evaluate(() => document.activeElement?.blur());
+}
+
+/** Arms the Terrain stage's tool by its key at `size` cells, the brush stepped down and up by its keys;
+ *  the ground tool picks the sixth ground of the palette. The spacing of its stamps in vertices. */
+export async function armBrush(page, { key, size }) {
+  await page.keyboard.press(key);
+  // The sixth ground of the palette, one the middle of a map seldom holds already.
+  if (key === 'b') await page.locator('.editor-palette__groups .editor-swatch').nth(5).click();
+  const { spacing, steps } = await page.evaluate(async (size) => {
+    const { stampSpacing } = await import('/src/editor/brush/path.ts');
+    const { steppedSize } = await import('/src/editor/stages/terrain/options.ts');
+    const step = (at, direction) => steppedSize({ tool: 'ground', size: at }, direction).size;
+    let steps = 0;
+    for (let at = step(0, -1); at < size; at = step(at, 1)) steps++;
+    return { spacing: stampSpacing(size), steps };
+  }, size);
+  await blur(page);
+  await stepBrush(page, steps);
+  return spacing;
+}
+
+/** The most steps a brush or a road takes from its smallest size. */
+const BRUSH_STEPS_MAX = 20;
+
+/** Steps the armed brush or road down to its smallest size, then `steps` sizes up. */
+export async function stepBrush(page, steps) {
+  for (let press = 0; press < BRUSH_STEPS_MAX; press++) await page.keyboard.press('[');
+  for (let press = 0; press < steps; press++) await page.keyboard.press(']');
+}
+
+/**
+ * Arms a timed input: the next key or pointer press on the page starts it, at the event's own time stamp,
+ * and it ends at the frame after the editor settles as `until` says:
+ * - `idle`: the editor's `idle()`, the view, the rebuilt world and the map's check caught up;
+ * - `frame`: nothing more, the next frame after the input's handlers;
+ * - `dialogs`: every editor dialog closed, as a fill written band by band closes its own, then idle;
+ * - `rows`: idle, then the Check stage's list drawn;
+ * - `saved`: the saver's status `saved` or `failed` after a save began.
+ * Beside it, `drawnMs` is when the editor's `drawn()` resolved, the view caught up but for the rebuilt
+ * world. {@link endMoment} reads it.
+ */
+export function armMoment(page, until) {
+  return page.evaluate(
+    ({ until, timeoutMs }) => {
+      const editor = window.__opennorthlandEditor;
+      const frame = () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => {
+            // After the frame's render, which the task after the frame callbacks comes behind.
+            const channel = new MessageChannel();
+            channel.port1.onmessage = () => resolve();
+            channel.port2.postMessage(0);
+          }),
+        );
+      const frames = async (holds) => {
+        const giveUp = performance.now() + timeoutMs;
+        while (!holds()) {
+          if (performance.now() > giveUp) throw new Error(`timed input: '${until}' did not hold`);
+          await frame();
+        }
+      };
+      const saved = () =>
+        new Promise((resolve) => {
+          let began = editor.saver.status === 'saving';
+          const stop = editor.saver.listen(() => {
+            const { status } = editor.saver;
+            began ||= status === 'saving';
+            if (began && (status === 'saved' || status === 'failed')) {
+              stop();
+              resolve(status);
+            }
+          });
+        });
+      let started;
+      const start = new Promise((resolve) => {
+        started = resolve;
+      });
+      const options = { capture: true, once: true };
+      const begin = (event) => {
+        window.removeEventListener('keydown', begin, options);
+        window.removeEventListener('pointerdown', begin, options);
+        started(event.timeStamp);
+      };
+      window.addEventListener('keydown', begin, options);
+      window.addEventListener('pointerdown', begin, options);
+      window.__benchMoment = start.then(async (startedAt) => {
+        const outcome = until === 'saved' ? saved() : null;
+        // The input's own handlers run after this capture listener, in the event's task.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (until === 'dialogs') await frames(() => document.querySelector('.editor-dialog') === null);
+        const settles = until !== 'frame' && until !== 'saved';
+        const drawn = settles ? editor.drawn().then(() => performance.now() - startedAt) : null;
+        if (settles) await editor.idle();
+        if (until === 'rows')
+          await frames(() => document.querySelector('.editor-check__list, .editor-check__clear') !== null);
+        const status = outcome === null ? null : await outcome;
+        await frame();
+        const endedAt = performance.now();
+        const longTasks = window.__benchLongTasks
+          .filter((task) => task.start + task.ms > startedAt && task.start < endedAt)
+          .map((task) => task.ms);
+        return {
+          ms: endedAt - startedAt,
+          ...(drawn === null ? {} : { drawnMs: await drawn }),
+          longTasks: longTasks.length,
+          longestTaskMs: Math.max(0, ...longTasks),
+          ...(status === null ? {} : { status }),
+        };
+      });
+    },
+    { until, timeoutMs: MOMENT_TIMEOUT_MS },
+  );
+}
+
+/** The armed input's numbers once it settled: its ms, its long tasks and the longest of them. */
+export function endMoment(page) {
+  return page.evaluate(() => window.__benchMoment);
+}
+
+/** Times `input` (an async function that presses or clicks) as {@link armMoment} says. */
+export async function timeInput(page, until, input) {
+  await armMoment(page, until);
+  await input();
+  return endMoment(page);
+}
