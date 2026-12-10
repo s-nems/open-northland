@@ -5,6 +5,7 @@ import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
 import type { Viewport } from '../../../src/data/projection/index.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
+import { DECOR_REBATCH_OBJECTS } from '../../../src/gpu/map-objects/map-object-layer.js';
 import {
   RecolouredPageSource,
   registerRecolouredFrames,
@@ -332,5 +333,56 @@ describe('MapObjectLayer decor that waits for a cull', () => {
     lazy.layer.remove(lone);
     lazy.layer.update(WIDE, 0);
     expect(lazy.layer.decorContainer.children).toEqual([]);
+  });
+
+  it('adds to a batched block once a cull shows it, as a load of what stands then builds', () => {
+    const [kept, gone] = [decor(20, { lift: 1 }), decor(60, { source: PAGE_B, lift: 2 })];
+    const far = decor(SECOND_CHUNK_X * 2);
+    const grown = loaded(records);
+    grown.layer.update(EVERYWHERE, 2);
+    grown.layer.add([kept, gone, far], 'whenShown');
+    grown.layer.remove(gone);
+    grown.layer.remove(unmoved);
+    const moves = raised();
+    grown.layer.move(moves);
+    const batched = () =>
+      [...decorChunksOf(grown.layer).values()].flatMap((chunk) => [...chunk.quads.keys()]);
+    expect(batched()).not.toContain(kept);
+    grown.layer.update(EVERYWHERE, AFTER_CLIP);
+    const edited = [...placed.map((obj) => moves.get(obj) ?? obj), kept, far];
+    const eager = loaded(edited);
+    eager.layer.update(EVERYWHERE, AFTER_CLIP);
+    const all = [...edited, ...edited.flatMap((obj) => obj.once?.rest ?? [])];
+    expect(layerState(grown.layer, grown.spriteLayer, all)).toEqual(
+      layerState(eager.layer, eager.spriteLayer, all),
+    );
+    expect(batched()).toContain(kept);
+  });
+
+  it('keeps an addition waiting when its block loses the batched records, and batches it alone', () => {
+    const [first, added] = [decor(0), decor(40, { source: PAGE_B })];
+    const grown = loaded([first]);
+    grown.layer.add([added], 'whenShown');
+    grown.layer.remove(first);
+    expect(decorChunksOf(grown.layer).size).toBe(0);
+    grown.layer.update(WIDE, 0);
+    const eager = loaded([added]);
+    eager.layer.update(WIDE, 0);
+    expect(layerState(grown.layer, grown.spriteLayer, [added])).toEqual(
+      layerState(eager.layer, eager.spriteLayer, [added]),
+    );
+  });
+
+  it('batches the grown blocks a cull shows a frame’s share at a time', () => {
+    const blocks = [0, SECOND_CHUNK_X];
+    const share = DECOR_REBATCH_OBJECTS / blocks.length + 1;
+    const grown = loaded(blocks.map((x) => decor(x)));
+    const added = blocks.flatMap((x) => Array.from({ length: share }, (_, at) => decor(x + 1 + (at % 40))));
+    grown.layer.add(added, 'whenShown');
+    const sizes = () => [...decorChunksOf(grown.layer).values()].map((chunk) => chunk.quads.size).sort();
+    grown.layer.update(EVERYWHERE, 0);
+    expect(sizes()).toEqual([1, share + 1]);
+    grown.layer.update(EVERYWHERE, 0);
+    expect(sizes()).toEqual([share + 1, share + 1]);
   });
 });
