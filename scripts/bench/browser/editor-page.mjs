@@ -112,7 +112,8 @@ export async function stepBrush(page, steps) {
  * - `frame`: nothing more, the next frame after the input's handlers;
  * - `dialogs`: every editor dialog closed, as a fill written band by band closes its own, then idle;
  * - `rows`: idle, then the Check stage's list drawn;
- * - `saved`: the saver's status `saved` or `failed` after a save began.
+ * - `saved`: the saver's status `saved` or `failed` after a save began;
+ * - `scope`: the address named another sub-map or the main map, as a view of it is built, then idle.
  * Beside it, `drawnMs` is when the editor's `drawn()` resolved, the view caught up but for the rebuilt
  * world. {@link endMoment} reads it.
  */
@@ -148,6 +149,8 @@ export function armMoment(page, until) {
             }
           });
         });
+      const scopeOf = () => new URLSearchParams(window.location.search).get('submap');
+      const armedScope = scopeOf();
       let started;
       const start = new Promise((resolve) => {
         started = resolve;
@@ -165,6 +168,7 @@ export function armMoment(page, until) {
         // The input's own handlers run after this capture listener, in the event's task.
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (until === 'dialogs') await frames(() => document.querySelector('.editor-dialog') === null);
+        if (until === 'scope') await frames(() => scopeOf() !== armedScope);
         const settles = until !== 'frame' && until !== 'saved';
         const drawn = settles ? editor.drawn().then(() => performance.now() - startedAt) : null;
         if (settles) await editor.idle();

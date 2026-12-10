@@ -462,7 +462,8 @@ ON_BENCH_EDITOR_PARTS=open npm run bench:editor -- wielka_kolonizacja_iii_1_0 ht
 | Variable | Default and effect |
 | --- | --- |
 | `ON_BENCH_EDITOR_SIZE` | `650x650`. `WxH` mirrors the map out to that many cells; `source` keeps the shipped size. |
-| `ON_BENCH_EDITOR_PARTS` | All. Comma-separated subset of `open`, `windows`, `unitEdit`, `strokes`, `placing`, `stages`, `undo`, `fill`, `check`, `typing`, `save`, which run in that order. |
+| `ON_BENCH_EDITOR_PARTS` | All. Comma-separated subset of `open`, `windows`, `unitEdit`, `strokes`, `placing`, `stages`, `undo`, `fill`, `check`, `typing`, `save`, `moves`, which run in that order. |
+| `ON_BENCH_EDITOR_MOVES` | All. Comma-separated subset of the `moves` part's groups `view`, `objects`, `terrain`, `panels`. |
 | `ON_BENCH_EDITOR_WINDOWS` | All windows. Comma-separated subset of the table below. |
 | `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records beside the report, the part's last page as `<part>.cpuprofile` and the pages it navigated away from as `<part>.page-<n>.cpuprofile`, and each worker the page starts, from its first module, as `<part>.worker-<n>-<script>.cpuprofile`; a worker that a worker starts is not recorded. A profiled run is marked not comparable. |
 | `ON_BENCH_EDITOR_OPEN_TIMEOUT` | `180`. Seconds an open may take before the run fails; raise it for a 1500x1500 map. |
@@ -506,6 +507,21 @@ API) inside that span and the longest. None has a design target.
 | `check` | 100 % | „Sprawdzenie” by its digit until its list stands, three times at rest and three right after a building moved: median, slowest, rows, long tasks. |
 | `typing` | 100 % | Twenty letters typed into the Obiekty catalogue search, each followed by Backspace, 150 ms apart; key to the next frame: median, p95, slowest. The first key is dropped. |
 | `save` | 100 % | Ctrl+S after a building moved, until the saver says saved: the copy's first save installs it in the library, the second updates it. Over CDP each run leaves its copy in that browser's library. |
+
+The `moves` part drives the inputs the other parts leave out, in four groups, each opening the map
+once. A row that clicks, presses a key or edits ("moment") is timed like the parts above, five times
+unless it says otherwise, the first dropped; a key in a field is timed to the next frame. A drag, wheel
+or hover row ("drag") times each pointer event on the page thread, from a capture listener on the window
+to the end of its handlers and the microtasks after them (median, p95, slowest, the first dropped) and on
+to the next task ("with frame"); it gives the page thread's task ms per event and per frame, every task
+counted, the RAF p95, the longest task, and from the release the time to idle.
+
+| Group | Zoom | Rows |
+| --- | --- | --- |
+| `view` | 100 % | The wheel a notch every 150 ms out to 20 %, in to 300 % and back to 100 %; four minimap clicks; a minimap drag of 30 moves; 2 s of hover, 120 moves, without and with „Chodzenie i budowa”, „Zajęte hexy” and „Właściciele”. |
+| `objects` | 30 % | On Obiekty under „Zaznacz”, after a minimap jump to the building with the most landscape objects round it: that building selected by a click; a rectangle over the densest 600 x 360 px; a 150 x 90 px rectangle of landscape objects alone dragged four nodes, its Delete and Ctrl+Z; „Gumka” dragged across the dense rectangle and its Ctrl+Z, undone and redone. |
+| `terrain` | 20 % | On Teren, „Zaznacz” dragged over 100 x 100 cells, Ctrl+C, and the paste 40 nodes east and its Ctrl+Z, three times; a paste that asks first is timed from the answer. |
+| `panels` | 100 % | Gracze: a player's detail opened, its „Nigdy nie umiera” switched. Reguły: the list's search typed in, the longest two of the first twelve rules opened by turns, a line added through the picker and removed, three times, and a number slot typed in. Teksty: the map's name typed in, the second language switched. A sub-map added through Reguły, then the main map and the sub-map shown by turns, each until the address names it and the view is idle. |
 
 `report.json` carries `summary`, a flat map of every headline number (ms unless the key names its
 unit, lower is faster). `npm run bench:editor-compare -- <before/report.json> <after/report.json>`

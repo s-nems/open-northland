@@ -363,6 +363,7 @@ function mountMapView(
       entities: unitEntitiesAt(world.shown().snapshot, hx, hy),
       held: units.heldAt(hx, hy),
     }),
+    clientAt: (hx, hy) => pointer.clientAt(hx, hy),
     preview: async () => {
       if (subMap !== null) return null;
       await bridge.drawn();

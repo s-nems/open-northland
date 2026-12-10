@@ -17,6 +17,8 @@ export interface EditorDebug {
   /** The units the view draws on node `(hx, hy)` now: as entities of the world it draws, and held as a
    *  ghost or a mark until a world has them. */
   readonly unitsAt: (hx: number, hy: number) => UnitsDrawnAt;
+  /** The page point node `(hx, hy)` is drawn at now, lifted by its ground; null before a view shows. */
+  readonly clientAt: (hx: number, hy: number) => { readonly x: number; readonly y: number } | null;
 }
 
 /** How many units the view draws on one node, by how it draws them. */

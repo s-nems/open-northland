@@ -1,6 +1,13 @@
-import type { Camera, DrawItem, ElevationField, WorldRenderer } from '@open-northland/render';
+import {
+  type Camera,
+  type DrawItem,
+  type ElevationField,
+  halfCellToScreenX,
+  halfCellToScreenY,
+  type WorldRenderer,
+} from '@open-northland/render';
 import type { Application } from 'pixi.js';
-import { type CameraController, clientToScreen } from '../../view/camera/index.js';
+import { type CameraController, clientToScreen, screenScale } from '../../view/camera/index.js';
 import {
   clientToTile,
   isHitTarget,
@@ -9,6 +16,7 @@ import {
   screenToWorld,
   type Tile,
   topTargetAt,
+  worldToScreen,
   worldToTile,
 } from '../../view/picking.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
@@ -42,6 +50,8 @@ export interface MapPointer
   /** The cursor's position, and past the map's edge the node it would be on, once the pointer or the
    *  camera moved since the last read; undefined while neither did. */
   moved(): { readonly position: CursorPosition; readonly beyond: Tile | null } | undefined;
+  /** The client point node `(hx, hy)` is drawn at, lifted by its ground. */
+  clientAt(hx: number, hy: number): ClientPoint;
 }
 
 /** The kinds a click takes a unit of the documents as, in the order the game's click ranks them: a
@@ -160,6 +170,16 @@ export function watchMapPointer(deps: MapPointerDeps, signal: AbortSignal): MapP
         return [{ ref: item.ref, x: item.x, y: item.y, kind, box, pixelHit }];
       });
       return rankedUnitAt(targets, at.x, at.y, only)?.ref ?? null;
+    },
+    clientAt(hx, hy) {
+      const view = mapView();
+      const screen = worldToScreen(
+        view.camera,
+        halfCellToScreenX(hx, hy),
+        halfCellToScreenY(hy) - elevation.liftAtNode(hx, hy),
+      );
+      const { sx, sy, rect } = screenScale(canvas, view.resolution);
+      return { x: rect.left + screen.x / sx, y: rect.top + screen.y / sy };
     },
     moved() {
       const view = camera.camera();

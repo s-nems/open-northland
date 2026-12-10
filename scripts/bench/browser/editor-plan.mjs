@@ -215,6 +215,99 @@ export function momentSummary(samples) {
   };
 }
 
+/**
+ * The `moves` part: each click, key or edit timed `repeats` times; the wheel turned a notch of
+ * `wheelDeltaPx` (one notch zooms by `wheelStep`) every `wheelPauseMs`, as far as the zoom range
+ * goes each way; a drag of `dragMoves` pointer moves `movePauseMs` apart; a hover of `hoverMoves` moves
+ * over `hoverMs` with the hex layers off and on.
+ */
+export const MOVES = {
+  repeats: 5,
+  wheelDeltaPx: 100,
+  wheelStep: 1.1,
+  wheelPauseMs: 150,
+  dragMoves: 30,
+  movePauseMs: 33,
+  hoverMoves: 120,
+  hoverMs: 2000,
+  hexLayers: ['walk', 'occupied', 'owners'],
+  /** The Objects stage's zoom, the strokes' own; a rectangle over `wideThings` objects or more, one of
+   *  `smallThings` objects alone moved `moveNodes` nodes, no unit within `unitClearancePx` of it; each
+   *  the smallest of its size scaled by `boxScales` that holds them where the view holds the most;
+   *  candidates `searchStepPx` apart, `edgeMarginPx` inside the view; world px between neighbouring
+   *  nodes of a row at zoom 1. */
+  objectsZoom: 0.3,
+  wideBoxPx: { w: 600, h: 360 },
+  wideThings: 300,
+  smallBoxPx: { w: 150, h: 90 },
+  smallThings: 50,
+  boxScales: [0.25, 0.35, 0.5, 0.7, 1],
+  unitClearancePx: 40,
+  /** The objects of the water, effects and waves among them, which the Objects rows leave out: they
+   *  stand on water, where a moved land object may not. */
+  waterObjectNames: 'wave|water|^fx ',
+  moveNodes: 4,
+  searchStepPx: 40,
+  edgeMarginPx: 140,
+  nodeStepPx: 34,
+  /** Nodes each way round a building the view at `objectsZoom` shows, which the rows jump to. */
+  woodsNodes: { x: 60, y: 70 },
+  /** The Terrain stage's region, cells a side, pasted this many nodes east of itself. */
+  regionCells: 100,
+  pasteShiftNodes: 40,
+  pasteRepeats: 3,
+  typingPauseMs: 150,
+  /** The players whose detail opens by turns. */
+  seats: [1, 2],
+  searchLetters: 'aeiort',
+  /** The longest two of the list's first rules open by turns. */
+  firstRules: 12,
+  lineRepeats: 3,
+  slotTries: 20,
+  slotDigits: '123',
+  /** Reguły's tab of sub-maps, by its place. */
+  subMapsTab: 4,
+  scopeRepeats: 4,
+  /** Where the minimap clicks land, as shares of its width and height. */
+  minimapClicks: [
+    [0.3, 0.3],
+    [0.7, 0.3],
+    [0.7, 0.7],
+    [0.3, 0.7],
+  ],
+};
+
+/** The groups of rows of the `moves` part, in order, each opening the map once. */
+export const MOVE_GROUPS = ['view', 'objects', 'terrain', 'panels'];
+
+/** `ON_BENCH_EDITOR_MOVES`: the groups of the `moves` part to run, comma-separated; all when unset. */
+export function parseMoveGroups(text) {
+  if (text === undefined || text === '') return MOVE_GROUPS;
+  const asked = text.split(',').map((group) => group.trim());
+  const unknown = asked.filter((group) => !MOVE_GROUPS.includes(group));
+  if (unknown.length > 0)
+    throw new Error(`ON_BENCH_EDITOR_MOVES takes ${MOVE_GROUPS.join(', ')}, not '${unknown.join(', ')}'`);
+  return MOVE_GROUPS.filter((group) => asked.includes(group));
+}
+
+/** A drag or hover row's numbers of the `moves` part: its pointer events' handler ms on the page thread
+ *  (p50, p95, slowest, the first left out), the page thread's busy ms per event and per frame, every task counted, the
+ *  frame intervals' p95, the longest task, and the ms from the release to the frame after idle. */
+export function dragSummary({ handlerMs, busyMs, intervals, longTasks, toIdleMs = null }) {
+  const counted = handlerMs.slice(1);
+  return {
+    moves: handlerMs.length,
+    medianMs: quantile(counted, 0.5),
+    p95Ms: quantile(counted, 0.95),
+    maxMs: counted.length === 0 ? null : Math.max(...counted),
+    perMoveMs: handlerMs.length === 0 ? null : busyMs / handlerMs.length,
+    perFrameMs: intervals.length === 0 ? null : busyMs / intervals.length,
+    rafP95Ms: quantile(intervals, 0.95),
+    longestTaskMs: Math.max(0, ...longTasks),
+    toIdleMs,
+  };
+}
+
 /** The parts of a run, in order. */
 export const PARTS = [
   'open',
@@ -228,6 +321,7 @@ export const PARTS = [
   'check',
   'typing',
   'save',
+  'moves',
 ];
 
 /** A comma-separated list of parts, each one of {@link PARTS}, in the run's order. */
@@ -337,6 +431,16 @@ export function summaryOf(report) {
   for (const save of report.save ?? []) {
     put(`save.${save.name}`, save.ms);
     put(`save.${save.name}LongestTask`, save.longestTaskMs);
+  }
+  for (const row of report.moves ?? []) {
+    const key = `moves.${slug(row.name)}`;
+    put(`${key}.median`, row.medianMs);
+    put(`${key}.p95`, row.p95Ms);
+    put(`${key}.longestTask`, row.longestTaskMs);
+    put(`${key}.perMove`, row.perMoveMs);
+    put(`${key}.perFrame`, row.perFrameMs);
+    put(`${key}.rafP95`, row.rafP95Ms);
+    put(`${key}.toIdle`, row.toIdleMs);
   }
   return out;
 }

@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   diagonalPath,
+  dragSummary,
+  MOVE_GROUPS,
   mirrorTerrain,
   mirrorUnits,
   momentSummary,
   PARTS,
   parseMapSize,
+  parseMoveGroups,
   parseOpenTimeout,
   parseParts,
   parseProfileParts,
@@ -260,6 +263,7 @@ test('the summary flattens every part into keys of numbers, leaving out what was
     check: [{ name: 'at rest', ...sample(25) }],
     typing: { medianMs: 8, p95Ms: 16, longestTaskMs: 0 },
     save: [{ name: 'install', ...sample(700) }],
+    moves: [{ name: 'minimap drag', medianMs: 0.2, perMoveMs: 6, perFrameMs: 3, rafP95Ms: 17, toIdleMs: 40 }],
   });
   assert.equal(summary['open.first.idle'], 1000);
   assert.equal(summary['open.first.heapMb'], 300);
@@ -274,6 +278,8 @@ test('the summary flattens every part into keys of numbers, leaving out what was
   assert.equal(summary['check.at-rest'], 25);
   assert.equal(summary['typing.p95'], 16);
   assert.equal(summary['save.install'], 700);
+  assert.equal(summary['moves.minimap-drag.perMove'], 6);
+  assert.equal(summary['moves.minimap-drag.toIdle'], 40);
   assert.ok(!('unitEdit.median' in summary));
   assert.ok(Object.values(summary).every((value) => typeof value === 'number'));
 });
@@ -296,4 +302,28 @@ test('a diagonal path ends on its far corner in even steps', () => {
     { x: 60, y: 20 },
     { x: 90, y: 30 },
   ]);
+});
+
+test('a drag row leaves its first event out of the handler times and spreads the busy time', () => {
+  assert.deepEqual(
+    dragSummary({ handlerMs: [9, 1, 3, 2], busyMs: 40, intervals: [8, 8, 16, 8, 8], longTasks: [60] }),
+    {
+      moves: 4,
+      medianMs: 2,
+      p95Ms: 3,
+      maxMs: 3,
+      perMoveMs: 10,
+      perFrameMs: 8,
+      rafP95Ms: 16,
+      longestTaskMs: 60,
+      toIdleMs: null,
+    },
+  );
+  assert.equal(dragSummary({ handlerMs: [], busyMs: 0, intervals: [], longTasks: [] }).perMoveMs, null);
+});
+
+test('the moves groups are all of them unless some are named, in their order', () => {
+  assert.deepEqual(parseMoveGroups(undefined), MOVE_GROUPS);
+  assert.deepEqual(parseMoveGroups('panels, view'), ['view', 'panels']);
+  assert.throws(() => parseMoveGroups('zoom'), /ON_BENCH_EDITOR_MOVES/);
 });

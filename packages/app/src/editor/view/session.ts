@@ -38,6 +38,7 @@ export interface SessionView {
   idle(): Promise<void>;
   drawn(): Promise<void>;
   unitsAt(hx: number, hy: number): UnitsDrawnAt;
+  clientAt(hx: number, hy: number): { readonly x: number; readonly y: number };
   /** The main map's terrain as the game's lists show a map without a picture of its own, once what
    *  the view was told is drawn; null for a view of a sub-map and for one torn down meanwhile. */
   preview(): Promise<RgbaImage | null>;
@@ -210,6 +211,7 @@ export function openEditorSession(
         await view?.drawn();
       },
       unitsAt: (hx, hy) => view?.unitsAt(hx, hy) ?? { entities: 0, held: 0 },
+      clientAt: (hx, hy) => view?.clientAt(hx, hy) ?? null,
     });
   return {
     opened,

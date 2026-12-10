@@ -24,6 +24,7 @@ import {
   measureUndo,
   momentRows,
 } from './editor-moments.mjs';
+import { measureMoves, moveRows } from './editor-moves.mjs';
 import {
   appModule,
   armBrush,
@@ -42,6 +43,7 @@ import {
   PAN_LEG_MS,
   PLACING,
   parseMapSize,
+  parseMoveGroups,
   parseParts,
   parseProfileParts,
   parseWindows,
@@ -66,6 +68,7 @@ const profiled = parseProfileParts(process.env.ON_BENCH_EDITOR_PROFILE).filter((
   parts.includes(part),
 );
 const windows = parseWindows(process.env.ON_BENCH_EDITOR_WINDOWS);
+const moveGroups = parseMoveGroups(process.env.ON_BENCH_EDITOR_MOVES);
 const url = new URL(origin);
 if (!['http:', 'https:'].includes(url.protocol))
   throw new Error('Origin must be an HTTP dev server or build preview');
@@ -163,6 +166,7 @@ async function writeReport() {
         ]
       : []),
     ...momentRows(metadata),
+    ...moveRows(metadata),
   ];
   await writeFile(resolve(output, 'report.md'), rows.join('\n'));
 }
@@ -656,6 +660,9 @@ try {
     save: async () => {
       metadata.save = await measureSave(context);
     },
+    moves: async () => {
+      metadata.moves = await measureMoves(context, moveGroups);
+    },
   };
   for (const part of parts) {
     if (!profiled.includes(part)) await runs[part]();
@@ -694,6 +701,7 @@ try {
   for (const row of metadata.check ?? []) if (!row.valid) invalid.push(`check ${row.name}`);
   if (metadata.typing?.valid === false) invalid.push('typing');
   for (const row of metadata.save ?? []) if (!row.valid) invalid.push(`save ${row.name}`);
+  for (const row of metadata.moves ?? []) if (!row.valid) invalid.push(`moves ${row.name}`);
   if (metadata.errors.length > 0 || invalid.length > 0)
     throw new Error(
       `Invalid editor measurement: ${metadata.errors.length} browser errors, invalid: ${invalid.join(', ') || 'none'}`,
