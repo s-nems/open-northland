@@ -1,15 +1,14 @@
-import { NEUTRAL_TINT, ROAD_RESISTANCE } from '@open-northland/data';
+import { HEX_EDGE_COUNT, NEUTRAL_TINT, ROAD_RESISTANCE } from '@open-northland/data';
 import { type Fixed, fx, ONE } from '../../core/fixed.js';
 import { NodeChangeStamps } from '../change-stamps.js';
 import { cellOfNode, type NodeArea } from '../halfcell.js';
-import { TerrainEdges } from './edges.js';
+import { NO_READMITTED, StepGate, TerrainEdges } from './edges.js';
 import type { LandscapeProps } from './landscape-props.js';
 import type { LandscapeMapInput } from './landscapes.js';
 import type { Traversal } from './lattice.js';
 import type { NodeId } from './node-id.js';
 import { NO_NEAREST_ROAD, NO_ROAD_DISTANCE, RoadDistanceField } from './road-distance.js';
 import { NO_ROAD_NETWORK, RoadNetworks } from './road-networks.js';
-import { StepBuffer } from './step-buffer.js';
 
 /** The two mover classes in the order their continents are labelled. */
 const TRAVERSALS: readonly Traversal[] = ['land', 'water'];
@@ -418,33 +417,40 @@ export class TerrainGraph extends TerrainEdges {
     return boxes;
   }
 
-  /** Flood-fill the static components over the pathfinder's own edge set, so the edge rule has one
-   *  owner: the land components first, then the water bodies. Edges are symmetric within one class's
-   *  node set, so the BFS labelling is well-defined. Runs from the constructor, so an override of
-   *  {@link stepsInto} would see a subclass's own fields still uninitialised. */
+  /** Flood-fill the static components over the pathfinder's own edge set, the bits of its step lanes, so
+   *  the edge rule has one owner: the land components first, then the water bodies. Edges are symmetric
+   *  within one class's node set, so the labelling is well-defined. Runs from the constructor, so it reads
+   *  the lanes and no overridable step method. */
   private computeComponents(): Int32Array {
     const components = new Int32Array(this.nodeCount).fill(NO_COMPONENT);
-    const queue: NodeId[] = [];
-    const edges = new StepBuffer();
+    // Each node joins the queue once, when it takes its label.
+    const queue = new Int32Array(this.nodeCount);
+    const gate = new StepGate();
     let nextLabel = 0;
     for (const traversal of TRAVERSALS) {
+      this.resetGate(gate, traversal, undefined, NO_READMITTED);
+      const lane = gate.lane;
       for (let seed = 0; seed < this.nodeCount; seed++) {
         if (components[seed] !== NO_COMPONENT || !this.traversable(seed as NodeId, traversal)) continue;
         const label = nextLabel;
         nextLabel += 1;
         components[seed] = label;
-        queue.length = 0;
-        queue.push(seed as NodeId);
-        // The array iterator re-reads `length` each step, so `queue` is a live BFS queue: nodes pushed
-        // while walking it are visited in turn.
-        for (const cur of queue) {
-          this.stepsInto(cur, undefined, edges, traversal);
-          for (let i = 0; i < edges.length; i++) {
-            const { node } = edges.at(i);
-            if (components[node] === NO_COMPONENT) {
-              components[node] = label;
-              queue.push(node);
-            }
+        queue[0] = seed;
+        let head = 0;
+        let tail = 1;
+        while (head < tail) {
+          const node = queue[head] ?? 0;
+          head += 1;
+          const open = lane[node] ?? 0;
+          if (open === 0) continue;
+          const offsets = this.stepOffsets(this.yOf(node as NodeId));
+          for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+            if ((open & (1 << edge)) === 0) continue;
+            const next = node + (offsets[edge] ?? 0);
+            if (components[next] !== NO_COMPONENT) continue;
+            components[next] = label;
+            queue[tail] = next;
+            tail += 1;
           }
         }
       }

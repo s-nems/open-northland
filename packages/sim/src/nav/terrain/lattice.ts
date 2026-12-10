@@ -37,17 +37,29 @@ function flagsOf(p: LandscapeProps): number {
  */
 export type Traversal = 'land' | 'water';
 
+const EVEN_ROW = 0;
+const ODD_ROW = 1;
+const HEX_EDGES = Array.from({ length: HEX_EDGE_COUNT }, (_, edge) => edge);
+/** Per edge direction: its column step from an even and from an odd row, its row step and the bit of
+ *  the edge leading back. */
+const EDGE_DX_EVEN = Int8Array.from(HEX_EDGES, (edge) => hexEdgeNeighbourX(0, EVEN_ROW, edge));
+const EDGE_DX_ODD = Int8Array.from(HEX_EDGES, (edge) => hexEdgeNeighbourX(0, ODD_ROW, edge));
+const EDGE_DY = Int8Array.from(HEX_EDGES, (edge) => hexEdgeNeighbourY(0, edge));
+const BACK_BITS = Uint8Array.from(HEX_EDGES, (edge) => 1 << oppositeHexEdge(edge));
+
 /** Throws unless every open edge of the `width x height` lane leads to a node that opens it back. */
 function assertSymmetricEdges(width: number, height: number, edges: Uint8Array): void {
   for (let y = 0; y < height; y++) {
+    const dxs = (y & 1) === 0 ? EDGE_DX_EVEN : EDGE_DX_ODD;
     for (let x = 0; x < width; x++) {
       const mask = edges[y * width + x] ?? 0;
+      if (mask === 0) continue;
       for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
         if ((mask & (1 << edge)) === 0) continue;
-        const nx = hexEdgeNeighbourX(x, y, edge);
-        const ny = hexEdgeNeighbourY(y, edge);
+        const nx = x + (dxs[edge] ?? 0);
+        const ny = y + (EDGE_DY[edge] ?? 0);
         const back = nx >= 0 && ny >= 0 && nx < width && ny < height ? (edges[ny * width + nx] ?? 0) : 0;
-        if ((back & (1 << oppositeHexEdge(edge))) === 0) {
+        if ((back & (BACK_BITS[edge] ?? 0)) === 0) {
           throw new Error(`ground edge ${edge} of node (${x}, ${y}) is open from one side only`);
         }
       }
@@ -109,8 +121,19 @@ export abstract class TerrainLattice {
     this.width = width;
     this.height = height;
     this.typeIds = typeIds;
-    const propsOf = (typeId: number): LandscapeProps => props.get(typeId) ?? UNKNOWN_LANDSCAPE_PROPS;
-    this.flags = Uint8Array.from(typeIds, (typeId) => flagsOf(propsOf(typeId)));
+    // A map holds a few hundred types over its million nodes: each type's flags are resolved once.
+    const flagsOfType = new Map<number, number>();
+    const flags = new Uint8Array(typeIds.length);
+    for (let node = 0; node < typeIds.length; node++) {
+      const typeId = typeIds[node] ?? 0;
+      let typeFlags = flagsOfType.get(typeId);
+      if (typeFlags === undefined) {
+        typeFlags = flagsOf(props.get(typeId) ?? UNKNOWN_LANDSCAPE_PROPS);
+        flagsOfType.set(typeId, typeFlags);
+      }
+      flags[node] = typeFlags;
+    }
+    this.flags = flags;
   }
 
   get nodeCount(): number {
@@ -216,9 +239,10 @@ export abstract class TerrainLattice {
    *  the step test's hot read. */
   protected enterLane(traversal: Traversal): Uint8Array {
     if (traversal === 'land') return this.flags;
-    this.waterLane ??= Uint8Array.from({ length: this.nodeCount }, (_, node) =>
-      this.isWater(node as NodeId) ? ENTER_BIT : 0,
-    );
-    return this.waterLane;
+    if (this.waterLane !== undefined) return this.waterLane;
+    const lane = new Uint8Array(this.nodeCount);
+    for (let node = 0; node < lane.length; node++) if (this.isWater(node as NodeId)) lane[node] = ENTER_BIT;
+    this.waterLane = lane;
+    return lane;
   }
 }

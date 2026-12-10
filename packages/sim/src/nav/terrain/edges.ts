@@ -244,19 +244,21 @@ export abstract class TerrainEdges extends TerrainLattice {
     const held = traversal === 'land' ? this.landSteps : this.waterSteps;
     if (held !== undefined) return held;
     const enter = this.enterLane(traversal);
+    const { width, height, groundEdges } = this;
     const lane = new Uint8Array(this.nodeCount);
-    for (let y = 0; y < this.height; y++) {
+    // Plain reads in the loop, which runs six times per node of the map.
+    for (let y = 0; y < height; y++) {
       const dxs = (y & 1) === 0 ? EDGE_DX_EVEN : EDGE_DX_ODD;
-      for (let x = 0; x < this.width; x++) {
-        const node = this.idAt(x, y);
-        const edges = this.edgeMaskAt(node);
+      for (let x = 0; x < width; x++) {
+        const node = y * width + x;
+        const edges = groundEdges === undefined ? ALL_EDGES : (groundEdges[node] ?? 0);
         let open = 0;
         for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
-          const bit = EDGE_BITS[edge] ?? 0;
+          if ((edges & (EDGE_BITS[edge] ?? 0)) === 0) continue;
           const nx = x + (dxs[edge] ?? 0);
           const ny = y + (EDGE_DY[edge] ?? 0);
-          if ((edges & bit) === 0 || !this.inBounds(nx, ny)) continue;
-          if (((enter[this.idAt(nx, ny)] ?? 0) & ENTER_BIT) !== 0) open |= 1 << edge;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          if (((enter[ny * width + nx] ?? 0) & ENTER_BIT) !== 0) open |= 1 << edge;
         }
         lane[node] = open;
       }
