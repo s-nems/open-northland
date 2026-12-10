@@ -4,7 +4,7 @@ import { lowerTerrain, relowerTerrain, type TerrainChange } from '@open-northlan
 import type { Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../content/map/ground.js';
-import type { WorldTerrain } from '../../../entries/map/world.js';
+import { patchedWorldTerrain, type WorldTerrain } from '../../../entries/map/world.js';
 import { buildEditorWorld, type EditorWorld } from './build.js';
 import { loweredChangeOf, patchedTerrain, type TerrainPost } from './terrain-post.js';
 
@@ -30,8 +30,8 @@ export interface EditorWorldRequest {
  * Builds the editor's world again and again for one opened map. A request without a terrain builds on
  * the lowered map, the collision terrain and the terrain graph of the build before, which a unit edit
  * leaves as they are; a request with one writes it into the builder's own copy of the terrain, lowers
- * that as a match does, again only where a patch reaches when it leaves the landscape objects, and makes
- * the others anew. `built` hears the simulation of each world built.
+ * that as a match does and makes the others anew, again only where a patch reaches when it leaves the
+ * landscape objects. `built` hears the simulation of each world built.
  */
 export function createEditorWorldBuilder(
   { ir, content }: EditorWorldContent,
@@ -51,11 +51,19 @@ export function createEditorWorldBuilder(
     }
     if (terrain === null) throw new Error("the editor world's first build carries the whole terrain");
     if (post !== null) {
-      const before = map;
+      const before = { map, kept };
       map = null;
       kept = undefined;
-      if (before !== null && change !== null)
-        map = relowerTerrain(before, decodedGroundOf(terrain), grounds, change)?.map ?? null;
+      const relowered =
+        before.map === null || change === null
+          ? null
+          : relowerTerrain(before.map, decodedGroundOf(terrain), grounds, change);
+      if (relowered !== null) {
+        map = relowered.map;
+        // The sandbox catalog's landscape types follow the map, so only real content takes them over.
+        if (before.kept !== undefined && content !== null)
+          kept = patchedWorldTerrain(before.kept, map, ir, relowered.nodes);
+      }
     }
     map ??= lowerTerrain(decodedTerrainOf(terrain), grounds);
     const adopted = kept;

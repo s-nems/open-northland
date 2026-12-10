@@ -1,6 +1,7 @@
 import {
   type FootprintCell,
   fullStateBlockAreaCells,
+  type NodeBox,
   PLACEMENT_STRIDE,
   type TerrainMapFile,
 } from '@open-northland/data';
@@ -14,7 +15,7 @@ import { GATHERERS } from '../../game/sandbox/ids/index.js';
 import { withRecordDeposit } from '../../game/sandbox/map-spawn.js';
 import { resourceSpecFor } from '../../game/sandbox/place/index.js';
 import type { ContentIr } from '../ir/rows.js';
-import { buildCollisionTerrain } from './collision.js';
+import { buildCollisionTerrain, patchedCollisionTerrain } from './collision.js';
 import {
   gateCounterpartName,
   OPEN_GATE_LOGIC_ID,
@@ -173,4 +174,20 @@ export function buildScriptLandscapeTerrain(map: TerrainMapFile, ir: ContentIr):
     placements.push(id, typeId, hx, hy, objects.levels?.[id] ?? 1, resourceBacked);
   });
   return { ...terrain, landscapes: { types, placements } };
+}
+
+/**
+ * `previous`, the terrain {@link buildScriptLandscapeTerrain} made of a map with the same objects whose
+ * ground, lattice and roughness differ from `map`'s only on the nodes of `changed`, made again for
+ * `map`: equal to that function's, its objects' placements taken over.
+ */
+export function patchedScriptLandscapeTerrain(
+  previous: TerrainMap,
+  map: TerrainMapFile,
+  ir: ContentIr,
+  changed: NodeBox | null,
+): TerrainMap {
+  const { objects: _objects, ...ground } = map;
+  const terrain = patchedCollisionTerrain(previous, ground, ir, changed);
+  return previous.landscapes === undefined ? terrain : { ...terrain, landscapes: previous.landscapes };
 }

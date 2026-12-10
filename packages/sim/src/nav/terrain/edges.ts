@@ -15,12 +15,18 @@
  *
  * Neighbours are emitted in a fixed canonical order so traversal is byte-identical across runs.
  */
-import { HEX_EDGE, HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
+import {
+  HEX_EDGE,
+  HEX_EDGE_COUNT,
+  hexEdgeNeighbourX,
+  hexEdgeNeighbourY,
+  type NodeBox,
+} from '@open-northland/data';
 import type { Fixed } from '../../core/fixed.js';
 import type { BlockOverlay } from '../block-overlay.js';
 import { HALF_COLUMN, ROW_EDGE } from '../world-metric.js';
 
-import { ENTER_BIT, TerrainLattice, type Traversal } from './lattice.js';
+import { ENTER_BIT, grownNodeBox, TerrainLattice, type Traversal } from './lattice.js';
 import type { NodeId } from './node-id.js';
 import { type Step, StepBuffer } from './step-buffer.js';
 
@@ -243,13 +249,25 @@ export abstract class TerrainEdges extends TerrainLattice {
   private stepLane(traversal: Traversal): Uint8Array {
     const held = traversal === 'land' ? this.landSteps : this.waterSteps;
     if (held !== undefined) return held;
-    const enter = this.enterLane(traversal);
-    const { width, height, groundEdges } = this;
     const lane = new Uint8Array(this.nodeCount);
+    this.writeSteps(lane, this.enterLane(traversal), {
+      minHx: 0,
+      maxHx: this.width - 1,
+      minHy: 0,
+      maxHy: this.height - 1,
+    });
+    if (traversal === 'land') this.landSteps = lane;
+    else this.waterSteps = lane;
+    return lane;
+  }
+
+  /** Writes the {@link stepLane} values of the nodes of `box` into `lane`, over the enter lane `enter`. */
+  private writeSteps(lane: Uint8Array, enter: Uint8Array, box: NodeBox): void {
+    const { width, height, groundEdges } = this;
     // Plain reads in the loop, which runs six times per node of the map.
-    for (let y = 0; y < height; y++) {
+    for (let y = box.minHy; y <= box.maxHy; y++) {
       const dxs = (y & 1) === 0 ? EDGE_DX_EVEN : EDGE_DX_ODD;
-      for (let x = 0; x < width; x++) {
+      for (let x = box.minHx; x <= box.maxHx; x++) {
         const node = y * width + x;
         const edges = groundEdges === undefined ? ALL_EDGES : (groundEdges[node] ?? 0);
         let open = 0;
@@ -263,9 +281,34 @@ export abstract class TerrainEdges extends TerrainLattice {
         lane[node] = open;
       }
     }
-    if (traversal === 'land') this.landSteps = lane;
-    else this.waterSteps = lane;
-    return lane;
+  }
+
+  /**
+   * Takes over the step lanes `basis` built, written again where the nodes of `changed` reach, and says
+   * whether every node's steps and {@link traversable} came out as on `basis`. False when `basis` built
+   * none, which leaves them to be built on the first ask.
+   */
+  protected adoptSteps(basis: TerrainEdges, changed: NodeBox | null): boolean {
+    if (basis.landSteps === undefined || basis.waterSteps === undefined) return false;
+    if (changed === null) {
+      this.landSteps = basis.landSteps;
+      this.waterSteps = basis.waterSteps;
+      return true;
+    }
+    // A node's steps read its own edges and whether a mover may enter each node beside it.
+    const reach = grownNodeBox(changed, 1, this.width, this.height);
+    const land = basis.landSteps.slice();
+    const water = basis.waterSteps.slice();
+    this.writeSteps(land, this.enterLane('land'), reach);
+    this.writeSteps(water, this.enterLane('water'), reach);
+    this.landSteps = land;
+    this.waterSteps = water;
+    for (let y = reach.minHy; y <= reach.maxHy; y++) {
+      for (let node = y * this.width + reach.minHx; node <= y * this.width + reach.maxHx; node++) {
+        if (land[node] !== basis.landSteps[node] || water[node] !== basis.waterSteps[node]) return false;
+      }
+    }
+    return this.sameTraversal(basis, changed);
   }
 
   /**

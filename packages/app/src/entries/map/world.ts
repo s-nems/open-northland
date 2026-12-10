@@ -3,6 +3,7 @@ import type {
   LoweredMapScript,
   MapDiplomacy,
   MapSpecialItem,
+  NodeBox,
   TerrainEntities,
   TerrainMapFile,
 } from '@open-northland/data';
@@ -21,7 +22,10 @@ import {
 } from '@open-northland/sim';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { spawnMapPalisades } from '../../content/map/palisades.js';
-import { buildScriptLandscapeTerrain } from '../../content/map/script-landscape.js';
+import {
+  buildScriptLandscapeTerrain,
+  patchedScriptLandscapeTerrain,
+} from '../../content/map/script-landscape.js';
 import { playerTribe } from '../../game/map/roster.js';
 import { grantStartingPapers } from '../../game/map/starting-papers.js';
 import { resolveAiControlPolicy } from '../../game/match/ai-control-policy.js';
@@ -116,6 +120,21 @@ export interface WorldTerrain {
   /** The map at the collision resolution the sim runs on. */
   readonly collision: TerrainMap;
   readonly graph: TerrainGraph;
+}
+
+/**
+ * `previous`, the terrain of a world of a map with the same objects whose lowering differs from `map`'s
+ * only on the nodes of `changed` and in its continents, made again for `map` of the same IR and
+ * content: what a world built of `map` makes, at a cost that follows `changed` but for copying lanes.
+ */
+export function patchedWorldTerrain(
+  previous: WorldTerrain,
+  map: TerrainMapFile,
+  ir: ContentIr,
+  changed: NodeBox | null,
+): WorldTerrain {
+  const collision = patchedScriptLandscapeTerrain(previous.collision, map, ir, changed);
+  return { collision, graph: previous.graph.patched(collision, changed) };
 }
 
 export interface MapWorld {

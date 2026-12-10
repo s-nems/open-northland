@@ -1,11 +1,12 @@
-import { HEX_EDGE_COUNT, NEUTRAL_TINT, ROAD_RESISTANCE } from '@open-northland/data';
+import { HEX_EDGE_COUNT, NEUTRAL_TINT, type NodeBox, ROAD_RESISTANCE } from '@open-northland/data';
 import { type Fixed, fx, ONE } from '../../core/fixed.js';
 import { NodeChangeStamps } from '../change-stamps.js';
 import { cellOfNode, type NodeArea } from '../halfcell.js';
 import { NO_READMITTED, StepGate, TerrainEdges } from './edges.js';
 import type { LandscapeProps } from './landscape-props.js';
 import type { LandscapeMapInput } from './landscapes.js';
-import type { Traversal } from './lattice.js';
+import { type LatticeBasis, patchedLane, type Traversal } from './lattice.js';
+import type { TerrainMap } from './map.js';
 import type { NodeId } from './node-id.js';
 import { NO_NEAREST_ROAD, NO_ROAD_DISTANCE, RoadDistanceField } from './road-distance.js';
 import { NO_ROAD_NETWORK, RoadNetworks } from './road-networks.js';
@@ -147,24 +148,46 @@ export class TerrainGraph extends TerrainEdges {
     elevation?: readonly number[],
     tints?: readonly number[],
     groundEdges?: ArrayLike<number>,
+    basis?: LatticeBasis<TerrainGraph>,
   ) {
-    super(width, height, typeIds, props, groundKinds, groundEdges);
+    super(width, height, typeIds, props, groundKinds, groundEdges, basis);
     if (waterContinents !== undefined && waterContinents.length !== this.nodeCount) {
       throw new Error(`water continent lane has ${waterContinents.length} nodes, expected ${this.nodeCount}`);
     }
     if (roughness !== undefined && roughness.length !== this.nodeCount) {
       throw new Error(`roughness lane has ${roughness.length} nodes, expected ${this.nodeCount}`);
     }
+    const before = basis?.lattice;
+    const changed = basis?.changed ?? null;
     this.waterContinents = waterContinents === undefined ? undefined : compactLane(waterContinents);
-    this.roughness = roughness === undefined ? undefined : Uint8Array.from(roughness);
+    this.roughness =
+      roughness === undefined
+        ? undefined
+        : before?.roughness !== undefined
+          ? patchedLane(before.roughness, roughness, changed, width)
+          : Uint8Array.from(roughness);
     this.roads = new Uint8Array(this.nodeCount);
-    this.routeFactors = new Uint8Array(this.nodeCount);
-    this.entryResistances = new Uint8Array(this.nodeCount);
     this.resistanceStamps = new NodeChangeStamps(width, height);
-    for (let i = 0; i < this.nodeCount; i++) {
-      const node = i as NodeId;
-      this.routeFactors[node] = routeFactorOf(this.roughnessAt(node));
-      this.entryResistances[node] = this.isWalkable(node) ? this.roughnessAt(node) : 0;
+    if (before === undefined) {
+      this.routeFactors = new Uint8Array(this.nodeCount);
+      this.entryResistances = new Uint8Array(this.nodeCount);
+      for (let i = 0; i < this.nodeCount; i++) this.resetResistance(i as NodeId);
+    } else {
+      // The basis's lanes hold the rule wherever no road of its runs, as a graph without roads does.
+      this.routeFactors = before.routeFactors.slice();
+      this.entryResistances = before.entryResistances.slice();
+      for (const node of before.roadNodes) this.resetResistance(node);
+      if (changed !== null) {
+        for (let y = changed.minHy; y <= changed.maxHy; y++) {
+          for (let node = y * width + changed.minHx; node <= y * width + changed.maxHx; node++)
+            this.resetResistance(node as NodeId);
+        }
+      }
+      // A road network's distances and networks read no ground, so they hold on the new map.
+      this.forgotten =
+        before.roadDistances !== undefined && before.roadNetworks !== undefined
+          ? { nodes: before.roadNodes, distances: before.roadDistances, networks: before.roadNetworks }
+          : before.forgotten;
     }
     this.cellColumns = Math.ceil(width / 2);
     this.cellRows = Math.ceil(height / 2);
@@ -177,7 +200,58 @@ export class TerrainGraph extends TerrainEdges {
     }
     this.authoredTints = tints === undefined ? undefined : Uint32Array.from(tints);
     this.elevation = elevation === undefined ? undefined : compactLane(elevation);
-    this.components = this.computeComponents();
+    // The labels follow the step lanes and where each class may stand alone.
+    if (before !== undefined && this.adoptSteps(before, changed)) {
+      this.components = before.components;
+      this.componentBoxes = before.componentBoxes;
+    } else this.components = this.computeComponents();
+  }
+
+  /**
+   * The graph of `map`, which differs from the map this graph was built of only on the nodes of
+   * `changed` and in its continents, with this graph's landscape types: the graph
+   * {@link buildTerrainGraph} makes of `map` with them, built at a cost that follows `changed` but for
+   * copying the lanes. It holds no road; this graph stays as it is.
+   */
+  patched(
+    map: TerrainMap,
+    changed: NodeBox | null,
+    typeIds: Int32Array = Int32Array.from(map.typeIds),
+  ): TerrainGraph {
+    if (map.width !== this.width || map.height !== this.height) {
+      throw new Error(
+        `terrain graph of ${this.width}x${this.height} nodes patched for a ${map.width}x${map.height} map`,
+      );
+    }
+    if (changed !== null) {
+      for (let y = changed.minHy; y <= changed.maxHy; y++) {
+        for (let node = y * this.width + changed.minHx; node <= y * this.width + changed.maxHx; node++) {
+          const id = typeIds[node] ?? 0;
+          if (!this.props.has(id))
+            throw new Error(`terrain map references landscape typeId ${id} absent from content`);
+        }
+      }
+    }
+    return new TerrainGraph(
+      map.width,
+      map.height,
+      typeIds,
+      this.props,
+      map.landscapes,
+      map.groundKinds,
+      map.waterContinents,
+      map.roughness,
+      map.elevation,
+      map.tints,
+      map.groundEdges,
+      { lattice: this, changed },
+    );
+  }
+
+  /** Sets `node`'s route factor and entry resistance as they stand without a road. */
+  private resetResistance(node: NodeId): void {
+    this.routeFactors[node] = routeFactorOf(this.roughnessAt(node));
+    this.entryResistances[node] = this.isWalkable(node) ? this.roughnessAt(node) : 0;
   }
 
   /** The author's tint colour of cell `cy * cellColumns + cx`, neutral for one never tinted. */

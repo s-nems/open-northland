@@ -13,6 +13,7 @@ import {
   HEX_EDGE_COUNT,
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
+  type NodeBox,
   oppositeHexEdge,
 } from '@open-northland/data';
 import { type LandscapeProps, UNKNOWN_LANDSCAPE_PROPS } from './landscape-props.js';
@@ -47,11 +48,12 @@ const EDGE_DX_ODD = Int8Array.from(HEX_EDGES, (edge) => hexEdgeNeighbourX(0, ODD
 const EDGE_DY = Int8Array.from(HEX_EDGES, (edge) => hexEdgeNeighbourY(0, edge));
 const BACK_BITS = Uint8Array.from(HEX_EDGES, (edge) => 1 << oppositeHexEdge(edge));
 
-/** Throws unless every open edge of the `width x height` lane leads to a node that opens it back. */
-function assertSymmetricEdges(width: number, height: number, edges: Uint8Array): void {
-  for (let y = 0; y < height; y++) {
+/** Throws unless every open edge of the nodes of `box` in the `width x height` lane leads to a node
+ *  that opens it back. */
+function assertSymmetricEdges(width: number, height: number, edges: Uint8Array, box: NodeBox): void {
+  for (let y = box.minHy; y <= box.maxHy; y++) {
     const dxs = (y & 1) === 0 ? EDGE_DX_EVEN : EDGE_DX_ODD;
-    for (let x = 0; x < width; x++) {
+    for (let x = box.minHx; x <= box.maxHx; x++) {
       const mask = edges[y * width + x] ?? 0;
       if (mask === 0) continue;
       for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
@@ -77,6 +79,39 @@ function throwOutOfRange(node: number, nodeCount: number): never {
   throw new Error(`node id ${node} out of range (0..${nodeCount - 1})`);
 }
 
+/** `box` grown by `nodes` on every side, clamped to a `width x height` lattice. */
+export function grownNodeBox(box: NodeBox, nodes: number, width: number, height: number): NodeBox {
+  return {
+    minHx: Math.max(0, box.minHx - nodes),
+    maxHx: Math.min(width - 1, box.maxHx + nodes),
+    minHy: Math.max(0, box.minHy - nodes),
+    maxHy: Math.min(height - 1, box.maxHy + nodes),
+  };
+}
+
+/** `previous` with the nodes of `box` taken from `source`, both row-major over a `width`-node lattice. */
+export function patchedLane<Lane extends Uint8Array | Int32Array>(
+  previous: Lane,
+  source: ArrayLike<number>,
+  box: NodeBox | null,
+  width: number,
+): Lane {
+  const out = previous.slice() as Lane;
+  if (box === null) return out;
+  for (let y = box.minHy; y <= box.maxHy; y++) {
+    for (let node = y * width + box.minHx; node <= y * width + box.maxHx; node++)
+      out[node] = source[node] ?? 0;
+  }
+  return out;
+}
+
+/** The lattice a new one is made from: one of a map that differs from the new one's only on the nodes
+ *  of `changed`, and of the same landscape types. */
+export interface LatticeBasis<Lattice> {
+  readonly lattice: Lattice;
+  readonly changed: NodeBox | null;
+}
+
 export abstract class TerrainLattice {
   readonly width: number;
   readonly height: number;
@@ -94,6 +129,7 @@ export abstract class TerrainLattice {
   readonly groundKinds: Uint8Array | undefined;
   /** {@link isWater} per node as {@link ENTER_BIT}, built on the first ask. */
   private waterLane: Uint8Array | undefined;
+  protected readonly props: ReadonlyMap<number, LandscapeProps>;
 
   constructor(
     width: number,
@@ -102,6 +138,7 @@ export abstract class TerrainLattice {
     props: ReadonlyMap<number, LandscapeProps>,
     groundKinds?: readonly number[],
     groundEdges?: ArrayLike<number>,
+    basis?: LatticeBasis<TerrainLattice>,
   ) {
     if (width <= 0 || height <= 0) throw new Error(`terrain dimensions must be positive: ${width}x${height}`);
     if (typeIds.length !== width * height) {
@@ -112,28 +149,83 @@ export abstract class TerrainLattice {
     if (groundKinds !== undefined && groundKinds.length !== width * height) {
       throw new Error(`ground kind lane has ${groundKinds.length} nodes, expected ${width * height}`);
     }
-    this.groundKinds = groundKinds === undefined ? undefined : Uint8Array.from(groundKinds);
+    const before = basis?.lattice;
+    const changed = basis?.changed ?? null;
+    this.groundKinds =
+      groundKinds === undefined
+        ? undefined
+        : before?.groundKinds !== undefined
+          ? patchedLane(before.groundKinds, groundKinds, changed, width)
+          : Uint8Array.from(groundKinds);
     if (groundEdges !== undefined && groundEdges.length !== width * height) {
       throw new Error(`ground edge lane has ${groundEdges.length} nodes, expected ${width * height}`);
     }
     this.groundEdges = groundEdges === undefined ? undefined : Uint8Array.from(groundEdges);
-    if (this.groundEdges !== undefined) assertSymmetricEdges(width, height, this.groundEdges);
+    if (this.groundEdges !== undefined) {
+      // The basis held its edges symmetric, so only an edge with a node in the changed box can break.
+      const checked =
+        before?.groundEdges === undefined
+          ? { minHx: 0, maxHx: width - 1, minHy: 0, maxHy: height - 1 }
+          : changed === null
+            ? null
+            : grownNodeBox(changed, 1, width, height);
+      if (checked !== null) assertSymmetricEdges(width, height, this.groundEdges, checked);
+    }
     this.width = width;
     this.height = height;
     this.typeIds = typeIds;
+    this.props = props;
     // A map holds a few hundred types over its million nodes: each type's flags are resolved once.
     const flagsOfType = new Map<number, number>();
-    const flags = new Uint8Array(typeIds.length);
-    for (let node = 0; node < typeIds.length; node++) {
+    const flagsAt = (node: number): number => {
       const typeId = typeIds[node] ?? 0;
       let typeFlags = flagsOfType.get(typeId);
       if (typeFlags === undefined) {
         typeFlags = flagsOf(props.get(typeId) ?? UNKNOWN_LANDSCAPE_PROPS);
         flagsOfType.set(typeId, typeFlags);
       }
-      flags[node] = typeFlags;
+      return typeFlags;
+    };
+    if (before === undefined) {
+      const flags = new Uint8Array(typeIds.length);
+      for (let node = 0; node < typeIds.length; node++) flags[node] = flagsAt(node);
+      this.flags = flags;
+    } else {
+      const flags = before.flags.slice();
+      if (changed !== null) {
+        for (let y = changed.minHy; y <= changed.maxHy; y++) {
+          for (let node = y * width + changed.minHx; node <= y * width + changed.maxHx; node++)
+            flags[node] = flagsAt(node);
+        }
+        if (before.waterLane !== undefined) {
+          this.waterLane = before.waterLane.slice();
+          for (let y = changed.minHy; y <= changed.maxHy; y++) {
+            for (let node = y * width + changed.minHx; node <= y * width + changed.maxHx; node++)
+              this.waterLane[node] = this.isWaterOf(flags, node) ? ENTER_BIT : 0;
+          }
+        }
+      } else if (before.waterLane !== undefined) this.waterLane = before.waterLane;
+      this.flags = flags;
     }
-    this.flags = flags;
+  }
+
+  /** {@link isWater} of `node` under the node flags `flags`. */
+  private isWaterOf(flags: Uint8Array, node: number): boolean {
+    return (
+      ((flags[node] ?? 0) & WALKABLE) === 0 && (this.groundKinds?.[node] ?? GROUND_WATER) === GROUND_WATER
+    );
+  }
+
+  /** Whether {@link traversable} gives every node of `box` what it gives it on `other`. */
+  protected sameTraversal(other: TerrainLattice, box: NodeBox): boolean {
+    for (let y = box.minHy; y <= box.maxHy; y++) {
+      for (let node = y * this.width + box.minHx; node <= y * this.width + box.maxHx; node++) {
+        const walkable = ((this.flags[node] ?? 0) & WALKABLE) !== 0;
+        if (walkable !== (((other.flags[node] ?? 0) & WALKABLE) !== 0)) return false;
+        if (this.isWaterOf(this.flags, node) !== other.isWaterOf(other.flags, node)) return false;
+      }
+    }
+    return true;
   }
 
   get nodeCount(): number {

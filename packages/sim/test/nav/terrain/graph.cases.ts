@@ -1,8 +1,14 @@
 import {
+  GROUND_LAND,
+  GROUND_VOID,
+  GROUND_WATER,
+  type GroundKind,
+  groundLattice,
   HEX_EDGE,
   HEX_EDGE_COUNT,
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
+  type NodeBox,
   oppositeHexEdge,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +16,7 @@ import {
   buildTerrainGraph,
   HALF_COLUMN,
   halfCellMapFromCells,
+  type LandscapeProps,
   type NodeId,
   TerrainGraph,
   type TerrainMap,
@@ -270,5 +277,193 @@ describe('steps - the pathfinder half-cell lattice edge set', () => {
     const steps = g.steps(g.nodeAt(0, 0), blocked).map((s) => g.coordsOf(s.node));
     // E blocked; SE (0,1) survives.
     expect(steps).toEqual([{ x: 0, y: 1 }]);
+  });
+});
+
+describe('a terrain graph patched from another', () => {
+  const SAND = 2;
+  /** A walkable type no house stands on, and an unwalkable one a rock or a trunk would be. */
+  const MARGIN = 3;
+  const ROCK = 4;
+  const PROPS = new Map<number, LandscapeProps>([
+    [GRASS, { walkable: true, buildable: true, plantable: true }],
+    [WATER, { walkable: false, buildable: false, plantable: false }],
+    [SAND, { walkable: true, buildable: true, plantable: false }],
+    [MARGIN, { walkable: true, buildable: false, plantable: false }],
+    [ROCK, { walkable: false, buildable: false, plantable: false }],
+  ]);
+  const CELLS_WIDE = 20;
+  const CELLS_HIGH = 18;
+  const WIDTH = 2 * CELLS_WIDE;
+  const HEIGHT = 2 * CELLS_HIGH;
+  const KINDS: readonly GroundKind[] = [GROUND_LAND, GROUND_LAND, GROUND_LAND, GROUND_WATER, GROUND_VOID];
+  const MAX_ROUGHNESS = 6;
+  const ROUNDS = 60;
+
+  function rolls(seed: number): (below: number) => number {
+    let state = seed;
+    return (below) => {
+      state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return Math.floor(state / 65_536) % below;
+    };
+  }
+
+  interface Lanes {
+    readonly a: GroundKind[];
+    readonly b: GroundKind[];
+    readonly typeIds: number[];
+    readonly roughness: number[];
+    readonly continents: number[];
+    readonly elevation: number[];
+    readonly tints: number[];
+  }
+
+  function mapOf(lanes: Lanes): TerrainMap {
+    const { kinds, edges } = groundLattice(CELLS_WIDE, CELLS_HIGH, lanes.a, lanes.b);
+    return {
+      resolution: 'half-cell',
+      width: WIDTH,
+      height: HEIGHT,
+      typeIds: lanes.typeIds,
+      groundKinds: Array.from(kinds),
+      groundEdges: edges,
+      waterContinents: lanes.continents,
+      roughness: lanes.roughness,
+      elevation: lanes.elevation,
+      tints: lanes.tints,
+    };
+  }
+
+  /** Lanes whose land walks as grass, sand or margin, now and then a rock, and the rest as water. */
+  function randomLanes(roll: (below: number) => number): Lanes {
+    const cells = CELLS_WIDE * CELLS_HIGH;
+    const nodes = WIDTH * HEIGHT;
+    const kind = () => KINDS[roll(KINDS.length)] ?? GROUND_LAND;
+    const a = Array.from({ length: cells }, kind);
+    const b = Array.from({ length: cells }, kind);
+    const { kinds } = groundLattice(CELLS_WIDE, CELLS_HIGH, a, b);
+    const landType = () => [GRASS, GRASS, SAND, MARGIN, ROCK][roll(5)] ?? GRASS;
+    return {
+      a,
+      b,
+      typeIds: Array.from(kinds, (k) => (k === GROUND_LAND ? landType() : WATER)),
+      roughness: Array.from({ length: nodes }, () => roll(MAX_ROUGHNESS)),
+      continents: Array.from({ length: nodes }, () => roll(4)),
+      elevation: Array.from({ length: cells }, () => roll(256)),
+      tints: Array.from({ length: cells }, () => roll(3)),
+    };
+  }
+
+  /** `lanes` with the triangles of a few cells and the types and roughness of a few nodes rolled again,
+   *  and every continent, height and tint. */
+  function editedLanes(lanes: Lanes, roll: (below: number) => number): Lanes {
+    const a = lanes.a.slice();
+    const b = lanes.b.slice();
+    const column = roll(CELLS_WIDE);
+    const row = roll(CELLS_HIGH);
+    const side = roll(4);
+    for (let y = row; y <= Math.min(CELLS_HIGH - 1, row + side); y++) {
+      for (let x = column; x <= Math.min(CELLS_WIDE - 1, column + side); x++) {
+        a[y * CELLS_WIDE + x] = KINDS[roll(KINDS.length)] ?? GROUND_LAND;
+        b[y * CELLS_WIDE + x] = KINDS[roll(KINDS.length)] ?? GROUND_LAND;
+      }
+    }
+    const { kinds } = groundLattice(CELLS_WIDE, CELLS_HIGH, a, b);
+    const typeIds = lanes.typeIds.slice();
+    const roughness = lanes.roughness.slice();
+    const hx = roll(WIDTH);
+    const hy = roll(HEIGHT);
+    for (let y = hy; y <= Math.min(HEIGHT - 1, hy + roll(6)); y++) {
+      for (let x = hx; x <= Math.min(WIDTH - 1, hx + roll(6)); x++) {
+        typeIds[y * WIDTH + x] = [GRASS, SAND, MARGIN, ROCK][roll(4)] ?? GRASS;
+        roughness[y * WIDTH + x] = roll(MAX_ROUGHNESS);
+      }
+    }
+    for (let node = 0; node < kinds.length; node++) if (kinds[node] !== GROUND_LAND) typeIds[node] = WATER;
+    return {
+      a,
+      b,
+      typeIds,
+      roughness,
+      continents: lanes.continents.map(() => roll(4)),
+      elevation: lanes.elevation.map(() => roll(256)),
+      tints: lanes.tints.map(() => roll(3)),
+    };
+  }
+
+  /** The box of the nodes whose type, kind, edges or roughness differ between `before` and `after`. */
+  function changedNodes(before: TerrainMap, after: TerrainMap): NodeBox | null {
+    let box: NodeBox | null = null;
+    for (let node = 0; node < WIDTH * HEIGHT; node++) {
+      const same =
+        before.typeIds[node] === after.typeIds[node] &&
+        before.groundKinds?.[node] === after.groundKinds?.[node] &&
+        before.groundEdges?.[node] === after.groundEdges?.[node] &&
+        before.roughness?.[node] === after.roughness?.[node];
+      if (same) continue;
+      const x = node % WIDTH;
+      const y = Math.floor(node / WIDTH);
+      box =
+        box === null
+          ? { minHx: x, maxHx: x, minHy: y, maxHy: y }
+          : {
+              minHx: Math.min(box.minHx, x),
+              maxHx: Math.max(box.maxHx, x),
+              minHy: Math.min(box.minHy, y),
+              maxHy: Math.max(box.maxHy, y),
+            };
+    }
+    return box;
+  }
+
+  const built = (map: TerrainMap) =>
+    new TerrainGraph(
+      map.width,
+      map.height,
+      Int32Array.from(map.typeIds),
+      PROPS,
+      map.landscapes,
+      map.groundKinds,
+      map.waterContinents,
+      map.roughness,
+      map.elevation,
+      map.tints,
+      map.groundEdges,
+    );
+
+  /** A graph's state, with the component boxes asked for and the roads it may take back left out. */
+  const stateOf = (graph: TerrainGraph) => {
+    graph.componentBounds(0);
+    return { ...graph, forgotten: null };
+  };
+
+  it('equals the graph built of the new map, after the old one mirrored roads', () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const roll = rolls(round + 1);
+      const lanes = randomLanes(roll);
+      const before = mapOf(lanes);
+      const basis = built(before);
+      const roads = Array.from({ length: 12 }, () => roll(WIDTH * HEIGHT) as NodeId);
+      basis.syncRoads(0, roads);
+      const after = mapOf(editedLanes(lanes, roll));
+      const patched = basis.patched(after, changedNodes(before, after));
+      const fresh = built(after);
+      expect(stateOf(patched), `round ${round}`).toEqual(stateOf(fresh));
+      patched.syncRoads(0, roads);
+      fresh.syncRoads(0, roads);
+      expect(stateOf(patched), `round ${round} with roads`).toEqual(stateOf(fresh));
+    }
+  });
+
+  it('keeps the components of a change that moves no step', () => {
+    const roll = rolls(5);
+    const lanes = randomLanes(roll);
+    const before = mapOf(lanes);
+    const basis = built(before);
+    const roughness = lanes.roughness.slice();
+    roughness[WIDTH * 10 + 10] = (roughness[WIDTH * 10 + 10] ?? 0) + 1;
+    const after = mapOf({ ...lanes, roughness });
+    const patched = basis.patched(after, { minHx: 10, maxHx: 10, minHy: 10, maxHy: 10 });
+    expect(patched.componentLane()).toBe(basis.componentLane());
   });
 });

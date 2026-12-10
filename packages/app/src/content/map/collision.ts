@@ -3,12 +3,14 @@ import {
   footprintCellDx,
   fullStateBlockAreaCells,
   GROUND_LAND,
+  HALF_CELLS_PER_CELL,
   type LandscapeBlockArea,
   LOGIC_TYPE_NONE,
+  type NodeBox,
   type TerrainMapFile,
   type TerrainObjects,
 } from '@open-northland/data';
-import { halfCellMapFromCells, type TerrainMap } from '@open-northland/sim';
+import type { TerrainMap } from '@open-northland/sim';
 import {
   TERRAIN_BARREN,
   TERRAIN_BLOCKED,
@@ -128,36 +130,12 @@ function joinTriangleClasses(a: number, b: number): number {
  * areas are stamped at their native half-cell anchors and offsets.
  */
 export function buildCollisionTerrain(map: CollisionMap, ir: CollisionIrView): TerrainMap {
-  const { width, height, lattice } = map;
-
-  const cellClasses = new Array<number>(width * height).fill(TERRAIN_OPEN);
-  if (ir.gfxPatterns !== undefined) {
-    const classTable = groundClassTable(ir);
-    const logicTypeByName = new Map<string, number>();
-    for (const p of ir.gfxPatterns) {
-      if (p.editName !== undefined) logicTypeByName.set(p.editName, p.logicType);
-    }
-    const classOf = (dictIndex: number | undefined): number => {
-      if (dictIndex === undefined) return TERRAIN_OPEN;
-      const name = map.ground.patterns[dictIndex];
-      if (name === undefined) return TERRAIN_OPEN;
-      const logicType = logicTypeByName.get(name);
-      if (logicType === undefined) return TERRAIN_OPEN;
-      return classTable.get(logicType) ?? TERRAIN_OPEN;
-    };
-    for (let i = 0; i < width * height; i++) {
-      cellClasses[i] = joinTriangleClasses(classOf(map.ground.a[i]), classOf(map.ground.b[i]));
-    }
-  }
-  const upsampled = halfCellMapFromCells({ width, height, typeIds: cellClasses });
-  const nodeW = upsampled.width;
-  const nodeH = upsampled.height;
-  const typeIds = upsampled.typeIds.slice(); // a mutable copy the ground and object stamps write into
-  for (let i = 0; i < typeIds.length; i++) {
-    // Land no edge leaves, the map frame's, is as closed to a walker as rock.
-    if (lattice.kinds[i] !== GROUND_LAND || lattice.edges[i] === NO_EDGES) typeIds[i] = TERRAIN_IMPASSABLE;
-    else if (typeIds[i] === TERRAIN_IMPASSABLE) typeIds[i] = TERRAIN_MARGIN; // walks, builds nothing
-  }
+  const { width, height } = map;
+  const nodeW = width * HALF_CELLS_PER_CELL;
+  const nodeH = height * HALF_CELLS_PER_CELL;
+  // A mutable lane the ground and object stamps write into.
+  const typeIds = new Array<number>(nodeW * nodeH);
+  writeGroundClasses(typeIds, map, ir, { minHx: 0, maxHx: nodeW - 1, minHy: 0, maxHy: nodeH - 1 });
 
   if (map.objects !== undefined && ir.landscapeGfx !== undefined) {
     const gfxByName = objectFootprints(ir.landscapeGfx);
@@ -181,19 +159,91 @@ export function buildCollisionTerrain(map: CollisionMap, ir: CollisionIrView): T
       for (const c of gfx.margin) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_MARGIN);
     });
   }
+  return collisionOf(map, typeIds, Array.from(map.lattice.kinds));
+}
 
+/**
+ * `previous`, the collision {@link buildCollisionTerrain} made of a map without objects whose ground,
+ * lattice and roughness differ from `map`'s only on the nodes of `changed`, made again for `map`
+ * without objects: equal to that function's, at a cost that follows `changed` but for copying lanes.
+ */
+export function patchedCollisionTerrain(
+  previous: TerrainMap,
+  map: Omit<CollisionMap, 'objects'>,
+  ir: CollisionIrView,
+  changed: NodeBox | null,
+): TerrainMap {
+  const typeIds = previous.typeIds.slice();
+  const kinds = previous.groundKinds?.slice() ?? Array.from(map.lattice.kinds);
+  if (changed !== null) {
+    writeGroundClasses(typeIds, map, ir, changed);
+    const nodeW = map.width * HALF_CELLS_PER_CELL;
+    for (let hy = changed.minHy; hy <= changed.maxHy; hy++) {
+      for (let i = hy * nodeW + changed.minHx; i <= hy * nodeW + changed.maxHx; i++)
+        kinds[i] = map.lattice.kinds[i] ?? 0;
+    }
+  }
+  return collisionOf(map, typeIds, kinds);
+}
+
+function collisionOf(map: CollisionMap, typeIds: number[], groundKinds: number[]): TerrainMap {
   return {
     resolution: 'half-cell',
-    width: nodeW,
-    height: nodeH,
+    width: map.width * HALF_CELLS_PER_CELL,
+    height: map.height * HALF_CELLS_PER_CELL,
     typeIds,
     elevation: map.elevation,
     ...(map.tints !== undefined ? { tints: map.tints } : {}),
-    groundKinds: Array.from(lattice.kinds),
-    groundEdges: lattice.edges,
+    groundKinds,
+    groundEdges: map.lattice.edges,
     waterContinents: map.continents,
     roughness: map.roughness,
     fishSwarms: map.fishSwarms,
     roads: map.roads,
   };
+}
+
+/**
+ * Writes the ground class of each node of `box` into `typeIds`: its cell's two triangle classes
+ * joined, and impassable where the lattice gives it no land or no edge.
+ */
+function writeGroundClasses(typeIds: number[], map: CollisionMap, ir: CollisionIrView, box: NodeBox): void {
+  const { width, lattice } = map;
+  const nodeW = width * HALF_CELLS_PER_CELL;
+  const classes = patternClasses(map.ground.patterns, ir);
+  const classOf = (dictIndex: number | undefined): number =>
+    dictIndex === undefined ? TERRAIN_OPEN : (classes[dictIndex] ?? TERRAIN_OPEN);
+  for (let hy = box.minHy; hy <= box.maxHy; hy++) {
+    const row = Math.floor(hy / HALF_CELLS_PER_CELL) * width;
+    for (let hx = box.minHx; hx <= box.maxHx; hx++) {
+      const i = hy * nodeW + hx;
+      // Land no edge leaves, the map frame's, is as closed to a walker as rock.
+      if (lattice.kinds[i] !== GROUND_LAND || lattice.edges[i] === NO_EDGES) {
+        typeIds[i] = TERRAIN_IMPASSABLE;
+        continue;
+      }
+      const cell = row + Math.floor(hx / HALF_CELLS_PER_CELL);
+      const joined =
+        classes.length === 0
+          ? TERRAIN_OPEN
+          : joinTriangleClasses(classOf(map.ground.a[cell]), classOf(map.ground.b[cell]));
+      // Walks, builds nothing.
+      typeIds[i] = joined === TERRAIN_IMPASSABLE ? TERRAIN_MARGIN : joined;
+    }
+  }
+}
+
+/** The terrain class of each pattern of `patterns`, by its dictionary index; empty without the IR's
+ *  patterns, where every cell is open. */
+function patternClasses(patterns: readonly string[], ir: CollisionIrView): readonly number[] {
+  if (ir.gfxPatterns === undefined) return [];
+  const classTable = groundClassTable(ir);
+  const logicTypeByName = new Map<string, number>();
+  for (const p of ir.gfxPatterns) {
+    if (p.editName !== undefined) logicTypeByName.set(p.editName, p.logicType);
+  }
+  return patterns.map((name) => {
+    const logicType = logicTypeByName.get(name);
+    return logicType === undefined ? TERRAIN_OPEN : (classTable.get(logicType) ?? TERRAIN_OPEN);
+  });
 }

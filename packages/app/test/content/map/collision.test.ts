@@ -5,7 +5,7 @@ import {
   type TerrainMapFile,
   type TerrainObjects,
 } from '@open-northland/data';
-import { groundTable, lowerTerrain } from '@open-northland/map-format';
+import { groundTable, lowerTerrain, relowerTerrain } from '@open-northland/map-format';
 import { buildTerrainGraph } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,7 +17,7 @@ import {
   TERRAIN_OPEN,
 } from '../../../src/catalog/terrain.js';
 import type { CollisionIrView } from '../../../src/content/map/collision.js';
-import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
+import { buildCollisionTerrain, patchedCollisionTerrain } from '../../../src/content/map/collision.js';
 import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
@@ -289,5 +289,42 @@ describe('buildCollisionTerrain', () => {
     const grounds = groundTable({ patterns: IR.gfxPatterns, triangleTypes: IR.trianglePatternTypes });
     const raised = lowerTerrain(decodedTerrain(2, 2, { elevation: Uint8Array.from(elevation) }), grounds);
     expect(buildCollisionTerrain(raised, IR).elevation).toEqual(elevation);
+  });
+
+  it('patches the collision of an edited box to what the edited map builds', () => {
+    const width = 24;
+    const height = 20;
+    const grounds = groundTable({ patterns: IR.gfxPatterns, triangleTypes: IR.trianglePatternTypes });
+    const names = IR.gfxPatterns.map(({ editName }) => editName);
+    let seed = 3;
+    const roll = (below: number): number => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return Math.floor(seed / 65_536) % below;
+    };
+    const lanes = () => Uint16Array.from({ length: width * height }, () => roll(names.length));
+    for (let round = 0; round < 40; round++) {
+      const before = decodedTerrain(width, height, { ground: { names, a: lanes(), b: lanes() } });
+      const map = lowerTerrain(before, grounds);
+      const a = before.ground.a.slice();
+      const b = before.ground.b.slice();
+      const box = { minCol: roll(width - 4), maxCol: 0, minRow: roll(height - 4), maxRow: 0 };
+      const cells = { ...box, maxCol: box.minCol + roll(4), maxRow: box.minRow + roll(4) };
+      for (let row = cells.minRow; row <= cells.maxRow; row++) {
+        for (let col = cells.minCol; col <= cells.maxCol; col++) {
+          a[row * width + col] = roll(names.length);
+          b[row * width + col] = roll(names.length);
+        }
+      }
+      const after = { ...before, ground: { names, a, b } };
+      const relowered = relowerTerrain(map, after, grounds, { cells, nodes: null });
+      if (relowered === null) throw new Error('a terrain of current names lowers again');
+      const patched = patchedCollisionTerrain(
+        buildCollisionTerrain(map, IR),
+        relowered.map,
+        IR,
+        relowered.nodes,
+      );
+      expect(patched, `round ${round}`).toEqual(buildCollisionTerrain(lowerTerrain(after, grounds), IR));
+    }
   });
 });
