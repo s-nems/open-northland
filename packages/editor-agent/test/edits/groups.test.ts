@@ -49,6 +49,32 @@ describe('a group with members', () => {
     expect(groupOfUnit(ports, 'u1')).toBeUndefined();
     expect(reply.text).toContain('group gp200 -> none');
     expect(reply.text).toContain('group none -> gp200');
+    expect(reply.text).not.toContain('has no members left');
+  });
+
+  it('says once that a group stands empty when a patch and a delete take its members', async () => {
+    const ports = portsOf();
+    const joined = await apply(ports, [{ op: 'patch', type: 'unit', id: 'u3', value: { group: 'gp200' } }]);
+    expect(joined.isError, joined.text).toBe(false);
+    const reply = await apply(ports, [
+      { op: 'patch', type: 'unit', id: 'u1', value: { group: null } },
+      { op: 'delete', type: 'unit', id: 'u3', uses: 'leave_empty' },
+    ]);
+    expect(reply.isError, reply.text).toBe(false);
+    expect(reply.text.match(/has no members left/g)).toHaveLength(1);
+    expect(reply.text).not.toContain('likewise');
+  });
+
+  it('keeps a unit another op of the batch puts into the group, and says the group is empty only when it is', async () => {
+    const ports = portsOf();
+    const reply = await apply(ports, [
+      { op: 'patch', type: 'unit', id: 'u3', value: { group: 'gp200' } },
+      { op: 'patch', type: 'group', id: 'gp200', value: { members: [] } },
+    ]);
+    expect(reply.isError, reply.text).toBe(false);
+    expect(groupOfUnit(ports, 'u3')).toBe('gp200');
+    expect(groupOfUnit(ports, 'u1')).toBeUndefined();
+    expect(reply.text).not.toContain('has no members left');
   });
 
   it('refuses a member the map lacks, one of another kind, and a unit another op of the batch regroups', async () => {

@@ -10,6 +10,10 @@ const find = (args: unknown, ports = agentPorts()) => findThings(ports, createAg
 const rowsOf = (args: unknown, ports = agentPorts()) => find(args, ports).text.split('\n').slice(2);
 
 describe('find_things', () => {
+  it('reads an empty ids or kinds list as no filter', () => {
+    expect(find({ ids: [], kinds: [] }).text).toBe(find({}).text);
+  });
+
   it('prints one row per thing with its id, place, members and users', () => {
     expect(rowsOf({ scope: 'main', kinds: ['point', 'area', 'group', 'unit', 'signal'] })).toEqual([
       'main:p1 point "Plaża" at 10,12. used by main:r3, seat 1 plan',

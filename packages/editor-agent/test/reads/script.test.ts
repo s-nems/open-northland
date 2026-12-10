@@ -13,6 +13,10 @@ const CURSOR = /Call again with cursor "([^"]+)"/;
 const RULE_ROW = /^(r\d+) \[/;
 
 describe('read_script', () => {
+  it('reads an empty ids or kinds list as no filter', () => {
+    expect(read({ ids: [], kinds: [] }).text).toBe(read({}).text);
+  });
+
   it('reads rules in full: the summary, the JSON to write back and the etag', () => {
     const reply = read({ scope: 'main', ids: ['r3', 'main:r4'], detail: 'full' });
     expect(reply.isError).toBe(false);

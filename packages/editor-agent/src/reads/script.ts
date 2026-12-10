@@ -7,7 +7,7 @@ import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/ind
 import type { AgentPorts } from '../ports/index.js';
 import { etagOf, foldRule, type RuleReading, ruleLabels, ruleReading, ruleSummary } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
-import { parseArgs } from './args.js';
+import { filled, parseArgs } from './args.js';
 import { fieldRefusals, fieldsText } from './fields.js';
 import { ruleFlow } from './flow.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
@@ -52,7 +52,7 @@ export const ReadScriptArgs = z.strictObject({
 export const SCRIPT_FORMS: ReadonlyMap<z.ZodType, Readonly<Record<string, unknown>>> = new Map<
   z.ZodType,
   Readonly<Record<string, unknown>>
->([[WhereArg, { type: 'object', description: '{"seat": 1}, {"job": "soldier*"}' }]]);
+>([[WhereArg, { type: 'object', description: '{"seat": 1}, {"houseType": "tower*"}' }]]);
 
 /** What `uses_of` may name: what a rule's lines name. */
 const USED_KINDS: ReadonlySet<ThingKind> = new Set([
@@ -110,7 +110,9 @@ function byFolder(held: readonly Held[]): readonly Held[] {
 export function readScript(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
   const parsed = parseArgs(ReadScriptArgs, args, ['filters', 'details']);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
-  const { scope, ids, query, uses_of: usesOf, folder, kinds, where, state, cursor, fields } = parsed.args;
+  const { scope, query, uses_of: usesOf, folder, where, state, cursor, fields } = parsed.args;
+  const ids = filled(parsed.args.ids);
+  const kinds = filled(parsed.args.kinds);
   const similarTo = parsed.args.similar_to;
   const opened = openCall(ports, session, scope, 'read');
   if (!opened.ok) return opened.reply;

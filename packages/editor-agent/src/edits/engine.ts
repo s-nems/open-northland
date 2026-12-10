@@ -35,6 +35,7 @@ import { RULE_HANDLER } from './rules.js';
 import { SIGNAL_HANDLER, TRIBUTE_HANDLER } from './slotted.js';
 import { TEXT_HANDLER } from './texts.js';
 import { labelStep } from './things.js';
+import { emptiedGroupNotes } from './units/patch.js';
 import { UNIT_HANDLER } from './units/units.js';
 import { UNIT_TYPE } from './units/value.js';
 
@@ -499,7 +500,8 @@ function planOps(input: BatchInput, rawOps: readonly unknown[], skipped: Readonl
   // A check's mark reads the map as every other op leaves it, so it marks the warnings they raise.
   const marks = sorted.filter(({ type }) => type === 'check').map(({ edit }) => edit);
   const writes = sorted.filter(({ type }) => type !== 'check').map(({ edit }) => edit);
-  const notes = (draft: Draft) => draft.notes.push(...missionNotes(batch, draft));
+  const notes = (draft: Draft) =>
+    draft.notes.push(...emptiedGroupNotes(draft, batch), ...missionNotes(batch, draft));
   const ordered = [...writes, ...(labels === null ? [] : [labels]), notes, ...marks];
   return { ok: true, plan: { edits: ordered, names, created: allocated.created, expansions: [] } };
 }

@@ -132,3 +132,7 @@ export function parseArgs<Schema extends z.ZodObject>(
   const pointer = concepts.length === 0 ? [] : [conceptPointer(concepts)];
   return { ok: false, reply: refused(['Nothing was read.', ...rows, ...pointer].join('\n')) };
 }
+
+/** `list`, or undefined for an empty one: a filter that names nothing filters nothing. */
+export const filled = <T>(list: readonly T[] | undefined): readonly T[] | undefined =>
+  list === undefined || list.length === 0 ? undefined : list;

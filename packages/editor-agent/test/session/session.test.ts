@@ -82,6 +82,18 @@ describe('the agent session', () => {
     expect(session.begin(at(model), null).playerEdits).toEqual([]);
   });
 
+  it("reports the player's counter edits", () => {
+    const model = agentModel(undefined, { subMaps: false });
+    const session = createAgentSession();
+    session.begin(at(model), null);
+    editScript(model, null, (script) => ({
+      ...script,
+      counters: [...(script.counters ?? []), { id: 'ct9', start: 3 }],
+    }));
+
+    expect(session.begin(at(model), null).playerEdits).toEqual([{ id: 'ct9', kind: 'added' }]);
+  });
+
   it("reports the player's edits of a seat's plan, a stance and the ending", () => {
     const model = agentModel(undefined, { subMaps: false });
     const session = createAgentSession();

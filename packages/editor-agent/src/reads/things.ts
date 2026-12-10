@@ -8,7 +8,7 @@ import type { AgentPorts } from '../ports/index.js';
 import { type RuleReading, ruleReading } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
 import { mapLanguages } from '../words/index.js';
-import { type Node, NodeArg, nodeOf, parseArgs } from './args.js';
+import { filled, type Node, NodeArg, nodeOf, parseArgs } from './args.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
 import { answered, listRoom } from './reply.js';
 import {
@@ -202,8 +202,6 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const {
     scope,
-    ids,
-    kinds,
     seat,
     within,
     label_like: labelLike,
@@ -214,6 +212,8 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     cursor,
     blocks,
   } = parsed.args;
+  const ids = filled(parsed.args.ids);
+  const kinds = filled(parsed.args.kinds);
   const opened = openCall(ports, session, scope, 'read');
   if (!opened.ok) return opened.reply;
   const { call } = opened;

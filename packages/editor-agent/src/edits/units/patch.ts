@@ -188,8 +188,17 @@ function written(draft: Draft, id: UnitId, write: UnitWrite, batch: Batch): stri
   return rows;
 }
 
+/** A note on each group that held units before the batch, still stands and holds none after it. */
+export function emptiedGroupNotes(draft: Draft, batch: Batch): string[] {
+  const held = new Set(batch.documents.script.units.map(groupOf));
+  const holds = new Set(draft.script.units.map(groupOf));
+  return draft.script.groups
+    .filter((group) => held.has(group.id) && !holds.has(group.id))
+    .map((group) => `${qualifiedId(batch.map, batch.scope, group.id)} has no members left.`);
+}
+
 /** Puts unit `id` of the draft into `group` (undefined for none) through the editor's group edits:
- *  `group g1 -> g2`, or null where it is in that group already. Notes a group it leaves empty. */
+ *  `group g1 -> g2`, or null where it is in that group already. */
 export function regroup(draft: Draft, id: UnitId, group: GroupId | undefined, batch: Batch): string | null {
   const qualified = (each: string) => qualifiedId(batch.map, batch.scope, each);
   const unit = draft.script.units.find((each) => each.id === id);
@@ -198,8 +207,6 @@ export function regroup(draft: Draft, id: UnitId, group: GroupId | undefined, ba
   const edit = group === undefined ? leaveGroup(draft.script, id) : joinGroup(draft.script, id, group);
   draft.script = edit.script;
   for (const part of edit.parts) draft.parts.add(part);
-  if (was !== undefined && !draft.script.units.some((each) => groupOf(each) === was))
-    draft.notes.push(`${qualified(was)} has no members left.`);
   return `group ${was === undefined ? 'none' : qualified(was)} -> ${group === undefined ? 'none' : qualified(group)}`;
 }
 

@@ -70,7 +70,7 @@ export const agent = {
       note: '保留 "type": "streamableHttp"。沒有它，Cline 會使用舊的 SSE 傳輸方式，無法連線。',
     },
     trae: {
-      open: '在 Trae 中開啟 Settings > MCP，選擇 Add > Create Manually。',
+      open: '在 Trae 中開啟 Settings > MCP，選擇 Add > Create Manually。在 Agent 視窗中選擇 Local 環境。',
       paste: '貼上這個項目：',
       confirm: '點選 Confirm。',
     },
@@ -98,7 +98,7 @@ export const agent = {
     other: {
       address: '任何支援 Streamable HTTP 的 MCP 用戶端都可以用這個位址連線，無需登入：',
       json: '許多用戶端的 JSON 設定都接受這樣的項目：',
-      note: '位址的鍵名可能是 url、serverUrl 或 httpUrl，請查看用戶端的文件。只能透過 stdio 執行伺服器的用戶端以及瀏覽器中的網頁都無法連線。',
+      note: '位址的鍵名可能是 url、serverUrl 或 httpUrl，請查看用戶端的文件。如果用戶端要求選擇傳輸方式或類型，請選 Streamable HTTP，不要選 SSE。只能透過 stdio 執行伺服器的用戶端以及瀏覽器中的網頁都無法連線。',
     },
     chat: {
       ask: '好了。現在只要在聊天視窗裡用自己的話說出你想對編輯器中開啟的地圖做什麼。例如：',

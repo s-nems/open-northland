@@ -133,6 +133,7 @@ function seenOf(documents: SeenDocuments, main: boolean): Seen {
     script.units,
     script.signals,
     script.tributes,
+    script.counters ?? [],
     briefing.pages,
   ]) {
     for (const thing of list) things.set(thing.id, thing);

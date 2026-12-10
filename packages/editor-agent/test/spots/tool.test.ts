@@ -111,6 +111,25 @@ describe('find_spots', () => {
     expect(rejected(grove.text)).toMatch(/^too few of the objects round it \d+$/);
   });
 
+  it('keeps spots out of the whole of an avoided square, its corners too', async () => {
+    const base = terrainScript();
+    const square = { id: 'sq9', kind: 'square', hx: 30, hy: 10, range: 3 };
+    const script = ScriptDocument.parse({ ...base, places: [...base.places, square] });
+    const reply = await callTool(terrainPorts(terrainModel(script)), createAgentSession(), 'find_spots', {
+      for: 'person',
+      near: 'sq9',
+      avoid: [{ near: 'sq9' }],
+      count: 30,
+    });
+    const found = nodes(reply.text).map((node) => node.split(',').map(Number));
+    expect(found.length).toBeGreaterThan(0);
+    for (const [hx = 0, hy = 0] of found)
+      expect(Math.abs(hx - square.hx) <= square.range && Math.abs(hy - square.hy) <= square.range).toBe(
+        false,
+      );
+    expect(reply.text).toContain('whole');
+  });
+
   it('names the places a plan defends round each spot, and keeps spots out of them on request', async () => {
     const defend = { kind: 'defend', weight: 1, condition: 'always', area: 'a1', soldiers: { min: 1 } };
     const script = ScriptDocument.parse({

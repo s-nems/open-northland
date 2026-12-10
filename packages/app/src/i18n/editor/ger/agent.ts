@@ -75,7 +75,7 @@ export const agent = {
       note: 'Lass "type": "streamableHttp" stehen. Ohne diese Zeile nutzt Cline den älteren SSE-Transport und kann sich nicht verbinden.',
     },
     trae: {
-      open: 'Öffne in Trae Settings > MCP und wähle Add > Create Manually.',
+      open: 'Öffne in Trae Settings > MCP und wähle Add > Create Manually. Wähle im Agent-Fenster die Umgebung Local.',
       paste: 'Füge den Eintrag ein:',
       confirm: 'Klicke auf Confirm.',
     },
@@ -103,7 +103,7 @@ export const agent = {
     other: {
       address: 'Jeder MCP-Client mit Streamable HTTP verbindet sich über diese Adresse, ohne Anmeldung:',
       json: 'Viele Clients nehmen diesen Eintrag in ihren JSON-Einstellungen an:',
-      note: 'Der Schlüssel der Adresse heißt je nach Client url, serverUrl oder httpUrl; die Dokumentation des Clients sagt, welcher. Ein Client, der Server nur über stdio startet, und jede Seite im Browser können sich nicht verbinden.',
+      note: 'Der Schlüssel der Adresse heißt je nach Client url, serverUrl oder httpUrl; die Dokumentation des Clients sagt, welcher. Fragt er nach Transport oder Typ, wähle Streamable HTTP, nicht SSE. Ein Client, der Server nur über stdio startet, und jede Seite im Browser können sich nicht verbinden.',
     },
     chat: {
       ask: 'Fertig. Schreib jetzt einfach im Chatfenster in deinen eigenen Worten, was du mit der Karte im Editor machen möchtest. Zum Beispiel:',

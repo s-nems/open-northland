@@ -159,7 +159,7 @@ export function toolConcepts(): readonly Concept[] {
       sentence: 'The filters of read_script and of find_things combine with AND.',
       facts: [
         'read_script query reads each word as a line kind, an id (the rules naming it) or a word of labels, texts and sentences; a rule must hold all, else the nearest are given.',
-        'read_script kinds: rules holding a line of any of them. where: fields one line of those kinds holds, {"seat": 1}, {"seat": {"not": 1}}, {"job": "soldier*"} (a prefix). fields: ["point", "seat"] prints only those fields of the lines.',
+        'read_script kinds: rules holding a line of any of them. where: fields one line of those kinds holds, {"seat": 1}, {"seat": {"not": 1}}, {"houseType": "tower*"} (a prefix). fields: ["point", "seat"] prints only those fields of the lines.',
         'read_script state: the rule\'s own fields, {"objective": true, "active": false}; repeat true is any repeat. uses_of: the rules naming an id. similar_to: the rules of the same line kinds as a rule, each with the values it sets otherwise, as a converted map repeats a mechanic per seat.',
         "find_things seat: units of that seat and groups with a member of it. within {node, distance}: places, units and groups (by a member) at most distance hexes from node. label_like: part of a label, name, page title, tribute's text or unit's content name. text_like: part of the words of a text or a page block, any language. unused: things nothing names, a group also without members. uses_of: the things a rule names.",
         `find_things rows: id, kind, label, node and range, a group's members, a tribute's texts, prices and paying rules, a counter's start, a text with the languages it misses, and "used by" (none for units: rules reach them through their group). Over ${MAX_UNIT_ROWS} units are counted by seat and kind.`,
@@ -190,7 +190,7 @@ export function toolConcepts(): readonly Concept[] {
       facts: [
         `A node, written ${NODE_FORMS} (every tool taking a node takes each); a place id (its centre); a continent or water body id such as "c3" (its centre); {"seat": n}: its headquarters, else its first unit.`,
         '{"between": [a, b], "at"?: 0..1, "along"?: "line"}: the node at that share (half by default) of the walk joining a and b, or of the straight line with "along": "line".',
-        "reachable_from keeps the spots a person walks to from it; avoid keeps those more than distance hexes off each anchor (default an area's range, else 0).",
+        "reachable_from keeps the spots a person walks to from it; avoid keeps those more than distance hexes off each anchor (default an area's range, a square whole, else 0).",
         'Example: {"near": {"between": [{"seat": 0}, {"seat": 1}]}, "reachable_from": {"seat": 0}}',
       ],
       terms: ['anchor', 'near', 'between', 'along', 'avoid', 'reachable_from', 'same_continent_as', 'centre'],

@@ -73,7 +73,7 @@ export const agent = {
       note: 'Keep "type": "streamableHttp". Without it Cline uses the older SSE transport and cannot connect.',
     },
     trae: {
-      open: 'In Trae open Settings > MCP and choose Add > Create Manually.',
+      open: 'In Trae open Settings > MCP and choose Add > Create Manually. In the Agent window pick the Local environment.',
       paste: 'Paste the entry:',
       confirm: 'Click Confirm.',
     },
@@ -101,7 +101,7 @@ export const agent = {
     other: {
       address: 'Any MCP client with Streamable HTTP connects at this address, without signing in:',
       json: 'Many clients take this entry in their JSON settings:',
-      note: "The address key may be called url, serverUrl or httpUrl; the client's documentation says which. A client that runs servers only over stdio, and any page in a browser, cannot connect.",
+      note: "The address key may be called url, serverUrl or httpUrl; the client's documentation says which. Where it asks for a transport or type, choose Streamable HTTP, not SSE. A client that runs servers only over stdio, and any page in a browser, cannot connect.",
     },
     chat: {
       ask: "That's it. Now just write in the chat, in your own words, what you want done with the map open in the editor. For example:",

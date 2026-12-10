@@ -83,10 +83,15 @@ function membersIn(
   return problems.length > before ? undefined : members;
 }
 
-/** Writes the group of each unit `members` holds, and on a patch takes the group's other members out
- *  of it; one row per unit whose group changed. */
+/** Writes the group of each unit `members` holds, and on a patch takes the group's stored members it
+ *  leaves out of it, never a unit another op of the batch put there; one row per unit whose group changed. */
 function applyMembers(draft: Draft, batch: Batch, group: GroupId, members: readonly UnitId[]): void {
-  const leaving = draft.script.units.filter((unit) => groupOf(unit) === group && !members.includes(unit.id));
+  const stored = new Set(
+    batch.documents.script.units.filter((unit) => groupOf(unit) === group).map((unit) => unit.id),
+  );
+  const leaving = draft.script.units.filter(
+    (unit) => stored.has(unit.id) && groupOf(unit) === group && !members.includes(unit.id),
+  );
   const moves = [
     ...leaving.map((unit) => ({ id: unit.id, to: undefined })),
     ...members.map((id) => ({ id, to: group })),
@@ -102,7 +107,8 @@ function applyMembers(draft: Draft, batch: Batch, group: GroupId, members: reado
 function claimMembers(batch: Batch, group: GroupId, members: readonly UnitId[], patching: boolean): void {
   if (patching)
     for (const unit of batch.documents.script.units)
-      if (groupOf(unit) === group && !members.includes(unit.id)) writeGroup(batch, unit.id, undefined);
+      if (groupOf(unit) === group && !members.includes(unit.id) && !groupWritten(batch, unit.id))
+        writeGroup(batch, unit.id, undefined);
   for (const id of members) writeGroup(batch, id, group);
 }
 

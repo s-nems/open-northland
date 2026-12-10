@@ -1,6 +1,11 @@
 import { type MapNode, SEAT_MAX, type Seat } from '@open-northland/data';
 import { type BuildingHouse, houseOf } from '@open-northland/editor/objects';
-import { FIRST_BUILDING_STAGE, MIN_CONTINENT_NODES, NO_CONTINENT } from '@open-northland/map-format';
+import {
+  FIRST_BUILDING_STAGE,
+  MIN_CONTINENT_NODES,
+  NO_CONTINENT,
+  type Place,
+} from '@open-northland/map-format';
 import { z } from 'zod';
 import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import { type AgentPorts, OBJECT_KINDS, type ObjectKind } from '../ports/index.js';
@@ -351,6 +356,7 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   const continent = given.same_continent_as === undefined ? null : continentOf(view, given.same_continent_as);
   if (continent !== null && !continent.ok) refusals.push(continent.refusal);
   const avoid: { readonly node: MapNode; readonly distance: number; readonly text: string }[] = [];
+  const avoidedSquares: { readonly place: Place; readonly text: string }[] = [];
   const watched = watchedPlaces(view);
   const defended: { seats: Seat[] | 'others'; text: string }[] = [];
   for (const [at, each] of (given.avoid ?? []).entries()) {
@@ -374,6 +380,11 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
       continue;
     }
     const { place } = anchor.anchor;
+    // A square's corners lie farther from its centre than its range in hexes.
+    if (each.distance === undefined && place?.kind === 'square') {
+      avoidedSquares.push({ place, text: `${anchor.anchor.text} whole` });
+      continue;
+    }
     const distance = each.distance ?? (place === null || place.kind === 'point' ? 0 : place.range);
     avoid.push({
       node: anchor.anchor.node,
@@ -394,9 +405,10 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
     return refuse([refusalLine('unavailable', 'among: this host does not tell what kind each object is.')]);
   const defends = (seats: Seat[] | 'others', { defendedBy }: WatchedPlace) =>
     defendedBy.some((seat) => (seats === 'others' ? seat !== searchingSeat : seats.includes(seat)));
-  const avoidPlaces = watched
-    .filter((each) => defended.some(({ seats }) => defends(seats, each)))
-    .map(({ place }) => place);
+  const avoidPlaces = [
+    ...avoidedSquares.map(({ place }) => place),
+    ...watched.filter((each) => defended.some(({ seats }) => defends(seats, each))).map(({ place }) => place),
+  ];
   const maxDistance = given.max_distance ?? DEFAULT_MAX_DISTANCE;
   const count = given.count ?? DEFAULT_SPOT_COUNT;
   const minSpacing = given.min_spacing ?? 0;
@@ -419,7 +431,7 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
       ? { minBody: { nodes: minBodyNodes, bodyNodes: (label: number) => bodies.get(label)?.nodes ?? 0 } }
       : {}),
     avoid,
-    ...(defended.length === 0 ? {} : { avoidPlaces }),
+    ...(avoidPlaces.length === 0 ? {} : { avoidPlaces }),
     ...(among === null ? {} : { among: { field: among.field, min: among.min } }),
   });
   const asks = [`within ${hexesWord(maxDistance)}`];
@@ -428,6 +440,7 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   if (minBodyNodes > 0) asks.push(`on a continent or water body of at least ${minBodyNodes} nodes`);
   const avoided = [
     ...avoid.map((each) => each.text),
+    ...avoidedSquares.map((each) => each.text),
     ...defended.map(({ seats, text }) => {
       const count = watched.filter((each) => defends(seats, each)).length;
       return `${text} (${count === 1 ? '1 place' : `${count} places`})`;

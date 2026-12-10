@@ -1,23 +1,18 @@
-import { HALF_CELLS_PER_CELL, hexDistanceBetween, type SubMapId } from '@open-northland/data';
+import { hexDistanceBetween, type SubMapId } from '@open-northland/data';
 import { buildProblemReport, countProblems } from '@open-northland/editor/check';
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { planOf, shownControl } from '@open-northland/editor/players';
-import {
-  continentLabels,
-  groundLatticeOf,
-  MIN_CONTINENT_NODES,
-  NO_CONTINENT,
-} from '@open-northland/map-format';
+import { MIN_CONTINENT_NODES, NO_CONTINENT } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import { controlsText, PLAN_NEEDS_CONTROL, roomSeatsText, seatTitle, stancesText } from '../players/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { everyRule, type ScopedRule } from '../script/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId, scopeNames } from '../session/index.js';
-import { MAX_AROUND, seatStart } from '../terrain/index.js';
+import { MAX_AROUND, scopeLattice, seatStart } from '../terrain/index.js';
 import { mapLanguages, readText } from '../words/index.js';
 import { parseArgs } from './args.js';
-import { type Continent, continentsOf } from './continents.js';
+import type { Continent } from './continents.js';
 import { answered } from './reply.js';
 
 export const OverviewArgs = z.strictObject({
@@ -42,15 +37,10 @@ interface Lattice {
   readonly continents: readonly Continent[];
 }
 
-/** The continents of `scope`'s terrain, read anew each call: a stroke edits the lanes in place. */
-function latticeOf(ports: AgentPorts, { terrain }: MapScopeModel): Lattice {
-  const { width, height, names, lanes } = terrain;
-  const ground = { names: names.patterns, a: lanes.groundA, b: lanes.groundB };
-  const { kinds } = groundLatticeOf(width, height, ground, ports.content.ground);
-  const nodeWidth = width * HALF_CELLS_PER_CELL;
-  const nodeHeight = height * HALF_CELLS_PER_CELL;
-  const labels = continentLabels(kinds, nodeWidth, nodeHeight);
-  return { nodeWidth, nodeHeight, labels, continents: continentsOf(kinds, labels, nodeWidth, nodeHeight) };
+/** The continents of `call`'s scope, read once per edit of its terrain. */
+function latticeOf(call: Call, { terrain }: MapScopeModel): Lattice {
+  const { nodeWidth, nodeHeight, labels, bodies } = scopeLattice(call, terrain);
+  return { nodeWidth, nodeHeight, labels, continents: [...bodies().values()] };
 }
 
 function seatLines(
@@ -242,7 +232,7 @@ export async function getMapOverview(
   const { call } = opened;
   const { model } = call.map;
   const scope = scopeOf(model, call.scope);
-  const lattice = latticeOf(ports, scope);
+  const lattice = latticeOf(call, scope);
   const rows = buildProblemReport(await call.map.problems(), model.editor.intended);
   const problems = countProblems(rows);
   const seats = seatLines(call, scope, lattice);

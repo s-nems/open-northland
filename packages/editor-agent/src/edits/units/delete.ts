@@ -65,7 +65,7 @@ export const UNIT_DELETE: OpHandler<'delete'> = {
       apply(draft) {
         const qualified = (each: string) => qualifiedId(batch.map, batch.scope, each);
         const ids = new Set([id]);
-        const { emptied, links } = removalEffects(draft.script, ids);
+        const { links } = removalEffects(draft.script, ids);
         const traded = tradedGroupsLeft(draft.script, ids);
         draft.script = withoutUnitsAndTrades(draft.script, ids);
         draft.parts.add('units');
@@ -77,7 +77,6 @@ export const UNIT_DELETE: OpHandler<'delete'> = {
           );
         for (const group of traded)
           draft.notes.push(`${qualified(group)} lost its trade offers: no building of it is left.`);
-        for (const group of emptied) draft.notes.push(`${qualified(group.id)} has no members left.`);
       },
     };
   },
