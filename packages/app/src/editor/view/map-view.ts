@@ -248,6 +248,7 @@ function mountMapView(
     waves: scene.waves,
     colours,
     world: scene.worldHost,
+    nextFrame: (step) => requestAnimationFrame(step),
     drawn: world,
     onWorldStale: () => shell.worldStale(),
     onGroundDrawn: () => shell.groundDrawn(),

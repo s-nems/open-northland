@@ -17,6 +17,7 @@ export {
 export { groundFits } from './dictionary-room.js';
 export {
   beginFill,
+  FILL_BAND_CELLS,
   type FillRefusal,
   type FillRun,
   fillCount,

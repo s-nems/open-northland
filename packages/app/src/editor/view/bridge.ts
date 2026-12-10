@@ -2,6 +2,7 @@ import type { NodeBox, SubMapId } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { type CellShift, type MapModel, type ModelChange, scopeOf } from '@open-northland/editor/model';
 import { drawsSameWorld } from '@open-northland/editor/rules';
+import { FILL_BAND_CELLS } from '@open-northland/editor/terrain';
 import type { CellBox, TerrainEdit, WorldRenderer } from '@open-northland/render';
 import { diag } from '../../diag/index.js';
 import type { DrawnWorld } from './drawn-world.js';
@@ -24,6 +25,8 @@ export interface BridgeDeps {
   /** Null under a ground the map's own pages do not colour. */
   readonly colours: GroundColours | null;
   readonly world: Pick<EditorWorldHost, 'request' | 'idle' | 'behind'>;
+  /** Runs `step` before the next frame is drawn. */
+  readonly nextFrame: (step: () => void) => void;
   /** The world drawn now, whose light the tints are and over which the units are drawn. */
   readonly drawn: Pick<DrawnWorld, 'tintsChanged' | 'unitsChanged' | 'roadsChanged' | 'wallsChanged'>;
   /** The map changed in a way the world is built from, for the first time since the last build was
@@ -41,10 +44,16 @@ export interface BridgeDeps {
   readonly onScopeGone: () => void;
 }
 
+/** The most cells one task redraws of the ground: a larger region, as an undo of a whole-map fill
+ *  changes, is drawn in bands of whole rows a frame apart. Twice a fill's band, so a band of a fill grown
+ *  by the triangles at its edges draws at once. An editor design value. */
+export const REDRAW_BAND_CELLS = 2 * FILL_BAND_CELLS;
+
 /**
  * Draws the changes of the main map or the sub-map a view shows without loading the map again. What one task
  * changed is on the renderer before the next frame: the scene lanes of each changed box, one region redraw
- * for the boxes joined, the objects standing on moved ground and the objects whose lanes changed. What only
+ * for the boxes joined, or its first band of {@link REDRAW_BAND_CELLS} with the rest a band a frame, the
+ * objects standing on moved ground and the objects whose lanes changed. What only
  * an edit's end needs waits for {@link ModelBridge.settle}: the units where the documents put them, the shore
  * waves on moved ground or where a wave came or went, the ground's colours, the tone of grounded buildings,
  * and the world, which the sim builds again from the documents as they then stand.
@@ -75,7 +84,7 @@ function joinedNodes(a: NodeBox | null, b: NodeBox): NodeBox {
 
 export function bindModelToView(deps: BridgeDeps): ModelBridge {
   const { model, renderer, ground, landscape, waves, colours, world } = deps;
-  /** What the changes since the last flush ask of the renderer. */
+  /** What the changes since the last flush ask of the renderer, and of a banded region the rows left. */
   let redraw: CellBox | null = null;
   let edit: TerrainEdit = 'height';
   /** The cells whose lift or shade moved, and the nodes whose object lanes changed. */
@@ -86,6 +95,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   let paved: NodeBox | null = null;
   let rekinded: NodeBox | null = null;
   let scheduled = false;
+  /** Whether the next band of a region waits for the next frame. */
+  let bandQueued = false;
   /** What the changes since the last settle ask of an edit's end: the cells the renderer redrew. */
   let groundDrawn: CellBox | null = null;
   /** The cells whose height changed, and the nodes whose objects changed, for the shore waves. */
@@ -104,29 +115,53 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   /** Whether the sub-map this view draws left the map. */
   let gone = false;
 
+  /** Redraws the first band of `redraw` and the moved cells in its rows, leaving the rows below in both. */
+  const drawBand = (region: CellBox): void => {
+    const columns = region.maxCol - region.minCol + 1;
+    const rows = Math.max(1, Math.floor(REDRAW_BAND_CELLS / columns));
+    const lastRow = Math.min(region.maxRow, region.minRow + rows - 1);
+    const band = { ...region, maxRow: lastRow };
+    renderer.updateTerrainRegion(band, edit);
+    groundDrawn = joinedBox(groundDrawn, band);
+    deps.onGroundDrawn();
+    redraw = lastRow === region.maxRow ? null : { ...region, minRow: lastRow + 1 };
+    // After the region redraw, whose shading the objects are graded by. The moved cells lie inside
+    // the region.
+    if (moved !== null && moved.minRow <= lastRow) {
+      landscape.groundChanged({ ...moved, maxRow: Math.min(moved.maxRow, lastRow) });
+      moved = moved.maxRow <= lastRow ? null : { ...moved, minRow: lastRow + 1 };
+    }
+    if (redraw === null) {
+      edit = 'height';
+      return;
+    }
+    bandQueued = true;
+    deps.nextFrame(() => {
+      bandQueued = false;
+      // A terrain put in place since draws nothing of the old one's region.
+      if (!disposed && replaced === null) flush();
+    });
+  };
+
   const flush = (): void => {
     scheduled = false;
-    if (redraw !== null) {
-      renderer.updateTerrainRegion(redraw, edit);
-      groundDrawn = joinedBox(groundDrawn, redraw);
-      deps.onGroundDrawn();
-    }
-    // After the region redraw, whose shading the objects are graded by.
-    if (moved !== null) landscape.groundChanged(moved);
-    if (objects !== null) {
-      landscape.objectsChanged(objects);
-      deps.drawn.wallsChanged(objects);
+    if (redraw !== null && !bandQueued) drawBand(redraw);
+    // The objects are placed once the whole region is drawn, whose shading grades them.
+    if (redraw === null) {
+      if (moved !== null) landscape.groundChanged(moved);
+      if (objects !== null) {
+        landscape.objectsChanged(objects);
+        deps.drawn.wallsChanged(objects);
+      }
+      moved = null;
+      objects = null;
     }
     if (tinted !== null) deps.drawn.tintsChanged(tinted);
     if (paved !== null) deps.drawn.roadsChanged(paved);
     if (rekinded !== null) renderer.updateRoadKinds(rekinded);
-    redraw = null;
     tinted = null;
     paved = null;
     rekinded = null;
-    edit = 'height';
-    moved = null;
-    objects = null;
   };
   const schedule = (): void => {
     if (scheduled) return;
@@ -234,15 +269,22 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
       return;
     }
     flush();
+    // The world is built from the documents, so its worker starts while the bands are drawn.
+    const asked = stale;
+    stale = false;
+    if (asked) world.request();
+    // The rest of a banded region, a band a frame, before what an edit's end draws over the ground.
+    while (redraw !== null) {
+      await new Promise<void>((drawn) => deps.nextFrame(drawn));
+      // The next edit's end builds a view on a terrain put in place meanwhile.
+      if (disposed || replaced !== null) return;
+    }
     if (lifted !== null) waves.groundChanged(lifted);
     if (objectsSince !== null) waves.objectsChanged(objectsSince);
     lifted = null;
     objectsSince = null;
     const drawn = groundDrawn;
     groundDrawn = null;
-    const asked = stale;
-    stale = false;
-    if (asked) world.request();
     if (drawn === null) return;
     await colours?.settle();
     // The view may have ended while the pages of new patterns were read.

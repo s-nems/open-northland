@@ -5,7 +5,7 @@ import type { CellBox } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { GROUND_VIEW, openGround, uniformGround } from '../../../../editor/test/support/ground.js';
-import { bindModelToView, settlingHistory } from '../../../src/editor/view/bridge.js';
+import { bindModelToView, REDRAW_BAND_CELLS, settlingHistory } from '../../../src/editor/view/bridge.js';
 import { createGroundScene } from '../../../src/editor/view/ground.js';
 import type { GroundColours } from '../../../src/editor/view/ground-colours.js';
 import { worldDocumentsOf } from '../../../src/editor/view/world/documents.js';
@@ -18,8 +18,8 @@ const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 
 /** A bridge over a flat meadow whose renderer, landscape, colours and world tell what they were asked;
  *  `beforeBinding` edits the map after the documents a world was built from were read (`read`). */
-function bridged(beforeBinding: (model: MapModel) => void = () => undefined) {
-  const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
+function bridged(beforeBinding: (model: MapModel) => void = () => undefined, width = WIDTH, height = HEIGHT) {
+  const { model, terrain } = openGround(uniformGround(width, height, 'meadow green', 'meadow 01'));
   const read = worldDocumentsOf(model, null);
   beforeBinding(model);
   const told: string[] = [];
@@ -61,6 +61,10 @@ function bridged(beforeBinding: (model: MapModel) => void = () => undefined) {
     },
     colours,
     world: { request: () => told.push('world'), idle: () => Promise.resolve(), behind: () => behind },
+    nextFrame: (step) => {
+      told.push('frame');
+      setTimeout(step);
+    },
     drawn: {
       tintsChanged: (tinted) => told.push(`tints ${box(tinted)}`),
       unitsChanged: () => told.push('units'),
@@ -117,6 +121,34 @@ describe('the bridge from the map model to the view', () => {
     await Promise.resolve();
     // The height's shade reach and the triangle's, joined; a ground edit redraws the heights too.
     expect(told.slice(1)).toEqual(['redraw ground 4..13 x 2..11', 'drawn', 'moved 4..13 x 2..11']);
+  });
+
+  it('draws a region of more cells than a band in bands of whole rows a frame apart, then settles', async () => {
+    const width = 64;
+    const rows = REDRAW_BAND_CELLS / width;
+    const height = 2 * rows + 1;
+    const { model, bridge, told } = bridged(() => undefined, width, height);
+    const edit = model.editTerrain(null);
+    for (let cell = 0; cell < width * height; cell++) edit.set('elevation', cell, 9);
+    edit.finish(STEP);
+    bridge.settle();
+    await bridge.idle();
+    // The frames between two bands as one.
+    const shown = told
+      .filter((line) => /^(redraw|moved|settled|frame)/.test(line))
+      .filter((line, at, kept) => line !== 'frame' || kept[at - 1] !== 'frame');
+    const across = `0..${width - 1}`;
+    expect(shown).toEqual([
+      `redraw height ${across} x 0..${rows - 1}`,
+      `moved ${across} x 0..${rows - 1}`,
+      'frame',
+      `redraw height ${across} x ${rows}..${2 * rows - 1}`,
+      `moved ${across} x ${rows}..${2 * rows - 1}`,
+      'frame',
+      `redraw height ${across} x ${2 * rows}..${2 * rows}`,
+      `moved ${across} x ${2 * rows}..${2 * rows}`,
+      `settled ${across} x 0..${2 * rows}`,
+    ]);
   });
 
   it('places the objects whose lanes changed after the ground is drawn', async () => {
@@ -196,8 +228,8 @@ describe('the bridge from the map model to the view', () => {
     await bridge.idle();
     // The minimap redraws the cells the region redraw took.
     expect(told).toEqual([
-      'waves 4..4 x 4..4',
       'world',
+      'waves 4..4 x 4..4',
       'colours settled',
       'finish',
       'settled 4..13 x 2..11',
@@ -353,10 +385,10 @@ describe('the bridge from the map model to the view', () => {
     duringColours(() => bridge.dispose());
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['waves 4..4 x 4..4', 'world', 'colours settled']);
+    expect(told).toEqual(['world', 'waves 4..4 x 4..4', 'colours settled']);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['waves 4..4 x 4..4', 'world', 'colours settled']);
+    expect(told).toEqual(['world', 'waves 4..4 x 4..4', 'colours settled']);
   });
 
   it('builds the world again and draws the units after an edit made before it listened', async () => {
