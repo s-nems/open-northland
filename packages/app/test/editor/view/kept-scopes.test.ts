@@ -21,9 +21,9 @@ function changingModel() {
   return { model, listeners, tell };
 }
 
-/** A scope that notes when it is let go. */
-function scope(subMap: SubMapId | null, gone: (SubMapId | null)[]) {
-  return { subMap, dispose: () => gone.push(subMap) };
+/** A scope that notes when it is let go, its context lost while `lost` says so. */
+function scope(subMap: SubMapId | null, gone: (SubMapId | null)[], lost = () => false) {
+  return { subMap, contextLost: lost, dispose: () => gone.push(subMap) };
 }
 
 describe('the scope a view left for another', () => {
@@ -67,6 +67,20 @@ describe('the scope a view left for another', () => {
     scopes.park(scope(null, gone), CAVE);
     tell({ kind: 'terrain', subMap: null, moved: { columns: 1, rows: 0 }, parts: [] });
     expect(gone).toEqual([CAVE, null]);
+  });
+
+  it('lets a scope go on the way back while its context is lost, and keeps one that got it back', () => {
+    const gone: (SubMapId | null)[] = [];
+    const scopes = keptScopes(changingModel().model);
+    let lost = true;
+    const main = scope(null, gone, () => lost);
+    scopes.park(main, CAVE);
+    lost = false;
+    expect(scopes.take(null)).toBe(main);
+    scopes.park(main, CAVE);
+    lost = true;
+    expect(scopes.take(null)).toBeNull();
+    expect(gone).toEqual([null]);
   });
 
   it('lets every scope go when dropped, and stops following the map when disposed', () => {

@@ -126,6 +126,10 @@ function drawScope(
   scene: MapScene,
 ): DrawnScope {
   let listener: ScopeListener | null = null;
+  let contextLost = false;
+  const watching = new AbortController();
+  canvas.addEventListener('webglcontextlost', () => (contextLost = true), { signal: watching.signal });
+  canvas.addEventListener('webglcontextrestored', () => (contextLost = false), { signal: watching.signal });
   const bridge = bindModelToView({
     model,
     subMap,
@@ -153,7 +157,9 @@ function drawScope(
     listen(next) {
       listener = next;
     },
+    contextLost: () => contextLost,
     dispose() {
+      watching.abort();
       bridge.dispose();
       scene.landscape.dispose();
       scene.worldHost.dispose();
