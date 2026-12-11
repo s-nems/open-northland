@@ -4,8 +4,8 @@ import {
   CONDITION_PCT,
   isFigure,
   type LandscapeKind,
-  OBJECT_CATEGORIES,
-  type ObjectCategory,
+  OBJECT_SECTIONS,
+  type ObjectSection,
   type ObjectSet,
   type OwnedUnit,
   ownable,
@@ -38,8 +38,8 @@ import type { Figure } from '../owned/body.js';
 import type { Building } from '../owned/condition.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
 import { animalOwnerSection } from './animal-owner.js';
-import { CATEGORY_COLOUR, cssColour } from './colours.js';
-import { categoryCounts } from './hit.js';
+import { cssColour, SECTION_COLOUR } from './colours.js';
+import { sectionCounts } from './hit.js';
 import type { RuleLinks } from './rule-links.js';
 
 /** The key of the chips of „Właściciel wszystkich”, which the keyboard finds again once they are drawn
@@ -79,8 +79,8 @@ export interface SelectionSummaryDeps {
   readonly links: RuleLinks;
   /** Which sections the author folded. */
   readonly folds: SectionFolds;
-  /** Keep only the things of `category` selected. */
-  readonly narrow: (category: ObjectCategory) => void;
+  /** Keep only the things of `section` selected. */
+  readonly narrow: (section: ObjectSection) => void;
 }
 
 /** What several selected objects are. */
@@ -128,31 +128,31 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     }
     return [...counts].sort((a, b) => b[1] - a[1]);
   };
-  /** A button per category `set` holds, in the colour its rings take on the map, with its count; a press
-   *  keeps only that category selected. None for a set of one category. */
-  const categoryRow = (set: ObjectSet): HTMLElement | null => {
-    const counts = categoryCounts(scope, deps.kinds, set);
+  /** A button per catalogue section `set` holds, in the tree's order and the colour its rings take on
+   *  the map, with its count; a press keeps only that section selected. None for a set of one section. */
+  const sectionRow = (set: ObjectSet): HTMLElement | null => {
+    const counts = sectionCounts(scope, deps.kinds, set);
     if (counts.size < 2) return null;
-    const row = element('div', 'editor-objects__selected-categories');
-    for (const category of OBJECT_CATEGORIES) {
-      const held = counts.get(category);
+    const row = element('div', 'editor-objects__selected-sections');
+    for (const section of OBJECT_SECTIONS) {
+      const held = counts.get(section);
       if (held === undefined) continue;
-      const label = words.objects.categories[category].label;
-      const chip = button('on-button editor-objects__selected-category');
-      const swatch = element('span', 'editor-objects__category-swatch');
-      swatch.style.background = cssColour(CATEGORY_COLOUR[category]);
+      const label = words.objects.sections[section].label;
+      const chip = button('on-button editor-objects__selected-section');
+      const swatch = element('span', 'editor-objects__section-swatch');
+      swatch.style.background = cssColour(SECTION_COLOUR[section]);
       const name = element('span', '');
       write(name, label);
       const count = element('span', 'editor-objects__kind-count');
       write(count, formatNumber(held));
       chip.append(swatch, name, count);
-      setTip(chip, formatMessage(own.onlyCategory, { category: label }));
-      chip.addEventListener('click', () => deps.narrow(category));
+      setTip(chip, formatMessage(own.onlySection, { section: label }));
+      chip.addEventListener('click', () => deps.narrow(section));
       row.append(chip);
     }
     return row;
   };
-  /** „Co zaznaczono”: the categories' buttons, a line per kind with its count, and one line for the kinds
+  /** „Co zaznaczono”: the sections' buttons, a line per kind with its count, and one line for the kinds
    *  past the first few. */
   const kindsSection = (set: ObjectSet, counts: readonly (readonly [string, number])[]): SectionView => {
     const list = element('ul', 'editor-objects__kinds');
@@ -166,8 +166,8 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       list.append(line);
     }
     const rest = counts.slice(MOST_KINDS);
-    const categories = categoryRow(set);
-    const rows: HTMLElement[] = categories === null ? [list] : [categories, list];
+    const chips = sectionRow(set);
+    const rows: HTMLElement[] = chips === null ? [list] : [chips, list];
     if (rest.length > 0) {
       const more = noteLine(countText(own.kindsMore, rest.length, tag));
       setTip(

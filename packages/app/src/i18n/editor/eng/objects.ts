@@ -1569,7 +1569,7 @@ export const objects = {
       few: 'Selected: {count} objects',
       many: 'Selected: {count} objects',
     },
-    onlyCategory: 'Keep only {category} selected',
+    onlySection: 'Keep only {section} selected',
     kindCount: '{kind}: {count}',
     kindsTotal: {
       one: '{count} kind',

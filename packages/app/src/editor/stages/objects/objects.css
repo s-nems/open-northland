@@ -991,22 +991,22 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-/* The categories of a selection of several, each in the colour its rings take on the map; a press keeps
-   only that category selected (select/summary.ts). */
-.on-hud .editor-objects__selected-categories {
+/* The sections of a selection of several, each in the colour its rings take on the map; a press keeps
+   only that section selected (select/summary.ts). */
+.on-hud .editor-objects__selected-sections {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 6px;
 }
-.on-hud.editor .editor-objects__selected-category {
+.on-hud.editor .editor-objects__selected-section {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 3px 8px;
   font-size: 13px;
 }
-.on-hud .editor-objects__category-swatch {
+.on-hud .editor-objects__section-swatch {
   width: 10px;
   height: 10px;
   border-radius: 50%;

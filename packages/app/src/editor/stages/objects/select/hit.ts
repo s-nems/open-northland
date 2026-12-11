@@ -105,73 +105,71 @@ export function thingAt(
   return (terrain.lanes.objectType[node] ?? NO_OBJECT) === NO_OBJECT ? null : { kind: 'landscape', node };
 }
 
-/** The category of the landscape object on each node of `scope`'s terrain, by its graphic. */
-const landscapeCategories = (
+/** The section of the landscape object on each node of `scope`'s terrain, by its graphic. */
+const landscapeSections = (
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
-): readonly ObjectCategory[] =>
-  scope.terrain.names.objects.map((name) => kinds.get(name)?.category ?? 'other');
+): readonly ObjectSection[] =>
+  scope.terrain.names.objects.map((name) => kinds.get(name)?.section ?? RESIDUAL_SECTION);
 
-/** Calls `visit` with each thing of `set` and its category. It costs a pass over the units where `set`
+/** Calls `visit` with each thing of `set` and its section. It costs a pass over the units where `set`
  *  holds any. */
-function eachCategory(
+function eachSection(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
   set: ObjectSet,
-  visit: (thing: Thing, category: ObjectCategory, node: number) => void,
+  visit: (thing: Thing, section: ObjectSection, node: number) => void,
 ): void {
   const { terrain, script } = scope;
-  const categories = landscapeCategories(scope, kinds);
+  const sections = landscapeSections(scope, kinds);
   for (const node of set.nodes)
     visit(
       { kind: 'landscape', node },
-      categories[terrain.lanes.objectType[node] ?? NO_OBJECT] ?? 'other',
+      sections[terrain.lanes.objectType[node] ?? NO_OBJECT] ?? RESIDUAL_SECTION,
       node,
     );
   for (const node of set.shoals) visit({ kind: 'shoal', node }, 'fish', node);
   if (set.units.size === 0) return;
   for (const unit of script.units)
     if (set.units.has(unit.id))
-      visit({ kind: 'unit', id: unit.id }, unitCategory(unit.kind), nodeIndex(terrain, unit.hx, unit.hy));
+      visit({ kind: 'unit', id: unit.id }, unitSection(unit.kind), nodeIndex(terrain, unit.hx, unit.hy));
 }
 
-/** The category of the things of `set` on each node they stand on; of several on one node, a unit's
+/** The section of the things of `set` on each node they stand on; of several on one node, a unit's
  *  before a shoal's before a landscape object's. */
-export function selectionCategories(
+export function selectionSections(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
   set: ObjectSet,
-): ReadonlyMap<number, ObjectCategory> {
-  const byNode = new Map<number, ObjectCategory>();
-  eachCategory(scope, kinds, set, (_thing, category, node) => byNode.set(node, category));
+): ReadonlyMap<number, ObjectSection> {
+  const byNode = new Map<number, ObjectSection>();
+  eachSection(scope, kinds, set, (_thing, section, node) => byNode.set(node, section));
   return byNode;
 }
 
-/** How many things of each category `set` holds. */
-export function categoryCounts(
+/** How many things of each section `set` holds. */
+export function sectionCounts(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
   set: ObjectSet,
-): ReadonlyMap<ObjectCategory, number> {
-  const counts = new Map<ObjectCategory, number>();
-  eachCategory(scope, kinds, set, (_thing, category) =>
-    counts.set(category, (counts.get(category) ?? 0) + 1),
-  );
+): ReadonlyMap<ObjectSection, number> {
+  const counts = new Map<ObjectSection, number>();
+  eachSection(scope, kinds, set, (_thing, section) => counts.set(section, (counts.get(section) ?? 0) + 1));
   return counts;
 }
 
-/** The things of `set` of category `category`. */
-export function ofCategory(
+/** The things of `set` of section `section`. */
+export function ofSection(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
   set: ObjectSet,
-  category: ObjectCategory,
+  section: ObjectSection,
 ): ObjectSet {
   const nodes = new Set<number>();
   const shoals = new Set<number>();
   const units = new Set<UnitId>();
-  eachCategory(scope, kinds, set, (thing, of) => {
-    if (of !== category) return;
+  eachSection(scope, kinds, set, (thing, of) => {
+    if (of !== section) return;
     if (thing.kind === 'unit') units.add(thing.id);
     else (thing.kind === 'landscape' ? nodes : shoals).add(thing.node);
   });
@@ -207,7 +205,7 @@ export function thingsIn(
     return x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
   };
   const { objectType } = terrain.lanes;
-  const sections = terrain.names.objects.map((name) => kinds.get(name)?.section ?? RESIDUAL_SECTION);
+  const sections = landscapeSections(scope, kinds);
   let count = setSize(held);
   /** Takes `key` into `keys` while the selection has room, and counts it. */
   const take = <Key>(keys: Set<Key>, key: Key): void => {

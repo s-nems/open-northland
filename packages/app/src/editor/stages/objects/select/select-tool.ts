@@ -13,8 +13,8 @@ import {
   MOST_SELECTED,
   NO_OBJECTS,
   nodeIndex,
-  type ObjectCategory,
   type ObjectFilter,
+  type ObjectSection,
   type ObjectSet,
   placeOfNode,
   planSetEdit,
@@ -44,7 +44,7 @@ import {
   holdsThing,
   joined,
   onlyThing,
-  selectionCategories,
+  selectionSections,
   type Thing,
   thingAt,
   thingSet,
@@ -235,10 +235,10 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const selectedNodes = (): ReadonlySet<number> => nodesOf(selection);
   /** The nodes the selection's rings stand on, read again only when the selection or the map changes,
    *  never on a move of the pointer, and those the marks were last given. */
-  let rings: ReadonlyMap<number, ObjectCategory> | null = null;
-  let drawnRings: ReadonlyMap<number, ObjectCategory> | null = null;
+  let rings: ReadonlyMap<number, ObjectSection> | null = null;
+  let drawnRings: ReadonlyMap<number, ObjectSection> | null = null;
   const ringAgain = (): void => {
-    rings = setSize(selection) === 0 ? null : selectionCategories(scope, deps.kinds, selection);
+    rings = setSize(selection) === 0 ? null : selectionSections(scope, deps.kinds, selection);
   };
   function nodeOfThing(thing: Thing): MapNode | null {
     const [node] = nodesOf(thingSet(thing));

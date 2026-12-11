@@ -1467,7 +1467,7 @@ export const objects = {
     filterTip: '点击和地图上的矩形选中什么：全部、整个大类或其中一个小类。',
     empty: '在地图上点击物体即可选中。Shift + 点击可加入或移出，从空白处拖动可框选一个矩形。',
     count: { one: '已选中 {count} 个物体', few: '已选中 {count} 个物体', many: '已选中 {count} 个物体' },
-    onlyCategory: '只保留选中的{category}',
+    onlySection: '只保留选中的{section}',
     kindCount: '{kind}：{count}',
     kindsTotal: {
       one: '{count} 个种类',

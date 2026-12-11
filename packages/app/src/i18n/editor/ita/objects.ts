@@ -1596,7 +1596,7 @@ export const objects = {
       few: 'Selezionati: {count} oggetti',
       many: 'Selezionati: {count} oggetti',
     },
-    onlyCategory: 'Lascia selezionati solo: {category}',
+    onlySection: 'Lascia selezionati solo: {section}',
     kindCount: '{kind}: {count}',
     kindsTotal: {
       one: '{count} tipo',

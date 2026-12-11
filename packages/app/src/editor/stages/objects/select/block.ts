@@ -29,7 +29,7 @@ import type { OwnedUnits } from '../owned/units.js';
 import { createObjectThumbs, paintShoal, THUMB_PX } from '../picker/thumbs.js';
 import type { ObjectsContent } from '../stage.js';
 import type { ObjectClipboard } from './clipboard.js';
-import { ofCategory, onlyThing, type Thing, thingSet } from './hit.js';
+import { ofSection, onlyThing, type Thing, thingSet } from './hit.js';
 import { createObjectProperties } from './object-properties.js';
 import { createSelectPanel } from './panel.js';
 import { setRefusalText } from './refusals.js';
@@ -208,7 +208,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     buildings: owned.buildingsCondition,
     links,
     folds: deps.folds,
-    narrow: (category) => tool.select(ofCategory(scope, deps.kinds, tool.selected(), category)),
+    narrow: (section) => tool.select(ofSection(scope, deps.kinds, tool.selected(), section)),
   });
   const tool = createSelectTool({
     words: deps.words,

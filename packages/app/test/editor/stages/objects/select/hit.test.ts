@@ -5,9 +5,9 @@ import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
 import {
-  categoryCounts,
-  ofCategory,
-  selectionCategories,
+  ofSection,
+  sectionCounts,
+  selectionSections,
   thingsIn,
 } from '../../../../../src/editor/stages/objects/select/hit.js';
 
@@ -65,19 +65,19 @@ describe('a rectangle of „Zaznacz”', () => {
   });
 });
 
-describe('the categories of a selection of several', () => {
+describe('the sections of a selection of several', () => {
   const scope = treeOnRaisedGround();
   const tree = TREE.hy * SIZE * HALF_CELLS_PER_CELL + TREE.hx;
   const shoal = tree + 1;
   const set = { nodes: new Set([tree]), shoals: new Set([shoal]), units: new Set<never>() };
 
-  it('counts each category and colours each node by what stands there', () => {
-    expect(Object.fromEntries(categoryCounts(scope, new Map(), set))).toEqual({ other: 1, fish: 1 });
-    expect(selectionCategories(scope, new Map(), set).get(shoal)).toBe('fish');
+  it('counts each section and colours each node by what stands there', () => {
+    expect(Object.fromEntries(sectionCounts(scope, new Map(), set))).toEqual({ ornaments: 1, fish: 1 });
+    expect(selectionSections(scope, new Map(), set).get(shoal)).toBe('fish');
   });
 
-  it('narrows to the things of one category', () => {
-    const narrowed = ofCategory(scope, new Map(), set, 'fish');
+  it('narrows to the things of one section', () => {
+    const narrowed = ofSection(scope, new Map(), set, 'fish');
     expect([...narrowed.nodes]).toEqual([]);
     expect([...narrowed.shoals]).toEqual([shoal]);
   });

@@ -1570,7 +1570,7 @@ export const objects = {
       few: 'Zaznaczono {count} obiekty',
       many: 'Zaznaczono {count} obiektów',
     },
-    onlyCategory: 'Zostaw w zaznaczeniu tylko: {category}',
+    onlySection: 'Zostaw w zaznaczeniu tylko: {section}',
     kindCount: '{kind}: {count}',
     kindsTotal: {
       one: '{count} rodzaj',

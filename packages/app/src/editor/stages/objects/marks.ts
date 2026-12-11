@@ -1,6 +1,6 @@
 import type { MapNode } from '@open-northland/data';
 import type { FishShoal } from '@open-northland/editor/model';
-import type { ObjectCategory } from '@open-northland/editor/objects';
+import { type ObjectSection, RESIDUAL_SECTION } from '@open-northland/editor/objects';
 import {
   drawUnitSelectionRing,
   type ElevationField,
@@ -17,10 +17,10 @@ import type { WorldBox } from '../../marks/hexagon.js';
 import { FISH_TINT } from './amounts.js';
 import { REFUSED_ALPHA, strokeCross } from './ghost.js';
 import { NODE_RING, type RingOf } from './ring-sizes.js';
-import { CATEGORY_COLOUR } from './select/colours.js';
+import { SECTION_COLOUR } from './select/colours.js';
 
 /** The rings round the object „Znajdź na mapie” shows, white, and round each object „Zaznacz” selected,
- *  in its category's colour (`CATEGORY_COLOUR`): the game's selection ring at the thing's own size, its
+ *  in its section's colour (`SECTION_COLOUR`): the game's selection ring at the thing's own size, its
  *  lines this many times as heavy. Editor design values. */
 const FOUND_LIGHT = 0xffffff;
 const RING_WEIGHT = 1.5;
@@ -29,13 +29,13 @@ const RECTANGLE_LIGHT = 0xf3c55a;
 const FOUND_WIDTH_PX = 2.5;
 const FOUND_INK = 0x14110c;
 const FOUND_INK_WIDTH_PX = 5;
-/** The most selected things in view drawn all with their rings; past it only the categories of
+/** The most selected things in view drawn all with their rings; past it only the sections of
  *  {@link ALWAYS_RINGED} keep theirs and the rest show a diamond this many px across either way from its
  *  node in a dark rim, as rings overlapping in a dense forest read as noise. Past {@link MOST_RINGS} every
  *  one is a diamond, as tens of thousands of rings would take seconds to draw. Editor design values. */
 const MOST_ALL_RINGED = 60;
 const MOST_RINGS = 1000;
-const ALWAYS_RINGED: ReadonlySet<ObjectCategory> = new Set(['buildings', 'people', 'vehicles']);
+const ALWAYS_RINGED: ReadonlySet<ObjectSection> = new Set(['buildings', 'people', 'monsters', 'vehicles']);
 const SELECTED_DOT_PX = { x: 6, y: 3.5 } as const;
 const SELECTED_DOT_RIM_PX = 1.5;
 const RECTANGLE_ALPHA = 0.12;
@@ -94,9 +94,9 @@ export interface ObjectMarks {
   erasing(nodes: ReadonlySet<number> | null): void;
   /** Ring the object on node `at`; none with null. */
   found(at: MapNode | null): void;
-  /** Ring what „Zaznacz” selected, by the category of what stands on each node, an index into the node
+  /** Ring what „Zaznacz” selected, by the section of what stands on each node, an index into the node
    *  lanes; none with null. */
-  selected(nodes: ReadonlyMap<number, ObjectCategory> | null): void;
+  selected(nodes: ReadonlyMap<number, ObjectSection> | null): void;
   /** Outline the rectangle of the nodes of `box` a drag of „Zaznacz” covers; none with null. */
   rectangle(box: WorldBox | null): void;
   /** Mark `shoals`, each on its diamond with its fish, while the shoal is chosen; none with null. */
@@ -136,7 +136,7 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
   let shoalList: readonly FishShoal[] | null = null;
   let marked: ReadonlySet<number> | null = null;
   let ringed: MapNode | null = null;
-  let chosen: ReadonlyMap<number, ObjectCategory> | null = null;
+  let chosen: ReadonlyMap<number, ObjectSection> | null = null;
   let box: WorldBox | null = null;
   let view: Viewport | null = null;
   let scale = 1;
@@ -236,17 +236,17 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
   const drawSelection = (): void => {
     selection.clear();
     if (chosen === null) return;
-    const categories = chosen;
+    const sections = chosen;
     let shown = 0;
-    eachShown(categories, () => shown++);
-    const ringed = (category: ObjectCategory): boolean =>
-      shown <= MOST_ALL_RINGED || (shown <= MOST_RINGS && ALWAYS_RINGED.has(category));
+    eachShown(sections, () => shown++);
+    const ringed = (section: ObjectSection): boolean =>
+      shown <= MOST_ALL_RINGED || (shown <= MOST_RINGS && ALWAYS_RINGED.has(section));
     const dots = new Map<number, number[]>();
     const rim = (SELECTED_DOT_PX.x + SELECTED_DOT_RIM_PX) / SELECTED_DOT_PX.x;
-    eachShown(categories, (hx, hy) => {
-      const category = categories.get(hy * nodes.width + hx) ?? 'other';
-      const colour = CATEGORY_COLOUR[category];
-      if (ringed(category)) {
+    eachShown(sections, (hx, hy) => {
+      const section = sections.get(hy * nodes.width + hx) ?? RESIDUAL_SECTION;
+      const colour = SECTION_COLOUR[section];
+      if (ringed(section)) {
         strokeRing(selection, hx, hy, colour);
         return;
       }
