@@ -4,9 +4,13 @@ import {
   fullStateBlockAreaCells,
   GROUND_LAND,
   HALF_CELLS_PER_CELL,
+  HEX_EDGE_COUNT,
+  hexEdgeNeighbourX,
+  hexEdgeNeighbourY,
   type LandscapeBlockArea,
   LOGIC_TYPE_NONE,
   type NodeBox,
+  oppositeHexEdge,
   type TerrainMapFile,
   type TerrainObjects,
 } from '@open-northland/data';
@@ -25,7 +29,8 @@ import { forEachPlacement } from './placements.js';
  * `catalog/terrain.ts`. Ground comes from each cell's two triangle patterns, joined `gfxPatterns` by name
  * → `logicType` → the `trianglepatterntypes.cif` row whose real `humancanwalkon` / `housecanbebuildon`
  * flags class it. Objects come from each placement's `LogicWalkBlockArea` cells (body) and its
- * `LogicBuildBlockArea`-only cells (margin), at the full state's areas whatever the placement's level.
+ * `LogicBuildBlockArea`-only cells (margin), at the full state's areas whatever the placement's level;
+ * a bridge's build cells enclosed by its parapet outline are its walkable deck instead.
  *
  * The map's ground lattice gives each node's kind: land where a touching triangle is walkable, water
  * where every touching triangle is an `isWater` row, void otherwise. Ships sail the water kind
@@ -57,6 +62,36 @@ export interface CollisionIrView {
     | undefined;
 }
 
+/** The `[GfxLandscape]` edit group holding the original's bridges. */
+const BRIDGE_GROUP = 'misc_bridges';
+
+/** The bridges the original files outside `misc_bridges`, by lower-cased `EditName`. The ice bridge
+ *  ships in the dungeon's `xMissionCD_ice wall` group beside the ice walls, so its name is the only
+ *  marker that separates it from them. */
+const BRIDGE_NAMES: ReadonlySet<string> = new Set(['ice bridge']);
+
+/** Whether a record is a bridge: a `misc_bridges` group member, or one of the named bridges the
+ *  content files elsewhere. The lane ships mixed-case group names, so the group matches
+ *  case-insensitively. Exported so the real-content invariants check the same records the world
+ *  stamps. */
+export function isBridgeRecord(record: {
+  readonly editName?: string | undefined;
+  readonly editGroups?: readonly string[] | undefined;
+}): boolean {
+  const name = record.editName?.trim().toLowerCase();
+  if (name !== undefined && BRIDGE_NAMES.has(name)) return true;
+  return record.editGroups?.some((group) => group.toLowerCase() === BRIDGE_GROUP) === true;
+}
+
+/** Which placed objects stamp the base grid: every one, or only a bridge deck. The world's dynamic
+ *  landscape overlay owns the other objects' walk and build blocks; a deck is different because it
+ *  adds walkability over ground that is open water. */
+export type CollisionObjectBlocks = 'all' | 'bridgeDecks';
+
+export interface CollisionOptions {
+  readonly objectBlocks?: CollisionObjectBlocks | undefined;
+}
+
 /** A node's edge mask with no direction open. */
 const NO_EDGES = 0;
 
@@ -78,17 +113,134 @@ function groundClassTable(ir: CollisionIrView): ReadonlyMap<number, number> {
   return table;
 }
 
-/** One object's blocking cells: `body` blocks walking and building, `margin` blocks building alone. */
+/** One object's blocking cells: `body` blocks walking and building, `margin` blocks building alone,
+ * `deck` is the walkable crossing of a bridge. */
 interface ObjectFootprint {
   readonly body: readonly Readonly<FootprintCell>[];
   readonly margin: readonly Readonly<FootprintCell>[];
+  readonly deck: readonly Readonly<FootprintCell>[];
+}
+
+/** A footprint cell's identity, for set membership over the authored offsets. */
+function cellKey(c: Readonly<FootprintCell>): string {
+  return `${c.dx},${c.dy}`;
+}
+
+/**
+ * A bridge's deck: the build-blocking cells enclosed by its parapet outline. The build block also
+ * covers the piers and abutment stonework outside the parapets, and those cells sit over the water
+ * beside the bridge; walking them would let a settler leave the deck. The parapets themselves are
+ * walk-blocking cells and never form the deck.
+ *
+ * The outline is read in the authored even-row frame the offsets use, with odd rows lifted half a
+ * node +x the way the hex lattice staggers them. A convex hull closes the bridge's two open ends, so
+ * the deck reaches the banks. Only the largest enclosed group is kept: the block areas leave a few
+ * one- or two-cell pockets inside the hull that are not part of the crossing. Exported so the
+ * real-content invariants check the join the world itself stamps.
+ */
+export function bridgeDeckCells(
+  walk: readonly Readonly<FootprintCell>[],
+  build: readonly Readonly<FootprintCell>[],
+): FootprintCell[] {
+  if (walk.length < 3) return [];
+  /** The authored offset in the even-row frame the hex lattice draws: odd rows sit half a node +x. */
+  const latticeX = (c: Readonly<FootprintCell>): number => 2 * c.dx + (c.dy & 1);
+  const points = walk.map((c) => [latticeX(c), c.dy] as const);
+  const hull = convexHull(points);
+  if (hull.length < 3) return [];
+  const walkKeys = new Set(walk.map(cellKey));
+  /** Whether any part of the cell's footprint reaches the outline's inside, not just its centre: an
+   *  end cell straddles the chamfer the rail tips make, and it is still deck. */
+  const enclosed = (c: Readonly<FootprintCell>): boolean => {
+    const x = latticeX(c);
+    return (
+      insideHull(hull, x, c.dy) ||
+      insideHull(hull, x - 1, c.dy - 0.5) ||
+      insideHull(hull, x + 1, c.dy - 0.5) ||
+      insideHull(hull, x - 1, c.dy + 0.5) ||
+      insideHull(hull, x + 1, c.dy + 0.5)
+    );
+  };
+  return largestGroup(build.filter((c) => !walkKeys.has(cellKey(c)) && enclosed(c)));
+}
+
+/** A point on the authored even-row lattice, `[2 * dx + (dy & 1), dy]`. */
+type HullPoint = readonly [number, number];
+
+/** The cells of a convex hull in monotone-chain order, collinear runs dropped. */
+function convexHull(points: readonly HullPoint[]): HullPoint[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lower = hullChain(sorted);
+  const upper = hullChain([...sorted].reverse());
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
+/** One monotone chain: a point that does not turn left past the chain's last edge replaces it. */
+function hullChain(sorted: readonly HullPoint[]): HullPoint[] {
+  const chain: HullPoint[] = [];
+  for (const p of sorted) {
+    while (chain.length >= 2 && !turnsLeft(chain[chain.length - 2], chain[chain.length - 1], p)) chain.pop();
+    chain.push(p);
+  }
+  return chain;
+}
+
+/** Whether going `o → a → b` turns left; true for a chain too short to have an edge yet. */
+function turnsLeft(o: HullPoint | undefined, a: HullPoint | undefined, b: HullPoint): boolean {
+  if (o === undefined || a === undefined) return true;
+  return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]) > 0;
+}
+
+/** Whether `(x, y)` lies inside or on a convex hull, whatever its winding. */
+function insideHull(hull: readonly HullPoint[], x: number, y: number): boolean {
+  let east = false;
+  let west = false;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i];
+    const b = hull[(i + 1) % hull.length];
+    if (a === undefined || b === undefined) continue;
+    const side = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (side > 0) east = true;
+    else if (side < 0) west = true;
+    if (east && west) return false;
+  }
+  return true;
+}
+
+/** The largest group of cells joined along the hex lattice's six edges; the deck's main crossing. */
+function largestGroup(cells: readonly Readonly<FootprintCell>[]): FootprintCell[] {
+  const byKey = new Map<string, Readonly<FootprintCell>>(cells.map((c) => [cellKey(c), c]));
+  const seen = new Set<string>();
+  let best: FootprintCell[] = [];
+  for (const start of cells) {
+    const startKey = cellKey(start);
+    if (seen.has(startKey)) continue;
+    const group: FootprintCell[] = [];
+    const queue = [start];
+    seen.add(startKey);
+    while (queue.length > 0) {
+      const cell = queue.pop();
+      if (cell === undefined) break;
+      group.push(cell);
+      for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+        const x = hexEdgeNeighbourX(cell.dx, cell.dy, edge);
+        const y = hexEdgeNeighbourY(cell.dy, edge);
+        const key = `${x},${y}`;
+        const next = byKey.get(key);
+        if (next === undefined || seen.has(key)) continue;
+        seen.add(key);
+        queue.push(next);
+      }
+    }
+    if (group.length > best.length) best = group;
+  }
+  return best;
 }
 
 /** `EditName` → footprint for every object that blocks something. */
 function objectFootprints(
   rows: NonNullable<CollisionIrView['landscapeGfx']>,
 ): ReadonlyMap<string, ObjectFootprint> {
-  const key = (c: Readonly<FootprintCell>): string => `${c.dx},${c.dy}`;
   const out = new Map<string, ObjectFootprint>();
   for (const g of rows) {
     if (g.editName === undefined) continue;
@@ -96,15 +248,19 @@ function objectFootprints(
     const build = fullStateBlockAreaCells(g.buildBlockAreas);
     if (body.length === 0 && build.length === 0) continue; // pure decor (flowers, waves) never blocks
     // The build area minus the body: the two areas overlap, and a body cell must not be downgraded.
-    const claimed = new Set(body.map(key));
+    // A bridge's build block also covers the piers and abutments outside its parapets, so only the
+    // cells enclosed by the parapet outline are its deck; the rest stays a build-only ring.
+    const deck = isBridgeRecord(g) ? bridgeDeckCells(body, build) : [];
+    const deckKeys = new Set(deck.map(cellKey));
+    const claimed = new Set(body.map(cellKey));
     const margin: FootprintCell[] = [];
     for (const cell of build) {
-      const k = key(cell);
-      if (claimed.has(k)) continue;
+      const k = cellKey(cell);
+      if (claimed.has(k) || deckKeys.has(k)) continue;
       claimed.add(k);
       margin.push(cell);
     }
-    out.set(g.editName, { body, margin });
+    out.set(g.editName, { body, margin, deck });
   }
   return out;
 }
@@ -128,15 +284,28 @@ function joinTriangleClasses(a: number, b: number): number {
  * walks and floods per node and is stepped along the edges of the map's ground lattice; its build and
  * sow classes are per-cell (the cell's two triangles) and stamp their 2×2 node block. Object block
  * areas are stamped at their native half-cell anchors and offsets.
+ *
+ * A bridge is what can make ground walkable: its build cells enclosed by its parapet outline are its
+ * deck, and they stamp `TERRAIN_MARGIN` even over open water. The piers and abutment stonework
+ * outside the parapets stay unbuildable and, over water, unwalkable, so a deck never widens into the
+ * water beside it. The deck's nodes are joined by open edges to every neighbouring
+ * walkable node, so map authors need no land painted under a crossing.
  */
-export function buildCollisionTerrain(map: CollisionMap, ir: CollisionIrView): TerrainMap {
+export function buildCollisionTerrain(
+  map: CollisionMap,
+  ir: CollisionIrView,
+  options: CollisionOptions = {},
+): TerrainMap {
   const { width, height } = map;
   const nodeW = width * HALF_CELLS_PER_CELL;
   const nodeH = height * HALF_CELLS_PER_CELL;
+  const objectBlocks = options.objectBlocks ?? 'all';
   // A mutable lane the ground and object stamps write into.
   const typeIds = new Array<number>(nodeW * nodeH);
   writeGroundClasses(typeIds, map, ir, { minHx: 0, maxHx: nodeW - 1, minHy: 0, maxHy: nodeH - 1 });
 
+  /** The deck nodes whose edges must be joined to the surrounding walkable ground. */
+  const deckNodes = new Set<number>();
   if (map.objects !== undefined && ir.landscapeGfx !== undefined) {
     const gfxByName = objectFootprints(ir.landscapeGfx);
     const stamp = (cx: number, cy: number, cls: number): void => {
@@ -148,6 +317,13 @@ export function buildCollisionTerrain(map: CollisionMap, ir: CollisionIrView): T
       if (cls === TERRAIN_BLOCKED) typeIds[i] = TERRAIN_BLOCKED;
       else if (current === TERRAIN_OPEN || current === TERRAIN_BARREN) typeIds[i] = cls;
     };
+    // A deck is the crossing itself: it walks over any ground class, but a body always blocks it.
+    const stampDeck = (cx: number, cy: number): void => {
+      if (cx < 0 || cy < 0 || cx >= nodeW || cy >= nodeH) return;
+      const i = cy * nodeW + cx;
+      deckNodes.add(i);
+      if (typeIds[i] !== TERRAIN_BLOCKED) typeIds[i] = TERRAIN_MARGIN;
+    };
     const { types, placements } = map.objects;
     forEachPlacement(placements, (hx, hy, typeIndex) => {
       const name = types[typeIndex];
@@ -155,11 +331,37 @@ export function buildCollisionTerrain(map: CollisionMap, ir: CollisionIrView): T
       if (gfx === undefined) return;
       // The `emla` placement, the `lmlt` blocking lane and the `LogicWalkBlockArea` offsets all live on
       // the same 2W×2H grid (source basis: mapdat lane layout), stamped with the odd-row parity shift.
-      for (const c of gfx.body) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_BLOCKED);
-      for (const c of gfx.margin) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_MARGIN);
+      if (objectBlocks === 'all') {
+        for (const c of gfx.body) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_BLOCKED);
+        for (const c of gfx.margin) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_MARGIN);
+      }
+      for (const c of gfx.deck) stampDeck(hx + footprintCellDx(hy, c), hy + c.dy);
     });
   }
-  return collisionOf(map, typeIds, Array.from(map.lattice.kinds));
+  // The lattice's ground edges are closed between land and water, so a deck over open water is an
+  // island until its own nodes join every neighbouring walkable node. A body cell stays cut off.
+  let groundEdges = map.lattice.edges;
+  if (deckNodes.size > 0) {
+    groundEdges = Uint8Array.from(groundEdges);
+    const walks = (node: number): boolean =>
+      typeIds[node] !== TERRAIN_IMPASSABLE && typeIds[node] !== TERRAIN_BLOCKED;
+    for (const node of deckNodes) {
+      if (!walks(node)) continue;
+      const hx = node % nodeW;
+      const hy = (node - hx) / nodeW;
+      for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+        const x = hexEdgeNeighbourX(hx, hy, edge);
+        const y = hexEdgeNeighbourY(hy, edge);
+        if (x < 0 || y < 0 || x >= nodeW || y >= nodeH) continue;
+        const neighbour = y * nodeW + x;
+        if (!walks(neighbour)) continue;
+        groundEdges[node] = (groundEdges[node] ?? 0) | (1 << edge);
+        groundEdges[neighbour] = (groundEdges[neighbour] ?? 0) | (1 << oppositeHexEdge(edge));
+      }
+    }
+  }
+
+  return collisionOf(map, typeIds, Array.from(map.lattice.kinds), groundEdges);
 }
 
 /**
@@ -186,7 +388,12 @@ export function patchedCollisionTerrain(
   return collisionOf(map, typeIds, kinds);
 }
 
-function collisionOf(map: CollisionMap, typeIds: number[], groundKinds: number[]): TerrainMap {
+function collisionOf(
+  map: CollisionMap,
+  typeIds: number[],
+  groundKinds: number[],
+  groundEdges: Uint8Array = map.lattice.edges,
+): TerrainMap {
   return {
     resolution: 'half-cell',
     width: map.width * HALF_CELLS_PER_CELL,
@@ -195,7 +402,7 @@ function collisionOf(map: CollisionMap, typeIds: number[], groundKinds: number[]
     elevation: map.elevation,
     ...(map.tints !== undefined ? { tints: map.tints } : {}),
     groundKinds,
-    groundEdges: map.lattice.edges,
+    groundEdges,
     waterContinents: map.continents,
     roughness: map.roughness,
     fishSwarms: map.fishSwarms,

@@ -3,10 +3,12 @@ import {
   GROUND_LAND,
   GROUND_VOID,
   GROUND_WATER,
+  HEX_EDGE,
   TrianglePatternType,
 } from '@open-northland/data';
 import { LandscapePlacements } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { TERRAIN_MARGIN, TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
 import { lowerMapTerrain } from '../../../src/content/map/ground.js';
@@ -147,6 +149,76 @@ describe('script landscape content', () => {
       { id: 4, typeId: 19, hx: 2, hy: 1, level: 52, resourceBacked: true },
     ]);
     expect(JSON.stringify(map)).toBe(before);
+  });
+
+  it('keeps a bridge deck walkable over open water and joins it to the shore', () => {
+    const ir: ContentIr = {
+      ...IR,
+      gfxPatterns: [
+        GfxPattern.parse({ id: 1, editName: 'dry', logicType: 2 }),
+        GfxPattern.parse({ id: 2, editName: 'wet', logicType: 1 }),
+      ],
+      trianglePatternTypes: [
+        TrianglePatternType.parse({
+          type: 2,
+          humanCanWalkOn: true,
+          houseCanBeBuildOn: true,
+          bioCanPlantOn: true,
+        }),
+        TrianglePatternType.parse({ type: 1, isWater: true }),
+      ],
+      landscapeGfx: [
+        ...(IR.landscapeGfx ?? []),
+        {
+          index: 30,
+          editName: 'bridge small 00',
+          editGroups: ['misc_bridges'],
+          logicType: 1,
+          walkBlockAreas: [
+            [1, 0, -1, 3],
+            [1, 0, 1, 3],
+          ],
+          buildBlockAreas: [
+            [1, 0, -1, 3],
+            [1, 0, 0, 3],
+            [1, 0, 1, 3],
+          ],
+        },
+      ],
+    };
+    const width = 7; // wide enough that the deck and both banks clear the map frame
+    const height = 6;
+    const nodeWidth = width * 2;
+    const anchor = { hx: 5, hy: 4 };
+    const water = (cell: number): number => (cell % width === 3 ? 1 : 0);
+    const map = lowerMapTerrain(
+      decodedTerrain(width, height, {
+        ground: {
+          names: ['dry', 'wet'],
+          a: Uint16Array.from({ length: width * height }, (_, cell) => water(cell)),
+          b: Uint16Array.from({ length: width * height }, (_, cell) => water(cell)),
+        },
+        objects: {
+          names: ['bridge small 00'],
+          nodes: Uint32Array.of(anchor.hy * nodeWidth + anchor.hx),
+          types: Uint16Array.of(0),
+          levels: Uint8Array.of(1),
+          owners: { nodes: new Uint32Array(0), seats: new Uint8Array(0) },
+          chests: [],
+        },
+      }),
+      ir,
+    );
+    const terrain = buildScriptLandscapeTerrain(map, ir);
+    const node = (hx: number, hy: number): number => hy * terrain.width + hx;
+
+    // The deck crosses the water column (dx 6 and 7) but not the parapet rows above and below it.
+    expect(terrain.typeIds[node(7, 4)]).toBe(TERRAIN_MARGIN);
+    expect(terrain.typeIds[node(8, 4)]).toBe(TERRAIN_OPEN);
+    // The east shore is reachable from the deck over an edge the ground lattice alone keeps closed.
+    const edges = terrain.groundEdges ?? [];
+    expect((edges[node(7, 4)] ?? 0) & (1 << HEX_EDGE.EAST)).toBe(1 << HEX_EDGE.EAST);
+    expect((edges[node(8, 4)] ?? 0) & (1 << HEX_EDGE.WEST)).toBe(1 << HEX_EDGE.WEST);
   });
 
   it('gives each node its ground kind, water only where every triangle touching it is water', () => {

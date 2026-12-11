@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import {
   footprintCellDx,
   fullStateBlockAreaCells,
+  GROUND_WATER,
   HALF_CELLS_PER_CELL,
   type LandscapeBlockArea,
   type TerrainMapFile,
@@ -10,8 +11,13 @@ import {
 import { MetaDocument } from '@open-northland/map-format';
 import { buildTerrainGraph, components, findPath, type NodeId, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { TERRAIN_BLOCKED, TERRAIN_IMPASSABLE } from '../../../src/catalog/terrain.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
+import {
+  bridgeDeckCells,
+  buildCollisionTerrain,
+  isBridgeRecord,
+} from '../../../src/content/map/collision.js';
 import { mapChestSpawns } from '../../../src/content/map/resources.js';
 import { newWorldSim } from '../../../src/game/world/build.js';
 import {
@@ -238,6 +244,103 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
       }
       expect(compared).toBeGreaterThan(0);
       expect(welds).toEqual([]);
+    },
+    CORPUS_GRAPH_TIMEOUT_MS,
+  );
+
+  // A bridge's deck is the build area enclosed by its parapet outline, not the pier stonework outside
+  // the rails. It walks over any ground class, open water included, so no map from this corpus needs
+  // painted land under a crossing.
+  it(
+    'walks every bridge deck, including deck nodes over open water',
+    () => {
+      const ir = rawIrUnderTest() as ContentIr;
+      const bridges = new Map(
+        (ir.landscapeGfx ?? []).filter(isBridgeRecord).map((g) => [g.editName ?? '', g]),
+      );
+      let placements = 0;
+      let waterDeckNodes = 0;
+      const impassable: string[] = [];
+      for (const [id, map] of parsedMaps()) {
+        const { objects } = map;
+        const grid = buildCollisionTerrain(map, ir);
+        for (let i = 0; i + 2 < objects.placements.length; i += 3) {
+          const name = objects.types[objects.placements[i + 2] ?? 0] ?? '';
+          const gfx = bridges.get(name);
+          if (gfx === undefined) continue;
+          placements++;
+          const hx = objects.placements[i] ?? 0;
+          const hy = objects.placements[i + 1] ?? 0;
+          const deck = bridgeDeckCells(
+            fullStateBlockAreaCells(gfx.walkBlockAreas as readonly LandscapeBlockArea[]),
+            fullStateBlockAreaCells(gfx.buildBlockAreas as readonly LandscapeBlockArea[]),
+          );
+          for (const c of deck) {
+            const x = hx + footprintCellDx(hy, c);
+            const y = hy + c.dy;
+            if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) continue;
+            const node = y * grid.width + x;
+            // Another object's body over the deck legitimately keeps its own cell shut.
+            if (grid.typeIds[node] === TERRAIN_BLOCKED) continue;
+            if (grid.typeIds[node] === TERRAIN_IMPASSABLE) impassable.push(`${id} ${name} (${x},${y})`);
+            if (map.lattice.kinds[node] === GROUND_WATER) waterDeckNodes++;
+          }
+        }
+      }
+      expect(placements).toBeGreaterThan(0);
+      expect(waterDeckNodes).toBeGreaterThan(0);
+      expect(impassable).toEqual([]);
+    },
+    CORPUS_GRAPH_TIMEOUT_MS,
+  );
+
+  // The other half of the same join: a deck may open over water and nothing else. The pier rows and
+  // abutment stonework in a bridge's build block sit outside the parapets, over the water; those cells
+  // must stay shut.
+  it(
+    'leaves the water beside every bridge closed',
+    () => {
+      const ir = rawIrUnderTest() as ContentIr;
+      const bridges = new Map(
+        (ir.landscapeGfx ?? []).filter(isBridgeRecord).map((g) => [g.editName ?? '', g]),
+      );
+      const strays: string[] = [];
+      let waterDeckNodes = 0;
+      for (const [id, map] of parsedMaps()) {
+        const { objects } = map;
+        const grid = buildCollisionTerrain(map, ir, { objectBlocks: 'bridgeDecks' });
+        const deckNodes = new Set<number>();
+        for (let i = 0; i + 2 < objects.placements.length; i += 3) {
+          const name = objects.types[objects.placements[i + 2] ?? 0] ?? '';
+          const bridge = bridges.get(name);
+          if (bridge === undefined) continue;
+          const hx = objects.placements[i] ?? 0;
+          const hy = objects.placements[i + 1] ?? 0;
+          const deck = bridgeDeckCells(
+            fullStateBlockAreaCells(bridge.walkBlockAreas as readonly LandscapeBlockArea[]),
+            fullStateBlockAreaCells(bridge.buildBlockAreas as readonly LandscapeBlockArea[]),
+          );
+          for (const c of deck) {
+            const x = hx + footprintCellDx(hy, c);
+            const y = hy + c.dy;
+            if (x >= 0 && y >= 0 && x < grid.width && y < grid.height) deckNodes.add(y * grid.width + x);
+          }
+        }
+        for (let node = 0; node < grid.typeIds.length; node++) {
+          if (map.lattice.kinds[node] !== GROUND_WATER) continue;
+          const type = grid.typeIds[node];
+          if (type === TERRAIN_IMPASSABLE || type === TERRAIN_BLOCKED) continue;
+          if (deckNodes.has(node)) {
+            waterDeckNodes++;
+            continue;
+          }
+          const x = node % grid.width;
+          const y = Math.floor(node / grid.width);
+          strays.push(`${id} (${x},${y})`);
+        }
+      }
+      expect(waterDeckNodes).toBeGreaterThan(0);
+      expect(strays).toEqual([]);
     },
     CORPUS_GRAPH_TIMEOUT_MS,
   );
