@@ -169,6 +169,10 @@ export const objects = {
     tip: "L'intero catalogo, reparto per reparto. Una ricerca parte da tutti i reparti insieme, e il pulsante di un reparto o di una sua sezione restringe i risultati a quella.",
   },
   catalogue: 'Oggetti da posare',
+  cardSplit: {
+    label: 'Divisione tra il catalogo e le impostazioni',
+    tip: 'Trascina per dare più spazio al catalogo o alle impostazioni. Anche le frecce su e giù la spostano, e un doppio clic o Invio ripristina quella predefinita',
+  },
   shelf: {
     label: 'Da posare',
     tip: 'Apre o chiude il catalogo sotto le proprietà della selezione. Un clic su un tipo prende Posa.',

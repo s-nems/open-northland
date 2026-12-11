@@ -42,6 +42,7 @@ import {
   PLAIN_TINT,
   resourceTint,
 } from './amounts.js';
+import { createCardSplit } from './card-split.js';
 import type { AssortmentEntry } from './catalogue/assortments.js';
 import {
   type CatalogueEntry,
@@ -742,7 +743,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   ]);
   card.element.classList.add('editor-objects__card');
   card.under.append(variants.element);
-  block.append(selectBlock.element, shelf.element, card.element);
+  block.append(
+    selectBlock.element,
+    shelf.element,
+    createCardSplit(words.cardSplit, block, card.element),
+    card.element,
+  );
 
   /** The title of the card for `choice`: its name, a person of a tile's lists under the tile's. */
   const titleOf = (choice: PlaceChoice): string =>

@@ -161,6 +161,10 @@ export const objects = {
     tip: 'Cały katalog, dział po dziale. Wyszukiwanie zaczyna od wszystkich działów naraz, a wybrany dział albo jego część zawęża wyniki.',
   },
   catalogue: 'Obiekty do postawienia',
+  cardSplit: {
+    label: 'Podział między katalogiem a ustawieniami',
+    tip: 'Przeciągnij, aby dać więcej miejsca katalogowi albo ustawieniom. Strzałki w górę i w dół też go przesuwają, a dwuklik albo Enter przywraca domyślny',
+  },
   shelf: {
     label: 'Do postawienia',
     tip: 'Rozwija albo zwija katalog pod właściwościami zaznaczenia. Kliknięcie rodzaju bierze Postaw.',

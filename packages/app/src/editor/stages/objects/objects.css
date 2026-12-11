@@ -100,7 +100,7 @@
   hyphens: auto;
 }
 /* The catalogue's tree (picker/tree-nav.ts): the departments as chips, and under them the sections of the
-   one chosen as a strip of plain words, the chosen one gold over a gold line. */
+   one chosen as smaller buttons in a sunk tray, which so reads as belonging to the pressed department. */
 .on-hud .editor-objects__tree {
   display: flex;
   flex-direction: column;
@@ -118,32 +118,43 @@
 .on-hud .editor-objects__sections {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 14px;
-  padding: 0 3px;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #0006;
+  border-radius: 3px;
+  background: #0003;
 }
 .on-hud .editor-objects__sections[hidden] {
   display: none;
 }
-/* A section's words stay on one line: the strip wraps between sections, never inside one. */
+/* A section's words stay on one line: the tray wraps between sections, never inside one. */
 .on-hud.editor .editor-objects__section {
-  min-height: 26px;
-  padding: 2px 0 1px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
+  min-height: 24px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--bronze) 55%, transparent);
+  border-radius: 3px;
+  background: linear-gradient(#ffffff12, #ffffff05);
+  box-shadow: 0 1px 0 #0006;
   color: var(--text);
   font: 13px var(--font-body);
   white-space: nowrap;
   cursor: pointer;
 }
 .on-hud.editor .editor-objects__section:hover {
-  border-bottom-color: color-mix(in srgb, var(--bronze) 60%, transparent);
+  border-color: var(--bronze-hi);
+  background: linear-gradient(#ffffff1f, #ffffff0d);
   color: var(--text-hi);
 }
+.on-hud.editor .editor-objects__section:active {
+  box-shadow: none;
+  translate: 0 1px;
+}
 .on-hud.editor .editor-objects__section[aria-pressed="true"] {
-  border-bottom-color: var(--bronze-hi);
+  border-color: var(--bronze-hi);
+  background: color-mix(in srgb, var(--bronze-hi) 22%, transparent);
+  box-shadow: inset 0 1px 2px #0008;
   color: var(--bronze-hi);
+  font-weight: 700;
 }
 .on-hud.editor .editor-objects__section[data-empty]:not([aria-pressed="true"]) {
   opacity: 0.5;
@@ -274,11 +285,50 @@
   flex-direction: column;
   gap: 6px;
 }
+/* The edge between the catalogue and the card (card-split.ts): the hairline that parts them, with a grip
+   at its middle, in a strip tall enough to take hold of. It takes no room of the block's own. */
+.on-hud .editor-objects__split {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  height: 12px;
+  margin: -4px 0 -8px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--bronze) 45%, transparent) 0 0) center / 100% 1px no-repeat;
+  cursor: row-resize;
+  touch-action: none;
+}
+.on-hud .editor-objects__split::after {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bronze);
+}
+.on-hud .editor-objects__split:is(:hover, :focus-visible)::after {
+  width: 64px;
+  background: var(--text-hi);
+}
+.on-hud .editor-objects__split:focus-visible {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: -2px;
+}
+/* No edge where the catalogue or the card is away or folded, or the card stands alone. */
+.on-hud .editor-objects__split:has(+ .editor-toolcard:is([hidden], [data-alone])),
+.on-hud
+  .editor-objects__shelf:is([hidden], :has(> .editor-objects__picker[hidden]))
+  + .editor-objects__split {
+  display: none;
+}
+/* The edge draws the line over the card's head. */
+.on-hud .editor-objects__split + .editor-toolcard .editor-toolcard__head {
+  border-top: 0;
+}
 /* The card of what is armed: as high as its rows, and no higher than the block leaves beside the
    catalogue's least, where its rows scroll under its head. Alone, for „Gumka” and „Barwa”, it takes the
    block. */
 .on-hud .editor-toolcard.editor-objects__card {
-  flex: 0 1 auto;
+  flex: 0 1 var(--editor-objects-card-height, auto);
   min-height: 96px;
 }
 .on-hud .editor-toolcard.editor-objects__card[data-alone] {

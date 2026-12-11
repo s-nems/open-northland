@@ -165,6 +165,10 @@ export const objects = {
     tip: 'Der ganze Katalog, Bereich für Bereich. Eine Suche beginnt in allen Bereichen zugleich, und die Schaltfläche eines Bereichs oder Unterbereichs grenzt die Treffer darauf ein.',
   },
   catalogue: 'Objekte zum Setzen',
+  cardSplit: {
+    label: 'Teilung zwischen Katalog und Einstellungen',
+    tip: 'Ziehen, um dem Katalog oder den Einstellungen mehr Platz zu geben. Die Pfeiltasten nach oben und unten verschieben sie auch, ein Doppelklick oder Enter stellt den Standard wieder her',
+  },
   shelf: {
     label: 'Zum Setzen',
     tip: 'Klappt den Katalog unter den Eigenschaften der Auswahl auf oder zu. Ein Klick auf eine Art nimmt Setzen.',

@@ -159,6 +159,10 @@ export const objects = {
     tip: 'The whole catalogue, department by department. A search starts in every department at once, and a department or section button narrows the hits to it.',
   },
   catalogue: 'Objects to place',
+  cardSplit: {
+    label: 'Split between the catalogue and the settings',
+    tip: 'Drag to give more room to the catalogue or to the settings. The up and down arrows move it too, and a double click or Enter puts the default back',
+  },
   shelf: {
     label: 'To place',
     tip: 'Opens or folds the catalogue under the properties of the selection. A click on a kind takes up Place.',
