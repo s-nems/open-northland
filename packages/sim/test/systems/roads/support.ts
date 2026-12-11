@@ -194,7 +194,8 @@ function roadContent() {
   );
 }
 
-/** A road scene on grass, but for water at the `water` nodes, with the map objects `objects` places. */
+/** A road scene on grass, but for water at the `water` nodes, with the map objects `objects` places and
+ *  no road or wall allowed on the `noRoadsOrWalls` nodes. */
 export function roadSim(
   seed = 1,
   width = MAP_WIDTH,
@@ -203,11 +204,18 @@ export function roadSim(
     readonly types: readonly ScriptLandscapeType[];
     readonly placements: readonly ScriptLandscapePlacement[];
   } = { types: [], placements: [] },
+  noRoadsOrWalls: readonly { hx: number; hy: number }[] = [],
 ): Simulation {
   const grass = grassNodeMap(width, MAP_HEIGHT);
   const typeIds = [...grass.typeIds];
   for (const { hx, hy } of water) typeIds[hy * width + hx] = WATER;
-  const map: TerrainMap = { ...grass, typeIds };
+  const lane = new Uint8Array(width * MAP_HEIGHT);
+  for (const { hx, hy } of noRoadsOrWalls) lane[hy * width + hx] = 1;
+  const map: TerrainMap = {
+    ...grass,
+    typeIds,
+    ...(noRoadsOrWalls.length === 0 ? {} : { noRoadsOrWalls: lane }),
+  };
   const sim = new Simulation({
     seed,
     content: roadContent(),

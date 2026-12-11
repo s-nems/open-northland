@@ -289,7 +289,8 @@ function joinTriangleClasses(a: number, b: number): number {
  * deck, and they stamp `TERRAIN_MARGIN` even over open water. The piers and abutment stonework
  * outside the parapets stay unbuildable and, over water, unwalkable, so a deck never widens into the
  * water beside it. The deck's nodes are joined by open edges to every neighbouring
- * walkable node, so map authors need no land painted under a crossing.
+ * walkable node, so map authors need no land painted under a crossing. They also carry the
+ * `noRoadsOrWalls` lane: the crossing is the bridge itself and takes no road or palisade on top.
  */
 export function buildCollisionTerrain(
   map: CollisionMap,
@@ -361,7 +362,12 @@ export function buildCollisionTerrain(
     }
   }
 
-  return collisionOf(map, typeIds, Array.from(map.lattice.kinds), groundEdges);
+  const noRoadsOrWalls =
+    deckNodes.size === 0
+      ? undefined
+      : Uint8Array.from({ length: nodeW * nodeH }, (_, node) => (deckNodes.has(node) ? 1 : 0));
+
+  return collisionOf(map, typeIds, Array.from(map.lattice.kinds), groundEdges, noRoadsOrWalls);
 }
 
 /**
@@ -393,6 +399,7 @@ function collisionOf(
   typeIds: number[],
   groundKinds: number[],
   groundEdges: Uint8Array = map.lattice.edges,
+  noRoadsOrWalls: Uint8Array | undefined = undefined,
 ): TerrainMap {
   return {
     resolution: 'half-cell',
@@ -403,6 +410,7 @@ function collisionOf(
     ...(map.tints !== undefined ? { tints: map.tints } : {}),
     groundKinds,
     groundEdges,
+    ...(noRoadsOrWalls === undefined ? {} : { noRoadsOrWalls }),
     waterContinents: map.continents,
     roughness: map.roughness,
     fishSwarms: map.fishSwarms,

@@ -329,6 +329,21 @@ describe('buildCollisionTerrain', () => {
     expect(componentAt(g.width - 2 * PAD_DX - 1, CORRIDOR_NODE_Y)).toBe(componentAt(0, CORRIDOR_NODE_Y));
   });
 
+  it('takes no road or palisade on the deck, while the bank beside it keeps them', () => {
+    const g = buildCollisionTerrain(bridgeMap(), BRIDGE_IR, { objectBlocks: 'bridgeDecks' });
+    const laneAt = (x: number, y: number): number =>
+      g.noRoadsOrWalls?.[(y + PAD_DY) * g.width + x + PAD_DX] ?? 0;
+
+    expect(laneAt(BRIDGE_HX, CORRIDOR_NODE_Y)).toBe(1);
+    expect(laneAt(BRIDGE_HX + 1, CORRIDOR_NODE_Y)).toBe(1);
+    expect(laneAt(0, CORRIDOR_NODE_Y)).toBe(0);
+
+    const graph = buildTerrainGraph(collisionContent(), g);
+    const nodeAt = (x: number, y: number) => graph.nodeAt(x + PAD_DX, y + PAD_DY);
+    expect(graph.allowsRoadOrWall(nodeAt(BRIDGE_HX, CORRIDOR_NODE_Y))).toBe(false);
+    expect(graph.allowsRoadOrWall(nodeAt(0, CORRIDOR_NODE_Y))).toBe(true);
+  });
+
   it('keeps the water beside the bridge closed when only the deck walks', () => {
     const g = buildCollisionTerrain(bridgeMap(), BRIDGE_IR, { objectBlocks: 'bridgeDecks' });
     const nodeAt = (x: number, y: number): number => g.typeIds[(y + PAD_DY) * g.width + x + PAD_DX] as number;
