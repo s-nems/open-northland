@@ -385,12 +385,28 @@ async function placingStage() {
 /** The soldier class of the fixture's long sword, the weapon a soldier placed as it holds. */
 const SWORDSMAN = 'soldier_sword_long';
 const SWORD = 'sword_long';
+/** The names the game gives the persons, weapons and goods the tests pick by. */
+const ARMED_NAMES: Readonly<Record<string, string>> = {
+  [SWORDSMAN]: 'Miecznik',
+  soldier_sword_short: 'Krótki miecznik',
+  [SWORD]: 'Długi miecz',
+  sword_short: 'Krótki miecz',
+  smith: 'Kowal',
+  baker: 'Piekarz',
+  collector: 'Zbieracz',
+  child_female: 'Dziewczynka',
+  child_male: 'Chłopiec',
+  armor_chain: 'Kolczuga',
+};
 /** A soldier who may wear one armour, beside the woman, who holds nothing. */
 const ARMED_PEOPLE = [...CHOICES.people, { slug: SWORDSMAN, name: 'Miecznik' }];
 const ARMED_CHOICES: PlayerChoices = {
   ...CHOICES,
   people: ARMED_PEOPLE,
   tradesOf: (tribe) => (tribe === MONSTER ? [] : ARMED_PEOPLE),
+  name: (kind, slug) => ARMED_NAMES[slug] ?? CHOICES.name(kind, slug),
+  // A hero of the Vikings, whom „Ludzie” shows under every people's switch.
+  heroesOf: (tribe) => (tribe === 'viking' ? [{ slug: 'hero_sword_bjarni', name: 'Bjarni' }] : []),
   goods: [...CHOICES.goods, { slug: 'armor_chain', name: 'Kolczuga' }],
   equipment: {
     held: (job, slot) =>
@@ -425,6 +441,19 @@ function pickIn(root: HTMLElement | null, key: string, label: string): void {
   option.click();
 }
 
+/** The labels of the catalogue's tiles shown. */
+const shownTiles = (stage: HTMLElement): (string | null)[] =>
+  [
+    ...stage.querySelectorAll(
+      '.editor-objects__picker:not([hidden]) .editor-objects__tile .editor-objects__label',
+    ),
+  ].map((label) => label.textContent);
+/** Choose the tile of „Ludzie” labelled `tile` and its list `key`'s entry `label`, the soldier's weapon
+ *  under „Broń”. */
+function choosePerson(stage: HTMLElement, tile: string, label: string, key = 'unit.weapon'): void {
+  chooseTile(stage, tile);
+  pickIn(stage.querySelector('.editor-objects__kit'), key, label);
+}
 /** Choose the catalogue's tile labelled `label`, „Postaw” taken up first. */
 function chooseTile(stage: HTMLElement, label: string): void {
   toolTile(stage, PLACE_TOOL)?.click();
@@ -720,7 +749,7 @@ describe('the Objects stage', () => {
       );
     const PRESS = { alt: false, clientX: 0, clientY: 0 };
     chooseChip(stage.element, 'Ludzie');
-    chooseTile(stage.element, 'Miecznik');
+    choosePerson(stage.element, 'Żołnierz', 'Długi miecz');
     pickIn(kit(), 'unit.equipment.armor', 'Kolczuga');
     for (const at of ARMED_AT) pick.picked(at, 1, PRESS);
     // A soldier holds his class's weapon beside the goods chosen.
@@ -737,8 +766,9 @@ describe('the Objects stage', () => {
     expect(kit()?.querySelector('[data-key^="unit.equipment"]')).toBeNull();
     pick.picked(WOMAN_AT, 1, PRESS);
     expect(armour(WOMAN_AT)).not.toHaveProperty('equipment');
-    // Back on the soldier the choice stands; emptied, Alt + click on an armed one takes it again.
-    chooseTile(stage.element, 'Miecznik');
+    // Back on the soldier's tile his weapon and goods stand; emptied, Alt + click on an armed one takes
+    // them again.
+    chooseTile(stage.element, 'Żołnierz');
     pickIn(kit(), 'unit.equipment.armor', 'brak');
     pick.picked(BARE_AT, 1, PRESS);
     expect(armour(BARE_AT)).toMatchObject({ equipment: { weapon: SWORD } });
@@ -787,7 +817,7 @@ describe('the Objects stage', () => {
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     };
     chooseChip(stage.element, 'Ludzie');
-    chooseTile(stage.element, 'Miecznik');
+    choosePerson(stage.element, 'Żołnierz', 'Długi miecz');
     // Empty, each field names the people's own.
     expect(kit()?.querySelector<HTMLInputElement>('input[data-key="unit.hitpoints"]')?.placeholder).toBe(
       '5000',
@@ -844,7 +874,7 @@ describe('the Objects stage', () => {
   it('lays an armed squad in ranks with one drag, every body marked first, as one undo step', async () => {
     const { stage, model, history, pick, seen } = await armedStage();
     chooseChip(stage.element, 'Ludzie');
-    chooseTile(stage.element, 'Miecznik');
+    choosePerson(stage.element, 'Żołnierz', 'Długi miecz');
     pickIn(stage.element.querySelector('.editor-objects__kit'), 'unit.equipment.armor', 'Kolczuga');
     const units = model.main.script.units.length;
     // The fixture's carrier stands on node (1, 1), which the squad skips.
@@ -866,6 +896,98 @@ describe('the Objects stage', () => {
     });
     history.undo();
     expect(model.main.script.units).toHaveLength(units);
+    stage.dispose();
+  });
+
+  it('shows a people’s persons as a few tiles, whose lists pick whom one places, and search finds a trade', async () => {
+    const { stage, model, pick } = await armedStage();
+    const kit = () => stage.element.querySelector<HTMLElement>('.editor-objects__kit');
+    const placedAt = (at: { col: number; row: number }) =>
+      model.main.script.units.find((unit) => unit.hx === at.col && unit.hy === at.row);
+    const PRESS = { alt: false, clientX: 0, clientY: 0 };
+    const [smithAt, girlAt, boyAt, bakerAt, gathererAt] = [5, 6, 7, 8, 9].map((at) => ({ col: at, row: at }));
+    if (smithAt === undefined || girlAt === undefined || boyAt === undefined) throw new Error('no node');
+    if (bakerAt === undefined || gathererAt === undefined) throw new Error('no node');
+    const nation = (name: string) =>
+      stage.element.querySelector<HTMLButtonElement>(`.editor-objects__nation[aria-label="${name}"]`);
+    chooseChip(stage.element, 'Budynki');
+    nation('Frank')?.click();
+    chooseChip(stage.element, 'Ludzie');
+    expect(shownTiles(stage.element)).toEqual([
+      'Żołnierz',
+      'Osadnik',
+      'Kobieta',
+      'Dziecko',
+      'Niemowlę',
+      'Bjarni',
+    ]);
+    // The section arms its people's first tile, not a hero of another people.
+    expect(stage.element.querySelector('.editor-objects__tile[aria-selected="true"]')?.textContent).toBe(
+      'Żołnierz',
+    );
+    nation('Wiking')?.click();
+    choosePerson(stage.element, 'Osadnik', 'Kowal', 'unit.job');
+    pick.picked(smithAt, 1, PRESS);
+    expect(placedAt(smithAt)).toMatchObject({ kind: 'person', profession: 'smith' });
+    // The tile is drawn as the person it places now.
+    const settler = () =>
+      [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__tile')].find(
+        (tile) => tile.textContent === 'Osadnik',
+      );
+    expect(settler()?.getAttribute('data-tip')).toContain('Osadnik: Kowal');
+    // „Ostatnie” names the smith, not the settler the tile placed before the list's pick.
+    const recent = () =>
+      [...stage.element.querySelectorAll('.editor-objects__recent-kind')].map((kind) =>
+        kind.getAttribute('aria-label'),
+      );
+    expect(recent()).toEqual(['Osadnik: Kowal']);
+    choosePerson(stage.element, 'Dziecko', 'kobieta', 'unit.sex');
+    pick.picked(girlAt, 1, PRESS);
+    pickIn(kit(), 'unit.sex', 'mężczyzna');
+    pick.picked(boyAt, 1, PRESS);
+    expect([placedAt(girlAt), placedAt(boyAt)]).toEqual([
+      expect.objectContaining({ profession: 'civilian', stage: 'child', sex: 'female' }),
+      expect.not.objectContaining({ sex: 'female' }),
+    ]);
+    // A gatherer's list holds him to one good.
+    choosePerson(stage.element, 'Osadnik', 'Zbieracz', 'unit.job');
+    pickIn(kit(), 'unit.gathers', 'Drewno');
+    pick.picked(gathererAt, 1, PRESS);
+    expect(placedAt(gathererAt)).toMatchObject({ profession: 'collector', gathers: 'wood' });
+    // Search finds a trade by name and shows it by its tile's pick; choosing it sets the tile's list.
+    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
+    if (search === null) throw new Error('no search');
+    search.value = 'piekarz';
+    search.dispatchEvent(new Event('input'));
+    expect(shownTiles(stage.element)).toEqual(['Osadnik: Piekarz']);
+    chooseTile(stage.element, 'Osadnik: Piekarz');
+    expect(kit()?.querySelector('[data-key="unit.job"]')?.textContent).toContain('Piekarz');
+    pick.picked(bakerAt, 1, PRESS);
+    expect(placedAt(bakerAt)).toMatchObject({ profession: 'baker' });
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    // Alt + click on the smith arms his tile with his trade.
+    pick.picked(smithAt, 1, { ...PRESS, alt: true });
+    expect([
+      kit()?.querySelector('[data-key="unit.job"]')?.textContent,
+      stage.element.querySelector('.editor-objects__tile[aria-selected="true"]')?.textContent,
+    ]).toEqual([expect.stringContaining('Kowal'), 'Osadnik']);
+    stage.dispose();
+  });
+
+  it('drops the goods a pick of another weapon may not hold, and says so', async () => {
+    const { stage, model, pick } = await armedStage();
+    const kit = () => stage.element.querySelector<HTMLElement>('.editor-objects__kit');
+    chooseChip(stage.element, 'Ludzie');
+    choosePerson(stage.element, 'Żołnierz', 'Długi miecz');
+    pickIn(kit(), 'unit.equipment.armor', 'Kolczuga');
+    pickIn(kit(), 'unit.weapon', 'Krótki miecz');
+    expect(kit()?.textContent).toContain('Zdjęto wyposażenie, którego nowy zawód nie nosi.');
+    // The long sword's armour went with the pick.
+    pickIn(kit(), 'unit.weapon', 'Długi miecz');
+    pick.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(model.main.script.units.at(-1)).toMatchObject({ equipment: { weapon: SWORD } });
+    expect(model.main.script.units.at(-1)).not.toHaveProperty('equipment.armor');
     stage.dispose();
   });
 
@@ -1335,6 +1457,7 @@ describe('the Objects stage', () => {
     chooseTile(stage.element, 'Buk 1');
     chooseChip(stage.element, 'Ludzie');
     stage.element.querySelector<HTMLButtonElement>('.editor-objects__nation[aria-label="Frank"]')?.click();
+    chooseTile(stage.element, 'Kobieta');
     search.value = 'kob';
     search.dispatchEvent(new Event('input'));
     const scrolled = 40;

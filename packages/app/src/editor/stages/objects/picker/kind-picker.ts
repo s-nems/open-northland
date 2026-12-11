@@ -19,6 +19,7 @@ import {
   type OwnedKind,
   pictureOf,
 } from '../catalogue/entries.js';
+import type { PeopleTile, PeopleTiles } from '../catalogue/people.js';
 import { type PickerKinds, placeHeading } from './picker.js';
 import { createObjectThumbs, type ObjectThumbs, paintShoal, THUMB_PX } from './thumbs.js';
 import type { TileLook } from './tiles.js';
@@ -53,7 +54,8 @@ export interface KindPictures {
 }
 
 /** The part of „Budynki” and „Ludzie” `entry` shows under; null for a people's own kinds. */
-const groupOf = (entry: CatalogueEntry): OwnedGroup | null => (entry.thing === 'owned' ? entry.group : null);
+const groupOf = (entry: CatalogueEntry | PeopleTile): OwnedGroup | null =>
+  entry.thing === 'owned' ? entry.group : null;
 
 /** The kinds that stand for any player, which a tooltip of their own says: a hero, a wonder, a monster. */
 type Tipped = keyof EditorMessages['objects']['groupTips'];
@@ -68,16 +70,24 @@ const tippedAs = (entry: OwnedEntry): Tipped | null =>
  *  things. */
 export type PlaceChoice = CatalogueEntry | AssortmentEntry;
 
+/** What the catalogue lists: what „Postaw” places, and a tile of „Ludzie” that places the person its
+ *  lists pick. */
+export type ListedChoice = PlaceChoice | PeopleTile;
+
 /** The section `choice` shows in. */
-export const choiceSection = (choice: PlaceChoice): ObjectSection =>
-  choice.thing === 'assortment' ? choice.assortment.section : entrySection(choice);
+export const choiceSection = (choice: ListedChoice): ObjectSection =>
+  choice.thing === 'assortment'
+    ? choice.assortment.section
+    : choice.thing === 'tile'
+      ? 'people'
+      : entrySection(choice);
 
 /**
  * How „Postaw” lists what it places: a section's sets under „Zestawy” before its single kinds, in
  * „Rośliny” and „Skały” at the top of each part, „Budynki” by building set, „Ludzie” in its parts: the
- * soldiers, the life stages, the other trades, the heroes of the people `nation` names and of the others;
- * each tile's look. A chip leads to the first entry
- * that keeps the way of placing `brushing` says: a set while the brush is chosen, else a single kind.
+ * tiles of the people `nation` names, then the heroes of it and of the others; each tile's look, a tile
+ * of `people` drawn as the person it places now. A chip leads to the first entry that keeps the way of
+ * placing `brushing` says: a set while the brush is chosen, else a single kind.
  */
 export function placePickerKinds(
   words: EditorMessages['objects'],
@@ -86,14 +96,18 @@ export function placePickerKinds(
   brushing: () => boolean,
   nation: () => string,
   setName: (set: string) => string,
-): PickerKinds<PlaceChoice> {
+  people: Pick<PeopleTiles, 'tileOf' | 'pickOf'>,
+): PickerKinds<ListedChoice> {
   const kindLook = kindTileLook(words, pictures, createObjectThumbs());
   return {
     sectionOf: choiceSection,
     rarelyPlaced: (choice) => rarelyPlacedIn(choiceSection(choice)),
     leads: (choice) => (choice.thing === 'assortment') === brushing(),
+    tileOf: (choice) => (choice.thing === 'tile' ? choice : (people.tileOf(choice) ?? choice)),
     groups(entries, section) {
-      const ordinary = entries.filter((entry): entry is CatalogueEntry => entry.thing !== 'assortment');
+      const ordinary = entries.filter(
+        (entry): entry is CatalogueEntry | PeopleTile => entry.thing !== 'assortment',
+      );
       const sets = entries.filter((entry) => entry.thing === 'assortment');
       const sectionParts = SECTION_PARTS[section];
       if (sectionParts !== undefined)
@@ -110,11 +124,10 @@ export function placePickerKinds(
       const part = (group: OwnedGroup | null) => ordinary.filter((entry) => groupOf(entry) === group);
       if (section === 'people') {
         const heroes = part('hero');
-        const own = (entry: CatalogueEntry) => entry.thing === 'owned' && entry.tribe === nation();
+        const own = (entry: CatalogueEntry | PeopleTile) =>
+          entry.thing === 'owned' && entry.tribe === nation();
         return [
-          { heading: words.soldiers, entries: part('soldier') },
-          { heading: words.stages, entries: part('stage') },
-          { heading: words.trades, entries: part(null) },
+          { heading: null, entries: part(null) },
           { heading: words.heroes, entries: heroes.filter(own) },
           { heading: words.otherHeroes, entries: heroes.filter((entry) => !own(entry)) },
         ];
@@ -136,10 +149,17 @@ export function placePickerKinds(
       ];
     },
     look: {
-      label: (choice) => choice.label,
-      tip: (choice) =>
-        choice.thing === 'assortment' ? `${choice.label}: ${choice.tip}` : kindLook.tip(choice),
+      // A person shows by his tile's pick where search or „Ostatnie” shows him alone.
+      label: (choice) =>
+        choice.thing === 'owned' && choice.person !== null ? choice.person.picked : choice.label,
+      tip(choice) {
+        if (choice.thing === 'assortment') return `${choice.label}: ${choice.tip}`;
+        if (choice.thing !== 'tile') return kindLook.tip(choice);
+        const person = people.pickOf(choice).person?.picked ?? choice.label;
+        return formatMessage(words.personTileTip, { person });
+      },
       marks(choice) {
+        if (choice.thing === 'tile') return [];
         if (choice.thing !== 'assortment') return kindLook.marks(choice);
         // A set's die says that each placement draws one of its things.
         const mark = element('span', 'editor-objects__drawn');
@@ -149,7 +169,7 @@ export function placePickerKinds(
       paint: (choice, image) =>
         choice.thing === 'assortment'
           ? assortmentArt(choice.assortment, image)
-          : kindLook.paint(choice, image),
+          : kindLook.paint(choice.thing === 'tile' ? people.pickOf(choice) : choice, image),
     },
   };
 }
@@ -169,10 +189,9 @@ function kindTileLook(
     tip(entry) {
       if (entry.thing === 'owned') {
         const tipped = tippedAs(entry);
+        const name = entry.person?.picked ?? entry.label;
         const tip =
-          tipped === null
-            ? entry.label
-            : formatMessage(words.groupTips[tipped], { name: entry.label, people: entry.people });
+          tipped === null ? name : formatMessage(words.groupTips[tipped], { name, people: entry.people });
         return entry.looks > 1 ? `${tip} · ${formatMessage(words.looks.count, { count: entry.looks })}` : tip;
       }
       let tip =

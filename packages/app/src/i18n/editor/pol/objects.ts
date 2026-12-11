@@ -180,10 +180,17 @@ export const objects = {
   otherHeroes: 'Bohaterowie innych plemion',
   // A hero's name by the one look its figure wears, where the figure is another character than its trade.
   figures: { hero_ykol: 'Ykol', grizzu_small: 'Grizzu' },
-  soldiers: 'Żołnierze',
-  trades: 'Zawody',
-  stages: 'Dzieci i dorośli bez zawodu',
   stageSex: { female: '{name} (dziewczynka)', male: '{name} (chłopiec)' },
+  // The tiles „Ludzie” shows a people's persons under, whose lists in the options pick the one placed.
+  personTiles: {
+    soldier: 'Żołnierz',
+    settler: 'Osadnik',
+    woman: 'Kobieta',
+    child: 'Dziecko',
+    baby: 'Niemowlę',
+  },
+  personTileTip: '{person}. Kogo dokładnie stawia, wybierasz na liście w opcjach.',
+  pickedPerson: '{tile}: {pick}',
   wonders: 'Cuda świata',
   buildingSets: {
     names: { walls: 'Mury', wonders: 'Cuda świata' },

@@ -20,6 +20,7 @@ import {
   rarelyPlaced,
   searchCatalogue,
 } from '../../../../../src/editor/stages/objects/catalogue/entries.js';
+import type { PersonTile } from '../../../../../src/editor/stages/objects/catalogue/people.js';
 import { objects as polishObjects } from '../../../../../src/i18n/editor/pol/objects.js';
 import { goodName, messages } from '../../../../../src/i18n/index.js';
 
@@ -224,9 +225,7 @@ const WORDS = {
     variant: '{name}, odmiana {number}',
     unseen: 'Pusty znacznik',
   },
-  soldiers: 'Żołnierze',
   heroes: 'Bohaterowie',
-  stages: 'Dzieci i dorośli bez zawodu',
   wonders: 'Cuda świata',
   names: {
     numbered: '{name} {number}',
@@ -469,6 +468,12 @@ describe('the objects catalogue', () => {
       setName,
       wonder: false,
     });
+    const person = (slug: string, name: string, tribe: string, picked: string, tile: PersonTile | null) => ({
+      slug,
+      name,
+      tribe,
+      person: { identity: { profession: slug }, tile, picked },
+    });
     const owned = ownedEntries(
       {
         buildings: [
@@ -481,15 +486,14 @@ describe('the objects catalogue', () => {
             wonder: true,
           },
         ],
-        soldiers: [{ slug: 'soldier_sword_short', name: 'Miecznik', tribe: 'viking' }],
-        people: [{ slug: 'smith', name: 'Kowal', tribe: 'viking' }],
-        stages: [
-          { slug: 'baby_female', name: 'Niemowlę (dziewczynka)', tribe: 'viking' },
-          { slug: 'woman', name: 'Kobieta', tribe: 'viking' },
-        ],
-        heroes: [
-          { slug: 'hero_sword_bjarni', name: 'Bjarni', tribe: 'viking' },
-          { slug: 'hero_spear_siegfried', name: 'Sigurd', tribe: 'frank' },
+        // A people's persons in the order of their tiles and lists, then its heroes.
+        persons: [
+          person('soldier_sword_short', 'Miecznik', 'viking', 'Żołnierz: Krótki miecz', 'soldier'),
+          person('smith', 'Kowal', 'viking', 'Osadnik: Kowal', 'settler'),
+          person('woman', 'Kobieta', 'viking', 'Kobieta', 'woman'),
+          person('baby_female', 'Niemowlę (dziewczynka)', 'viking', 'Niemowlę (dziewczynka)', 'baby'),
+          person('hero_sword_bjarni', 'Bjarni', 'viking', 'Bjarni', null),
+          person('hero_spear_siegfried', 'Sigurd', 'frank', 'Sigurd', null),
         ],
         monsters: [{ slug: 'weresnake', name: 'Wężołak', tribe: 'weresnake' }],
         vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
@@ -503,12 +507,10 @@ describe('the objects catalogue', () => {
     expect(vikings.map((entry) => [entry.label, entrySection(entry), entry.group, entry.tribe])).toEqual([
       ['Dom', 'buildings', null, 'viking'],
       ['Piramida', 'buildings', 'wonder', ''],
-      // The soldiers lead „Ludzie”.
-      ['Miecznik', 'people', 'soldier', 'viking'],
-      // The life stages stand by age, not by name.
-      ['Niemowlę (dziewczynka)', 'people', 'stage', 'viking'],
-      ['Kobieta', 'people', 'stage', 'viking'],
+      ['Miecznik', 'people', null, 'viking'],
       ['Kowal', 'people', null, 'viking'],
+      ['Kobieta', 'people', null, 'viking'],
+      ['Niemowlę (dziewczynka)', 'people', null, 'viking'],
       ['Bjarni', 'people', 'hero', 'viking'],
       // A hero of another people stands for any player, as the shipped maps place him; a monster and the
       // signpost stand in their own sections, which the nation switch does not narrow.
@@ -524,7 +526,10 @@ describe('the objects catalogue', () => {
       'Bjarni',
       'Sigurd',
     ]);
-    expect(searchCatalogue(vikings, 'żołnierze').byPlace.map((entry) => entry.label)).toEqual(['Miecznik']);
+    // A person is found by his job's name and by his tile's pick.
+    expect(searchCatalogue(vikings, 'kowal').byName.map((entry) => entry.label)).toEqual(['Kowal']);
+    expect(searchCatalogue(vikings, 'krótki miecz').byName.map((entry) => entry.label)).toEqual(['Miecznik']);
+    expect(searchCatalogue(vikings, 'osadnik').byName.map((entry) => entry.label)).toEqual(['Kowal']);
     expect(searchCatalogue(vikings, 'potwory').byPlace.map((entry) => entry.label)).toEqual(['Wężołak']);
     // A building is found by its set's name too.
     expect(searchCatalogue(vikings, 'cuda').byPlace.map((entry) => entry.label)).toEqual(['Piramida']);

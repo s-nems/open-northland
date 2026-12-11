@@ -33,6 +33,9 @@ export interface PickerKinds<Entry extends PickerEntry> {
   readonly rarelyPlaced: (entry: Entry) => boolean;
   /** Whether a chip chooses `entry` before the other entries it shows. */
   readonly leads: (entry: Entry) => boolean;
+  /** The entry whose tile shows `entry` while the author browses: itself, or a tile that places one of
+   *  several entries, which search alone shows each apart. */
+  readonly tileOf: (entry: Entry) => Entry;
   /** The tiles of a section's `entries`, under headings where the section has parts. */
   readonly groups: (entries: readonly Entry[], section: ObjectSection) => readonly TileGroup<Entry>[];
   readonly look: TileLook<Entry>;
@@ -70,10 +73,12 @@ export interface Picker<Entry> {
   readonly recent: HTMLElement;
   /** Show the catalogue with `chosen` pressed, and whether the tool is taken up. */
   show(chosen: Entry, armed: boolean): void;
-  /** Put `entry` first in „Ostatnie”. */
-  remember(entry: Entry): void;
+  /** Put `entry` first in „Ostatnie”, `instead` taken out where given; whether `entry` was not in it. */
+  remember(entry: Entry, instead?: Entry): boolean;
   /** Scroll `entry`'s tile into view. */
   reveal(entry: Entry): void;
+  /** `entry`'s tile shows anew, as the entry it places changed. */
+  redraw(entry: Entry): void;
   /** The entry a chip of `filter` chooses: the first that leads, else its first. */
   firstOf(filter: ObjectFilter): Entry | undefined;
   /** What a narrowing bar offers changed: the tiles follow. */
@@ -127,6 +132,11 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   /** What the catalogue offers as the narrowing bars stand. */
   const offered = (): readonly Entry[] =>
     catalogue.filter((entry) => narrows.every((narrow) => narrow.offers(entry)));
+  /** What the author browses of it: the entries a tile of their own shows. */
+  const browsed = (): readonly Entry[] => offered().filter((entry) => kinds.tileOf(entry) === entry);
+  /** Whether `entry`'s tile shows `chosen`. */
+  const shows = (entry: Entry): boolean =>
+    chosen !== null && (entry === chosen || entry === kinds.tileOf(chosen));
   /** `entries` with the rarely placed ones after the others, each part in its order. */
   const ordinaryFirst = (entries: readonly Entry[]): Entry[] => [
     ...entries.filter((entry) => !rarelyPlaced(entry)),
@@ -150,7 +160,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     if (first !== undefined && !held) deps.onChoose(first, false);
     else draw();
     // The list opens on the armed entry where it shows it, else at its top.
-    if (held && chosen !== null) tiles.reveal(chosen);
+    if (held && chosen !== null) picker.reveal(chosen);
     else tiles.scrollTo(0);
   };
   const nav = createTreeNav(
@@ -180,7 +190,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     });
     control.addEventListener('click', () => {
       deps.onChoose(entry, true);
-      tiles.reveal(entry);
+      picker.reveal(entry);
     });
     recentButtons.set(entry, control);
     return control;
@@ -254,7 +264,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   } => {
     const query = search.input.value.trim();
     if (query !== '') return hitsOf(query);
-    const shown = offered();
+    const shown = browsed();
     const inSection = (section: ObjectSection) =>
       kinds.groups(
         shown.filter((entry) => sectionOf(entry) === section),
@@ -293,7 +303,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     if (focused instanceof HTMLElement && focused !== document.activeElement && recentRow.contains(focused))
       focused.focus({ preventScroll: true });
     if (chosen === null) return;
-    tiles.show(groups, chosen, armed, formatMessage(words.noMatch, { query }));
+    tiles.show(groups, shows, armed, formatMessage(words.noMatch, { query }));
   };
 
   const picker: Picker<Entry> = {
@@ -309,14 +319,24 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
         filter = isDepartment(filter, tree) ? departmentOf(section) : section;
       draw();
     },
-    remember(entry) {
-      recent = [entry, ...recent.filter((other) => other !== entry)].slice(0, RECENT_KINDS);
+    remember(entry, instead) {
+      const known = recent.includes(entry);
+      recent = [entry, ...recent.filter((other) => other !== entry && other !== instead)].slice(
+        0,
+        RECENT_KINDS,
+      );
+      return !known;
     },
     reveal(entry) {
+      // Search shows the entry, browsing its tile.
       tiles.reveal(entry);
+      tiles.reveal(kinds.tileOf(entry));
+    },
+    redraw(entry) {
+      tiles.redraw(entry);
     },
     firstOf(shownBy) {
-      const shown = ordinaryFirst(offered().filter((entry) => filterTakes(shownBy, sectionOf(entry))));
+      const shown = ordinaryFirst(browsed().filter((entry) => filterTakes(shownBy, sectionOf(entry))));
       return shown.find(kinds.leads) ?? shown[0];
     },
     refresh: () => draw(),

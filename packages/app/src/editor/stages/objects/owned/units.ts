@@ -1,17 +1,24 @@
-import { peopleOnSeat, playsFemale } from '@open-northland/data';
+import { FEMALE_SEX, peopleOnSeat } from '@open-northland/data';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { commitUnitsEdit, houseOf, type OwnedUnit } from '@open-northland/editor/objects';
+import {
+  commitUnitsEdit,
+  houseOf,
+  jobOfIdentity,
+  type OwnedUnit,
+  writtenIdentity,
+} from '@open-northland/editor/objects';
 import { mapTexts } from '@open-northland/editor/texts';
 import { type ScriptDocument, seatTribes, type TextId, type UnitId } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, compareLabels, formatMessage } from '../../../../i18n/index.js';
-import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
-import { monsterName } from '../../../units/names.js';
+import type { PlayerChoices } from '../../../units/choices.js';
+import { contentName, monsterName } from '../../../units/names.js';
 import { playedPairs } from '../../../units/played.js';
-import { type OwnedKinds, ownedEntries, type PeopleKind } from '../catalogue/catalogue.js';
+import { type OwnedKinds, ownedEntries, type PersonKind } from '../catalogue/catalogue.js';
 import type { OwnedEntry } from '../catalogue/entries.js';
+import { PERSON_TILES, tileIdentities } from '../catalogue/people.js';
 import { behaviourView, type SectionFolds, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options/options.js';
@@ -25,10 +32,11 @@ import { createCrew } from './crew.js';
 import { equipmentBlock, peopleHolder } from './equipment.js';
 import { ownedOn } from './hit.js';
 import { withGivenNames } from './identity.js';
+import { professionName, weaponName } from './identity-lists.js';
 import { type OwnedNames, ownedNames } from './names.js';
 import { createPeopleLinks, type PeopleLinks } from './people-links.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
-import { createPlacingKit, type PlacingKit, takenKit } from './placing-kit.js';
+import { takenKit } from './placing-kit.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
 
 /** The buildings, people, monsters, vehicles and signposts of the Obiekty stage. */
@@ -38,8 +46,6 @@ export interface OwnedUnits {
   readonly properties: OwnedProperties;
   /** The home and workplace links, whose lines the selection draws. */
   readonly peopleLinks: PeopleLinks;
-  /** What „Postaw” gives the people it places of their own. */
-  readonly placingKit: PlacingKit;
   /** „Cechy” and „Wyposażenie” of the selected `people`, the monsters among them holding no goods, each
    *  edit one undo step for all of them. */
   peopleSections(people: readonly Figure[]): SectionView[];
@@ -87,38 +93,15 @@ export interface OwnedUnitsDeps {
 }
 
 /** The catalogue's kinds of the units a seat owns: the building types of every building set; of each
- *  playable people the soldier classes and the other trades it may take up, the life stages and its
- *  heroes, and the vehicles; the monsters and the signpost. A soldier class is a trade whose people fight
- *  by it. */
+ *  playable people the persons it offers, each on his tile, its heroes, and the vehicles; the monsters
+ *  and the signpost. */
 export function ownedCatalogue(
   choices: PlayerChoices,
   content: OwnedUnitsDeps['content'],
-  words: EditorMessages['objects'],
+  words: EditorMessages,
   setNames: ReadonlyMap<string, string>,
 ): readonly OwnedEntry[] {
-  const stages = new Set(choices.lifeStages.map(({ slug }) => slug));
   const wonders = new Set(choices.wonders.map(({ slug }) => slug));
-  // A life stage whose name another shares, as the game's two babies, takes its sex beside the name.
-  const stageNames = new Map<string, number>();
-  for (const { name } of choices.lifeStages) stageNames.set(name, (stageNames.get(name) ?? 0) + 1);
-  const lifeStages = choices.lifeStages.map(({ slug, name }) => ({
-    slug,
-    name:
-      (stageNames.get(name) ?? 0) > 1
-        ? formatMessage(words.stageSex[playsFemale(slug) ? 'female' : 'male'], { name })
-        : name,
-  }));
-  const soldier = (slug: string): boolean => choices.equipment.wearer(slug) === 'fighter';
-  /** The soldier classes, or the other trades, each people may take up. */
-  const tradesOf = (soldiers: boolean): PeopleKind[] =>
-    choices.tribes.flatMap((tribe) => {
-      const own = new Set(choices.tradesOf(tribe.slug).map((job) => job.slug));
-      return choices.people
-        .filter(({ slug }) => !stages.has(slug) && soldier(slug) === soldiers && own.has(slug))
-        .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug }));
-    });
-  const ofEvery = (rows: readonly NamedSlug[]): PeopleKind[] =>
-    choices.tribes.flatMap((tribe) => rows.map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })));
   const peopleName = (tribe: string): string => choices.name('tribe', tribe) ?? tribe;
   // A set of a people the switch lacks shows under every people, as a set every nation shares does.
   const playable = new Set(choices.tribes.map(({ slug }) => slug));
@@ -140,24 +123,75 @@ export function ownedCatalogue(
         ];
       }),
     ),
-    soldiers: tradesOf(true),
-    people: tradesOf(false),
-    stages: ofEvery(lifeStages),
-    heroes: choices.tribes.flatMap((tribe) =>
-      choices.heroesOf(tribe.slug).map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
-    ),
+    // Every people's tiles before the heroes, whom the switch does not narrow.
+    persons: [
+      ...choices.tribes.flatMap((tribe) => personKinds(choices, words, tribe.slug)),
+      ...choices.tribes.flatMap((tribe) => heroKinds(choices, tribe.slug)),
+    ],
     monsters: choices.monsters.map((monster) => ({
       slug: monster.species,
-      name: monsterName({ objects: words }, monster),
+      name: monsterName(words, monster),
       tribe: monster.tribe,
     })),
-    vehicles: ofEvery(
-      content.vehicles.map(({ slug }) => ({ slug, name: content.vehicleName(slug) ?? slug })),
+    vehicles: choices.tribes.flatMap((tribe) =>
+      content.vehicles.map(({ slug }) => ({
+        slug,
+        name: content.vehicleName(slug) ?? slug,
+        tribe: tribe.slug,
+      })),
     ),
     signpost: content.signpost,
     peopleName,
   };
-  return ownedEntries(kinds, words, bcp47Tag());
+  return ownedEntries(kinds, words.objects, bcp47Tag());
+}
+
+/**
+ * The persons people `tribe` offers on its tiles, each by the name of the job the content plays him as,
+ * in the order of the tiles' lists. A tile's pick names him by the tile and the list's entry, „Osadnik:
+ * Kowal”, a child by his own name, as a person alone on his tile is.
+ */
+function personKinds(choices: PlayerChoices, words: EditorMessages, tribe: string): PersonKind[] {
+  const own = words.objects;
+  const tiles = tileIdentities(choices.offersOf(tribe));
+  const jobs = PERSON_TILES.flatMap((tile) =>
+    tiles[tile].flatMap((identity) => {
+      const job = jobOfIdentity(identity, choices.played, tribe);
+      return job === undefined
+        ? []
+        : [{ tile, identity, job, name: contentName(words, choices, 'job', job) }];
+    }),
+  );
+  // A name another job of the people shares, as the game's two babies, takes the sex beside it.
+  const shared = new Map<string, number>();
+  for (const { name } of jobs) shared.set(name, (shared.get(name) ?? 0) + 1);
+  const persons = jobs.map(({ tile, identity, job, name }): PersonKind => {
+    const named =
+      (shared.get(name) ?? 0) > 1
+        ? formatMessage(own.stageSex[identity.sex === FEMALE_SEX ? 'female' : 'male'], { name })
+        : name;
+    const alone = jobs.filter((each) => each.tile === tile).length === 1;
+    const pick =
+      tile === 'soldier'
+        ? weaponName({ words, choices }, identity.weapon)
+        : tile === 'settler'
+          ? professionName({ words, choices }, identity.profession)
+          : null;
+    const picked =
+      alone || pick === null ? named : formatMessage(own.pickedPerson, { tile: own.personTiles[tile], pick });
+    return { slug: job, name: named, tribe, person: { identity, tile, picked } };
+  });
+  return persons;
+}
+
+/** The heroes people `tribe` draws with their own figure, each on a tile of his own. */
+function heroKinds(choices: PlayerChoices, tribe: string): PersonKind[] {
+  return choices.heroesOf(tribe).flatMap(({ slug, name }): PersonKind[] => {
+    const identity = choices.played.identityOf(slug);
+    return identity === undefined
+      ? []
+      : [{ slug, name, tribe, person: { identity: writtenIdentity(identity), tile: null, picked: name } }];
+  });
 }
 
 /** The side of the picture in an inspector's header, in design px. An editor design value. */
@@ -279,7 +313,6 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     placing,
     properties,
     peopleLinks,
-    placingKit: createPlacingKit(equipment),
     picture,
     peopleSections(people) {
       if (people.length === 0) return [];

@@ -50,6 +50,7 @@ import {
   rarelyPlaced,
   type ShoalEntry,
 } from './catalogue/entries.js';
+import { createPeopleTiles, sameIdentity } from './catalogue/people.js';
 import { createEraseOptions } from './erase/erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase/erase-tool.js';
 import { createFindFoot } from './find.js';
@@ -60,12 +61,14 @@ import type { ChestRewardName } from './options/chest-choices.js';
 import { createKindSettings, isDepositChoice, ownerChoices } from './options/kind-settings.js';
 import { createPlaceOptions } from './options/options.js';
 import { createNationSwitch } from './owned/nations.js';
+import { createPlacingKit } from './owned/placing-kit.js';
 import { createPlacingLook } from './owned/placing-look.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import { createAssortmentArt } from './picker/assortment-art.js';
 import {
   choiceSection,
   type HousePicture,
+  type ListedChoice,
   type OwnedPicture,
   type PlaceChoice,
   placePickerKinds,
@@ -240,7 +243,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   );
   const catalogue: readonly CatalogueEntry[] = [
     ...content.catalogue,
-    ...ownedCatalogue(deps.choices, content, words, setNames),
+    ...ownedCatalogue(deps.choices, content, deps.words, setNames),
   ];
   const byName = new Map(
     catalogue.flatMap((entry) => (entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [])),
@@ -270,6 +273,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       dispose: () => {},
     };
   const choices: readonly PlaceChoice[] = [...content.sets, ...placeable];
+  const peopleTiles = createPeopleTiles(placeable, words.personTiles);
+  /** A choice of the catalogue as „Postaw” places it: a tile of „Ludzie” its pick. */
+  const placedChoice = (choice: ListedChoice): PlaceChoice =>
+    choice.thing === 'tile' ? peopleTiles.pickOf(choice) : choice;
   const herdEntries = new Map(
     catalogue.flatMap((entry): [string, HerdEntry][] =>
       entry.thing === 'herd' ? [[entry.species, entry]] : [],
@@ -338,14 +345,19 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
   });
-  const picker = createPicker({
+  /** A tile's pick new to „Ostatnie” and not placed yet, which the next pick of the tile's lists takes the
+   *  place of there: the author was on the way to another. */
+  let passing: PlaceChoice | null = null;
+  const picker = createPicker<ListedChoice>({
     words,
-    catalogue: choices,
+    catalogue: peopleTiles.withTiles(choices),
     owner: options.owner,
     narrows: [
       {
         element: nations.element,
-        offers: (entry) => entry.thing === 'assortment' || ofNation(entry, nations.nation()),
+        offers: (entry) =>
+          entry.thing === 'assortment' ||
+          (entry.thing === 'tile' ? entry.tribe === nations.nation() : ofNation(entry, nations.nation())),
         heads: (section) => NATION_SECTIONS.has(section),
       },
     ],
@@ -368,15 +380,28 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       () => mode === 'brush',
       () => nations.nation(),
       (set) => setNames.get(set) ?? set,
+      peopleTiles,
     ),
     label: words.catalogue,
-    onChoose(entry, remembered) {
+    onChoose(listed, remembered) {
+      const entry = placedChoice(listed);
       // A kind of another people, from „Ostatnie”, takes the switch to its people.
       if (entry.thing === 'owned' && !ofNation(entry, nations.nation())) nations.pick(entry.tribe);
       // A chip arms its first kind itself while „Postaw” is taken up, and only chooses it under the
       // pointer; every other choice is the author's and takes up „Postaw”.
-      if (remembered) picker.remember(entry);
+      passing = null;
+      if (remembered && picker.remember(entry) && listed.thing === 'tile') passing = entry;
       select(entry, remembered || tool === 'place');
+    },
+  });
+  const placingKit = createPlacingKit({
+    words: deps.words,
+    choices: deps.choices,
+    goodIcons: deps.goodIcons,
+    people: peopleTiles,
+    choose(entry) {
+      passing = picker.remember(entry, passing ?? undefined) ? entry : null;
+      select(entry);
     },
   });
   const shelf = createShelf({
@@ -523,7 +548,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     { words: deps.words, choices: deps.choices, housePicture: content.housePicture },
     () => placeTool.refresh(),
   );
-  options.element.append(placingLook.element, ownedUnits.placingKit.element);
+  options.element.append(placingLook.element, placingKit.element);
   const foot = createFindFoot({
     words,
     scope: () => scope,
@@ -597,7 +622,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       level: drawn ?? settings.placedLevelOf(chosen),
       owner: settings.ownerOf(chosen),
       ...(settings.infiniteOf(chosen) ? { infinite: true } : {}),
-      kit: ownedUnits.placingKit.of(chosen),
+      kit: placingKit.of(chosen),
       house: placingLook.of(chosen),
       refusal: null,
     };
@@ -695,9 +720,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     settings.take(taken, entry);
     if (taken.thing === 'owned') takePeople(taken);
     if (taken.thing === 'owned' && entry.thing === 'owned') {
-      ownedUnits.placingKit.take(entry, taken.kit);
+      placingKit.take(entry, taken.kit);
       if (taken.house !== undefined) placingLook.take(entry, taken.house);
     }
+    passing = null;
     picker.remember(entry);
     select(entry);
     picker.reveal(entry);
@@ -732,7 +758,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (kind !== null) showKindOptions(kind);
     else if (depositSet) options.showInfiniteOnly(settings.infiniteOf(chosen));
     options.showReplace(single ? replace : null);
-    ownedUnits.placingKit.show(single ? kind : null);
+    placingKit.show(single ? kind : null);
     placingLook.show(single ? kind : null);
     // The owner stands over the tiles, out of the options' block, and goes with the options.
     if (options.element.hidden) setHidden(options.owner, true);
@@ -834,22 +860,34 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const tribe = content.tribeTypes.get(nations.nation());
     if (tribe !== undefined) deps.map.prepareTribe(tribe);
     picker.refresh();
-    if (chosen.thing !== 'owned' || ofNation(chosen, nations.nation())) return;
-    const { kind, slug } = chosen;
-    const same = catalogue.find(
+    const nation = nations.nation();
+    if (chosen.thing !== 'owned' || ofNation(chosen, nation)) return;
+    const { kind, slug, person } = chosen;
+    const same = placeable.find(
       (entry) =>
         entry.thing === 'owned' &&
         entry.kind === kind &&
-        entry.slug === slug &&
-        ofNation(entry, nations.nation()),
+        ofNation(entry, nation) &&
+        (person === null
+          ? entry.slug === slug
+          : entry.person !== null && sameIdentity(entry.person.identity, person.identity)),
     );
-    const next = same ?? picker.firstOf(entrySection(chosen));
-    if (next !== undefined) select(next, tool === 'place');
+    // A person this people lacks gives way to what its tile of his places.
+    const tile =
+      person === null || person.tile === null ? undefined : peopleTiles.tileAt(nation, person.tile);
+    const next =
+      same ??
+      (tile === undefined ? undefined : peopleTiles.pickOf(tile)) ??
+      picker.firstOf(entrySection(chosen));
+    if (next !== undefined) select(placedChoice(next), tool === 'place');
   }
   /** Place `choice` from now on with „Postaw”, taken up where `arm` says, the way the author chose, or
    *  by its own: a single kind singly, a set with the brush. */
   function select(choice: PlaceChoice, arm = true): void {
     chosen = choice;
+    // A person picked on his tile shows on it from now on.
+    const repicked = peopleTiles.pick(choice);
+    if (repicked !== undefined) picker.redraw(repicked);
     // A hero, a monster or a building of another people than the switch's needs that people's art; a
     // building draws as the people of its house record.
     const people =
@@ -886,6 +924,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const stopListening = model.listen((change) => {
     if (change.subMap !== scope.subMap) return;
     if (change.kind === 'document' && change.document === 'script') {
+      passing = null;
       const before = units;
       units = scope.script.units;
       changed = movedUnits(before, units) ?? changed;

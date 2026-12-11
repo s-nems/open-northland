@@ -1,22 +1,39 @@
-import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
+import {
+  HERO_PROFESSION,
+  type PersonIdentity,
+  PLACED_SCALE_FULL_PCT,
+  SOLDIER_PROFESSION,
+} from '@open-northland/data';
 import {
   equipmentOfJob,
   equipmentWith,
   heldAt,
   type NewMonster,
   type NewPerson,
+  writtenIdentity,
 } from '@open-northland/editor/objects';
 import type { Monster, Person } from '@open-northland/map-format';
 import { element, setChildren, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
+import { createNote } from '../../../controls/note.js';
 import { type CatalogueEntry, isFigureEntry, type OwnedEntry } from '../catalogue/entries.js';
+import { type PeopleTile, type PeopleTiles, sameIdentity } from '../catalogue/people.js';
 import { behaviourRows, IGNORES_ORDERS } from './behaviour.js';
-import { type BodyBlockDeps, type BodyHolder, bodyBlock } from './body.js';
-import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from './equipment.js';
+import { type BodyHolder, bodyBlock } from './body.js';
+import { type EquipmentHolder, equipmentBlock } from './equipment.js';
+import {
+  droppedBy,
+  gathersList,
+  type IdentityHolder,
+  type IdentityListsDeps,
+  identityLists,
+  weaponList,
+} from './identity-lists.js';
 
 /** What „Postaw” gives each person it places of his own: his goods but the weapon of his class, his hit
- *  points and size, and the trait of „Nie słucha rozkazów”, as the format writes them on a person. */
-export type PersonKit = Pick<NewPerson, 'equipment' | 'hitpoints' | 'scalePct' | 'behavior'>;
+ *  points and size, the trait of „Nie słucha rozkazów” and the good he gathers, as the format writes them
+ *  on a person. */
+export type PersonKit = Pick<NewPerson, 'equipment' | 'hitpoints' | 'scalePct' | 'behavior' | 'gathers'>;
 
 /** `equipment` without the weapon, which a soldier's class gives him; undefined once nothing is left. */
 function goodsOf(equipment: PersonKit['equipment']): PersonKit['equipment'] {
@@ -25,29 +42,35 @@ function goodsOf(equipment: PersonKit['equipment']): PersonKit['equipment'] {
   return Object.keys(goods).length === 0 ? undefined : goods;
 }
 
-/** The kit Alt + click takes off `unit`: a monster holds no goods. */
+/** The kit Alt + click takes off `unit`: a monster holds and gathers no goods. */
 export function takenKit(unit: Person | Monster): PersonKit {
   return {
     equipment: unit.kind === 'person' ? goodsOf(unit.equipment) : undefined,
     hitpoints: unit.hitpoints,
     scalePct: unit.scalePct,
     behavior: unit.behavior?.filter((trait) => trait === IGNORES_ORDERS),
+    gathers: unit.kind === 'person' ? unit.gathers : undefined,
   };
 }
 
 /** `unit` placed with `kit`: a soldier keeps the weapon of his class beside the kit's goods, and a
- *  monster takes none. */
+ *  monster takes no goods. */
 export function withKit(unit: NewPerson | NewMonster, kit: PersonKit | undefined): NewPerson | NewMonster {
   if (kit === undefined) return unit;
-  const { equipment, ...body } = kit;
+  const { equipment, gathers, ...body } = kit;
   if (unit.kind === 'monster') return { ...unit, ...body };
   const weapon = unit.equipment?.weapon;
   const held = { ...(weapon === undefined ? {} : { weapon }), ...goodsOf(equipment) };
   const { equipment: _own, ...rest } = unit;
-  return { ...rest, ...body, ...(Object.keys(held).length === 0 ? {} : { equipment: held }) };
+  return {
+    ...rest,
+    ...body,
+    ...(gathers === undefined ? {} : { gathers }),
+    ...(Object.keys(held).length === 0 ? {} : { equipment: held }),
+  };
 }
 
-/** What „Postaw” gives the people it places, chosen per kind for as long as the stage is open. */
+/** What „Postaw” gives the people it places, chosen per tile for as long as the stage is open. */
 export interface PlacingKit {
   /** The choice of the kind shown, which the placing options hold. */
   readonly element: HTMLElement;
@@ -58,6 +81,13 @@ export interface PlacingKit {
   /** Place people of `entry` with `kit` from now on, as Alt + click takes it off a person; what the kind's
    *  trade may not take is left out. */
   take(entry: OwnedEntry, kit: PersonKit | undefined): void;
+}
+
+export interface PlacingKitDeps extends IdentityListsDeps {
+  /** The tiles of „Ludzie”, the persons of each sharing one kit. */
+  readonly people: Pick<PeopleTiles, 'tileOf'>;
+  /** Place `entry` from now on, as a list of his tile picked him. */
+  readonly choose: (entry: OwnedEntry) => void;
 }
 
 /** Whether a person of `entry` is placed with goods of his own: a monster fights with what its body has,
@@ -76,26 +106,121 @@ function kitOf(kit: KitFields): PersonKit | undefined {
       ? {}
       : { scalePct: kit.scalePct }),
     ...(kit.behavior === undefined || kit.behavior.length === 0 ? {} : { behavior: kit.behavior }),
+    ...(kit.gathers === undefined ? {} : { gathers: kit.gathers }),
   };
   return Object.keys(held).length === 0 ? undefined : held;
 }
 
-/** The kit choice of „Postaw”, the blocks of a placed person's properties for the armed kind. Each kind
- *  keeps its own, so a soldier's goods never reach a kind that cannot hold them. */
-export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): PlacingKit {
+/** How many goods `equipment` holds besides the weapon. */
+const goodsIn = (equipment: PersonKit['equipment']): number =>
+  [equipment?.armor, equipment?.boots, equipment?.tool].filter((good) => good !== undefined).length +
+  (equipment?.misc?.length ?? 0);
+
+/** Whether a settler's „Zawód” lists `profession`: the soldier and the hero stand on tiles of their own. */
+const settlerProfession = (profession: string): boolean =>
+  profession !== SOLDIER_PROFESSION && profession !== HERO_PROFESSION;
+
+/**
+ * The kit choice of „Postaw”, the blocks of a placed person's properties for the armed kind: the lists of
+ * his tile first, then his body, „Nie słucha rozkazów” and his goods. The persons of a tile share one kit,
+ * which a pick fits to the trade picked, saying what it took away; the good a gatherer is held to is his
+ * trade's own. A kind on a tile of its own keeps its own kit.
+ */
+export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
   const root = element('div', 'editor-objects__kit');
-  const chosen = new Map<OwnedEntry, PersonKit>();
+  /** The kit of each tile, of a kind alone on its tile by its entry; without the good gathered. */
+  const chosen = new Map<OwnedEntry | PeopleTile, PersonKit>();
+  /** The good each gatherer's trade is held to. */
+  const gathered = new Map<OwnedEntry, string>();
+  /** What the last pick of a list said, by the list's key, until the next pick or another tile. */
+  const said = new Map<string, string>();
   let shown: OwnedEntry | null = null;
+  const ownerOf = (entry: OwnedEntry): OwnedEntry | PeopleTile => deps.people.tileOf(entry) ?? entry;
   const keep = (entry: OwnedEntry, kit: PersonKit | undefined): void => {
-    if (kit === undefined) chosen.delete(entry);
-    else chosen.set(entry, kit);
+    const { gathers, ...rest } = kit ?? {};
+    const shared = kitOf(rest);
+    if (shared === undefined) chosen.delete(ownerOf(entry));
+    else chosen.set(ownerOf(entry), shared);
+    const goods = deps.choices.gatherGoods(entry.slug);
+    if (gathers !== undefined && goods.some((good) => good.slug === gathers)) gathered.set(entry, gathers);
+    else gathered.delete(entry);
   };
+  const kitFor = (entry: OwnedEntry): PersonKit | undefined =>
+    kitOf({ ...chosen.get(ownerOf(entry)), gathers: gathered.get(entry) });
   const change = (entry: OwnedEntry, fields: KitFields): void => {
-    keep(entry, kitOf({ ...chosen.get(entry), ...fields }));
+    keep(entry, kitOf({ ...kitFor(entry), ...fields }));
     draw();
   };
+  /** `kit` without what a person of `entry` may not take: the goods his trade does not hold and a body
+   *  of his own where his trade takes none; and whether it took goods or a body away. */
+  const fitted = (entry: OwnedEntry, kit: PersonKit | undefined) => {
+    const job = entry.slug;
+    const equipment = armed(entry)
+      ? goodsOf(equipmentOfJob(kit?.equipment, job, deps.choices.equipment.holds))
+      : undefined;
+    const body = deps.choices.body.takes(job);
+    const ownBody = kit?.hitpoints !== undefined || kit?.scalePct !== undefined;
+    return {
+      kit: kitOf({
+        equipment,
+        ...(body ? { hitpoints: kit?.hitpoints, scalePct: kit?.scalePct } : {}),
+        behavior: kit?.behavior?.filter((trait) => trait === IGNORES_ORDERS),
+        gathers: kit?.gathers,
+      }),
+      equipment: goodsIn(kit?.equipment) > goodsIn(equipment),
+      body: !body && ownBody,
+    };
+  };
+  /** The holder of the lists of `tile`, showing `held`, whose pick places the person picked with the
+   *  tile's kit. */
+  const holderOf = (held: OwnedEntry, identity: PersonIdentity, tile: PeopleTile): IdentityHolder => ({
+    held: identity,
+    offers: deps.choices.offersOf(held.tribe),
+    pick(next, key) {
+      const wanted = writtenIdentity(next);
+      const picked = tile.picks.find(
+        (each) => each.person !== null && sameIdentity(each.person.identity, wanted),
+      );
+      if (picked === undefined) return;
+      const fit = fitted(picked, { ...chosen.get(tile), gathers: gathered.get(picked) });
+      keep(picked, fit.kit);
+      said.clear();
+      const text = droppedBy(deps.words, { ...fit, links: [], family: 0, crew: false });
+      if (text !== '') said.set(key, text);
+      deps.choose(picked);
+    },
+    said(key) {
+      const note = createNote();
+      const text = said.get(key);
+      if (text !== undefined) note.say(text);
+      return note.element;
+    },
+  });
+  /** The lists of `entry`'s tile: „Broń” of a soldier, „Zawód” and „Zbiera” of a settler, „Płeć” of a
+   *  child and a baby; none for a kind alone on its tile. */
+  const listsOf = (entry: OwnedEntry): HTMLElement[] => {
+    const tile = deps.people.tileOf(entry);
+    if (tile === undefined || entry.person === null) return [];
+    const holder = holderOf(entry, entry.person.identity, tile);
+    switch (tile.tile) {
+      case 'soldier': {
+        const weapon = weaponList(deps, holder);
+        return weapon === null ? [] : [weapon];
+      }
+      case 'settler':
+        return [
+          ...identityLists(deps, holder, { job: settlerProfession }),
+          ...gathersList(deps, entry.slug, gathered.get(entry), (good) => change(entry, { gathers: good })),
+        ];
+      case 'child':
+      case 'baby':
+        return identityLists(deps, holder, { sex: true });
+      case 'woman':
+        return [];
+    }
+  };
   const equipmentOf = (entry: OwnedEntry): EquipmentHolder => {
-    const equipment = chosen.get(entry)?.equipment;
+    const equipment = kitFor(entry)?.equipment;
     return {
       jobs: [entry.slug],
       held: (place) => ({ kind: 'same', good: heldAt(equipment, place) }),
@@ -104,7 +229,7 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
     };
   };
   const bodyOf = (entry: OwnedEntry): BodyHolder => {
-    const kit = chosen.get(entry);
+    const kit = kitFor(entry);
     return {
       jobs: [entry.slug],
       tribes: [entry.tribe],
@@ -119,19 +244,23 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
     behaviourRows(
       deps.words,
       {
-        held: (trait) => ({ kind: 'same', value: chosen.get(entry)?.behavior?.includes(trait) === true }),
+        held: (trait) => ({ kind: 'same', value: kitFor(entry)?.behavior?.includes(trait) === true }),
         set: (trait, on) => change(entry, { behavior: on ? [trait] : undefined }),
       },
       new Set([IGNORES_ORDERS]),
     );
   function draw(): void {
+    const lists = shown === null ? [] : listsOf(shown);
+    // „Broń” of a soldier's tile names his weapon, which „Wyposażenie” leaves to it.
+    const weaponListed = shown?.person?.tile === 'soldier' && lists.length > 0;
     const nodes =
       shown === null
         ? []
         : [
+            ...lists,
             ...bodyBlock(deps, bodyOf(shown)),
             ...behaviourOf(shown),
-            ...(armed(shown) ? equipmentBlock(deps, equipmentOf(shown)) : []),
+            ...(armed(shown) ? equipmentBlock(deps, equipmentOf(shown), { weaponLine: !weaponListed }) : []),
           ];
     const key = focusedKey(root);
     setChildren(root, nodes);
@@ -141,24 +270,17 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
   return {
     element: root,
     show(entry) {
-      shown = isFigureEntry(entry) ? entry : null;
+      const next = isFigureEntry(entry) ? entry : null;
+      // A note stays with the tile whose pick said it.
+      if (next === null || shown === null || ownerOf(next) !== ownerOf(shown)) said.clear();
+      shown = next;
       draw();
     },
-    of: (entry) => (isFigureEntry(entry) ? chosen.get(entry) : undefined),
+    of: (entry) => (isFigureEntry(entry) ? kitFor(entry) : undefined),
     take(entry, kit) {
-      const body = deps.choices.body.takes(entry.slug);
-      const behavior = kit?.behavior?.filter((trait) => trait === IGNORES_ORDERS);
-      keep(
-        entry,
-        kitOf({
-          equipment: armed(entry)
-            ? goodsOf(equipmentOfJob(kit?.equipment, entry.slug, deps.choices.equipment.holds))
-            : undefined,
-          ...(body ? { hitpoints: kit?.hitpoints, scalePct: kit?.scalePct } : {}),
-          behavior,
-        }),
-      );
-      if (entry === shown) draw();
+      keep(entry, fitted(entry, kit).kit);
+      said.clear();
+      if (shown !== null && ownerOf(entry) === ownerOf(shown)) draw();
     },
   };
 }

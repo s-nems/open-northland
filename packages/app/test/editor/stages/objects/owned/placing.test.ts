@@ -136,6 +136,7 @@ describe('the unit „Postaw” places', () => {
     looks: 0,
     people: tribe,
     label: slug,
+    person: null,
     search: { name: [], graphic: [], place: [] },
   });
 

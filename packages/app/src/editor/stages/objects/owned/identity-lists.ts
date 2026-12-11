@@ -8,11 +8,16 @@ import {
   type PersonStage,
   SOLDIER_PROFESSION,
 } from '@open-northland/data';
-import { type IdentityOffers, type IdentityPick, pickedIdentity } from '@open-northland/editor/objects';
+import {
+  type IdentityOffers,
+  type IdentityPick,
+  type PeopleChange,
+  pickedIdentity,
+} from '@open-northland/editor/objects';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { setTip } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
@@ -20,7 +25,7 @@ import { contentName } from '../../../units/names.js';
 import { inspectorRow } from '../inspector/parts.js';
 
 /** The keys of the lists, which the keyboard finds again once they are drawn anew. */
-export const IDENTITY_KEYS = {
+const IDENTITY_KEYS = {
   job: 'unit.job',
   weapon: 'unit.weapon',
   hero: 'unit.hero',
@@ -36,10 +41,10 @@ const GROWN = 'adult';
 const MALE = 'male';
 /** The stages and sexes in the order their lists offer them, eldest first and a man before a woman. */
 const STAGE_WORDS: readonly (PersonStage | typeof GROWN)[] = [GROWN, ...[...PERSON_STAGES].reverse()];
-export const SEX_WORDS: readonly (PersonSex | typeof MALE)[] = [MALE, FEMALE_SEX];
+const SEX_WORDS: readonly (PersonSex | typeof MALE)[] = [MALE, FEMALE_SEX];
 const FORMAT_PROFESSIONS: readonly string[] = [CIVILIAN_PROFESSION, SOLDIER_PROFESSION, HERO_PROFESSION];
 /** Whether `profession` is one of the format's own words, a trade's slug otherwise. */
-export const isFormatProfession = (
+const isFormatProfession = (
   profession: string,
 ): profession is typeof CIVILIAN_PROFESSION | typeof SOLDIER_PROFESSION | typeof HERO_PROFESSION =>
   FORMAT_PROFESSIONS.includes(profession);
@@ -76,15 +81,18 @@ export interface ShownLists {
   readonly sex?: boolean;
 }
 
+/** What names a person's lists' entries. */
+type NameDeps = Pick<IdentityListsDeps, 'words' | 'choices'>;
+
 /** The name of `profession` as „Zawód” lists it. */
-export function professionName(deps: IdentityListsDeps, profession: string): string {
+export function professionName(deps: NameDeps, profession: string): string {
   return isFormatProfession(profession)
     ? deps.words.objects.properties.professions[profession]
     : contentName(deps.words, deps.choices, 'job', profession);
 }
 
 /** The name of `weapon` as „Broń” lists it, an unarmed soldier's with undefined. */
-export function weaponName(deps: IdentityListsDeps, weapon: string | undefined): string {
+export function weaponName(deps: NameDeps, weapon: string | undefined): string {
   return weapon === undefined
     ? deps.words.objects.properties.unarmed
     : contentName(deps.words, deps.choices, 'good', weapon);
@@ -208,6 +216,21 @@ export function gathersList(
   control.button.setAttribute(KEY_ATTRIBUTE, IDENTITY_KEYS.gathers);
   setTip(control.button, own.gathersTip);
   return [inspectorRow(own.gathers, [control.root, ...(ignored ? [noteLine(own.gathersIgnored)] : [])])];
+}
+
+/** What a change of a person's identity took away, in sentences; empty where it took nothing. */
+export function droppedBy(
+  words: EditorMessages,
+  change: Pick<PeopleChange, 'equipment' | 'body' | 'links' | 'family' | 'crew'>,
+): string {
+  const said = words.objects.properties.identity;
+  return joinSentences(words.shell, [
+    change.equipment ? said.droppedEquipment : '',
+    change.body ? said.droppedBody : '',
+    change.links.length > 0 ? said.droppedLinks : '',
+    change.family > 0 ? said.droppedFamily : '',
+    change.crew ? said.droppedCrewPlace : '',
+  ]);
 }
 
 /** What one list of a person shows and what its pick names. */

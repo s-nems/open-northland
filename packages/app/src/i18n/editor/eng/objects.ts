@@ -178,10 +178,11 @@ export const objects = {
   otherHeroes: 'Heroes of other peoples',
   // A hero's name by the one look its figure wears, where the figure is another character than its trade.
   figures: { hero_ykol: 'Ykol', grizzu_small: 'Grizzu' },
-  soldiers: 'Soldiers',
-  trades: 'Trades',
-  stages: 'Children and adults without a trade',
   stageSex: { female: '{name} (girl)', male: '{name} (boy)' },
+  // The tiles „Ludzie” shows a people's persons under, whose lists in the options pick the one placed.
+  personTiles: { soldier: 'Soldier', settler: 'Settler', woman: 'Woman', child: 'Child', baby: 'Baby' },
+  personTileTip: '{person}. Pick exactly whom it places from the list in the options.',
+  pickedPerson: '{tile}: {pick}',
   wonders: 'Wonders of the world',
   buildingSets: {
     names: { walls: 'Walls', wonders: 'Wonders of the world' },

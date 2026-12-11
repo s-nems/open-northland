@@ -40,6 +40,7 @@ import type {
   OwnedEntry,
   OwnedGroup,
   OwnedKind,
+  PersonEntry,
   RockSize,
   ShoalEntry,
   WallPlace,
@@ -86,9 +87,7 @@ export interface CatalogueWords {
   readonly parts: Readonly<Record<SectionPart, string>>;
   readonly palisades: PalisadeWords;
   /** The headings of the parts of „Budynki” and „Ludzie”, which search finds their kinds by too. */
-  readonly soldiers: string;
   readonly heroes: string;
-  readonly stages: string;
   readonly wonders: string;
   readonly names: FamilyWords;
 }
@@ -382,19 +381,18 @@ export interface SetKind extends PeopleKind {
   readonly wonder: boolean;
 }
 
+/** A person of a people by the game's name of the job the content plays him as. */
+export interface PersonKind extends PeopleKind {
+  readonly person: PersonEntry;
+}
+
 /** What „Budynki”, „Ludzie”, „Potwory”, „Wehikuły” and „Drogowskazy” list, each kind by the game's
  *  name. */
 export interface OwnedKinds {
   /** The building types of each set, the sets in the pack's order. */
   readonly buildings: readonly SetKind[];
-  /** The soldier classes of each people, which „Ludzie” lists first and apart. */
-  readonly soldiers: readonly PeopleKind[];
-  /** The other trades of each people. */
-  readonly people: readonly PeopleKind[];
-  /** The life stages of each people, youngest first, which „Ludzie” lists apart in that order. */
-  readonly stages: readonly PeopleKind[];
-  /** The heroes of each people, which „Ludzie” lists apart. */
-  readonly heroes: readonly PeopleKind[];
+  /** The persons of each people in the order of their tiles and of each tile's lists, then the heroes. */
+  readonly persons: readonly PersonKind[];
   /** The monsters by species. */
   readonly monsters: readonly PeopleKind[];
   readonly vehicles: readonly PeopleKind[];
@@ -405,10 +403,10 @@ export interface OwnedKinds {
 
 /**
  * The kinds of the units a seat owns: the building types of each set, the sets in the pack's order; the
- * soldier classes, the other trades and the life stages of each people, the heroes of each and the
- * monsters, the vehicles of each people, and the signpost. Each is named by the game and ordered by that
- * name within its kind or set, the life stages by age; search finds them by that name, their slug and
- * their section's, part's and set's words.
+ * persons of each people in their tiles' order, then the heroes of each; the monsters, the vehicles of
+ * each people, and the signpost. A kind but a person is ordered by the game's name within its kind or
+ * set; search finds each by that name, a person by his tile's pick too, their slug and their section's,
+ * part's and set's words.
  */
 export function ownedEntries(
   kinds: OwnedKinds,
@@ -416,23 +414,12 @@ export function ownedEntries(
   locale: string,
 ): readonly OwnedEntry[] {
   const compare = compareLabels(locale);
-  const headings: Readonly<Record<OwnedGroup, string>> = {
-    soldier: words.soldiers,
-    stage: words.stages,
-    hero: words.heroes,
-    wonder: words.wonders,
-  };
-  const entriesOf = (
-    kind: OwnedKind,
-    rows: readonly PeopleKind[],
-    group: OwnedGroup | null = null,
-  ): OwnedEntry[] => {
+  const headings: Readonly<Record<OwnedGroup, string>> = { hero: words.heroes, wonder: words.wonders };
+  const entryOf = (kind: OwnedKind, row: PeopleKind, person: PersonEntry | null): OwnedEntry => {
+    const group: OwnedGroup | null = person !== null && person.tile === null ? 'hero' : null;
     // A kind of a part is found by the heading it stands under too.
     const place = placeWords(words, unitSection(kind), group === null ? '' : headings[group]);
-    // The life stages stand by age, the rest by name.
-    const ordered =
-      group === 'stage' ? rows : [...rows].sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug));
-    return ordered.map((row) => ({
+    return {
       thing: 'owned',
       kind,
       slug: row.slug,
@@ -442,9 +429,18 @@ export function ownedEntries(
       label: row.name,
       house: null,
       looks: 0,
-      search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), place },
-    }));
+      person,
+      search: {
+        name: textWords(person === null ? row.name : `${row.name} ${person.picked}`),
+        graphic: textWords(row.slug.replace(/_/g, ' ')),
+        place,
+      },
+    };
   };
+  const entriesOf = (kind: OwnedKind, rows: readonly PeopleKind[]): OwnedEntry[] =>
+    [...rows]
+      .sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug))
+      .map((row) => entryOf(kind, row, null));
   // The sets keep the pack's order, the types of each stand by name.
   const setOrder = new Map<string, number>();
   for (const row of kinds.buildings)
@@ -466,6 +462,7 @@ export function ownedEntries(
       label: row.name,
       house: row.house,
       looks: row.looks,
+      person: null,
       search: {
         name: textWords(row.name),
         graphic: textWords(row.slug.replace(/_/g, ' ')),
@@ -475,10 +472,7 @@ export function ownedEntries(
   });
   return [
     ...buildings,
-    ...entriesOf('person', kinds.soldiers, 'soldier'),
-    ...entriesOf('person', kinds.stages, 'stage'),
-    ...entriesOf('person', kinds.people),
-    ...entriesOf('person', kinds.heroes, 'hero'),
+    ...kinds.persons.map((row) => entryOf('person', row, row.person)),
     ...entriesOf('monster', kinds.monsters),
     ...entriesOf('vehicle', kinds.vehicles),
     ...entriesOf('signpost', [{ slug: '', name: kinds.signpost, tribe: '' }]),

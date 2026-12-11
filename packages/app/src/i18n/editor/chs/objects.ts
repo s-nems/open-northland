@@ -145,10 +145,11 @@ export const objects = {
   heroes: '英雄',
   otherHeroes: '其他民族的英雄',
   figures: { hero_ykol: 'Ykol', grizzu_small: 'Grizzu' },
-  soldiers: '士兵',
-  trades: '职业',
-  stages: '儿童和无职业的成人',
   stageSex: { female: '{name}（女孩）', male: '{name}（男孩）' },
+  // The tiles „Ludzie” shows a people's persons under, whose lists in the options pick the one placed.
+  personTiles: { soldier: '士兵', settler: '村民', woman: '女人', child: '儿童', baby: '婴儿' },
+  personTileTip: '{person}。具体放置谁，在选项的列表中选择。',
+  pickedPerson: '{tile}：{pick}',
   wonders: '世界奇迹',
   buildingSets: {
     names: { walls: '城墙', wonders: '世界奇迹' },

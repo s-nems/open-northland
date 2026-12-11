@@ -23,9 +23,16 @@ export interface TileLook<Entry> {
 
 export interface CatalogueTiles<Entry> {
   readonly element: HTMLElement;
-  /** Show `groups` as tiles, `chosen` pressed while the tool is `armed`; `empty` in place of tiles
-   *  when there are none. */
-  show(groups: readonly TileGroup<Entry>[], chosen: Entry, armed: boolean, empty: string): void;
+  /** Show `groups` as tiles, those that show what is `chosen` pressed while the tool is `armed`; `empty`
+   *  in place of tiles when there are none. */
+  show(
+    groups: readonly TileGroup<Entry>[],
+    chosen: (entry: Entry) => boolean,
+    armed: boolean,
+    empty: string,
+  ): void;
+  /** Draw `entry`'s tile anew from its look: its label, its tooltip and its picture. */
+  redraw(entry: Entry): void;
   /** Hand the keyboard to the first tile shown; false when none is. */
   focusFirst(): boolean;
   /** Scroll `entry`'s tile into view. */
@@ -97,15 +104,19 @@ export function createCatalogueTiles<Entry>(
     },
     { root },
   );
+  /** A tile's face: its picture, drawn once it scrolls into view, its label, its marks and its tooltip. */
+  const face = (tile: HTMLButtonElement, entry: Entry): void => {
+    const label = element('span', 'editor-objects__label');
+    write(label, look.label(entry));
+    setChildren(tile, [pictureSlot(), label, ...look.marks(entry)]);
+    setTip(tile, look.tip(entry));
+  };
   const tileOf = (entry: Entry): HTMLButtonElement => {
     const known = tiles.get(entry);
     if (known !== undefined) return known;
     const tile = button('editor-objects__tile');
     tile.setAttribute('role', 'option');
-    const label = element('span', 'editor-objects__label');
-    write(label, look.label(entry));
-    tile.append(pictureSlot(), label, ...look.marks(entry));
-    setTip(tile, look.tip(entry));
+    face(tile, entry);
     tile.addEventListener('click', () => onChoose(entry));
     tile.addEventListener('focus', () => tile.scrollIntoView({ block: 'nearest' }));
     tiles.set(entry, tile);
@@ -185,7 +196,7 @@ export function createCatalogueTiles<Entry>(
       setChildren(list, nodes);
       if (focused instanceof HTMLElement && focused !== document.activeElement && list.contains(focused))
         focused.focus({ preventScroll: true });
-      for (const [entry, tile] of tiles) setAttribute(tile, 'aria-selected', String(entry === chosen));
+      for (const [entry, tile] of tiles) setAttribute(tile, 'aria-selected', String(chosen(entry)));
       root.dataset.armed = String(armed);
       write(none, empty);
       none.hidden = groupsShown.length > 0;
@@ -193,6 +204,13 @@ export function createCatalogueTiles<Entry>(
       roving.rest();
       // Once the options under the list took their height for what is shown now.
       window.setTimeout(markMore, 0);
+    },
+    redraw(entry) {
+      const tile = tiles.get(entry);
+      if (tile === undefined) return;
+      face(tile, entry);
+      observer.unobserve(tile);
+      observer.observe(tile);
     },
     focusFirst() {
       const first = flat()[0];

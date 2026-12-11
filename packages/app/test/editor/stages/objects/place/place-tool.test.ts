@@ -316,6 +316,7 @@ function buildingOver(
       label: 'Kwatera',
       house: { houseType: 'hq', set: 'viking' },
       looks: 1,
+      person: null,
       search: SEARCH,
     },
   };
@@ -830,6 +831,7 @@ describe('the place tool', () => {
       house: null,
       looks: 0,
       label: 'Drogowskaz',
+      person: null,
       search: SEARCH,
     };
     const { tool, pick, seen } = await armedTool({ entry, level: 0, owner: 1 }, false, () => null, owned);

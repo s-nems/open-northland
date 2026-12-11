@@ -6,7 +6,6 @@ import {
   type IdentityOffers,
   identityOf,
   type OwnedUnit,
-  type PeopleChange,
   setGathers,
   setIdentity,
   setOwner,
@@ -19,7 +18,7 @@ import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
@@ -32,7 +31,7 @@ import { type InspectorNotes, inspectorRow, type Section } from '../inspector/pa
 import { positionRow } from '../inspector/position-row.js';
 import type { OwnerChoice } from '../options/options.js';
 import { buildingConditionRow } from './condition.js';
-import { gathersList, type IdentityHolder, identityLists, weaponList } from './identity-lists.js';
+import { droppedBy, gathersList, type IdentityHolder, identityLists, weaponList } from './identity-lists.js';
 import { LOOK_KEYS, type LookRowsDeps, lookRows } from './look-rows.js';
 import type { OwnedPlacing } from './placing.js';
 
@@ -293,18 +292,6 @@ function identityHolder(deps: BasicsDeps, notes: InspectorNotes, unit: Person): 
     },
     said: (key) => notes.said(key),
   };
-}
-
-/** What a change of a person's identity took away, in sentences; empty where it took nothing. */
-function droppedBy(words: EditorMessages, change: PeopleChange): string {
-  const said = words.objects.properties.identity;
-  return joinSentences(words.shell, [
-    change.equipment ? said.droppedEquipment : '',
-    change.body ? said.droppedBody : '',
-    change.links.length > 0 ? said.droppedLinks : '',
-    change.family > 0 ? said.droppedFamily : '',
-    change.crew ? said.droppedCrewPlace : '',
-  ]);
 }
 
 /** „Broń” of a soldier, which sets his class; null for anyone else. */

@@ -1,4 +1,10 @@
-import { CHEST_TYPE_NAMES, CHEST_TYPES, type ChestKind, MIN_OBJECT_LEVEL } from '@open-northland/data';
+import {
+  CHEST_TYPE_NAMES,
+  CHEST_TYPES,
+  type ChestKind,
+  MIN_OBJECT_LEVEL,
+  type PersonIdentity,
+} from '@open-northland/data';
 import {
   type BuildingHouse,
   type CopiedLandscape,
@@ -12,6 +18,7 @@ import {
 } from '@open-northland/editor/objects';
 import { searchWords } from '../../../../hud/dom/parts/name-search.js';
 import { findOf, wordRank } from '../../../controls/search-words.js';
+import type { PersonTile } from './people.js';
 
 /**
  * What a kind's object level means and the values a placement offers: one value for a kind of one
@@ -79,22 +86,33 @@ export interface ShoalEntry {
 /** What a unit a seat owns is offered as. */
 export type OwnedKind = OwnedUnit['kind'];
 
-/** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a soldier
- *  class, a life stage without a trade, a hero or a wonder. */
-export type OwnedGroup = 'soldier' | 'stage' | 'hero' | 'wonder';
+/** Where „Budynki” and „Ludzie” list a kind apart from a people's own persons and buildings: a hero or
+ *  a wonder. */
+export type OwnedGroup = 'hero' | 'wonder';
 
 /** The groups whose kinds show whatever people the nation switch stands on: a hero and a wonder stand
  *  for any player as the kind of their own people, as the shipped maps place them. */
 const EVERY_NATION: ReadonlySet<OwnedGroup> = new Set(['hero', 'wonder']);
 
+/** Who a person kind is, and where „Ludzie” shows him. */
+export interface PersonEntry {
+  /** The identity the content plays his job as. */
+  readonly identity: PersonIdentity;
+  /** The tile he is one pick of; null for a hero, who stands on a tile of his own. */
+  readonly tile: PersonTile | null;
+  /** How search and „Ostatnie” name him: his tile with its lists' pick, „Osadnik: Kowal”, or his own
+   *  label where his tile places nobody else. */
+  readonly picked: string;
+}
+
 /** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
- *  by its type in a building set, a person by trade, life stage or as a hero of a people, a monster by
- *  its species, a vehicle by type of a people, or the signpost. */
+ *  by its type in a building set, a person of a people by the job his identity plays, a monster by its
+ *  species, a vehicle by type of a people, or the signpost. */
 export interface OwnedEntry {
   readonly thing: 'owned';
   readonly kind: OwnedKind;
-  /** The building type's, the trade's, the monster species' or the vehicle type's slug; empty for the
-   *  signpost. */
+  /** The building type's, the person's job's, the monster species' or the vehicle type's slug; empty for
+   *  the signpost. */
   readonly slug: string;
   /** The part of its section it shows under; null for a people's own trades, buildings and vehicles, a
    *  monster and the signpost. */
@@ -111,6 +129,8 @@ export interface OwnedEntry {
   /** The game's name of that people; empty for the signpost. */
   readonly people: string;
   readonly label: string;
+  /** Who a person kind is; null for any other kind. */
+  readonly person: PersonEntry | null;
   readonly search: SearchWords;
 }
 

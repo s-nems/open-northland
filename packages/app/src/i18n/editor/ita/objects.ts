@@ -187,10 +187,11 @@ export const objects = {
   heroes: 'Eroi',
   otherHeroes: 'Eroi di altre tribù',
   figures: { hero_ykol: 'Ykol', grizzu_small: 'Grizzu' },
-  soldiers: 'Soldati',
-  trades: 'Professioni',
-  stages: 'Bambini e adulti senza professione',
   stageSex: { female: '{name} (ragazzina)', male: '{name} (ragazzino)' },
+  // The tiles „Ludzie” shows a people's persons under, whose lists in the options pick the one placed.
+  personTiles: { soldier: 'Soldato', settler: 'Colono', woman: 'Donna', child: 'Bambino', baby: 'Neonato' },
+  personTileTip: '{person}. Chi piazza di preciso lo scegli dall’elenco nelle opzioni.',
+  pickedPerson: '{tile}: {pick}',
   wonders: 'Meraviglie del mondo',
   buildingSets: {
     names: { walls: 'Mura', wonders: 'Meraviglie del mondo' },
