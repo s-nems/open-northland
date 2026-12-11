@@ -2,7 +2,7 @@ import culturesNationLogo from '../../assets/community/culturesnation.webp';
 import discordMark from '../../assets/community/discord.svg';
 import { GAME_VERSION } from '../../build-version.js';
 import { openBugReportForm } from '../../diag/report/flow.js';
-import { messages } from '../../i18n/index.js';
+import { currentLocale, messages } from '../../i18n/index.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
 import { node } from './dom.js';
 import type { MenuScreen } from './model.js';
@@ -18,7 +18,8 @@ const CONTRIBUTORS_URL = `${REPO_URL}/graphs/contributors`;
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 /** The notices of the third-party code and media in the program; the builds also ship them as `licenses/`. */
 const THIRD_PARTY_URL = `${REPO_URL}/blob/main/packages/app/public/licenses/THIRD-PARTY-NOTICES.txt`;
-const DISCORD_URL = 'https://discord.gg/MYtDK2C';
+const DISCORD_POLISH_URL = 'https://discord.gg/Nj5YpC7ms';
+const DISCORD_INTERNATIONAL_URL = 'https://discord.gg/gXTNe2kUQ';
 const CULTURES_NATION_URL = 'https://culturesnation.pl/';
 
 function externalLink(label: string, href: string, className: string): HTMLAnchorElement {
@@ -106,11 +107,16 @@ function thanksPanel(): HTMLElement {
   return box;
 }
 
+/** The invite opens the project's channel in the player's language: Polish, or the international one. */
+function discordUrl(): string {
+  return currentLocale() === 'pol' ? DISCORD_POLISH_URL : DISCORD_INTERNATIONAL_URL;
+}
+
 function communityPanel(): HTMLElement {
   const copy = messages().mainMenu.credits;
   const box = panel(copy.communityTitle);
   box.append(
-    destination('Discord CulturesNation', copy.discordDetail, DISCORD_URL, discordMark, 'is-discord'),
+    destination('Discord CulturesNation', copy.discordDetail, discordUrl(), discordMark, 'is-discord'),
     destination('CulturesNation.pl', copy.culturesNationDetail, CULTURES_NATION_URL, culturesNationLogo, ''),
   );
   return box;
