@@ -51,9 +51,15 @@ export function leftOutParts(sentence: Sentence): OptionalPart[] {
 /** The punctuation around an optional part's words, the Chinese and quoting marks among it. */
 const PART_MARKS = /[,:;()（）：，、„”“"«»「」]/gu;
 const SPACES = /\s+/gu;
+/** The full stop that makes a number ordinal, as „co {step}. znacznik” writes it after its slot. */
+const ORDINAL_MARK = /^\./u;
 
-/** An optional part's own words, without its slots and punctuation: „plemię” of „[, plemię: {tribe}]”. */
+/** An optional part's own words, without its slots and punctuation: „plemię” of „[, plemię: {tribe}]”,
+ *  „co znacznik” of „[, co {step}. znacznik]”. */
 export function optionalLabel(part: OptionalPart): string {
-  const words = part.parts.map((inner) => (inner.kind === 'text' ? inner.text : ' ')).join('');
-  return words.replace(PART_MARKS, ' ').replace(SPACES, ' ').trim();
+  const words = part.parts.map((inner, at) => {
+    if (inner.kind !== 'text') return ' ';
+    return part.parts[at - 1]?.kind === 'slot' ? inner.text.replace(ORDINAL_MARK, '') : inner.text;
+  });
+  return words.join('').replace(PART_MARKS, ' ').replace(SPACES, ' ').trim();
 }

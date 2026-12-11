@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { Sentence } from '@open-northland/editor/rules';
+import type { OptionalPart, Sentence } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
 import { optionalLabel, sentenceNodes } from '../../../src/editor/rule-lines/sentence-view.js';
 
@@ -35,5 +35,19 @@ describe('sentence nodes', () => {
     expect(nodes.map((node) => node.textContent).join('')).toBe(
       'w punkcie [point], grupa: [people?] +plemię',
     );
+  });
+
+  it('names a part it leaves out without the full stop of an ordinal after its slot', () => {
+    const part: OptionalPart = {
+      kind: 'optional',
+      field: 'step',
+      shown: false,
+      parts: [
+        { kind: 'text', text: ', co ' },
+        { kind: 'slot', field: 'step', text: null },
+        { kind: 'text', text: '. znacznik' },
+      ],
+    };
+    expect(optionalLabel(part)).toBe('co znacznik');
   });
 });
