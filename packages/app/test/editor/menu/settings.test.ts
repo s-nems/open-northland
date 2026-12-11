@@ -23,6 +23,7 @@ function editorSettings() {
       enhancements: (next) => reached.push(`shadows ${next.softShadows}`),
       weather: (shown) => reached.push(`weather ${shown}`),
       distantDetail: (full) => reached.push(`detail ${full}`),
+      graphicsChanged: () => reached.push('graphics'),
       camera: (input) => reached.push(`keys ${input.keyboardScrollSpeed} integer ${input.integerScaling}`),
     },
     'Pol note',
@@ -37,11 +38,14 @@ describe('the game’s settings in the editor', () => {
     await settings.store.update({ softShadows: false });
     await settings.store.update({ weather: false, distantDetail: true });
     await settings.store.update({ keyboardScrollSpeed: 2 });
+    // The renderer's graphics are said changed once per change, so a drawing no view shows lets go.
     expect(reached).toEqual([
       'scale true',
       'shadows false',
+      'graphics',
       'weather false',
       'detail true',
+      'graphics',
       'keys 2 integer false',
     ]);
     expect([readStoredSettings().uiScaleFactor, settings.store.current().weather]).toEqual([1.25, false]);

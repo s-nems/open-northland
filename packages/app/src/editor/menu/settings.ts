@@ -22,6 +22,8 @@ export interface EditorSettingsTargets {
   readonly enhancements: (next: WorldEnhancements) => void;
   readonly weather: (shown: boolean) => void;
   readonly distantDetail: (full: boolean) => void;
+  /** Once per change of any of the renderer's graphics above, which a drawing no view shows misses. */
+  readonly graphicsChanged: () => void;
   readonly camera: (settings: CameraInputSettings) => void;
 }
 
@@ -156,10 +158,12 @@ export function createEditorSettings(targets: EditorSettingsTargets, note: strin
       if (patch.language !== undefined) await language(patch.language);
       if (patch.uiScaleFactor !== undefined)
         await targets.uiScale(store.effectiveUiScaleFor(patch.uiScaleFactor));
-      if (ENHANCEMENT_KEYS.some((key) => patch[key] !== undefined))
-        targets.enhancements(enhancementsOf(current));
+      const enhancements = ENHANCEMENT_KEYS.some((key) => patch[key] !== undefined);
+      if (enhancements) targets.enhancements(enhancementsOf(current));
       if (patch.weather !== undefined) targets.weather(patch.weather);
       if (patch.distantDetail !== undefined) targets.distantDetail(patch.distantDetail);
+      if (enhancements || patch.weather !== undefined || patch.distantDetail !== undefined)
+        targets.graphicsChanged();
       if (
         patch.keyboardScrollSpeed !== undefined ||
         patch.edgeScrollSpeed !== undefined ||

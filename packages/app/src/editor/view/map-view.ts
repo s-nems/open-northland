@@ -444,6 +444,8 @@ function mountMapView(
       setup.scopes.drop();
       void rebuilds.settingsChanged(landing);
     },
+    // A kept scope's renderer draws with the graphics it was parked with.
+    onGraphics: () => setup.scopes.drop(),
   });
   const stopWorld = world.listen((shown, rebuilt) => {
     shellWorld = shellWorldOf(shown, worldOfShell);

@@ -272,6 +272,8 @@ export interface EditorShellDeps {
   /** Builds the view anew over the same session for the game's settings it takes only so, in the
    *  language they name, landing where `landing` says. */
   readonly onSettings: (landing: ShellLanding | null) => void;
+  /** The view's renderer took changed graphics settings at once. */
+  readonly onGraphics: () => void;
 }
 
 /** The editor world and its facts of every node, which the hex layers and the hex line read. */
@@ -968,6 +970,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         (shown) => shown,
       ),
       distantDetail: (full) => deps.renderer.setDetailMode(detailModeOf(full)),
+      graphicsChanged: () => deps.onGraphics(),
       camera: (input) => camera.setInputSettings(input),
     },
     shell.menu.settingsNote,
