@@ -536,7 +536,10 @@ corner to corner for the largest stroke box. Each row drags 30 stamps in 2 s. Ea
 except the wide „Podłoże” row. A weather area counts only its end.
 
 `report.md` gives per window the RAF quantiles, page-thread task ms per frame (Chromium's
-`TaskDuration`) and the map's open time. The load gate, the hidden-tab check and browser errors
+`TaskDuration`), script ms per frame (`ScriptDuration`) and the map's open time. Where Chromium
+composites in software, the page thread reads the canvas back every frame and waits there for the GPU
+process to finish drawing it: task ms per frame then follows the frame interval, and script ms per
+frame is the page's own work. The load gate, the hidden-tab check and browser errors
 invalidate a window as in `bench:browser`.
 
 ## Render comparisons

@@ -25,11 +25,18 @@ export function recordLongTasks() {
   }
 }
 
-/** The page thread's busy seconds so far, every task counted. */
-export async function taskSeconds(cdp) {
+/** The page thread's seconds so far of Chromium's performance metric `name`. */
+async function threadSeconds(cdp, name) {
   const { metrics } = await cdp.send('Performance.getMetrics');
-  return metrics.find((metric) => metric.name === 'TaskDuration')?.value ?? 0;
+  return metrics.find((metric) => metric.name === name)?.value ?? 0;
 }
+
+/** The page thread's busy seconds so far, every task counted. */
+export const taskSeconds = (cdp) => threadSeconds(cdp, 'TaskDuration');
+
+/** The page thread's seconds so far running script. Unlike its busy time, it leaves out what a task
+ *  waits on outside script, as the canvas read back for software compositing waits on the GPU. */
+export const scriptSeconds = (cdp) => threadSeconds(cdp, 'ScriptDuration');
 
 /**
  * The app module at `path` under `packages/app/src`, as `npx tsc --build` compiles it, imported here in

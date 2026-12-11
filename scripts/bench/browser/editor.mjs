@@ -31,6 +31,7 @@ import {
   blur,
   openEditor,
   recordLongTasks,
+  scriptSeconds,
   stepBrush,
   taskSeconds,
 } from './editor-page.mjs';
@@ -127,11 +128,11 @@ async function writeReport() {
     '',
     ...(metadata.reports.length > 0
       ? [
-          '| window | layers | valid | frames | RAF p50 | p95 | p99 | max | over target | target p95 | meets | main-thread ms/frame | open ms |',
-          '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+          '| window | layers | valid | frames | RAF p50 | p95 | p99 | max | over target | target p95 | meets | main-thread ms/frame | script ms/frame | open ms |',
+          '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
           ...metadata.reports.map(
             (r) =>
-              `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
+              `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${fixed(r.scriptMsPerFrame, 2)} | ${r.openMs} |`,
           ),
           '',
         ]
@@ -203,6 +204,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
   progress(`measuring ${name} for ${seconds} s`);
   const loadAtStart = machineLoad();
   const busyAtStart = await taskSeconds(cdp);
+  const scriptAtStart = await scriptSeconds(cdp);
   await page.evaluate(() => {
     const probe = { intervals: [], last: null, stop: false, hidden: document.hidden };
     window.__editorRaf = probe;
@@ -225,6 +227,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
     };
   });
   const busyMs = ((await taskSeconds(cdp)) - busyAtStart) * MS_PER_SECOND;
+  const scriptMs = ((await scriptSeconds(cdp)) - scriptAtStart) * MS_PER_SECOND;
   const loadAtEnd = machineLoad();
   const raf = intervalQuantiles(probe.intervals, spec.targetP95Ms);
   const invalidSystemLoad = overloaded(loadAtStart, loadAtEnd);
@@ -237,6 +240,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
     targetP95Ms: spec.targetP95Ms,
     raf,
     mainThreadMsPerFrame: raf.frames > 0 ? busyMs / raf.frames : null,
+    scriptMsPerFrame: raf.frames > 0 ? scriptMs / raf.frames : null,
     openMs,
     loadAtStart,
     loadAtEnd,

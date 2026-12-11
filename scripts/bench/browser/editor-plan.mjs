@@ -392,6 +392,7 @@ export function summaryOf(report) {
   for (const window of report.reports ?? []) {
     put(`windows.${window.name}.rafP95`, window.raf?.p95);
     put(`windows.${window.name}.mainThreadPerFrame`, window.mainThreadMsPerFrame);
+    put(`windows.${window.name}.scriptPerFrame`, window.scriptMsPerFrame);
   }
   put('unitEdit.median', report.unitEdit?.medianMs);
   for (const stroke of report.strokes ?? []) {
