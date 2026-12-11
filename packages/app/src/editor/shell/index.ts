@@ -244,7 +244,8 @@ export interface EditorShellDeps {
     LibraryDeps,
     'store' | 'gameMapName' | 'worker' | 'kept' | 'mapsFolder' | 'revision' | 'now' | 'takenTitles'
   >;
-  /** What the shell says as it opens, as a toast: why the view was built anew; null for nothing. */
+  /** What the shell says once its view shows ({@link EditorShell.shown}), as a toast: why the view was
+   *  built anew; null for nothing. */
   readonly notice: ShellNotice | null;
   /** Where the shell takes the author once it is open; null for the opening stage's first control. */
   readonly landing: ShellLanding | null;
@@ -308,6 +309,8 @@ export interface EditorShell {
   seesThrough(): boolean;
   /** Whether a window hides the whole map, which then needs no drawing. */
   mapCovered(): boolean;
+  /** The loading card is gone and the view shows: the notice it opens with stands its full time in view. */
+  shown(): void;
   /** „Zagraj” on the open map. */
   play(): void;
   /** Opens Sprawdzenie with its first row that blocks play marked, the keyboard on the row's fix. */
@@ -1215,8 +1218,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // A stage with no control yet, as Sprawdzenie while it lists nothing, gives it to its tab.
   if (deps.landing !== null) landing.land(deps.landing);
   else if (!panels.focusFirst(deps.openingStage)) tabs.focusSelected();
-  if (deps.notice !== null) {
-    // Beside it „Cofnij” for the step that built the view, and the rules left to fill in, one click away.
+  /** The notice the view opens with: beside it „Cofnij” for the step that built the view, and the rules
+   *  left to fill in, one click away. */
+  const showNotice = (notice: ShellNotice): void => {
     const unfilled = deps.scope.script.folders.reduce(
       (sum, folder) => sum + folder.rules.filter(hasEmptyField).length,
       0,
@@ -1225,11 +1229,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       label: formatMessage(words.players.unfilled.link, { count: unfilled }),
       run: () => links.showUnfilled(stage, () => undefined),
     };
-    toasts.show(deps.notice.text, [
-      ...(deps.notice.undo ? [{ label: shell.undo, run: () => travel('undo') }] : []),
+    toasts.show(notice.text, [
+      ...(notice.undo ? [{ label: shell.undo, run: () => travel('undo') }] : []),
       ...(unfilled > 0 ? [toFill] : []),
     ]);
-  }
+  };
 
   let shownCamera: Camera | null = null;
   let shownUndo: StepInfo | null | undefined;
@@ -1284,6 +1288,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       followWorld();
     },
     unitsShown: followWorld,
+    shown() {
+      if (deps.notice !== null) showNotice(deps.notice);
+    },
     play: () => play.start(),
     showFix: () => void check.markFirstBlocking(),
     showRestored(name) {

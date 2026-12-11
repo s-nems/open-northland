@@ -231,6 +231,7 @@ export async function showMapView(
     }
   }
   await boot.finish();
+  mounted.shown();
   // A draft's „Otwórz w edytorze” marks its first row that blocks play, and „Zagraj” on a library card
   // asks about the match start; a reload asks neither again.
   const address = new URLSearchParams(window.location.search);
@@ -245,6 +246,8 @@ export async function showMapView(
 
 /** The open map's view, for what its address asks once it shows. */
 interface MapView {
+  /** The loading card is gone: the notice the view opens with. */
+  shown(): void;
   /** „Mapa wczytana” for a map converted from the original format whose conversion has more to say
    *  than the opening toast. */
   showConverted(): void;
@@ -586,6 +589,7 @@ function mountMapView(
         },
       });
     },
+    shown: () => shell.shown(),
     fix: () => shell.showFix(),
     play: () => shell.play(),
     showRestored: (name) => shell.showRestored(name),

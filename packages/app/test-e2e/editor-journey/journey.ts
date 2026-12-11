@@ -201,8 +201,22 @@ export async function editorJourney(run: JourneyRun): Promise<void> {
     .locator('.on-saves__row .on-saves__name', { hasText: SAVE_NAME })
     .waitFor({ state: 'attached', timeout: OPEN_TIMEOUT_MS });
   await page.keyboard.press('Escape');
+  // Whether the loading card still covered the view when the notice of the way back was raised.
+  const returned = page.waitForFunction(
+    (text) =>
+      [...document.querySelectorAll('.editor-toast')].some((toast) => toast.textContent?.includes(text))
+        ? { underCard: document.querySelector('.boot-card') !== null }
+        : false,
+    RETURNED,
+    { timeout: OPEN_TIMEOUT_MS },
+  );
   await page.getByRole('button', { name: 'Wróć do edytora' }).click();
   await opens(page, editorOpen);
+  assert.deepEqual(
+    await (await returned).jsonValue(),
+    { underCard: false },
+    'the way back says the history starts anew once the view shows, not under the loading card',
+  );
   const back = await page.evaluate(shown);
   assert.deepEqual(
     {
@@ -219,7 +233,6 @@ export async function editorJourney(run: JourneyRun): Promise<void> {
   );
   assert.deepEqual(await page.evaluate(mapDigest), digest, 'the way back opens the copy as saved');
   assert.equal(await page.evaluate(heightAt, cell), RAISED_TO, 'the way back opens the copy with its height');
-  await page.locator('.editor-toast', { hasText: RETURNED }).waitFor();
   assert.equal(
     await page.evaluate(keyboardOnBody),
     false,
