@@ -25,7 +25,6 @@ export const objects = {
       label: 'Decor',
       tip: 'Buildings and tents, ruins, wrecks, statues, dungeons, bridges, effects and other decorations that belong to no one.',
     },
-    christmas: { label: 'Christmas', tip: 'Christmas figures and decorations.' },
     players: {
       label: 'Players',
       tip: 'What a player owns: buildings, people, monsters, vehicles, palisades and signposts.',
@@ -103,15 +102,10 @@ export const objects = {
       tip: 'Pots, crystals, obelisks, stone circles and the rest of the decorations.',
       words: 'decoration ornament pot crystal obelisk',
     },
-    christmasFigures: {
-      label: 'Christmas figures',
-      tip: 'Santa, snowmen, ice deer and eagles, and other Christmas figures.',
-      words: 'christmas santa snowman deer eagle',
-    },
-    christmasOrnaments: {
-      label: 'Christmas decorations',
-      tip: 'The Christmas tree, presents, snow walls and snowball piles.',
-      words: 'christmas tree present gift snow snowball',
+    christmas: {
+      label: 'Christmas',
+      tip: 'Santa, snowmen, ice deer and eagles, the Christmas tree, presents, snow walls and snowball piles.',
+      words: 'christmas santa snowman deer eagle tree present gift snow snowball',
     },
     buildings: {
       label: 'Buildings',
@@ -281,12 +275,7 @@ export const objects = {
       few: '{count} other decorations',
       many: '{count} other decorations',
     },
-    christmasFigures: {
-      one: '{count} Christmas figure',
-      few: '{count} Christmas figures',
-      many: '{count} Christmas figures',
-    },
-    christmasOrnaments: {
+    christmas: {
       one: '{count} Christmas decoration',
       few: '{count} Christmas decorations',
       many: '{count} Christmas decorations',

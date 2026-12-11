@@ -68,12 +68,9 @@ interface SectionRule {
 /** Sections with their rules, the earlier taking a graphic two would. */
 type SectionRules = readonly (readonly [ObjectSection, SectionRule])[];
 
-/** The sections of a themed department: every graphic of one of their edit groups, whatever else it is.
- *  A pack of its own art joins the tree here and in `tree.ts`. */
-const THEMED: SectionRules = [
-  ['christmasFigures', { editGroups: ['xmas figures'] }],
-  ['christmasOrnaments', { editGroups: ['xmas ornaments'] }],
-];
+/** The themed sections: every graphic of one of their edit groups, whatever else it is. A pack of its own
+ *  art joins the tree here and in `tree.ts`. */
+const THEMED: SectionRules = [['christmas', { editGroups: ['xmas '] }]];
 
 /** „Efekty”: fog, waterfalls, shore waves and water ripples, fire, smoke and the butterflies. Of them a
  *  still picture, one bob that does not loop as the crystals of the eighth wonder, is an object. */

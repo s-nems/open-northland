@@ -27,7 +27,6 @@ export const objects = {
       label: 'Dekoration',
       tip: 'Gebäude und Zelte, Ruinen, Wracks, Statuen, Verliese, Brücken, Effekte und weitere Dekoration, die niemandem gehört.',
     },
-    christmas: { label: 'Weihnachten', tip: 'Weihnachtsfiguren und Weihnachtsschmuck.' },
     players: {
       label: 'Spieler',
       tip: 'Was einem Spieler gehört: Gebäude, Menschen, Monster, Fahrzeuge, Palisaden und Wegweiser.',
@@ -105,15 +104,10 @@ export const objects = {
       tip: 'Krüge, Kristalle, Obelisken, Steinkreise und die übrige Dekoration.',
       words: 'dekoration verzierung krug kristall obelisk',
     },
-    christmasFigures: {
-      label: 'Weihnachtsfiguren',
-      tip: 'Weihnachtsmann, Schneemänner, Eishirsche und Eisadler und weitere Weihnachtsfiguren.',
-      words: 'weihnachten weihnachtsmann schneemann hirsch adler',
-    },
-    christmasOrnaments: {
-      label: 'Weihnachtsschmuck',
-      tip: 'Der Weihnachtsbaum, Geschenke, Schneemauern und Schneeballhaufen.',
-      words: 'weihnachten weihnachtsbaum geschenk schnee schneeball',
+    christmas: {
+      label: 'Weihnachten',
+      tip: 'Weihnachtsmann, Schneemänner, Eishirsche und Eisadler, der Weihnachtsbaum, Geschenke, Schneemauern und Schneeballhaufen.',
+      words: 'weihnachten weihnachtsmann schneemann hirsch adler weihnachtsbaum geschenk schnee schneeball',
     },
     buildings: {
       label: 'Gebäude',
@@ -283,12 +277,7 @@ export const objects = {
       few: '{count} weitere Dekorationen',
       many: '{count} weitere Dekorationen',
     },
-    christmasFigures: {
-      one: '{count} Weihnachtsfigur',
-      few: '{count} Weihnachtsfiguren',
-      many: '{count} Weihnachtsfiguren',
-    },
-    christmasOrnaments: {
+    christmas: {
       one: '{count} Weihnachtsdekoration',
       few: '{count} Weihnachtsdekorationen',
       many: '{count} Weihnachtsdekorationen',

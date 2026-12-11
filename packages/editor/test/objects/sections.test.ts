@@ -83,17 +83,11 @@ describe('the tree of the catalogue', () => {
     }
   });
 
-  it('gives a themed edit group a department of its own, whatever else its graphics are', () => {
+  it('files a themed edit group in one section of the ornaments, whatever else its graphics are', () => {
     const figure = facts(['xmas figures'], { logicKind: 'tree', moves: true, hidden: true });
     const ornament = facts(['xmas ornaments', 'misc_dungeon']);
-    expect([sectionOf(figure), sectionOf(ornament)]).toEqual(['christmasFigures', 'christmasOrnaments']);
-    expect(new Set([departmentOf(sectionOf(figure)), departmentOf(sectionOf(ornament))])).toEqual(
-      new Set(['christmas']),
-    );
-    expect(OBJECT_TREE.find(({ department }) => department === 'christmas')?.sections).toEqual([
-      'christmasFigures',
-      'christmasOrnaments',
-    ]);
+    expect([sectionOf(figure), sectionOf(ornament)]).toEqual(['christmas', 'christmas']);
+    expect(departmentOf('christmas')).toBe('decor');
   });
 
   it('files a graphic by its family before its edit group, which sorts it out of a mixed group', () => {

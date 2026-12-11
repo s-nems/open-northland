@@ -25,7 +25,6 @@ export const objects = {
       label: '裝飾',
       tip: '建築和帳篷、廢墟、殘骸、雕像、地牢、橋梁、效果，以及其他不屬於任何人的裝飾。',
     },
-    christmas: { label: '聖誕', tip: '聖誕人物和聖誕裝飾。' },
     players: { label: '玩家', tip: '屬於玩家的一切：建築、人員、怪物、載具、木柵欄和路標。' },
     technical: { label: '技術', tip: '階段和標記，以及砍伐、開採和採集後留下的東西。通常由遊戲自己放置。' },
   },
@@ -77,15 +76,10 @@ export const objects = {
       tip: '陶罐、水晶、方尖碑、石圈和其餘裝飾。',
       words: '裝飾 裝飾物 陶罐 水晶 方尖碑',
     },
-    christmasFigures: {
-      label: '聖誕人物',
-      tip: '聖誕老人、雪人、冰鹿、冰鷹和其他聖誕人物。',
-      words: '聖誕 聖誕老人 雪人 鹿 鷹',
-    },
-    christmasOrnaments: {
-      label: '聖誕裝飾',
-      tip: '聖誕樹、禮物、雪牆和雪球堆。',
-      words: '聖誕 聖誕樹 禮物 雪 雪球',
+    christmas: {
+      label: '聖誕',
+      tip: '聖誕老人、雪人、冰鹿、冰鷹、聖誕樹、禮物、雪牆和雪球堆。',
+      words: '聖誕 聖誕老人 雪人 鹿 鷹 聖誕樹 禮物 雪 雪球',
     },
     buildings: { label: '建築', tip: '玩家的建築。', words: '建築 房屋 小屋 工坊' },
     people: {
@@ -223,8 +217,7 @@ export const objects = {
     bridges: { one: '{count} 座橋梁或碼頭', few: '{count} 座橋梁或碼頭', many: '{count} 座橋梁或碼頭' },
     effects: { one: '{count} 個效果', few: '{count} 個效果', many: '{count} 個效果' },
     ornaments: { one: '{count} 個其他裝飾', few: '{count} 個其他裝飾', many: '{count} 個其他裝飾' },
-    christmasFigures: { one: '{count} 個聖誕人物', few: '{count} 個聖誕人物', many: '{count} 個聖誕人物' },
-    christmasOrnaments: { one: '{count} 個聖誕裝飾', few: '{count} 個聖誕裝飾', many: '{count} 個聖誕裝飾' },
+    christmas: { one: '{count} 個聖誕裝飾', few: '{count} 個聖誕裝飾', many: '{count} 個聖誕裝飾' },
     buildings: { one: '{count} 座建築', few: '{count} 座建築', many: '{count} 座建築' },
     people: { one: '{count} 人', few: '{count} 人', many: '{count} 人' },
     monsters: { one: '{count} 隻怪物', few: '{count} 隻怪物', many: '{count} 隻怪物' },

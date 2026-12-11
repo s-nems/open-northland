@@ -1,19 +1,18 @@
 import type { ScriptDocument } from '@open-northland/map-format';
 
 /** The departments of the Objects stage's catalogue, in the order of their row. */
-const DEPARTMENTS = ['nature', 'supplies', 'decor', 'christmas', 'players', 'technical'] as const;
+const DEPARTMENTS = ['nature', 'supplies', 'decor', 'players', 'technical'] as const;
 export type ObjectDepartment = (typeof DEPARTMENTS)[number];
 
 /**
  * The sections of each department, in their order: the one classification the catalogue, the eraser,
  * „Zaznaczaj” and „Znajdź na mapie” read. `houses` are the buildings that stand for show, `buildings` a
- * player's. What a section holds is `sections.ts`'s; a themed department is its edit groups' there.
+ * player's. What a section holds is `sections.ts`'s; a themed section is its edit groups' there.
  */
 const SECTIONS = {
   nature: ['plants', 'rocks', 'deposits', 'animals', 'fish'],
   supplies: ['goods', 'chests'],
-  decor: ['houses', 'ruins', 'wrecks', 'figures', 'dungeons', 'bridges', 'effects', 'ornaments'],
-  christmas: ['christmasFigures', 'christmasOrnaments'],
+  decor: ['houses', 'ruins', 'wrecks', 'figures', 'dungeons', 'bridges', 'effects', 'ornaments', 'christmas'],
   players: ['buildings', 'people', 'monsters', 'vehicles', 'walls', 'signposts'],
   technical: ['markers', 'gathered'],
 } as const satisfies Readonly<Record<ObjectDepartment, readonly string[]>>;

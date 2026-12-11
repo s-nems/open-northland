@@ -27,7 +27,6 @@ export const objects = {
       label: 'Ozdoby',
       tip: 'Budynki i namioty, ruiny, wraki, posągi, lochy, mosty, efekty i inne ozdoby, które do nikogo nie należą.',
     },
-    christmas: { label: 'Święta', tip: 'Świąteczne figury i ozdoby.' },
     players: {
       label: 'Gracze',
       tip: 'To, co należy do gracza: budynki, ludzie, potwory, wehikuły, palisady i drogowskazy.',
@@ -105,15 +104,10 @@ export const objects = {
       tip: 'Dzbany, kryształy, obeliski, kamienne kręgi i reszta ozdób.',
       words: 'ozdoba dekoracja dzban kryształ obelisk',
     },
-    christmasFigures: {
-      label: 'Figury świąteczne',
-      tip: 'Mikołaj, bałwany, lodowe jelenie i orły oraz inne świąteczne figury.',
-      words: 'święta mikołaj bałwan jeleń orzeł',
-    },
-    christmasOrnaments: {
-      label: 'Ozdoby świąteczne',
-      tip: 'Choinka, prezenty, śnieżne murki i stosy śnieżek.',
-      words: 'święta choinka prezent śnieg śnieżka',
+    christmas: {
+      label: 'Święta',
+      tip: 'Mikołaj, bałwany, lodowe jelenie i orły, choinka, prezenty, śnieżne murki i stosy śnieżek.',
+      words: 'święta mikołaj bałwan jeleń orzeł choinka prezent śnieg śnieżka',
     },
     buildings: {
       label: 'Budynki',
@@ -282,12 +276,7 @@ export const objects = {
     },
     effects: { one: '{count} efekt', few: '{count} efekty', many: '{count} efektów' },
     ornaments: { one: '{count} inna ozdoba', few: '{count} inne ozdoby', many: '{count} innych ozdób' },
-    christmasFigures: {
-      one: '{count} figura świąteczna',
-      few: '{count} figury świąteczne',
-      many: '{count} figur świątecznych',
-    },
-    christmasOrnaments: {
+    christmas: {
       one: '{count} ozdoba świąteczna',
       few: '{count} ozdoby świąteczne',
       many: '{count} ozdób świątecznych',

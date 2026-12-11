@@ -27,7 +27,6 @@ export const objects = {
       label: 'Decorazioni',
       tip: 'Edifici e tende, rovine, relitti, statue, segrete, ponti, effetti e altre decorazioni che non appartengono a nessuno.',
     },
-    christmas: { label: 'Natale', tip: 'Personaggi e decorazioni di Natale.' },
     players: {
       label: 'Giocatori',
       tip: 'Ciò che appartiene a un giocatore: edifici, persone, mostri, veicoli, palizzate e cartelli indicatori.',
@@ -105,15 +104,10 @@ export const objects = {
       tip: 'Vasi, cristalli, obelischi, cerchi di pietre e le altre decorazioni.',
       words: 'decorazione ornamento vaso cristallo obelisco',
     },
-    christmasFigures: {
-      label: 'Personaggi natalizi',
-      tip: 'Babbo Natale, pupazzi di neve, cervi e aquile di ghiaccio e altri personaggi natalizi.',
-      words: 'natale babbo pupazzo neve cervo aquila',
-    },
-    christmasOrnaments: {
-      label: 'Decorazioni natalizie',
-      tip: "L'albero di Natale, i regali, i muri di neve e i mucchi di palle di neve.",
-      words: 'natale albero regalo neve palla',
+    christmas: {
+      label: 'Natale',
+      tip: "Babbo Natale, pupazzi di neve, cervi e aquile di ghiaccio, l'albero di Natale, i regali, i muri di neve e i mucchi di palle di neve.",
+      words: 'natale babbo pupazzo neve cervo aquila albero regalo palla',
     },
     buildings: {
       label: 'Edifici',
@@ -290,12 +284,7 @@ export const objects = {
       few: '{count} altre decorazioni',
       many: '{count} altre decorazioni',
     },
-    christmasFigures: {
-      one: '{count} personaggio natalizio',
-      few: '{count} personaggi natalizi',
-      many: '{count} personaggi natalizi',
-    },
-    christmasOrnaments: {
+    christmas: {
       one: '{count} decorazione natalizia',
       few: '{count} decorazioni natalizie',
       many: '{count} decorazioni natalizie',
