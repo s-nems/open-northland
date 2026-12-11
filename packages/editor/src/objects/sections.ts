@@ -1,10 +1,10 @@
 import type { ObjectSection } from './tree.js';
 
 /** The parts „Rośliny” shows apart, in their order. */
-export const PLANT_PARTS = ['trees', 'bushes', 'mushrooms', 'crops', 'meadow'] as const;
+const PLANT_PARTS = ['trees', 'bushes', 'mushrooms', 'crops', 'meadow'] as const;
 /** The parts „Skały” shows apart: the rocks that give stone, and those left of them or standing in water,
  *  which give none. */
-export const ROCK_PARTS = ['stone', 'stoneless'] as const;
+const ROCK_PARTS = ['stone', 'stoneless'] as const;
 type PlantPart = (typeof PLANT_PARTS)[number];
 type RockPart = (typeof ROCK_PARTS)[number];
 /** A part of a section that shows its kinds apart. */
@@ -196,6 +196,15 @@ export function familyOf(graphic: string): string {
   return (
     FAMILY_BY_ART[name] ?? name.replace(NAME_NUMBERS, ' ').replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
   );
+}
+
+/** The word of a family's name that makes it the snowy kind of the family without it. */
+export const SNOW_WORD = 'snow';
+
+/** The family `family` is the `word` variant of: its name without that word; null for a name without it. */
+export function familyWithout(family: string, word: string): string | null {
+  const words = family.split(' ');
+  return words.includes(word) ? words.filter((each) => each !== word).join(' ') : null;
 }
 
 /** The edit group of the players' signs, flags and markers, which the game sets for buildings and

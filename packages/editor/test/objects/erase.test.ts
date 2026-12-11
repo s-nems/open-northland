@@ -8,6 +8,7 @@ import {
   eraseObjects,
   eraserMarks,
   type LandscapeKind,
+  RESIDUAL_SECTION,
   replaceObjects,
 } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
@@ -151,6 +152,13 @@ describe('the eraser', () => {
     effects.mark(covered);
     eraseObjects(model, history, null, effects.marked, STEP);
     expect(history.nextUndo).toBeNull();
+    // A kind the content lacks is taken under the section the census files it in.
+    const edit = model.editTerrain(null);
+    edit.set('objectType', node(9, 10), edit.nameIndex('objects', 'gone'));
+    edit.finish(STEP);
+    const residual = eraserMarks(model.main, KINDS, RESIDUAL_SECTION, NO_BUILDING);
+    residual.mark(covered);
+    expect([...residual.marked.nodes]).toEqual([node(9, 10)]);
   });
 
   it("takes a building by its walls with the links to it and its group's offers, never a closed seat's unit", () => {

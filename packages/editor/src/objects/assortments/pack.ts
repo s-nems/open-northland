@@ -1,5 +1,5 @@
 import type { LandscapeKind } from '../landscape.js';
-import { familyOf, type SectionPart } from '../sections.js';
+import { familyOf, familyWithout, type SectionPart, SNOW_WORD } from '../sections.js';
 import type { ObjectSection } from '../tree.js';
 import { type Assortment, familiesOf, partOfDraws, sectionOfDraws } from './assortment.js';
 import { habitatOf, LONE, type Tuning } from './habitat.js';
@@ -33,9 +33,6 @@ const LEFT_OUT: ReadonlySet<string> = new Set([
   'tree_dead 01',
 ]);
 
-/** The word of a family's name that makes it the snowy kind of the family without it. */
-const SNOW = 'snow';
-
 /** The items of `row` the content can place: a kind it has, at a level the kind takes. A chest's level in
  *  the list is its contents type; the lists' chest groups hold one chest each, which the catalogue offers
  *  with its contents. */
@@ -64,8 +61,8 @@ function graphicsByFamily(kinds: ReadonlyMap<string, LandscapeKind>): ReadonlyMa
 function snowyFamilies(families: Iterable<string>): ReadonlyMap<string, string> {
   const snowy = new Map<string, string>();
   for (const family of families) {
-    const words = family.split(' ');
-    if (words.includes(SNOW)) snowy.set(words.filter((word) => word !== SNOW).join(' '), family);
+    const base = familyWithout(family, SNOW_WORD);
+    if (base !== null) snowy.set(base, family);
   }
   return snowy;
 }
@@ -181,24 +178,26 @@ interface Listed {
  * The rows of `rows` that place more than one item, by name and section, in the lists' order: a row of one
  * graphic at one level is that graphic, which the catalogue offers on its own. A list repeats some names
  * in one section (two rows of palms, of beeches, of khaki and grey debris), which are one. A row of more
- * than one graphic that places the very graphics of an earlier one, as the community list repeats some of
- * the original's under names of its own, is left out, whatever its levels and weights: the original's
- * list comes first.
+ * than one graphic that places the very graphics of an earlier row of another name, as the community list
+ * repeats some of the original's under names of its own, is left out, whatever its levels and weights:
+ * the original's list comes first.
  * An item of a kind the content lacks, or at a level the kind does not take, is left out.
  */
 function listedRows(rows: readonly LandscapeGroupRow[], kinds: ReadonlyMap<string, LandscapeKind>): Listed[] {
   const merged = new Map<string, Listed>();
-  const seen = new Set<string>();
+  /** The name and section of the first row of each set of several graphics. */
+  const seen = new Map<string, string>();
   for (const row of rows) {
     const items = placeable(row, kinds);
     const section = sectionOfDraws(items);
     if (LEFT_OUT.has(row.name) || items.length < 2 || section === null) continue;
+    const named = `${section}\u0000${row.name}`;
     const key = graphicsKey(items);
     if (new Set(items.map(({ kind }) => kind.name)).size > 1) {
-      if (seen.has(key)) continue;
-      seen.add(key);
+      const first = seen.get(key) ?? named;
+      if (first !== named) continue;
+      seen.set(key, named);
     }
-    const named = `${section}\u0000${row.name}`;
     const listed = merged.get(named) ?? { name: row.name, section, items: new Map<string, Item>() };
     merged.set(named, listed);
     for (const item of items) {

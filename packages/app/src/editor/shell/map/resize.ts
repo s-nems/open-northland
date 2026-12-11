@@ -4,7 +4,7 @@ import { openResizeDialog, type ResizeDialogDeps } from '../../stages/terrain/re
 import type { EditorShellDeps } from '../index.js';
 
 export interface MapResizeDeps extends Omit<ResizeDialogDeps, 'sectionOf' | 'scale' | 'closed'> {
-  /** The Obiekty catalogue, which gives each landscape kind its category. */
+  /** The Obiekty catalogue, which gives each landscape kind its section. */
   readonly catalogue: EditorShellDeps['objects']['catalogue'];
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
   readonly scale: () => number;

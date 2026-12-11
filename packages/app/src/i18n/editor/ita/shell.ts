@@ -70,7 +70,7 @@ export const shell = {
   save,
   help: 'Aiuto: scorciatoie (F1)',
   brush: {
-    size: 'Pennello',
+    size: 'Dimensione del pennello',
     sizeTip:
       'La larghezza del pennello in caselle. I tasti [ e ] rimpiccioliscono e ingrandiscono il pennello',
     shape: 'Forma',

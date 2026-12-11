@@ -1,4 +1,4 @@
-import { familyOf, NAME_NUMBERS } from '@open-northland/editor/objects';
+import { familyOf, familyWithout, NAME_NUMBERS, SNOW_WORD } from '@open-northland/editor/objects';
 import { formatMessage } from '../../../../i18n/index.js';
 
 /** The words that name a family of landscape graphics, and how a family's word takes a variant and a
@@ -16,8 +16,7 @@ export interface FamilyWords {
   readonly synonyms: Readonly<Record<string, string>>;
 }
 
-/** The words of a graphic's name that make a variant of its family, not a family of its own. */
-const SNOW = 'snow';
+/** The word of a graphic's name that makes a left-over variant of its family, not a family of its own. */
 const REST = 'rest';
 /** The word of the family of `graphic`, or null for a family without a word. */
 export function familyWordOf(graphic: string, words: FamilyWords): string | null {
@@ -29,14 +28,13 @@ export function familyWordOf(graphic: string, words: FamilyWords): string | null
 function familyWord(family: string, words: FamilyWords): string | null {
   const own = words.families[family];
   if (own !== undefined) return own;
-  const parts = family.split(' ');
   for (const [variant, form] of [
-    [SNOW, words.snowy],
+    [SNOW_WORD, words.snowy],
     [REST, words.remains],
   ] as const) {
-    if (!parts.includes(variant)) continue;
-    const base = familyWord(parts.filter((part) => part !== variant).join(' '), words);
-    if (base !== null) return formatMessage(form, { name: base });
+    const base = familyWithout(family, variant);
+    const word = base === null ? null : familyWord(base, words);
+    if (word !== null) return formatMessage(form, { name: word });
   }
   return null;
 }
@@ -81,9 +79,6 @@ export function familyLabels(graphics: readonly string[], words: FamilyWords): (
  *  empty for none. */
 export function familySynonyms(graphic: string, words: FamilyWords): string {
   const family = familyOf(graphic);
-  const plain = family
-    .split(' ')
-    .filter((part) => part !== SNOW && part !== REST)
-    .join(' ');
+  const plain = [SNOW_WORD, REST].reduce((name, variant) => familyWithout(name, variant) ?? name, family);
   return words.synonyms[family] ?? words.synonyms[plain] ?? '';
 }

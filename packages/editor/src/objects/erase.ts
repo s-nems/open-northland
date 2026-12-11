@@ -3,7 +3,7 @@ import type { GroupId, UnitId } from '@open-northland/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditStep, type MapModel, type MapScopeModel, NO_OBJECT, scopeOf } from '../model/index.js';
 import { groupOf, withoutUnitsAndTrades } from '../players/unit-removal.js';
-import { shownUnits } from './census.js';
+import { landscapeSectionOf, shownUnits } from './census.js';
 import type { LandscapeKind } from './landscape.js';
 import { nodeIndex, onLattice } from './nodes.js';
 import { filterTakes, type ObjectFilter, type ObjectSection, unitSection } from './tree.js';
@@ -82,9 +82,8 @@ export function eraserMarks(
       const { lanes, names } = terrain;
       for (const node of covered) {
         const type = lanes.objectType[node] ?? NO_OBJECT;
-        const kind = type === NO_OBJECT ? undefined : kinds.get(names.objects[type] ?? '');
-        // A kind the content lacks has no section but „Wszystko”'s.
-        if (type !== NO_OBJECT && (filter === 'all' || (kind !== undefined && takes(kind.section))))
+        // A kind the content lacks is filed where the census, find and selection file it.
+        if (type !== NO_OBJECT && takes(landscapeSectionOf(kinds, names.objects[type] ?? '')))
           nodes.add(node);
         for (const at of shoalsAt.get(node) ?? []) shoals.add(at);
         for (const id of unitsAt.get(node) ?? []) units.add(id);

@@ -52,7 +52,6 @@ import {
   NATION_SECTIONS,
   offered,
   ofNation,
-  rarelyPlaced,
   type ShoalEntry,
 } from './catalogue/entries.js';
 import { createPeopleTiles, sameIdentity } from './catalogue/people.js';
@@ -267,8 +266,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   // What „Postaw” places and Alt + click takes up; the whole catalogue names and selects what a map holds.
   const placeable = catalogue.filter(offered);
   const root = element('div', 'editor-stage__body editor-objects');
-  const first =
-    placeable.find((entry) => entrySection(entry) === 'plants' && !rarelyPlaced(entry)) ?? placeable[0];
+  const first = placeable.find((entry) => entrySection(entry) === 'plants') ?? placeable[0];
   if (first === undefined)
     return {
       element: root,

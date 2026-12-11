@@ -190,10 +190,12 @@ export {
 } from './scatter.js';
 export {
   familyOf,
+  familyWithout,
   NAME_NUMBERS,
   RESIDUAL_SECTION,
   SECTION_PARTS,
   type SectionPart,
+  SNOW_WORD,
 } from './sections.js';
 export {
   type CopiedLandscape,

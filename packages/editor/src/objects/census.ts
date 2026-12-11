@@ -54,7 +54,7 @@ export function hiddenUnits(script: ScriptDocument): ReadonlyMap<Seat, number> {
 
 /** The section of a landscape object named `name`: a kind the content lacks counts with what no rule
  *  files. */
-function sectionOf(kinds: ReadonlyMap<string, LandscapeKind>, name: string): ObjectSection {
+export function landscapeSectionOf(kinds: ReadonlyMap<string, LandscapeKind>, name: string): ObjectSection {
   return kinds.get(name)?.section ?? RESIDUAL_SECTION;
 }
 
@@ -189,7 +189,7 @@ function censusOf(
     const count = byType[type] ?? 0;
     if (count === 0) continue;
     counted.push({ kind: { thing: 'landscape', name }, count });
-    add(sectionOf(kinds, name), count);
+    add(landscapeSectionOf(kinds, name), count);
   }
   const shoals = shoalNodes(terrain).length;
   if (shoals > 0) counted.push({ kind: { thing: 'shoal' }, count: shoals });
@@ -221,7 +221,11 @@ export function findHits(
     target.by === 'filter' ? filterTakes(target.filter, section) : sameKind(target.kind, kind);
   // The lane runs in reading order and holds one object a node, so its hits need no sorting.
   const landscape: MapNode[] = [];
-  landscapeHits(terrain, (name) => takes(sectionOf(kinds, name), { thing: 'landscape', name }), landscape);
+  landscapeHits(
+    terrain,
+    (name) => takes(landscapeSectionOf(kinds, name), { thing: 'landscape', name }),
+    landscape,
+  );
   const hits: MapNode[] = [];
   if (takes('fish', { thing: 'shoal' })) hits.push(...shoalNodes(terrain));
   const shown = shownUnits(script);
