@@ -2,7 +2,7 @@
 
 **Area:** app · **Focus:** in-game UI redesign · **Priority:** P2
 
-**Blocked by:** the statistics window, issue #85
+Waits for the statistics window, issue #85.
 
 Panels landed one at a time; one end-to-end pass has to catch inconsistent styles, remaining functional
 gaps and obsolete routes.
