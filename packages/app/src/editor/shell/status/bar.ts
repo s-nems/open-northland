@@ -27,6 +27,9 @@ interface MapSize {
 
 /** The readout shows whole percent; a zoom stands at a bound of the range once the readout shows it. */
 const PERCENT = 100;
+/** Layout px a hint may end past the hint line before one measure alone rules it out; the line is
+ *  laid out again to tell for one ending nearer. */
+const FIT_SLACK_PX = 2;
 
 export interface StatusBarActions {
   readonly undo: () => void;
@@ -165,11 +168,11 @@ export function createStatusBar(
     for (const part of leaving) part.hidden = false;
     if (line.scrollWidth <= line.clientWidth) return;
     // The hints are the line's last parts and leave from its end, so the ones staying keep their place:
-    // one measure of the line as it stands rules out each count of hints that leaves it more than a
-    // layout px too long, and only the counts after that lay it out again.
+    // one measure of the line as it stands rules out each count of hints that leaves it more than
+    // FIT_SLACK_PX too long, and only the counts after that lay it out again.
     const room = line.getBoundingClientRect();
-    const slack = (2 * room.width) / (line.offsetWidth || 1);
-    const ends = [...hints, mouse.left].map((part) => part.getBoundingClientRect().right);
+    const slack = (FIT_SLACK_PX * room.width) / (line.offsetWidth || 1);
+    const ends = hints.map((part) => part.getBoundingClientRect().right);
     let gone = 0;
     while (gone < hints.length && (ends[gone] ?? 0) > room.right + slack) gone++;
     for (const part of leaving.slice(0, gone)) part.hidden = true;
