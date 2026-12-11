@@ -41,7 +41,7 @@ describe('map conversion view', () => {
     expect(logged).toEqual([
       {
         event: 'map conversions refused',
-        fields: { error: expect.stringContaining(mapConversionViewPath(IR)) },
+        fields: { error: expect.stringContaining(join(dir, mapConversionViewPath(IR))) },
       },
     ]);
   });

@@ -382,24 +382,28 @@ describe('an older manifest', () => {
     expect(await generations(root)).toEqual([...folders].sort());
   });
 
-  it('fails a read it cannot finish and deletes nothing, then reads the files once it can', async () => {
-    const root = await profileRoot();
-    const profile = await olderProfile(root, FIRST_SOURCE_MANIFEST_VERSION);
-    const locked = join(root, 'files', profile.zip.folder);
-    const NO_ACCESS = 0o000;
-    const OWNER_ACCESS = 0o700;
-    await chmod(locked, NO_ACCESS);
-    try {
-      await expect(createDesktopMapStore(root).list()).rejects.toThrow(/EACCES/);
-      await expect(createDesktopMapStore(root).commit([], [pack('cn-b', 'terrain')])).rejects.toThrow(
-        /EACCES/,
-      );
-    } finally {
-      await chmod(locked, OWNER_ACCESS);
-    }
-    expect(await generations(root)).toContain(profile.catalogue);
-    expect(await createDesktopMapStore(root).readSource('user-zip')).toEqual(profile.zipSource);
-  });
+  // A folder mode refuses nothing to root, nor to the owner on Windows.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'fails a read it cannot finish and deletes nothing, then reads the files once it can',
+    async () => {
+      const root = await profileRoot();
+      const profile = await olderProfile(root, FIRST_SOURCE_MANIFEST_VERSION);
+      const locked = join(root, 'files', profile.zip.folder);
+      const NO_ACCESS = 0o000;
+      const OWNER_ACCESS = 0o700;
+      await chmod(locked, NO_ACCESS);
+      try {
+        await expect(createDesktopMapStore(root).list()).rejects.toThrow(/EACCES/);
+        await expect(createDesktopMapStore(root).commit([], [pack('cn-b', 'terrain')])).rejects.toThrow(
+          /EACCES/,
+        );
+      } finally {
+        await chmod(locked, OWNER_ACCESS);
+      }
+      expect(await generations(root)).toContain(profile.catalogue);
+      expect(await createDesktopMapStore(root).readSource('user-zip')).toEqual(profile.zipSource);
+    },
+  );
 
   it('refuses an older manifest beyond its bounds and deletes nothing', async () => {
     const root = await profileRoot();

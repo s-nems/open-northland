@@ -186,7 +186,7 @@ async function runHere() {
   try {
     const index = await (await fetch(`${server.origin}/maps-index.json`)).json();
     const maps = requestedMaps ?? pickMaps(index);
-    const absent = maps.filter((id) => !existsSync(resolve(content, 'maps', `${id}.json`)));
+    const absent = maps.filter((id) => !existsSync(resolve(content, 'maps', `${id}.terrain.json`)));
     if (absent.length > 0) fail(`no decoded map under ${content}/maps for: ${absent.join(', ')}`);
     mkdirSync(screenshotsDir, { recursive: true });
     console.log(`test:boot: ${server.origin} serves ${distDir} over ${content}`);

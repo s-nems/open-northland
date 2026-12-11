@@ -21,8 +21,8 @@ const NOT_MODIFIED = 304;
 const NO_ACCESS = 0o000;
 const READABLE = 0o644;
 const BYTE_ORDER_MARK = '\uFEFF';
-/** Root reads a file whatever its mode, so the unreadable-file case cannot happen as root. */
-const RUNS_AS_ROOT = process.getuid?.() === 0;
+/** Root reads a file whatever its mode, and Windows has no mode that refuses its owner the read. */
+const READS_ANY_MODE = process.getuid?.() === 0 || process.platform === 'win32';
 
 describe('news endpoint', () => {
   let dir: string;
@@ -95,17 +95,20 @@ describe('news endpoint', () => {
     ]);
   });
 
-  it.skipIf(RUNS_AS_ROOT)('logs a file it cannot open once and reads it after a permission fix', async () => {
-    await publish(FIRST);
-    expect(await news()).toEqual(FIRST);
-    await publish(SECOND);
-    await chmod(file, NO_ACCESS);
-    expect(await news()).toEqual(FIRST);
-    expect(await news()).toEqual(FIRST);
-    expect(logged).toHaveLength(1);
-    await chmod(file, READABLE);
-    expect(await news()).toEqual(SECOND);
-  });
+  it.skipIf(READS_ANY_MODE)(
+    'logs a file it cannot open once and reads it after a permission fix',
+    async () => {
+      await publish(FIRST);
+      expect(await news()).toEqual(FIRST);
+      await publish(SECOND);
+      await chmod(file, NO_ACCESS);
+      expect(await news()).toEqual(FIRST);
+      expect(await news()).toEqual(FIRST);
+      expect(logged).toHaveLength(1);
+      await chmod(file, READABLE);
+      expect(await news()).toEqual(SECOND);
+    },
+  );
 
   it('serves no news after the file is deleted, even over a later invalid file', async () => {
     await publish(FIRST);

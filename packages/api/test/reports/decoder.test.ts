@@ -10,6 +10,8 @@ const DIES_WHEN_IDLE = new URL('../support/decode-then-die.mjs', import.meta.url
 /** Long against the waits below, so a decode that settles at all settles well before it. */
 const LONG_DEADLINE_MS = 5000;
 const IDLE_DEATH_WAIT_MS = 200;
+/** Windows ends an aborted process with an exit code, so the heap abort carries no signal to read. */
+const ABORTS_BY_SIGNAL = process.platform !== 'win32';
 const INFLATED_CAP = 1 << 24;
 /** Far too small a heap for the heavy body below, ample for a plain addendum. */
 const SMALL_HEAP_MB = 16;
@@ -29,17 +31,20 @@ describe('ProcessReportDecoder', () => {
     return decoder;
   };
 
-  it('refuses an upload that exhausts its heap and decodes the next one in a new process', async () => {
-    const decoder = open({ heapMb: SMALL_HEAP_MB });
-    const heavy = JSON.stringify(addendum({ attachments: { settings: 0 } })).replace(
-      '"settings":0',
-      `"settings":[${Array(HEAVY_VALUES).fill(0)}]`,
-    );
-    const refused = decoder.decode(gzipSync(heavy), 'addendum', INFLATED_CAP);
-    const next = decoder.decode(wire(addendum({ comment: 'after' })), 'addendum', INFLATED_CAP);
-    expect(reasonOf(await refused.catch((failure: unknown) => failure))).toBe('too-complex');
-    expect(await next).toMatchObject({ part: 'addendum', id: REPORT_ID, comment: 'after' });
-  });
+  it.skipIf(!ABORTS_BY_SIGNAL)(
+    'refuses an upload that exhausts its heap and decodes the next one in a new process',
+    async () => {
+      const decoder = open({ heapMb: SMALL_HEAP_MB });
+      const heavy = JSON.stringify(addendum({ attachments: { settings: 0 } })).replace(
+        '"settings":0',
+        `"settings":[${Array(HEAVY_VALUES).fill(0)}]`,
+      );
+      const refused = decoder.decode(gzipSync(heavy), 'addendum', INFLATED_CAP);
+      const next = decoder.decode(wire(addendum({ comment: 'after' })), 'addendum', INFLATED_CAP);
+      expect(reasonOf(await refused.catch((failure: unknown) => failure))).toBe('too-complex');
+      expect(await next).toMatchObject({ part: 'addendum', id: REPORT_ID, comment: 'after' });
+    },
+  );
 
   it('kills a decode past its deadline', async () => {
     const decoder = open({ timeoutMs: 1 });
