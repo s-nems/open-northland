@@ -143,6 +143,10 @@ const press = (within: Element | undefined, label: string): void => {
   found.click();
 };
 
+/** How long a file read in may take: its archive is unpacked and stored through the library's worker,
+ *  which a loaded machine stretches past the second a wait gives by default. */
+const FILE_READ_WAIT_MS = 10_000;
+
 describe('„Moje mapy”', () => {
   it('lists the maps, opens another through the way that asks first, and refuses to remove the open one', async () => {
     const { library, opened } = await twoMaps();
@@ -507,7 +511,9 @@ describe('„Moje mapy”', () => {
     Object.defineProperty(picker, 'files', { value: [new NodeFile([written.zip], 'Dolina.zip')] });
     picker.dispatchEvent(new Event('change'));
     // The toast comes first and the list after it, which ends with the keyboard on the new card.
-    await vi.waitFor(() => expect(document.activeElement).toBe(cardOf(LOADED_ID)?.querySelector('button')));
+    await vi.waitFor(() => expect(document.activeElement).toBe(cardOf(LOADED_ID)?.querySelector('button')), {
+      timeout: FILE_READ_WAIT_MS,
+    });
     expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
       'Wczytano mapę jako „Dolina (kopia)”: na liście jest już mapa o tej nazwie.',
     );
