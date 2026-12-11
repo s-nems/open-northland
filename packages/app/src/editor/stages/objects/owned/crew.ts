@@ -62,8 +62,8 @@ export function createCrew(deps: CrewDeps): Crew {
     formatMessage(deps.words.objects.properties.refused, { reason: own.refusals[reason] });
 
   function insideSwitch(person: Person, key: string): HTMLElement {
-    const row = element('label', 'editor-objects__all');
-    const caption = element('span', '');
+    const row = element('label', 'editor-switch-row');
+    const caption = element('span', 'editor-switch-row__caption');
     write(caption, own.inside);
     setTip(row, own.insideTip);
     const control = createSwitch(own.inside, own.insideTip, (on) =>

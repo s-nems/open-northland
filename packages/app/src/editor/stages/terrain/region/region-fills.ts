@@ -11,10 +11,10 @@ import {
 } from '@open-northland/editor/terrain';
 import type { CellBox } from '@open-northland/render/data';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, formatNumber, pluralForm } from '../../../../i18n/index.js';
 import { type AskingDialog, openEditorDialog } from '../../../controls/dialog.js';
+import { switchRow } from '../../../controls/tool-card/rows.js';
 import { groundName } from '../../../reading/grounds.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import { type FillChoices, groundForm, heightForm } from './fill-forms.js';
@@ -23,6 +23,8 @@ import { writeFill } from './fill-run.js';
 /** A dialog's width in design px. An editor design value. */
 const DIALOG_WIDTH = 520;
 const ENTER_KEY = 'Enter';
+/** The key of a fill's „Chroń ręcznie poprawione pola”, which finds the switch again. */
+const PROTECT_KEY = 'fill.protect';
 
 export interface RegionFillsDeps {
   readonly words: EditorMessages['terrain'];
@@ -211,19 +213,17 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
     const line = element('p', 'editor-fill__count');
     line.setAttribute('role', 'status');
     const stranded = element('p', 'editor-fill__stranded');
-    const protectSwitch = createSwitch(
+    const protectSwitch = switchRow(
       words.protect,
       formatMessage(words.toolTip, { tip: own.protectTip, key: ENTER_KEY }),
+      PROTECT_KEY,
       (next) => {
         protect = next;
-        protectSwitch.update(protect, true);
+        protectSwitch.control.update(protect, true);
       },
     );
-    protectSwitch.update(protect, true);
-    const protectRow = element('div', 'editor-terrain__row');
-    const protectLabel = element('span', '');
-    write(protectLabel, words.protect);
-    protectRow.append(protectLabel, protectSwitch.element);
+    protectSwitch.control.update(protect, true);
+    const protectRow = protectSwitch.row;
     const settle = (): void => {
       const fill = form.fill();
       const refused = fillRefusal(scope.terrain, deps.rules, box, fill);

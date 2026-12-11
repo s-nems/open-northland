@@ -111,6 +111,7 @@ export const terrain = {
       mouse: 'draws a weather area',
     },
   },
+  card: { brush: 'Brush', where: 'Where it acts' },
   toolTip: '{tip} ({key})',
   palette: {
     search: {
@@ -175,11 +176,6 @@ export const terrain = {
     pickingGround: 'Point at the cell to take the ground from',
     pickingTint: 'Point at the cell to take the tint from',
   },
-  size: 'Brush size',
-  sizeTip: 'The width of the brush in cells. The [ and ] keys make the brush smaller and larger',
-  shape: 'Shape',
-  circle: 'Circle',
-  square: 'Square',
   protect: 'Protect hand-fixed cells',
   protectTip:
     'The brush leaves the cells fixed by hand: it keeps their ground transitions and their shade, and on the hexes ringed in the "Walking and building" view the walking pace the map sets',
@@ -254,7 +250,7 @@ export const terrain = {
       'Nothing changed: the fields already hold this tint, or they are water, which "Land only" leaves.',
   },
   road: {
-    mode: 'Brush',
+    mode: 'Left button',
     lay: 'Road',
     remove: 'Remove road',
     width: 'Width',

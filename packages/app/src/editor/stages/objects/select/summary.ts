@@ -22,6 +22,7 @@ import { bcp47Tag, countText, formatMessage, formatNumber } from '../../../../i1
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
+import { switchRow } from '../../../controls/tool-card/rows.js';
 import type { HerdEntry } from '../catalogue/entries.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import {
@@ -32,7 +33,7 @@ import {
   type SectionFolds,
   type SectionView,
 } from '../inspector/parts.js';
-import { type OwnerChoice, optionSwitch } from '../options/options.js';
+import type { OwnerChoice } from '../options/options.js';
 import type { Figure } from '../owned/body.js';
 import type { Building } from '../owned/condition.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
@@ -234,13 +235,12 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       return deps.deposits.has(names.objects[lanes.objectType[node] ?? NO_OBJECT] ?? '');
     });
     const options = words.objects.options;
-    const toggle = optionSwitch(options.infinite, options.infiniteTip, (on) =>
+    const toggle = switchRow(options.infinite, options.infiniteTip, INFINITE_KEY, (on) =>
       setInfinite(model, deps.history, scope.subMap, deps.deposits, depositNodes, on, {
         name: { key: 'objects.steps.infinite', params: { count: depositNodes.length } },
         stage: 'objects',
       }),
     );
-    toggle.control.element.setAttribute(KEY_ATTRIBUTE, INFINITE_KEY);
     toggle.control.update(held.kind === 'same' && held.value, true);
     return toggle.row;
   };

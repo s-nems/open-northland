@@ -45,14 +45,32 @@ export interface AssortmentEntry {
 /** The words the set entries take. */
 type AssortmentWords = Pick<
   EditorMessages['objects'],
-  'setNames' | 'setTip' | 'sets' | 'scatter' | 'count' | 'departments' | 'sections' | 'parts' | 'names'
+  | 'setNames'
+  | 'setWords'
+  | 'setTip'
+  | 'sets'
+  | 'scatter'
+  | 'count'
+  | 'departments'
+  | 'sections'
+  | 'parts'
+  | 'names'
 >;
+
+/** A table of the pack's sets by department and the name the list gives. */
+type PackSetTable = Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>>;
 
 /** The name of the pack's set `name` of `department` in the author's words; the list's own name where
  *  the catalogue has none. */
 function packName(words: AssortmentWords, department: ObjectDepartment, name: string): string {
-  const names: Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>> = words.setNames;
+  const names: PackSetTable = words.setNames;
   return names[department]?.[name] ?? name;
+}
+
+/** The everyday words a search finds the pack's set `name` of `department` by, beside its name. */
+function packWords(words: AssortmentWords, department: ObjectDepartment, name: string): string {
+  const table: PackSetTable = words.setWords;
+  return table[department]?.[name] ?? '';
 }
 
 /** The graphics a landscape part may draw on any ground, each once, in its order. */
@@ -141,7 +159,9 @@ export function assortmentEntries(
         waterOnly: kinds.length > 0 && kinds.every((kind) => !kind.ground.anywhere && !kind.ground.land),
         search: {
           name: textWords(
-            `${label} ${assortment.source === 'pack' ? assortment.name : ''} ${own?.words ?? ''}`,
+            assortment.source === 'pack'
+              ? `${label} ${assortment.name} ${packWords(words, departmentOf(section), assortment.name)}`
+              : `${label} ${own?.words ?? ''}`,
           ),
           graphic: textWords(
             `${listed.map((entry) => entry.label).join(' ')} ${graphics.join(' ')} ${parts.join(' ')}`,

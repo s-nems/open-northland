@@ -83,13 +83,15 @@ describe('assortmentEntries', () => {
     expect(entries.map(({ grows }) => grows)).toEqual([true, true, true, true]);
   });
 
-  it('is found by its name, the list’s, the labels of its parts and the words of its place', async () => {
+  it('is found by its name, the list’s, everyday words, the labels of its parts and the words of its place', async () => {
     const words = await loadEditorMessages('pol');
     const entries = assortmentEntries(SETS, BY_NAME, words.objects, (species) => species, 'pl');
     const found = (query: string) => searchCatalogue(entries, query).byName.map(({ label }) => label);
     expect(found('las')).toEqual(['Las mieszany', 'Las jodłowo-sosnowy']);
     expect(found('forest mix')).toEqual(['Las mieszany']);
     expect(found('sosna')).toEqual(['Las mieszany', 'Las jodłowo-sosnowy']);
+    // An everyday word the names lack: a conifer wood is a „bór”, and any wood too.
+    expect(found('bór')).toEqual(['Las mieszany', 'Las jodłowo-sosnowy']);
     expect(searchCatalogue(entries, 'zestawy').byPlace).toHaveLength(entries.length);
   });
 });

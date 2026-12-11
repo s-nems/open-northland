@@ -293,7 +293,13 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     if (thing.kind === 'shoal') {
       const shoal = scope.terrain.fish.find(({ hx, hy }) => hx === at.hx && hy === at.hy);
       if (shoal === undefined || deps.shoal === null) return null;
-      options.show(deps.shoal, shoal.count, null, false);
+      options.show(deps.shoal, {
+        level: shoal.count,
+        owner: null,
+        placing: null,
+        infinite: false,
+        random: null,
+      });
       return lay(
         inspectorHeader({
           title: deps.shoal.label,
@@ -309,7 +315,13 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     const chest = entry?.level.kind === 'chest';
     const rows: (HTMLElement | null)[] = [kindRow(thing.node, held)];
     if (entry !== undefined) {
-      options.show(entry, shownLevel(held), held.owner, false, held.infinite === true);
+      options.show(entry, {
+        level: shownLevel(held),
+        owner: held.owner,
+        placing: null,
+        infinite: held.infinite === true,
+        random: null,
+      });
       rows.push(options.element, said('level'), said('owner'));
       if (chest) rows.push(noteLine(own.chestWayReward));
     }

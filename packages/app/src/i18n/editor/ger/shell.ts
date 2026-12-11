@@ -71,6 +71,13 @@ export const shell = {
   play,
   save,
   help: 'Hilfe: Tastenkürzel (F1)',
+  brush: {
+    size: 'Pinselgröße',
+    sizeTip: 'Die Breite des Pinsels in Feldern. Die Tasten [ und ] verkleinern und vergrößern den Pinsel',
+    shape: 'Form',
+    circle: 'Kreis',
+    square: 'Quadrat',
+  },
   splitter: 'Breite des Panels',
   splitterTip:
     'Ziehen, um die Breite des Panels zu ändern. Die Pfeiltasten ändern sie auch, ein Doppelklick oder Enter stellt die Standardbreite wieder her',

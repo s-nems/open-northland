@@ -357,7 +357,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
                 id: 'equipment',
                 title: own.equipment.title,
                 ...(holder.count === undefined ? {} : { count: holder.count }),
-                rows: equipmentBlock(equipment, holder, { titled: false }),
+                rows: equipmentBlock(equipment, holder),
               },
             ]),
       ];

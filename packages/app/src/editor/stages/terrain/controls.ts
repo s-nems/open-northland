@@ -1,20 +1,16 @@
-import {
-  BRUSH_SIZE,
-  HEIGHT_RANGE,
-  ROAD_WIDTH,
-  SMOOTH_TARGETS,
-  STRENGTHS,
-} from '@open-northland/editor/terrain';
+import { HEIGHT_RANGE, ROAD_WIDTH, SMOOTH_TARGETS, STRENGTHS } from '@open-northland/editor/terrain';
 import { ROAD_GROUND_PATTERN } from '@open-northland/render/data';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../hud/dom/parts/segmented.js';
-import { createSwitch } from '../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
+import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { createNumberField } from '../../controls/number-field.js';
 import { createSlider } from '../../controls/slider.js';
+import { createBrushRows } from '../../controls/tool-card/brush-rows.js';
+import { controlRow, switchRow } from '../../controls/tool-card/rows.js';
 import { walkStripWithArrows } from '../../controls/walk.js';
 import { type BannerPick, focusBack } from '../../shell/map/armed.js';
 import { roadKindName, type TerrainOptions } from './options.js';
@@ -22,8 +18,23 @@ import { roadBlockersText } from './road-blockers.js';
 
 const ENTER_KEY = 'Enter';
 
+/** The keys of the tools' controls, which find each again whatever the order they are laid in. */
+export const TERRAIN_KEYS = {
+  roadMode: 'terrain.road.mode',
+  roadKind: 'terrain.road.kind',
+  roadWidth: 'terrain.road.width',
+  lift: 'terrain.lift',
+  strength: 'terrain.strength',
+  height: 'terrain.height',
+  smooth: 'terrain.smooth',
+  protect: 'terrain.protect',
+  landOnly: 'terrain.landOnly',
+} as const;
+
 export interface TerrainControlsDeps {
   readonly words: EditorMessages['terrain'];
+  /** The words every brush of the editor shares. */
+  readonly brush: EditorMessages['shell']['brush'];
   readonly arm: (pick: BannerPick) => void;
   /** The height of the map at the vertex nearest a node. */
   readonly heightAt: (node: Tile) => number | undefined;
@@ -42,8 +53,8 @@ export interface TerrainControls {
   /** The height „Wyrównaj” levels to, typed, slid or picked from the map. */
   readonly height: HTMLElement;
   readonly smooth: HTMLElement;
-  /** The brush's size and shape. */
-  readonly brush: HTMLElement;
+  readonly brushSize: HTMLElement;
+  readonly brushShape: HTMLElement;
   readonly protect: HTMLElement;
   readonly landOnly: HTMLElement;
   /** Show `options`. */
@@ -60,7 +71,9 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
     choose({ roadKind: kind === ROAD_GROUND_PATTERN ? null : kind }),
   );
   const syncKindKeys = walkStripWithArrows(roadKind.element);
-  const kindRow = row(words.road.kind, roadKind.element);
+  roadMode.element.setAttribute(KEY_ATTRIBUTE, TERRAIN_KEYS.roadMode);
+  roadKind.element.setAttribute(KEY_ATTRIBUTE, TERRAIN_KEYS.roadKind);
+  const kindRow = controlRow(words.road.kind, roadKind.element);
   setTip(kindRow, words.road.kindTip);
   // A content of one road has nothing to choose.
   kindRow.hidden = deps.roadKinds.length === 0;
@@ -68,6 +81,7 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
   const roadWidth = createSlider(words.road.width, words.road.widthTip, { ...ROAD_WIDTH, step: 1 }, (value) =>
     choose({ roadWidth: value }),
   );
+  roadWidth.input.setAttribute(KEY_ATTRIBUTE, TERRAIN_KEYS.roadWidth);
   const roadNote = noteLine(words.road.note);
   const roadLegend = element('ul', 'editor-terrain__legend');
   for (const [look, text] of [
@@ -79,13 +93,20 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
     roadLegend.append(line);
   }
   const roadBox = element('div', 'editor-terrain__section');
-  roadBox.append(row(words.road.mode, roadMode.element), kindRow, roadWidth.element, roadNote, roadLegend);
+  roadBox.append(
+    controlRow(words.road.mode, roadMode.element),
+    kindRow,
+    roadWidth.element,
+    roadNote,
+    roadLegend,
+  );
 
   const lift = createSegmented(['raise', 'lower'] as const, words.lift.label, (next) =>
     choose({ lift: next }),
   );
   const syncLiftKeys = walkStripWithArrows(lift.element);
-  const liftRow = row(words.lift.label, lift.element);
+  lift.element.setAttribute(KEY_ATTRIBUTE, TERRAIN_KEYS.lift);
+  const liftRow = controlRow(words.lift.label, lift.element);
   setTip(liftRow, words.lift.tip);
 
   const strength = createSlider(
@@ -94,10 +115,12 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
     { least: STRENGTHS[0] ?? 1, most: STRENGTHS[STRENGTHS.length - 1] ?? 1, step: 1 },
     (value) => choose({ strength: STRENGTHS.find((known) => known === value) ?? deps.options().strength }),
   );
+  strength.input.setAttribute(KEY_ATTRIBUTE, TERRAIN_KEYS.strength);
   const heightTip = formatMessage(words.heightTip, { min: HEIGHT_RANGE.least, max: HEIGHT_RANGE.most });
   const height = createSlider(words.height, heightTip, { ...HEIGHT_RANGE, step: 1 }, (value) =>
     choose({ height: value }),
   );
+  height.input.setAttribute(KEY_ATTRIBUTE, TERRAIN_KEYS.height);
   const pickHeight = button('on-button editor-terrain__pick');
   write(pickHeight, words.pickHeight);
   setTip(pickHeight, words.pickHeightTip);
@@ -132,27 +155,26 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
     choose({ smoothTarget: next }),
   );
   const syncSmoothKeys = walkStripWithArrows(smoothTarget.element);
-  const smoothRow = row(words.smooth.label, smoothTarget.element);
+  smoothTarget.element.setAttribute(KEY_ATTRIBUTE, TERRAIN_KEYS.smooth);
+  const smoothRow = controlRow(words.smooth.label, smoothTarget.element);
   setTip(smoothRow, words.smooth.tip);
 
-  const size = createSlider(words.size, words.sizeTip, BRUSH_SIZE, (value) => choose({ size: value }));
-  const shape = createSegmented(['circle', 'square'] as const, words.shape, (next) =>
-    choose({ shape: next }),
-  );
-  const syncShapeKeys = walkStripWithArrows(shape.element);
-  const brushBox = element('div', 'editor-terrain__section');
-  brushBox.append(size.element, row(words.shape, shape.element));
+  const brush = createBrushRows(deps.brush, {
+    size: (size) => choose({ size }),
+    shape: (shape) => choose({ shape }),
+  });
   // A switch takes Enter: Space grabs the map.
   const switchTip = (tip: string): string => formatMessage(words.toolTip, { tip, key: ENTER_KEY });
-  const protect = createSwitch(words.protect, switchTip(words.protectTip), (next) =>
+  const protect = switchRow(words.protect, switchTip(words.protectTip), TERRAIN_KEYS.protect, (next) =>
     choose({ protect: next }),
   );
-  const protectRow = row(words.protect, protect.element);
-  const landOnly = createSwitch(words.tint.landOnly, switchTip(words.tint.landOnlyTip), (next) =>
-    choose({ landOnly: next }),
+  const landOnly = switchRow(
+    words.tint.landOnly,
+    switchTip(words.tint.landOnlyTip),
+    TERRAIN_KEYS.landOnly,
+    (next) => choose({ landOnly: next }),
   );
-  const landOnlyRow = row(words.tint.landOnly, landOnly.element);
-  setTip(landOnlyRow, switchTip(words.tint.landOnlyTip));
+  setTip(landOnly.row, switchTip(words.tint.landOnlyTip));
 
   return {
     road: roadBox,
@@ -160,9 +182,10 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
     strength: strength.element,
     height: heightBox,
     smooth: smoothRow,
-    brush: brushBox,
-    protect: protectRow,
-    landOnly: landOnlyRow,
+    brushSize: brush.size,
+    brushShape: brush.shape,
+    protect: protect.row,
+    landOnly: landOnly.row,
     show(options) {
       roadMode.update({ lay: { label: words.road.lay }, remove: { label: words.road.remove } }, options.road);
       syncRoadKeys();
@@ -179,20 +202,9 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
       syncSmoothKeys();
       height.show(options.height);
       exactHeight.show(options.height);
-      size.show(options.size);
-      shape.update({ circle: { label: words.circle }, square: { label: words.square } }, options.shape);
-      syncShapeKeys();
-      protect.update(options.protect, true);
-      landOnly.update(options.landOnly, true);
+      brush.show(options.size, options.shape);
+      protect.control.update(options.protect, true);
+      landOnly.control.update(options.landOnly, true);
     },
   };
-}
-
-/** A named control on one line. */
-function row(label: string, control: HTMLElement): HTMLElement {
-  const line = element('div', 'editor-terrain__row');
-  const caption = element('span', '');
-  write(caption, label);
-  line.append(caption, control);
-  return line;
 }

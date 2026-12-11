@@ -156,11 +156,14 @@ export function identityLists(
     const sexes = SEX_WORDS.filter((each) =>
       offers.civilians.some((form) => form.stage === held.stage && (form.sex ?? MALE) === each),
     );
+    // A child and a baby are a boy or a girl, a grown civilian a man or a woman.
+    const young = (held.stage ?? GROWN) !== GROWN;
+    const words = young ? own.childSexes : own.sexes;
     lists.push({
       key: IDENTITY_KEYS.sex,
       label: own.sex,
-      tip: own.sexTip,
-      entries: listed(sexes, sex, (id) => own.sexes[id === FEMALE_SEX ? FEMALE_SEX : MALE]),
+      tip: young ? own.childSexTip : own.sexTip,
+      entries: listed(sexes, sex, (id) => words[id === FEMALE_SEX ? FEMALE_SEX : MALE]),
       active: sex,
       pick: (id) => ({ sex: id === FEMALE_SEX ? FEMALE_SEX : undefined }),
     });

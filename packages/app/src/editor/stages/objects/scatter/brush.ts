@@ -20,7 +20,8 @@ export interface BrushSource {
   readonly parts: readonly string[];
   /** Whether „Tylko tam, gdzie to rośnie” knows where it grows: the habitat of a graphic it sows is known. */
   readonly habitat: boolean;
-  /** Whether „Różny wiek” draws growth: one of its plants grows in stages. */
+  /** Whether „Różny wiek” draws growth: a set one of whose plants grows in stages. A kind alone stands at
+   *  the level „Wzrost” gives it, drawn with „Losowo”. */
   readonly grows: boolean;
   /** How many things a stroke sowed, in words of the language `tag` names. */
   counted(count: number, tag: string): string;
@@ -93,15 +94,13 @@ export function kindBrush(
       if (!kind.ground.anywhere && !kind.ground.land) return { refusal: scatter.landOff };
       const { sowing, habitat } = kindSowing(kind, levels);
       const thing = entry.label;
-      // Levels drawn alike or by the lists stand as drawn, which „Różny wiek” leaves alone.
-      const drawn = levels !== undefined && levels.length > 1;
       return {
         key: `kind:${kind.name}:${levels?.map(({ level, weight }) => `${level}x${weight}`).join(',') ?? ''}`,
         label: thing,
         sowing,
         parts: [thing],
         habitat,
-        grows: !drawn && kind.grows && kind.highest > 1,
+        grows: false,
         counted: (count, tag) => countText(words.count[kind.section], count, tag),
         notOn: (where) =>
           formatMessage(kind.section === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),

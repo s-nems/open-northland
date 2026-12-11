@@ -113,6 +113,7 @@ export const terrain = {
       mouse: '繪製天氣區域',
     },
   },
+  card: { brush: '畫筆', where: '作用範圍' },
   toolTip: '{tip}（{key}）',
   palette: {
     search: {
@@ -175,11 +176,6 @@ export const terrain = {
     pickingGround: '指定要拾取地面的地塊',
     pickingTint: '指定要拾取色調的地塊',
   },
-  size: '畫筆大小',
-  sizeTip: '畫筆的寬度，以地塊計。[ 和 ] 鍵縮小和放大畫筆',
-  shape: '形狀',
-  circle: '圓形',
-  square: '方形',
   protect: '保護手動修正的地塊',
   protectTip:
     '畫筆會跳過手動修正的地塊：保留它們的地面銜接和陰影；在「通行與建造」視圖中帶圓圈的格上，還保留地圖設定的行走速度',
@@ -252,7 +248,7 @@ export const terrain = {
     nothingTinted: '沒有任何改變：這些地塊已經是這種色調，或者是「僅陸地」會跳過的水面。',
   },
   road: {
-    mode: '畫筆',
+    mode: '左鍵',
     lay: '道路',
     remove: '移除道路',
     width: '寬度',

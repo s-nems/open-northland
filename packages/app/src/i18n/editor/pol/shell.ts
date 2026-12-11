@@ -69,6 +69,13 @@ export const shell = {
   play,
   save,
   help: 'Pomoc: skróty klawiszowe (F1)',
+  brush: {
+    size: 'Rozmiar pędzla',
+    sizeTip: 'Szerokość pędzla w polach. Klawisze [ i ] zmniejszają i zwiększają pędzel',
+    shape: 'Kształt',
+    circle: 'Koło',
+    square: 'Kwadrat',
+  },
   splitter: 'Szerokość panelu',
   splitterTip:
     'Przeciągnij, aby zmienić szerokość panelu. Strzałki też ją zmieniają, a dwuklik albo Enter przywraca domyślną',

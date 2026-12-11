@@ -113,6 +113,7 @@ export const terrain = {
       mouse: 'zeichnet ein Wettergebiet',
     },
   },
+  card: { brush: 'Pinsel', where: 'Wo es wirkt' },
   toolTip: '{tip} ({key})',
   palette: {
     search: {
@@ -177,11 +178,6 @@ export const terrain = {
     pickingGround: 'Klicke auf das Feld, dessen Boden du übernehmen willst',
     pickingTint: 'Klicke auf das Feld, dessen Tönung du übernehmen willst',
   },
-  size: 'Pinselgröße',
-  sizeTip: 'Die Breite des Pinsels in Feldern. Die Tasten [ und ] verkleinern und vergrößern den Pinsel',
-  shape: 'Form',
-  circle: 'Kreis',
-  square: 'Quadrat',
   protect: 'Von Hand korrigierte Felder schützen',
   protectTip: 'Der Pinsel lässt von Hand korrigierte Felder aus: Ihre Übergänge und ihr Schatten bleiben',
   mouse: {
@@ -255,7 +251,7 @@ export const terrain = {
       'Nichts hat sich geändert: Die Felder haben diese Tönung schon, oder es ist Wasser, das „Nur Land“ auslässt.',
   },
   road: {
-    mode: 'Pinsel',
+    mode: 'Linke Maustaste',
     lay: 'Straße',
     remove: 'Straße entfernen',
     width: 'Breite',

@@ -113,6 +113,7 @@ export const terrain = {
       mouse: "disegna un'area meteo",
     },
   },
+  card: { brush: 'Pennello', where: 'Dove agisce' },
   toolTip: '{tip} ({key})',
   palette: {
     search: {
@@ -177,11 +178,6 @@ export const terrain = {
     pickingGround: 'Indica la casella da cui prendere il suolo',
     pickingTint: 'Indica la casella da cui prendere la tinta',
   },
-  size: 'Pennello',
-  sizeTip: 'La larghezza del pennello in caselle. I tasti [ e ] rimpiccioliscono e ingrandiscono il pennello',
-  shape: 'Forma',
-  circle: 'Cerchio',
-  square: 'Quadrato',
   protect: 'Proteggi le caselle ritoccate a mano',
   protectTip: 'Il pennello salta le caselle ritoccate a mano: lascia i loro raccordi e la loro ombra',
   mouse: {
@@ -255,7 +251,7 @@ export const terrain = {
       'Non è cambiato nulla: le caselle hanno già questa tinta oppure sono acqua, che «Solo terra» salta.',
   },
   road: {
-    mode: 'Pennello',
+    mode: 'Tasto sinistro',
     lay: 'Strada',
     remove: 'Togli strada',
     width: 'Larghezza',

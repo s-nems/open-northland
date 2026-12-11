@@ -6,6 +6,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { createSlider } from '../../../controls/slider.js';
+import { controlRow } from '../../../controls/tool-card/rows.js';
 import { walkStripWithArrows } from '../../../controls/walk.js';
 import { showOnMapButton } from '../../../shell/map/show-on-map.js';
 
@@ -67,10 +68,7 @@ export function createWeatherPanel(
   const root = element('div', 'editor-terrain__section editor-weather');
   const kind = createSegmented(WEATHER_KINDS, own.kind, (next) => events.kind(next));
   const syncKindKeys = walkStripWithArrows(kind.element);
-  const kindRow = element('div', 'editor-terrain__row editor-terrain__row--wide');
-  const kindCaption = element('span', '');
-  write(kindCaption, own.kind);
-  kindRow.append(kindCaption, kind.element);
+  const kindRow = controlRow(own.kind, kind.element);
   const densityTip = formatMessage(own.densityTip, { min: WEATHER_DENSITY.least, max: WEATHER_DENSITY.most });
   const density = createSlider(
     own.density,

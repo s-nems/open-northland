@@ -18,11 +18,16 @@ import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
 import type { GroundTable, GroupId, RuleId, TextId, UnitId } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
-import { element, setHidden } from '../../../hud/dom/parts/dom.js';
+import { GLYPH } from '../../../hud/dom/icons.js';
+import { element, setHidden, setTip } from '../../../hud/dom/parts/dom.js';
+import { pictureSlot } from '../../../hud/dom/static-picture.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
+import { createBrushRows } from '../../controls/tool-card/brush-rows.js';
+import { createToolCard } from '../../controls/tool-card/card.js';
+import { switchRow } from '../../controls/tool-card/rows.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
@@ -89,12 +94,21 @@ import { tintSamples } from './tint/samples.js';
 import { createObjectTintOptions } from './tint/tint-options.js';
 import { createObjectTintTool, type ObjectTintOptions } from './tint/tint-tool.js';
 import { listenStageKeys, type PlaceMode, type ToolId } from './tools/keys.js';
+import { createModeStrip } from './tools/mode-strip.js';
 import { createToolRow } from './tools/tool-row.js';
 import './objects.css';
 
-/** „Rozmiar gumki” and the brush of „Barwa” as the stage opens. Editor design values. */
-const ERASER_SIZE = 5;
+/** The brush of „Barwa” as the stage opens: one object, as it colours things, not ground. An editor
+ *  design value. */
 const TINT_SIZE = 1;
+/** „Zastępuj” as each way of placing starts with it: a click on a thing puts the new one in its place,
+ *  and a stroke through a forest fills its gaps. Editor design values. */
+const REPLACES: Readonly<Record<PlaceMode, boolean>> = { single: true, brush: false };
+/** The key of „Zastępuj”, which finds the switch again. */
+export const REPLACE_KEY = 'objects.replace';
+/** The groups of the settings card, in the order every tool keeps: whose the thing is, what it is, how
+ *  the tool lays it and where it may land, then what a stroke does in words. */
+type CardGroup = 'owner' | 'properties' | 'placing' | 'where' | 'notes';
 
 /** The single kind a choice is, null for a set, which places several. */
 const kindOf = (choice: PlaceChoice): CatalogueEntry | null =>
@@ -227,10 +241,11 @@ export interface ObjectsStage {
 /**
  * The Obiekty stage: the pointer, which selects, „Postaw”, „Gumka” and „Barwa”; the catalogue of the sets and
  * the content's kinds, which shows under the pointer's selection too, where a click on a kind takes up
- * „Postaw” with it; how „Postaw” places, singly or with the brush, and the options of the choice, and
- * for „Gumka” what it takes off and its width. Choosing a single kind places singly, a set brushes;
- * P and B switch. What the author chooses, the catalogue's place among it, lives for the session; every
- * placement and every stroke is one undo step.
+ * „Postaw” with it; and under the catalogue one card of settings for what is armed: whose it is, its own
+ * properties, how „Postaw” places it, singly or with the brush, and where it may land, and for „Gumka”
+ * and „Barwa” their own. Choosing a single kind places singly, a set brushes; P and B switch. What the
+ * author chooses, the catalogue's place among it, lives for the session; every placement and every stroke
+ * is one undo step.
  */
 export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const { model, scope, content } = deps;
@@ -293,10 +308,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   /** How many things the pointer holds selected. */
   let selectedCount = 0;
   let chosen: PlaceChoice = first;
-  /** „Zastępuj” of single placing: whether a click takes off whatever stands in the way of what it places. */
-  let replace = true;
+  /** „Zastępuj” as the author left it for each way of placing: whether a click takes off whatever stands
+   *  in the way of what it places, and whether a stroke sows over the landscape objects it passes. */
+  const replaces: Record<PlaceMode, boolean> = { ...REPLACES };
   const settings = createKindSettings(scope);
-  let eraser: EraserOptions = { filter: 'all', size: ERASER_SIZE };
+  let eraser: EraserOptions = { filter: 'all', size: BRUSH_SIZE.initial };
   let tinting: ObjectTintOptions = { colour: NEUTRAL_TINT, size: TINT_SIZE };
 
   const tools = createToolRow(deps.words, (id) => chooseTool(id));
@@ -339,19 +355,35 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       settings.setInfinite(chosen, on);
       show();
     },
-    onReplace(on) {
-      replace = on;
-      show();
-    },
     starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
   });
   /** A tile's pick new to „Ostatnie” and not placed yet, which the next pick of the tile's lists takes the
    *  place of there: the author was on the way to another. */
   let passing: PlaceChoice | null = null;
+  const pickerKinds = placePickerKinds(
+    words,
+    {
+      sprite: content.sprite,
+      owned: content.ownedPicture,
+      house: content.housePicture,
+      animal: content.animalPicture,
+      fish: content.fishPicture,
+      emblem: content.nationEmblem,
+    },
+    createAssortmentArt({
+      sprite: content.sprite,
+      kinds,
+      animal: content.animalPicture,
+      fish: content.fishPicture,
+    }),
+    () => mode === 'brush',
+    () => nations.nation(),
+    (set) => setNames.get(set) ?? set,
+    peopleTiles,
+  );
   const picker = createPicker<ListedChoice>({
     words,
     catalogue: peopleTiles.withTiles(choices),
-    owner: options.owner,
     narrows: [
       {
         element: nations.element,
@@ -361,27 +393,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         heads: (section) => NATION_SECTIONS.has(section),
       },
     ],
-    kinds: placePickerKinds(
-      words,
-      {
-        sprite: content.sprite,
-        owned: content.ownedPicture,
-        house: content.housePicture,
-        animal: content.animalPicture,
-        fish: content.fishPicture,
-        emblem: content.nationEmblem,
-      },
-      createAssortmentArt({
-        sprite: content.sprite,
-        kinds,
-        animal: content.animalPicture,
-        fish: content.fishPicture,
-      }),
-      () => mode === 'brush',
-      () => nations.nation(),
-      (set) => setNames.get(set) ?? set,
-      peopleTiles,
-    ),
+    kinds: pickerKinds,
     label: words.catalogue,
     onChoose(listed, remembered) {
       const entry = placedChoice(listed);
@@ -394,8 +406,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       select(entry, remembered || tool === 'place');
     },
   });
+  const folds = createSectionFolds();
   const placingKit = createPlacingKit({
     words: deps.words,
+    folds,
     choices: deps.choices,
     goodIcons: deps.goodIcons,
     people: peopleTiles,
@@ -410,7 +424,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     panel: root,
     tool: () => tool,
     selected: () => selectedCount,
-    pickMode: (next) => pickMode(next),
+  });
+  const modes = createModeStrip(words, (next) => pickMode(next));
+  const brushRows = createBrushRows(deps.words.shell.brush, { size: (size) => resizeTo(size) });
+  const replace = switchRow(words.options.replace, words.options.replaceTip, REPLACE_KEY, (on) => {
+    replaces[mode] = on;
+    show();
   });
   const eraseOptions = createEraseOptions(
     words,
@@ -512,6 +531,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     toast: deps.toast,
     source: () => brush,
     scatters: () => open && tool === 'place' && mode === 'brush' && !deps.busy(),
+    replaces: () => replaces.brush,
     chose: () => show(),
   });
   const thingOn = worldThings({
@@ -522,7 +542,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     graphicCells: content.graphicCells,
     reach: content.landscapeReach,
   });
-  const folds = createSectionFolds();
   const ownedUnits = createOwnedUnits({
     words: deps.words,
     model,
@@ -548,7 +567,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     { words: deps.words, choices: deps.choices, housePicture: content.housePicture },
     () => placeTool.refresh(),
   );
-  options.element.append(placingLook.element, placingKit.element);
   const foot = createFindFoot({
     words,
     scope: () => scope,
@@ -586,7 +604,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       shoal: shoalEntry,
     },
     chosen: () => chosen,
-    options: () => scatter.placingOptionsOf(brush, replace),
+    options: () => scatter.placingOptionsOf(brush, replaces.single),
     brush: () => brush,
     placedLevelOf: settings.placedLevelOf,
     single: () => tool === 'place' && mode === 'single',
@@ -653,7 +671,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     placing: placingAt,
     linePosts: content.linePosts,
     wallCover: content.wallCover,
-    replaces: () => replace,
+    replaces: () => replaces.single,
     thingOn,
     kinds,
     unitLabel: (unit) => (unit.kind === 'animal' ? content.speciesLabel(unit.species) : owned.unitName(unit)),
@@ -699,16 +717,85 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
   });
   const selectTool = selectBlock.tool;
-  block.append(
-    selectBlock.element,
-    shelf.element,
-    variants.element,
-    options.element,
-    options.replace,
-    eraseOptions.element,
-    tintOptions.element,
-    scatter.options,
-  );
+  const card = createToolCard<CardGroup>([
+    { id: 'owner', caption: null, parts: [options.owner] },
+    {
+      id: 'properties',
+      caption: words.card.properties,
+      fills: [tintOptions.element],
+      parts: [
+        options.element,
+        placingLook.element,
+        placingKit.element,
+        scatter.parts.mixedAges,
+        eraseOptions.filter,
+        tintOptions.element,
+      ],
+    },
+    {
+      id: 'placing',
+      caption: words.card.placing,
+      parts: [modes.element, brushRows.size, scatter.parts.density, scatter.parts.mix],
+    },
+    { id: 'where', caption: words.card.where, parts: [replace.row, scatter.parts.onlyWhere] },
+    { id: 'notes', caption: null, parts: [eraseOptions.note, tintOptions.note] },
+  ]);
+  card.element.classList.add('editor-objects__card');
+  card.under.append(variants.element);
+  block.append(selectBlock.element, shelf.element, card.element);
+
+  /** The title of the card for `choice`: its name, a person of a tile's lists under the tile's. */
+  const titleOf = (choice: PlaceChoice): string =>
+    (choice.thing === 'owned' ? choice.person?.picked : undefined) ?? choice.label;
+  /** The choice the card's head pictures, so the picture is drawn once a choice. */
+  let pictured: PlaceChoice | null = null;
+  /** The card's head: what „Postaw” has armed, with its picture and its place in the catalogue, or the
+   *  tool by its name. */
+  function showHead(): void {
+    if (tool !== 'place') {
+      pictured = null;
+      setHidden(card.art, true);
+      card.name({ title: tool === 'pointer' ? '' : words.tools[tool], kind: null });
+      return;
+    }
+    const place = words.sections[choiceSection(chosen)].label;
+    card.name({
+      title: titleOf(chosen),
+      kind: chosen.thing === 'assortment' ? formatMessage(words.card.set, { place }) : place,
+    });
+    setHidden(card.art, false);
+    if (pictured === chosen) return;
+    pictured = chosen;
+    const image = pictureSlot();
+    card.art.replaceChildren(image);
+    void pickerKinds.look.paint(chosen, image).then((drawn) => {
+      if (!drawn) image.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
+    });
+  }
+  /** The properties of the choice as „Postaw” holds them, and the groups they leave empty hidden. */
+  function showProperties(): void {
+    const placing = tool === 'place';
+    const single = placing && mode === 'single';
+    const kind = kindOf(chosen);
+    // The properties hold while placing singly, and while the brush sows a herd, whose size is the
+    // brush's, or a kind at a level it draws or is given; a set of deposits has one of its own.
+    const held =
+      placing && kind !== null && (single || kind.thing === 'herd' || drawsLevel(kind)) ? kind : null;
+    if (held !== null)
+      options.show(held, {
+        level: settings.levelOf(held),
+        owner: settings.ownerOf(held),
+        placing: mode,
+        infinite: settings.infiniteOf(held),
+        random: drawsLevel(held) ? settings.randomLevelOf(held) : null,
+      });
+    else if (placing && kind === null && isDepositChoice(chosen))
+      options.showInfiniteOnly(settings.infiniteOf(chosen), mode);
+    if (held === null) setHidden(options.owner, true);
+    if (held === null && !(placing && kind === null && isDepositChoice(chosen)))
+      setHidden(options.element, true);
+    card.lay();
+  }
 
   /** Alt + click took the object standing on a node: its kind is chosen, with its level and owner. */
   function took(taken: Taken): void {
@@ -729,7 +816,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     picker.reveal(entry);
     deps.toast(formatMessage(words.picked, { kind: entry.label }));
   }
-  /** The tools, the catalogue and the options as the author's choices stand. */
+  /** The tools, the catalogue and the card as the author's choices stand. */
   function show(): void {
     // Read before anything hides, as the page lets go of a control that hides.
     const held = document.activeElement;
@@ -739,31 +826,35 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const brushing = placing && mode === 'brush';
     const kind = kindOf(chosen);
     shelf.lay();
-    const depositSet = single && kind === null && isDepositChoice(chosen);
-    // The options hold while placing singly (including a set of deposits), and while the brush sows a herd,
-    // whose size is the brush's, or a kind at a level it draws or is given.
-    options.element.hidden = !(
-      depositSet ||
-      (kind !== null && (single || (brushing && (kind.thing === 'herd' || drawsLevel(kind)))))
-    );
-    eraseOptions.element.hidden = tool !== 'erase';
-    tintOptions.element.hidden = tool !== 'tint';
     selectBlock.element.hidden = tool !== 'pointer';
     selectTool.refresh();
     selectBlock.marksAgain();
     picker.show(chosen, placing);
     const found = brushOf(chosen);
     if (!('refusal' in found)) brush = found;
-    shelf.showModes(mode, 'refusal' in found ? found.refusal : null);
-    if (kind !== null) showKindOptions(kind);
-    else if (depositSet) options.showInfiniteOnly(settings.infiniteOf(chosen));
-    options.showReplace(single ? replace : null);
+    setHidden(card.element, tool === 'pointer');
+    // Without the catalogue beside it the card takes the block's height.
+    card.element.toggleAttribute('data-alone', !placing);
+    showHead();
+    card.caption(
+      'properties',
+      placing ? words.card.properties : tool === 'erase' ? words.eraser.filter : null,
+    );
+    card.caption('placing', placing ? words.card.placing : words.card.brush);
     placingKit.show(single ? kind : null);
     placingLook.show(single ? kind : null);
-    // The owner stands over the tiles, out of the options' block, and goes with the options.
-    if (options.element.hidden) setHidden(options.owner, true);
-    eraseOptions.show(eraser);
-    tintOptions.show(tinting);
+    eraseOptions.show(tool === 'erase' ? eraser : null);
+    tintOptions.show(tool === 'tint' ? tinting : null);
+    setHidden(modes.element, !placing);
+    modes.show(mode, 'refusal' in found ? found.refusal : null);
+    setHidden(brushRows.size, !sized());
+    brushRows.show(brushSize());
+    // A click replaces whatever is in its way; a stroke only landscape objects, and herds and shoals
+    // sow free ground alone.
+    setHidden(replace.row, !(single || (brushing && brush.sowing.sows === 'landscape')));
+    replace.control.update(replaces[mode], true);
+    replace.hint(brushing ? words.card.replaceLandscape : words.card.replaceAll);
+    setTip(replace.control.element, brushing ? words.scatter.replaceTip : words.options.replaceTip);
     // The brush tool chosen refreshes after the ones put away, which clear the outline they share.
     const brushTool = tool === 'erase' ? eraseTool : tool === 'tint' ? tintTool : null;
     placeTool.refresh();
@@ -772,25 +863,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     scatter.show(brushing);
     brushTool?.refresh();
     variants.show();
+    showProperties();
     showShoals();
     if (open) tellTool();
     // A control the tool took with it hands the keyboard to the tool's tile, never to the page.
     if (held instanceof HTMLElement && root.contains(held) && held.closest('[hidden]') !== null)
       tools.focus(tool);
-  }
-  /** The options of the single kind chosen: „Losowo” of its level while „Postaw” places it, and
-   *  „Nieskończone złoże” only singly, as a stroke sows no infinite deposit. */
-  function showKindOptions(kind: CatalogueEntry): void {
-    const placing = tool === 'place';
-    const single = placing && mode === 'single';
-    options.show(
-      kind,
-      settings.levelOf(kind),
-      settings.ownerOf(kind),
-      single,
-      placing && !single ? null : settings.infiniteOf(kind),
-      placing && drawsLevel(kind) ? settings.randomLevelOf(kind) : null,
-    );
   }
   /** The status bar names the tool armed, the pointer none. */
   function tellTool(): void {
@@ -809,12 +887,19 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   function sized(): boolean {
     return tool === 'erase' || tool === 'tint' || (tool === 'place' && mode === 'brush');
   }
+  /** The size of the tool's brush: each tool keeps its own, as each does another job. */
+  function brushSize(): number {
+    return tool === 'place' ? scatter.size() : tool === 'tint' ? tinting.size : eraser.size;
+  }
+  function resizeTo(size: number): void {
+    if (tool === 'place') scatter.resizeTo(size);
+    else if (tool === 'tint') tinting = { ...tinting, size };
+    else eraser = { ...eraser, size };
+    show();
+  }
   /** One step of the brush of the tool, larger (1) or smaller (-1), within its range. */
   function resizeBrush(direction: 1 | -1): void {
-    if (tool === 'place') scatter.resize(direction);
-    else if (tool === 'tint') tinting = { ...tinting, size: steppedBrushSize(tinting.size, direction) };
-    else eraser = { ...eraser, size: steppedBrushSize(eraser.size, direction) };
-    show();
+    resizeTo(steppedBrushSize(brushSize(), direction));
   }
   function chooseTool(id: ToolId): void {
     tool = id;
@@ -933,9 +1018,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       foot.changed(null);
       hidden.show(scope.script);
       if (change.parts.includes('seats')) followOwner();
-      const kind = kindOf(chosen);
-      if (kind !== null && change.parts.some((part) => part === 'seats' || part === 'units'))
-        showKindOptions(kind);
+      if (change.parts.some((part) => part === 'seats' || part === 'units')) showProperties();
       return;
     }
     if (

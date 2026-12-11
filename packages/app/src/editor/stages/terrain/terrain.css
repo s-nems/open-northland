@@ -9,11 +9,14 @@
 .on-hud.editor .editor-terrain:focus-visible {
   box-shadow: none;
 }
-.on-hud
-  .editor-terrain
-  :is(.editor-palette, .editor-terrain__section, .editor-terrain__row, .editor-slider)[hidden],
+.on-hud .editor-terrain :is(.editor-palette, .editor-terrain__section, .editor-slider)[hidden],
 .on-hud .editor-terrain .editor-note[hidden] {
   display: none;
+}
+/* The tool's card (controls/tool-card/) takes the height the tool grid leaves; its own group holds the
+   palette, which scrolls its grounds. */
+.on-hud .editor-terrain > .editor-toolcard {
+  flex: 1 1 auto;
 }
 
 /* ---------- the tool grid ---------- */
@@ -84,46 +87,10 @@
 }
 
 /* ---------- the chosen tool's options ---------- */
-/* The tool's name, with „Próbnik” at the right for the tools it serves. */
-.on-hud .editor-terrain__head {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 4px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid #fff2;
-}
-.on-hud .editor-terrain__sampler[hidden] {
-  display: none;
-}
-.on-hud .editor-terrain__title {
-  margin: 0;
-  color: var(--text-hi);
-  font: 700 14px var(--font-caps);
-  letter-spacing: 0.06em;
-}
 .on-hud .editor-terrain__section {
   display: grid;
   flex-shrink: 0;
   gap: 6px;
-}
-.on-hud .editor-terrain__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: var(--editor-min-target);
-}
-.on-hud .editor-terrain__row .on-segmented {
-  width: 170px;
-}
-.on-hud .editor-terrain__row--wide .on-segmented {
-  width: 250px;
-}
-.on-hud .editor-terrain .on-segmented > button {
-  min-height: var(--editor-min-target);
 }
 /* A switch's pointer target reaches 32 x 32 px around its pill. */
 .on-hud .editor-terrain .on-switch::before {

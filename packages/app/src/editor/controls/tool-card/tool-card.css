@@ -1,0 +1,179 @@
+/* The settings card of what a stage has armed (card.ts): a head that names it and never scrolls, then
+   groups of rows under quiet captions. Every row shares one caption column, so the controls start on one
+   line down the card. */
+
+.on-hud .editor-toolcard {
+  --editor-caption: 118px;
+  --editor-inspector-caption: var(--editor-caption);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.on-hud .editor-toolcard[hidden],
+.on-hud
+  .editor-toolcard
+  :is(.editor-toolcard__body, .editor-toolcard__group, .editor-toolcard__art, .editor-row)[hidden] {
+  display: none;
+}
+.on-hud .editor-toolcard__head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--editor-min-target);
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+}
+.on-hud .editor-toolcard__art {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #0006;
+  border-radius: 3px;
+  background: #0003;
+}
+.on-hud .editor-toolcard__art img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.on-hud .editor-toolcard__names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+/* One line each, so another thing of the same kind moves nothing under the head. */
+.on-hud .editor-toolcard__title,
+.on-hud .editor-toolcard__kind,
+.on-hud .editor-toolcard__under > * {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-toolcard__title {
+  color: var(--text-hi);
+  font: 700 14px var(--font-caps);
+  letter-spacing: 0.06em;
+}
+.on-hud .editor-toolcard__kind {
+  color: var(--muted);
+  font-size: 13px;
+}
+.on-hud .editor-toolcard__aside {
+  flex-shrink: 0;
+}
+.on-hud .editor-toolcard__kind[hidden],
+.on-hud .editor-toolcard__aside > [hidden],
+.on-hud .editor-toolcard__under:not(:has(> :not([hidden]))),
+.on-hud .editor-toolcard__aside:not(:has(> :not([hidden]))) {
+  display: none;
+}
+/* The groups scroll under the head where the card has less room than they take. */
+.on-hud .editor-toolcard__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  /* Room for a focus ring at the body's edges, which its scrolling would cut. */
+  margin: 0 -4px;
+  padding: 0 4px 4px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-toolcard__group {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+/* A group takes the card's free height while it shows a part that scrolls a list of its own, and keeps
+   what that part asks for at least. */
+.on-hud .editor-toolcard__group:has(> [data-fills]:not([hidden])) {
+  flex: 1 1 auto;
+}
+/* A group's caption, a hairline running from it to the card's edge. */
+.on-hud .editor-toolcard__caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--bronze-hi);
+  font: 700 11.5px var(--font-caps);
+  letter-spacing: 0.1em;
+}
+.on-hud .editor-toolcard__caption[hidden] {
+  display: none;
+}
+.on-hud .editor-toolcard__caption::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--bronze) 30%, transparent);
+}
+
+/* A named control on one line (rows.ts). */
+.on-hud .editor-row {
+  display: grid;
+  grid-template-columns: var(--editor-caption, 118px) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-row > .on-segmented {
+  width: 100%;
+}
+.on-hud .editor-row .on-segmented > button,
+.on-hud .editor-toolcard .on-segmented > button {
+  min-height: var(--editor-min-target);
+}
+/* A row's caption reads quieter than its value, on every row of a card alike. */
+.on-hud .editor-toolcard :is(.editor-row__caption, .editor-slider > span:first-child) {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* A switch, then its caption, then what the caption adds as things stand (rows.ts). */
+.on-hud .editor-switch-row {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  cursor: pointer;
+}
+.on-hud .editor-switch-row[hidden],
+.on-hud .editor-switch-row__hint[hidden] {
+  display: none;
+}
+.on-hud .editor-toolcard .editor-switch-row {
+  min-height: 26px;
+}
+.on-hud .editor-switch-row__hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.on-hud .editor-switch-row:has(.on-switch[aria-disabled="true"]) {
+  cursor: default;
+}
+.on-hud .editor-switch-row:has(.on-switch[aria-disabled="true"]) .editor-switch-row__caption {
+  color: var(--muted);
+}
+/* A part its caller hid leaves the card whatever lays it out when shown. */
+.on-hud .editor-toolcard .editor-toolcard__group > [hidden] {
+  display: none;
+}
+/* A narrow panel gives the controls more of the line. */
+@container editor-panel (max-width: 360px) {
+  .on-hud .editor-toolcard {
+    --editor-caption: 96px;
+  }
+}

@@ -17,6 +17,7 @@ import { brushOutlineShape, type OutlineShape } from '../../brush/outline.js';
 import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { noteLine } from '../../controls/note.js';
 import { withRecent } from '../../controls/recent.js';
+import { createToolCard } from '../../controls/tool-card/card.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import { groundName } from '../../reading/grounds.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
@@ -215,7 +216,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   // ---------- the panel ----------
   const root = element('div', 'editor-stage__body editor-terrain');
   const tools = createToolGrid(words, (tool) => choose({ tool }));
-  const title = element('h3', 'editor-terrain__title');
   /** „Próbnik”: the next click on the map takes what Alt + click takes there. */
   const sampler = button('on-button editor-terrain__sampler');
   write(sampler, words.sampler.name);
@@ -235,8 +235,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       cancelled: () => focusBack(sampler),
     });
   });
-  const head = element('div', 'editor-terrain__head');
-  head.append(title, sampler);
   /** Takes down the note of the last pick the map refused. */
   let unsay: (() => void) | null = null;
   const say = (text: string): void => {
@@ -293,6 +291,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const vertexOf = (node: Tile): Vertex => vertexOfNode(node.col, node.row, terrain.width, terrain.height);
   const controls = createTerrainControls({
     words,
+    brush: deps.words.shell.brush,
     arm: armHere,
     heightAt: (node) => {
       const at = vertexOf(node);
@@ -389,19 +388,37 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: palette.element, tools: ['ground'] },
     { node: waterKind.element, tools: ['water'] },
     { node: tints.element, tools: ['tint'] },
-    { node: controls.landOnly, tools: ['tint'] },
     { node: controls.road, tools: ['road'] },
     { node: controls.lift, tools: ['height'] },
-    { node: controls.strength, tools: ['height', 'smooth', 'noise'] },
     { node: controls.height, tools: ['level'] },
     { node: controls.smooth, tools: ['smooth'] },
-    { node: controls.brush, tools: BRUSH_TOOLS },
-    { node: controls.protect, tools: ['ground', 'water', 'height', 'smooth', 'noise', 'level'] },
     { node: weather.panel, tools: ['weather'] },
     { node: fix.panel, tools: ['fix'] },
     { node: region.panel, tools: ['select'] },
   ];
-  root.append(tools.element, head, ...sections.map((section) => section.node));
+  const brushRows: typeof sections = [
+    { node: controls.brushSize, tools: BRUSH_TOOLS },
+    { node: controls.brushShape, tools: BRUSH_TOOLS },
+    { node: controls.strength, tools: ['height', 'smooth', 'noise'] },
+  ];
+  const limits: typeof sections = [
+    { node: controls.landOnly, tools: ['tint'] },
+    { node: controls.protect, tools: ['ground', 'water', 'height', 'smooth', 'noise', 'level'] },
+  ];
+  const rows = [...sections, ...brushRows, ...limits];
+  // The tool's own choices, then its brush, then where the brush may act: the order every stage keeps.
+  const card = createToolCard([
+    {
+      id: 'own',
+      caption: null,
+      parts: sections.map((section) => section.node),
+      fills: [palette.element, tints.element],
+    },
+    { id: 'brush', caption: words.card.brush, parts: brushRows.map((row) => row.node) },
+    { id: 'where', caption: words.card.where, parts: limits.map((row) => row.node) },
+  ]);
+  card.aside.append(sampler);
+  root.append(tools.element, card.element);
 
   /** What the tool does with the mouse, as the status bar says it. */
   const mouseOf = (): ToolMouse =>
@@ -437,18 +454,19 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const show = (): void => {
     const { tool } = options;
     tools.show(tool);
-    write(title, words.tools[tool].name);
+    card.name({ title: words.tools[tool].name, kind: null });
     setTip(sampler, tool === 'tint' ? words.sampler.tintTip : words.sampler.groundTip);
     // A control that leaves with its tool hands the keyboard to the tool's tile.
     const held = document.activeElement;
     const sampled = SAMPLED_TOOLS.has(tool);
     if (!sampled && held === sampler) tools.focus(tool);
     setHidden(sampler, !sampled);
-    for (const section of sections) {
-      const hides = !section.tools.includes(tool);
-      if (hides && held instanceof HTMLElement && section.node.contains(held)) tools.focus(tool);
-      setHidden(section.node, hides);
+    for (const row of rows) {
+      const hides = !row.tools.includes(tool);
+      if (hides && held instanceof HTMLElement && row.node.contains(held)) tools.focus(tool);
+      setHidden(row.node, hides);
     }
+    card.lay();
     palette.show(options.ground, recent);
     tints.show(options.tint, recentTints);
     waterKind.show(options.water);

@@ -1,12 +1,15 @@
 import { type ClipboardEntry, isResampled, type RegionTurn } from '@open-northland/editor/terrain';
 import type { CellBox } from '@open-northland/render/data';
 import { button, element, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
+import { switchRow } from '../../../controls/tool-card/rows.js';
 import { KEY_NAMES } from './keys.js';
 import type { RegionMode } from './region-tool.js';
+
+/** The key of „Razem z obiektami”, which finds the switch again. */
+const WITH_OBJECTS_KEY = 'region.withObjects';
 
 export interface RegionPanelDeps {
   readonly words: EditorMessages['terrain'];
@@ -78,17 +81,14 @@ export function createRegionPanel(deps: RegionPanelDeps): RegionPanel {
   const turnRow = element('div', 'editor-region__actions');
   turnRow.append(...Object.values(turns).map(({ control }) => control));
   const copied = element('p', 'editor-note');
-  const objectsSwitch = createSwitch(
+  const objects = switchRow(
     words.withObjects,
     formatMessage(deps.words.toolTip, { tip: words.withObjectsTip, key: 'Enter' }),
+    WITH_OBJECTS_KEY,
     deps.withObjects,
   );
-  const switchRow = element('div', 'editor-terrain__row');
-  const switchLabel = element('span', '');
-  write(switchLabel, words.withObjects);
-  switchRow.append(switchLabel, objectsSwitch.element);
   const stays = noteLine(words.stays);
-  panel.append(state, actionRow, layoutLabel, turnRow, copied, switchRow, stays);
+  panel.append(state, actionRow, layoutLabel, turnRow, copied, objects.row, stays);
 
   const sizeOf = (box: CellBox) => ({
     columns: box.maxCol - box.minCol + 1,
@@ -155,7 +155,7 @@ export function createRegionPanel(deps: RegionPanelDeps): RegionPanel {
       }
       actions.paste.control.setAttribute('aria-pressed', String(mode === 'paste'));
       write(copied, held === null ? words.nothingCopied : copiedText(held));
-      objectsSwitch.update(withObjects, true);
+      objects.control.update(withObjects, true);
     },
   };
 }

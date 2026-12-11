@@ -67,6 +67,13 @@ export const shell = {
   play,
   save,
   help: '帮助：快捷键（F1）',
+  brush: {
+    size: '画笔大小',
+    sizeTip: '画笔的宽度，以地块计。[ 和 ] 键缩小和放大画笔',
+    shape: '形状',
+    circle: '圆形',
+    square: '方形',
+  },
   splitter: '面板宽度',
   splitterTip: '拖动以改变面板宽度。方向键也可以改变，双击或按 Enter 恢复默认宽度',
   panelStretch: '把面板拉满整个窗口',

@@ -5,7 +5,7 @@ import { createTreeNav, treeEntries } from '../../../../../src/editor/stages/obj
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 
 const WORDS = (await loadEditorMessages('pol')).objects;
-const OWN = { caption: null, label: 'Co stawiasz', all: 'Wszystko', allTip: 'Cały katalog' };
+const OWN = { label: 'Co stawiasz', all: 'Wszystko', allTip: 'Cały katalog' };
 /** A catalogue of plants, fish and goods: „Przyroda” of two sections, „Zasoby” of one, no other. */
 const PRESENT: ReadonlySet<ObjectSection> = new Set(['plants', 'fish', 'goods']);
 
@@ -54,6 +54,12 @@ describe('the navigation of the catalogue’s tree', () => {
         ['Ławice ryb', 'true'],
       ],
     ]);
+    // The sections are plain words under the departments' chips, not a second row of the same buttons.
+    const section = chip('Rośliny');
+    expect([
+      section?.classList.contains('on-button'),
+      chip('Przyroda')?.classList.contains('on-button'),
+    ]).toEqual([false, true]);
     // A department of one section shows no row of sections.
     nav.show('supplies');
     expect(shown('sections')).toEqual([]);

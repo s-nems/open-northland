@@ -20,7 +20,6 @@ import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
-import { countedLabel } from '../../../units/list.js';
 import { inspectorRow } from '../inspector/parts.js';
 
 export type Person = Extract<OwnedUnit, { kind: 'person' }>;
@@ -77,24 +76,17 @@ export interface EquipmentHolder {
  * class weapon or why there is none, unless `weaponLine` leaves it to a list above; a picker per slot every
  * one of the trades may fill with the goods all of them may hold there, each by the game's icon and name,
  * and the four carried places, „brak” emptying one. A place where the people differ shows „różne”, and
- * one line names the slots only some of them may fill. Untitled, the block leaves its title to the
- * panel it stands in.
+ * one line names the slots only some of them may fill. The panel it stands in gives it its title.
  */
 export function equipmentBlock(
   deps: EquipmentBlockDeps,
   holder: EquipmentHolder,
-  {
-    titled = true,
-    weapon,
-    weaponLine = true,
-  }: { readonly titled?: boolean; readonly weapon?: HTMLElement | null; readonly weaponLine?: boolean } = {},
+  { weapon, weaponLine = true }: { readonly weapon?: HTMLElement | null; readonly weaponLine?: boolean } = {},
 ): HTMLElement[] {
   const own = deps.words.objects.properties.equipment;
   const slotNames = messages().hud.equipmentSlots;
   const { equipment } = deps.choices;
   const { jobs } = holder;
-  const heading = countedLabel(own.title, holder.count);
-  const title = titled ? [heading] : [];
   /** The goods every trade may hold in `slot`, in the order the first trade lists them. */
   const shared = (slot: Category): readonly NamedSlug[] => {
     const [first, ...others] = jobs;
@@ -129,9 +121,9 @@ export function equipmentBlock(
         ];
   const picked = weapon === undefined || weapon === null ? [] : [weapon];
   if (shown.size === 0) {
-    if (absentLine.length > 0) return [...title, ...picked, ...absentLine];
-    if (holder.empty === undefined) return picked.length === 0 ? [] : [...title, ...picked];
-    return [...title, ...picked, noteLine(holder.empty)];
+    if (absentLine.length > 0) return [...picked, ...absentLine];
+    if (holder.empty === undefined) return picked;
+    return [...picked, noteLine(holder.empty)];
   }
 
   const pick = (place: EquipmentPlace, caption: string, goods: readonly NamedSlug[]) => {
@@ -160,7 +152,7 @@ export function equipmentBlock(
   };
 
   const [job] = jobs;
-  const nodes: HTMLElement[] = [...title];
+  const nodes: HTMLElement[] = [];
   if (picked.length > 0) nodes.push(...picked);
   else if (weaponLine && jobs.length === 1 && job !== undefined) nodes.push(noteLine(weaponNote(deps, job)));
   for (const slot of slots) {

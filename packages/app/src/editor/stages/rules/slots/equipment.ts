@@ -116,7 +116,7 @@ export function equipmentParts(
     empty: deps.words.objects.properties.equipment.nothing,
     pick: (place, good) => give(equippedWith(goods, place, good, equipSlot)),
   };
-  const parts = equipmentBlock({ words: deps.words, ...deps.equipment }, holder, { titled: false });
+  const parts = equipmentBlock({ words: deps.words, ...deps.equipment }, holder);
   if (goods.length > 0) parts.push(wide(deps.words.rules.slots.leaveOut, () => give([])));
   if (outfit.others.length > 0) {
     const names = outfit.others.map((good) => deps.reading.names.content('good', good));

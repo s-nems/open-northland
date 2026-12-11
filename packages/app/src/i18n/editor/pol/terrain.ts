@@ -113,6 +113,7 @@ export const terrain = {
       mouse: 'rysuje obszar pogody',
     },
   },
+  card: { brush: 'Pędzel', where: 'Gdzie działa' },
   toolTip: '{tip} ({key})',
   palette: {
     search: {
@@ -176,11 +177,6 @@ export const terrain = {
     pickingGround: 'Wskaż pole, z którego pobrać podłoże',
     pickingTint: 'Wskaż pole, z którego pobrać barwę',
   },
-  size: 'Rozmiar pędzla',
-  sizeTip: 'Szerokość pędzla w polach. Klawisze [ i ] zmniejszają i zwiększają pędzel',
-  shape: 'Kształt',
-  circle: 'Koło',
-  square: 'Kwadrat',
   protect: 'Chroń ręcznie poprawione pola',
   protectTip:
     'Pędzel omija pola poprawione ręcznie: zostawia ich styki podłoży i cień, a hexom z kółkiem w widoku „Chodzenie i budowa” szybkość chodzenia zapisaną w mapie',
@@ -254,7 +250,7 @@ export const terrain = {
     nothingTinted: 'Nic się nie zmieniło: pola mają już tę barwę albo to woda, którą „Tylko ląd” omija.',
   },
   road: {
-    mode: 'Pędzel',
+    mode: 'Lewy przycisk',
     lay: 'Droga',
     remove: 'Usuń drogę',
     width: 'Szerokość',

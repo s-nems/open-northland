@@ -18,6 +18,7 @@ import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
 import { createNote } from '../../../controls/note.js';
 import { type CatalogueEntry, isFigureEntry, type OwnedEntry } from '../catalogue/entries.js';
 import { type PeopleTile, type PeopleTiles, sameIdentity } from '../catalogue/people.js';
+import { inspectorSections, type SectionFolds } from '../inspector/parts.js';
 import { behaviourRows, IGNORES_ORDERS } from './behaviour.js';
 import { type BodyHolder, bodyBlock } from './body.js';
 import { type EquipmentHolder, equipmentBlock } from './equipment.js';
@@ -83,7 +84,12 @@ export interface PlacingKit {
   take(entry: OwnedEntry, kit: PersonKit | undefined): void;
 }
 
+/** The fold of the kit's „Wyposażenie”, apart from a placed person's. */
+const EQUIPMENT_FOLD = 'placing.equipment';
+
 export interface PlacingKitDeps extends IdentityListsDeps {
+  /** Which sections the author folded, kept with the inspector's. */
+  readonly folds: SectionFolds;
   /** The tiles of „Ludzie”, the persons of each sharing one kit. */
   readonly people: Pick<PeopleTiles, 'tileOf'>;
   /** Place `entry` from now on, as a list of his tile picked him. */
@@ -122,7 +128,8 @@ const settlerProfession = (profession: string): boolean =>
 
 /**
  * The kit choice of „Postaw”, the blocks of a placed person's properties for the armed kind: the lists of
- * his tile first, then his body, „Nie słucha rozkazów” and his goods. The persons of a tile share one kit,
+ * his tile first, then his body, „Nie słucha rozkazów” and his goods, folded until the kit holds one. The
+ * persons of a tile share one kit,
  * which a pick fits to the trade picked, saying what it took away; the good a gatherer is held to is his
  * trade's own. A kind on a tile of its own keeps its own kit.
  */
@@ -249,6 +256,22 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
       },
       new Set([IGNORES_ORDERS]),
     );
+  /** „Wyposażenie” under a head that folds it, as a placed person's: most people are placed without. */
+  const equipmentSection = (entry: OwnedEntry, weaponLine: boolean): HTMLElement[] => {
+    const goods = goodsIn(kitFor(entry)?.equipment);
+    return inspectorSections(
+      [
+        {
+          id: EQUIPMENT_FOLD,
+          title: deps.words.objects.properties.equipment.title,
+          ...(goods > 0 ? { count: goods } : {}),
+          rows: equipmentBlock(deps, equipmentOf(entry), { weaponLine }),
+          startsFolded: goods === 0,
+        },
+      ],
+      deps.folds,
+    );
+  };
   function draw(): void {
     const lists = shown === null ? [] : listsOf(shown);
     // „Broń” of a soldier's tile names his weapon, which „Wyposażenie” leaves to it.
@@ -260,7 +283,7 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
             ...lists,
             ...bodyBlock(deps, bodyOf(shown)),
             ...behaviourOf(shown),
-            ...(armed(shown) ? equipmentBlock(deps, equipmentOf(shown), { weaponLine: !weaponListed }) : []),
+            ...(armed(shown) ? equipmentSection(shown, !weaponListed) : []),
           ];
     const key = focusedKey(root);
     setChildren(root, nodes);

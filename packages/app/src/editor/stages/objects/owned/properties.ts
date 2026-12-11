@@ -198,7 +198,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     return {
       id: 'equipment',
       title: own.equipment.title,
-      rows: equipmentBlock(deps, holder, { titled: false, weapon: weaponRow(deps, notes, unit) }),
+      rows: equipmentBlock(deps, holder, { weapon: weaponRow(deps, notes, unit) }),
     };
   };
   /** The sections in the order the inspector lays them; a kind of unit shows those that answer it. */

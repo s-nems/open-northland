@@ -11,10 +11,8 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { layChipRows } from './chip-rows.js';
 
-/** The words of one navigation: its caption, if it shows one, its accessible name, and the chip for
- *  everything with its tooltip. */
+/** The words of one navigation: its accessible name, and the chip for everything with its tooltip. */
 export interface TreeNavWords {
-  readonly caption: string | null;
   readonly label: string;
   readonly all: string;
   readonly allTip: string;
@@ -44,10 +42,10 @@ export interface TreeNav {
 }
 
 /**
- * The catalogue's tree as two rows of chips: everything and the departments `present` holds a section of,
- * and under them, smaller, the sections of the department chosen, where it has more than one. One tab
- * stop the arrows walk, Up and Down between the rows. A click chooses its filter: a department its whole,
- * a section its own.
+ * The catalogue's tree as two rows: chips for everything and the departments `present` holds a section
+ * of, and under them the sections of the department chosen, where it has more than one, as a strip of
+ * words that wraps whole words. One tab stop the arrows walk, Up and Down between the rows. A click
+ * chooses its filter: a department its whole, a section its own.
  */
 export function createTreeNav(
   words: Pick<EditorMessages['objects'], 'departments' | 'sections'>,
@@ -61,7 +59,7 @@ export function createTreeNav(
   root.setAttribute('role', 'toolbar');
   root.setAttribute('aria-label', own.label);
   const departmentRow = element('div', 'editor-objects__chips editor-objects__departments');
-  const sectionRow = element('div', 'editor-objects__chips editor-objects__sections');
+  const sectionRow = element('div', 'editor-objects__sections');
   const allChip = button('on-button editor-objects__chip');
   write(allChip, own.all);
   setTip(allChip, own.allTip);
@@ -77,7 +75,7 @@ export function createTreeNav(
   const sectionChips = new Map(
     tree.flatMap(({ sections }) =>
       sections.map((section) => {
-        const chip = button('on-button editor-objects__chip editor-objects__section');
+        const chip = button('editor-objects__section');
         chip.dataset.section = section;
         write(chip, words.sections[section].label);
         setTip(chip, words.sections[section].tip);
@@ -87,15 +85,9 @@ export function createTreeNav(
     ),
   );
   departmentRow.append(allChip, ...departmentChips.map(({ chip }) => chip));
-  if (own.caption !== null) {
-    const caption = element('span', 'editor-objects__caption');
-    write(caption, own.caption);
-    root.append(caption);
-  }
   root.append(departmentRow, sectionRow);
   sectionRow.hidden = true;
   const departmentLayout = layChipRows(departmentRow, signal);
-  const sectionLayout = layChipRows(sectionRow, signal);
   /** The section chips shown: those of the open department, where it has more than one. */
   let open: readonly HTMLButtonElement[] = [];
   /** The department row's chip pressed when it was last laid out, null before it first shows. */
@@ -131,7 +123,6 @@ export function createTreeNav(
         open = next;
         setChildren(sectionRow, open);
         sectionRow.hidden = open.length === 0;
-        sectionLayout.lay();
       }
       roving.rest();
     },

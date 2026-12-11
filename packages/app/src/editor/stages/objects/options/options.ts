@@ -17,7 +17,6 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { createSwitch, type Switch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
@@ -26,6 +25,7 @@ import { noteLine } from '../../../controls/note.js';
 import { createNumberField } from '../../../controls/number-field.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { findsWords } from '../../../controls/search-words.js';
+import { switchRow } from '../../../controls/tool-card/rows.js';
 import { seatInk } from '../../../shell/seat-ink.js';
 import { depositUnits } from '../amounts.js';
 import {
@@ -35,6 +35,7 @@ import {
   type LevelField,
   objectSearchWords,
 } from '../catalogue/entries.js';
+import type { PlaceMode } from '../tools/keys.js';
 import { type ChestRewardName, chestChoices } from './chest-choices.js';
 
 /** A player a placed wall or unit may belong to: its script number, its lobby colour, its name, whether
@@ -61,8 +62,6 @@ export interface PlaceOptionsDeps {
   readonly onOwner: (owner: number | null) => void;
   /** The author switched „Nieskończone złoże” on a deposit kind. */
   readonly onInfinite?: (on: boolean) => void;
-  /** The author switched „Zastępuj”, which only placing offers. */
-  readonly onReplace?: (on: boolean) => void;
   /** The ways to Gracze a unit's owner offers: „Postaw start” of a player without units and the stage
    *  itself; the properties of a placed object offer none. */
   readonly starts?: {
@@ -73,47 +72,40 @@ export interface PlaceOptionsDeps {
   };
 }
 
+/** How the options of a kind stand. */
+export interface KindOptionsView {
+  readonly level: number;
+  readonly owner: number | null;
+  /** The way „Postaw” places the kind, null for the properties of a placed object: a click places one
+   *  animal of a herd, and a stroke sows no infinite deposit, which the options say. */
+  readonly placing: PlaceMode | null;
+  /** A deposit's „Nieskończone złoże”. */
+  readonly infinite: boolean;
+  /** „Losowo” of the level, chosen or not; null where it is not offered. */
+  readonly random: boolean | null;
+}
+
 export interface PlaceOptions {
+  /** The kind's own properties; hidden while none of them shows. */
   readonly element: HTMLElement;
-  /** The owner's row, which a caller may lay elsewhere than in `element`; `show` hides it as there. */
+  /** The owner's row, which stands in `element` until a caller lays it elsewhere; `show` hides it as
+   *  there. */
   readonly owner: HTMLElement;
-  /** „Zastępuj”'s row, which holds for a set too, so it stands out of `element`. */
-  readonly replace: HTMLElement;
-  /** Show the options of `entry` at `level` and `owner`; with `placing` a herd shows no size, which is
-   *  the brush's. `infinite` is a deposit's „Nieskończone złoże”, null where it is not offered; `random`
-   *  offers „Losowo” of the level, chosen or not, null where it is not. */
-  show(
-    entry: CatalogueEntry,
-    level: number,
-    owner: number | null,
-    placing: boolean,
-    infinite?: boolean | null,
-    random?: boolean | null,
-  ): void;
-  /** Show only „Nieskończone złoże” for a set of deposits in single placing. */
-  showInfiniteOnly(infinite: boolean): void;
-  /** Show „Zastępuj” as `on` says, or hide it with null for a choice that replaces nothing. */
-  showReplace(on: boolean | null): void;
+  /** Show the options of `entry` as `view` says. */
+  show(entry: CatalogueEntry, view: KindOptionsView): void;
+  /** Show only „Nieskończone złoże” for a set of deposits, as `placing` takes it. */
+  showInfiniteOnly(infinite: boolean, placing: PlaceMode): void;
 }
 
-/** A switch with its caption after it, as the options of „Postaw” lay each. */
-export function optionSwitch(
-  label: string,
-  tip: string,
-  toggle: (on: boolean) => void,
-): { readonly row: HTMLElement; readonly control: Switch } {
-  const row = element('label', 'editor-objects__all');
-  const caption = element('span', 'editor-objects__caption');
-  write(caption, label);
-  const control = createSwitch(label, tip, toggle);
-  row.append(control.element, caption);
-  return { row, control };
-}
-
-/** The key of the condition's field, which the keyboard finds again once the options are drawn anew. */
-const CONDITION_KEY = 'objects.condition';
-/** The key of the infinite deposit switch, which the keyboard finds again once the options are drawn anew. */
-const INFINITE_KEY = 'objects.infinite';
+/** The keys of the options' controls, which the keyboard finds again once the options are drawn anew. */
+export const OPTION_KEYS = {
+  owner: 'objects.owner',
+  level: 'objects.level',
+  condition: 'objects.condition',
+  infinite: 'objects.infinite',
+  herd: 'objects.herd',
+  shoal: 'objects.shoal',
+} as const;
 /** The level list's entry of „Losowo”, beside the levels' numbers. */
 const RANDOM_LEVEL = 'random';
 
@@ -140,6 +132,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const chips = element('div', 'editor-objects__owners');
   chips.setAttribute('role', 'radiogroup');
   chips.setAttribute('aria-label', words.options.owner);
+  chips.setAttribute(KEY_ATTRIBUTE, OPTION_KEYS.owner);
   const noPlayers = noteLine(words.options.noPlayers);
   // For a unit: who has no start yet, each with the way to place one, or that there is nobody to own it.
   const starts = element('div', 'editor-objects__starts');
@@ -156,6 +149,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     active: '',
     onPick: (id) => (id === RANDOM_LEVEL ? deps.onRandomLevel?.() : deps.onLevel(Number(id))),
   });
+  levels.button.setAttribute(KEY_ATTRIBUTE, OPTION_KEYS.level);
   const chestSearch = createSearchField(
     {
       placeholder: words.options.chestSearch,
@@ -178,11 +172,13 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     tip: string,
     range: typeof HERD_SIZE | typeof SHOAL_FISH,
     refusal: string,
+    key: string,
   ) => {
     const row = element('label', 'editor-objects__field');
     const label = element('span', 'editor-objects__caption');
     write(label, caption);
     const field = createNumberField(caption, tip, range, refusal, (count) => deps.onLevel(count));
+    field.input.setAttribute(KEY_ATTRIBUTE, key);
     row.append(label, field.input, field.note);
     return { row, field };
   };
@@ -191,12 +187,16 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     formatMessage(words.options.herdSizeTip, { least: HERD_SIZE.least, most: HERD_SIZE.most }),
     HERD_SIZE,
     formatMessage(words.options.herdSizeRefused, { least: HERD_SIZE.least, most: HERD_SIZE.most }),
+    OPTION_KEYS.herd,
   );
+  // Placing singly, a click puts one animal: the line says where the herd's size went.
+  const herdSingle = noteLine(words.card.herdSingle);
   const shoal = countRow(
-    words.options.amount,
+    words.options.shoalFish,
     formatMessage(words.options.shoalFishTip, { least: SHOAL_FISH.least, most: SHOAL_FISH.most }),
     SHOAL_FISH,
     formatMessage(words.options.shoalFishRefused, { least: SHOAL_FISH.least, most: SHOAL_FISH.most }),
+    OPTION_KEYS.shoal,
   );
   // A wall's or a gate's condition, typed in percent and told as its kind's level.
   let conditionOf: LandscapeEntry | null = null;
@@ -213,18 +213,30 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
         if (conditionOf !== null) deps.onLevel(conditionLevel(conditionOf.kind, pct));
       },
     );
-    field.input.setAttribute(KEY_ATTRIBUTE, CONDITION_KEY);
+    field.input.setAttribute(KEY_ATTRIBUTE, OPTION_KEYS.condition);
     row.append(label, field.input, field.note);
     return { row, field };
   })();
-  const infiniteSwitch = optionSwitch(words.options.infinite, words.options.infiniteTip, (on) =>
-    deps.onInfinite?.(on),
+  const infiniteSwitch = switchRow(
+    words.options.infinite,
+    words.options.infiniteTip,
+    OPTION_KEYS.infinite,
+    (on) => deps.onInfinite?.(on),
   );
-  infiniteSwitch.control.element.setAttribute(KEY_ATTRIBUTE, INFINITE_KEY);
   setHidden(infiniteSwitch.row, true);
-  root.append(ownerRow, infiniteSwitch.row, levelRow, condition.row, herd.row, shoal.row);
-  const replace = optionSwitch(words.options.replace, words.options.replaceTip, (on) => deps.onReplace?.(on));
-  setHidden(replace.row, true);
+  // The switch stands over the amount it hides, so a press leaves it under the pointer.
+  root.append(ownerRow, infiniteSwitch.row, levelRow, condition.row, herd.row, herdSingle, shoal.row);
+  /** „Nieskończone złoże” as it stands; a stroke sows none, so the brush shows it off and says why. */
+  const showInfinite = (infinite: boolean, placing: PlaceMode | null): void => {
+    const brushing = placing === 'brush';
+    setHidden(infiniteSwitch.row, false);
+    infiniteSwitch.control.update(infinite && !brushing, !brushing);
+    infiniteSwitch.hint(brushing ? words.card.singleOnly : null);
+  };
+  /** The block leaves while none of its rows shows, so the group that holds it knows it is empty. */
+  const settle = (): void => {
+    setHidden(root, ![...root.children].some((row) => row instanceof HTMLElement && !row.hidden));
+  };
 
   /** Each chip made so far by the seat it picks, null for „niczyje”: a chip stays while its player does,
    *  so the one the author pressed keeps the keyboard. */
@@ -305,9 +317,9 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   return {
     element: root,
     owner: ownerRow,
-    replace: replace.row,
-    showInfiniteOnly(infinite) {
+    showInfiniteOnly(infinite, placing) {
       setHidden(herd.row, true);
+      setHidden(herdSingle, true);
       setHidden(shoal.row, true);
       setHidden(ownerRow, true);
       conditionOf = null;
@@ -317,16 +329,14 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       setHidden(chestEmpty, true);
       shown = null;
       chestSearch.input.value = '';
-      setHidden(infiniteSwitch.row, false);
-      infiniteSwitch.control.update(infinite, true);
+      showInfinite(infinite, placing);
+      settle();
     },
-    showReplace(on) {
-      setHidden(replace.row, on === null);
-      if (on !== null) replace.control.update(on, true);
-    },
-    show(entry, level, owner, placing, infinite = false, random = null) {
+    show(entry, { level, owner, placing, infinite, random }) {
       // Single placing puts one animal; a herd's size is the brush's.
-      setHidden(herd.row, entry.thing !== 'herd' || placing);
+      const oneAnimal = entry.thing === 'herd' && placing === 'single';
+      setHidden(herd.row, entry.thing !== 'herd' || oneAnimal);
+      setHidden(herdSingle, !oneAnimal);
       setHidden(shoal.row, entry.thing !== 'shoal');
       if (entry.thing === 'herd') herd.field.show(level);
       if (entry.thing === 'shoal') shoal.field.show(level);
@@ -356,19 +366,20 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       }
       const field: LevelField = entry.thing === 'landscape' ? entry.level : { kind: 'fixed' };
       const isDeposit = entry.thing === 'landscape' && field.kind === 'amount';
-      setHidden(infiniteSwitch.row, !isDeposit || infinite === null);
-      if (isDeposit && infinite !== null) infiniteSwitch.control.update(infinite, true);
+      setHidden(infiniteSwitch.row, !isDeposit);
+      if (isDeposit) showInfinite(infinite, placing);
+      const placed = infinite && placing !== 'brush';
       conditionOf = entry.thing === 'landscape' && field.kind === 'condition' ? entry : null;
       setHidden(condition.row, conditionOf === null);
       if (conditionOf !== null) condition.field.show(conditionPct(conditionOf.kind, level));
-      const hideLevel =
-        field.kind === 'fixed' || field.kind === 'condition' || (isDeposit && infinite === true);
+      const hideLevel = field.kind === 'fixed' || field.kind === 'condition' || (isDeposit && placed);
       setHidden(levelRow, hideLevel);
       setHidden(chestSearch.element, field.kind !== 'chest');
       setHidden(chestEmpty, field.kind !== 'chest');
       if (hideLevel) {
         shown = null;
         chestSearch.input.value = '';
+        settle();
         return;
       }
       const caption = captionOf(words, field);
@@ -376,9 +387,11 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       levels.button.setAttribute('aria-label', caption);
       // Another kind starts with the whole list.
       if (shown?.entry !== entry) chestSearch.input.value = '';
-      if (entry.thing !== 'landscape') return;
-      shown = { entry, choices: levelChoices(words, entry, field, level, deps.chestReward), level, random };
-      showLevels();
+      if (entry.thing === 'landscape') {
+        shown = { entry, choices: levelChoices(words, entry, field, level, deps.chestReward), level, random };
+        showLevels();
+      }
+      settle();
     },
   };
 }

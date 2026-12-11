@@ -102,6 +102,9 @@ and save rules. [`packages/app/AGENTS.md`](../../AGENTS.md) and the root
 - Removing an item still referenced elsewhere confirms in danger red defaulting to „Anuluj”
   (`startOn: 'cancel'`); unreferenced removals apply immediately with „Cofnij” in the toast.
 - Closing or leaving a control returns focus to its opener or the stage panel, never `document.body`.
+- The settings of an armed tool stand in one card (`controls/tool-card/`) under a head naming it, in
+  groups of one order: whose it is, its own properties, how it is placed or painted, where it acts.
+  A new control joins the group it answers; a brush's size and shape come from `brush-rows.ts`.
 - Undoing a step from another stage or scope opens that target and announces the jump.
 
 ## Folder layout
@@ -111,8 +114,10 @@ and save rules. [`packages/app/AGENTS.md`](../../AGENTS.md) and the root
   player detail (`stages/players/plan/host.ts`) and returning each to its stage.
 - Shell and persistence: `shell/`, `menu/`, `first-screen/`, `sub-maps/`, `view/`, `brush/`,
   `layers/`, `save/`, `map-file/`, `uploads/`, `library/`, `versions/`, `check/`.
-- Cross-stage building blocks (kept outside individual stages): `controls/`, `units/`, `marks/`,
-  `tints/` (shared vertex-tint palette), `reading/` (content and rule naming), `rule-lines/` (rule
-  line editors and slot pickers shared with player plans), `agent/`, `agent-panel/`.
+- Cross-stage building blocks (kept outside individual stages): `controls/` (`controls/tool-card/`
+  is the settings card of an armed tool, its rows and the brush rows Teren and Obiekty share),
+  `units/`, `marks/`, `tints/` (shared vertex-tint palette), `reading/` (content and rule naming),
+  `rule-lines/` (rule line editors and slot pickers shared with player plans), `agent/`,
+  `agent-panel/`.
 - Strings live in `packages/app/src/i18n/editor/<lang>/`; tests mirror `src/editor/` under
   `packages/app/test/editor/` with shared helpers in `test/editor/support/`.

@@ -51,9 +51,6 @@ export interface PickerDeps<Entry extends PickerEntry> {
   /** The author chose `entry`: from a tile, „Ostatnie” or search, which `remembered` says puts it in
    *  „Ostatnie”, or as the first entry of a department or a section. */
   readonly onChoose: (entry: Entry, remembered: boolean) => void;
-  /** The owner of what the author places, on one line with the narrowing bars over the tiles, where the
-   *  author sees whom the list is for; null for none. */
-  readonly owner: HTMLElement | null;
   /** The bars over the tiles that narrow what the catalogue offers, as the nation switch does. */
   readonly narrows: readonly PickerNarrow<Entry>[];
 }
@@ -66,11 +63,9 @@ export interface PickerNarrow<Entry> {
   readonly heads: (section: ObjectSection) => boolean;
 }
 
-/** A catalogue: the tree's chips, search, tiles, and „Ostatnie” for the caller to lay. */
+/** A catalogue: the tree's chips, search with „Ostatnie” beside it, and the tiles. */
 export interface Picker<Entry> {
   readonly element: HTMLElement;
-  /** „Ostatnie”, which the caller lays outside `element`; hidden while empty. */
-  readonly recent: HTMLElement;
   /** Show the catalogue with `chosen` pressed, and whether the tool is taken up. */
   show(chosen: Entry, armed: boolean): void;
   /** Put `entry` first in „Ostatnie”, `instead` taken out where given; whether `entry` was not in it. */
@@ -165,7 +160,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   };
   const nav = createTreeNav(
     words,
-    { caption: null, label: words.tree.label, all: words.allKinds.label, allTip: words.allKinds.tip },
+    { label: words.tree.label, all: words.allKinds.label, allTip: words.allKinds.tip },
     present,
     choose,
     lifetime.signal,
@@ -222,10 +217,13 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     deps.onChoose(first, true);
   });
   const tiles = createCatalogueTiles(deps.label, kinds.look, (entry) => deps.onChoose(entry, true));
-  // Whom the list is for: the owner and the people, one line over the tiles.
+  // What narrows the list, as the people does, over the tiles.
   const forRow = element('div', 'editor-objects__for');
-  forRow.append(...(deps.owner === null ? [] : [deps.owner]), ...narrows.map((narrow) => narrow.element));
-  root.append(nav.element, search.element, forRow, tiles.element);
+  forRow.append(...narrows.map((narrow) => narrow.element));
+  // „Ostatnie” shares the search's line where both fit, and wraps under it in a narrow panel.
+  const lead = element('div', 'editor-objects__lead');
+  lead.append(search.element, recentRow);
+  root.append(nav.element, lead, forRow, tiles.element);
 
   /** The heading of `section`'s place in the tree, its department first. */
   const sectionPlace = (section: ObjectSection): string =>
@@ -308,7 +306,6 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
 
   const picker: Picker<Entry> = {
     element: root,
-    recent: recentRow,
     show(next, nextArmed) {
       chosen = next;
       armed = nextArmed;

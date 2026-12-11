@@ -83,7 +83,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
   const shapeOf = (): OutlineShape => brushOutlineShape({ size: deps.options().size, shape: 'circle' });
   const sizeKeys: ToolHint = {
     inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
-    does: words.mouse.eraserSize,
+    does: words.mouse.brushSize,
   };
   const refresh = (): void => {
     const erases = deps.erases();

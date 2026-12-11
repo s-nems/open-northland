@@ -102,11 +102,11 @@ export function behaviourSwitch(
   set: (on: boolean) => void,
   given = false,
 ): HTMLElement {
-  const row = element('label', 'editor-objects__all');
+  const row = element('label', 'editor-switch-row');
   setTip(row, words.tip);
   // What the map has on stands out among its neighbours.
   row.toggleAttribute('data-on', given || held.kind === 'mixed' || held.value);
-  const caption = element('span', '');
+  const caption = element('span', 'editor-switch-row__caption');
   write(caption, held.kind === 'mixed' ? formatMessage(mixed, { name: words.label }) : words.label);
   const control = createSwitch(words.label, words.tip, set);
   control.update(given || (held.kind === 'same' && held.value), !given);

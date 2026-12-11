@@ -69,6 +69,14 @@ export const shell = {
   play,
   save,
   help: 'Aiuto: scorciatoie (F1)',
+  brush: {
+    size: 'Pennello',
+    sizeTip:
+      'La larghezza del pennello in caselle. I tasti [ e ] rimpiccioliscono e ingrandiscono il pennello',
+    shape: 'Forma',
+    circle: 'Cerchio',
+    square: 'Quadrato',
+  },
   splitter: 'Larghezza del pannello',
   splitterTip:
     'Trascina per cambiare la larghezza del pannello. Anche i tasti freccia la cambiano, e un doppio clic o Invio ripristina quella predefinita',

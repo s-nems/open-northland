@@ -1,6 +1,8 @@
-/* The Obiekty stage: the tool tiles, then the tool's block, whose catalogue alone
-   scrolls and shrinks first so the options under it stay in view. Under the pointer the catalogue
-   takes the room the selection's block leaves; with a selection the two share the block. */
+/* The Obiekty stage: the tool tiles, then the tool's block: the catalogue, whose tiles scroll, over the
+   card of settings for what is armed (controls/tool-card/). The card takes the height its rows ask for
+   and the catalogue the rest, down to its least; past that the card's rows scroll under its head. Under
+   the pointer the catalogue takes the room the selection's block leaves; with a selection the two share
+   the block. */
 
 .on-hud .editor-stage__body.editor-objects {
   display: flex;
@@ -97,8 +99,8 @@
   overflow-wrap: anywhere;
   hyphens: auto;
 }
-/* The catalogue's tree (picker/tree-nav.ts): the departments, and under them the sections of the one
-   chosen, smaller, quieter and indented behind a rule, as its parts. */
+/* The catalogue's tree (picker/tree-nav.ts): the departments as chips, and under them the sections of the
+   one chosen as a strip of plain words, the chosen one gold over a gold line. */
 .on-hud .editor-objects__tree {
   display: flex;
   flex-direction: column;
@@ -114,27 +116,44 @@
   padding-inline: 3px;
 }
 .on-hud .editor-objects__sections {
-  margin-left: 6px;
-  padding-left: 8px;
-  border-left: 2px solid color-mix(in srgb, var(--bronze) 60%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  padding: 0 3px;
 }
 .on-hud .editor-objects__sections[hidden] {
   display: none;
 }
-.on-hud.editor .editor-objects__sections > .on-button {
-  min-height: 22px;
-  font-size: 12px;
+/* A section's words stay on one line: the strip wraps between sections, never inside one. */
+.on-hud.editor .editor-objects__section {
+  min-height: 26px;
+  padding: 2px 0 1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: 13px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
 }
-.on-hud.editor .editor-objects__sections > .on-button:not([aria-pressed="true"]) {
-  border-color: color-mix(in srgb, var(--bronze) 40%, transparent);
-  background: #0003;
+.on-hud.editor .editor-objects__section:hover {
+  border-bottom-color: color-mix(in srgb, var(--bronze) 60%, transparent);
+  color: var(--text-hi);
 }
-/* The way „Postaw” places and „Ostatnie”, which wraps under it where the line is short. */
+.on-hud.editor .editor-objects__section[aria-pressed="true"] {
+  border-bottom-color: var(--bronze-hi);
+  color: var(--bronze-hi);
+}
+.on-hud.editor .editor-objects__section[data-empty]:not([aria-pressed="true"]) {
+  opacity: 0.5;
+}
+/* The search, and „Ostatnie” beside it, which wraps under it where the line is short. */
 .on-hud .editor-objects__lead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 6px 10px;
   flex-shrink: 0;
 }
@@ -170,12 +189,12 @@
 .on-hud .editor-objects__recent-kind .on-good {
   zoom: calc(28 / 44);
 }
-/* The search spans the catalogue's width and keeps its own height in the column. */
+/* The search takes the line's free width and keeps its own height. */
 .on-hud .editor-objects .editor-objects__search {
-  flex: none;
+  flex: 1 1 170px;
   min-height: 34px;
 }
-/* Whom the list is for: the owner's chips and the people's emblems on one line where they fit. */
+/* What narrows the list, as the people's emblems do, over the tiles. */
 .on-hud .editor-objects__for {
   display: flex;
   flex-wrap: wrap;
@@ -186,15 +205,8 @@
 .on-hud .editor-objects__for > * {
   max-width: 100%;
 }
-.on-hud .editor-objects__for .editor-objects__field {
-  gap: 4px 6px;
-}
 /* A line or a block whose every part is hidden takes no gap either. */
-.on-hud
-  :is(.editor-objects__for, .editor-objects__options, .editor-objects__lead):not(:has(> :not([hidden]))) {
-  display: none;
-}
-.on-hud .editor-objects__lead > [hidden] {
+.on-hud :is(.editor-objects__for, .editor-objects__options):not(:has(> :not([hidden]))) {
   display: none;
 }
 /* The catalogue with its heading, which shows only under a selection: open, it shares the block with
@@ -229,10 +241,11 @@
 .on-hud .editor-objects__shelf-head[aria-expanded="true"]::before {
   content: "\25BE";
 }
-/* The one part that scrolls and takes the height left; under two rows of tiles the block scrolls. */
+/* The tiles scroll and take the height the card leaves; they keep two rows and the top of a third, which
+   says there is more to scroll to. */
 .on-hud .editor-objects__catalogue {
   flex: 1 1 0;
-  min-height: 160px;
+  min-height: 190px;
   overflow-y: auto;
   border: 1px solid #0006;
   border-radius: 3px;
@@ -244,8 +257,6 @@
 .on-hud .editor-objects__shelf[data-split] .editor-objects__catalogue {
   min-height: 84px;
 }
-/* The catalogue shrinks first and stops at its least height; the picker never shrinks below what it
-   holds, so the options under it never cover it. */
 /* More tiles past the list's lower edge: a shade along that edge says so. */
 .on-hud .editor-objects__catalogue[data-more]::after {
   content: "";
@@ -263,12 +274,35 @@
   flex-direction: column;
   gap: 6px;
 }
-.on-hud .editor-objects__all {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  cursor: pointer;
+/* The card of what is armed: as high as its rows, and no higher than the block leaves beside the
+   catalogue's least, where its rows scroll under its head. Alone, for „Gumka” and „Barwa”, it takes the
+   block. */
+.on-hud .editor-toolcard.editor-objects__card {
+  flex: 0 1 auto;
+  min-height: 96px;
+}
+.on-hud .editor-toolcard.editor-objects__card[data-alone] {
+  flex: 1 1 auto;
+}
+.on-hud .editor-objects__card[data-alone] .editor-toolcard__head {
+  padding-top: 0;
+  border-top: 0;
+}
+/* A typed number keeps a number's width in the control column. */
+.on-hud .editor-toolcard .editor-objects__field > .editor-number {
+  justify-self: start;
+  width: 88px;
+}
+/* „Pojedynczo” and „Pędzlem” span the card, over the brush's rows they bring. */
+.on-hud .editor-objects__card .editor-objects__modes {
+  width: 100%;
+}
+.on-hud .editor-objects__card .editor-objects__modes > button {
+  font-size: 12px;
+}
+/* The shoal's fish come in a frame drawn at a tile's 44 px (picker/thumbs.ts), shown at the head's 38 px. */
+.on-hud .editor-toolcard__art .on-good {
+  zoom: calc(38 / 44);
 }
 .on-hud .editor-objects__heading {
   margin: 6px 6px 0;
@@ -390,6 +424,10 @@
   height: 44px;
   color: var(--bronze-hi);
 }
+.on-hud .editor-toolcard__art .editor-objects__blank {
+  width: 38px;
+  height: 38px;
+}
 .on-hud .editor-objects__blank .on-glyph {
   width: 26px;
   height: 26px;
@@ -499,32 +537,19 @@
     .editor-objects__properties,
     .editor-objects__props,
     .editor-objects__select,
-    .editor-objects__eraser,
-    .editor-objects__scatter,
     .editor-objects__mix,
-    .editor-objects__switches,
-    .editor-objects__all,
     .editor-inspector__rows,
     .editor-objects__recent,
-    .editor-objects__lead,
     .editor-objects__steps
   )[hidden] {
   display: none;
 }
-/* „Gumka”'s block: what it takes off, its width and what a stroke does. */
-.on-hud .editor-objects__eraser {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex-shrink: 0;
-}
-/* „Barwa”'s block: the sample in the tint, the palette taking the free height, the brush and its note. */
+/* „Barwa”'s own part of the card: the sample in the tint over the palette. */
 .on-hud .editor-objects__tint {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: 8px;
-  min-height: 0;
 }
 .on-hud .editor-objects__tint[hidden],
 .on-hud .editor-objects__tint-preview[hidden] {
@@ -546,24 +571,16 @@
   color: var(--text-hi);
   font-size: 13px;
 }
-/* „Rozsiej”'s block: the brush, the density, the switches, „Skład” and what a stroke does. */
-.on-hud .editor-objects__scatter {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex-shrink: 0;
+/* „Gęstość” says its word beside its number, which takes a wider column. */
+.on-hud .editor-slider.editor-objects__worded {
+  grid-template-columns: var(--editor-caption, 118px) minmax(0, 1fr) 84px;
 }
-.on-hud .editor-objects__scatter .editor-objects__worded {
-  grid-template-columns: 118px minmax(0, 1fr) 84px;
-}
+/* „Skład”: its caption on the line of the first chips. */
 .on-hud .editor-objects__mix {
-  align-items: center;
+  align-items: start;
 }
-/* „Różny wiek” and „Zastępuj” share a line, wrapping where a language's words run long. */
-.on-hud .editor-objects__switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
+.on-hud .editor-objects__mix > .editor-row__caption {
+  padding-top: 7px;
 }
 /* The groups the question before erasing names, one line each. */
 .on-hud .editor-objects__groups {
@@ -705,7 +722,7 @@
    sections of rows. A row is a caption column and a control column, so every control starts on one
    line down the panel; a wide row lays its controls under the caption. */
 .on-hud .editor-inspector {
-  --editor-inspector-caption: 104px;
+  --editor-inspector-caption: 118px;
 }
 .on-hud .editor-objects__properties,
 .on-hud .editor-objects__props {
@@ -835,42 +852,41 @@
 .on-hud .editor-inspector .editor-objects__options {
   gap: 8px;
 }
-.on-hud .editor-inspector .editor-objects__field,
-.on-hud :is(.editor-objects__kit, .editor-objects__placing-look) .editor-objects__field {
+.on-hud :is(.editor-inspector, .editor-toolcard) .editor-objects__field {
   display: grid;
-  grid-template-columns: var(--editor-inspector-caption, 104px) minmax(0, 1fr);
+  grid-template-columns: var(--editor-inspector-caption, 118px) minmax(0, 1fr);
   /* A caption stands on the line of its control's words, whatever the control's height. */
   align-items: baseline;
   gap: 4px 10px;
 }
-.on-hud .editor-inspector .editor-objects__field > *,
-.on-hud :is(.editor-objects__kit, .editor-objects__placing-look) .editor-objects__field > * {
+.on-hud :is(.editor-inspector, .editor-toolcard) .editor-objects__field > * {
   grid-column: 2;
   min-width: 0;
 }
-.on-hud .editor-inspector .editor-objects__field > .editor-objects__caption,
-.on-hud
-  :is(.editor-objects__kit, .editor-objects__placing-look)
-  .editor-objects__field
-  > .editor-objects__caption {
+.on-hud :is(.editor-inspector, .editor-toolcard) .editor-objects__field > .editor-objects__caption {
   grid-column: 1;
   overflow-wrap: anywhere;
 }
 .on-hud .editor-inspector .editor-objects__field.editor-inspector__wide > * {
   grid-column: 1 / -1;
 }
-.on-hud .editor-inspector .editor-objects__field[hidden],
-.on-hud .editor-inspector .editor-objects__field > [hidden] {
+.on-hud :is(.editor-inspector, .editor-toolcard) .editor-objects__field[hidden],
+.on-hud :is(.editor-inspector, .editor-toolcard) .editor-objects__field > [hidden] {
   display: none;
 }
 /* A silent note keeps no line in a row: the rows under it would stand apart for nothing. */
-.on-hud
-  :is(.editor-inspector, .editor-objects__kit, .editor-objects__placing-look)
-  .editor-fieldnote.editor-fieldnote--reserved[hidden] {
+.on-hud :is(.editor-inspector, .editor-toolcard) .editor-fieldnote.editor-fieldnote--reserved[hidden] {
   display: none;
 }
-.on-hud :is(.editor-inspector, .editor-objects__kit, .editor-objects__placing-look) .editor-fieldnote {
+.on-hud :is(.editor-inspector, .editor-toolcard) .editor-fieldnote {
   margin: 0;
+}
+/* „Wyposażenie” of the people placed folds as a placed person's does, without the section's own rule. */
+.on-hud .editor-objects__kit .editor-inspector__section {
+  border-top: 0;
+}
+.on-hud .editor-objects__kit .editor-inspector__rows {
+  padding-bottom: 0;
 }
 /* What „Postaw” gives the people it places and the look of a building: the inspector's rows. */
 .on-hud :is(.editor-objects__kit, .editor-objects__placing-look):not([hidden]) {
@@ -1037,10 +1053,10 @@
   font: 700 11px var(--font-caps);
   letter-spacing: 0.08em;
 }
-.on-hud .editor-inspector__group .editor-objects__all {
+.on-hud .editor-inspector__group .editor-switch-row {
   color: var(--text);
 }
-.on-hud .editor-inspector__group .editor-objects__all[data-on] {
+.on-hud .editor-inspector__group .editor-switch-row[data-on] {
   color: var(--text-hi);
   font-weight: 700;
 }

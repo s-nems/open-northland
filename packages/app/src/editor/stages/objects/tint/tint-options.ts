@@ -1,18 +1,20 @@
 import { NEUTRAL_TINT, type NodeBox } from '@open-northland/data';
-import { BRUSH_SIZE } from '@open-northland/editor/terrain';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { withRecent } from '../../../controls/recent.js';
-import { createSlider } from '../../../controls/slider.js';
 import { tintName } from '../../../tints/tint-effect.js';
 import { createTintPalette, type TintSample } from '../../../tints/tint-palette.js';
 import { type ObjectSampleArt, type ObjectTintSamples, SAMPLE_PX, tintedPixels } from './samples.js';
 import type { ObjectTintOptions } from './tint-tool.js';
 
 export interface ObjectTintPanel {
+  /** The sample in the tint and the palette. */
   readonly element: HTMLElement;
-  show(options: ObjectTintOptions): void;
+  /** The line that says what a stroke does. */
+  readonly note: HTMLElement;
+  /** Show the palette as `options` holds it, or hide both parts with null. */
+  show(options: ObjectTintOptions | null): void;
   /** The tint the palette offers first, which „Barwa” holds until the author picks one. */
   first(): number;
   /** A stroke tinted with `colour`: it joins „Ostatnie”. */
@@ -26,8 +28,8 @@ export interface ObjectTintPanel {
 /**
  * The block of „Barwa”: the sample kind's picture in the chosen tint, or in the tint under the pointer,
  * the palette of the game's vertex colour table with „Ostatnie”, „Bez barwy”, a few of the map's kinds to
- * show its swatches on and „Próbnik” to take another off the map, „Rozmiar pędzla”, and the line that
- * says what a stroke does.
+ * show its swatches on and „Próbnik” to take another off the map, and the line that says what a stroke
+ * does.
  */
 export function createObjectTintOptions(
   words: EditorMessages,
@@ -65,10 +67,8 @@ export function createObjectTintOptions(
   const canvas = document.createElement('canvas');
   const caption = element('p', '');
   preview.append(canvas, caption);
-  const size = createSlider(words.terrain.size, words.terrain.sizeTip, BRUSH_SIZE, (value) =>
-    onChange({ size: value }),
-  );
-  root.append(preview, palette.element, size.element, noteLine(own.note));
+  const note = noteLine(own.note);
+  root.append(preview, palette.element);
 
   const drawPreview = (): void => {
     const art = arts.get(shown);
@@ -126,11 +126,14 @@ export function createObjectTintOptions(
   return {
     element: root,
     first: () => palette.first(),
+    note,
     show(options) {
+      setHidden(root, options === null);
+      setHidden(note, options === null);
+      if (options === null) return;
       chosen = options.colour;
       palette.show(options.colour, recent);
-      size.show(options.size);
-      if (!root.hidden && stale) relist();
+      if (stale) relist();
       drawPreview();
     },
     used(colour) {

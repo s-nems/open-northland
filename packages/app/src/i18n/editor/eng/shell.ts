@@ -70,6 +70,13 @@ export const shell = {
   play,
   save,
   help: 'Help: shortcuts (F1)',
+  brush: {
+    size: 'Brush size',
+    sizeTip: 'The width of the brush in cells. The [ and ] keys make the brush smaller and larger',
+    shape: 'Shape',
+    circle: 'Circle',
+    square: 'Square',
+  },
   splitter: 'Panel width',
   splitterTip:
     'Drag to change the width of the panel. The arrow keys change it too, and a double click or Enter puts the default back',

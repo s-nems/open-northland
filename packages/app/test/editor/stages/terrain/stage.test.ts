@@ -32,18 +32,25 @@ import {
   openGround,
 } from '../../../../../editor/test/support/ground.js';
 import type { OutlineShape } from '../../../../src/editor/brush/outline.js';
+import { BRUSH_KEYS } from '../../../../src/editor/controls/tool-card/brush-rows.js';
 import type { NodeRange } from '../../../../src/editor/layers/range.js';
 import { LARGER_BARE_KEY, SMALLER_BARE_KEY } from '../../../../src/editor/shell/keys.js';
 import type { MapPick } from '../../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../../src/editor/shell/map/show-on-map.js';
 import type { ToolMouse } from '../../../../src/editor/shell/status/mouse-line.js';
 import type { CellOutlineView } from '../../../../src/editor/stages/terrain/cell-outline.js';
+import { TERRAIN_KEYS } from '../../../../src/editor/stages/terrain/controls.js';
 import { groundPlays } from '../../../../src/editor/stages/terrain/ground-play.js';
 import type { RegionOverlayView } from '../../../../src/editor/stages/terrain/region/region-overlay.js';
 import { createTerrainStage } from '../../../../src/editor/stages/terrain/stage.js';
 import { TOOL_LETTERS, type ToolId } from '../../../../src/editor/stages/terrain/tools.js';
 import { editorText, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../support/keyboard-focus.js';
+
+/** The height „Ustaw wysokość” shows beside its slider. */
+const heightShown = (panel: HTMLElement): string | null | undefined =>
+  panel.querySelector(`[data-key="${TERRAIN_KEYS.height}"]`)?.parentElement?.querySelector('output')
+    ?.textContent;
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const WIDTH = 12;
@@ -269,7 +276,7 @@ describe('the Terrain stage', () => {
   it('opens with „Chroń ręcznie poprawione pola” off and keeps it on once the author turns it on', async () => {
     const { view } = await stage('pointer');
     const protect = () =>
-      view.element.querySelector<HTMLButtonElement>('.on-switch[aria-label="Chroń ręcznie poprawione pola"]');
+      view.element.querySelector<HTMLButtonElement>(`[data-key="${TERRAIN_KEYS.protect}"]`);
     view.element.querySelector<HTMLButtonElement>('[data-tool="ground"]')?.click();
     expect(protect()?.getAttribute('aria-checked')).toBe('false');
     protect()?.click();
@@ -434,7 +441,7 @@ describe('the Terrain stage', () => {
     expect(history.nextUndo?.name.key).toBe('terrain.steps.level');
     expect(terrain.lanes.elevation[2 * WIDTH + 2]).toBe(50);
     key('t');
-    expect(view.element.querySelector('.editor-terrain__height output')?.textContent).toBe('50');
+    expect(heightShown(view.element)).toBe('50');
   });
 
   it('takes an exact height typed beside the slider and refuses one outside 0 to 250 on its own line', async () => {
@@ -455,7 +462,7 @@ describe('the Terrain stage', () => {
     expect(note()).toBe('Wysokość to liczba całkowita od 0 do 250.');
     type('137');
     expect(note()).toBe('');
-    expect(view.element.querySelector('.editor-terrain__height output')?.textContent).toBe('137');
+    expect(heightShown(view.element)).toBe('137');
   });
 
   it('leaves no step for a stroke that changed nothing, and none for one cancelled with Esc', async () => {
@@ -487,9 +494,7 @@ describe('the Terrain stage', () => {
     click(5, 5);
     key('t');
     click(5, 5, { altKey: true });
-    expect(view.element.querySelector('.editor-terrain__section:not([hidden]) output')?.textContent).toBe(
-      '25',
-    );
+    expect(heightShown(view.element)).toBe('25');
     key('t');
     view.element.querySelector<HTMLElement>('.editor-terrain__pick')?.click();
     const pick = seen.pick;
@@ -498,18 +503,14 @@ describe('the Terrain stage', () => {
     click(7, 7);
     expect(terrain.lanes.elevation[7 * WIDTH + 7]).toBe(20);
     seen.pick?.picked({ col: 4, row: 4 }, 0, { alt: false, clientX: 0, clientY: 0 });
-    expect(view.element.querySelector('.editor-terrain__section:not([hidden]) output')?.textContent).toBe(
-      '50',
-    );
+    expect(heightShown(view.element)).toBe('50');
   });
 
   it('hands the keyboard to the tool when its letter hides the focused option', async () => {
     const { view, key } = await stage();
     key('r');
     focusArrivesBy('keyboard');
-    const strength = view.element.querySelector<HTMLInputElement>(
-      ':scope > .editor-slider:not([hidden]) input',
-    );
+    const strength = view.element.querySelector<HTMLInputElement>(`[data-key="${TERRAIN_KEYS.strength}"]`);
     strength?.focus();
     key('b');
     const focused = document.activeElement;
@@ -527,10 +528,8 @@ describe('the Terrain stage', () => {
     const { view, seen } = await stage();
     view.hover({ col: 8, row: 6 });
     focusArrivesBy('keyboard');
-    const strip = [
-      ...view.element.querySelectorAll<HTMLElement>('.editor-terrain__section:not([hidden]) .on-segmented'),
-    ].at(-1);
-    const [circle, square] = strip === undefined ? [] : [...strip.querySelectorAll('button')];
+    const strip = view.element.querySelector<HTMLElement>(`[data-key="${BRUSH_KEYS.shape}"]`);
+    const [circle, square] = strip === null ? [] : [...strip.querySelectorAll('button')];
     expect([circle?.tabIndex, square?.tabIndex]).toEqual([0, -1]);
     circle?.focus();
     circle?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -955,7 +954,7 @@ describe('the Terrain stage', () => {
   it('says when a stroke under „Tylko ląd” tinted nothing', async () => {
     const { view, key, click, seen } = await stage();
     key('c');
-    view.element.querySelector<HTMLElement>('.editor-terrain__row .on-switch')?.click();
+    view.element.querySelector<HTMLElement>(`[data-key="${TERRAIN_KEYS.landOnly}"]`)?.click();
     key('[');
     // A brush of one vertex on the pond's vertex, of the cell (9, 9).
     click(9, 9);

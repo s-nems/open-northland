@@ -1,11 +1,11 @@
 import { DENSITY, type ScatterOptions } from '@open-northland/editor/objects';
-import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { createSlider } from '../../../controls/slider.js';
-import { optionSwitch } from '../options/options.js';
+import { controlRow, switchRow } from '../../../controls/tool-card/rows.js';
 import type { BrushSource } from './brush.js';
 
 /** The steps of „Gęstość” each word names: 1 and 2 „rzadko”, 3 „średnio”, 4 and 5
@@ -13,51 +13,53 @@ import type { BrushSource } from './brush.js';
 const SPARSE_TO = 2;
 const MEDIUM_AT = 3;
 
+/** The keys of the brush's own controls, which find each again. */
+export const SCATTER_KEYS = {
+  density: 'objects.density',
+  onlyWhere: 'objects.onlyWhere',
+  mixedAges: 'objects.mixedAges',
+} as const;
+
+/** What the brush of „Postaw” sets besides its size, each part for the caller to lay in its group. */
 export interface ScatterOptionsPanel {
-  readonly element: HTMLElement;
-  /** Show the options of brushing `source` as they stand. */
-  show(source: BrushSource, options: ScatterOptions): void;
+  /** „Gęstość” with its word. */
+  readonly density: HTMLElement;
+  /** „Skład” for a set of several parts, at least one of which stays on. */
+  readonly mix: HTMLElement;
+  /** „Różny wiek” for a set whose plants grow in stages. */
+  readonly mixedAges: HTMLElement;
+  /** „Tylko tam, gdzie to rośnie” for what is known to grow somewhere. */
+  readonly onlyWhere: HTMLElement;
+  /** Show the options of brushing `source` as they stand, or hide every part with null. */
+  show(source: BrushSource | null, options: ScatterOptions): void;
 }
 
-/**
- * The options of „Postaw” brushing: „Rozmiar pędzla”, „Gęstość” with its word, „Tylko
- * tam, gdzie to rośnie” for what is known to grow somewhere, „Różny wiek” for plants that grow in stages,
- * „Zastępuj” for landscape objects, „Skład” for a set of several parts, at least one of which stays on.
- */
 export function createScatterOptions(
   words: EditorMessages['objects'],
-  onChange: (next: Partial<ScatterOptions>) => void,
+  onChange: (next: Partial<Omit<ScatterOptions, 'size' | 'replace'>>) => void,
 ): ScatterOptionsPanel {
   const { scatter } = words;
-  const root = element('div', 'editor-objects__scatter');
-  const size = createSlider(scatter.size, scatter.sizeTip, BRUSH_SIZE, (value) => onChange({ size: value }));
   const density = createSlider(scatter.density, scatter.densityTip, { ...DENSITY, step: 1 }, (value) =>
     onChange({ density: value }),
   );
   // „Gęstość” says its word beside its number, which takes a wider column.
   density.element.classList.add('editor-objects__worded');
-  const onlyWhere = optionSwitch(scatter.onlyWhere, scatter.onlyWhereTip, (on) =>
+  density.input.setAttribute(KEY_ATTRIBUTE, SCATTER_KEYS.density);
+  const onlyWhere = switchRow(scatter.onlyWhere, scatter.onlyWhereTip, SCATTER_KEYS.onlyWhere, (on) =>
     onChange({ onlyWhereItGrows: on }),
   );
-  const mixedAges = optionSwitch(scatter.mixedAges, scatter.mixedAgesTip, (on) =>
+  const mixedAges = switchRow(scatter.mixedAges, scatter.mixedAgesTip, SCATTER_KEYS.mixedAges, (on) =>
     onChange({ mixedAges: on }),
   );
-  const replace = optionSwitch(words.options.replace, scatter.replaceTip, (on) => onChange({ replace: on }));
-  // „Skład” leads its chips on their line, so the options stay low enough for the catalogue.
-  const mix = element('div', 'editor-objects__chips editor-objects__mix');
-  mix.setAttribute('role', 'toolbar');
-  mix.setAttribute('aria-label', scatter.mix);
-  const mixCaption = element('span', 'editor-objects__caption');
-  write(mixCaption, scatter.mix);
-  mix.append(mixCaption);
+  const mixChips = element('div', 'editor-objects__chips');
+  mixChips.setAttribute('role', 'toolbar');
+  mixChips.setAttribute('aria-label', scatter.mix);
+  const mix = controlRow(scatter.mix, mixChips);
+  mix.classList.add('editor-objects__mix');
   let parts: readonly HTMLButtonElement[] = [];
   let partsOf: BrushSource | null = null;
   let held: ReadonlySet<number> = new Set();
-  const roving = rovingGrid(mix, (): GridLines => [[...parts]]);
-  // „Różny wiek” and „Zastępuj” share a line, so the options stay low enough for the catalogue.
-  const switches = element('div', 'editor-objects__switches');
-  switches.append(mixedAges.row, replace.row);
-  root.append(size.element, density.element, onlyWhere.row, switches, mix);
+  const roving = rovingGrid(mixChips, (): GridLines => [[...parts]]);
 
   /** One chip a part, made again only when the source changes. */
   const showParts = (source: BrushSource): void => {
@@ -77,12 +79,21 @@ export function createScatterOptions(
       });
       return chip;
     });
-    mix.replaceChildren(mixCaption, ...parts);
+    mixChips.replaceChildren(...parts);
   };
   return {
-    element: root,
+    density: density.element,
+    mix,
+    mixedAges: mixedAges.row,
+    onlyWhere: onlyWhere.row,
     show(source, options) {
-      size.show(options.size);
+      setHidden(density.element, source === null);
+      if (source === null) {
+        setHidden(mix, true);
+        setHidden(mixedAges.row, true);
+        setHidden(onlyWhere.row, true);
+        return;
+      }
       const word =
         options.density <= SPARSE_TO
           ? scatter.densityWords.sparse
@@ -94,11 +105,6 @@ export function createScatterOptions(
       onlyWhere.control.update(options.onlyWhereItGrows, true);
       setHidden(mixedAges.row, !source.grows);
       mixedAges.control.update(options.mixedAges, true);
-      // Herds and shoals sow free ground alone.
-      const replaces = source.sowing.sows === 'landscape';
-      setHidden(replace.row, !replaces);
-      replace.control.update(options.replace, true);
-      setHidden(switches, !source.grows && !replaces);
       showParts(source);
       setHidden(mix, source.parts.length < 2);
       held = options.parts;

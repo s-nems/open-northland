@@ -9,6 +9,7 @@ export interface SliderRange {
 
 export interface Slider {
   readonly element: HTMLLabelElement;
+  readonly input: HTMLInputElement;
   /** Show `value`, and beside it `text` where the value it stands for falls between the steps. */
   show(value: number, text?: string): void;
 }
@@ -75,6 +76,7 @@ export function createSlider(
   }
   return {
     element: root,
+    input,
     show(value, text = String(value)) {
       setValue(input, String(value));
       write(output, text);
