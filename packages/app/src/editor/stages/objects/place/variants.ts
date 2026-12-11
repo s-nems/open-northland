@@ -92,10 +92,10 @@ export interface VariantStepperDeps {
   readonly sets: SetDrawsDeps;
   /** What „Postaw” places. */
   readonly chosen: () => PlaceChoice;
-  /** The options single placing of a set reads. */
-  readonly options: () => ScatterOptions;
-  /** The brush of the choice, whose words say why a node takes none of a set's things. */
-  readonly brush: () => BrushSource;
+  /** The options single placing of `set` reads. */
+  readonly options: (set: AssortmentEntry) => ScatterOptions;
+  /** What `set` sows, whose words say why a node takes none of its things. */
+  readonly source: (set: AssortmentEntry) => BrushSource;
   readonly placedLevelOf: KindSettings['placedLevelOf'];
   /** Whether „Postaw” is chosen and places singly. */
   readonly single: () => boolean;
@@ -149,7 +149,14 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
   const nodeOf = (at: Tile | null): MapNode => (at === null ? OFF_MAP : { hx: at.col, hy: at.row });
   /** What `set`'s draw `index` puts on node `at`, or why the node takes none. */
   const drawOf = (set: AssortmentEntry, at: MapNode, index: number) =>
-    drawnAt(deps.sets.scope, deps.sets.content, set.assortment.sowing, deps.options(), at, deps.seed + index);
+    drawnAt(
+      deps.sets.scope,
+      deps.sets.content,
+      set.assortment.sowing,
+      deps.options(set),
+      at,
+      deps.seed + index,
+    );
   /** The catalogue's kind a draw shows as, at its level: one animal of a species, the shoal's fish. */
   const placedOf = (drawn: Drawn): { readonly entry: CatalogueEntry; readonly level: number } | null => {
     const entry =
@@ -239,7 +246,7 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
       // A node something stands on, or off the map, keeps the draw shown before.
       if ('reason' in drawn) {
         const refusal =
-          drawn.reason === 'taken' || at === null ? null : scatterRefusalText(words, deps.brush(), drawn);
+          drawn.reason === 'taken' || at === null ? null : scatterRefusalText(words, deps.source(set), drawn);
         if (offeredHere !== (refusal === null)) {
           offeredHere = refusal === null;
           show();

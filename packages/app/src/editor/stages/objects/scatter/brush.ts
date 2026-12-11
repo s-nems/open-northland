@@ -37,9 +37,14 @@ export function assortmentBrush(
   entry: AssortmentEntry,
   words: ObjectWords,
 ): BrushSource | { readonly refusal: string } {
+  return entry.waterOnly ? { refusal: words.scatter.landOff } : assortmentSource(entry, words);
+}
+
+/** What `entry`'s set sows and how its words name it, which single placing reads whether or not the set
+ *  brushes. */
+export function assortmentSource(entry: AssortmentEntry, words: ObjectWords): BrushSource {
   const { scatter } = words;
   const { sowing } = entry.assortment;
-  if (entry.waterOnly) return { refusal: scatter.landOff };
   return {
     key: assortmentKey(entry.assortment),
     label: entry.label,

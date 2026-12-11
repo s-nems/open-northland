@@ -62,6 +62,21 @@ export function tileIdentities(offers: IdentityOffers): Readonly<Record<PersonTi
   return tiles;
 }
 
+/** What the lists of `tile` offer: the persons it places, so that every entry picks one of them. */
+export function tileOffers(tile: PeopleTile): IdentityOffers {
+  const identities = tile.picks.flatMap((pick) => (pick.person === null ? [] : [pick.person.identity]));
+  const soldiers = identities.filter((identity) => identity.profession === SOLDIER_PROFESSION);
+  return {
+    professions: [...new Set(identities.map((identity) => identity.profession))],
+    weapons: soldiers.flatMap(({ weapon }) => (weapon === undefined ? [] : [weapon])),
+    unarmed: soldiers.some(({ weapon }) => weapon === undefined),
+    heroes: [],
+    civilians: identities.flatMap(({ profession, stage, sex }) =>
+      profession === CIVILIAN_PROFESSION ? [{ stage, sex }] : [],
+    ),
+  };
+}
+
 /** Whether `a` and `b` name one person. */
 export const sameIdentity = (a: PersonIdentity, b: PersonIdentity): boolean =>
   a.profession === b.profession &&

@@ -1,9 +1,4 @@
-import {
-  HERO_PROFESSION,
-  type PersonIdentity,
-  PLACED_SCALE_FULL_PCT,
-  SOLDIER_PROFESSION,
-} from '@open-northland/data';
+import { type PersonIdentity, PLACED_SCALE_FULL_PCT } from '@open-northland/data';
 import {
   equipmentOfJob,
   equipmentWith,
@@ -17,7 +12,7 @@ import { element, setChildren, setHidden } from '../../../../hud/dom/parts/dom.j
 import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
 import { createNote } from '../../../controls/note.js';
 import { type CatalogueEntry, isFigureEntry, type OwnedEntry } from '../catalogue/entries.js';
-import { type PeopleTile, type PeopleTiles, sameIdentity } from '../catalogue/people.js';
+import { type PeopleTile, type PeopleTiles, sameIdentity, tileOffers } from '../catalogue/people.js';
 import { inspectorSections, type SectionFolds } from '../inspector/parts.js';
 import { behaviourRows, IGNORES_ORDERS } from './behaviour.js';
 import { type BodyHolder, bodyBlock } from './body.js';
@@ -77,8 +72,12 @@ export interface PlacingKit {
   readonly element: HTMLElement;
   /** Show the choice for `entry`; nothing for null and for a kind of no person. */
   show(entry: CatalogueEntry | null): void;
-  /** What a person of `entry` is placed with; undefined for nothing and for a kind of no person. */
+  /** What a person of `entry` is placed with, the same object until the kit changes; undefined for
+   *  nothing and for a kind of no person. */
   of(entry: CatalogueEntry): PersonKit | undefined;
+  /** `entry`'s tile places him from now on, by whichever way he was picked: the tile's kit is fitted to
+   *  his trade, saying what it took away. */
+  repicked(entry: OwnedEntry): void;
   /** Place people of `entry` with `kit` from now on, as Alt + click takes it off a person; what the kind's
    *  trade may not take is left out. */
   take(entry: OwnedEntry, kit: PersonKit | undefined): void;
@@ -122,16 +121,11 @@ const goodsIn = (equipment: PersonKit['equipment']): number =>
   [equipment?.armor, equipment?.boots, equipment?.tool].filter((good) => good !== undefined).length +
   (equipment?.misc?.length ?? 0);
 
-/** Whether a settler's „Zawód” lists `profession`: the soldier and the hero stand on tiles of their own. */
-const settlerProfession = (profession: string): boolean =>
-  profession !== SOLDIER_PROFESSION && profession !== HERO_PROFESSION;
-
 /**
  * The kit choice of „Postaw”, the blocks of a placed person's properties for the armed kind: the lists of
  * his tile first, then his body, „Nie słucha rozkazów” and his goods, folded until the kit holds one. The
- * persons of a tile share one kit,
- * which a pick fits to the trade picked, saying what it took away; the good a gatherer is held to is his
- * trade's own. A kind on a tile of its own keeps its own kit.
+ * persons of a tile share one kit, which every pick of the tile fits to the trade picked; the good a
+ * gatherer is held to is his trade's own. A kind on a tile of its own keeps its own kit.
  */
 export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
   const root = element('div', 'editor-objects__kit');
@@ -139,8 +133,10 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
   const chosen = new Map<OwnedEntry | PeopleTile, PersonKit>();
   /** The good each gatherer's trade is held to. */
   const gathered = new Map<OwnedEntry, string>();
-  /** What the last pick of a list said, by the list's key, until the next pick or another tile. */
-  const said = new Map<string, string>();
+  /** What the last pick of a tile took away, under its list until the next pick or another tile. */
+  let dropped: { readonly tile: PeopleTile; readonly text: string } | null = null;
+  /** The kit each entry is placed with as composed last, which a placing trial knows again by identity. */
+  const composed = new Map<OwnedEntry, PersonKit | undefined>();
   let shown: OwnedEntry | null = null;
   const ownerOf = (entry: OwnedEntry): OwnedEntry | PeopleTile => deps.people.tileOf(entry) ?? entry;
   const keep = (entry: OwnedEntry, kit: PersonKit | undefined): void => {
@@ -151,9 +147,14 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
     const goods = deps.choices.gatherGoods(entry.slug);
     if (gathers !== undefined && goods.some((good) => good.slug === gathers)) gathered.set(entry, gathers);
     else gathered.delete(entry);
+    composed.clear();
   };
-  const kitFor = (entry: OwnedEntry): PersonKit | undefined =>
-    kitOf({ ...chosen.get(ownerOf(entry)), gathers: gathered.get(entry) });
+  const kitFor = (entry: OwnedEntry): PersonKit | undefined => {
+    if (composed.has(entry)) return composed.get(entry);
+    const kit = kitOf({ ...chosen.get(ownerOf(entry)), gathers: gathered.get(entry) });
+    composed.set(entry, kit);
+    return kit;
+  };
   const change = (entry: OwnedEntry, fields: KitFields): void => {
     keep(entry, kitOf({ ...kitFor(entry), ...fields }));
     draw();
@@ -178,28 +179,22 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
       body: !body && ownBody,
     };
   };
-  /** The holder of the lists of `tile`, showing `held`, whose pick places the person picked with the
-   *  tile's kit. */
-  const holderOf = (held: OwnedEntry, identity: PersonIdentity, tile: PeopleTile): IdentityHolder => ({
+  /** The holder of the lists of `tile`, showing `identity`, whose pick places the person picked. A tile
+   *  has one list of persons, which the note of its last pick stands under. */
+  const holderOf = (identity: PersonIdentity, tile: PeopleTile): IdentityHolder => ({
     held: identity,
-    offers: deps.choices.offersOf(held.tribe),
-    pick(next, key) {
+    offers: tileOffers(tile),
+    pick(next) {
       const wanted = writtenIdentity(next);
       const picked = tile.picks.find(
         (each) => each.person !== null && sameIdentity(each.person.identity, wanted),
       );
-      if (picked === undefined) return;
-      const fit = fitted(picked, { ...chosen.get(tile), gathers: gathered.get(picked) });
-      keep(picked, fit.kit);
-      said.clear();
-      const text = droppedBy(deps.words, { ...fit, links: [], family: 0, crew: false });
-      if (text !== '') said.set(key, text);
-      deps.choose(picked);
+      // The tile's offers name its persons alone, so every entry finds one.
+      if (picked !== undefined) deps.choose(picked);
     },
-    said(key) {
+    said() {
       const note = createNote();
-      const text = said.get(key);
-      if (text !== undefined) note.say(text);
+      if (dropped?.tile === tile) note.say(dropped.text);
       return note.element;
     },
   });
@@ -208,7 +203,7 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
   const listsOf = (entry: OwnedEntry): HTMLElement[] => {
     const tile = deps.people.tileOf(entry);
     if (tile === undefined || entry.person === null) return [];
-    const holder = holderOf(entry, entry.person.identity, tile);
+    const holder = holderOf(entry.person.identity, tile);
     switch (tile.tile) {
       case 'soldier': {
         const weapon = weaponList(deps, holder);
@@ -216,7 +211,8 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
       }
       case 'settler':
         return [
-          ...identityLists(deps, holder, { job: settlerProfession }),
+          // The tile's offers are the trades it places, so „Zawód” lists them all.
+          ...identityLists(deps, holder, { job: () => true }),
           ...gathersList(deps, entry.slug, gathered.get(entry), (good) => change(entry, { gathers: good })),
         ];
       case 'child':
@@ -295,14 +291,22 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
     show(entry) {
       const next = isFigureEntry(entry) ? entry : null;
       // A note stays with the tile whose pick said it.
-      if (next === null || shown === null || ownerOf(next) !== ownerOf(shown)) said.clear();
+      if (next === null || dropped?.tile !== ownerOf(next)) dropped = null;
       shown = next;
       draw();
     },
     of: (entry) => (isFigureEntry(entry) ? kitFor(entry) : undefined),
+    repicked(entry) {
+      const tile = deps.people.tileOf(entry);
+      if (tile === undefined) return;
+      const fit = fitted(entry, { ...chosen.get(tile), gathers: gathered.get(entry) });
+      keep(entry, fit.kit);
+      const text = droppedBy(deps.words, { ...fit, links: [], family: 0, crew: false });
+      dropped = text === '' ? null : { tile, text };
+    },
     take(entry, kit) {
       keep(entry, fitted(entry, kit).kit);
-      said.clear();
+      dropped = null;
       if (shown !== null && ownerOf(entry) === ownerOf(shown)) draw();
     },
   };

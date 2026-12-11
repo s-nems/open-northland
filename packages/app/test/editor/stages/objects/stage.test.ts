@@ -403,9 +403,15 @@ const ARMED_NAMES: Readonly<Record<string, string>> = {
 };
 /** A soldier who may wear one armour, beside the woman, who holds nothing. */
 const ARMED_PEOPLE = [...CHOICES.people, { slug: SWORDSMAN, name: 'Miecznik' }];
+/** A trade the people offers that no job of the content plays, which no tile can place. */
+const UNPLAYED_TRADE = 'scribe';
 const ARMED_CHOICES: PlayerChoices = {
   ...CHOICES,
   people: ARMED_PEOPLE,
+  offersOf: (tribe) => {
+    const offers = CHOICES.offersOf(tribe);
+    return { ...offers, professions: [...offers.professions, UNPLAYED_TRADE] };
+  },
   tradesOf: (tribe) => (tribe === MONSTER ? [] : ARMED_PEOPLE),
   name: (kind, slug) => ARMED_NAMES[slug] ?? CHOICES.name(kind, slug),
   // A hero of the Vikings, whom „Ludzie” shows under every people's switch.
@@ -935,6 +941,12 @@ describe('the Objects stage', () => {
     );
     nation('Wiking')?.click();
     choosePerson(stage.element, 'Osadnik', 'Kowal', 'unit.job');
+    // „Zawód” lists what the tile places, never a trade the people offers that no job plays.
+    const trades = [
+      ...(kit()?.querySelectorAll('[data-key="unit.job"] ~ [role="listbox"] [role="option"]') ?? []),
+    ].map((option) => option.textContent);
+    expect(trades).toContain('Kowal');
+    expect(trades).not.toContainEqual(expect.stringContaining(UNPLAYED_TRADE));
     pick.picked(smithAt, 1, PRESS);
     expect(placedAt(smithAt)).toMatchObject({ kind: 'person', profession: 'smith' });
     // The tile is drawn as the person it places now.
@@ -996,6 +1008,28 @@ describe('the Objects stage', () => {
     pick.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
     expect(model.main.script.units.at(-1)).toMatchObject({ equipment: { weapon: SWORD } });
     expect(model.main.script.units.at(-1)).not.toHaveProperty('equipment.armor');
+    // A search hit and „Ostatnie” pick another person of the tile as its list does.
+    const dropped = 'Zdjęto wyposażenie, którego nowy zawód nie nosi.';
+    pickIn(kit(), 'unit.equipment.armor', 'Kolczuga');
+    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
+    if (search === null) throw new Error('no search');
+    search.value = 'krótki miecz';
+    search.dispatchEvent(new Event('input'));
+    chooseTile(stage.element, 'Żołnierz: Krótki miecz');
+    expect(kit()?.textContent).toContain(dropped);
+    pick.picked({ col: 7, row: 7 }, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(model.main.script.units.at(-1)).toMatchObject({ equipment: { weapon: 'sword_short' } });
+    expect(model.main.script.units.at(-1)).not.toHaveProperty('equipment.armor');
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    const recent = (label: string) =>
+      [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__recent-kind')]
+        .find((kind) => kind.getAttribute('aria-label') === label)
+        ?.click();
+    recent('Żołnierz: Długi miecz');
+    pickIn(kit(), 'unit.equipment.armor', 'Kolczuga');
+    recent('Żołnierz: Krótki miecz');
+    expect(kit()?.textContent).toContain(dropped);
     stage.dispose();
   });
 

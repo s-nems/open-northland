@@ -85,7 +85,7 @@ import { askingReplacement } from './place/replacement.js';
 import { type Taken, takenEntry } from './place/take.js';
 import { createVariantStepper } from './place/variants.js';
 import { worldThings } from './replacing.js';
-import { assortmentBrush, type BrushSource, kindBrush } from './scatter/brush.js';
+import { assortmentBrush, assortmentSource, type BrushSource, kindBrush } from './scatter/brush.js';
 import { createScatterBlock } from './scatter/scatter-block.js';
 import { createSelectBlock } from './select/block.js';
 import type { ObjectClipboard } from './select/clipboard.js';
@@ -496,8 +496,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     toast: deps.toast,
   });
   const fishingSet = content.sets.find((entry) => entry.assortment.sowing.sows === 'shoals');
-  const fishing = fishingSet === undefined ? undefined : assortmentBrush(fishingSet, words);
-  if (fishing === undefined || 'refusal' in fishing) throw new Error('objects stage: no fishing ground');
+  const fishingBrush = fishingSet === undefined ? undefined : assortmentBrush(fishingSet, words);
+  if (fishingBrush === undefined || 'refusal' in fishingBrush)
+    throw new Error('objects stage: no fishing ground');
+  const fishing: BrushSource = fishingBrush;
   /** The levels the brush sows a kind alone at: drawn as „Losowo” draws them, or the level chosen. */
   const brushLevels = (entry: CatalogueEntry): readonly LevelDraw[] | undefined => {
     if (!drawsLevel(entry)) return undefined;
@@ -604,8 +606,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       shoal: shoalEntry,
     },
     chosen: () => chosen,
-    options: () => scatter.placingOptionsOf(brush, replaces.single),
-    brush: () => brush,
+    options: (set) => scatter.placingOptionsOf(assortmentSource(set, words), replaces.single),
+    source: (set) => assortmentSource(set, words),
     placedLevelOf: settings.placedLevelOf,
     single: () => tool === 'place' && mode === 'single',
     draws: () => chosen.thing === 'assortment' || (drawsLevel(chosen) && settings.randomLevelOf(chosen)),
@@ -831,7 +833,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     selectBlock.marksAgain();
     picker.show(chosen, placing);
     const found = brushOf(chosen);
-    if (!('refusal' in found)) brush = found;
+    brush = 'refusal' in found ? fishing : found;
     setHidden(card.element, tool === 'pointer');
     // Without the catalogue beside it the card takes the block's height.
     card.element.toggleAttribute('data-alone', !placing);
@@ -970,9 +972,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
    *  by its own: a single kind singly, a set with the brush. */
   function select(choice: PlaceChoice, arm = true): void {
     chosen = choice;
-    // A person picked on his tile shows on it from now on.
+    // A person picked on his tile, by its list, search, „Ostatnie”, the nation switch or Alt + click,
+    // shows on it from now on and fits the kit the tile's persons share.
     const repicked = peopleTiles.pick(choice);
-    if (repicked !== undefined) picker.redraw(repicked);
+    if (repicked !== undefined) {
+      picker.redraw(repicked);
+      if (choice.thing === 'owned') placingKit.repicked(choice);
+    }
     // A hero, a monster or a building of another people than the switch's needs that people's art; a
     // building draws as the people of its house record.
     const people =
