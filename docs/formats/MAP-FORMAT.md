@@ -25,7 +25,7 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 ### Version
 
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 1, shared by every document of a
-map and independent of `IR_VERSION`. Version 1 changes in place until release 0.9.0; from then
+map and independent of `IR_VERSION`. Release 0.9.0 froze version 1;
 "Migration" and "Changing the format" apply. The editor writes exactly what the game reads.
 
 ## A minimal map

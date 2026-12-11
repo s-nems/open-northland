@@ -21,7 +21,9 @@ export const FIRST_EDITOR_FORMAT = 1;
  *  A released one is frozen: changing the document raises {@link EDITOR_FORMAT} and adds the step from
  *  the version before to {@link EDITOR_FORMAT_STEPS}. The release that ships one adds it with the digest
  *  its writer prints. */
-export const RELEASED_EDITOR_FORMATS: Readonly<Record<number, string>> = {};
+export const RELEASED_EDITOR_FORMATS: Readonly<Record<number, string>> = {
+  1: 'ff8f7f1fa2aa171316cd39a7a9bc051940c09443a2dc13d866f44603e057084b',
+};
 /** The highest `editorFormat` a published release wrote, 0 while none has. */
 export const RELEASED_EDITOR_FORMAT: number = Math.max(
   0,

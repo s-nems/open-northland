@@ -1,6 +1,5 @@
-/** The format version every document of a map is written in, independent of `IR_VERSION`. Version 1
- *  changes without a migration step until release 0.9.0 ships it; from then on, a release that
- *  changes the format raises this and adds the step from the version before (`migrate/steps.ts`). */
+/** The format version every document of a map is written in, independent of `IR_VERSION`. Release
+ *  0.9.0 froze version 1; a release that changes the format raises this and adds the step from the version before (`migrate/steps.ts`). */
 export const MAP_FORMAT_VERSION = 1;
 
 /** What every format version keeps of a map, so any release tells a newer map and names the release
@@ -20,7 +19,9 @@ export const FIRST_MAP_FORMAT = 1;
  *  `SHA256SUMS`, which pins its contract, schemas, maps and what they lower to. A released format is
  *  frozen and a later format lifts it by a step (MAP-FORMAT.md "Changing the format"); the release
  *  that ships a format adds it here with the digest the corpus writer prints. */
-export const RELEASED_MAP_FORMATS: Readonly<Record<number, string>> = {};
+export const RELEASED_MAP_FORMATS: Readonly<Record<number, string>> = {
+  1: '23d2a865aa60c1ad0ba54db7ce25466b1ada30db2a1514622929e227c0769e20',
+};
 
 /** The highest format a published release wrote, below {@link FIRST_MAP_FORMAT} while none has. */
 export const RELEASED_MAP_FORMAT: number = Math.max(

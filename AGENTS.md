@@ -102,7 +102,7 @@ player's own maps:
   commit. A reader accepts exactly its own version and rejects every other one. Do not write
   version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or omitted.
   A save of another release is refused with a message that says so.
-- Map documents (`packages/map-format/`) change freely until release 0.9.0. From then on a
+- Map documents (`packages/map-format/`) are frozen from release 0.9.0: a
   released format (`RELEASED_MAP_FORMATS`) keeps its corpus frozen, and a release that changes the
   documents adds one migration step ([Changing the format](docs/formats/MAP-FORMAT.md#changing-the-format)).
   Converted original maps are converted again.
