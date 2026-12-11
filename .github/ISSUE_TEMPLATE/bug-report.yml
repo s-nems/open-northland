@@ -1,6 +1,5 @@
 name: Bug report
 description: Report a reproducible problem in Open Northland
-title: "bug: "
 labels: [bug]
 body:
   - type: markdown
@@ -11,7 +10,7 @@ body:
     id: problem
     attributes:
       label: What happened?
-      description: Describe the problem and what you expected instead.
+      description: Describe what you see in the game and what you expected instead. One problem per issue.
     validations:
       required: true
   - type: textarea

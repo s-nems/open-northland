@@ -10,7 +10,7 @@ Read the root contract first, then only the references needed for the task:
 | Choose checks or reproduce a defect | [TESTING.md](TESTING.md) |
 | Run the app, content conversion or diagnostics | Relevant section of [DEVELOPMENT.md](DEVELOPMENT.md) |
 | Add or check a translation overlay | [`translations/AGENTS.md`](../translations/AGENTS.md), then [DEVELOPMENT.md](DEVELOPMENT.md#translation-overlays) |
-| Select backlog work | `npm run tickets:list`, then the selected ticket |
+| Select backlog work | The [issues](https://github.com/s-nems/open-northland/issues); `npm run tickets:list` for tickets not yet moved there |
 | Work on the map editor | `packages/editor/AGENTS.md`, `packages/app/src/editor/AGENTS.md`, then [formats/MAP-FORMAT.md](formats/MAP-FORMAT.md) |
 | Work on the editor's agent tools | `packages/editor-agent/AGENTS.md`, then `packages/editor/AGENTS.md` |
 | Change the map documents | `packages/map-format/AGENTS.md`, then [formats/MAP-FORMAT.md](formats/MAP-FORMAT.md) |
@@ -36,9 +36,9 @@ Other references:
 
 ## Work tracker
 
-[`tickets/`](tickets/) contains open tasks. A ticket should explain one concrete problem, its scope,
-and how to verify the result. Completed tickets are deleted because Git already keeps the history.
-See [`tickets/README.md`](tickets/README.md) for the format.
+Open tasks are [GitHub issues](https://github.com/s-nems/open-northland/issues). [`tickets/`](tickets/)
+holds older tickets that are being moved there one at a time; a completed one is deleted because Git
+already keeps the history. See [`tickets/README.md`](tickets/README.md) for their format.
 
 ## Agent instructions
 

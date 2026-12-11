@@ -61,9 +61,13 @@ manual workflow dispatch; macOS is not a CI gate.
 Use a short [Conventional Commit](https://www.conventionalcommits.org/) message with a capitalized,
 imperative description and no scope, for example `fix: Clamp path cost at map edge`.
 
-Open work lives in [`docs/tickets/`](docs/tickets/). Each file describes one task. Before starting a
-ticket, verify that its observations still match the code. Delete the ticket in the commit that
-finishes it, or rewrite it to describe only the remaining work.
+Open work lives in the [issues](https://github.com/s-nems/open-northland/issues). Before starting
+one, verify that its observations still match the code, and comment or assign yourself so nobody
+duplicates the work. End the commit that finishes it with `Fixes #<number>`.
+
+An issue describes a problem, not a solution: what is wrong or missing, the shortest way to see it,
+and what you expected. [`docs/tickets/`](docs/tickets/) holds older tickets that are being moved to
+issues; do not add files there.
 
 ## License
 

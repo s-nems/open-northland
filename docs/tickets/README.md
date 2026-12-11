@@ -1,5 +1,8 @@
 # Work tracker
 
+The tracker is moving to [GitHub issues](https://github.com/s-nems/open-northland/issues). Do not add
+a file here: the tickets below are moved to issues one at a time and stay valid until then.
+
 Each Markdown file below this directory is one open task. Git history is the archive: completing or
 invalidating a task means deleting its ticket, not moving it to a `done` folder. A folder's
 `README.md` is an epic map, not a task: it fixes the order, dependencies and shared non-goals of the
