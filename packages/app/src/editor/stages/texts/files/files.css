@@ -316,3 +316,46 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+/* A pane narrower than the table's columns need lays each file out on lines of its own: its name, then
+   what it is, its size and where it is used, then its actions, so the pane never scrolls sideways. */
+@container texts (width < 640px) {
+  .on-hud .editor-files__table,
+  .on-hud .editor-files__table tbody,
+  .on-hud .editor-files__rowrefusal,
+  .on-hud .editor-files__rowrefusal td {
+    display: block;
+  }
+  .on-hud .editor-files__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .on-hud .editor-files__row {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #fff1;
+  }
+  .on-hud .editor-files__table .editor-files__row td {
+    padding: 0;
+    border-bottom: 0;
+  }
+  .on-hud .editor-files__row td:first-child {
+    grid-column: 1 / -1;
+  }
+  .on-hud .editor-files__row[data-unused="true"] td:first-child {
+    box-shadow: none;
+  }
+  .on-hud .editor-files__row[data-unused="true"] {
+    box-shadow: inset 4px 0 var(--bronze-hi);
+  }
+  .on-hud .editor-files__table .editor-files__actions {
+    grid-column: 1 / -1;
+    justify-self: end;
+    width: auto;
+    white-space: normal;
+  }
+}
