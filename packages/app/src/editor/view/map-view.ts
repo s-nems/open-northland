@@ -47,6 +47,7 @@ import type { MapChoice } from '../reading/map-choices.js';
 import { copyStamp } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
 import { mountEditorShell } from '../shell/index.js';
+import type { MinimapKeep } from '../shell/minimap/minimap.js';
 import type { CatalogueEntry } from '../stages/objects/catalogue/entries.js';
 import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../units/choices.js';
@@ -112,6 +113,7 @@ export interface DrawnScope extends KeptScope {
   readonly canvas: HTMLCanvasElement;
   readonly scene: MapScene;
   readonly bridge: ModelBridge;
+  readonly minimap: MinimapKeep;
   /** The shell that hears the bridge from now on; null while no view shows the scope. */
   listen(listener: ScopeListener | null): void;
 }
@@ -147,6 +149,7 @@ function drawScope(
     canvas,
     scene,
     bridge,
+    minimap: { picture: null },
     listen(next) {
       listener = next;
     },
@@ -389,6 +392,7 @@ function mountMapView(
     goodIcons: createGoodIconPainter(presentationPack(params), scene.content),
     ownerColour: scene.ownerColour,
     minimapRoles: scene.minimapRoles,
+    minimapKeep: drawn.minimap,
     prepareTribe: (tribe) => scene.prepareTribe(tribe),
     nodeAt: (x, y) => pointer.nodeAt(x, y),
     worldAt: (x, y) => pointer.worldAt(x, y),

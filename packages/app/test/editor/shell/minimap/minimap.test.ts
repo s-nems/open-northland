@@ -67,6 +67,7 @@ const marking = {
   filters: EDITOR_MINIMAP_FILTERS,
   keepFilters: () => {},
   roads: new Uint8Array(4 * 4 * 4),
+  keep: { picture: null },
   roles: {
     isFighterJob: () => false,
     isHeroJob: () => false,
@@ -89,11 +90,53 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
 describe("the editor's minimap", () => {
+  it('shows the picture its scope kept from its last view until its own bake, and leaves it for the next', async () => {
+    const putImageData = vi.fn();
+    const getContext = function (this: HTMLCanvasElement) {
+      return this.classList.contains('editor-minimap__map') ? { putImageData } : null;
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      getContext as unknown as HTMLCanvasElement['getContext'],
+    );
+    const words = (await loadEditorMessages('pol')).shell;
+    // A layout-less document lays the picture out one device px a side.
+    const ground = { width: 1, height: 1, data: new Uint8ClampedArray(4) } as unknown as ImageData;
+    const shownWith = (keep: { picture: { ground: ImageData; grade: string } | null }) => {
+      const view = document.body.appendChild(document.createElement('div'));
+      const minimap = createEditorMinimap({
+        words,
+        terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
+        cellColours: null,
+        view,
+        size: 's',
+        keepSize: () => {},
+        controls: document.createElement('div'),
+        onJump: () => {},
+        ...marking,
+        keep: keep as Parameters<typeof createEditorMinimap>[0]['keep'],
+      });
+      view.append(minimap.element);
+      resized();
+      minimap.dispose();
+    };
+    const kept = { picture: { ground, grade: EDITOR_MINIMAP_FILTERS.ground } };
+    shownWith(kept);
+    expect(putImageData.mock.calls).toEqual([[ground, 0, 0]]);
+    expect(kept.picture?.ground).toBe(ground);
+    // A picture of another grade of ground is not this one's.
+    const other = MINIMAP_GROUND_MODES.find((mode) => mode !== EDITOR_MINIMAP_FILTERS.ground) ?? '';
+    const regraded = { picture: { ground, grade: other } };
+    shownWith(regraded);
+    expect(putImageData).toHaveBeenCalledTimes(1);
+    expect(regraded.picture).toBeNull();
+  });
+
   it('hands its one baker the cells a redraw names, as they stand, and bakes again', async () => {
     const view = document.body.appendChild(document.createElement('div'));
     const typeIds = Array.from({ length: 16 }, (_, cell) => cell);

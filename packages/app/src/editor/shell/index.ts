@@ -113,7 +113,7 @@ import { createWorldReads } from './map/world-reads.js';
 import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import type { MinimapRoles } from './minimap/marks.js';
-import { createEditorMinimap } from './minimap/minimap.js';
+import { createEditorMinimap, type MinimapKeep } from './minimap/minimap.js';
 import { createLanding, type ShellLanding, type ShellNotice } from './navigation/landing.js';
 import { createStageLinks } from './navigation/links.js';
 import { createUndoTravel, flowHolds } from './navigation/travel.js';
@@ -207,6 +207,8 @@ export interface EditorShellDeps {
   readonly ownerColour: (player: number) => number;
   /** What the minimap reads to mark the world as the game's does. */
   readonly minimapRoles: MinimapRoles;
+  /** Where the scope keeps the minimap's picture between its views. */
+  readonly minimapKeep: MinimapKeep;
   /** Load the art of the people of tribe type `tribe` the map draws. */
   readonly prepareTribe: (tribe: number) => void;
   /** The node under a client point of the map, or null off the map or over the interface. */
@@ -835,6 +837,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     keepFilters: (filters) => void patchStoredSettings({ editorMinimapFilters: filters }),
     roads: deps.scope.terrain.lanes.roads,
     roles: deps.minimapRoles,
+    keep: deps.minimapKeep,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });
   frame.view.append(viewBar.legend, minimap.element);

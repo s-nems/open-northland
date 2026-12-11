@@ -119,6 +119,12 @@ export interface MinimapWorld {
   readonly objects: MinimapObjects;
 }
 
+/** The ground picture a minimap leaves to the scope it showed: a minimap of that scope made later shows
+ *  it until its own first bake, so a scope shown again has its picture at once. */
+export interface MinimapKeep {
+  picture: { readonly ground: ImageData; readonly grade: MinimapFilters['ground'] } | null;
+}
+
 export interface EditorMinimap {
   readonly element: HTMLElement;
   /** „Warstwy minimapy” on the status bar, which the shell joins to its popovers. */
@@ -160,6 +166,8 @@ export interface EditorMinimapDeps {
   /** The road lane the model edits, one entry per half-cell node. */
   readonly roads: Uint8Array;
   readonly roles: MinimapRoles;
+  /** Where the scope keeps the last picture between its views. */
+  readonly keep: MinimapKeep;
   readonly onJump: (worldX: number, worldY: number) => void;
 }
 
@@ -217,7 +225,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   let inline = false;
   let size: EditorMinimapSize = deps.size;
   let layout: MinimapLayout | null = null;
-  let ground: ImageData | null = null;
+  const kept = deps.keep.picture;
+  let ground: ImageData | null = kept !== null && kept.grade === filters.ground ? kept.ground : null;
+  /** How much ground the picture shows, as the filters said when it was baked. */
+  let grade = filters.ground;
   let view: Viewport | null = null;
   /** Whether the author shows the minimap. */
   let shown = true;
@@ -315,15 +326,18 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     }
     canvas.width = viewCanvas.width = pxW;
     canvas.height = viewCanvas.height = pxH;
+    // A picture kept from the scope's last view shows until the bake of this size.
+    drawGround();
     drawView();
     marks.resize(pxW, pxH, pxW / next.map.w);
     bake();
   };
   /** A whole picture in place of the ground, or the rows of one over it. */
-  const paint = (picture: MinimapGroundPicture, pxW: number, pxH: number): void => {
+  const paint = (picture: MinimapGroundPicture, pxW: number, pxH: number, baked: typeof grade): void => {
     const { rows } = picture;
     if (rows === undefined) {
       ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
+      grade = baked;
       // The map's preview is warmed once the minimap shows, off the thread, ahead of the first save.
       previewBake.warm();
     } else if (ground !== null) {
@@ -341,11 +355,12 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     const pxW = canvas.width;
     const pxH = canvas.height;
     const given = objectsDue;
+    const baked = filters.ground;
     objectsDue = {};
-    void from.bake(pxW, pxH, filters.ground, given).then(
+    void from.bake(pxW, pxH, baked, given).then(
       (picture) => {
         if (!disposed && from === baker && canvas.width === pxW && canvas.height === pxH)
-          paint(picture, pxW, pxH);
+          paint(picture, pxW, pxH, baked);
       },
       (error: unknown) => {
         // A disposed baker ends the bakes it holds; a bake on this thread that fails keeps the picture.
@@ -447,6 +462,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     preview: async () => (disposed ? null : previewBake.picture()),
     dispose() {
       disposed = true;
+      deps.keep.picture = ground === null ? null : { ground, grade };
       observer.disconnect();
       baker.dispose();
       previewBake.dispose();
