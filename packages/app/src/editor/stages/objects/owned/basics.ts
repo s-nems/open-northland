@@ -1,25 +1,12 @@
-import {
-  CIVILIAN_PROFESSION,
-  FEMALE_SEX,
-  HERO_PROFESSION,
-  type MapNode,
-  PERSON_STAGES,
-  type PersonIdentity,
-  type PersonSex,
-  type PersonStage,
-  peopleOnSeat,
-  SOLDIER_PROFESSION,
-} from '@open-northland/data';
+import { type MapNode, type PersonIdentity, peopleOnSeat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type BuildingHouse,
   houseText,
   type IdentityOffers,
-  type IdentityPick,
   identityOf,
   type OwnedUnit,
   type PeopleChange,
-  pickedIdentity,
   setGathers,
   setIdentity,
   setOwner,
@@ -39,12 +26,13 @@ import { noteLine } from '../../../controls/note.js';
 import { writeStored } from '../../../controls/stored-text.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import type { PlayerChoices } from '../../../units/choices.js';
-import { contentName, monsterName, personName } from '../../../units/names.js';
+import { monsterName, personName } from '../../../units/names.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
 import type { OwnerChoice } from '../options/options.js';
 import { buildingConditionRow } from './condition.js';
+import { gathersList, type IdentityHolder, identityLists, weaponList } from './identity-lists.js';
 import { LOOK_KEYS, type LookRowsDeps, lookRows } from './look-rows.js';
 import type { OwnedPlacing } from './placing.js';
 
@@ -55,37 +43,12 @@ type Person = Extract<OwnedUnit, { kind: 'person' }>;
 const KEYS = {
   label: 'unit.label',
   owner: 'unit.owner',
-  job: 'unit.job',
-  weapon: 'unit.weapon',
-  hero: 'unit.hero',
-  stage: 'unit.stage',
-  sex: 'unit.sex',
   species: 'unit.species',
-  gathers: 'unit.gathers',
   x: 'unit.x',
   y: 'unit.y',
 } as const;
-/** The dropdown entry that frees a gatherer to take whatever his trade gathers; no good's slug is empty. */
-const ANY_GOOD = '';
-/** The entries of an unarmed soldier, a grown civilian and a man, which no content name is. */
-const UNARMED = '';
-const GROWN = 'adult';
-const MALE = 'male';
-/** The stages and sexes in the order their rows list them, eldest first. */
-const STAGE_WORDS: readonly (PersonStage | typeof GROWN)[] = [GROWN, ...[...PERSON_STAGES].reverse()];
-const SEX_WORDS: readonly (PersonSex | typeof MALE)[] = [MALE, FEMALE_SEX];
 /** What a tribe that is no people offers a person. */
 const NO_OFFERS: IdentityOffers = { professions: [], weapons: [], unarmed: false, heroes: [], civilians: [] };
-const FORMAT_PROFESSIONS: readonly string[] = [CIVILIAN_PROFESSION, SOLDIER_PROFESSION, HERO_PROFESSION];
-const isFormatProfession = (
-  profession: string,
-): profession is typeof CIVILIAN_PROFESSION | typeof SOLDIER_PROFESSION | typeof HERO_PROFESSION =>
-  FORMAT_PROFESSIONS.includes(profession);
-/** The stage an entry names, a grown one for an entry that names none. */
-const stageWord = (id: string): PersonStage | typeof GROWN =>
-  STAGE_WORDS.find((stage) => stage === id) ?? GROWN;
-const grownOr = (stage: PersonStage | typeof GROWN): PersonStage | undefined =>
-  stage === GROWN ? undefined : stage;
 
 export interface BasicsDeps extends LookRowsDeps {
   readonly words: EditorMessages;
@@ -238,69 +201,13 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
    * „Broń” stands in „Wyposażenie”. A man of no people keeps what he is: no pick would write him whole.
    */
   function identityRows(unit: Person): HTMLElement[] {
-    const person = personIdentity(deps, unit);
-    if (person === null) {
+    const holder = identityHolder(deps, notes, unit);
+    if (holder === null) {
       const value = element('span', 'editor-objects__fixed');
       write(value, own.noPeople);
       return [inspectorRow(own.job, [value, noteLine(own.noPeopleNote)])];
     }
-    const { choices } = deps;
-    const { held, offers } = person;
-    const professionName = (profession: string): string =>
-      isFormatProfession(profession)
-        ? own.professions[profession]
-        : contentName(deps.words, choices, 'job', profession);
-    const heroName = (hero: string): string => {
-      const job = choices.played.jobOf({ profession: HERO_PROFESSION, hero });
-      return job === undefined ? hero : contentName(deps.words, choices, 'job', job);
-    };
-    const rows: IdentityRow[] = [
-      {
-        key: KEYS.job,
-        label: own.job,
-        tip: own.professionTip,
-        entries: listed(offers.professions, held.profession, professionName),
-        active: held.profession,
-        pick: (profession) => ({ profession }),
-      },
-    ];
-    if (held.profession === HERO_PROFESSION && held.hero !== undefined) {
-      rows.push({
-        key: KEYS.hero,
-        label: own.hero,
-        tip: own.heroTip,
-        entries: listed(offers.heroes, held.hero, heroName),
-        active: held.hero,
-        pick: (hero) => ({ hero }),
-      });
-    }
-    if (held.profession === CIVILIAN_PROFESSION) {
-      const stage = held.stage ?? GROWN;
-      const stages = STAGE_WORDS.filter((each) =>
-        offers.civilians.some((form) => (form.stage ?? GROWN) === each),
-      );
-      rows.push({
-        key: KEYS.stage,
-        label: own.stage,
-        tip: own.stageTip,
-        entries: listed(stages, stage, (id) => own.stages[stageWord(id)]),
-        active: stage,
-        pick: (id) => ({ stage: grownOr(stageWord(id)) }),
-      });
-      const sex = held.sex ?? MALE;
-      const sexes = SEX_WORDS.filter((each) =>
-        offers.civilians.some((form) => form.stage === held.stage && (form.sex ?? MALE) === each),
-      );
-      rows.push({
-        key: KEYS.sex,
-        label: own.sex,
-        tip: own.sexTip,
-        entries: listed(sexes, sex, (id) => own.sexes[id === FEMALE_SEX ? FEMALE_SEX : MALE]),
-        active: sex,
-        pick: (id) => ({ sex: id === FEMALE_SEX ? FEMALE_SEX : undefined }),
-      });
-    }
-    return rows.map((row) => identityPicker(deps, notes, unit, person, row));
+    return identityLists(deps, holder, { job: () => true, stage: true, sex: true });
   }
 
   /** „Gatunek” of a monster: every species the content has, its other forms among them. A pick keeps
@@ -329,33 +236,11 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return inspectorRow(own.species, [pick.root]);
   }
 
-  /** „Zbiera”: the one good a gatherer is held to, or whatever his trade gathers. Shown for a trade the
-   *  game holds to a good, and for a person whose map names a good anyway, which says the game passes it
-   *  over. */
+  /** „Zbiera” of a gatherer, each pick one undo step. */
   function gathersRow(unit: Person): HTMLElement[] {
-    const job = deps.choices.jobOf(unit);
-    const goods = job === undefined ? [] : deps.choices.gatherGoods(job);
-    const held = unit.gathers;
-    const ignored = held !== undefined && !goods.some((good) => good.slug === held);
-    if (goods.length === 0 && held === undefined) return [];
-    const pick = dropdownControl<string>({
-      label: own.gathers,
-      className: 'on-res-select',
-      entries: [
-        { id: ANY_GOOD, label: own.gathersAny },
-        ...goods.map(({ slug, name }) => ({ id: slug, label: name, goodId: slug })),
-        ...(ignored
-          ? [{ id: held, label: contentName(deps.words, deps.choices, 'good', held), goodId: held }]
-          : []),
-      ],
-      active: held ?? ANY_GOOD,
-      icons: deps.goodIcons,
-      onPick: (good) =>
-        deps.commit(setGathers(scope.script, unit.id, good === ANY_GOOD ? undefined : good), 'gathers', unit),
-    });
-    pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.gathers);
-    setTip(pick.button, own.gathersTip);
-    return [inspectorRow(own.gathers, [pick.root, ...(ignored ? [noteLine(own.gathersIgnored)] : [])])];
+    return gathersList(deps, deps.choices.jobOf(unit), unit.gathers, (good) =>
+      deps.commit(setGathers(scope.script, unit.id, good), 'gathers', unit),
+    );
   }
 
   return (unit) => ({
@@ -383,71 +268,31 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
   });
 }
 
-/** What one identity row of a person shows and what its pick names. */
-interface IdentityRow {
-  readonly key: string;
-  readonly label: string;
-  readonly tip: string;
-  readonly entries: readonly { readonly id: string; readonly label: string }[];
-  readonly active: string;
-  readonly pick: (id: string) => IdentityPick;
-}
-
-/** Who `unit` is and what his people offers him; null for a man of no people. */
-function personIdentity(
-  deps: BasicsDeps,
-  unit: Person,
-): { readonly held: PersonIdentity; readonly offers: IdentityOffers } | null {
+/** The lists' holder of `unit`, each pick one undo step that clears what no longer applies and says what
+ *  the change took away; null for a man of no people. */
+function identityHolder(deps: BasicsDeps, notes: InspectorNotes, unit: Person): IdentityHolder | null {
   if (unit.noPeople === true) return null;
-  const tribe = peopleOnSeat(unit.tribe, seatTribes(deps.scope.script)(unit.seat));
-  return {
-    held: identityOf(unit) ?? { profession: unit.profession },
-    offers: tribe === undefined ? NO_OFFERS : deps.choices.offersOf(tribe),
-  };
-}
-
-/** `ids` by name, and `heldId` beside them where the people does not offer it. */
-function listed(ids: readonly string[], heldId: string, name: (id: string) => string) {
-  return [
-    ...ids.map((id) => ({ id, label: name(id) })),
-    ...(ids.includes(heldId) ? [] : [{ id: heldId, label: name(heldId) }]),
-  ];
-}
-
-/** The dropdown of one identity row. A pick is one undo step, which clears what no longer applies and
- *  says what the change took away. */
-function identityPicker(
-  deps: BasicsDeps,
-  notes: InspectorNotes,
-  unit: Person,
-  { held, offers }: NonNullable<ReturnType<typeof personIdentity>>,
-  row: IdentityRow,
-): HTMLElement {
   const { choices } = deps;
+  const tribe = peopleOnSeat(unit.tribe, seatTribes(deps.scope.script)(unit.seat));
+  const held: PersonIdentity = identityOf(unit) ?? { profession: unit.profession };
   const rules = {
     trade: { holds: choices.equipment.holds, takesBody: choices.body.takes, people: choices.played },
     links: choices.linkRules,
     family: choices.familyRules,
     crew: choices.crewRules,
   };
-  const pick = dropdownControl<string>({
-    label: row.label,
-    className: 'on-res-select',
-    entries: row.entries,
-    active: row.active,
-    onPick(id) {
-      if (id === row.active) return;
-      const identity = pickedIdentity(held, row.pick(id), offers);
+  return {
+    held,
+    offers: tribe === undefined ? NO_OFFERS : choices.offersOf(tribe),
+    pick(identity, key) {
       const change = setIdentity(deps.scope.script, unit.id, identity, rules);
       if (change.script === deps.scope.script) return;
       deps.commit(change.script, 'job', unit);
       const dropped = droppedBy(deps.words, change);
-      if (dropped !== '') notes.tell(row.key, dropped);
+      if (dropped !== '') notes.tell(key, dropped);
     },
-  });
-  pick.button.setAttribute(KEY_ATTRIBUTE, row.key);
-  setTip(pick.button, row.tip);
-  return inspectorRow(row.label, [pick.root, notes.said(row.key)]);
+    said: (key) => notes.said(key),
+  };
 }
 
 /** What a change of a person's identity took away, in sentences; empty where it took nothing. */
@@ -462,23 +307,8 @@ function droppedBy(words: EditorMessages, change: PeopleChange): string {
   ]);
 }
 
-/** „Broń” of a soldier, the weapon the map gives him, which sets his class; the people's weapons are
- *  listed. Null for anyone else. */
+/** „Broń” of a soldier, which sets his class; null for anyone else. */
 export function weaponRow(deps: BasicsDeps, notes: InspectorNotes, unit: Person): HTMLElement | null {
-  const person = personIdentity(deps, unit);
-  if (person === null || person.held.profession !== SOLDIER_PROFESSION) return null;
-  const own = deps.words.objects.properties;
-  const { offers, held } = person;
-  const weapons = offers.unarmed ? [UNARMED, ...offers.weapons] : offers.weapons;
-  const weapon = held.weapon ?? UNARMED;
-  const name = (id: string): string =>
-    id === UNARMED ? own.unarmed : contentName(deps.words, deps.choices, 'good', id);
-  return identityPicker(deps, notes, unit, person, {
-    key: KEYS.weapon,
-    label: own.weapon,
-    tip: own.weaponTip,
-    entries: listed(weapons, weapon, name),
-    active: weapon,
-    pick: (id) => ({ weapon: id === UNARMED ? undefined : id }),
-  });
+  const holder = identityHolder(deps, notes, unit);
+  return holder === null ? null : weaponList(deps, holder);
 }
