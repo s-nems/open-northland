@@ -412,20 +412,17 @@ describe('the objects catalogue', () => {
       ownedEntries(
         {
           buildings: [],
-          soldiers: [],
-          people: [],
-          stages: [],
-          heroes: [],
+          persons: [],
           monsters: [],
           vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
           signpost: 'Drogowskaz',
           peopleName: (tribe) => tribe,
         },
-        { ...WORDS, categories: words.categories },
+        { ...WORDS, sections: words.sections },
         'pl',
       );
     const found = (query: string) =>
-      searchCatalogue(vehicles(polishObjects), query).byCategory.map((entry) => entry.label);
+      searchCatalogue(vehicles(polishObjects), query).byPlace.map((entry) => entry.label);
     expect([found('wehikuł'), found('pojazd'), found('pojazdy')]).toEqual([['Wóz'], ['Wóz'], ['Wóz']]);
   });
 
