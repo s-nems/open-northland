@@ -544,9 +544,8 @@ export class WorldRenderer {
     this.groundWaves.remove(wave);
   }
 
-  /** `build` says when a decor block without a chunk is batched (`MapObjectLayer.add`). */
-  addMapObjects(objects: readonly MapObjectSprite[], build?: DecorBuild): void {
-    this.mapObjects.add(objects, build);
+  addMapObjects(objects: readonly MapObjectSprite[]): void {
+    this.mapObjects.add(objects);
   }
 
   /** One change of many landscape objects, cheaper than its removals, moves and additions one by one:
@@ -558,13 +557,6 @@ export class WorldRenderer {
     build?: DecorBuild,
   ): void {
     this.mapObjects.change(removed, moves, added, build);
-  }
-
-  /** Draw each landscape object of `moves` in the place of the one it is keyed by, after
-   *  {@link updateTerrainRegion} moved the ground under it: the same object placed again with its new
-   *  lift and shade, redrawn where it lies (`MapObjectLayer.move`). */
-  moveMapObjects(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void {
-    this.mapObjects.move(moves);
   }
 
   /** Feed this frame's sim events (accumulated across every fixed-timestep sub-step) to the marks that
