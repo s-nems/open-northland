@@ -255,7 +255,7 @@ test('the summary flattens every part into keys of numbers, leaving out what was
     strokes: [
       { name: 'ground, radius 5', stamp: { medianMs: 2, p95Ms: 3 }, raf: { p95: 20 }, endToIdleMs: 50 },
     ],
-    stages: [{ stage: 'objects', rounds: [sample(40), sample(20)] }],
+    stages: [{ stage: 'objects', rounds: [sample(40), sample(30), sample(20), sample(24)] }],
     undo: [
       { name: 'unit move', undo: { medianMs: 10, maxMs: 12, longestTaskMs: 0 }, redo: { medianMs: 11 } },
     ],
@@ -272,7 +272,7 @@ test('the summary flattens every part into keys of numbers, leaving out what was
   assert.equal(summary['windows.wide.rafP95'], 17);
   assert.equal(summary['strokes.ground-radius-5.stampMedian'], 2);
   assert.equal(summary['stages.objects.cold'], 40);
-  assert.equal(summary['stages.objects.warm'], 20);
+  assert.equal(summary['stages.objects.warm'], 24);
   assert.equal(summary['undo.unit-move.redo.median'], 11);
   assert.equal(summary['fill.fill'], 500);
   assert.equal(summary['check.at-rest'], 25);

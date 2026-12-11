@@ -405,12 +405,12 @@ export function momentRows(report) {
       : []),
     ...(report.stages
       ? [
-          '| stage, digit to idle | cold ms | long tasks (max ms) | warm ms | long tasks (max ms) | valid |',
-          '| --- | --- | --- | --- | --- | --- |',
-          ...report.stages.map(
-            (row) =>
-              `| ${row.stage} | ${fixed(row.rounds[0]?.ms, 0)} | ${row.rounds[0] ? task(row.rounds[0]) : '-'} | ${fixed(row.rounds[1]?.ms, 0)} | ${row.rounds[1] ? task(row.rounds[1]) : '-'} | ${yes(row.valid)} |`,
-          ),
+          '| stage, digit to idle | cold ms | long tasks (max ms) | warm median ms | warm max ms | longest warm task ms | valid |',
+          '| --- | --- | --- | --- | --- | --- | --- |',
+          ...report.stages.map((row) => {
+            const warm = momentSummary(row.rounds);
+            return `| ${row.stage} | ${fixed(row.rounds[0]?.ms, 0)} | ${row.rounds[0] ? task(row.rounds[0]) : '-'} | ${fixed(warm.medianMs, 0)} | ${fixed(warm.maxMs, 0)} | ${fixed(warm.longestTaskMs, 0)} | ${yes(row.valid)} |`;
+          }),
           '',
         ]
       : []),

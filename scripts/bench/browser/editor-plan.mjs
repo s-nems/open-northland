@@ -173,8 +173,9 @@ export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];
 export const OPEN = { opens: 2, rebuilds: 3 };
 
 /** The `stages` part: every stage opened by its digit in working order and the first opened again, in
- *  this many rounds; the first round is cold, the rest warm. */
-export const STAGE_ROUNDS = 2;
+ *  this many rounds; the first round is cold, the median of the rest warm. A switch waits on a frame or
+ *  two, so one warm sample moves by the frame's phase. */
+export const STAGE_ROUNDS = 6;
 
 /** The `undo` part: each row's edit made once, then undone and redone `repeats` times, the first of each
  *  left out. A brush row drags `stamps` stamps of its tool at radius 12 over `dragMs`. */
@@ -404,11 +405,12 @@ export function summaryOf(report) {
   }
   put('placing.median', report.placing?.medianMs);
   for (const stage of report.stages ?? []) {
-    for (const [at, round] of stage.rounds.entries()) {
-      const key = `stages.${stage.stage}.${at === 0 ? 'cold' : 'warm'}`;
-      put(key, round.ms);
-      put(`${key}LongestTask`, round.longestTaskMs);
-    }
+    const [cold] = stage.rounds;
+    put(`stages.${stage.stage}.cold`, cold?.ms);
+    put(`stages.${stage.stage}.coldLongestTask`, cold?.longestTaskMs);
+    const warm = momentSummary(stage.rounds);
+    put(`stages.${stage.stage}.warm`, warm.medianMs);
+    put(`stages.${stage.stage}.warmLongestTask`, warm.longestTaskMs);
   }
   for (const row of report.undo ?? []) {
     moment(`undo.${slug(row.name)}.undo`, row.undo);
