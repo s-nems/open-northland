@@ -61,7 +61,8 @@ interface UpdateInputs {
 export type DecorBuild = 'now' | 'whenShown';
 
 /** How many objects the chunks batched again in one frame hold at most, unless the first one holds
- *  more; an edit that adds to many blocks spreads over frames instead of stalling one. */
+ *  more; an edit that adds to many blocks spreads over frames instead of stalling one. An editor design
+ *  value, sized so a paste's grown blocks cost a bounded share of a frame. */
 export const DECOR_REBATCH_OBJECTS = 2000;
 
 /** A decor block waiting for a cull to show it: its objects in the order a chunk batches them, and the
