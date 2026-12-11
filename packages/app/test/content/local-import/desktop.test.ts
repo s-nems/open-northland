@@ -45,6 +45,7 @@ it('round-trips the web source contract through desktop storage and rebuilds wit
       opus: testOpus,
       installedAt: 1,
     });
+    if (prepared.source === null) throw new Error('Expected a converted map');
     await store.install(prepared.source.record.entryId, prepared.maps, prepared.source);
     const retained = await store.readSource(prepared.source.record.entryId);
     expect(retained?.record).toEqual(prepared.source.record);

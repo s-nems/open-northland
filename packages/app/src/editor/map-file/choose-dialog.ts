@@ -67,7 +67,7 @@ export function chooseConvertedMaps(deps: ChooseMapsDeps): Promise<readonly numb
         dialog.primary.disabled = chosen.size === 0;
       });
       const name = element('b', 'editor-maptext');
-      const folder = prepared.source.record.maps[at]?.folder ?? map.record.mapId;
+      const folder = prepared.source?.record.maps[at]?.folder ?? map.record.mapId;
       write(name, shownMapText(localizedMapText(map.record.index.name, deps.language) ?? folder));
       const seats = (map.record.index.players ?? []).filter((slot) => slot.type !== 'none').length;
       const line = element('span', '');

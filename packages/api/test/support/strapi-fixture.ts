@@ -10,6 +10,8 @@ interface RecordInput {
   readonly title: string;
   readonly category: string;
   readonly fileUrl: string;
+  /** The uploaded file's path, which newer records keep here instead of in `fileUrl`. */
+  readonly file?: string;
   readonly version?: string | null;
   readonly fileSize?: string | null;
   readonly acceptStatus?: string;
@@ -38,6 +40,7 @@ export function strapiRecord(input: RecordInput): Record<string, unknown> {
     shortDescription: `  Short text for ${input.title}.  `,
     fullDescription: `Full text for ${input.title}.\nSecond line.`,
     fileUrl: input.fileUrl,
+    file: input.file === undefined ? null : { url: input.file },
     category: input.category,
     mapSeries: null,
     version: input.version === undefined ? '1.0' : input.version,
@@ -102,6 +105,14 @@ export const ACCEPTED_RECORDS = [
     title: 'Island Duel',
     category: 'Mapy z serii Cultures- Multiplayer',
     fileUrl: 'https://culturesnation.pl/downloads/island_duel.c2m',
+  }),
+  strapiRecord({
+    id: 16,
+    documentId: 'hhhhhhhhhhhhhhhhhhhhhhhh',
+    title: 'Black Forest',
+    category: 'Mapy Multiplayer',
+    fileUrl: '',
+    file: '/uploads/Black_Forest.zip',
   }),
   strapiRecord({
     id: 22,

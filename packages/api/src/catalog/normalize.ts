@@ -119,6 +119,22 @@ export function classifyFile(fileUrl: string, upstream: string): CatalogFile | n
   return url.pathname.toLowerCase().endsWith(C2M_SUFFIX) ? { kind: 'c2m' } : { kind: 'archive' };
 }
 
+/** The record's download: the legacy `fileUrl` when the author gave one, else the archive uploaded to
+ *  the catalogue's media library, which a newer record keeps in `file` and leaves `fileUrl` empty. */
+function downloadUrl(record: UpstreamRecord, upstream: string): string | null {
+  const listed = text(record.fileUrl);
+  if (listed !== '') return listed;
+  const file = record.file;
+  if (!isRecord(file)) return null;
+  const path = text(file.url);
+  if (path === '') return null;
+  try {
+    return new URL(path, upstream).toString();
+  } catch {
+    return null;
+  }
+}
+
 /** The free-text version, with the free-text size in brackets when the author gave both. */
 function versionText(record: UpstreamRecord): string | undefined {
   const version = text(record.version);
@@ -151,9 +167,10 @@ function normalizeRecord(record: unknown, upstream: string): NormalizedRecord | 
   const id = catalogMapId(text(record.documentId));
   if (id === null) return skip(`documentId ${String(record.documentId)}`);
   const categoryLabel = text(record.category);
-  const fileUrl = text(record.fileUrl);
+  const fileUrl = downloadUrl(record, upstream);
+  if (fileUrl === null) return skip(`fileUrl ${String(record.fileUrl)}`);
   const file = classifyFile(fileUrl, upstream);
-  if (file === null) return skip(`fileUrl ${String(record.fileUrl)}`);
+  if (file === null) return skip(`fileUrl ${fileUrl}`);
   const publishedAt = isoDate(record.publishedAt);
   const updatedAt = isoDate(record.updatedAt);
   if (publishedAt === null || updatedAt === null) return skip('no publishedAt or updatedAt');
@@ -186,7 +203,7 @@ function normalizeRecord(record: unknown, upstream: string): NormalizedRecord | 
   return {
     entry: checked.data,
     screenshotUrl: screenshotUrl(record, upstream),
-    fileUrl: file.kind === 'external' ? null : new URL(fileUrl).toString(),
+    fileUrl: file.kind === 'external' ? null : fileUrl,
   };
 }
 

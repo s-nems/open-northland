@@ -89,6 +89,8 @@ function rehomeRecord(record: unknown, origin: string): unknown {
   if (!isRecord(record)) return record;
   const copy = structuredClone(record);
   copy.fileUrl = rehome(copy.fileUrl, origin);
+  // Newer records keep the archive in the media field, which may point at the upstream absolutely.
+  if (isRecord(copy.file)) copy.file.url = rehome(copy.file.url, origin);
   for (const image of screenshotImages(copy)) image.url = rehome(image.url, origin);
   return copy;
 }
