@@ -97,8 +97,11 @@ const install = (
   const docEvents = eventTarget();
   // A browser that refuses the pointer lock unless a test grants it; the drag then reads client deltas.
   const lock = { grantLock: false, element: null as unknown };
+  // A modal dialog the test opens, as `document.querySelector('dialog:modal')` finds it.
+  const modal = { open: null as unknown };
   const doc = {
     hasFocus: () => true,
+    querySelector: (selector: string): unknown => (selector === 'dialog:modal' ? modal.open : null),
     body: { classList: bodyClasses },
     get pointerLockElement(): unknown {
       return lock.element;
@@ -146,6 +149,7 @@ const install = (
     ctl,
     win,
     doc,
+    modal,
     /** The cursor a held Space shows over the map. */
     grabCursor: (): string | null => canvasAttributes.get('data-cursor-grab') ?? null,
     /** The cursor a tool waiting for a click on the map shows. */
@@ -919,30 +923,56 @@ describe('createCameraController view options', () => {
     game.ctl.dispose();
   });
 
-  it('leaves Space to a text field, to a control the keyboard focused, and to a HUD control under the pointer', () => {
+  /** Puts the focus on a stand-in element; `keyboard` marks it `:focus-visible`, `holdsMap` makes it the
+   *  canvas or an element around it. */
+  const focusOn = (view: Installed, keyboard: boolean, holdsMap = false): void => {
+    const Element = globalThis.HTMLElement as unknown as new () => object;
+    const focused = Object.assign(new Element(), {
+      matches: (query: string) => keyboard && query === ':focus-visible',
+      contains: (node: unknown) => holdsMap && node === view.canvas,
+    });
+    Object.assign(view.doc, { activeElement: focused });
+  };
+  /** Presses Space with the pointer over the map's middle; true when a left drag then pans. */
+  const spaceOverMapPans = (view: Installed): boolean => {
+    view.move(400, 300);
+    view.press('Space');
+    const pans = leftDragPans(view);
+    view.ctl.dispose();
+    return pans;
+  };
+
+  it('grabs the map with Space when the map is the keyboard target', () => {
+    expect(spaceOverMapPans(installView())).toBe(true);
+    const canvasFocused = installView();
+    focusOn(canvasFocused, true, true);
+    expect(spaceOverMapPans(canvasFocused)).toBe(true);
+    // A control the mouse clicked last is not pressed again by Space over the map.
+    const clicked = installView();
+    focusOn(clicked, false);
+    expect(spaceOverMapPans(clicked)).toBe(true);
+  });
+
+  it('leaves Space to a control the keyboard focused, even with the pointer over the map', () => {
+    const view = installView();
+    focusOn(view, true);
+    expect(spaceOverMapPans(view)).toBe(false);
+  });
+
+  it('leaves Space to an open modal dialog, whatever holds the focus', () => {
+    const view = installView();
+    focusOn(view, false);
+    view.modal.open = {};
+    expect(spaceOverMapPans(view)).toBe(false);
+  });
+
+  it('leaves Space to a text field and to a HUD control under the pointer', () => {
     const field = installView();
     const Textarea = globalThis.HTMLTextAreaElement as unknown as new () => object;
+    field.move(400, 300);
     field.press('Space', { target: new Textarea() as EventTarget });
     expect(leftDragPans(field)).toBe(false);
     field.ctl.dispose();
-
-    const focused = installView();
-    const Element = globalThis.HTMLElement as unknown as new () => object;
-    const button = Object.assign(new Element(), { matches: (query: string) => query === ':focus-visible' });
-    Object.assign(focused.doc, { activeElement: button });
-    focused.press('Space');
-    expect(leftDragPans(focused)).toBe(false);
-    focused.ctl.dispose();
-
-    // With the pointer over the map Space grabs it, whatever control holds the focus.
-    const overMap = installView();
-    const Control = globalThis.HTMLElement as unknown as new () => object;
-    const held = Object.assign(new Control(), { matches: (query: string) => query === ':focus-visible' });
-    Object.assign(overMap.doc, { activeElement: held });
-    overMap.move(400, 300);
-    overMap.press('Space');
-    expect(leftDragPans(overMap)).toBe(true);
-    overMap.ctl.dispose();
 
     const hud = installView();
     hud.ctl.setPointerGuard((x) => x < 100);

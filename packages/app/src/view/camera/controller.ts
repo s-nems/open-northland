@@ -40,6 +40,9 @@ const MAX_PAN_STEP_MS = 100;
 const LEFT_BUTTON = 0;
 const MIDDLE_BUTTON = 1;
 const SPACE_CODE = 'Space';
+/** A dialog shown modally makes the map beneath it inert. Not `:modal` alone, which a fullscreen element
+ *  matches too. */
+const MODAL_DIALOG = 'dialog:modal';
 
 type PanAction = 'panLeft' | 'panRight' | 'panUp' | 'panDown';
 const PAN_ACTIONS: readonly PanAction[] = ['panLeft', 'panRight', 'panUp', 'panDown'];
@@ -348,15 +351,16 @@ export function createCameraController(
     // The cursor shows the grab a press would take; a running drag shows its own.
     setCanvasCursor(canvas, 'grab', next ? 'grab' : null);
   };
-  // Space is a text field's while one holds the focus, and a control's where the pointer rests on one.
-  // With the pointer over the map it is the drag's whatever holds the focus, so a focused button or
-  // panel is not pressed by it. Until the pointer has moved, a control the keyboard focused keeps it,
-  // as Tab then Space presses it on any page.
+  // A modal window, a text field and a control the keyboard focused keep Space wherever the pointer is,
+  // as Tab then Space presses a button on any page; a HUD control under the pointer keeps it too. A
+  // control the mouse last clicked does not, so Space over the map grabs it rather than pressing that
+  // control again.
   const holdSpace = (e: KeyboardEvent): void => {
     if (options.spaceDrag !== true || e.code !== SPACE_CODE || suspended || e.defaultPrevented) return;
-    if (isFieldKey(e)) return;
+    if (isFieldKey(e) || document.querySelector(MODAL_DIALOG) !== null) return;
     const focused = document.activeElement;
-    if (pointerSample === null && focused instanceof HTMLElement && focused.matches(':focus-visible')) return;
+    if (focused instanceof HTMLElement && !focused.contains(canvas) && focused.matches(':focus-visible'))
+      return;
     if (pointerSample !== null && pointerGuard?.(pointerSample.x, pointerSample.y) === true) return;
     if (!spaceHeld) setSpaceHeld(true);
     e.preventDefault();
