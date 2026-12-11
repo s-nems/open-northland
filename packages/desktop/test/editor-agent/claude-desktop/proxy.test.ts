@@ -182,7 +182,8 @@ describe('runProxy', () => {
       id: 1,
       result: { protocolVersion: LEGACY, serverInfo: { version: 'live' } },
     });
-    const [listed, called] = await exchange(
+    // The two requests are relayed at once, so their answers arrive in either order.
+    const answers = await exchange(
       [
         { jsonrpc: '2.0', method: 'notifications/initialized' },
         request(2, 'tools/list'),
@@ -190,8 +191,9 @@ describe('runProxy', () => {
       ],
       2,
     );
-    expect(toolNames(listed)).toEqual(['live_tool']);
-    expect(callResult(called)).toEqual({
+    const answerTo = (id: number): Json | undefined => answers.find((answer) => answer.id === id);
+    expect(toolNames(answerTo(2))).toEqual(['live_tool']);
+    expect(callResult(answerTo(3))).toEqual({
       content: [{ type: 'text', text: 'ran read_script' }],
       isError: false,
     });
