@@ -28,7 +28,7 @@ import {
   pluralForm,
 } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
-import { editorSeats, rowSentence } from '../../../check/sentence.js';
+import { editorSeats, rowScope, rowSentence } from '../../../check/sentence.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
@@ -316,10 +316,9 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     show,
     showProblems(rows) {
       const byRule = new Map<string, string[]>();
-      const seats = editorSeats(deps.model);
       for (const row of rows) {
         if (row.section !== 'warning' || SAID_BY_REMARKS.has(row.check)) continue;
-        const sentence = rowSentence(words, row, seats);
+        const sentence = rowSentence(words, row, editorSeats(deps.model, rowScope(row)));
         for (const { subject } of row.findings) {
           if (subject.subMap !== scope.subMap || subject.thing.kind !== 'id') continue;
           const said = byRule.get(subject.thing.id) ?? [];

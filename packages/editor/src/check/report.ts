@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data';
 import { isRefusalReason, VALIDATION_STAGES } from '@open-northland/map-format';
 import type { CatalogueText, IntendedMark, StageId } from '../model/index.js';
 import type { Finding } from './checker.js';
@@ -66,7 +67,7 @@ export function buildProblemReport(
     const section = sectionOf(definition, marks.has(markKey(intendedMark(finding.check, finding.subject))));
     const rows = sections[section];
     const stage = stageOfFinding(finding);
-    const fold = foldKey(finding.check, stage, finding.message);
+    const fold = foldKey(finding.check, stage, finding.message, finding.subject.subMap);
     const row = rows.get(fold);
     if (row !== undefined) {
       row.findings.push(finding);
@@ -86,7 +87,7 @@ export function buildProblemReport(
 
 /** A row's identity across rebuilds of the list: its section and what it folds. */
 export function problemRowKey(row: ProblemRow): string {
-  return `${row.section}\n${foldKey(row.check, row.stage, row.message)}`;
+  return `${row.section}\n${foldKey(row.check, row.stage, row.message, row.findings[0]?.subject.subMap ?? null)}`;
 }
 
 /** Rows counted on the tabs and the status bar, of one stage or all; intended rows leave the count. */
@@ -157,8 +158,10 @@ export function markKey({ check, subMap, target }: IntendedMark): string {
   return `${check}\n${subMap ?? ''}\n${JSON.stringify(target)}`;
 }
 
-function foldKey(check: CheckId, stage: StageId, message: CatalogueText): string {
-  return `${check}\n${stage}\n${message.key}\n${paramsKey(message)}`;
+/** A message that names a seat names one of its scope's, so its findings of two scopes stay apart. */
+function foldKey(check: CheckId, stage: StageId, message: CatalogueText, subMap: SubMapId | null): string {
+  const scope = typeof message.params.seat === 'number' ? (subMap ?? '') : '';
+  return `${check}\n${stage}\n${message.key}\n${paramsKey(message)}\n${scope}`;
 }
 
 function paramsKey(message: CatalogueText): string {

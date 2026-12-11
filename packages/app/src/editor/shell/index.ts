@@ -38,7 +38,7 @@ import { createTooltip } from '../../view/tooltip.js';
 import { OPENING_STAGE, playedInPlace } from '../address.js';
 import { createExportFoot } from '../check/export-foot.js';
 import type { MapProblems } from '../check/problems.js';
-import { editorSeats, rowSentence } from '../check/sentence.js';
+import { editorSeats, rowScope, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
 import { createToasts } from '../controls/toast.js';
 import type { NewMapRequest } from '../first-screen/request.js';
@@ -378,8 +378,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     liftAt: (col: number, row: number) => deps.elevation.liftAt(col, row),
   };
   const fit = createViewFit({ camera, cells, view: () => frame.view });
-  const seats = editorSeats(deps.model);
-  const sentence = (row: ProblemRow): string => rowSentence(words, row, seats);
+  const sentence = (row: ProblemRow): string =>
+    rowSentence(words, row, editorSeats(deps.model, rowScope(row)));
   const overlays = createMapOverlays({
     renderer: deps.renderer,
     camera,

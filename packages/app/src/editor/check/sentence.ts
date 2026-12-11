@@ -1,4 +1,4 @@
-import { isLanguage, type MapsIndexPlayerSlot } from '@open-northland/data';
+import { isLanguage, type MapsIndexPlayerSlot, type SubMapId } from '@open-northland/data';
 import { type ProblemRow, subjectKey } from '@open-northland/editor/check';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import { isRefusalReason } from '@open-northland/map-format';
@@ -10,12 +10,15 @@ import { seatColourName } from '../shell/seat-ink.js';
 /** The parameters of a check's sentence that name a language, said as the Texts stage says it. */
 const LANGUAGE_PARAMS = ['language', 'fallback'] as const;
 
-/** A player as the editor names it: by its script number, its typed name or else its colour. */
-export function editorSeats(model: MapModel): SeatNaming {
+/** A player of the main map (`subMap` null) or of a sub-map as the editor names it: by its script
+ *  number, its typed name or else its colour. */
+export function editorSeats(model: MapModel, subMap: SubMapId | null = null): SeatNaming {
   return {
     number: (seat) => seat,
     name: (seat) => {
-      const { script, texts } = model.main;
+      const scope = subMap === null ? model.main : model.subMaps.get(subMap);
+      if (scope === undefined) return undefined;
+      const { script, texts } = scope;
       const entry = script.seats.find((row) => row.seat === seat);
       if (entry === undefined) return undefined;
       const typed = entry.name === undefined ? '' : (texts.texts[entry.name]?.[model.meta.language] ?? '');
@@ -25,6 +28,9 @@ export function editorSeats(model: MapModel): SeatNaming {
     editor: false,
   };
 }
+
+/** The scope a row is about, whose players its sentence names: its first finding's. */
+export const rowScope = (row: ProblemRow): SubMapId | null => row.findings[0]?.subject.subMap ?? null;
 
 /** A player of a map the library lists as the editor names it, from the listing's players: by its
  *  script number, its name or else its colour. */

@@ -13,6 +13,7 @@ import {
 import { type ProblemSubject, subjectKey } from '../../src/check/subject.js';
 
 const MAP: ProblemSubject = { subMap: null, thing: { kind: 'map' } };
+const SEAT = 6;
 
 function finding(
   check: CheckId,
@@ -149,6 +150,23 @@ describe('problem report', () => {
     ]);
     expect(countProblems(rows)).toEqual({ blocks: 0, warnings: 2, todo: 0 });
     expect(countProblems(rows, 'players')).toEqual({ blocks: 0, warnings: 0, todo: 0 });
+  });
+
+  it("keeps the findings of a seat of two scopes apart, as each names its own scope's seat", () => {
+    const seat = (subMap: ProblemSubject['subMap']): ProblemSubject => ({
+      subMap,
+      thing: { kind: 'seat', seat: SEAT },
+    });
+    const rows = buildProblemReport(
+      [
+        finding('players.foreignBuildings', seat('s1'), { seat: SEAT }),
+        finding('players.foreignBuildings', seat('s3'), { seat: SEAT }),
+        finding('players.foreignBuildings', seat('s3'), { seat: SEAT }),
+      ],
+      [],
+    );
+    expect(rows.map(subjectsOf)).toEqual([[seat('s1')], [seat('s3'), seat('s3')]]);
+    expect(new Set(rows.map(problemRowKey)).size).toBe(2);
   });
 
   it('keys a row by its section and fold, whatever order the findings came in', () => {
