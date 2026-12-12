@@ -61,11 +61,11 @@ export function importMenu(file: HTMLButtonElement, folder: HTMLButtonElement) {
     },
     { capture: true, signal: scope.signal },
   );
-  root.addEventListener('focusout', () =>
-    queueMicrotask(() => {
-      if (!root.contains(document.activeElement)) close();
-    }),
-  );
+  // Read where focus goes from the event: mid-move `document.activeElement` is still `body`, so moving
+  // from one choice to the other would close the panel before the press on it becomes a click.
+  root.addEventListener('focusout', (event) => {
+    if (!(event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) close();
+  });
   window.addEventListener('resize', () => close(), { signal: scope.signal });
   return {
     root,
