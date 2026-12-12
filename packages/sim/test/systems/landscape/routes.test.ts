@@ -8,7 +8,7 @@ import {
   Stranded,
 } from '../../../src/components/index.js';
 import { fx, positionOfNode, Simulation, type TerrainMap } from '../../../src/index.js';
-import { hexDistance } from '../../../src/nav/halfcell.js';
+import { hexDistance, nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
 import { invalidateLandscapeRoutes } from '../../../src/systems/landscape/routes.js';
 import type { MissionPass } from '../../../src/systems/missions/pass.js';
@@ -19,6 +19,7 @@ import {
 } from '../../../src/systems/missions/results/landscape.js';
 import { pathfindingSystem } from '../../../src/systems/movement/routing.js';
 import { ctxOf } from '../../fixtures/context.js';
+import { settlerAt } from '../../fixtures/settler.js';
 import { stopAt } from '../../fixtures/waypoints.js';
 import { houseContent } from '../missions/support.js';
 import { fresh, map, POINT, terrainOf, WALL } from './support.js';
@@ -294,6 +295,24 @@ describe('script landscape route invalidation', () => {
     expect(sim.landscapeEdits().added).toHaveLength(1);
     expect(sim.world.get(e, PathRoute).waypoints.at(-1)?.node).toBe(terrainOf(sim).nodeAt(4, 4));
     expect(sim.world.has(e, PathRequest)).toBe(true);
+  });
+
+  it('moves a settler off the ground a script landscape closes under him', () => {
+    const sim = fresh();
+    const terrain = terrainOf(sim);
+    const settler = settlerAt(sim, { jobType: null, position: positionOfNode(4, 5) });
+    editScriptedLandscape(passOf(sim), 0, {
+      opcode: 'SetLandscape',
+      point: { hx: 4, hy: 5 },
+      landscape: 1,
+      level: 1,
+      flag: false,
+    });
+    const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
+    expect(blocked.has(terrain.nodeAt(4, 5))).toBe(true);
+    const at = sim.world.get(settler, Position);
+    const node = nodeOfPosition(at.x, at.y);
+    expect(blocked.has(terrain.nodeAt(node.hx, node.hy))).toBe(false);
   });
 
   it('lets a stranded settler retry once a pass leaves a cleared cell open, not when it lays it back', () => {

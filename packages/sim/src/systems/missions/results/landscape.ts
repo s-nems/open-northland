@@ -14,6 +14,7 @@ import {
 } from '../../landscape/edits.js';
 import { forgetRouteFailures, invalidateLandscapeRoutes } from '../../landscape/routes.js';
 import { landscapeTypes } from '../../landscape/view.js';
+import { evictSettlersFromCells } from '../../movement/evict.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 
@@ -181,7 +182,9 @@ function freedThisPass(pass: MissionPass): Set<NodeId> {
 
 /** Tell the planner and the display that the topology moved, if it did. Freed nodes do not
  *  invalidate an existing route; a newly blocked one can cross it, whether it came from the landscape
- *  layer or a resource-backed chest or deposit. */
+ *  layer or a resource-backed chest or deposit, and moves off the settlers on it or sealed in beside it,
+ *  as a grown tree does. Approximation: the original's handling of a lay over a standing settler is
+ *  unobserved. */
 function announceLandscapeChange(
   pass: MissionPass,
   terrain: TerrainGraph,
@@ -191,7 +194,10 @@ function announceLandscapeChange(
   if (revision === landscapeTopologyRevision(pass.world)) return;
   const blocked = dynamicBlockOverlay(pass.world, pass.ctx, terrain);
   const closed = new Set(openBefore.filter((node) => blocked.has(node)));
-  if (closed.size > 0) invalidateLandscapeRoutes(pass.world, terrain, closed);
+  if (closed.size > 0) {
+    invalidateLandscapeRoutes(pass.world, terrain, closed);
+    evictSettlersFromCells(pass.world, pass.ctx, terrain, closed, 'move');
+  }
   pass.ctx.events.emit({ kind: 'missionLandscapeChanged' });
 }
 
