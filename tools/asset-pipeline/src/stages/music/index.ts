@@ -131,16 +131,16 @@ async function storedManifest(musicDir: string): Promise<StoredManifest> {
   return { version: 0, renderVersion: 0, sources: '', tracks: new Map() };
 }
 
-/**
- * Render every `*.sgt` under the mod's `DataX/DM2` into `<outDir>/music/<stem>.ogg` plus the track
- * manifest. Incremental: oggs rendered from the same inputs by the same version are kept. A segment
- * that fails leaves the others alone.
- */
 function skipMusic(reason: string): MusicStageResult {
   reportMissing('music', 'soundtrack', reason);
   return { rendered: 0, kept: 0, failed: 0, skipped: reason };
 }
 
+/**
+ * Render every `*.sgt` under the mod's `DataX/DM2` into `<outDir>/music/<stem>.ogg` plus the track
+ * manifest. Incremental: oggs rendered from the same inputs by the same version are kept. A segment
+ * that fails leaves the others alone.
+ */
 export async function renderMusicStage(roots: SourceRoots, outDir: string): Promise<MusicStageResult> {
   const dm2 = await findPathCaseInsensitive(roots.data, ['DataX', 'DM2']);
   if (dm2 === undefined) return skipMusic('no DataX/DM2 under the mod root');
