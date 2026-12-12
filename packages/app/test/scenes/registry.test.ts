@@ -2,7 +2,8 @@ import { readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { SCENES } from '../../src/scenes/index.js';
+import { messages } from '../../src/i18n/index.js';
+import { MAP_SCENES, SCENES } from '../../src/scenes/index.js';
 import { SCENE_TEST_SUFFIX } from './scene-case.js';
 
 /** Each scene owns a test file so Vitest can spread the runs over workers, which means a newly
@@ -18,4 +19,9 @@ it('registers one test file per acceptance scene', () => {
     .map((name) => basename(name, SCENE_TEST_SUFFIX))
     .sort();
   expect(covered).toEqual(SCENES.map((scene) => scene.id).sort());
+});
+
+it('gives the menu copy for exactly the registered scenes, which it lists them by', () => {
+  const registered = [...SCENES, ...MAP_SCENES].map((scene) => scene.id).sort();
+  expect(Object.keys(messages('eng').scene).sort()).toEqual(registered);
 });
