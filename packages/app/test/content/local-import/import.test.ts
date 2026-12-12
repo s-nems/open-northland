@@ -1,20 +1,34 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { type MapSave, saveMap } from '@open-northland/editor/io';
+import { groundRules } from '@open-northland/editor/terrain';
 import { encodePcx } from '@open-northland/formats/pcx';
+import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
 import { DEFAULT_IMPORT_LIMITS } from '@open-northland/map-import';
+import { mapZip } from '@open-northland/map-import/map-zip';
 import { zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
+import { LOWERING } from '../../../../editor/test/io/support.js';
+import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../../editor/test/support/ground.js';
 import { encodeC2m } from '../../../../formats/test/fixtures/c2m.js';
 import { rampPalette } from '../../../../formats/test/fixtures/palette.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
-import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
+import { type PreparedLocalImport, prepareLocalImport } from '../../../src/content/local-import/convert.js';
 import { checkedLocalInput, type LocalMapInput } from '../../../src/content/local-import/input.js';
 import { installLocalMap, reconvertLocalMap } from '../../../src/content/local-import/install.js';
 import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
 import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
 import { createInstalledMapStore } from '../../../src/content/map-source/store.js';
+import { openBlankMap } from '../../../src/editor/save/open.js';
 import { subMissionPool } from '../../../src/entries/map/sub-missions.js';
+import { COPY_ID, copiedModel, MADE, PACK, SAVED } from '../../editor/save/support.js';
 import { memoryInstalledStorage } from '../../support/catalog-maps.js';
+
+/** The source a converted import kept, which the editor maps of this suite do not have. */
+function sourceOf(prepared: PreparedLocalImport): NonNullable<PreparedLocalImport['source']> {
+  if (prepared.source === null) throw new Error('Expected a converted map');
+  return prepared.source;
+}
 
 function deferred() {
   let resolve = () => {};
@@ -35,11 +49,98 @@ function bytes(name = 'Pierwsza') {
 function input(name = 'Pierwsza'): LocalMapInput {
   return { kind: 'archive', name: 'map.zip', file: new Blob([new Uint8Array(zipSync(bytes(name)))]) };
 }
+/** `save` as the editor's exported zip. */
+function zipOf(save: MapSave): Uint8Array<ArrayBuffer> {
+  const encoder = new TextEncoder();
+  const files = new Map<MapFileSuffix, Uint8Array>();
+  for (const [suffix, text] of save.documents) files.set(suffix, encoder.encode(text));
+  for (const [suffix, bytes] of save.assets) files.set(suffix, bytes);
+  return mapZip(COPY_ID, files);
+}
+
+/** A map as the editor exports it: the fixture map's documents in the map format's zip. */
+function editorZip(): Uint8Array<ArrayBuffer> {
+  const save = saveMap(copiedModel(), [], null, {
+    stamp: SAVED,
+    assetFile: () => undefined,
+    content: LOWERING,
+  });
+  if (save === null) throw new Error('the editor fixture wrote no map');
+  return zipOf(save);
+}
+
+/** A map the editor made new, whose texts document holds no text yet: its title is in its meta. */
+function blankEditorZip(): Uint8Array<ArrayBuffer> {
+  const opened = openBlankMap(
+    { kind: 'skirmish', size: { width: 60, height: 70 }, ground: 'mud 2x2', title: { pol: 'Pusta mapa' } },
+    groundRules(GROUND_VIEW, GROUND_TRANSITIONS),
+    'pol',
+    1,
+    () => ({ id: COPY_ID, made: MADE, pack: PACK }),
+  );
+  if (opened === null) throw new Error('the editor made no blank map');
+  const save = saveMap(opened.model, [], null, {
+    stamp: SAVED,
+    assetFile: () => undefined,
+    content: LOWERING,
+  });
+  if (save === null) throw new Error('the editor wrote no map');
+  return zipOf(save);
+}
 const convert = (
   request: Parameters<typeof import('../../../src/content/local-import/client.js').convertLocalMap>[0],
 ) => prepareLocalImport(request.input, { ...request, opus: testOpus });
 
 describe('local conversion and retained sources', () => {
+  it("reads an editor's map zip as an editor map, keeping its id and documents", async () => {
+    const prepared = await prepareLocalImport(
+      { kind: 'archive', name: 'map.zip', file: new Blob([editorZip()]) },
+      { view: CONVERSION_VIEW, opus: testOpus, installedAt: 1 },
+    );
+    expect(prepared.source).toBeNull();
+    expect(prepared.maps).toHaveLength(1);
+    expect(prepared.maps[0]?.record).toMatchObject({
+      source: 'editor',
+      mapId: COPY_ID,
+      entryId: COPY_ID,
+      mapFormat: MAP_FORMAT_VERSION,
+    });
+
+    const backing = memoryInstalledStorage();
+    const store = createInstalledMapStore(backing.storage, { budget: null });
+    const installed = await installLocalMap(
+      { kind: 'archive', name: 'map.zip', file: new Blob([editorZip()]) },
+      { store, view: CONVERSION_VIEW, convert, now: () => 1 },
+    );
+    expect(installed.source).toBeNull();
+    expect((await store.list()).map((record) => [record.mapId, record.source])).toEqual([
+      [COPY_ID, 'editor'],
+    ]);
+  });
+
+  it('reads a map the editor made new, whose texts document holds no text yet', async () => {
+    const zip = blankEditorZip();
+    const prepared = await prepareLocalImport(
+      { kind: 'archive', name: 'map.zip', file: new Blob([zip]) },
+      { view: CONVERSION_VIEW, opus: testOpus, installedAt: 1 },
+    );
+    expect(prepared.source).toBeNull();
+    expect(prepared.maps[0]?.record).toMatchObject({
+      source: 'editor',
+      mapId: COPY_ID,
+      languages: [],
+    });
+
+    const backing = memoryInstalledStorage();
+    const store = createInstalledMapStore(backing.storage, { budget: null });
+    const installed = await installLocalMap(
+      { kind: 'archive', name: 'map.zip', file: new Blob([zip]) },
+      { store, view: CONVERSION_VIEW, convert, now: () => 1 },
+    );
+    expect(installed.maps[0]?.record.editor?.check.refused).toEqual([]);
+    expect((await store.list()).map((record) => record.mapId)).toEqual([COPY_ID]);
+  });
+
   it('imports synthetic ZIP, editor export and folder with user provenance', async () => {
     const files = bytes();
     const inputs: LocalMapInput[] = [
@@ -67,7 +168,7 @@ describe('local conversion and retained sources', () => {
         width: 2,
         height: 1,
       });
-      expect(result.source.input).toEqual(checkedLocalInput(source));
+      expect(sourceOf(result).input).toEqual(checkedLocalInput(source));
     }
   });
 
@@ -97,17 +198,17 @@ describe('local conversion and retained sources', () => {
       convert,
       now: () => 2,
     });
-    expect(next.source.record.entryId).toBe(first.source.record.entryId);
-    expect(next.source.record.fingerprint).not.toBe(first.source.record.fingerprint);
+    expect(sourceOf(next).record.entryId).toBe(sourceOf(first).record.entryId);
+    expect(sourceOf(next).record.fingerprint).not.toBe(sourceOf(first).record.fingerprint);
     expect((await store.list()).map((map) => map.mapId)).toEqual(first.maps.map((map) => map.record.mapId));
-    expect((await store.readSource(first.source.record.entryId))?.record).toEqual(next.source.record);
+    expect((await store.readSource(sourceOf(first).record.entryId))?.record).toEqual(sourceOf(next).record);
   });
 
   it('rebuilds from retained input even when the old generated record cannot be parsed', async () => {
     const backing = memoryInstalledStorage();
     const store = createInstalledMapStore(backing.storage, { budget: null });
     const first = await installLocalMap(input(), { store, view: CONVERSION_VIEW, convert });
-    const entryId = first.source.record.entryId;
+    const entryId = sourceOf(first).record.entryId;
     for (const map of first.maps)
       backing.records.set(map.record.mapId, { ...map.record, index: { obsolete: true } });
     expect(await store.list()).toEqual([]);
@@ -138,12 +239,12 @@ describe('local conversion and retained sources', () => {
       },
       { budget: null },
     );
-    const reading = reader.readSource(first.source.record.entryId);
+    const reading = reader.readSource(sourceOf(first).record.entryId);
     await captured.promise;
     await installLocalMap(input('Replacement'), { store, view: CONVERSION_VIEW, convert });
     release.resolve();
     const retained = await reading;
-    expect(retained?.record).toEqual(first.source.record);
+    expect(retained?.record).toEqual(sourceOf(first).record);
     if (retained === null) throw new Error('Missing retained source');
     const rebuilt = await prepareLocalImport(retained.input, {
       view: CONVERSION_VIEW,
@@ -151,7 +252,7 @@ describe('local conversion and retained sources', () => {
       previous: retained.record,
       installedAt: 3,
     });
-    expect(rebuilt.source.record.fingerprint).toBe(first.source.record.fingerprint);
+    expect(sourceOf(rebuilt).record.fingerprint).toBe(sourceOf(first).record.fingerprint);
   });
 
   it('counts retained bytes, protects local entries and preserves the old pack on failure', async () => {
@@ -161,13 +262,16 @@ describe('local conversion and retained sources', () => {
       opus: testOpus,
       installedAt: 1,
     });
-    const cost = prepared.source.record.size + prepared.maps.reduce((sum, map) => sum + map.record.size, 0);
+    const cost =
+      sourceOf(prepared).record.size + prepared.maps.reduce((sum, map) => sum + map.record.size, 0);
     const store = createInstalledMapStore(backing.storage, { budget: cost });
-    await store.install(prepared.source.record.entryId, prepared.maps, prepared.source);
+    await store.install(sourceOf(prepared).record.entryId, prepared.maps, sourceOf(prepared));
     await expect(
       installLocalMap(input('Bardzo dluga nowa nazwa'), { store, view: CONVERSION_VIEW, convert }),
     ).rejects.toBeInstanceOf(MapStorageFullError);
-    expect((await store.readSource(prepared.source.record.entryId))?.record).toEqual(prepared.source.record);
+    expect((await store.readSource(sourceOf(prepared).record.entryId))?.record).toEqual(
+      sourceOf(prepared).record,
+    );
     await expect(
       installLocalMap(
         { kind: 'archive', name: 'bad.zip', file: new Blob(['bad']) },
@@ -240,9 +344,9 @@ describe('local conversion and retained sources', () => {
     });
     const entryId = 'user-previous-decoder';
     const previous = {
-      ...first.source.record,
+      ...sourceOf(first).record,
       entryId,
-      maps: first.source.record.maps.map((map, i) => ({ ...map, mapId: `${entryId}-${i + 1}` })),
+      maps: sourceOf(first).record.maps.map((map, i) => ({ ...map, mapId: `${entryId}-${i + 1}` })),
     };
     const renamed = { ...input(), name: 'renamed.zip' };
     const result = await prepareLocalImport(renamed, {
@@ -251,15 +355,15 @@ describe('local conversion and retained sources', () => {
       installedAt: 2,
       knownSources: [previous],
     });
-    expect(result.source.record.entryId).toBe(entryId);
-    expect(result.source.record.maps).toEqual(previous.maps);
-    const again = await prepareLocalImport(result.source.input, {
+    expect(sourceOf(result).record.entryId).toBe(entryId);
+    expect(sourceOf(result).record.maps).toEqual(previous.maps);
+    const again = await prepareLocalImport(sourceOf(result).input, {
       view: CONVERSION_VIEW,
       opus: testOpus,
       installedAt: 3,
-      previous: result.source.record,
+      previous: sourceOf(result).record,
     });
-    expect(again.source.record.maps).toEqual(previous.maps);
+    expect(sourceOf(again).record.maps).toEqual(previous.maps);
   });
 
   it('serializes budget decisions made by two stores sharing storage', async () => {
@@ -271,7 +375,7 @@ describe('local conversion and retained sources', () => {
     });
     const [map] = prepared.maps;
     if (map === undefined) throw new Error('Missing fixture');
-    const cost = prepared.source.record.size + map.record.size;
+    const cost = sourceOf(prepared).record.size + map.record.size;
     const store = () => createInstalledMapStore(backing.storage, { budget: cost });
     const otherId = 'user-second';
     const otherMapId = `${otherId}-1`;
@@ -285,11 +389,15 @@ describe('local conversion and retained sources', () => {
       files: map.files,
     };
     const source = {
-      ...prepared.source,
-      record: { ...prepared.source.record, entryId: otherId, maps: [{ folder: 'map', mapId: otherMapId }] },
+      ...sourceOf(prepared),
+      record: {
+        ...sourceOf(prepared).record,
+        entryId: otherId,
+        maps: [{ folder: 'map', mapId: otherMapId }],
+      },
     };
     const results = await Promise.allSettled([
-      store().install(prepared.source.record.entryId, prepared.maps, prepared.source),
+      store().install(sourceOf(prepared).record.entryId, prepared.maps, sourceOf(prepared)),
       store().install(otherId, [second], source),
     ]);
     expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected']);
@@ -307,7 +415,7 @@ describe('local conversion and retained sources', () => {
     const [source] = await registry.sources();
     if (source === undefined) throw new Error('Missing local source');
     expect(source.catalog).toBeUndefined();
-    expect(source.local?.entryId).toBe(prepared.source.record.entryId);
+    expect(source.local?.entryId).toBe(sourceOf(prepared).record.entryId);
     const files = await registry.fetchFor(source.entry.id);
     expect(await (await files(`/maps/${source.entry.id}.terrain.json`)).json()).toMatchObject({
       width: 2,
@@ -323,7 +431,7 @@ describe('local conversion and retained sources', () => {
     const first = await installLocalMap(input(), { store, view: CONVERSION_VIEW, convert });
     const started = deferred();
     const release = deferred();
-    const rebuilding = reconvertLocalMap(first.source.record.entryId, {
+    const rebuilding = reconvertLocalMap(sourceOf(first).record.entryId, {
       store,
       view: CONVERSION_VIEW,
       convert: async (request) => {
@@ -337,11 +445,11 @@ describe('local conversion and retained sources', () => {
       action === 'remove'
         ? null
         : await installLocalMap(input('Nowsza'), { store, view: CONVERSION_VIEW, convert });
-    if (action === 'remove') await store.remove(first.source.record.entryId);
+    if (action === 'remove') await store.remove(sourceOf(first).record.entryId);
     release.resolve();
     await expect(rebuilding).rejects.toMatchObject({ name: 'LocalSourceChangedError' });
-    expect((await store.readSource(first.source.record.entryId))?.record ?? null).toEqual(
-      replacement?.source.record ?? null,
+    expect((await store.readSource(sourceOf(first).record.entryId))?.record ?? null).toEqual(
+      replacement === null ? null : sourceOf(replacement).record,
     );
   });
 
@@ -362,7 +470,7 @@ describe('local conversion and retained sources', () => {
       const importing =
         method === 'sources'
           ? installLocalMap(input(), options)
-          : reconvertLocalMap(first.source.record.entryId, options);
+          : reconvertLocalMap(sourceOf(first).record.entryId, options);
       const cancelled = expect(importing).rejects.toMatchObject({ name: 'AbortError' });
       await started.promise;
       controller.abort();
@@ -402,7 +510,7 @@ describe('local conversion and retained sources', () => {
     expect((await registry.find('healthy'))?.stale).toBe(false);
     expect((await registry.find('healthy-local'))?.stale).toBe(false);
     readSource.mockRestore();
-    await reconvertLocalMap(first.source.record.entryId, { store, view: CONVERSION_VIEW, convert });
+    await reconvertLocalMap(sourceOf(first).record.entryId, { store, view: CONVERSION_VIEW, convert });
     expect((await registry.find(first.maps[0]?.record.mapId ?? ''))?.stale).toBe(false);
   });
 });

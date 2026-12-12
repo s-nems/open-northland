@@ -12,7 +12,9 @@ import {
   openArchive,
   renamedMap,
 } from '@open-northland/map-import';
+import { mapZip } from '@open-northland/map-import/map-zip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { committedMap } from '../../../map-format/test/support/committed-map.js';
 import { sha256Hex } from '../../src/catalog/snapshot.js';
 import { catalogueOpus } from '../../src/conversion/convert.js';
 import type { CatalogMapOverlays } from '../../src/conversion/overlays.js';
@@ -122,6 +124,50 @@ describe('ConversionService', () => {
       `${stored.archiveSha256}.zip`,
       'source.json',
     ]);
+  });
+
+  it('serves a map the editor saved under the entry id, its documents renamed', async () => {
+    const map = committedMap();
+    const encoder = new TextEncoder();
+    files.serve(
+      ENTRY,
+      mapZip(
+        map.mapId,
+        new Map([
+          ...[...map.texts].map(([suffix, text]) => [suffix, encoder.encode(text)] as const),
+          ...map.assets,
+        ]),
+      ),
+    );
+    const { service, served } = await harness(dir, files, { irVersion: IR_VERSION });
+    service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
+    await service.idle();
+
+    const conversion = served(ENTRY).conversion;
+    if (conversion?.verdict !== 'ok') throw new Error(`not converted: ${JSON.stringify(conversion)}`);
+    const mapId = `${ENTRY}-${map.mapId}`;
+    expect(conversion.maps.map(({ mapId: id, folder }) => [id, folder])).toEqual([[mapId, map.mapId]]);
+    expect(conversion.maps[0]?.fingerprint).toBe(conversion.maps[0]?.index.fingerprint);
+
+    const sidecar = async (suffix: string): Promise<Buffer> => {
+      const file = await service.file(mapId, `${mapId}${suffix}`);
+      if (file === null) throw new Error(`no sidecar ${suffix}`);
+      return gunzipSync(await file.handle.readFile().finally(() => file.handle.close()));
+    };
+    const terrainText = map.texts.get('.terrain.json');
+    if (terrainText === undefined) throw new Error('the committed map has no terrain');
+    const stored = JSON.parse((await sidecar(MAP_FILE_SUFFIXES.terrain)).toString('utf8'));
+    expect(stored.header.map).toBe(mapId);
+    expect([stored.width, stored.height]).toEqual([
+      JSON.parse(terrainText).width,
+      JSON.parse(terrainText).height,
+    ]);
+    expect(JSON.parse((await sidecar(MAP_FILE_SUFFIXES.meta)).toString('utf8')).header.map).toBe(mapId);
+    for (const suffix of map.assets.keys()) {
+      const file = await service.file(mapId, `${mapId}${suffix}`);
+      expect(file).not.toBeNull();
+      await file?.handle.close();
+    }
   });
 
   it('applies the overlays filed under an archive map digest, a source language included', async () => {

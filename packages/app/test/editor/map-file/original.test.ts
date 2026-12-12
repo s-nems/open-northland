@@ -134,10 +134,7 @@ describe('an original-format map loaded from disk', () => {
   it('lists the maps of a pack for the author, stores those chosen and names the one that did not convert', async () => {
     const asked: string[][] = [];
     const { load, list } = entrance(async (prepared) => {
-      asked.push(
-        prepared.source.record.maps.map((map) => map.folder),
-        [...prepared.skipped],
-      );
+      asked.push(prepared.source?.record.maps.map((map) => map.folder) ?? [], [...prepared.skipped]);
       return [1];
     });
     const loaded = await load(
