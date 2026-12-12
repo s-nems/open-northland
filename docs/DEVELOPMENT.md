@@ -145,7 +145,8 @@ unpacked cache is rebuilt and a damaged download is fetched again, while a local
 the pin. Published packs stay available under their hash, so any checkout builds its own pin. A pin
 whose pack is not published yet fails before downloading anything: publish first, then commit the pin.
 
-Conversion runs in a temporary tree and replaces `content/` only after success. Existing rendered
+Conversion runs in a temporary tree and replaces `content/` only after success; a conversion that
+skipped an output (`[pipeline] incomplete`) fails, so a partial tree never replaces it. Existing rendered
 music is reused when its own source fingerprint and render version still match. To run the pipeline
 against an already unpacked pack:
 

@@ -3,6 +3,7 @@ import { type DecodedCursor, decodeCursor } from '@open-northland/formats/cur';
 import { encodePng } from '@open-northland/formats/png';
 import { errorMessage } from '../../errors.js';
 import { writeFileWithParents } from '../../files.js';
+import { reportMissing } from '../../report.js';
 import type { SourceRoots } from '../../roots.js';
 import { readShippedSourceFile } from '../source-files.js';
 import { GUI_CONTENT_DIR } from './paths.js';
@@ -35,14 +36,14 @@ export async function convertCursors(roots: SourceRoots, outDir: string): Promis
     try {
       bytes = await readShippedSourceFile(roots, rel);
     } catch (err) {
-      console.warn(`[pipeline] gui: skipped cursor ${name}: ${errorMessage(err)}`);
+      reportMissing('gui', `cursor ${name}`, errorMessage(err));
       continue;
     }
     let cursor: DecodedCursor;
     try {
       cursor = decodeCursor(bytes);
     } catch (err) {
-      console.warn(`[pipeline] gui: skipped cursor ${name}: ${errorMessage(err)}`);
+      reportMissing('gui', `cursor ${name}`, errorMessage(err));
       continue;
     }
     await writeFileWithParents(join(outDir, GUI_CONTENT_DIR, 'cursors', `${name}.cur`), bytes);

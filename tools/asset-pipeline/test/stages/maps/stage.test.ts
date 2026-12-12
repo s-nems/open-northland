@@ -1,7 +1,8 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif, sampleMapLines } from '../../../../../packages/formats/test/fixtures/cif.js';
+import { collectReport } from '../../../src/report.js';
 import { decodeMapTree, mapCifToInfo } from '../../../src/stages/maps/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
 
@@ -74,12 +75,12 @@ describe('decodeMapTree', () => {
     expect(maps.map((m) => m.id)).toEqual(['forteca', 'tutorial_002']); // no ghost `text` entry
   });
 
-  it('skips a malformed map.cif with a warning instead of aborting the batch', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('skips and reports a malformed map.cif instead of aborting the batch', async () => {
     await writeFile(join(game, 'maps/community', 'forteca', 'map.cif'), Uint8Array.from([0, 1, 2, 3]));
-    const maps = await decodeMapTree({ data: game });
+    const { result: maps, report } = await collectReport(() => decodeMapTree({ data: game }));
     expect(maps.map((m) => m.id)).toEqual(['tutorial_002']); // the good one still decodes
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/skipped map.*forteca/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      { stage: 'maps', subject: 'maps/community/forteca/map.cif', reason: expect.stringMatching(/^cif: /) },
+    ]);
   });
 });

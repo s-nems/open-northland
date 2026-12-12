@@ -1,6 +1,7 @@
 import { extractPaletteIndex, iniBytesToSections, paletteAliasMap } from '@open-northland/formats/ini';
 import { decodePcx } from '@open-northland/formats/pcx';
 import { errorMessage } from '../../errors.js';
+import { reportNote } from '../../report.js';
 import type { SourceRoots } from '../../roots.js';
 import { readShippedSourceFile } from '../source-files.js';
 
@@ -20,7 +21,7 @@ export async function loadPaletteAliases(roots: SourceRoots): Promise<PaletteAli
     const sections = iniBytesToSections(await readShippedSourceFile(roots, PALETTES_INI));
     return paletteAliasMap(extractPaletteIndex(sections));
   } catch (err) {
-    console.warn(`[pipeline] goods: palettes.ini unreadable (${errorMessage(err)}); resolving by path`);
+    reportNote(`goods: palettes.ini unreadable (${errorMessage(err)}); resolving by path`);
     return new Map();
   }
 }

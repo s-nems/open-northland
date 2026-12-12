@@ -4,6 +4,7 @@ import { decodePcx, expandToRgba } from '@open-northland/formats/pcx';
 import { encodePng } from '@open-northland/formats/png';
 import { errorMessage } from '../errors.js';
 import { writeFileWithParents } from '../files.js';
+import { reportMissing } from '../report.js';
 import { collectSourceFiles, DATA_TEXTURES_DIR, type SourceRoots } from '../roots.js';
 import { TEXTURES_DIR } from './content-tree.js';
 import { readShippedSourceFile } from './source-files.js';
@@ -37,7 +38,7 @@ export interface PcxConversion {
  *
  * Sources resolve by basename under the mod's textures directory because the IR's normalized paths
  * are lowercased; every real `[transition]` record lives in that one directory. Pairs are deduped by
- * texture path, and a missing or undecodable picture is logged and skipped.
+ * texture path, and a missing or undecodable picture is reported missing and skipped.
  */
 export async function composeMaskedTransitionPages(
   roots: SourceRoots,
@@ -67,7 +68,7 @@ export async function composeMaskedTransitionPages(
       await writeFileWithParents(join(outDir, output), await encodePng(colour));
       done.push({ input: pair.texture, output });
     } catch (err) {
-      console.warn(`[pipeline] skipped masked page ${pair.texture}: ${errorMessage(err)}`);
+      reportMissing('pictures', `masked page ${pair.texture}`, errorMessage(err));
     }
   }
   return done;
@@ -94,7 +95,7 @@ export async function convertPcxTree(roots: SourceRoots, outDir: string): Promis
     try {
       png = await pcxToPng(await readFile(path));
     } catch (err) {
-      console.warn(`[pipeline] skipped ${input}: ${errorMessage(err)}`);
+      reportMissing('pictures', input, errorMessage(err));
       continue;
     }
     await writeFileWithParents(join(outDir, output), png);

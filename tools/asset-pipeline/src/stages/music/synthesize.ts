@@ -17,6 +17,7 @@ import {
   SoundBankLoader,
   SpessaSynthProcessor,
 } from 'spessasynth_core';
+import { reportNote } from '../../report.js';
 import type { SegmentEvents } from './events.js';
 
 export interface DlsBank {
@@ -84,7 +85,7 @@ function matchPreset(dls: DlsBank, bankLo: number, bankHi: number, patch: number
   if (byProgram !== undefined) return byProgram;
   const only = presets[0];
   if (only !== undefined) {
-    console.warn(`[pipeline] music: ${dls.file} has no preset for program ${patch}; using "${only.name}"`);
+    reportNote(`music: ${dls.file} has no preset for program ${patch}; using "${only.name}"`);
   }
   return only;
 }

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
 import { convertGuiHistory } from '../../../src/stages/gui/history.js';
 import { convertGuiStrings, STRING_TABLES } from '../../../src/stages/gui/strings.js';
@@ -58,9 +58,7 @@ describe('localized pipeline text', () => {
     for (const { lang, bytes: raw } of TEXTS) {
       await temp.write(`Data/text/${lang}/strings/gameobjects/goods.cif`, table(raw));
     }
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await convertGuiStrings({ data: temp.game }, temp.out, ['ger', 'rus']);
-    warn.mockRestore();
     for (const { lang, text } of TEXTS) {
       const output = JSON.parse(await readFile(join(temp.out, `gui/strings/${lang}.json`), 'utf8'));
       expect(output.goods).toEqual({ 5: text });
@@ -74,9 +72,7 @@ describe('localized pipeline text', () => {
         bytes(`[control]\nstringidmultiplier 2\n[text]\nstringn 5 "${raw}"\nstring "${raw}"`),
       );
     }
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await convertGuiStrings({ data: temp.game }, temp.out, ['ger', 'rus']);
-    warn.mockRestore();
     for (const { lang, text } of TEXTS) {
       const output = JSON.parse(await readFile(join(temp.out, `gui/strings/${lang}.json`), 'utf8'));
       expect(output.tribes).toEqual({ 5: text });

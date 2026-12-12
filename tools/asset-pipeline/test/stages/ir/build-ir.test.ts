@@ -2,9 +2,10 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
 import { encodePcx } from '@open-northland/formats/pcx';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif, sampleMapLines } from '../../../../../packages/formats/test/fixtures/cif.js';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
+import { collectReport } from '../../../src/report.js';
 import { buildIr, resolveIniSources } from '../../../src/stages/ir/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
 
@@ -118,8 +119,7 @@ describe('buildIr / resolveIniSources', () => {
     await expect(buildIr({ data: game })).rejects.toThrow(/unknown jobType 99/);
   });
 
-  it('drops a missing source with a warning instead of aborting', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('drops and reports a missing source instead of aborting', async () => {
     // The rule paths are always requested and resolve against the data root this fixture lays down.
     const noOverlay = await resolveIniSources({ data: game });
     // Sort both sides: sources resolve in wanted-list order, not path order.
@@ -136,18 +136,21 @@ describe('buildIr / resolveIniSources', () => {
       ].sort(),
     );
 
-    // Remove a base file: it's resolved-away with a warning, not a throw. (Drop the armor source
+    // Remove a base file: it's resolved-away and reported, not a throw. (Drop the armor source
     // too: it references good 7, which the cross-ref would flag as dangling once goods is empty -
     // unrelated to this missing-source resilience check.)
     await rm(join(game, 'Data', 'logic', 'goodtypes.ini'));
     await rm(join(game, 'Data', 'logic', 'armortypes.ini'));
-    const partial = await resolveIniSources({ data: game });
+    const { result: partial, report } = await collectReport(() => resolveIniSources({ data: game }));
     expect(partial.some((s) => s.file.endsWith('goodtypes.ini'))).toBe(false);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/not found.*goodtypes\.ini/));
+    expect(report.missing).toContainEqual({
+      stage: 'ir',
+      subject: 'Data/logic/goodtypes.ini',
+      reason: 'ini source not found',
+    });
 
     const set = await buildIr({ data: game });
     expect(set.goods).toEqual([]); // missing goods source -> empty, rest still present
     expect(set.jobs.length).toBe(2);
-    warn.mockRestore();
   });
 });

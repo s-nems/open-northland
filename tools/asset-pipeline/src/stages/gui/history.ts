@@ -16,6 +16,7 @@ import { decodeIni } from '@open-northland/formats/ini/grammar';
 import { textEncoding } from '@open-northland/formats/text-encoding';
 import { HYPERTEXT_GRAPHICS_DIR } from '@open-northland/map-import';
 import { errorMessage } from '../../errors.js';
+import { reportMissing, reportNote } from '../../report.js';
 import { findPathCaseInsensitive, type SourceRoots } from '../../roots.js';
 import { writeJsonFile } from '../content-tree.js';
 import { resolvePagePictures } from './hypertext-pictures.js';
@@ -68,18 +69,16 @@ export async function convertGuiHistory(
     const overlay = books.get(HISTORY_BOOK);
     if (overlay === undefined) continue;
     if (isSourceLanguage(lang)) {
-      console.warn(
-        `[pipeline] gui: refused ${lang} history overlay: source-language text belongs in corrections`,
-      );
+      reportNote(`gui: refused ${lang} history overlay: source-language text belongs in corrections`);
       continue;
     }
     if (done.some((result) => result.lang === lang)) {
-      console.warn(`[pipeline] gui: skipped ${lang} history overlay: the pack ships the book in ${lang}`);
+      reportNote(`gui: skipped ${lang} history overlay: the pack ships the book in ${lang}`);
       continue;
     }
     const pages = await basisBook(roots, overlay.basis.lang);
     if (pages === undefined) {
-      console.warn(`[pipeline] gui: skipped history ${lang}: no language ships the book`);
+      reportNote(`gui: skipped ${lang} history overlay: no language ships the book`);
       continue;
     }
     const written = await writeBook(outDir, lang, pages, overlay.blocks);
@@ -99,11 +98,11 @@ async function writeBook(
   try {
     book = await renderBook(pages.dir, outDir, pages.lang, overlay);
   } catch (err) {
-    console.warn(`[pipeline] gui: skipped history ${lang}: ${errorMessage(err)}`);
+    reportMissing('gui', `history ${lang}`, errorMessage(err));
     return undefined;
   }
   if (book === undefined) {
-    console.warn(`[pipeline] gui: skipped history ${lang}: no ${START_PAGE}.hlt page`);
+    reportMissing('gui', `history ${lang}`, `no ${START_PAGE}.hlt page`);
     return undefined;
   }
   const path = `${GUI_CONTENT_DIR}/history/${lang}.json`;

@@ -4,6 +4,7 @@ import { decodePcx } from '@open-northland/formats/pcx';
 import { encodePng } from '@open-northland/formats/png';
 import { errorMessage } from '../errors.js';
 import { writeFileWithParents } from '../files.js';
+import { reportMissing } from '../report.js';
 import type { SourceRoots } from '../roots.js';
 import { BOBS_DIR } from './content-tree.js';
 import { readShippedSourceFile } from './source-files.js';
@@ -50,8 +51,10 @@ export async function buildPaletteLut(
     try {
       palette = decodePcx(await readShippedSourceFile(roots, src.file)).palette;
     } catch (err) {
-      console.warn(
-        `[pipeline] ${log.label}: ${log.noun} ${src.name} unreadable (${errorMessage(err)}); using neutral row`,
+      reportMissing(
+        log.label,
+        `${log.noun} ${src.name}`,
+        `unreadable (${errorMessage(err)}); using neutral row`,
       );
     }
     if (palette === undefined) palette = identityPalette();

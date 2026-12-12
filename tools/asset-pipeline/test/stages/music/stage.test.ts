@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { MUSIC_MANIFEST_VERSION, MusicManifestDocument } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { statIfExists } from '../../../src/files.js';
+import { collectReport } from '../../../src/report.js';
 import { MUSIC_DIR, MUSIC_MANIFEST_NAME, renderMusicStage } from '../../../src/stages/music/index.js';
 import { type GameOutTemp, makeGameOutTemp } from '../../support/game-tree.js';
 import { bandTrack, segment, sequenceTrack, tempoTrack } from '../../support/segment-fixture.js';
@@ -51,6 +52,14 @@ describe('music stage incremental identity', () => {
   async function storedManifest(): Promise<Record<string, unknown>> {
     return JSON.parse(await readFile(manifestPath, 'utf8')) as Record<string, unknown>;
   }
+
+  it('reports the soundtrack missing when the pack carries no segment', async () => {
+    const { result, report } = await collectReport(() => renderMusicStage(roots, temp.out));
+    expect(result.rendered + result.kept).toBe(0);
+    expect(report.missing).toEqual([
+      { stage: 'music', subject: 'soundtrack', reason: 'no DataX/DM2 under the mod root' },
+    ]);
+  });
 
   it('keeps a track whose inputs and render version still match the stored manifest', async () => {
     await stageWith(shortSegment());

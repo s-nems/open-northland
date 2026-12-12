@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import { convertGuiStrings } from '../../src/stages/gui/strings.js';
@@ -34,15 +34,13 @@ describe('string corrections', () => {
   let file: string;
 
   const writeEntries = (entries: unknown): Promise<void> => writeFile(file, JSON.stringify(entries));
-  /** Converts the Russian tables through the corrections in `file`; the absent GUI tables only warn. */
+  /** Converts the Russian tables through the corrections in `file`; the absent GUI tables are reported skipped. */
   const convertRus = async (): Promise<{
     rus: Record<string, Record<string, string>>;
     corrections: StringCorrections;
   }> => {
     const corrections = await loadStringCorrections(file);
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await convertGuiStrings({ data: temp.game, stringCorrections: corrections }, temp.out, ['rus']);
-    warn.mockRestore();
     const rus = JSON.parse(await readFile(join(temp.out, 'gui/strings/rus.json'), 'utf8'));
     return { rus, corrections };
   };

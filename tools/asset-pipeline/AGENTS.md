@@ -12,6 +12,11 @@ root the app fetches it at (`stages/content-tree.ts`, or the stage that owns the
 IR references are written lower-cased like the references, and a stage writes only what the app
 fetches: intermediates stay in memory. The pack's resource subtrees are named in `roots.ts`, shared rule paths in `data-layout.ts`.
 
+A stage that cannot make an output reports it with `reportMissing` (`src/report.ts`), and one that warns of
+something the output does not lack with `reportNote`; a stage does not call `console.warn`. `runPipeline`
+returns the run's report and the CLI exits non-zero on a missing output, so a partial tree never passes
+for a whole one. Stage tests assert on the report a `collectReport` call returns, not on console text.
+
 ## Source discipline
 
 - Prefer readable rule `.ini`, then readable base `.ini`, then decoded `.cif`.

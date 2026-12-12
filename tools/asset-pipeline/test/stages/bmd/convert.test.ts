@@ -9,10 +9,11 @@ import {
   encodeBmd,
 } from '@open-northland/formats/bmd/index';
 import type { BmdPaletteBinding, PaletteAlias } from '@open-northland/formats/ini';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { packLineControl, sampleBmdBytes } from '../../../../../packages/formats/test/fixtures/bmd.js';
 import { rampPalette, solidPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
 import { samplePcx } from '../../../../../packages/formats/test/fixtures/pcx.js';
+import { collectReport } from '../../../src/report.js';
 import { encodeAtlasImage } from '../../../src/stages/atlas-image.js';
 import { convertBmdTree, convertShadowBmdTree } from '../../../src/stages/bmd/index.js';
 import { BOBS_DIR, BobAtlasCatalog } from '../../../src/stages/content-tree.js';
@@ -355,78 +356,98 @@ describe('convertBmdTree', () => {
       },
       { bmd: 'data/bobs/gone/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 3 },
     ];
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const tree = await indexSourceAssets({ data: out });
 
-    const done = await convertBmdTree(
-      { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
-      atlases,
-      await indexSourceAssets({ data: out }),
-      NO_DOM_PICTURES,
-      [],
+    const { result: done, report } = await collectReport(() =>
+      convertBmdTree(
+        { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
+        atlases,
+        tree,
+        NO_DOM_PICTURES,
+        [],
+      ),
     );
 
     expect(done.map((c) => c.stem)).toEqual(['body.bear01']);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/bmd data\/bobs\/gone\/body\.bmd not found/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      {
+        stage: 'bmd',
+        subject: 'data/bobs/gone/body.bmd',
+        reason: 'bmd data/bobs/gone/body.bmd not found in any source layer',
+      },
+    ]);
   });
 
-  it('skips a binding whose palette editname is not in the index, with a warning', async () => {
+  it('skips a binding whose palette editname is not in the index, and reports it', async () => {
     await layDownAssets();
     const { bindings } = sampleBinding();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const tree = await indexSourceAssets({ data: out });
 
-    const done = await convertBmdTree(
-      { bindings, palettes: [], buildTimeBmds: new Set(), coverageBobs: new Map() },
-      atlases,
-      await indexSourceAssets({ data: out }),
-      NO_DOM_PICTURES,
-      [],
+    const { result: done, report } = await collectReport(() =>
+      convertBmdTree(
+        { bindings, palettes: [], buildTimeBmds: new Set(), coverageBobs: new Map() },
+        atlases,
+        tree,
+        NO_DOM_PICTURES,
+        [],
+      ),
     ); // empty palette index
 
     expect(done).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/unknown palette "bear01"/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      { stage: 'bmd', subject: 'data/bobs/body.bmd', reason: 'unknown palette "bear01"' },
+    ]);
   });
 
-  it('skips a binding whose .bmd is missing under out, with a warning', async () => {
+  it('skips a binding whose .bmd is missing under out, and reports it', async () => {
     // Palette .pcx present, body .bmd absent.
     await mkdir(join(out, 'Data', 'Pal'), { recursive: true });
     await writeFile(join(out, 'Data', 'Pal', 'Bear01.pcx'), samplePcx().bytes);
     const { bindings, palettes } = sampleBinding();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const tree = await indexSourceAssets({ data: out });
 
-    const done = await convertBmdTree(
-      { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
-      atlases,
-      await indexSourceAssets({ data: out }),
-      NO_DOM_PICTURES,
-      [],
+    const { result: done, report } = await collectReport(() =>
+      convertBmdTree(
+        { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
+        atlases,
+        tree,
+        NO_DOM_PICTURES,
+        [],
+      ),
     );
 
     expect(done).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/bmd data\/bobs\/body\.bmd not found/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      {
+        stage: 'bmd',
+        subject: 'data/bobs/body.bmd',
+        reason: 'bmd data/bobs/body.bmd not found in any source layer',
+      },
+    ]);
   });
 
-  it('skips a binding whose .bmd is malformed, with a warning (one bad bob set does not abort)', async () => {
+  it('skips a binding whose .bmd is malformed and reports it (one bad bob set does not abort)', async () => {
     await mkdir(join(out, 'Data', 'Pal'), { recursive: true });
     await mkdir(join(out, 'Data', 'Bobs'), { recursive: true });
     await writeFile(join(out, 'Data', 'Pal', 'Bear01.pcx'), samplePcx().bytes);
     await writeFile(join(out, 'Data', 'Bobs', 'Body.bmd'), new Uint8Array(8)); // not a CBobManager
     const { bindings, palettes } = sampleBinding();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const tree = await indexSourceAssets({ data: out });
 
-    const done = await convertBmdTree(
-      { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
-      atlases,
-      await indexSourceAssets({ data: out }),
-      NO_DOM_PICTURES,
-      [],
+    const { result: done, report } = await collectReport(() =>
+      convertBmdTree(
+        { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
+        atlases,
+        tree,
+        NO_DOM_PICTURES,
+        [],
+      ),
     );
 
     expect(done).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/skipped data\/bobs\/body\.bmd:/));
-    warn.mockRestore();
+    expect(report.missing).toEqual([
+      { stage: 'bmd', subject: 'data/bobs/body.bmd', reason: expect.any(String) },
+    ]);
   });
 });
 
@@ -497,20 +518,19 @@ describe('convertShadowBmdTree', () => {
     expect(done).toHaveLength(1); // deduped, not clobbered twice
   });
 
-  it('skips a missing shadow .bmd with a warning; bindings without one are not shadow work at all', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    const done = await convert([
-      shadowBinding(),
-      { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 3 },
-    ]);
+  it('reports a missing shadow .bmd; bindings without one are not shadow work at all', async () => {
+    const { result: done, report } = await collectReport(() =>
+      convert([
+        shadowBinding(),
+        { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 3 },
+      ]),
+    );
 
     expect(done).toEqual([]);
-    expect(warn).toHaveBeenCalledTimes(1); // only the named-but-missing shadow warns
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/skipped shadow data\/bobs\/body_s\.bmd: not found/),
-    );
-    warn.mockRestore();
+    // Only the named-but-missing shadow is reported.
+    expect(report.missing).toEqual([
+      { stage: 'shadow bmd', subject: 'data/bobs/body_s.bmd', reason: 'not found in any source layer' },
+    ]);
   });
 });
 

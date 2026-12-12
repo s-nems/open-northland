@@ -23,6 +23,7 @@ import type { ServedMapParts } from '@open-northland/map-import';
 import { mapsIndexEntry } from '@open-northland/map-import/index-entry';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { errorMessage } from '../../errors.js';
+import { reportMissing, reportNote } from '../../report.js';
 import { collectSourceFiles, DATA_FORMAT_MAPS_DIR, type SourceRoots } from '../../roots.js';
 import type { MinimapTerrain } from './synth-minimap.js';
 
@@ -110,7 +111,7 @@ async function readFormatMap(rel: string, bytes: Uint8Array, content: FormatMapC
   const missing = missingTerrainNames(map, content.names);
   if (missing.length > 0) refuse(`map ${mapId}'s terrain names what this pack lacks: ${missing.join(', ')}`);
   if (checked.warnings.length > 0)
-    console.warn(`[pipeline] ${rel} loads with warnings: ${warningCounts(checked.warnings)}`);
+    reportNote(`${rel} loads with warnings: ${warningCounts(checked.warnings)}`);
 
   const lowered = <Lowered>(what: string, lower: () => Lowered): Lowered => {
     try {
@@ -171,7 +172,7 @@ async function minimapOf(
   try {
     return await content.minimap(lowerTerrain(map.main.terrain, content.grounds));
   } catch (error) {
-    console.warn(`[pipeline] ${rel}: minimap synthesis failed: ${errorMessage(error)}`);
+    reportMissing('maps', `${rel} minimap`, `synthesis failed: ${errorMessage(error)}`);
     return undefined;
   }
 }

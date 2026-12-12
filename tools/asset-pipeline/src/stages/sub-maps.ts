@@ -5,6 +5,7 @@ import {
   joinSubMaps,
   type ServedMapParts,
 } from '@open-northland/map-import';
+import { reportNote } from '../report.js';
 import { type ConvertedCampaign, isCampaignStage } from './campaigns.js';
 import { writeMapTree } from './maps/index.js';
 
@@ -31,7 +32,7 @@ function joinShippedSubMaps(
       );
     },
     tables,
-    onWarning: (message) => console.warn(`[pipeline] ${message}`),
+    onWarning: reportNote,
   });
 }
 

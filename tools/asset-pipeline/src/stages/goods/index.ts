@@ -1,6 +1,7 @@
 import { packBobAtlas } from '@open-northland/formats/atlas/index';
 import { decodeBmd } from '@open-northland/formats/bmd/index';
 import { errorMessage } from '../../errors.js';
+import { reportMissing } from '../../report.js';
 import { DATA_BOBS_DIR, type SourceRoots } from '../../roots.js';
 import { type BobAtlasCatalog, emitIndexedAndPreviewAtlas, writeJsonFile } from '../content-tree.js';
 import { identityPalette, writeLutPng } from '../palette-lut.js';
@@ -66,7 +67,7 @@ export async function convertGoodsStage(
   try {
     icons = await buildGoodIcons(roots, await loadGoods(roots));
   } catch (err) {
-    console.warn(`[pipeline] goods: skipped (good tables unreadable): ${errorMessage(err)}`);
+    reportMissing('goods', 'good icons', `good tables unreadable: ${errorMessage(err)}`);
     icons = {};
   }
 
@@ -91,7 +92,7 @@ export async function convertGoodsStage(
           )
         : await loadGoodsPalette(roots, name, paletteAliases);
     if (palette === undefined) {
-      console.warn(`[pipeline] goods: palette "${name}" unavailable; using neutral row`);
+      reportMissing('goods', `palette "${name}"`, 'unavailable; the goods draw on a neutral row');
       palette = identityPalette();
     }
     paletteByName.set(name, palette);
@@ -117,7 +118,7 @@ export async function convertGoodsStage(
     }
     frames = emitted.frames;
   } catch (err) {
-    console.warn(`[pipeline] goods: atlas skipped (${GOODS_BMD} unreadable): ${errorMessage(err)}`);
+    reportMissing('goods', 'atlas', `${GOODS_BMD} unreadable: ${errorMessage(err)}`);
   }
 
   await writeLutPng(outDir, GOODS_PALETTE_LUT_STEM, ordered);

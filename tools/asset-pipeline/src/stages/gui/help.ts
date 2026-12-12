@@ -1,6 +1,7 @@
 import { isSourceLanguage, type ObjectHelp } from '@open-northland/data';
 import { extractStringTable } from '@open-northland/formats/ini';
 import { errorMessage } from '../../errors.js';
+import { reportMissing } from '../../report.js';
 import type { SourceRoots } from '../../roots.js';
 import { writeJsonFile } from '../content-tree.js';
 import { GUI_CONTENT_DIR, GUI_LANGS } from './paths.js';
@@ -67,8 +68,8 @@ async function writeHelp(
 /**
  * Decodes each language's goods and houses descriptions into `content/gui/help/<lang>.json`, with the
  * string corrections applied, and writes an overlay language's file from its description overlays, which
- * only fill the ids the pack's own text of that language lacks. A missing table stays empty and a
- * language with neither emits nothing. A source language's overlay is refused, as `convertGuiStrings`
+ * only fill the ids the pack's own text of that language lacks. A missing table is reported missing and
+ * stays empty, and a language with neither emits nothing. A source language's overlay is refused, as `convertGuiStrings`
  * reports for its object tables.
  */
 export async function convertGuiObjectHelp(
@@ -85,7 +86,7 @@ export async function convertGuiObjectHelp(
         const { names } = await readObjectHelp(roots, lang, table);
         help[key] = roots.stringCorrections?.correct(lang, table, names) ?? names;
       } catch (err) {
-        console.warn(`[pipeline] gui: skipped help ${lang}/${table}: ${errorMessage(err)}`);
+        reportMissing('gui', `help ${lang}/${table}`, errorMessage(err));
       }
     }
     await writeHelp(outDir, lang, help, done);

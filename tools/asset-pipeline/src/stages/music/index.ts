@@ -17,6 +17,7 @@ import {
 } from '@open-northland/formats/audio/sgt';
 import { errorMessage } from '../../errors.js';
 import { statIfExists, writeFileWithParents } from '../../files.js';
+import { reportMissing } from '../../report.js';
 import { findPathCaseInsensitive, type SourceRoots } from '../../roots.js';
 import { writeJsonFile } from '../content-tree.js';
 import { interpretSegment } from './interpret.js';
@@ -37,8 +38,8 @@ import { type DlsBank, dlsFileNames, loadDlsBanks, synthesizeEvents } from './sy
  * segment-end frames, so they cannot drift from the events.
  * Deviation: the audiopath's 22050 Hz port rate is a synth-port request, not an output format, and
  * is not applied - the owned install's `music_mode 3` initialises the synth at 44100 Hz, and most
- * DLS samples are 44.1 kHz. Without `DataX/DM2` under the mod root the stage is skipped and the app
- * plays no music.
+ * DLS samples are 44.1 kHz. Without `DataX/DM2` under the mod root, or a segment in it, the stage reports
+ * the soundtrack missing and writes none.
  */
 
 /** Synth render parameters: 44.1 kHz stereo, encoder quality ~mid VBR. */
@@ -135,16 +136,20 @@ async function storedManifest(musicDir: string): Promise<StoredManifest> {
  * manifest. Incremental: oggs rendered from the same inputs by the same version are kept. A segment
  * that fails leaves the others alone.
  */
+function skipMusic(reason: string): MusicStageResult {
+  reportMissing('music', 'soundtrack', reason);
+  return { rendered: 0, kept: 0, failed: 0, skipped: reason };
+}
+
 export async function renderMusicStage(roots: SourceRoots, outDir: string): Promise<MusicStageResult> {
   const dm2 = await findPathCaseInsensitive(roots.data, ['DataX', 'DM2']);
-  if (dm2 === undefined)
-    return { rendered: 0, kept: 0, failed: 0, skipped: 'no DataX/DM2 under the mod root' };
+  if (dm2 === undefined) return skipMusic('no DataX/DM2 under the mod root');
   const entries = await readdir(dm2, { withFileTypes: true });
   const segments = entries
     .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.sgt'))
     .map((entry) => entry.name)
     .sort();
-  if (segments.length === 0) return { rendered: 0, kept: 0, failed: 0, skipped: 'no segments in DataX/DM2' };
+  if (segments.length === 0) return skipMusic('no segments in DataX/DM2');
 
   const musicDir = join(outDir, MUSIC_DIR);
   await mkdir(musicDir, { recursive: true });
@@ -225,7 +230,7 @@ export async function renderMusicStage(roots: SourceRoots, outDir: string): Prom
       // a survivor would be adopted as this version's render on the next run.
       await rm(outPath, { force: true });
       failed++;
-      console.warn(`[pipeline] music: ${segment} failed: ${errorMessage(err)}`);
+      reportMissing('music', segment, errorMessage(err));
     }
   };
 
