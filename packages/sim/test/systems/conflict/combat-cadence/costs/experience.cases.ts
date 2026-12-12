@@ -263,7 +263,7 @@ describe('atomicSystem - a damaging swing accrues fight XP into the personal cou
     expect(pointsOf(sim, target)).toBe(clipSeconds(sim, attacker) * TAKEN_POINTS_PER_SECOND);
   });
 
-  it('a script-shielded victim earns nothing from a blow that takes him no hitpoints; his striker does', () => {
+  it('a blow that takes a script-shielded victim no hitpoints trains neither him nor his striker', () => {
     const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
     const attacker = fighterAt(sim, 0, 0, VIKING, SOLDIER_SPEAR);
     const target = fighterAt(sim, 1, 0, VIKING, WOMAN, { hitpoints: 10_000 });
@@ -278,7 +278,7 @@ describe('atomicSystem - a damaging swing accrues fight XP into the personal cou
 
     expect(sim.world.get(target, Health).hitpoints).toBe(10_000);
     expect(sim.world.get(target, SettlerProgress).experience.size).toBe(0);
-    expect(pointsOf(sim, attacker)).toBe(clipSeconds(sim, attacker) * MELEE_POINTS_PER_SECOND);
+    expect(pointsOf(sim, attacker)).toBe(0);
   });
 
   it("a wild-animal bite trains the beast nothing, and earns its victim 1/2 point per second of the beast's clip", () => {

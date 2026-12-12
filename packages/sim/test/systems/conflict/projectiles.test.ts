@@ -595,6 +595,23 @@ describe('projectiles - frozen flight chord + on-contact damage', () => {
     expect(units - fightUnitsOfPoints(MARKSMAN_POINTS)).toBe(marksmanShotGain());
   });
 
+  it('trains its shooter nothing when it lands on a script-shielded victim', () => {
+    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
+    const archer = marksmanAt(sim, 0, 0);
+    const target = fighterAt(sim, 8, 0, FRANK, IDLE);
+    setMissionBehaviour(sim.world, target, MISSION_BEHAVIOUR.INVULNERABLE, true);
+    stepToLaunch(sim);
+    let hit = false;
+    for (let i = 0; i < 30 && !hit; i++) {
+      sim.step();
+      hit = sim.events.current().some((event) => event.kind === 'projectileHit');
+    }
+    expect(hit).toBe(true);
+    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP);
+    const units = sim.world.get(archer, SettlerProgress).experience.get(FIGHT_EXPERIENCE_TYPE.PERSONAL) ?? 0;
+    expect(units).toBe(fightUnitsOfPoints(MARKSMAN_POINTS));
+  });
+
   it("earns a struck person 1/2 point per second of a tower shot's cadence", () => {
     const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
     const tower = sim.world.create(); // a shooter with no identity of its own, as a building is
