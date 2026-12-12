@@ -61,9 +61,10 @@ export function roadConstructionBill(
 /**
  * Where a road may be ordered, shared by the UI ghost and the command: the ground a wall segment may also
  * take - walkable land clear of a building, a solid resource, a signpost, a wall, a scripted blocker, see
- * {@link lineGroundOpen} - and not already a road or a road site. A road is flat, so settlers, animals and
- * parked vehicles standing there never block it, and loose goods stay on it. With `overUpgradeGround` it
- * may run where a building only keeps room for its upgrade, as a wall may. Project rule.
+ * {@link lineGroundOpen} - and not already a road, a road site or a bridge deck, which carries its own
+ * crossing. A road is flat, so settlers, animals and parked vehicles standing there never block it, and
+ * loose goods stay on it. With `overUpgradeGround` it may run where a building only keeps room for its
+ * upgrade, as a wall may. Project rule.
  */
 export function roadSitePlacementProbe(
   world: World,
@@ -82,6 +83,7 @@ export function roadSitePlacementProbe(
       const waived = (vehicles.get(slot) ?? 0) + (overUpgradeGround ? (grid.upgradeReserve[slot] ?? 0) : 0);
       return (
         terrain.isWalkable(node) &&
+        terrain.allowsRoadOrWall(node) &&
         (grid.obstacle[slot] ?? 0) <= waived &&
         (grid.palisadeBody[slot] ?? 0) === 0 &&
         !terrain.isRoad(node) &&

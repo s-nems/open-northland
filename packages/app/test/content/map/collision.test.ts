@@ -17,7 +17,11 @@ import {
   TERRAIN_OPEN,
 } from '../../../src/catalog/terrain.js';
 import type { CollisionIrView } from '../../../src/content/map/collision.js';
-import { buildCollisionTerrain, patchedCollisionTerrain } from '../../../src/content/map/collision.js';
+import {
+  buildCollisionTerrain,
+  isBridgeRecord,
+  patchedCollisionTerrain,
+} from '../../../src/content/map/collision.js';
 import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
@@ -143,27 +147,26 @@ const PARAPET_NODE_Y = 3;
 
 /**
  * `specjalna_mosty_na_rzece` in miniature: two land banks split by a water column, crossed at cell
- * row 1 by the half-water cell the mapmaker painted under the bridge sprite. The bridge's walk area
- * is a parapet outline like the real records - two rails with the crossing corridor open between
- * them - so the crossing survives only when a half-water cell stays walkable.
+ * row 1 by the fully-water cell no walker could enter before the bridge deck carried one. The
+ * bridge's walk area is a parapet outline like the real records - two rails with the crossing
+ * corridor open between them - so the deck itself has to make the crossing walkable.
  */
-function bridgeMap() {
+function bridgeMap(bridgeName = 'bridge stone') {
   const W = 5;
   const H = 3;
   const meadow = 0;
   const water = 1;
   const a = new Array<number>(W * H).fill(meadow);
   const b = new Array<number>(W * H).fill(meadow);
-  for (const row of [0, 2]) {
+  for (const row of [0, 1, 2]) {
     a[row * W + 2] = water;
     b[row * W + 2] = water;
   }
-  a[1 * W + 2] = water; // the crossing cell: water on triangle A, land on B
   // Padded with water, so the banks join only over the bridge.
   return loweredMap(
     padded(W, H, a, b, water),
     ['meadow 01', 'water 01'],
-    { types: ['bridge stone'], placements: [BRIDGE_HX + PAD_DX, CORRIDOR_NODE_Y + PAD_DY, 0], levels: [1] },
+    { types: [bridgeName], placements: [BRIDGE_HX + PAD_DX, CORRIDOR_NODE_Y + PAD_DY, 0], levels: [1] },
     IR,
   );
 }
@@ -176,18 +179,31 @@ const BRIDGE_IR = {
       editName: 'bridge stone',
       editGroups: ['misc_bridges'],
       // The two parapet rails (dy ±1), leaving the anchor's own row open - the hollow outline the
-      // real `LogicWalkBlockArea` records draw. The build area covers the corridor as well.
+      // real `LogicWalkBlockArea` records draw. The build area covers the corridor as well, plus a
+      // row of pier/abutment stonework outside each parapet that must not walk over water.
       walkBlockAreas: [
         [1, 0, -1, 4],
         [1, 0, 1, 4],
       ],
       buildBlockAreas: [
+        [1, 0, -2, 4],
         [1, 0, -1, 4],
         [1, 0, 0, 4],
         [1, 0, 1, 4],
+        [1, 0, 2, 4],
       ],
     },
   ],
+} satisfies CollisionIrView;
+
+/** The same crossing under the ice bridge's record: the pack files it with the dungeon ice walls. */
+const ICE_BRIDGE_IR = {
+  ...BRIDGE_IR,
+  landscapeGfx: BRIDGE_IR.landscapeGfx.map((g) => ({
+    ...g,
+    editName: 'ice bridge',
+    editGroups: ['xMissionCD_Dungeon', 'xMissionCD_ice wall'],
+  })),
 } satisfies CollisionIrView;
 
 /** The minimum content a collision grid needs to become a graph: `buildTerrainGraph` resolves node
@@ -264,6 +280,21 @@ describe('buildCollisionTerrain', () => {
     expect(at(9, 3)).toBe(TERRAIN_MARGIN);
   });
 
+  it('recognizes the ice bridge although the pack files it with the dungeon ice walls', () => {
+    // The ice bridge is not in `misc_bridges`: the pack ships it in the dungeon's wall group, so its
+    // name is what separates it from the walls around it.
+    expect(
+      isBridgeRecord({ editName: 'ice bridge', editGroups: ['xMissionCD_Dungeon', 'xMissionCD_ice wall'] }),
+    ).toBe(true);
+    expect(
+      isBridgeRecord({
+        editName: 'iceDungeon_wall_01',
+        editGroups: ['xMissionCD_Dungeon', 'xMissionCD_ice wall'],
+      }),
+    ).toBe(false);
+    expect(isBridgeRecord({ editName: 'bridge wood 01', editGroups: ['misc_bridges'] })).toBe(true);
+  });
+
   it('routes a crossing through the bridge corridor, not over its parapet', () => {
     const g = buildCollisionTerrain(bridgeMap(), BRIDGE_IR);
     const graph = buildTerrainGraph(collisionContent(), g);
@@ -273,7 +304,7 @@ describe('buildCollisionTerrain', () => {
 
     // The parapet is a walk body like any other object's: settlers do not stand on the rail.
     expect(nodeAt(BRIDGE_HX, PARAPET_NODE_Y)).toBe(TERRAIN_BLOCKED);
-    // The corridor between the rails walks and refuses a building, over the half-water cell too.
+    // The deck between the rails walks and refuses a building, over the open-water cell too.
     expect(nodeAt(BRIDGE_HX, CORRIDOR_NODE_Y)).toBe(TERRAIN_MARGIN);
     expect(nodeAt(BRIDGE_HX + 1, CORRIDOR_NODE_Y)).toBe(TERRAIN_MARGIN);
 
@@ -282,6 +313,63 @@ describe('buildCollisionTerrain', () => {
     const westBank = componentAt(0, CORRIDOR_NODE_Y);
     expect(westBank).toBeGreaterThanOrEqual(0);
     expect(componentAt(g.width - 2 * PAD_DX - 1, CORRIDOR_NODE_Y)).toBe(westBank);
+  });
+
+  it('carries the ice bridge deck over open water though it sits in the dungeon wall group', () => {
+    const g = buildCollisionTerrain(bridgeMap('ice bridge'), ICE_BRIDGE_IR, { objectBlocks: 'bridgeDecks' });
+    const nodeAt = (x: number, y: number): number => g.typeIds[(y + PAD_DY) * g.width + x + PAD_DX] as number;
+
+    // Without the name rule the record is no bridge, its corridor stays unclaimed build cells and the
+    // water column cuts both banks apart.
+    expect(nodeAt(BRIDGE_HX, CORRIDOR_NODE_Y)).toBe(TERRAIN_MARGIN);
+    const graph = buildTerrainGraph(collisionContent(), g);
+    const componentAt = (x: number, y: number): number =>
+      graph.componentOf(graph.nodeAt(x + PAD_DX, y + PAD_DY));
+    expect(componentAt(0, CORRIDOR_NODE_Y)).toBeGreaterThanOrEqual(0);
+    expect(componentAt(g.width - 2 * PAD_DX - 1, CORRIDOR_NODE_Y)).toBe(componentAt(0, CORRIDOR_NODE_Y));
+  });
+
+  it('takes no road or palisade on the deck, while the bank beside it keeps them', () => {
+    const g = buildCollisionTerrain(bridgeMap(), BRIDGE_IR, { objectBlocks: 'bridgeDecks' });
+    const laneAt = (x: number, y: number): number =>
+      g.noRoadsOrWalls?.[(y + PAD_DY) * g.width + x + PAD_DX] ?? 0;
+
+    expect(laneAt(BRIDGE_HX, CORRIDOR_NODE_Y)).toBe(1);
+    expect(laneAt(BRIDGE_HX + 1, CORRIDOR_NODE_Y)).toBe(1);
+    expect(laneAt(0, CORRIDOR_NODE_Y)).toBe(0);
+
+    const graph = buildTerrainGraph(collisionContent(), g);
+    const nodeAt = (x: number, y: number) => graph.nodeAt(x + PAD_DX, y + PAD_DY);
+    expect(graph.allowsRoadOrWall(nodeAt(BRIDGE_HX, CORRIDOR_NODE_Y))).toBe(false);
+    expect(graph.allowsRoadOrWall(nodeAt(0, CORRIDOR_NODE_Y))).toBe(true);
+  });
+
+  it('keeps the water beside the bridge closed when only the deck walks', () => {
+    const g = buildCollisionTerrain(bridgeMap(), BRIDGE_IR, { objectBlocks: 'bridgeDecks' });
+    const nodeAt = (x: number, y: number): number => g.typeIds[(y + PAD_DY) * g.width + x + PAD_DX] as number;
+
+    // The build block's pier rows outside the parapets lie over the water column too, but they are
+    // not the deck: no land painted beside the rails may turn into a walkway.
+    // Both pier rows reach the open water of the column (node dx 2 is the water-kind corner of the
+    // cell); they must stay shut. Their dx 1/3 neighbours are shoreline land the ground rule already
+    // walks, so the deck cannot be the only walkable class there.
+    expect(nodeAt(BRIDGE_HX + 2, CORRIDOR_NODE_Y - 2)).toBe(TERRAIN_IMPASSABLE);
+    expect(nodeAt(BRIDGE_HX + 2, CORRIDOR_NODE_Y + 2)).toBe(TERRAIN_IMPASSABLE);
+  });
+
+  it('adds only the deck walkability when the landscape overlay owns the other object blocks', () => {
+    const g = buildCollisionTerrain(bridgeMap(), BRIDGE_IR, { objectBlocks: 'bridgeDecks' });
+    const nodeAt = (x: number, y: number): number => g.typeIds[(y + PAD_DY) * g.width + x + PAD_DX] as number;
+
+    // The parapet is left to the dynamic overlay, so the base grid leaves its land open.
+    expect(nodeAt(BRIDGE_HX, PARAPET_NODE_Y)).toBe(TERRAIN_OPEN);
+    // The deck still carries the crossing over the open-water cell.
+    expect(nodeAt(BRIDGE_HX, CORRIDOR_NODE_Y)).toBe(TERRAIN_MARGIN);
+    const graph = buildTerrainGraph(collisionContent(), g);
+    const componentAt = (x: number, y: number): number =>
+      graph.componentOf(graph.nodeAt(x + PAD_DX, y + PAD_DY));
+    expect(componentAt(0, CORRIDOR_NODE_Y)).toBeGreaterThanOrEqual(0);
+    expect(componentAt(g.width - 2 * PAD_DX - 1, CORRIDOR_NODE_Y)).toBe(componentAt(0, CORRIDOR_NODE_Y));
   });
 
   it('preserves the cell elevation lane for simulation height rules', () => {

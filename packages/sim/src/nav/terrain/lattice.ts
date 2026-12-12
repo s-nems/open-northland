@@ -127,6 +127,9 @@ export abstract class TerrainLattice {
   /** Each node's `GroundKind`, the original's continent type; absent, every unwalkable node reads as
    *  water. */
   readonly groundKinds: Uint8Array | undefined;
+  /** Nodes where a road or palisade may not be placed, 1 there; absent, every walkable node takes
+   *  both. */
+  private readonly noRoadsOrWalls: Uint8Array | undefined;
   /** {@link isWater} per node as {@link ENTER_BIT}, built on the first ask. */
   private waterLane: Uint8Array | undefined;
   protected readonly props: ReadonlyMap<number, LandscapeProps>;
@@ -138,6 +141,7 @@ export abstract class TerrainLattice {
     props: ReadonlyMap<number, LandscapeProps>,
     groundKinds?: readonly number[],
     groundEdges?: ArrayLike<number>,
+    noRoadsOrWalls?: ArrayLike<number>,
     basis?: LatticeBasis<TerrainLattice>,
   ) {
     if (width <= 0 || height <= 0) throw new Error(`terrain dimensions must be positive: ${width}x${height}`);
@@ -171,6 +175,12 @@ export abstract class TerrainLattice {
             : grownNodeBox(changed, 1, width, height);
       if (checked !== null) assertSymmetricEdges(width, height, this.groundEdges, checked);
     }
+    if (noRoadsOrWalls !== undefined && noRoadsOrWalls.length !== width * height) {
+      throw new Error(
+        `road and wall block lane has ${noRoadsOrWalls.length} nodes, expected ${width * height}`,
+      );
+    }
+    this.noRoadsOrWalls = noRoadsOrWalls === undefined ? undefined : Uint8Array.from(noRoadsOrWalls);
     this.width = width;
     this.height = height;
     this.typeIds = typeIds;
@@ -320,6 +330,12 @@ export abstract class TerrainLattice {
    *  {@link isWalkable}. */
   isBuildable(node: NodeId): boolean {
     return (this.flagsAt(node) & BUILDABLE) !== 0;
+  }
+
+  /** Whether a road or palisade may be placed on this node. Placement only; navigation reads
+   *  {@link isWalkable}. A bridge deck walks, but it already carries its own crossing. */
+  allowsRoadOrWall(node: NodeId): boolean {
+    return this.noRoadsOrWalls?.[node] !== 1;
   }
 
   /** Whether crops may be sown on this node. Farming only. */

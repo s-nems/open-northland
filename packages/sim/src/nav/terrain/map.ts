@@ -18,6 +18,9 @@ export interface TerrainMap {
   /** Each half-cell node's open `HEX_EDGE` bits (`@open-northland/data` `groundLattice`), the edges a
    *  step may follow; omitted, every pair of neighbouring standable nodes is joined. */
   readonly groundEdges?: ArrayLike<number>;
+  /** Each half-cell node where a road or palisade may not be placed, 1 there; omitted, every walkable
+   *  node takes both. A bridge deck already carries its own crossing. */
+  readonly noRoadsOrWalls?: ArrayLike<number>;
   /** The continent of each half-cell node, 0 none, as the map's loader labels it. */
   readonly waterContinents?: readonly number[];
   /** Original `lmpr` walking roughness at each half-cell node; absent, every node reads
@@ -139,5 +142,6 @@ export function buildTerrainGraph(
     map.elevation,
     map.tints,
     map.groundEdges,
+    map.noRoadsOrWalls,
   );
 }

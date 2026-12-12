@@ -192,6 +192,26 @@ describe('road site commands', () => {
     expect(siteAt(sim, CENTRE.hx, CENTRE.hy)).toBeDefined();
   });
 
+  it('refuses a road and a palisade on a bridge deck, but not on the bank beside it', () => {
+    const deck = { hx: 22, hy: ROW };
+    const bank = { hx: 24, hy: ROW };
+    const sim = roadSim(1, MAP_WIDTH, [], { types: [], placements: [] }, [deck]);
+    const terrain = sim.terrain;
+    if (terrain === undefined) throw new Error('expected a mapped simulation');
+    const road = roadSitePlacementProbe(sim.world, sim.content, terrain);
+    const wall = palisadeProbe(sim.world, sim.content, terrain, WALL.typeId);
+
+    expect(road.canPlace(deck.hx, deck.hy)).toBe(false);
+    expect(wall?.canPlace(deck.hx, deck.hy)).toBe(false);
+    expect(road.canPlace(bank.hx, bank.hy)).toBe(true);
+    expect(wall?.canPlace(bank.hx, bank.hy)).toBe(true);
+
+    orderRoads(sim, [deck]);
+    expect(siteAt(sim, deck.hx, deck.hy)).toBeUndefined();
+    orderRoads(sim, [bank]);
+    expect(siteAt(sim, bank.hx, bank.hy)).toBeDefined();
+  });
+
   it('answer the probe as plain data, keyed to change when a road site is ordered', () => {
     const sim = roadSim();
     storeAt(sim, STORE_HX);
