@@ -43,6 +43,33 @@ export class SocketBudget {
   }
 }
 
+/** New WebSockets admitted per second across the process once the burst is spent. A reconnect gets a
+ *  fresh {@link SocketBudget}, so this rate bounds how fast churn can reclaim burst capacity. */
+export const DEFAULT_ADMISSIONS_PER_SECOND = 16;
+
+/** The process-wide upgrade budget: `burst` admissions in reserve, so every client can reconnect at
+ *  once after an outage, refilled at `perSecond`. */
+export class AdmissionBudget {
+  private remaining: number;
+
+  constructor(
+    private readonly burst: number,
+    private readonly perSecond: number,
+    private updatedAt: number,
+  ) {
+    this.remaining = burst;
+  }
+
+  take(now: number): boolean {
+    const seconds = Math.max(0, now - this.updatedAt) / MS_PER_SECOND;
+    this.updatedAt = now;
+    this.remaining = Math.min(this.burst, this.remaining + seconds * this.perSecond);
+    if (this.remaining < 1) return false;
+    this.remaining--;
+    return true;
+  }
+}
+
 /** Server-requested pongs use bytes, but do not spend the recipient's application message budget. */
 export class ControlPings {
   private readonly challenge = randomBytes(16);

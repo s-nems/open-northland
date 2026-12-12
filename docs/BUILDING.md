@@ -160,6 +160,7 @@ compiled relay, protocol and `ws`, with no simulation or game content.
 | `RELAY_PUBLIC_URL` | unset | Public `ws://` or `wss://` URL in `/healthz` |
 | `RELAY_MAX_ROOMS` | `64` | Room limit |
 | `RELAY_MAX_CONNECTIONS` | `256` | WebSocket limit |
+| `RELAY_ADMISSIONS_PER_SECOND` | `16` | New WebSockets per second once `RELAY_MAX_CONNECTIONS` of them were admitted at once |
 | `RELAY_BUILD` | unset | Printable build name, at most 128 characters; also a Docker build argument |
 | `RELAY_HALL_FILE` | unset | JSON file keeping the server chat and recently seen players across restarts, such as `/var/lib/open-northland-relay/hall.json` on a volume mounted there |
 

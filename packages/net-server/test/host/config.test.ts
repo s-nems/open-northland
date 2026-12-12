@@ -10,6 +10,7 @@ describe('relay configuration from the environment', () => {
       publicUrl: null,
       maxRooms: DEFAULT_MAX_ROOMS,
       maxConnections: 256,
+      admissionsPerSecond: 16,
       build: null,
       hallFile: null,
     });
@@ -26,6 +27,7 @@ describe('relay configuration from the environment', () => {
         RELAY_PUBLIC_URL: 'wss://relay.example.org',
         RELAY_MAX_ROOMS: '8',
         RELAY_MAX_CONNECTIONS: '32',
+        RELAY_ADMISSIONS_PER_SECOND: '4',
         RELAY_BUILD: 'abc1234',
         RELAY_HALL_FILE: '/data/hall.json',
       }),
@@ -35,6 +37,7 @@ describe('relay configuration from the environment', () => {
       publicUrl: 'wss://relay.example.org/',
       maxRooms: 8,
       maxConnections: 32,
+      admissionsPerSecond: 4,
       build: 'abc1234',
       hallFile: '/data/hall.json',
     });
@@ -45,6 +48,9 @@ describe('relay configuration from the environment', () => {
     expect(() => relayConfigFromEnvironment({ PORT: '80x' })).toThrow(/PORT/);
     expect(() => relayConfigFromEnvironment({ RELAY_MAX_ROOMS: '0' })).toThrow(/RELAY_MAX_ROOMS/);
     expect(() => relayConfigFromEnvironment({ RELAY_MAX_CONNECTIONS: '0' })).toThrow(/RELAY_MAX_CONNECTIONS/);
+    expect(() => relayConfigFromEnvironment({ RELAY_ADMISSIONS_PER_SECOND: '0' })).toThrow(
+      /RELAY_ADMISSIONS_PER_SECOND/,
+    );
     expect(() => relayConfigFromEnvironment({ RELAY_PUBLIC_URL: 'https://relay.example.org' })).toThrow(
       /RELAY_PUBLIC_URL must be a ws:\/\/ or wss:\/\/ URL/,
     );
