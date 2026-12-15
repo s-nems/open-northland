@@ -57,6 +57,7 @@ import { EventBuffer } from './core/events.js';
 import { PersonalNames } from './core/personal-names.js';
 import { Rng } from './core/rng.js';
 import { bindWorldContent } from './core/world-content.js';
+import { releaseStepCaches } from './ecs/step-caches.js';
 import { type Entity, World } from './ecs/world.js';
 import { checkInvariants as _checkInvariants, type Invariant as _Invariant } from './harness/invariants.js';
 import { type MapFingerprintInput, mapFingerprint, mapFingerprintInput } from './inspect/map-fingerprint.js';
@@ -644,6 +645,12 @@ export class Simulation {
    *  map, for a world built once and never stepped. */
   nodeFacts(): NodeFactsAnswer | null {
     return this.terrain === undefined ? null : nodeFactsAnswer(this.world, this.content, this.terrain);
+  }
+
+  /** Lets go of the caches only steps read that the world keys, for a world that is read and not stepped
+   *  again; a later step makes them again. Its terrain graph's, which a later world may take over, stay. */
+  releaseStepCaches(): void {
+    releaseStepCaches(this.world);
   }
 
   /** The footprint body cells of every under-construction building; the same array while no site changes. */

@@ -8,6 +8,7 @@ import {
   Settler,
   type SettlerView,
 } from '../../../components/index.js';
+import { stepCache } from '../../../ecs/step-caches.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
@@ -196,7 +197,7 @@ function deltasSince(
   return now === held ? NO_DELTAS : since(held);
 }
 
-const zonesMemo = new WeakMap<World, ZonesMemo>();
+const zonesMemo = stepCache<World, ZonesMemo>();
 
 function sameCover(a: ZonesMemo, b: ZonesMemo): boolean {
   if (a.cover.size !== b.cover.size) return false;

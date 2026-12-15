@@ -161,23 +161,22 @@ export function buildEditorWorld(
     minimapPlacements[placed++] = nodeHyOfPosition(at.x, at.y);
     minimapPlacements[placed++] = MINIMAP_OBJECT_TYPES.indexOf(feature);
   }
-  return {
-    world: {
-      snapshot: { tick, entities, events: [] },
-      pooledNodes: nodesOfPlacements(map, extras.pooledPlacements),
-      sandboxLooks: content === null ? sim.content.buildingLooks : null,
-      missions: sim.missions,
-      landscapeEdits: sim.landscapeEdits(),
-      hexes,
-      // The world's own lane, which the post copies.
-      groundEdges: groundEdges instanceof Uint8Array ? groundEdges : Uint8Array.from(groundEdges),
-      resourceGoods,
-      resourceGraphics,
-      minimapObjects: { types: MINIMAP_OBJECT_TYPES, placements: minimapPlacements.slice(0, placed) },
-    },
-    terrain: built.terrain,
-    sim,
+  const world: EditorWorld = {
+    snapshot: { tick, entities, events: [] },
+    pooledNodes: nodesOfPlacements(map, extras.pooledPlacements),
+    sandboxLooks: content === null ? sim.content.buildingLooks : null,
+    missions: sim.missions,
+    landscapeEdits: sim.landscapeEdits(),
+    hexes,
+    // The world's own lane, which the post copies.
+    groundEdges: groundEdges instanceof Uint8Array ? groundEdges : Uint8Array.from(groundEdges),
+    resourceGoods,
+    resourceGraphics,
+    minimapObjects: { types: MINIMAP_OBJECT_TYPES, placements: minimapPlacements.slice(0, placed) },
   };
+  // The world never steps again: what only a step reads is let go, and the questions read none of it.
+  sim.releaseStepCaches();
+  return { world, terrain: built.terrain, sim };
 }
 
 /** The node each placement ordinal of `map`'s object list stands on. */

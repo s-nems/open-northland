@@ -8,6 +8,10 @@ import type { EditorWorldAnswers, EditorWorldQuery, FromEditorWorld, ToEditorWor
 import { createEditorWorldBuilder, type EditorWorldBuilder } from './rebuild.js';
 import { worldDelta } from './world-delta.js';
 
+/** Editor design value: how long the worker rests after a message before it lets the builder's scratch
+ *  go; edits in a row reuse it, and the build after a rest makes it again in a few ms. */
+const SCRATCH_REST_MS = 5000;
+
 // A dedicated worker's global scope posts and listens as its `Worker` does from the other side; the
 // DOM typings the app compiles against describe a window instead.
 const scope = globalThis as unknown as MessageEndpoint & FaultScope & { close(): void };
@@ -22,6 +26,8 @@ let builds = 0;
 let answering: number | null = null;
 /** The world posted last, which the next post carries its change from. */
 let posted: EditorWorld | null = null;
+/** The rest after the last message, which lets the builder's scratch go when no message came since. */
+let resting: ReturnType<typeof setTimeout> | undefined;
 
 /** `query` answered by `sim`, as a match's host answers its view. */
 function answerOf(sim: Simulation, query: EditorWorldQuery): EditorWorldAnswers[EditorWorldQuery['about']] {
@@ -40,7 +46,13 @@ function answerOf(sim: Simulation, query: EditorWorldQuery): EditorWorldAnswers[
 }
 
 port.listen((data) => {
-  const message = data as ToEditorWorld;
+  clearTimeout(resting);
+  receive(data as ToEditorWorld);
+  const rested = build;
+  if (rested !== null) resting = setTimeout(() => rested.rest(), SCRATCH_REST_MS);
+});
+
+function receive(message: ToEditorWorld): void {
   if (message.kind === 'open') {
     build = createEditorWorldBuilder(message);
     return;
@@ -79,4 +91,4 @@ port.listen((data) => {
   const delta = worldDelta(posted, world);
   posted = world;
   post({ kind: 'built', delta, build: builds, buildMs: performance.now() - startMs, log: log() });
-});
+}

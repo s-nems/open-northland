@@ -111,6 +111,7 @@ export { FixedTimestep, MS_PER_TICK, TICKS_PER_MINUTE, TICKS_PER_SECOND } from '
 export { PersonalNames } from './core/personal-names.js';
 export { Rng } from './core/rng.js';
 export { codePointLength, hasControlCharacter } from './core/untrusted.js';
+export { releaseStepCaches } from './ecs/step-caches.js';
 export type { Component, Entity, MutationSink, SyncDomain } from './ecs/world.js';
 export { SYNC_DOMAINS, World } from './ecs/world.js';
 export { CORE_INVARIANTS, checkInvariants, type Invariant } from './harness/invariants.js';

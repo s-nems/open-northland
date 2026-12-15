@@ -1,3 +1,4 @@
+import { stepCache } from '../../ecs/step-caches.js';
 import type { BlockOverlay } from '../block-overlay.js';
 import { NodeList } from '../node-list.js';
 import { type NodeId, StepBuffer, type TerrainGraph } from '../terrain/index.js';
@@ -225,7 +226,7 @@ class FloodStamps {
   }
 }
 
-const stampsByTerrain = new WeakMap<TerrainGraph, FloodStamps>();
+const stampsByTerrain = stepCache<TerrainGraph, FloodStamps>();
 
 function floodStampsOf(terrain: TerrainGraph): FloodStamps {
   let stamps = stampsByTerrain.get(terrain);

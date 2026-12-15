@@ -18,6 +18,7 @@ import {
   StayPoint,
 } from '../../components/index.js';
 import { includesSortedId, insertSortedById } from '../../core/sorted-id.js';
+import { stepCache } from '../../ecs/step-caches.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { territoryRangeIn } from '../livestock/assignment.js';
@@ -416,7 +417,7 @@ export class GrazingFields {
   }
 }
 
-const indexes = new WeakMap<World, GrazingFields>();
+const indexes = stepCache<World, GrazingFields>();
 
 /** `world`'s grazing fields, brought up to date. Valid until the next call; never mutate it. */
 export function grazingFields(world: World, content: ContentSet, terrain: TerrainGraph): GrazingFields {

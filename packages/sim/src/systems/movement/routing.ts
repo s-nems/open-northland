@@ -25,6 +25,7 @@ import {
   WalkFacing,
 } from '../../components/index.js';
 import { type Fixed, fx, ZERO } from '../../core/fixed.js';
+import { stepCache } from '../../ecs/step-caches.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { positionXOfNode, positionYOfNode } from '../../nav/halfcell.js';
@@ -462,7 +463,7 @@ function corridorBodiesOf(overlay: BlockOverlay): CorridorBodies | undefined {
   return overlay instanceof ColliderWalkBlocks ? overlay.bodies() : undefined;
 }
 
-const drains = new WeakMap<World, PathDrain>();
+const drains = stepCache<World, PathDrain>();
 
 function pathDrainOf(world: World, ctx: SystemContext, terrain: TerrainGraph): PathDrain {
   let drain = drains.get(world);

@@ -10,6 +10,7 @@ import {
   settlerTradeLog,
 } from '../../../components/index.js';
 import { insertSortedById, removeSortedById } from '../../../core/sorted-id.js';
+import { stepCache } from '../../../ecs/step-caches.js';
 import type { ChangeFeed, Entity, World } from '../../../ecs/world.js';
 import type { BlockLanes, BlockOverlay } from '../../../nav/block-overlay.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
@@ -90,7 +91,7 @@ interface PostIndex extends UnitWalkBlocks, StandingPostGrid {
   readonly restowStanding: (e: Entity) => void;
 }
 
-const indexes = new WeakMap<World, PostIndex>();
+const indexes = stepCache<World, PostIndex>();
 const postId = (post: Post): number => post.entity;
 
 /** The node, player and post count of every standing collider, brought up to date. */

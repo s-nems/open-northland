@@ -10,6 +10,7 @@ import {
 } from '../../components/index.js';
 import { landscapeTopologyRevision } from '../../components/landscape.js';
 import type { ChangeFeed } from '../../ecs/change-feed.js';
+import { stepCache } from '../../ecs/step-caches.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
@@ -737,7 +738,7 @@ interface AnchoredPoolEntry {
   epoch: number;
   cells: readonly NodeId[];
 }
-const stancePoolsByWorld = new WeakMap<World, StancePools>();
+const stancePoolsByWorld = stepCache<World, StancePools>();
 
 /** Pools of each kind kept across structure changes before that kind is dropped wholesale, so the
  *  resources ever queried and the nodes piles once lay on cannot accumulate without bound. A memory bound

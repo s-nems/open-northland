@@ -1,3 +1,4 @@
+import { stepCache } from '../../ecs/step-caches.js';
 import { StepGate, type TerrainGraph } from '../terrain/index.js';
 
 /** `cameFrom` of the start node, which has no predecessor. */
@@ -51,7 +52,7 @@ export interface SearchScratch {
  */
 export type SearchSide = 'forward' | 'reverse';
 
-const scratchByGraph = new WeakMap<TerrainGraph, Partial<Record<SearchSide, SearchScratch>>>();
+const scratchByGraph = stepCache<TerrainGraph, Partial<Record<SearchSide, SearchScratch>>>();
 
 function freshScratch(graph: TerrainGraph): SearchScratch {
   const n = graph.nodeCount;

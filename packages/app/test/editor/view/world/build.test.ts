@@ -372,6 +372,20 @@ describe('the builder of one opened map on content of its own', () => {
     expect(answered.snapshot()).toEqual(fresh.simulation().snapshot());
   });
 
+  it('builds after a rest the world a fresh build of its documents gives', () => {
+    const terrain = opened();
+    const build = createEditorWorldBuilder(content);
+    build({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
+    build.rest();
+    const flooded = build({
+      ...request,
+      terrain: patchOf(edit(terrain, 'groundA', WIDTH, [5, 6, 1, 2], WATER)),
+    });
+    expect(flooded).toEqual(
+      createEditorWorldBuilder(content)({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } }),
+    );
+  });
+
   it('keeps its worlds for a whole terrain equal to the one it holds, and builds anew for another', () => {
     const terrain = opened();
     const build = createEditorWorldBuilder(content);

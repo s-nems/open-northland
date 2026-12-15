@@ -1,3 +1,4 @@
+import { stepCache } from '../../ecs/step-caches.js';
 import type { World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import {
@@ -67,7 +68,7 @@ interface RouteRegionCache {
   readonly flips: NodeId[];
 }
 
-const cacheByWorld = new WeakMap<World, RouteRegionCache>();
+const cacheByWorld = stepCache<World, RouteRegionCache>();
 
 /**
  * Route-reachability verdicts over the building and resource walk-block overlay. A verdict is a pure

@@ -1,4 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
+import { stepCache } from '../../ecs/step-caches.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { StepFlood } from '../../nav/step-flood.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
@@ -19,7 +20,7 @@ interface Scratch {
   stamped: readonly NodeId[] | undefined;
 }
 
-const scratchByTerrain = new WeakMap<TerrainGraph, Scratch>();
+const scratchByTerrain = stepCache<TerrainGraph, Scratch>();
 
 /** The largest side stamp before the stamps wrap and are cleared. */
 const MAX_STAMP = 0x7fffffff;

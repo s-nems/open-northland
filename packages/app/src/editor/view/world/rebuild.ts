@@ -15,7 +15,7 @@ import {
   writeLanePatch,
 } from '@open-northland/editor/model';
 import { lowerTerrain, relowerTerrain, type TerrainCellBox } from '@open-northland/map-format';
-import { createLandscapeCountsCache, type Simulation } from '@open-northland/sim';
+import { createLandscapeCountsCache, releaseStepCaches, type Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../content/map/ground.js';
 import { patchedWorldTerrain, type WorldTerrain } from '../../../entries/map/world.js';
@@ -50,6 +50,9 @@ export interface EditorWorldBuilder {
   /** The simulation of the newest world made: the one it was built with, or one built now of its
    *  documents where the world was kept from an earlier request or a later build let it go. */
   simulation(): Simulation;
+  /** Lets go of the step caches of the terrain graph the next build takes over, which its run makes
+   *  again: for a builder that rests between builds. */
+  rest(): void;
 }
 
 /**
@@ -185,6 +188,9 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
       else if (terrain === null) throw new Error('the editor world builder holds no terrain');
       else newest.sim = buildOf(newest.documents, terrain).sim;
       return newest.sim;
+    },
+    rest() {
+      if (kept !== undefined) releaseStepCaches(kept.graph);
     },
   });
 }

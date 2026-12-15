@@ -1,4 +1,5 @@
 import { type Fixed, ZERO } from '../../../../core/fixed.js';
+import { stepCache } from '../../../../ecs/step-caches.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { StandingPostGrid } from '../standing-posts.js';
 import type { SeparationGates } from './gates.js';
@@ -75,7 +76,7 @@ function colliderColumns(): ColliderColumns {
   return { count: 0, entity: [], x: [], y: [], worldX: [], worldY: [], hx: [], hy: [], grid: new SlotGrid() };
 }
 
-const scratchByWorld = new WeakMap<World, SeparationScratch>();
+const scratchByWorld = stepCache<World, SeparationScratch>();
 
 export function separationScratch(world: World): SeparationScratch {
   let scratch = scratchByWorld.get(world);
