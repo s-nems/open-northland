@@ -564,6 +564,16 @@ export function parseOpenTimeout(text) {
   return seconds * MS_PER_S;
 }
 
+/** `ON_BENCH_EDITOR_CPU_THROTTLE`: how many times slower Chromium runs the page thread, a weak machine's
+ *  model; 1, as fast as it runs, when unset. */
+export function parseCpuThrottle(text) {
+  if (text === undefined || text === '') return 1;
+  const rate = Number(text);
+  if (!Number.isFinite(rate) || rate < 1)
+    throw new Error(`ON_BENCH_EDITOR_CPU_THROTTLE must be a rate of 1 or more, not '${text}'`);
+  return rate;
+}
+
 /** `ON_BENCH_EDITOR_LOAD_WAIT`: the seconds a part or window may wait for the load gate to pass before
  *  it runs anyway, in ms; 0, no wait, when unset. */
 export function parseLoadWait(text) {

@@ -8,6 +8,7 @@ import {
   mirrorUnits,
   momentSummary,
   PARTS,
+  parseCpuThrottle,
   parseLoadWait,
   parseMapSize,
   parseMoveGroups,
@@ -92,6 +93,13 @@ test('an open gives up after three minutes unless the knob names whole seconds',
   assert.equal(parseOpenTimeout(undefined), 180000);
   assert.equal(parseOpenTimeout('600'), 600000);
   assert.throws(() => parseOpenTimeout('1.5'), /whole seconds/);
+});
+
+test('a CPU throttle is a rate of 1 or more, none when unset', () => {
+  assert.equal(parseCpuThrottle(undefined), 1);
+  assert.equal(parseCpuThrottle('4'), 4);
+  assert.equal(parseCpuThrottle('2.5'), 2.5);
+  for (const text of ['0.5', 'slow']) assert.throws(() => parseCpuThrottle(text), /rate of 1 or more/);
 });
 
 test('a load wait is whole seconds, none when unset', () => {

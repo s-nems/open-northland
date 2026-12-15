@@ -52,3 +52,11 @@ test('a build against a dev server is another scenario, a report without the fie
   assert.deepEqual(compareSummaries(dev, report({}, { server: 'dev' })).differs, []);
   assert.match(formatComparison(dev, build, compareSummaries(dev, build)), /not the same scenario: server/);
 });
+
+test('a CPU-throttled run is another scenario, a report without the rate an unthrottled one', () => {
+  const plain = report({ 'open.first.idle': 4000 });
+  const throttled = report({ 'open.first.idle': 16000 }, { cpuThrottle: 4 });
+  assert.deepEqual(compareSummaries(plain, throttled).differs, ['cpuThrottle']);
+  assert.deepEqual(compareSummaries(plain, report({}, { cpuThrottle: 1 })).differs, []);
+  assert.match(formatComparison(plain, throttled, compareSummaries(plain, throttled)), /CPU throttled 4x/);
+});

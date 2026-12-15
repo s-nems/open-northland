@@ -45,6 +45,7 @@ import {
   PAN_KEYS,
   PAN_LEG_MS,
   PLACING,
+  parseCpuThrottle,
   parseLoadWait,
   parseMapSize,
   parseMoveGroups,
@@ -77,6 +78,7 @@ const profiled = parseProfileParts(process.env.ON_BENCH_EDITOR_PROFILE).filter((
 const windows = parseWindows(process.env.ON_BENCH_EDITOR_WINDOWS);
 const moveGroups = parseMoveGroups(process.env.ON_BENCH_EDITOR_MOVES);
 const loadWaitMs = parseLoadWait(process.env.ON_BENCH_EDITOR_LOAD_WAIT);
+const cpuThrottle = parseCpuThrottle(process.env.ON_BENCH_EDITOR_CPU_THROTTLE);
 const url = new URL(origin);
 if (!['http:', 'https:'].includes(url.protocol))
   throw new Error('Origin must be an HTTP dev server or build preview');
@@ -102,6 +104,7 @@ const metadata = {
   },
   parts,
   profiled,
+  cpuThrottle,
   comparable: profiled.length === 0,
   limitations: [
     'No idle-machine certification; compare OS load and repeat condition before interpreting timing.',
@@ -111,6 +114,11 @@ const metadata = {
       ? []
       : [`CPU profiles of ${profiled.join(', ')} slow the page thread: this run is not comparable.`]),
     ...[loadGateNote()].filter((note) => note !== null),
+    ...(cpuThrottle === 1
+      ? []
+      : [
+          `The page thread runs ${cpuThrottle} times slower (Emulation.setCPUThrottlingRate); Chromium throttles no worker, so the world builds and checks run at full speed.`,
+        ]),
   ],
   reports: [],
   errors: [],
@@ -154,7 +162,7 @@ async function writeReport() {
     `# bench:editor ${mapId} at ${size === null ? 'its own size' : `${size.width}x${size.height}`}`,
     '',
     `Server: ${SERVERS[metadata.server] ?? 'unverified'}. Adapter: ${metadata.hardware?.renderer ?? 'unknown'}. Browser: ${metadata.browser?.version ?? 'not started'}.`,
-    `${VIEWPORT.width}x${VIEWPORT.height} at device scale ${DEVICE_SCALE}; ${seconds} s per window; RAF intervals in ms.${metadata.failure ? ` Failed: ${metadata.failure.message}` : ''}`,
+    `${VIEWPORT.width}x${VIEWPORT.height} at device scale ${DEVICE_SCALE}; ${seconds} s per window; RAF intervals in ms.${cpuThrottle === 1 ? '' : ` Page thread CPU throttled ${cpuThrottle}x, workers not.`}${metadata.failure ? ` Failed: ${metadata.failure.message}` : ''}`,
     ...(metadata.comparable ? [] : [`Profiled (${profiled.join(', ')}): not comparable.`]),
     ...loadWaitLine(),
     '',
@@ -661,6 +669,8 @@ try {
   }
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
+  // Kept across the run's navigations while the session lives.
+  if (cpuThrottle !== 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuThrottle });
   await page.goto(url.origin);
   const { EDITOR_ZOOM_RANGE } = await appModule('editor/view/camera.js');
   const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, LABELS_FROM_ZOOM } = await appModule(
