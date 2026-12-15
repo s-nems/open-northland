@@ -46,15 +46,17 @@ const STAND_IN_CELLS: Readonly<Record<ResourceFootprintStandIn, ResourceFootprin
   chest: CHEST_STAND_IN_CELLS,
 };
 
-/** Packing of a record key: `((gfx * LEVEL_SLOTS) + levelSlot) * BUILD_VARIANTS + buildFree`, where slot
- *  0 is the full-grown footprint and slot `level + 1` a placed valency. */
+/** A record key's variant within its record: `levelSlot * BUILD_VARIANTS + buildFree`, where slot 0 is
+ *  the full-grown footprint and slot `level + 1` a placed valency. */
 const LEVEL_SLOTS = 1 << 16;
 const BUILD_VARIANTS = 2;
 
-const recordCellsByContent = new WeakMap<ContentSet, Map<number, ResourceFootprintCells>>();
+/** Per content, the resolved cells by record index, then by variant: indexed rather than hashed, as every
+ *  standing resource's footprint is resolved by each blocker reader. */
+const recordCellsByContent = new WeakMap<ContentSet, (ResourceFootprintCells | undefined)[][]>();
 
 function recordFootprintCells(content: ContentSet, key: ResourceFootprintRecordKey): ResourceFootprintCells {
-  // A fractional or negative part would pack onto another record's key and alias its memo entry.
+  // A fractional or negative part would index another record's entry.
   if (!Number.isInteger(key.gfx) || key.gfx < 0) {
     throw new Error(`resource footprint record ${key.gfx} is outside the keyed range`);
   }
@@ -62,20 +64,25 @@ function recordFootprintCells(content: ContentSet, key: ResourceFootprintRecordK
   if (!Number.isInteger(levelSlot) || levelSlot < 0 || levelSlot >= LEVEL_SLOTS) {
     throw new Error(`resource footprint level ${key.level} is outside the keyed range`);
   }
-  const packed = (key.gfx * LEVEL_SLOTS + levelSlot) * BUILD_VARIANTS + (key.buildFree === true ? 1 : 0);
-  let memo = recordCellsByContent.get(content);
-  if (memo === undefined) {
-    memo = new Map();
-    recordCellsByContent.set(content, memo);
+  const variant = levelSlot * BUILD_VARIANTS + (key.buildFree === true ? 1 : 0);
+  let byRecord = recordCellsByContent.get(content);
+  if (byRecord === undefined) {
+    byRecord = [];
+    recordCellsByContent.set(content, byRecord);
   }
-  const held = memo.get(packed);
+  let memo = byRecord[key.gfx];
+  if (memo === undefined) {
+    memo = [];
+    byRecord[key.gfx] = memo;
+  }
+  const held = memo[variant];
   if (held !== undefined) return held;
   const record = contentIndex(content).landscapeGfxByIndex.get(key.gfx);
   if (record === undefined)
     throw new Error(`resource footprint names landscape record ${key.gfx}, which the content lacks`);
   const cells = resourceFootprintFromLandscapeGfx(record, key.level);
   const resolved = key.buildFree === true ? { ...cells, build: [] } : cells;
-  memo.set(packed, resolved);
+  memo[variant] = resolved;
   return resolved;
 }
 
