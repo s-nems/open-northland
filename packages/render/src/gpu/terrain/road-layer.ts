@@ -33,9 +33,10 @@ import {
   positions,
   type TerrainChunk,
 } from './geometry.js';
-import { triangleUVsOf, UNTINTED_CELL } from './ground-vertex.js';
+import { UNTINTED_CELL } from './ground-vertex.js';
 import type { TerrainMaterials } from './materials.js';
 import type { TerrainTextureSet } from './textures.js';
+import { type TriangleUVs, triangleUVsOf } from './uv-table.js';
 
 /** One resolved road texture: its page and the pattern's `coordsA`/`coordsB` point tuples, one per pair
  *  for a transition and a single pair for the ground pattern. */
@@ -126,6 +127,8 @@ export class RoadLayer {
   /** Each road kind's textures once read, by index into the terrain's road kind names; the stone
    *  road's for a kind the set lacks. */
   private readonly kindTextures = new Map<number, RoadTextures>();
+  /** Each pattern point tuple's UVs on its page, made once, so the map's UV table holds it once. */
+  private readonly uvsOf = new WeakMap<readonly number[], TriangleUVs>();
 
   private constructor(
     private readonly terrain: SceneTerrain,
@@ -332,7 +335,11 @@ export class RoadLayer {
   ): void {
     const coords = (half.which === 'a' ? texture.coordsA : texture.coordsB)[pair];
     if (coords === undefined) return;
-    const uvs = triangleUVsOf(triangleUVs(coords, texture.source.width, texture.source.height));
+    let uvs = this.uvsOf.get(coords);
+    if (uvs === undefined) {
+      uvs = triangleUVsOf(triangleUVs(coords, texture.source.width, texture.source.height));
+      this.uvsOf.set(coords, uvs);
+    }
     this.writer.textured(layer, this.writer.page(texture.pageKey, texture.source), uvs);
     writeHalf(this.writer, half, cornerPositions, cornerLaneUVs);
   }

@@ -3,6 +3,7 @@ import type { SceneTerrain } from '../../data/scene/index.js';
 import {
   appendedNames,
   type BrightnessField,
+  type CellTexture,
   type ElevationField,
   paintsWater,
   rectTriangleUVs,
@@ -17,8 +18,8 @@ import {
   type LaneShading,
   liftFn,
 } from './geometry.js';
-import { type TriangleUVs, triangleUVsOf } from './ground-vertex.js';
 import type { TerrainTextureSet } from './textures.js';
+import { type TriangleUVs, triangleUVsOf } from './uv-table.js';
 
 /**
  * The textured terrain emitters. A map's 1:1 `ground` lanes take the exact path; the per-typeId path
@@ -89,6 +90,8 @@ export function texturedMesher(
     return groundMesher(terrain, terrain.ground, textures, brightness, lane, writer, cells);
   }
   const shaded = lane.brightnessTex !== undefined;
+  // Each binding's two triangles' UVs, made once.
+  const rectUVs = new WeakMap<CellTexture, { readonly a: TriangleUVs; readonly b: TriangleUVs }>();
   return (c0, r0, c1, r1) => {
     cells.begin(c0, r0, c1, r1);
     for (let row = r0; row <= r1; row++) {
@@ -106,11 +109,16 @@ export function texturedMesher(
           continue;
         }
         const page = writer.page(cellTex.pageKey, source);
-        for (const which of ['a', 'b'] as const) {
-          const uvs = triangleUVsOf(rectTriangleUVs(cellTex.rect, which, source.width, source.height));
-          // No pattern names on this path, so nothing here can mark a triangle as water.
-          cells.textured('base', page, col, row, which, uvs, false);
+        let uvs = rectUVs.get(cellTex);
+        if (uvs === undefined) {
+          const of = (which: 'a' | 'b'): TriangleUVs =>
+            triangleUVsOf(rectTriangleUVs(cellTex.rect, which, source.width, source.height));
+          uvs = { a: of('a'), b: of('b') };
+          rectUVs.set(cellTex, uvs);
         }
+        // No pattern names on this path, so nothing here can mark a triangle as water.
+        cells.textured('base', page, col, row, 'a', uvs.a, false);
+        cells.textured('base', page, col, row, 'b', uvs.b, false);
       }
     }
     return writer.meshes();

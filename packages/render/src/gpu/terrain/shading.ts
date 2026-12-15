@@ -21,6 +21,7 @@ import { CELL_POSITION_GLSL } from './lift-lane.js';
 import { pageChain, pageSamplerDeclarations, pageSamplerResources } from './page-samplers.js';
 import { FAR_DEPTH_GLSL, ROW_DEPTH_GLSL } from './row-depth.js';
 import { LANE_UV_GLSL } from './shading-lane.js';
+import { TRIANGLE_UV_GLSL } from './uv-table.js';
 import { CELL_TINT_GLSL } from './vertex-colors.js';
 import {
   SWASH_FOAM_COLOUR,
@@ -179,11 +180,9 @@ export type ShadedKind = 'ground' | 'road';
 function fieldVertex(kind: ShadedKind): string {
   return `#version 300 es
   ${kind === 'road' ? 'in vec2 aPosition;' : CELL_POSITION_GLSL}
-  in vec4 aSampleBounds;
   flat out vec4 vSampleBounds;
   flat out float vPage;
-  in vec2 aUV;
-  // The cell whose script tint the vertex takes, its page's layer and its water code.
+  // The cell whose script tint the vertex takes, its triangle's UV record and its water code.
   in ivec4 aCell;
   ${kind === 'road' ? 'in vec2 aBrightnessUV;' : LANE_UV_GLSL}
 
@@ -201,12 +200,12 @@ function fieldVertex(kind: ShadedKind): string {
   ${WATER_VERTEX_GLSL}
   ${COVER_VERTEX_DECLARATIONS}
   ${CELL_TINT_GLSL}
+  ${TRIANGLE_UV_GLSL}
   ${matrixBlock}
   void main(void) {
     vec2 position = ${kind === 'road' ? 'aPosition' : 'cellPosition(aCell.xy)'};
     vec2 brightnessUV = ${kind === 'road' ? 'aBrightnessUV' : 'cellLaneUV(aCell.xy)'};
-    vSampleBounds = aSampleBounds;
-    vPage = float(aCell.z);
+    vUV = triangleUV(aCell.z, vSampleBounds, vPage);
     ${COVER_VERTEX_BODY}
     vec3 water;
     float amplitude = unpackWater(aCell.w, water);
@@ -216,7 +215,6 @@ function fieldVertex(kind: ShadedKind): string {
     mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
     float depth = rowDepth(brightnessUV.y, textureSize(uBrightnessTex, 0).y);
     gl_Position = vec4((mvp * vec3(pos, 1.0)).xy, depth, 1.0);
-    vUV = aUV;
     vBrightnessUV = brightnessUV;
     vVertexColor = cellTint(aCell.xy);
     vWave = wave;
@@ -490,20 +488,20 @@ export interface DecorCoverBinding {
 
 const COLOR_VERTEX = `#version 300 es
   in vec2 aPosition;
-  in vec4 aSampleBounds;
   flat out vec4 vSampleBounds;
-  in vec2 aUV;
   in ivec4 aCell;
   out vec2 vUV;
   out vec3 vVertexColor;
   ${CELL_TINT_GLSL}
+  ${TRIANGLE_UV_GLSL}
   ${matrixBlock}
   void main(void) {
-    vSampleBounds = aSampleBounds;
+    // A tinted mesh samples one page of its own, whatever layer the record names.
+    float layer;
+    vUV = triangleUV(aCell.z, vSampleBounds, layer);
     mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
     // Without a lane there is no row depth: the flat ground keeps its paint order.
     gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, ${FAR_DEPTH_GLSL}, 1.0);
-    vUV = aUV;
     vVertexColor = cellTint(aCell.xy);
   }
 `;

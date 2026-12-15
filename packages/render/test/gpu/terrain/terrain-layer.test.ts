@@ -16,7 +16,7 @@ import {
 import { TERRAIN_CHUNK_TILES, type TerrainEdit, TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
-import { attributeValues, CELL_LAYER, cellField } from '../../support/ground-vertices.js';
+import { attributeValues, CELL_RECORD, vertexUVs } from '../../support/ground-vertices.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -199,16 +199,21 @@ function blockGeometry(layer: TerrainLayer): string[][] {
       const { geometry } = mesh;
       const array = mesh.shader?.resources.uPages;
       const layers = array instanceof GroundPageArray ? array.pages : [];
+      // A record is numbered by the map's first sight of its UVs, so each vertex's is digested by what it
+      // reads, its page by name.
+      const read = vertexUVs(mesh).flatMap((vertex) => [
+        ...vertex.uv,
+        ...vertex.box,
+        pageNumber(layers[vertex.layer]),
+      ]);
       const attributes = Object.keys(geometry.attributes)
         .sort()
         .map((name) => {
           const data = attributeValues(geometry, name);
-          const values =
-            name === 'aCell'
-              ? data.map((at, i) => (i % CELL_FIELDS === CELL_LAYER ? pageNumber(layers[at]) : at))
-              : data;
+          const values = name === 'aCell' ? data.filter((_, i) => i % CELL_FIELDS !== CELL_RECORD) : data;
           return `${name}=${digest(values)}`;
         });
+      attributes.push(`uvs=${digest(read)}`);
       return [mesh.tint, pageName.get(mesh.texture.source) ?? 'white', ...attributes].join(' ');
     }),
   );
@@ -341,7 +346,9 @@ describe('TerrainLayer page uploads', () => {
       layer.cull({ minX: 0, maxX: 1, minY: 0, maxY: 1 });
       const [first] = layer.blocks.children;
       const drawn = new Set(
-        (first === undefined ? [] : meshesOf(first)).flatMap((mesh) => cellField(mesh.geometry, CELL_LAYER)),
+        (first === undefined ? [] : meshesOf(first)).flatMap((mesh) =>
+          vertexUVs(mesh).map((vertex) => vertex.layer),
+        ),
       );
       expect(new Set(wanted)).toEqual(drawn);
     } finally {

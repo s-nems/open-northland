@@ -10,6 +10,7 @@ import {
   TINTED_TERRAIN_SOURCE,
   terrainSamplingUniforms,
 } from './shading.js';
+import { TriangleUVTable } from './uv-table.js';
 
 /** A terrain shader's bind group slots: the sources every mesh of its map binds, and its own. Pixi
  *  binds a program's resources by the layout of the first shader drawn with it, so every shader of the
@@ -69,12 +70,22 @@ export class TerrainMaterials {
   };
   private readonly tintedShaders = new Map<TextureSource, Shader>();
 
+  /** The page UVs of the triangles the map's meshes draw, read by both programs. */
+  readonly uvTable = new TriangleUVTable((table) => {
+    this.tintedBindings.rebind('uUVTable', table);
+    this.shadedBindings?.rebind('uUVTable', table);
+  });
+
   /** `tints` is the script tint texture the shaders read until {@link rebindTints} replaces it. */
   constructor(
     private readonly lane: LaneShading,
     tints: TextureSource,
   ) {
-    this.tintedBindings = new NamedBindings({ waveVars: lane.waveUniforms, uTints: tints });
+    this.tintedBindings = new NamedBindings({
+      waveVars: lane.waveUniforms,
+      uTints: tints,
+      uUVTable: this.uvTable.texture,
+    });
     this.shadedBindings =
       lane.brightnessTex === undefined || lane.laneCoordinates === undefined || lane.liftTex === undefined
         ? undefined
@@ -87,6 +98,7 @@ export class TerrainMaterials {
             uCoverTex: lane.cover.texture,
             uCoverNoise: coverNoiseSource(),
             uTints: tints,
+            uUVTable: this.uvTable.texture,
           });
   }
 
@@ -183,6 +195,7 @@ export class TerrainMaterials {
     this.shadedBindings?.group.destroy();
     this.tintedBindings.group.destroy();
     for (const array of this.arrays) array.destroy();
+    this.uvTable.destroy();
     this.arrays.length = 0;
     this.arrayOfPage.clear();
     for (const view of this.views.values()) view.destroy();

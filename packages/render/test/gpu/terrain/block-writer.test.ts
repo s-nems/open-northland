@@ -7,15 +7,16 @@ import {
   type TerrainLayerKind,
 } from '../../../src/gpu/terrain/block-writer.js';
 import { TERRAIN_CHUNK_TILES } from '../../../src/gpu/terrain/geometry.js';
-import { NO_UVS, triangleUVsOf, UNTINTED_CELL } from '../../../src/gpu/terrain/ground-vertex.js';
+import { UNTINTED_CELL } from '../../../src/gpu/terrain/ground-vertex.js';
 import { TerrainMaterials } from '../../../src/gpu/terrain/materials.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import { makeWaveUniforms } from '../../../src/gpu/terrain/shading.js';
+import { NO_UVS, triangleUVsOf } from '../../../src/gpu/terrain/uv-table.js';
 import {
   makeGroundCoverTexture,
   makeGroundCoverUniforms,
 } from '../../../src/gpu/weather/ground-cover-shading.js';
-import { attributeValues, CELL_LAYER, cellField } from '../../support/ground-vertices.js';
+import { attributeValues, CELL_WATER, cellField, vertexUVs } from '../../support/ground-vertices.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -77,7 +78,7 @@ function flatTriangle(writer: BlockWriter, colour: number, brightness: number, t
 const attribute = (mesh: TerrainChild | undefined, name: string): number[] =>
   attributeValues(mesh?.geometry, name);
 
-const layers = (mesh: TerrainChild | undefined): number[] => cellField(mesh?.geometry, CELL_LAYER);
+const layers = (mesh: TerrainChild | undefined): number[] => vertexUVs(mesh).map((vertex) => vertex.layer);
 
 /** The first x of each of a mesh's triangles. */
 const tags = (mesh: TerrainChild | undefined): number[] =>
@@ -148,7 +149,7 @@ describe('BlockWriter', () => {
     expect(page.listenerCount('change')).toBe(before);
   });
 
-  it("writes each corner as given, with its triangle's UV box, its cell, page layer and water code", () => {
+  it("writes each corner's cell and water code, and names its triangle's UVs, box and page layer", () => {
     const writer = writerFor(true);
     const uvs = [0.25, 0.5, 0.75, 0.125, 0.5, 1];
     writer.textured('base', writer.page('ground', pageSource()), triangleUVsOf(uvs));
@@ -163,34 +164,43 @@ describe('BlockWriter', () => {
     }
     flatTriangle(writer, 0x808080, 1, 0);
     const [flat, shaded] = writer.meshes();
-    expect(attribute(flat, 'aUV')).toEqual(new Array(6).fill(0));
-    // A shaded ground vertex sits on its cell's centre node, which its vertex stage lifts it to.
-    expect(Object.keys(shaded?.geometry.attributes ?? {})).not.toContain('aPosition');
-    expect(attribute(shaded, 'aCell')).toEqual(corners.flatMap((c) => [...c.cell, 0, c.water]));
-    expect(attribute(shaded, 'aUV')).toEqual(uvs);
+    expect(vertexUVs(flat).flatMap((vertex) => vertex.uv)).toEqual(new Array(6).fill(0));
+    // A shaded ground vertex sits on its cell's centre node, which its vertex stage lifts it to, and
+    // reads its lane UV off its cell.
+    expect(Object.keys(shaded?.geometry.attributes ?? {})).toEqual(['aCell']);
+    expect(cellField(shaded?.geometry, 0)).toEqual(corners.map((c) => c.cell[0]));
+    expect(cellField(shaded?.geometry, 1)).toEqual(corners.map((c) => c.cell[1]));
+    expect(cellField(shaded?.geometry, CELL_WATER)).toEqual(corners.map((c) => c.water));
+    const read = vertexUVs(shaded);
+    expect(read.flatMap((vertex) => vertex.uv)).toEqual(uvs);
     // The box over u 0.25..0.75 and v 0.125..1, on every corner.
-    expect(attribute(shaded, 'aSampleBounds')).toEqual(new Array(3).fill([0.25, 0.125, 0.75, 1]).flat());
-    // Each UV is a half float exactly, and is held as one; a ground vertex reads its lane UV off its cell.
-    expect(shaded?.geometry.attributes.aUV?.format).toBe('float16x2');
-    expect(Object.keys(shaded?.geometry.attributes ?? {})).not.toContain('aBrightnessUV');
-    // One buffer of the triangle's own three vertices, 20 bytes each, drawn in order with no index.
+    expect(read.map((vertex) => vertex.box)).toEqual(new Array(3).fill([0.25, 0.125, 0.75, 1]));
+    expect(read.map((vertex) => vertex.layer)).toEqual([0, 0, 0]);
+    // One buffer of the triangle's own three vertices, 8 bytes each, drawn in order with no index.
     expect(shaded?.geometry.buffers).toHaveLength(1);
-    expect(shaded?.geometry.buffers[0]?.data.byteLength).toBe(3 * 20);
+    expect(shaded?.geometry.buffers[0]?.data.byteLength).toBe(3 * 8);
     expect(shaded?.geometry.indexBuffer).toBeUndefined();
     expect(shaded?.geometry.vertexCount).toBe(3);
   });
 
-  it('holds the UVs of a mesh as floats when a half float misses one', () => {
-    const writer = writerFor(true);
+  it('keeps one record of a triangle UVs drawn again, and grows the table past its first row', () => {
+    const materials = materialsFor(true);
+    const writer = new BlockWriter(materials);
     const page = writer.page('ground', pageSource());
-    const third = [1 / 3, 0, 1, 0, 1, 1];
+    const first = triangleUVsOf([0, 0, 0.5, 0, 0.5, 0.5]);
+    const records = 600;
+    for (let r = 0; r < records; r++) {
+      const uvs = r === 0 ? first : triangleUVsOf([r / 1024, 0, 0.5, 0, 0.5, 0.5]);
+      writer.textured('base', page, uvs);
+      for (let corner = 0; corner < 3; corner++) writer.vertex(corner, 0, 0, 0);
+    }
     writer.textured('base', page, triangleUVsOf([0, 0, 0.5, 0, 0.5, 0.5]));
     for (let corner = 0; corner < 3; corner++) writer.vertex(corner, 0, 0, 0);
-    writer.textured('base', page, triangleUVsOf(third));
-    for (let corner = 0; corner < 3; corner++) writer.vertex(corner, 0, 0, 0);
     const [mesh] = writer.meshes();
-    expect(mesh?.geometry.attributes.aUV?.format).toBe('float32x2');
-    expect(attribute(mesh, 'aUV').slice(6)).toEqual(third.map(Math.fround));
+    const named = cellField(mesh?.geometry, 2);
+    expect(named.at(-1)).toBe(named[0]);
+    expect(new Set(named).size).toBe(records);
+    expect(vertexUVs(mesh)[3 * (records - 1)]?.uv).toEqual([Math.fround((records - 1) / 1024), 0]);
   });
 
   it('gives a shaded road vertex the lane UV it is given, on the road program', () => {

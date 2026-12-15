@@ -8,7 +8,7 @@ import {
 } from '../../data/terrain/index.js';
 import type { BlockWriter, GroundPage, TerrainLayerKind } from './block-writer.js';
 import type { LaneShading, NodeLiftFn } from './geometry.js';
-import type { TriangleUVs } from './ground-vertex.js';
+import type { TriangleUVs } from './uv-table.js';
 
 /**
  * Writes a block's cell triangles into its writer, each corner on its lattice node. A textured corner on

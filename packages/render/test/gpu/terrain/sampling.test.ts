@@ -7,7 +7,7 @@ import { WATER_CODE } from '../../../src/data/terrain/index.js';
 import { WEATHER_SECTOR_NODES } from '../../../src/data/weather/field.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
-import { attributeValues, CELL_LAYER, CELL_WATER, cellField } from '../../support/ground-vertices.js';
+import { CELL_WATER, cellField, vertexUVs } from '../../support/ground-vertices.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -124,7 +124,7 @@ describe('terrain footprint sampling', () => {
       layer.setEnhancedSampling(true);
       layer.set(terrain, textures);
       const mesh = meshOf(layer);
-      expect(attributeValues(mesh.geometry, 'aSampleBounds')).toEqual([
+      expect(vertexUVs(mesh).flatMap((vertex) => vertex.box)).toEqual([
         ...Array.from({ length: 6 }, () => [0, 0, 63 / 128, 63 / 64]).flat(),
         ...Array.from({ length: 6 }, () => [0.5, 0, 127 / 128, 63 / 64]).flat(),
       ]);
@@ -248,7 +248,7 @@ describe('terrain page merging', () => {
     const mesh = meshOf(layer);
     // Batches keep first-seen order: page 1's cells (0 and 2), then page 0's, six vertices a cell, each
     // naming its page's layer, numbered as the map first saw them.
-    expect(cellField(mesh.geometry, CELL_LAYER)).toEqual([
+    expect(vertexUVs(mesh).map((vertex) => vertex.layer)).toEqual([
       ...Array<number>(12).fill(0),
       ...Array<number>(6).fill(1),
     ]);

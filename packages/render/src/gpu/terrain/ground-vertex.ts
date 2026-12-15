@@ -1,79 +1,37 @@
 import { Buffer, BufferUsage, Geometry } from 'pixi.js';
-import { exactHalfBits } from './half-float.js';
 
 /**
  * A ground or road mesh's vertices, interleaved in one buffer. Each holds, in order: its position as
  * two floats, unless a shaded ground vertex places itself on its cell (`lift-lane.ts`); its `aCell` as
- * four 16-bit integers: the column and row of its cell, its page's layer and its water code; its page
- * UV and the UV box its triangle samples within, as half floats where every value of the mesh is
- * exactly one, else as floats; and on a shaded road, its lane UV as two floats.
+ * four 16-bit integers: the column and row of its cell, its triangle's record in the map's UV table
+ * (`uv-table.ts`) and its water code; and on a shaded road, its lane UV as two floats.
  */
 
-const CORNERS = 3;
 const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
 const SHORT_BYTES = Int16Array.BYTES_PER_ELEMENT;
 const POSITION_BYTES = 2 * FLOAT_BYTES;
 const CELL_BYTES = 4 * SHORT_BYTES;
-/** A triangle's UV values: its corners' page UVs, then its box's low and high corners. */
-const BOX_FIRST = 2 * CORNERS;
-const BOX_VALUES = 4;
-const UV_VALUES = BOX_FIRST + BOX_VALUES;
+const LANE_BYTES = 2 * FLOAT_BYTES;
 /** The cell a vertex that takes no script tint names: none of the map's. */
 export const UNTINTED_CELL = -1;
-
-/** A triangle's page UVs as a mesh stores them: as floats, and as half floats where each is exactly one. */
-export interface TriangleUVs {
-  readonly floats: Float32Array;
-  readonly halves: Uint16Array | null;
-}
-
-/** The {@link TriangleUVs} of a triangle whose corners sample `uvs` (`[u0,v0, u1,v1, u2,v2]`), its box
- *  the one over them. */
-export function triangleUVsOf(uvs: readonly number[]): TriangleUVs {
-  const floats = new Float32Array(UV_VALUES);
-  floats.set(uvs.slice(0, BOX_FIRST));
-  const us = [floats[0] ?? 0, floats[2] ?? 0, floats[4] ?? 0];
-  const vs = [floats[1] ?? 0, floats[3] ?? 0, floats[5] ?? 0];
-  floats.set([Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], BOX_FIRST);
-  const halves = new Uint16Array(UV_VALUES);
-  for (const [i, value] of floats.entries()) {
-    const bits = exactHalfBits(value);
-    if (bits === null) return { floats, halves: null };
-    halves[i] = bits;
-  }
-  return { floats, halves };
-}
-
-/** The UVs of a flat triangle, which samples one white texel. */
-export const NO_UVS = triangleUVsOf(new Array(BOX_FIRST).fill(0));
 
 /** Where a mesh's vertex holds each of its values, in bytes; a value it lacks at -1. */
 export interface GroundVertexLayout {
   readonly stride: number;
   readonly positionOffset: number;
   readonly cellOffset: number;
-  readonly uvOffset: number;
-  /** Whether the page UVs and the box are half floats. */
-  readonly halves: boolean;
-  readonly boxOffset: number;
   readonly laneOffset: number;
 }
 
-/** The layout of a mesh whose vertices are `positioned` or place themselves on their cells, whose UVs
- *  are `halves` or floats, and that holds a shaded road's `lane` UV. */
-export function groundVertexLayout(positioned: boolean, halves: boolean, lane: boolean): GroundVertexLayout {
-  const valueBytes = halves ? SHORT_BYTES : FLOAT_BYTES;
+/** The layout of a mesh whose vertices are `positioned` or place themselves on their cells, and that
+ *  holds a shaded road's `lane` UV. */
+export function groundVertexLayout(positioned: boolean, lane: boolean): GroundVertexLayout {
   const cellOffset = positioned ? POSITION_BYTES : 0;
-  const uvOffset = cellOffset + CELL_BYTES;
-  const boxOffset = uvOffset + 2 * valueBytes;
-  const laneOffset = boxOffset + BOX_VALUES * valueBytes;
+  const laneOffset = cellOffset + CELL_BYTES;
   return {
-    stride: laneOffset + (lane ? 2 * FLOAT_BYTES : 0),
+    stride: laneOffset + (lane ? LANE_BYTES : 0),
     positionOffset: positioned ? 0 : -1,
     cellOffset,
-    uvOffset,
-    halves,
-    boxOffset,
     laneOffset: lane ? laneOffset : -1,
   };
 }
@@ -82,7 +40,6 @@ export function groundVertexLayout(positioned: boolean, halves: boolean, lane: b
 export class GroundVertices {
   readonly floats: Float32Array<ArrayBuffer>;
   readonly shorts: Int16Array<ArrayBuffer>;
-  readonly unsigned: Uint16Array<ArrayBuffer>;
 
   constructor(
     readonly layout: GroundVertexLayout,
@@ -91,27 +48,22 @@ export class GroundVertices {
     const bytes = new ArrayBuffer(count * layout.stride);
     this.floats = new Float32Array(bytes);
     this.shorts = new Int16Array(bytes);
-    this.unsigned = new Uint16Array(bytes);
   }
 
-  /**
-   * Write vertex `v`: its position where the layout holds one, its cell, page layer and water code, its
-   * corner `corner` of the triangle's `uvs` with their box, and on a shaded road its lane UV.
-   */
+  /** Write vertex `v`: its position where the layout holds one, its cell, its triangle's UV record and
+   *  its water code, and on a shaded road its lane UV. */
   write(
     v: number,
     x: number,
     y: number,
     col: number,
     row: number,
-    layer: number,
+    record: number,
     water: number,
-    uvs: TriangleUVs,
-    corner: number,
     laneU: number,
     laneV: number,
   ): void {
-    const { stride, positionOffset, cellOffset, uvOffset, halves, boxOffset, laneOffset } = this.layout;
+    const { stride, positionOffset, cellOffset, laneOffset } = this.layout;
     const at = v * stride;
     if (positionOffset >= 0) {
       const position = (at + positionOffset) / FLOAT_BYTES;
@@ -121,49 +73,23 @@ export class GroundVertices {
     const cell = (at + cellOffset) / SHORT_BYTES;
     this.shorts[cell] = col;
     this.shorts[cell + 1] = row;
-    this.shorts[cell + 2] = layer;
+    this.shorts[cell + 2] = record;
     this.shorts[cell + 3] = water;
-    const values = halves ? uvs.halves : null;
-    if (values !== null) {
-      const uv = (at + uvOffset) / SHORT_BYTES;
-      this.unsigned[uv] = values[2 * corner] ?? 0;
-      this.unsigned[uv + 1] = values[2 * corner + 1] ?? 0;
-      const box = (at + boxOffset) / SHORT_BYTES;
-      for (let i = 0; i < BOX_VALUES; i++) this.unsigned[box + i] = values[BOX_FIRST + i] ?? 0;
-    } else {
-      const uv = (at + uvOffset) / FLOAT_BYTES;
-      this.floats[uv] = uvs.floats[2 * corner] ?? 0;
-      this.floats[uv + 1] = uvs.floats[2 * corner + 1] ?? 0;
-      const box = (at + boxOffset) / FLOAT_BYTES;
-      for (let i = 0; i < BOX_VALUES; i++) this.floats[box + i] = uvs.floats[BOX_FIRST + i] ?? 0;
-    }
     if (laneOffset < 0) return;
     const lane = (at + laneOffset) / FLOAT_BYTES;
     this.floats[lane] = laneU;
     this.floats[lane + 1] = laneV;
   }
 
-  /** The vertices as a geometry drawn in order, each triangle on its own three. */
+  /** The vertices as a geometry drawn in order from the first, each triangle on its own three. */
   geometry(): Geometry {
-    const { stride, positionOffset, cellOffset, uvOffset, halves, boxOffset, laneOffset } = this.layout;
+    const { stride, positionOffset, cellOffset, laneOffset } = this.layout;
     const buffer = new Buffer({ data: this.floats, label: 'ground vertices', usage: BufferUsage.VERTEX });
     // The first attribute counts the vertices: the buffer's floats over the floats a vertex takes.
     const geometry = new Geometry();
     if (positionOffset >= 0)
       geometry.addAttribute('aPosition', { buffer, format: 'float32x2', stride, offset: positionOffset });
     geometry.addAttribute('aCell', { buffer, format: 'sint16x4', stride, offset: cellOffset });
-    geometry.addAttribute('aUV', {
-      buffer,
-      format: halves ? 'float16x2' : 'float32x2',
-      stride,
-      offset: uvOffset,
-    });
-    geometry.addAttribute('aSampleBounds', {
-      buffer,
-      format: halves ? 'float16x4' : 'float32x4',
-      stride,
-      offset: boxOffset,
-    });
     if (laneOffset >= 0)
       geometry.addAttribute('aBrightnessUV', { buffer, format: 'float32x2', stride, offset: laneOffset });
     return geometry;

@@ -7,7 +7,6 @@ import { registerHumanPaletteUploader } from '../textures/human-palette-lut.js';
 import { registerRecolouredPageUploader } from '../textures/recoloured-pages.js';
 import { registerWrittenPageUploader } from '../textures/written-page-source.js';
 import { holdGcClockToWholeMilliseconds } from './gc-clock.js';
-import { acceptHalfFloatAttributes } from './half-float-attributes.js';
 import { inheritParentGroupUniforms } from './inherited-group-uniforms.js';
 
 /**
@@ -54,7 +53,6 @@ export async function createPixiApp(
   await app.init({ canvas, width, height, ...APP_OPTIONS });
   inheritParentGroupUniforms(app.renderer);
   holdGcClockToWholeMilliseconds(app.renderer);
-  acceptHalfFloatAttributes(app.renderer);
   enableShaderExtensions(app.renderer);
   return app;
 }
@@ -234,7 +232,6 @@ export async function createWindowPixiApp(
   });
   inheritParentGroupUniforms(app.renderer);
   holdGcClockToWholeMilliseconds(app.renderer);
-  acceptHalfFloatAttributes(app.renderer);
   enableShaderExtensions(app.renderer);
   const upscale = worldUpscaleFor(density, resolutionScale);
   if (upscale !== null) worldUpscales.set(app, upscale);

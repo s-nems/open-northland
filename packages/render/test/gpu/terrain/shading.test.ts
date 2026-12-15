@@ -13,6 +13,7 @@ import { liftFn } from '../../../src/gpu/terrain/geometry.js';
 import { LiftLane } from '../../../src/gpu/terrain/lift-lane.js';
 import { SHADED_DECOR_SOURCE, SHADED_TERRAIN_SOURCE } from '../../../src/gpu/terrain/shading.js';
 import { ShadingLane } from '../../../src/gpu/terrain/shading-lane.js';
+import { type TriangleUVs, TriangleUVTable, triangleUVsOf } from '../../../src/gpu/terrain/uv-table.js';
 
 /** The decor snow taps, each read as coverage. */
 const SNOW_TAPS = 5;
@@ -46,8 +47,20 @@ const SIDE = 1500;
 /** Building and uploading a map's lanes this size takes seconds on a loaded machine. */
 const LARGE_MAP_TIMEOUT_MS = 60_000;
 /** Captured per vertex: world position, lane UV, tint, wave, water, page. */
-const GROUND_VARYINGS = ['vWorld', 'vBrightnessUV', 'vVertexColor', 'vWave', 'vWater', 'vPage'];
-const GROUND_FLOATS = 12;
+const GROUND_VARYINGS = [
+  'vWorld',
+  'vBrightnessUV',
+  'vVertexColor',
+  'vWave',
+  'vWater',
+  'vPage',
+  'vUV',
+  'vSampleBounds',
+];
+const GROUND_FLOATS = 18;
+const CORNERS = 3;
+/** Triangle UV records: more than a table row holds, so a record past the first row is read too. */
+const UV_RECORDS = 700;
 const RGB = 3;
 const PAGE_LAYER = 7;
 /** The elevation each raised cell steps up by, wrapping through every byte value. */
@@ -75,6 +88,7 @@ function gpuGroundVertices(input: {
   side: number;
   lane: { readonly data: number[]; readonly width: number; readonly height: number };
   lifts: { readonly data: number[]; readonly width: number };
+  table: { readonly data: number[]; readonly width: number };
 }): number[] | string {
   const gl = document.createElement('canvas').getContext('webgl2');
   if (gl === null) return 'no WebGL 2';
@@ -105,7 +119,19 @@ function gpuGroundVertices(input: {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.uniform1i(gl.getUniformLocation(program, name), unit);
   };
-  const { lane, lifts, side } = input;
+  const { lane, lifts, side, table } = input;
+  texture(4, 'uUVTable');
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA32F,
+    table.width,
+    table.data.length / 4 / table.width,
+    0,
+    gl.RGBA,
+    gl.FLOAT,
+    new Float32Array(table.data),
+  );
   texture(1, 'uLaneCoords');
   gl.texImage2D(
     gl.TEXTURE_2D,
@@ -188,6 +214,12 @@ describe.skipIf(!existsSync(chromium.executablePath()))('shaded ground vertex on
         }
       const field = makeElevationField(elevation, width, height);
       const lifts = new LiftLane(elevation, field, width, height);
+      // UVs no short float holds, each triangle's own, every record on one page layer.
+      const uvsOf = (n: number): TriangleUVs =>
+        triangleUVsOf(Array.from({ length: 2 * CORNERS }, (_, i) => (n * 2 * CORNERS + i) / 9973));
+      const uvTable = new TriangleUVTable(() => {});
+      const records = Array.from({ length: UV_RECORDS }, (_, n) => uvTable.record(uvsOf(n), PAGE_LAYER));
+      const recordOf = (v: number): number => records[Math.floor(v / CORNERS) % UV_RECORDS] ?? -1;
       const vertices: { cell: [number, number]; code: number }[] = [];
       for (const row of rows) for (const col of columns) vertices.push({ cell: [col, row], code: 0 });
       // Every water code a field can give.
@@ -205,14 +237,15 @@ describe.skipIf(!existsSync(chromium.executablePath()))('shaded ground vertex on
         fragment: TRIVIAL_FRAGMENT,
         varyings: GROUND_VARYINGS,
         floats: GROUND_FLOATS,
-        cells: vertices.flatMap(({ cell, code }) => [...cell, PAGE_LAYER, code]),
+        cells: vertices.flatMap(({ cell, code }, v) => [...cell, recordOf(v), code]),
         side: SIDE,
         lane: { data: Array.from(lane.resource as Float32Array), width: lane.width, height: lane.height },
         lifts: { data: Array.from(lifts.texture.resource as Uint8Array), width: lifts.texture.width },
+        table: { data: Array.from(uvTable.texture.resource as Float32Array), width: uvTable.texture.width },
       });
       if (typeof read === 'string') throw new Error(read);
       const lift = liftFn({ width, height }, field);
-      const expected = vertices.flatMap(({ cell: [col, row], code }) => {
+      const expected = vertices.flatMap(({ cell: [col, row], code }, v) => {
         const [hx, hy] = cellNode(col, row);
         const position = [halfCellToScreenX(hx, hy), halfCellToScreenY(hy) - lift(hx, hy)];
         const laneUV = nodeLaneUV(hx, hy, width, height, shading.texWidth);
@@ -221,13 +254,20 @@ describe.skipIf(!existsSync(chromium.executablePath()))('shaded ground vertex on
         const tint = onMap ? [tintAt(at), tintAt(at + 1), tintAt(at + 2)] : new Array(RGB).fill(1);
         const halvesAt = (shift: number): number => ((code >> shift) & WATER_CODE.halfMask) / halves;
         const water = [halvesAt(surfaceShift), halvesAt(deepShift), SHORE_VALUES[code >> shoreShift] ?? -1];
-        return [...position, ...laneUV, ...tint, halvesAt(0), ...water, PAGE_LAYER].map(Math.fround);
+        const uvs = uvsOf(Math.floor(v / CORNERS) % UV_RECORDS).floats;
+        const corner = v % CORNERS;
+        const uv = [uvs[2 * corner] ?? -1, uvs[2 * corner + 1] ?? -1];
+        const box = Array.from(uvs.subarray(2 * CORNERS));
+        return [...position, ...laneUV, ...tint, halvesAt(0), ...water, PAGE_LAYER, ...uv, ...box].map(
+          Math.fround,
+        );
       });
       // Lifted cells were drawn, and the far corner's positions are past where a float holds whole px.
       expect(expected.some((value, i) => i % GROUND_FLOATS === 1 && !Number.isInteger(value))).toBe(true);
       expect(read).toEqual(expected);
       shading.destroy();
       lifts.destroy();
+      uvTable.destroy();
     },
     LARGE_MAP_TIMEOUT_MS,
   );
