@@ -75,3 +75,9 @@ it('carries nothing of a world equal to the one before', () => {
   expect(delta).toEqual({ parts: {}, entities: null, hexes: null });
   expect(crossed(world(), world())).toEqual(world());
 });
+
+it("carries the node facts' new size when only their shape changed", () => {
+  const first = world();
+  const reshaped: EditorWorld = { ...first, hexes: { ...first.hexes, width: NODES / 2, height: 2 } };
+  expect(crossed(first, reshaped)).toEqual(reshaped);
+});

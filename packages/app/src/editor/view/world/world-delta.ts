@@ -173,10 +173,15 @@ export function worldDelta(before: EditorWorld | null, world: EditorWorld): Edit
     ...lane('takerLandscapes'),
   };
   const { width, height } = world.hexes;
+  const sameHexes =
+    before !== null &&
+    Object.keys(lanes).length === 0 &&
+    before.hexes.width === width &&
+    before.hexes.height === height;
   return {
     parts: parts as EditorWorldDelta['parts'],
     entities: entitiesDelta(before?.snapshot, world.snapshot),
-    hexes: Object.keys(lanes).length === 0 && before !== null ? null : { width, height, lanes },
+    hexes: sameHexes ? null : { width, height, lanes },
   };
 }
 
