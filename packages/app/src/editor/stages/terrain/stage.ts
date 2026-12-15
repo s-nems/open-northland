@@ -577,7 +577,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   /** Whether the tool has a size to step: a brush's, or the road's width. */
   const sized = (): boolean => isBrushTool(options.tool) || options.tool === 'road';
 
-  keepKeyboardOnPanel(map.canvas, root, free, lifetime.signal);
+  keepKeyboardOnPanel(map.canvas, root, free, 'hidden', lifetime.signal);
   listenStageKeys(
     {
       free,

@@ -996,7 +996,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     else show();
   }
 
-  keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
+  keepKeyboardOnPanel(deps.map.canvas, root, () => open, 'drawn', lifetime.signal);
   // While brushing, Alt + click takes the kind of the object under the pointer, placed the way a
   // catalogue choice of it is.
   deps.map.canvas.addEventListener(
