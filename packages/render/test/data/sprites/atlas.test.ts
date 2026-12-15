@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indexAtlasFrames } from '../../../src/data/sprites/index.js';
+import { atlasExtentOf, indexAtlasFrames } from '../../../src/data/sprites/index.js';
 import type { SpriteAtlas, SpriteBindings } from '../../../src/index.js';
 import { drawItem, resolveSpriteFrame } from '../../support/fixtures.js';
 
@@ -22,6 +22,13 @@ describe('indexAtlasFrames', () => {
     expect(a.frames.get(10)).toEqual({ x: 0, y: 0, width: 12, height: 24, offsetX: -6, offsetY: -24 });
     expect(a.frames.get(20)?.width).toBe(28);
     expect(a.frames.has(30)).toBe(true); // the empty bob is still indexed (id-addressable)
+  });
+
+  it('measures the drawn frames as a walk over a copy of them does', () => {
+    const indexed = atlas();
+    const copied: SpriteAtlas = { ...indexed, frames: new Map(indexed.frames) };
+    expect(atlasExtentOf(indexed)).toEqual(atlasExtentOf(copied));
+    expect(atlasExtentOf(indexed)).toMatchObject({ drawn: true, up: 40, down: 0, left: 14, right: 14 });
   });
 });
 

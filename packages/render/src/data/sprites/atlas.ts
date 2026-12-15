@@ -50,6 +50,7 @@ export function indexAtlasFrames(
   }[],
 ): SpriteAtlas {
   const frames = new Map<number, AtlasFrame>();
+  const reach = new ExtentUnion();
   for (const f of manifestFrames) {
     frames.set(f.bobId, {
       x: f.rect.x,
@@ -59,8 +60,62 @@ export function indexAtlasFrames(
       offsetX: f.offsetX,
       offsetY: f.offsetY,
     });
+    if (f.rect.width > 0 && f.rect.height > 0) reach.add(f.offsetX, f.offsetY, f.rect.width, f.rect.height);
   }
-  return { width, height, frames };
+  const atlas = { width, height, frames };
+  // Measured here, where the frames are read anyway: walked later, a sheet's many atlases cost a pass.
+  atlasExtents.set(atlas, reach.extent([]));
+  return atlas;
+}
+
+/** How far an atlas's upright drawn frames reach from their anchor at scale 1, and its tilted ones,
+ *  which turn about their own pivot. */
+export interface AtlasExtent {
+  /** Whether any upright frame draws, so the extent bounds something. */
+  readonly drawn: boolean;
+  readonly up: number;
+  readonly down: number;
+  readonly left: number;
+  readonly right: number;
+  readonly tilted: readonly AtlasFrame[];
+}
+
+class ExtentUnion {
+  private up = Number.NEGATIVE_INFINITY;
+  private down = Number.NEGATIVE_INFINITY;
+  private left = Number.NEGATIVE_INFINITY;
+  private right = Number.NEGATIVE_INFINITY;
+
+  add(offsetX: number, offsetY: number, width: number, height: number): void {
+    this.up = Math.max(this.up, -offsetY);
+    this.down = Math.max(this.down, offsetY + height);
+    this.left = Math.max(this.left, -offsetX);
+    this.right = Math.max(this.right, offsetX + width);
+  }
+
+  extent(tilted: readonly AtlasFrame[]): AtlasExtent {
+    const { up, down, left, right } = this;
+    return { drawn: up !== Number.NEGATIVE_INFINITY, up, down, left, right, tilted };
+  }
+}
+
+/** Atlases never change once built, so each is measured once. */
+const atlasExtents = new WeakMap<SpriteAtlas, AtlasExtent>();
+
+/** The extent of `atlas`'s drawn frames, measured once. */
+export function atlasExtentOf(atlas: SpriteAtlas): AtlasExtent {
+  const kept = atlasExtents.get(atlas);
+  if (kept !== undefined) return kept;
+  const reach = new ExtentUnion();
+  const tilted: AtlasFrame[] = [];
+  for (const frame of atlas.frames.values()) {
+    if (frame.width <= 0 || frame.height <= 0) continue;
+    if (frame.tilt !== undefined) tilted.push(frame);
+    else reach.add(frame.offsetX, frame.offsetY, frame.width, frame.height);
+  }
+  const extent = reach.extent(tilted);
+  atlasExtents.set(atlas, extent);
+  return extent;
 }
 
 /**

@@ -2,6 +2,7 @@ import type { Viewport } from '../../data/projection/index.js';
 import { OVERHEAD_BASE_GAP, OVERHEAD_STEP } from '../../data/scene/overhead-column.js';
 import {
   type AtlasFrame,
+  atlasExtentOf,
   type BuildingDraw,
   type ByJobTable,
   DECOR_BINDING_KEY,
@@ -10,6 +11,7 @@ import {
   type ResourceLevelRef,
   type ResourceTypeBinding,
   type SignpostBinding,
+  type SpriteAtlas,
   type SpriteKind,
   type StockpileBinding,
 } from '../../data/sprites/index.js';
@@ -168,10 +170,23 @@ class ReachUnion {
   /** Every frame of `layer`, widened by `pad` (the glow copies its frames), and of its shadow twin,
    *  widened by the soft shadow's blur. */
   layer(layer: Pick<SpriteLayer, 'atlas' | 'shadow'>, scale: number, pad: number): void {
-    for (const frame of layer.atlas.frames.values())
-      if (frame.width > 0 && frame.height > 0) this.frame(frame, scale, pad);
-    for (const frame of layer.shadow?.atlas.frames.values() ?? [])
-      if (frame.width > 0 && frame.height > 0) this.frame(frame, scale, SHADOW_BLUR_PADDING * scale);
+    this.atlas(layer.atlas, scale, pad);
+    if (layer.shadow !== undefined) this.atlas(layer.shadow.atlas, scale, SHADOW_BLUR_PADDING * scale);
+  }
+
+  /** Every drawn frame of `atlas`: its upright frames through their extent at scale 1, which a scale
+   *  multiplies as it does each frame, and each tilted one on its own. */
+  private atlas(atlas: SpriteAtlas, scale: number, pad: number): void {
+    const extent = atlasExtentOf(atlas);
+    if (extent.drawn) {
+      this.box(
+        extent.up * scale + pad,
+        extent.down * scale + pad,
+        extent.left * scale + pad,
+        extent.right * scale + pad,
+      );
+    }
+    for (const frame of extent.tilted) this.frame(frame, scale, pad);
   }
 
   /** One bob of `layer` and, with `shadow`, its shadow twin's frame of the same id, blurred. */

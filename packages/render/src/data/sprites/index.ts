@@ -2,6 +2,7 @@ export {
   type AtlasFrame,
   type AtlasImageEncoding,
   type AtlasManifest,
+  atlasExtentOf,
   type BuildTimeSheet,
   frameHasBuildTimes,
   indexAtlasFrames,

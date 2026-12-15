@@ -60,10 +60,22 @@ function feetShiftedLayer(layer: SpriteLayer, shift: number | undefined): Sprite
   };
 }
 
+/** Each atlas shifted once per shift: the looks of a body share one copy of its frames. */
+const shiftedAtlases = new WeakMap<SpriteAtlas, Map<number, SpriteAtlas>>();
+
 function feetShiftedAtlas(atlas: SpriteAtlas, shift: number): SpriteAtlas {
+  let byShift = shiftedAtlases.get(atlas);
+  if (byShift === undefined) {
+    byShift = new Map();
+    shiftedAtlases.set(atlas, byShift);
+  }
+  const kept = byShift.get(shift);
+  if (kept !== undefined) return kept;
   const frames = new Map<number, AtlasFrame>();
   for (const [id, frame] of atlas.frames) frames.set(id, { ...frame, offsetY: frame.offsetY + shift });
-  return { ...atlas, frames };
+  const shifted = { ...atlas, frames };
+  byShift.set(shift, shifted);
+  return shifted;
 }
 
 /** The head overlay's binding when it differs from the body's: the source's head clips, then the walk's
