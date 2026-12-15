@@ -3,6 +3,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { stockList } from '../../../src/editor/units/stock.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
+import { openList } from '../support/dropdown.js';
 
 /** A smithy of the fixture: it stores iron up to its slot and tools up to theirs, never bricks. */
 const IRON_SLOT = 10;
@@ -55,10 +56,13 @@ function openStock(stock: readonly { good: string; amount: number }[]) {
 
 const control = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`);
 const click = (node: Element | null) => node?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-const offered = () =>
-  [...document.querySelectorAll('[data-key="unit.stock.add"] ~ [role="listbox"] [role="option"]')]
+/** The goods „Dodaj towar…” lists, opened first. */
+const offered = () => {
+  openList(control('unit.stock.add'));
+  return [...document.querySelectorAll('[data-key="unit.stock.add"] ~ [role="listbox"] [role="option"]')]
     .map((option) => option.textContent ?? '')
     .filter((text) => text !== words.players.start.addGood);
+};
 const rowOf = (good: string) => control(`unit.stock.${good}.count`)?.closest('li');
 
 describe('a building stock list', () => {

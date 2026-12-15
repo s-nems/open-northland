@@ -51,21 +51,29 @@ export function listAdder(
   goodIcons?: GoodIconPainter,
 ): HTMLElement {
   const note = createNote();
-  const entries: DropdownChoice<string>[] = [
-    { id: '', label: placeholder, disabled: true },
-    ...choices.map((choice) => ({
-      id: choice.slug,
-      label: choice.name,
-      ...(choice.detail === undefined ? {} : { detail: choice.detail }),
-      ...(goodIcons === undefined ? {} : { goodId: choice.slug }),
-    })),
-  ];
+  const lead: DropdownChoice<string> = { id: '', label: placeholder, disabled: true };
+  // The choices, a row and a good's icon each, are listed as the list first opens: a panel draws its
+  // lists anew on every change, and most are never opened.
+  let listed = false;
   const pick = dropdownControl<string>({
     label: placeholder,
     className: 'on-res-select',
-    entries,
+    entries: [lead],
     active: '',
     ...(goodIcons === undefined ? {} : { icons: goodIcons }),
+    beforeOpen() {
+      if (listed) return;
+      listed = true;
+      pick.setEntries([
+        lead,
+        ...choices.map((choice) => ({
+          id: choice.slug,
+          label: choice.name,
+          ...(choice.detail === undefined ? {} : { detail: choice.detail }),
+          ...(goodIcons === undefined ? {} : { goodId: choice.slug }),
+        })),
+      ]);
+    },
     onPick(slug) {
       if (slug === '') return;
       const refused = add(slug);

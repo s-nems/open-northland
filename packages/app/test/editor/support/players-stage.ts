@@ -16,6 +16,7 @@ import type { PlayersMap } from '../../../src/editor/stages/players/context.js';
 import { createPlayersStage, type PlayersStage } from '../../../src/editor/stages/players/stage.js';
 import type { PlayerChoices } from '../../../src/editor/units/choices.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
+import { openList } from './dropdown.js';
 import { type FakeMap, fakeMap, NO_CHOICES, SKIRMISH_LISTS, STORED_NAMES } from './rules-stage.js';
 
 // The Gracze stage over a fixture map in jsdom: its words, model and history, and what it asked of the
@@ -323,8 +324,9 @@ let toastActions: readonly ToastAction[] = [];
 export const lastToastActions = (): readonly ToastAction[] => toastActions;
 export const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 export const control = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`);
-/** Picks the choice of the dropdown `key` whose label starts with `label`. */
+/** Opens the dropdown `key` and picks its choice whose label starts with `label`. */
 export function pick(key: string, label: string): void {
+  openList(control(key));
   const option = [
     ...document.querySelectorAll(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`),
   ].find((node) => node.textContent?.startsWith(label));
