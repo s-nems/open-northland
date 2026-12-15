@@ -142,6 +142,122 @@ describe('the drawn shore waves', () => {
     ]);
   });
 
+  it('ends as the final landscape draws it, whatever order the art of the edits loads in', async () => {
+    /** Nodes down the map, and the edits and turns of a run. */
+    const NODE_HEIGHT = 10;
+    const STEPS = 40;
+    const RUNS = 100;
+    const KINDS = ['wave', 'foam', 'tree', undefined] as const;
+    for (let seed = 1; seed <= RUNS; seed++) {
+      let state = seed;
+      /** A seeded integer below `below` (mulberry32). */
+      const random = (below: number): number => {
+        state = (state + 0x6d2b79f5) | 0;
+        let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+        mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+        return ((mixed ^ (mixed >>> 14)) >>> 0) % below;
+      };
+      const types = new Map<number, string>();
+      const lifts = new Map<number, number>();
+      const liftAt = (hx: number, hy: number): number => lifts.get(hy * NODE_WIDTH + hx) ?? 0;
+      const drawn: { readonly x: number; readonly y: number; lift: number; readonly look: number }[] = [];
+      /** The loads whose art has not come yet, each making its rows once it comes. */
+      const waiting: (() => void)[] = [];
+      const view = createDrawnWaves(
+        {
+          setGroundWaveRows: () => {},
+          changeGroundWaves: (box, added) => {
+            const kept = drawn.filter((wave) => !inside(box, wave));
+            drawn.length = 0;
+            drawn.push(...kept);
+            for (let i = 0; i < added.count; i++)
+              drawn.push({
+                x: added.x[i] ?? 0,
+                y: added.y[i] ?? 0,
+                lift: added.lift[i] ?? 0,
+                look: added.look[i] ?? -1,
+              });
+          },
+          reliftGroundWaves: (box, lift) => {
+            for (const wave of drawn) if (inside(box, wave)) wave.lift = lift(wave.x, wave.y);
+          },
+        },
+        (objects, keep) =>
+          new Promise((resolve) =>
+            waiting.push(() => {
+              const rows = {
+                x: [] as number[],
+                y: [] as number[],
+                lift: [] as number[],
+                look: [] as number[],
+              };
+              for (let placement = 0; placement * 3 < objects.placements.length; placement++) {
+                const [hx = 0, hy = 0, type = -1] = objects.placements.slice(
+                  placement * 3,
+                  placement * 3 + 3,
+                );
+                if (keep?.(placement) === false) continue;
+                const anchor = at(hx, hy);
+                rows.x.push(anchor.x);
+                rows.y.push(anchor.y);
+                rows.lift.push(liftAt(hx, hy));
+                rows.look.push(KINDS.indexOf(objects.types[type] as (typeof KINDS)[number]));
+              }
+              resolve({ count: rows.x.length, ...rows, phase: rows.x.map(() => 0), looks: [] });
+            }),
+          ),
+        { liftAtNode: liftAt },
+        NODE_WIDTH,
+        { typeAt: (node) => types.get(node), levelAt: () => 0, isWave: (type) => type !== 'tree' },
+      );
+      const settle = () => new Promise((resolve) => setTimeout(resolve));
+      for (let step = 0; step < STEPS; step++) {
+        const turn = random(3);
+        if (turn === 0 && waiting.length > 0) {
+          // The art of one waiting load comes.
+          waiting.splice(random(waiting.length), 1)[0]?.();
+          await settle();
+        } else if (turn === 1) {
+          // The heights of a cell change.
+          const col = random(NODE_WIDTH / 2);
+          const row = random(NODE_HEIGHT / 2);
+          for (const [dx, dy] of [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+          ] as const)
+            lifts.set((2 * row + dy) * NODE_WIDTH + 2 * col + dx, random(9));
+          view.groundChanged({ minCol: col, maxCol: col, minRow: row, maxRow: row });
+        } else {
+          // Objects change in a box of up to three nodes a side.
+          const minHx = random(NODE_WIDTH - 2);
+          const minHy = random(NODE_HEIGHT - 2);
+          const box = { minHx, minHy, maxHx: minHx + random(3), maxHy: minHy + random(3) };
+          for (let hy = box.minHy; hy <= box.maxHy; hy++)
+            for (let hx = box.minHx; hx <= box.maxHx; hx++) {
+              const kind = KINDS[random(KINDS.length)];
+              if (kind === undefined) types.delete(hy * NODE_WIDTH + hx);
+              else types.set(hy * NODE_WIDTH + hx, kind);
+            }
+          view.objectsChanged(box);
+        }
+      }
+      while (waiting.length > 0) {
+        waiting.splice(random(waiting.length), 1)[0]?.();
+        await settle();
+      }
+      const whole = [...types]
+        .filter(([, type]) => type !== 'tree')
+        .map(([node, type]) => {
+          const [hx, hy] = [node % NODE_WIDTH, Math.floor(node / NODE_WIDTH)];
+          return { ...at(hx, hy), lift: liftAt(hx, hy), look: KINDS.indexOf(type as (typeof KINDS)[number]) };
+        });
+      const order = (a: { x: number; y: number }, b: { x: number; y: number }) => a.y - b.y || a.x - b.x;
+      expect([seed, [...drawn].sort(order)]).toEqual([seed, whole.sort(order)]);
+    }
+  });
+
   it('leaves out a wave whose node changed again while its art loaded', async () => {
     const types = new Map([[2 * NODE_WIDTH + 2, 'wave']]);
     const { view, drawn } = await waves(new Map(), types);

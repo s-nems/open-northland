@@ -53,6 +53,9 @@ export type WaveRowLoader = (
 const WAVE_REACH_CELLS = 1;
 const NO_WAVES: GroundWaveRows = { count: 0, x: [], y: [], lift: [], phase: [], look: [], looks: [] };
 
+const overlaps = (a: NodeBox, b: NodeBox): boolean =>
+  a.minHx <= b.maxHx && b.minHx <= a.maxHx && a.minHy <= b.maxHy && b.minHy <= a.maxHy;
+
 /** The world box holding the anchors of exactly the nodes `minHx..maxHx` across and `minHy..maxHy` down. */
 function anchorsOf(minHx: number, minHy: number, maxHx: number, maxHy: number): Viewport {
   return {
@@ -87,6 +90,8 @@ export function createDrawnWaves(
     const node = screenToHalfCell(x, y);
     return elevation.liftAtNode(node.col, node.row);
   };
+  /** The box loads not drawn yet, each with the promise of its drawing. */
+  const pending = new Set<{ readonly box: NodeBox; readonly drawn: Promise<void> }>();
   return {
     load,
     objectsChanged(box) {
@@ -107,7 +112,10 @@ export function createDrawnWaves(
         }
       }
       const anchors = anchorsOf(box.minHx, box.minHy, box.maxHx, box.maxHy);
-      if (nodes.length === 0) {
+      // A box's waves replace those of the loads asked before over its nodes, never the other way
+      // round: it draws only once each of them has drawn.
+      const earlier = [...pending].filter((load) => overlaps(load.box, box)).map((load) => load.drawn);
+      if (nodes.length === 0 && earlier.length === 0) {
         surface.changeGroundWaves(anchors, NO_WAVES);
         return;
       }
@@ -115,10 +123,24 @@ export function createDrawnWaves(
       const keep = (placement: number): boolean =>
         landscape.typeAt(nodes[placement] ?? -1) ===
         types[placements[placement * PLACEMENT_STRIDE + 2] ?? -1];
-      void loader({ types, placements, levels }, keep).then(
-        (rows) => surface.changeGroundWaves(anchors, rows),
-        (error: unknown) => diag.warn('content', `shore waves not drawn again: ${String(error)}`),
-      );
+      const made =
+        nodes.length === 0
+          ? Promise.resolve(NO_WAVES)
+          : loader({ types, placements, levels }, keep).catch((error: unknown) => {
+              diag.warn('content', `shore waves not drawn again: ${String(error)}`);
+              return null;
+            });
+      const entry = {
+        box,
+        drawn: Promise.all([made, ...earlier]).then(([rows]) => {
+          pending.delete(entry);
+          if (rows === null) return;
+          surface.changeGroundWaves(anchors, rows);
+          // The heights may have changed while the loads before drew.
+          if (earlier.length > 0 && rows.count > 0) surface.reliftGroundWaves(anchors, liftAt);
+        }),
+      };
+      pending.add(entry);
     },
     groundChanged(box) {
       const minHx = Math.max(0, (box.minCol - WAVE_REACH_CELLS) * HALF_CELLS_PER_CELL);
