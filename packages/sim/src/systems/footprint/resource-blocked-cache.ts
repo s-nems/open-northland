@@ -67,20 +67,36 @@ interface ResourceBlockedCache extends CountedCells {
    *  removal, so a footprint must leave the cache before its component changes or goes. */
   readonly entries: Map<Entity, number>;
   /** The nodes that entered or left {@link cells} since {@link takeResourceBlockFlips} last drained them,
-   *  for its one reader; a node may repeat. Past {@link FLIP_LOG_CAP} entries the log is dropped and marked
-   *  lost, so a cache nobody drains stays bounded. */
+   *  for its one reader; a node may repeat. Past {@link FLIP_LOG_CAP} entries they move to
+   *  {@link overflow}, so a cache nobody drains stays bounded. */
   readonly flips: NodeId[];
-  flipsLost: boolean;
+  /** While the log has overflowed since the last drain: a bit per node, set on every flipped one. */
+  overflowed: boolean;
+  /** The overflow's bits, kept for the next overflow once drained; null before the first. */
+  overflow: Uint32Array | null;
 }
 
 const FLIP_LOG_CAP = 8192;
+const WORD_BITS = 32;
+const WORD_SHIFT = 5;
+const BIT_MASK = WORD_BITS - 1;
 
 function logFlip(cache: ResourceBlockedCache, node: NodeId): void {
-  if (cache.flips.length >= FLIP_LOG_CAP) {
-    cache.flips.length = 0;
-    cache.flipsLost = true;
+  if (!cache.overflowed && cache.flips.length < FLIP_LOG_CAP) {
+    cache.flips.push(node);
+    return;
   }
-  cache.flips.push(node);
+  if (!cache.overflowed) {
+    cache.overflow ??= new Uint32Array((cache.counts.length + BIT_MASK) >>> WORD_SHIFT);
+    cache.overflowed = true;
+    for (let i = 0; i < cache.flips.length; i++) markNode(cache.overflow, cache.flips[i] as NodeId);
+    cache.flips.length = 0;
+  }
+  if (cache.overflow !== null) markNode(cache.overflow, node);
+}
+
+function markNode(bits: Uint32Array, node: NodeId): void {
+  bits[node >>> WORD_SHIFT] = (bits[node >>> WORD_SHIFT] ?? 0) | (1 << (node & BIT_MASK));
 }
 
 const resourceBlockedCache = new WeakMap<World, ResourceBlockedCache>();
@@ -168,7 +184,8 @@ function deriveResourceBlockedCache(world: World, terrain: TerrainGraph): Resour
     counts,
     entries: new Map(),
     flips: [],
-    flipsLost: false,
+    overflowed: false,
+    overflow: null,
   };
   for (const e of world.query(ResourceFootprint, Position)) addEntry(cache, world, e);
   cache.flips.length = 0;
@@ -218,17 +235,34 @@ export function resourceBlockedLayer(world: World, terrain: TerrainGraph): Count
   return cache;
 }
 
+/** What {@link takeResourceBlockFlips} moved: the flipped nodes, each node that may have flipped once the
+ *  log overflowed, or nothing where no layer exists, so the reader must re-read the whole layer. */
+export type ResourceBlockFlips = 'flipped' | 'mayHaveFlipped' | 'unknown';
+
 /**
  * Move the nodes {@link resourceBlockedLayer}'s cells gained or lost since the previous call into `into`,
- * returning false when the log was dropped in between or no layer exists, so the reader must re-read the
- * whole layer. One reader per world: the walk-block mask's levelling.
+ * or past an overflow every node whose cell entered or left them in between, in node order. One reader
+ * per world: the walk-block mask's levelling.
  */
-export function takeResourceBlockFlips(world: World, terrain: TerrainGraph, into: NodeId[]): boolean {
+export function takeResourceBlockFlips(world: World, terrain: TerrainGraph, into: NodeId[]): ResourceBlockFlips {
   const cache = resourceBlockedCache.get(world);
-  if (cache === undefined || cache.terrain !== terrain) return false;
-  const kept = !cache.flipsLost;
-  if (kept) for (const node of cache.flips) into.push(node);
-  cache.flips.length = 0;
-  cache.flipsLost = false;
-  return kept;
+  if (cache === undefined || cache.terrain !== terrain) return 'unknown';
+  const { flips, overflow } = cache;
+  if (!cache.overflowed || overflow === null) {
+    for (let i = 0; i < flips.length; i++) into.push(flips[i] as NodeId);
+    flips.length = 0;
+    return 'flipped';
+  }
+  for (let word = 0; word < overflow.length; word++) {
+    let bits = overflow[word] ?? 0;
+    if (bits === 0) continue;
+    overflow[word] = 0;
+    while (bits !== 0) {
+      const lowest = bits & -bits;
+      into.push(((word << WORD_SHIFT) + (BIT_MASK - Math.clz32(lowest))) as NodeId);
+      bits ^= lowest;
+    }
+  }
+  cache.overflowed = false;
+  return 'mayHaveFlipped';
 }

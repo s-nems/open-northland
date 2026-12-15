@@ -128,20 +128,26 @@ export class WalkBlockMask implements BlockOverlay {
     const changed = this.changed;
     changed.length = 0;
     // Both logs drain on every levelling, so a reread leaves neither holding flips it already covered.
-    const resourcesTracked = takeResourceBlockFlips(world, terrain, changed);
+    const resourceFlips = takeResourceBlockFlips(world, terrain, changed);
     const buildingsTracked = takeBuildingBlockFlips(world, terrain, changed);
     const tracked =
-      resourcesTracked &&
+      resourceFlips !== 'unknown' &&
       buildingsTracked &&
       held !== null &&
       held.resource === resource &&
       held.building === building &&
       landscapeChangesSince(held.landscape, landscape, changed);
-    if (held !== null && tracked && held.landscape === landscape && changed.length === 0) return;
+    const listed = resourceFlips === 'flipped';
+    if (held !== null && tracked && listed && held.landscape === landscape && changed.length === 0) return;
     const layers: WalkBlockLayers = { building, resource, landscape };
     this.layers = layers;
     if (held === null || !tracked) {
       this.reread(layers);
+      return;
+    }
+    // Every other node kept its layers since the last levelling, where a re-read leaves it as it is.
+    if (!listed) {
+      this.reread(layers, changed);
       return;
     }
     if (changed.length === 0) return;
@@ -151,18 +157,26 @@ export class WalkBlockMask implements BlockOverlay {
     }
   }
 
-  /** Set every node from the layers' count lanes: the union {@link layersOverlay} answers, without a call
-   *  per node. */
-  private reread(layers: WalkBlockLayers): void {
+  /** Set every node, or every one of `nodes`, from the layers' count lanes: the union
+   *  {@link layersOverlay} answers, without a call per node. */
+  private reread(layers: WalkBlockLayers, nodes?: readonly NodeId[]): void {
     this.revision++;
     const building = layers.building.counts;
     const resource = layers.resource.counts;
     const landscape = layers.landscape.walkCounts;
     const { mask, terrain } = this;
-    const nodeCount = terrain.nodeCount;
-    for (let node = 0 as NodeId; node < nodeCount; node++) {
-      const blocked = ((building[node] ?? 0) | (resource[node] ?? 0) | (landscape[node] ?? 0)) !== 0;
-      if (mask.set(node, blocked) && terrain.isWalkable(node)) this.stampFlip(node);
+    if (nodes === undefined) {
+      const nodeCount = terrain.nodeCount;
+      for (let node = 0 as NodeId; node < nodeCount; node++) {
+        const blocked = ((building[node] ?? 0) | (resource[node] ?? 0) | (landscape[node] ?? 0)) !== 0;
+        if (mask.set(node, blocked) && terrain.isWalkable(node)) this.stampFlip(node);
+      }
+    } else {
+      for (let at = 0; at < nodes.length; at++) {
+        const node = nodes[at] as NodeId;
+        const blocked = ((building[node] ?? 0) | (resource[node] ?? 0) | (landscape[node] ?? 0)) !== 0;
+        if (mask.set(node, blocked) && terrain.isWalkable(node)) this.stampFlip(node);
+      }
     }
     this.flips.length = 0;
     this.flipsLost = true;
