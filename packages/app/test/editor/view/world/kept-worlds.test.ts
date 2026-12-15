@@ -31,7 +31,8 @@ describe("the editor's kept worlds", () => {
   it('keep the worlds of the latest documents, a world found counting as the newest', () => {
     const kept = createKeptWorlds();
     const worlds = Array.from({ length: KEPT_WORLDS + 1 }, worldOf);
-    worlds.slice(0, KEPT_WORLDS).forEach((world, at) => kept.keep(documentsOf(`${at}:0`), world));
+    for (const [at, world] of worlds.slice(0, KEPT_WORLDS).entries())
+      kept.keep(documentsOf(`${at}:0`), world);
     expect(kept.find(documentsOf('0:0'))).toBe(worlds[0]);
     kept.keep(documentsOf(`${KEPT_WORLDS}:0`), worlds[KEPT_WORLDS] ?? worldOf());
     // The one found last stays; the oldest not found since goes.
