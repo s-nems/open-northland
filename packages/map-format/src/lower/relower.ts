@@ -19,6 +19,7 @@ import { type GroundLanes, type GroundTable, patternGrounds } from '../derive/gr
 import { roughnessOfBox } from '../derive/roughness.js';
 import { shadeRule } from '../derive/shade.js';
 import type { DecodedTerrain } from '../terrain/decoded.js';
+import { plainArray } from './plain.js';
 import { lowerObjects, lowerRoads } from './terrain.js';
 
 /** An inclusive box of map cells. */
@@ -95,7 +96,7 @@ export function relowerTerrain(
     if (relaid.kindsChanged) {
       const labels = continentLabels(relaid.lattice.kinds, nodeWidth, nodeHeight);
       roughBox = union(roughBox, reachChanged(previous.continents, labels, nodeWidth));
-      continents = Array.from(labels);
+      continents = plainArray(labels);
     }
     lattice = relaid.lattice;
     latticeBox = relaid.nodes;

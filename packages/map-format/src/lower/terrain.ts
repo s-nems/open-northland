@@ -10,6 +10,7 @@ import {
 import { CONTENT_NAME_ALIASES, currentTerrain } from '../content/aliases.js';
 import { derivedLanes, type GroundTable, groundLatticeOf } from '../derive/index.js';
 import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
+import { plainArray } from './plain.js';
 
 /**
  * The game's terrain of a decoded terrain document whose ground reads through `grounds`: the lanes as
@@ -29,20 +30,20 @@ export function lowerTerrain(
   return {
     width,
     height,
-    ground: { patterns: ground.names, a: Array.from(ground.a), b: Array.from(ground.b) },
+    ground: { patterns: ground.names, a: plainArray(ground.a), b: plainArray(ground.b) },
     transitions: {
       types: transitions.names,
-      a1: Array.from(transitions.layers[0].a),
-      b1: Array.from(transitions.layers[0].b),
-      a2: Array.from(transitions.layers[1].a),
-      b2: Array.from(transitions.layers[1].b),
+      a1: plainArray(transitions.layers[0].a),
+      b1: plainArray(transitions.layers[0].b),
+      a2: plainArray(transitions.layers[1].a),
+      b2: plainArray(transitions.layers[1].b),
     },
     objects: lowerObjects(width, terrain.objects),
-    elevation: Array.from(terrain.elevation),
-    brightness: Array.from(shade),
-    ...(terrain.tints === undefined ? {} : { tints: Array.from(terrain.tints) }),
-    continents: Array.from(continents),
-    roughness: Array.from(roughness),
+    elevation: plainArray(terrain.elevation),
+    brightness: plainArray(shade),
+    ...(terrain.tints === undefined ? {} : { tints: plainArray(terrain.tints) }),
+    continents: plainArray(continents),
+    roughness: plainArray(roughness),
     fishSwarms: terrain.fish,
     ...lowerRoads(terrain),
     lattice,
@@ -54,13 +55,13 @@ export function lowerRoads({
   roads,
 }: Pick<DecodedTerrain, 'roads'>): Pick<TerrainMapFile, 'roads' | 'roadKinds'> {
   return {
-    roads: Array.from(roads.nodes),
+    roads: plainArray(roads.nodes),
     ...(roads.kinds !== undefined &&
       roads.kinds.nodes.length > 0 && {
         roadKinds: {
           names: roads.kinds.names,
-          nodes: Array.from(roads.kinds.nodes),
-          values: Array.from(roads.kinds.values),
+          nodes: plainArray(roads.kinds.nodes),
+          values: plainArray(roads.kinds.values),
         },
       }),
   };
@@ -86,7 +87,7 @@ export function lowerObjects(width: number, objects: DecodedTerrain['objects']):
     owners[i] = objects.owners.seats[owned] ?? null;
     owned++;
   }
-  const levels = Array.from(objects.levels);
+  const levels = plainArray(objects.levels);
   for (const { hx, hy, contents } of objects.chests) {
     const at = objectIndexAt(objects.nodes, hy * nodeWidth + hx);
     if (at !== -1) levels[at] = CHEST_TYPES[contents];

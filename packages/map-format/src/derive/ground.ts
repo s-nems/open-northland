@@ -98,8 +98,15 @@ export function groundLatticeOf(
   table: GroundTable,
 ): GroundLattice {
   const kinds = patternGrounds(ground, table).map(({ kind }) => kind);
-  const kindOf = (lane: ArrayLike<number>) =>
-    Array.from(lane, (pattern) => kinds[pattern] ?? UNRESOLVED.kind);
+  // Indexed: `Array.from` would walk a typed lane through its iterator.
+  const kindOf = (lane: ArrayLike<number>) => {
+    const out: GroundKind[] = [];
+    for (let at = 0; at < lane.length; at++) {
+      const pattern = lane[at];
+      out.push(pattern === undefined ? UNRESOLVED.kind : (kinds[pattern] ?? UNRESOLVED.kind));
+    }
+    return out;
+  };
   return groundLattice(width, height, kindOf(ground.a), kindOf(ground.b));
 }
 
