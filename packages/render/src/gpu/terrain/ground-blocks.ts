@@ -1,5 +1,11 @@
 import { type Container, type Geometry, Mesh } from 'pixi.js';
-import { halfCellToScreenY } from '../../data/projection/index.js';
+import {
+  aabbIntersects,
+  halfCellToScreenY,
+  TILE_HALF_H,
+  TILE_HALF_W,
+  type Viewport,
+} from '../../data/projection/index.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import { type CellBox, type ElevationField, growBox, nodeCell } from '../../data/terrain/index.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
@@ -25,6 +31,11 @@ export type GroundMeshing = 'now' | 'whenShown';
 /** A mesher of no triangles: the empty block that stands in for one meshed once a cull shows it. */
 const UNMESHED: BlockMesher = () => [];
 
+/** World px a block column spans: two half tiles a cell. */
+const BLOCK_SPAN_X = 2 * TERRAIN_CHUNK_TILES * TILE_HALF_W;
+/** World px a block row spans before its lift: a row step a cell. */
+const BLOCK_SPAN_Y = TERRAIN_CHUNK_TILES * TILE_HALF_H;
+
 /**
  * The map's ground meshed in {@link TERRAIN_CHUNK_TILES}-square blocks, kept by their place in paint
  * order, so an edit of a box of cells re-meshes or lifts only the blocks it reaches. A block to be
@@ -36,6 +47,12 @@ export class GroundBlocks {
   private readonly stale = new Set<number>();
   /** The highest lift every block's cull box is padded by. */
   private paddedLift: number;
+  private readonly columns: number;
+  private readonly rows: number;
+  /** The blocks shown, by key: every block until the first {@link cull}. */
+  private shown = new Set<number>();
+  /** The set the next {@link cull} fills, kept to spare an allocation a cull. */
+  private next = new Set<number>();
 
   constructor(
     private readonly parent: Container,
@@ -45,16 +62,55 @@ export class GroundBlocks {
     meshing: GroundMeshing = 'now',
   ) {
     this.paddedLift = elevation.maxLift;
+    this.columns = Math.ceil(terrain.width / TERRAIN_CHUNK_TILES);
+    this.rows = Math.ceil(terrain.height / TERRAIN_CHUNK_TILES);
     const first = meshing === 'now' ? mesher : UNMESHED;
     for (const chunk of buildChunks(parent, terrain, this.paddedLift, first)) {
       const key = blockKeyOf(chunk.c0, chunk.r0, terrain.width);
       this.byKey.set(key, chunk);
+      this.shown.add(key);
       if (meshing === 'whenShown') this.stale.add(key);
     }
   }
 
   chunks(): IterableIterator<TerrainChunk> {
     return this.byKey.values();
+  }
+
+  /**
+   * Show the blocks whose box meets `vp` and hide the ones shown before that no longer do, handing each
+   * block whose visibility changed to `changed`. A view meets only the blocks of the grid bands its box
+   * reaches, a block wider than the half tile and the lift its box sticks out by, so a cull walks those
+   * bands and the blocks it showed last, not the map.
+   */
+  cull(vp: Viewport, changed: (chunk: TerrainChunk) => void): void {
+    const next = this.next;
+    next.clear();
+    const firstColumn = Math.max(0, Math.floor(vp.minX / BLOCK_SPAN_X) - 1);
+    const lastColumn = Math.min(this.columns - 1, Math.floor(vp.maxX / BLOCK_SPAN_X) + 1);
+    const firstRow = Math.max(0, Math.floor(vp.minY / BLOCK_SPAN_Y) - 1);
+    const lastRow = Math.min(this.rows - 1, Math.floor((vp.maxY + this.paddedLift) / BLOCK_SPAN_Y) + 1);
+    for (let row = firstRow; row <= lastRow; row++) {
+      for (let column = firstColumn; column <= lastColumn; column++) {
+        const key = row * this.columns + column;
+        const chunk = this.byKey.get(key);
+        if (chunk !== undefined && aabbIntersects(vp, chunk)) next.add(key);
+      }
+    }
+    for (const key of this.shown) {
+      const chunk = this.byKey.get(key);
+      if (chunk === undefined || next.has(key)) continue;
+      chunk.container.visible = false;
+      changed(chunk);
+    }
+    for (const key of next) {
+      const chunk = this.byKey.get(key);
+      if (chunk === undefined || chunk.container.visible) continue;
+      chunk.container.visible = true;
+      changed(chunk);
+    }
+    this.next = this.shown;
+    this.shown = next;
   }
 
   /** Mark every block `box` meets to be re-meshed. */

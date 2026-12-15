@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import { Container, Mesh } from 'pixi.js';
-import { aabbIntersects, type Viewport } from '../../data/projection/index.js';
+import type { Viewport } from '../../data/projection/index.js';
 import type { RoadChanges, SceneTerrain } from '../../data/scene/index.js';
 import {
   type BrightnessField,
@@ -278,10 +278,7 @@ export class TerrainLayer {
       this.roads?.meshVisible();
       return;
     }
-    for (const chunk of this.map?.blocks.chunks() ?? []) {
-      chunk.container.visible = aabbIntersects(vp, chunk);
-      this.roads?.cullChunk(chunk);
-    }
+    this.map?.blocks.cull(vp, (chunk) => this.roads?.cullChunk(chunk));
     for (const chunk of this.map?.blocks.meshShown() ?? []) {
       this.bindColours(chunk);
       this.roads?.swapChunk(chunk);
