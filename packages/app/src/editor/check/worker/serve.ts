@@ -53,8 +53,13 @@ interface Session {
    *  another sub-map in the scope. */
   readonly decoded: Map<SubMapId | null, Decoded>;
   /** The main map's ground with the cells its ground lanes changed in since, laid again where they
-   *  changed; null until read, and after a change of its patterns, its size or a ground lane whole. */
-  mainGround: { readonly ground: MapGround; changed: TerrainCellBox | null } | null;
+   *  changed, and the first index of its patterns that may name another pattern since; null until
+   *  read, and after a change of its size or a ground lane whole. */
+  mainGround: {
+    readonly ground: MapGround;
+    changed: TerrainCellBox | null;
+    renamedFrom: number | null;
+  } | null;
 }
 
 /** The lanes and the dictionary the ground of the checks is read from. */
@@ -121,15 +126,51 @@ function noteChange(session: Session, change: PostedChange): void {
   }
   if (change.subMap !== null || session.mainGround === null) return;
   const replaced = Object.keys(change.lanes).some((lane) => GROUND_LANES.has(lane as TerrainLane));
-  if (resized || replaced || names.includes(GROUND_NAMES)) {
+  if (resized || replaced) {
     session.mainGround = null;
     return;
+  }
+  // A dictionary gains or loses names at its end, so the names before stay those the ground read.
+  const before = scope?.terrain.names[GROUND_NAMES];
+  const after = change.names[GROUND_NAMES];
+  if (before !== undefined && after !== undefined) {
+    const shared = sharedNames(before, after);
+    const held = session.mainGround.renamedFrom;
+    session.mainGround.renamedFrom = held === null ? shared : Math.min(held, shared);
   }
   for (const patch of change.patches) {
     if (!GROUND_LANES.has(patch.lane)) continue;
     const box = { minCol: patch.minX, maxCol: patch.maxX, minRow: patch.minY, maxRow: patch.maxY };
     session.mainGround.changed = joinedCells(session.mainGround.changed, box);
   }
+}
+
+/** How many names `a` and `b` share from their start. */
+function sharedNames(a: readonly string[], b: readonly string[]): number {
+  let at = 0;
+  while (at < a.length && at < b.length && a[at] === b[at]) at++;
+  return at;
+}
+
+/** Whether a cell outside `box` names a pattern from index `from` on in either ground lane: its ground
+ *  may differ from the one read before the patterns changed there. */
+function renamedOutside(
+  lanes: { readonly a: ArrayLike<number>; readonly b: ArrayLike<number> },
+  width: number,
+  from: number,
+  box: TerrainCellBox | null,
+): boolean {
+  for (const lane of [lanes.a, lanes.b]) {
+    for (let cell = 0; cell < lane.length; cell++) {
+      if ((lane[cell] ?? 0) < from) continue;
+      const col = cell % width;
+      const row = (cell - col) / width;
+      const inBox =
+        box !== null && col >= box.minCol && col <= box.maxCol && row >= box.minRow && row <= box.maxRow;
+      if (!inBox) return true;
+    }
+  }
+  return false;
 }
 
 function joinedCells(a: TerrainCellBox | null, b: TerrainCellBox): TerrainCellBox {
@@ -146,7 +187,12 @@ function joinedCells(a: TerrainCellBox | null, b: TerrainCellBox): TerrainCellBo
 function mainGroundOf(session: Session): MapGround {
   const { width, height, names, lanes } = session.map.main.terrain;
   const ground = { names: names.patterns, a: lanes.groundA, b: lanes.groundB };
-  const held = session.mainGround;
+  const held =
+    session.mainGround !== null &&
+    session.mainGround.renamedFrom !== null &&
+    renamedOutside(ground, width, session.mainGround.renamedFrom, session.mainGround.changed)
+      ? null
+      : session.mainGround;
   let read: MapGround;
   if (held === null) read = mapGround(groundLatticeOf(width, height, ground, session.ground), width, height);
   else if (held.changed === null) read = held.ground;
@@ -161,7 +207,7 @@ function mainGroundOf(session: Session): MapGround {
     );
     read = mapGround(relaid.lattice, width, height, relaid.kindsChanged ? undefined : held.ground);
   }
-  session.mainGround = { ground: read, changed: null };
+  session.mainGround = { ground: read, changed: null, renamedFrom: null };
   return read;
 }
 

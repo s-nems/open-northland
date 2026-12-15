@@ -158,4 +158,41 @@ describe('the check worker', () => {
       expect(check.findings, `edit ${at}`).toEqual(fresh.findings);
     }
   });
+
+  it('finds after a stroke of a new water pattern and its undo what a worker opened on the map finds', async () => {
+    const model = openMapModel(openedFixture().map);
+    const content = {
+      ...FIXTURE_CHECK_CONTENT,
+      ground: {
+        patterns: [{ editName: SEA, logicType: WATER_TYPE }],
+        triangleTypes: [{ type: WATER_TYPE, isWater: true, humanCanWalkOn: false }],
+      },
+    };
+    const check = createGameStageCheck(model, content, inThreadCheck);
+    await check.check();
+    const history = createHistory();
+    const step = { name: { key: 'terrain.steps.paint', params: {} }, stage: 'terrain' } as const;
+    const edit = model.editTerrain(null);
+    const sea = edit.nameIndex('patterns', SEA);
+    for (const cell of SEA_CELLS) {
+      edit.set('groundA', cell, sea);
+      edit.set('groundB', cell, sea);
+    }
+    const change = edit.finish(step);
+    if (change === null) throw new Error('the stroke changes the map');
+    history.record(change);
+    for (const moment of ['painted', 'undone', 'redone']) {
+      if (moment === 'undone') history.undo();
+      if (moment === 'redone') history.redo();
+      await check.check();
+      const fresh = createGameStageCheck(model, content, inThreadCheck);
+      await fresh.check();
+      expect(check.findings, moment).toEqual(fresh.findings);
+    }
+  });
 });
+
+/** A water pattern the fixture's map does not name yet, its logic type, and the cells it is painted on. */
+const SEA = 'sea 01';
+const WATER_TYPE = 9;
+const SEA_CELLS = [0, 1, 2, 3];
