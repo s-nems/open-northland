@@ -9,6 +9,7 @@ import {
   prestartEditorWorld,
 } from '../../../../src/editor/view/world/index.js';
 import type { EditorWorldRequest } from '../../../../src/editor/view/world/rebuild.js';
+import { worldDelta } from '../../../../src/editor/view/world/world-delta.js';
 import { wireError } from '../../../../src/session/worker/protocol.js';
 
 /** The worker the host starts, which answers as the test says. */
@@ -36,8 +37,33 @@ class FakeWorker {
 }
 
 const SCRIPT = { players: [] } as unknown as LoweredMapScript;
-const WORLD = { snapshot: { tick: 0, entities: [], events: [] } } as unknown as EditorWorld;
-const built: FromEditorWorld = { kind: 'built', world: WORLD, build: 1, buildMs: 1, log: [] };
+const WORLD: EditorWorld = {
+  snapshot: { tick: 0, entities: [], events: [] },
+  pooledNodes: new Uint32Array(0),
+  sandboxLooks: null,
+  missions: undefined,
+  landscapeEdits: { revision: 0, removed: [], added: [], tints: new Uint32Array(0), tintColumns: 0 },
+  hexes: {
+    width: 0,
+    height: 0,
+    facts: new Uint8Array(0),
+    ground: new Uint8Array(0),
+    taken: new Uint32Array(0),
+    takerEntities: new Int32Array(0),
+    takerLandscapes: new Int32Array(0),
+  },
+  groundEdges: new Uint8Array(0),
+  resourceGoods: new Int32Array(0),
+  resourceGraphics: new Int32Array(0),
+  minimapObjects: { types: [], placements: new Int32Array(0) },
+};
+const built: FromEditorWorld = {
+  kind: 'built',
+  delta: worldDelta(null, WORLD),
+  build: 1,
+  buildMs: 1,
+  log: [],
+};
 
 beforeEach(() => {
   FakeWorker.made = [];
@@ -45,15 +71,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** A host whose documents are `requests`, one a build. */
-function hostOf(requests: readonly EditorWorldRequest[]) {
+/** A host whose documents are `requests`, one a build, and which hands `onWorld` each world. */
+function hostOf(requests: readonly EditorWorldRequest[], onWorld: (world: EditorWorld) => void = () => {}) {
   let at = 0;
   const host = createEditorWorldHost({
     ir: {} as ContentIr,
     content: null,
     read: () =>
       requests[Math.min(at++, requests.length - 1)] ?? { terrain: null, script: null, entities: null },
-    onWorld: () => {},
+    onWorld,
     onFailure: () => {},
   });
   const [worker] = FakeWorker.made;
@@ -88,10 +114,14 @@ describe("the editor world's host", () => {
   });
 
   it('answers each question by its number from the newest world, whose build it names', async () => {
-    const { host, worker } = hostOf([{ terrain: null, script: SCRIPT, entities: null }]);
+    const worlds: EditorWorld[] = [];
+    const { host, worker } = hostOf([{ terrain: null, script: SCRIPT, entities: null }], (world) =>
+      worlds.push(world),
+    );
     host.request();
     worker.answer(built);
-    expect(host.buildOf(WORLD)).toBe(1);
+    expect(worlds).toEqual([WORLD]);
+    expect(host.buildOf(worlds[0] ?? WORLD)).toBe(1);
     const reach = host.ask({ about: 'reachAt', hx: 1, hy: 2 });
     const networks = host.ask({ about: 'networks', seat: 1 });
     worker.answer({ kind: 'unanswered', id: 2, error: wireError(new Error('no map')) });

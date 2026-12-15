@@ -9,14 +9,7 @@ export function samePlain(a: unknown, b: unknown): boolean {
     const other = b as readonly unknown[];
     return a.length === other.length && a.every((item, at) => samePlain(item, other[at]));
   }
-  if (ArrayBuffer.isView(a)) {
-    const view = b as ArrayBufferView;
-    if (a.byteLength !== view.byteLength) return false;
-    const left = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-    const right = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
-    for (let at = 0; at < left.length; at++) if (left[at] !== right[at]) return false;
-    return true;
-  }
+  if (ArrayBuffer.isView(a)) return sameBytes(a, b as ArrayBufferView);
   if (a instanceof Map) {
     const other = b as Map<unknown, unknown>;
     if (a.size !== other.size) return false;
@@ -35,4 +28,25 @@ export function samePlain(a: unknown, b: unknown): boolean {
   return left.every(
     (key) => Object.hasOwn(record, key) && samePlain((a as Record<string, unknown>)[key], record[key]),
   );
+}
+
+/** Bytes compared a word at a time, where both views start on a word. */
+const WORD_BYTES = 4;
+
+/** Whether two views hold the same bytes. */
+export function sameBytes(a: ArrayBufferView, b: ArrayBufferView): boolean {
+  if (a.byteLength !== b.byteLength) return false;
+  const words =
+    a.byteOffset % WORD_BYTES === 0 && b.byteOffset % WORD_BYTES === 0
+      ? Math.floor(a.byteLength / WORD_BYTES)
+      : 0;
+  if (words > 0) {
+    const left = new Uint32Array(a.buffer, a.byteOffset, words);
+    const right = new Uint32Array(b.buffer, b.byteOffset, words);
+    for (let at = 0; at < words; at++) if (left[at] !== right[at]) return false;
+  }
+  const left = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  const right = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+  for (let at = words * WORD_BYTES; at < left.length; at++) if (left[at] !== right[at]) return false;
+  return true;
 }

@@ -6,6 +6,7 @@ import { wireError } from '../../../session/worker/protocol.js';
 import type { EditorWorld } from './build.js';
 import type { EditorWorldAnswers, EditorWorldQuery, FromEditorWorld, ToEditorWorld } from './index.js';
 import { createEditorWorldBuilder, type EditorWorldBuilder } from './rebuild.js';
+import { worldDelta } from './world-delta.js';
 
 // A dedicated worker's global scope posts and listens as its `Worker` does from the other side; the
 // DOM typings the app compiles against describe a window instead.
@@ -19,6 +20,8 @@ let build: EditorWorldBuilder | null = null;
  *  build leaves the one before. */
 let builds = 0;
 let answering: number | null = null;
+/** The world posted last, which the next post carries its change from. */
+let posted: EditorWorld | null = null;
 
 /** `query` answered by `sim`, as a match's host answers its view. */
 function answerOf(sim: Simulation, query: EditorWorldQuery): EditorWorldAnswers[EditorWorldQuery['about']] {
@@ -67,5 +70,7 @@ port.listen((data) => {
   }
   builds += 1;
   answering = builds;
-  post({ kind: 'built', world, build: builds, buildMs: performance.now() - startMs, log: log() });
+  const delta = worldDelta(posted, world);
+  posted = world;
+  post({ kind: 'built', delta, build: builds, buildMs: performance.now() - startMs, log: log() });
 });

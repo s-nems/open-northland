@@ -8,8 +8,12 @@ it('compares structured-cloneable data by value', () => {
     none: null,
   });
   expect(samePlain(data(), structuredClone(data()))).toBe(true);
-  expect(samePlain({ ...data(), units: [{ id: 'u1', hx: 4, stock: Uint8Array.of(1, 2) }] }, data())).toBe(false);
-  expect(samePlain({ ...data(), units: [{ id: 'u1', hx: 3, stock: Uint8Array.of(1, 3) }] }, data())).toBe(false);
+  expect(samePlain({ ...data(), units: [{ id: 'u1', hx: 4, stock: Uint8Array.of(1, 2) }] }, data())).toBe(
+    false,
+  );
+  expect(samePlain({ ...data(), units: [{ id: 'u1', hx: 3, stock: Uint8Array.of(1, 3) }] }, data())).toBe(
+    false,
+  );
   expect(samePlain({ ...data(), seats: new Map([[1, new Set(['b'])]]) }, data())).toBe(false);
 });
 

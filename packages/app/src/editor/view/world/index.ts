@@ -6,6 +6,7 @@ import { recordSettleTiming } from '../settle-timings.js';
 import type { EditorWorld } from './build.js';
 import type { EditorWorldContent, EditorWorldRequest } from './rebuild.js';
 import { transferablesOf } from './terrain-post.js';
+import { appliedDelta, type EditorWorldDelta } from './world-delta.js';
 
 /** What the view asks the newest world built, as a match's view asks its host: a seat's signposts
  *  with what each one's goods search reaches, where a player of the seat could raise a signpost over a
@@ -37,13 +38,13 @@ export type ToEditorWorld =
   | { readonly kind: 'build'; readonly request: EditorWorldRequest }
   | { readonly kind: 'ask'; readonly id: number; readonly query: EditorWorldQuery };
 
-/** What the world's worker posts: a world with how long it took, the failure of a build the documents
- *  refused, or a fault of the worker itself, each build with the log it wrote; and the answer to a
- *  question by its number, or why it has none. */
+/** What the world's worker posts: a world, as its change from the world it posted before, with how long
+ *  it took, the failure of a build the documents refused, or a fault of the worker itself, each build
+ *  with the log it wrote; and the answer to a question by its number, or why it has none. */
 export type FromEditorWorld =
   | {
       readonly kind: 'built';
-      readonly world: EditorWorld;
+      readonly delta: EditorWorldDelta;
       /** The build's number, which the answers about the world name. */
       readonly build: number;
       readonly buildMs: number;
@@ -132,6 +133,8 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
   let disposed = false;
   let asked = 0;
   const builds = new WeakMap<EditorWorld, number>();
+  /** The world the worker posted last, which the next one's post changes. */
+  let received: EditorWorld | null = null;
   /** The questions not yet answered, by number. */
   const unanswered = new Map<
     number,
@@ -189,18 +192,20 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
       fail(errorFromWire(message.error));
       return;
     }
+    const world = appliedDelta(received, message.delta);
+    received = world;
     const request = building;
     if (request === null) return;
     building = null;
     diag.info('boot', 'editor world built', {
       buildMs: Math.round(message.buildMs),
       receiveMs: Math.round(receiveMs),
-      entities: message.world.snapshot.entities.length,
+      entities: world.snapshot.entities.length,
       terrain: request.terrain !== null,
     });
-    builds.set(message.world, message.build);
+    builds.set(world, message.build);
     const showAt = performance.now();
-    deps.onWorld(message.world, request);
+    deps.onWorld(world, request);
     recordSettleTiming({
       kind: 'world',
       ...sent,
