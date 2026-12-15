@@ -15,6 +15,7 @@ import {
   nodeBoxOf,
   scopeOf,
   TERRAIN_LANES,
+  type TerrainChanges,
   type TerrainDictionary,
   type TerrainLane,
   type TerrainNames,
@@ -124,6 +125,8 @@ export interface LoweredChange {
   readonly cells: TerrainCellBox | null;
   readonly nodes: NodeBox | null;
   readonly objects: boolean;
+  /** The lanes the patch wrote and the dictionaries it changed. */
+  readonly changes: TerrainChanges;
 }
 
 export function loweredChangeOf(post: Extract<TerrainPost, { readonly kind: 'patch' }>): LoweredChange {
@@ -140,5 +143,6 @@ export function loweredChangeOf(post: Extract<TerrainPost, { readonly kind: 'pat
     cells: isEmpty(cells) ? null : cellBoxOf(cells),
     nodes: isEmpty(nodes) ? null : nodeBoxOf(nodes),
     objects,
+    changes: { lanes: new Set(post.lanes.map(({ lane }) => lane)), names: new Set(names) },
   };
 }

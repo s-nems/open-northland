@@ -380,9 +380,44 @@ export function decodedObjectsOf(terrain: EditorTerrain): DecodedTerrain['object
   };
 }
 
+/** The index sets a lowering of the terrain again reads, gathered from its lanes. */
+export type GroundSets = Pick<ReloweredSource, 'shade' | 'roughness' | 'roads'>;
+
 /** The part of {@link decodedTerrainOf} a lowering of the terrain again reads: all but the landscape
  *  objects and the parts lowering never reads, so it costs nothing per object. */
 export function decodedGroundOf(terrain: EditorTerrain): ReloweredSource {
+  const { lanes, names } = terrain;
+  return groundFrom(terrain, {
+    shade: shadeOf(lanes),
+    roughness: roughnessOf(lanes),
+    roads: roadsOf(lanes, names.roadKinds),
+  });
+}
+
+/**
+ * {@link decodedGroundOf} of `terrain`, which differs from the terrain `previous` was gathered of only in
+ * `changed`: only the sets the changed lanes and dictionaries feed are gathered again, at the cost of a
+ * pass over their lanes.
+ */
+export function redecodedGroundOf(
+  previous: GroundSets,
+  terrain: EditorTerrain,
+  changed: TerrainChanges,
+): ReloweredSource {
+  const { lanes, names } = terrain;
+  const wrote = (lane: TerrainLane): boolean => changed.lanes.has(lane);
+  return groundFrom(terrain, {
+    shade: wrote('shade') ? shadeOf(lanes) : previous.shade,
+    roughness: wrote('roughness') ? roughnessOf(lanes) : previous.roughness,
+    roads:
+      wrote('roads') || wrote('roadKind') || changed.names.has('roadKinds')
+        ? roadsOf(lanes, names.roadKinds)
+        : previous.roads,
+  });
+}
+
+/** The ground of `terrain` with `sets` gathered from it, its lanes and names shared. */
+function groundFrom(terrain: EditorTerrain, sets: GroundSets): ReloweredSource {
   const { lanes, names } = terrain;
   return {
     width: terrain.width,
@@ -391,9 +426,7 @@ export function decodedGroundOf(terrain: EditorTerrain): ReloweredSource {
     transitions: transitionsOf(terrain),
     elevation: lanes.elevation,
     tints: lanes.tints,
-    shade: shadeOf(lanes),
-    roughness: roughnessOf(lanes),
-    roads: roadsOf(lanes, names.roadKinds),
+    ...sets,
     fish: [...terrain.fish],
   };
 }

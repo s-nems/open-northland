@@ -10,8 +10,10 @@ import {
   decodedObjectsOf,
   decodedTerrainOf,
   type EditorTerrain,
+  type GroundSets,
   type LanePatch,
   lanePatchOf,
+  redecodedGroundOf,
   writeLanePatch,
 } from '@open-northland/editor/model';
 import { lowerTerrain, relowerTerrain, type TerrainCellBox } from '@open-northland/map-format';
@@ -72,6 +74,9 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
    *  the terrain changed in after it, which a build lowers again only when it needs the map. */
   let map: TerrainMapFile | null = null;
   let since: LoweredChange | null = null;
+  /** The index sets of `terrain` as `map` was lowered of, which a lowering again reuses where `since`
+   *  wrote none of their lanes. */
+  let sets: GroundSets | null = null;
   /** The collision terrain and terrain graph of `map`, which a later world takes over. */
   let kept: WorldTerrain | undefined;
   /** The newest world made with its documents, and its simulation once built. */
@@ -89,19 +94,26 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
       map = null;
       kept = undefined;
       since = null;
-      const relowered = relowerTerrain(before.map, decodedGroundOf(held), grounds, {
+      const ground = sets === null ? decodedGroundOf(held) : redecodedGroundOf(sets, held, change.changes);
+      sets = null;
+      const relowered = relowerTerrain(before.map, ground, grounds, {
         cells: change.cells,
         nodes: change.nodes,
         ...(change.objects ? { objects: decodedObjectsOf(held) } : {}),
       });
       if (relowered !== null) {
         map = relowered.map;
+        sets = { shade: ground.shade, roughness: ground.roughness, roads: ground.roads };
         // The sandbox catalog's landscape types follow the map, so only real content takes them over.
         if (before.kept !== undefined && content !== null)
           kept = patchedWorldTerrain(before.kept, map, ir, relowered.nodes, change.objects);
       }
     }
-    map ??= lowerTerrain(decodedTerrainOf(held), grounds);
+    if (map === null) {
+      const decoded = decodedTerrainOf(held);
+      map = lowerTerrain(decoded, grounds);
+      sets = { shade: decoded.shade, roughness: decoded.roughness, roads: decoded.roads };
+    }
     return map;
   };
 
@@ -125,6 +137,7 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
       key = createTerrainKey(terrain);
       map = null;
       since = null;
+      sets = null;
       kept = undefined;
       // A key compares only the states of the terrain it began with.
       worlds.clear();
@@ -195,13 +208,18 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
   });
 }
 
-/** Both changes as one: the boxes joined, and the objects changed where either changed them. */
+/** Both changes as one: the boxes joined, the objects changed where either changed them, and the lanes
+ *  and dictionaries either changed. */
 function joinedChange(a: LoweredChange | null, b: LoweredChange): LoweredChange {
   if (a === null) return b;
   return {
     cells: joinedCells(a.cells, b.cells),
     nodes: joinedNodes(a.nodes, b.nodes),
     objects: a.objects || b.objects,
+    changes: {
+      lanes: new Set([...a.changes.lanes, ...b.changes.lanes]),
+      names: new Set([...a.changes.names, ...b.changes.names]),
+    },
   };
 }
 

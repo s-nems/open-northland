@@ -2,6 +2,7 @@ import { CHEST_TYPES, NEUTRAL_TINT } from '@open-northland/data';
 import { decodeTerrain, encodeTerrain, TerrainDocument, writeMapDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
+  decodedGroundOf,
   decodedTerrainOf,
   editorTerrainOf,
   IN_SET,
@@ -11,8 +12,10 @@ import {
   NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
+  redecodedGroundOf,
   redecodedTerrainOf,
   TERRAIN_LANES,
+  type TerrainDictionary,
   type TerrainLane,
 } from '../../src/model/terrain.js';
 import {
@@ -71,12 +74,16 @@ describe('editor terrain', () => {
   it('gathers again only the sets of the lanes and names that changed, as a whole decoding does', () => {
     const terrain = editorTerrainOf(decodeTerrain(terrainDocument()));
     let decoded = decodedTerrainOf(terrain);
+    let ground = decodedGroundOf(terrain);
     // Each lane changed at its second index in turn, then the object names grown.
     for (const lane of Object.keys(TERRAIN_LANES) as TerrainLane[]) {
       const values = terrain.lanes[lane];
       values[1] = values[1] === 0 ? 1 : 0;
-      decoded = redecodedTerrainOf(decoded, terrain, { lanes: new Set([lane]), names: new Set() });
+      const changed = { lanes: new Set([lane]), names: new Set<TerrainDictionary>() };
+      decoded = redecodedTerrainOf(decoded, terrain, changed);
       expect(decoded, lane).toEqual(decodedTerrainOf(terrain));
+      ground = redecodedGroundOf(ground, terrain, changed);
+      expect(ground, lane).toEqual(decodedGroundOf(terrain));
     }
     terrain.names.objects.push('stone 02');
     decoded = redecodedTerrainOf(decoded, terrain, { lanes: new Set(), names: new Set(['objects']) });
