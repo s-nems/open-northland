@@ -44,4 +44,4 @@ export {
   unclaimedGoodsAt,
   unclaimedStockOf,
 } from './stores/index.js';
-export { allowedInteractionCell, boundWorkplaceTarget, interactionCell, jobAtomics } from './workplaces.js';
+export { boundWorkplaceTarget, interactionCell, jobAtomics } from './workplaces.js';

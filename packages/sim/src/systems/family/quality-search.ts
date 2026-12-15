@@ -18,7 +18,7 @@ import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { pileUnderEnemyTowers } from '../conflict/tower-reach.js';
 import type { SystemContext } from '../context.js';
 import { templeFuelSlotOf } from '../readviews/index.js';
-import { allowedInteractionCell, interactionCell, unclaimedGoodsAt } from '../settlers/targets/index.js';
+import { interactionCell, unclaimedGoodsAt } from '../settlers/targets/index.js';
 import { NodeBuckets } from '../spatial/nodes.js';
 import { type RankFrom, rankWalk } from '../spatial/walk-rank.js';
 import { accessibleStockAmounts, type SupplyTally } from '../stores/index.js';
@@ -68,11 +68,9 @@ export class ExternalQualityIndex {
       const goodType = this.lowestDemanded(store, demanded);
       if (goodType === null || pileUnderEnemyTowers(this.world, this.ctx, owner, store)) return false;
       if (this.terrain === undefined || here === undefined) return true;
-      const cell =
-        gate === null
-          ? interactionCell(this.world, this.ctx, this.terrain, store, here)
-          : allowedInteractionCell(this.world, this.ctx, this.terrain, store, gate, here);
-      return cell !== null && (cell === here || avoid?.(cell) !== true);
+      const cell = interactionCell(this.world, this.ctx, this.terrain, store, here);
+      if (gate !== null && !gate.allowsNode(cell)) return false;
+      return cell === here || avoid?.(cell) !== true;
     };
     // The ring rejects every other side's candidate, so a small side is judged faster by the linear scan.
     const side = this.onSide(owner);

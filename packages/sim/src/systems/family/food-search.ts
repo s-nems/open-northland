@@ -9,7 +9,7 @@ import { pileUnderEnemyTowers } from '../conflict/tower-reach.js';
 import type { SystemContext } from '../context.js';
 import { edibleGoodFormOf, isFoodIn } from '../readviews/index.js';
 import { hasRoom } from '../settlers/drives/economy/store-policy.js';
-import { allowedInteractionCell, interactionCell, unclaimedGoodsAt } from '../settlers/targets/index.js';
+import { interactionCell, unclaimedGoodsAt } from '../settlers/targets/index.js';
 import { type RankFrom, rankWalk } from '../spatial/walk-rank.js';
 import { accessibleStockAmounts, mayFetchGoodFrom, type SupplyTally } from '../stores/index.js';
 import { type FoodSources, foodSourcesOf, meatGoodOf } from './food-sources.js';
@@ -195,7 +195,7 @@ export class ExternalFoodIndex {
     if (gate === null || this.terrain === undefined) return true;
     if (!liftMayLieIn(this.world, this.ctx, this.terrain, e, gate)) return false;
     const here = this.terrain.nodeAtClamped(from.hx, from.hy);
-    return allowedInteractionCell(this.world, this.ctx, this.terrain, e, gate, here) !== null;
+    return gate.allowsNode(interactionCell(this.world, this.ctx, this.terrain, e, here));
   }
 
   /** The strictly-nearer pick over the ascending-id candidates beyond Manhattan distance `swept`. The
