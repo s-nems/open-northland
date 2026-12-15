@@ -5,7 +5,7 @@ import { endpointPort, type MessageEndpoint } from '../../../session/worker/port
 import { wireError } from '../../../session/worker/protocol.js';
 import type { EditorWorld } from './build.js';
 import type { EditorWorldAnswers, EditorWorldQuery, FromEditorWorld, ToEditorWorld } from './index.js';
-import { createEditorWorldBuilder } from './rebuild.js';
+import { createEditorWorldBuilder, type EditorWorldBuilder } from './rebuild.js';
 
 // A dedicated worker's global scope posts and listens as its `Worker` does from the other side; the
 // DOM typings the app compiles against describe a window instead.
@@ -14,12 +14,11 @@ const port = endpointPort(scope, () => scope.close());
 const post = (message: FromEditorWorld): void => port.post(message);
 // A throw outside a build reaches the view as a fault with the worker's stack.
 captureWorkerFaults(scope, post);
-let build: ReturnType<typeof createEditorWorldBuilder> | null = null;
-/** The simulation of the world just built, and the newest world posted by its number, which answers
- *  the view's questions; a refused build leaves the one before. */
-let made: Simulation | null = null;
+let build: EditorWorldBuilder | null = null;
+/** The number of the newest world posted, whose simulation answers the view's questions; a refused
+ *  build leaves the one before. */
 let builds = 0;
-let answering: { readonly build: number; readonly sim: Simulation } | null = null;
+let answering: number | null = null;
 
 /** `query` answered by `sim`, as a match's host answers its view. */
 function answerOf(sim: Simulation, query: EditorWorldQuery): EditorWorldAnswers[EditorWorldQuery['about']] {
@@ -40,15 +39,15 @@ function answerOf(sim: Simulation, query: EditorWorldQuery): EditorWorldAnswers[
 port.listen((data) => {
   const message = data as ToEditorWorld;
   if (message.kind === 'open') {
-    build = createEditorWorldBuilder(message, (sim) => {
-      made = sim;
-    });
+    build = createEditorWorldBuilder(message);
     return;
   }
   if (message.kind === 'ask') {
     try {
-      const answer = answering === null ? null : answerOf(answering.sim, message.query);
-      post({ kind: 'answer', id: message.id, build: answering?.build ?? null, answer });
+      // A world kept from an earlier request builds its simulation on its first question.
+      const answer =
+        answering === null || build === null ? null : answerOf(build.simulation(), message.query);
+      post({ kind: 'answer', id: message.id, build: answering, answer });
     } catch (error) {
       post({ kind: 'unanswered', id: message.id, error: wireError(error) });
     }
@@ -59,7 +58,6 @@ port.listen((data) => {
   const logged = diag.written;
   const log = (): readonly DiagEntry[] => diag.tail(diag.written - logged);
   let world: EditorWorld;
-  made = null;
   try {
     world = build(message.request);
   } catch (error) {
@@ -68,6 +66,6 @@ port.listen((data) => {
     return;
   }
   builds += 1;
-  if (made !== null) answering = { build: builds, sim: made };
+  answering = builds;
   post({ kind: 'built', world, build: builds, buildMs: performance.now() - startMs, log: log() });
 });

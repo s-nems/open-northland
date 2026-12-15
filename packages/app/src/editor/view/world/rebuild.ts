@@ -1,16 +1,24 @@
-import type { ContentSet, LoweredMapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
+import type {
+  ContentSet,
+  LoweredMapScript,
+  NodeBox,
+  TerrainEntities,
+  TerrainMapFile,
+} from '@open-northland/data';
 import {
   decodedGroundOf,
   decodedObjectsOf,
   decodedTerrainOf,
   type EditorTerrain,
 } from '@open-northland/editor/model';
-import { lowerTerrain, relowerTerrain } from '@open-northland/map-format';
+import { lowerTerrain, relowerTerrain, type TerrainCellBox } from '@open-northland/map-format';
 import { createLandscapeCountsCache, type Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../content/map/ground.js';
 import { patchedWorldTerrain, type WorldTerrain } from '../../../entries/map/world.js';
 import { buildEditorWorld, type EditorWorld } from './build.js';
+import { createKeptWorlds, type WorldDocuments } from './kept-worlds.js';
+import { createTerrainKey, type TerrainKey } from './terrain-key.js';
 import { type LoweredChange, loweredChangeOf, patchedTerrain, type TerrainPost } from './terrain-post.js';
 
 /** What every world of one opened map is built on. */
@@ -31,57 +39,150 @@ export interface EditorWorldRequest {
   readonly entities: TerrainEntities | null;
 }
 
+/** The builder of one opened map's worlds: called with a request, the world of its documents. */
+export interface EditorWorldBuilder {
+  (request: EditorWorldRequest): EditorWorld;
+  /** The simulation of the newest world made: the one it was built with, or one built now of its
+   *  documents where it was kept from an earlier request. Throws where a refused request since changed
+   *  the terrain the builder holds. */
+  simulation(): Simulation;
+}
+
 /**
  * Builds the editor's world again and again for one opened map. A request without a terrain builds on
  * the lowered map, the collision terrain and the terrain graph of the build before, which a unit edit
  * leaves as they are; a request with one writes it into the builder's own copy of the terrain, lowers
- * that as a match does and makes the others anew, again only where a patch reaches. `built` hears the
- * simulation of each world built.
+ * that as a match does and makes the others anew, again only where a patch reaches. A request of the
+ * documents of a world made lately, as an undo or a redo asks, gets that world without a build.
  */
-export function createEditorWorldBuilder(
-  { ir, content }: EditorWorldContent,
-  built?: (sim: Simulation) => void,
-): (request: EditorWorldRequest) => EditorWorld {
+export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): EditorWorldBuilder {
   const grounds = mapGroundTable(ir);
   const landscapeCounts = createLandscapeCountsCache();
+  const worlds = createKeptWorlds();
   let terrain: EditorTerrain | null = null;
-  /** The lowering of `terrain` as it stands; null once a post changed it until it is lowered again. */
+  let key: TerrainKey | null = null;
+  /** A lowering of `terrain`, null before the first or after a whole one was posted; `since` holds what
+   *  the terrain changed in after it, which a build lowers again only when it needs the map. */
   let map: TerrainMapFile | null = null;
+  let since: LoweredChange | null = null;
+  /** The collision terrain and terrain graph of `map`, which a later world takes over. */
   let kept: WorldTerrain | undefined;
-  return ({ terrain: post, script, entities }) => {
-    let change: LoweredChange | null = null;
-    if (post?.kind === 'whole') terrain = post.terrain;
-    else if (post?.kind === 'patch' && terrain !== null) {
-      terrain = patchedTerrain(terrain, post);
-      change = loweredChangeOf(post);
-    }
-    if (terrain === null) throw new Error("the editor world's first build carries the whole terrain");
-    if (post !== null) {
+  /** The newest world made with its documents, and its simulation once built. */
+  let newest: { readonly documents: WorldDocuments; sim: Simulation | null } | null = null;
+  /** Whether the builder holds the terrain of the newest world made. */
+  let holdsNewest = false;
+
+  /** The map of the terrain as it stands, lowered again where it changed. */
+  const lowered = (held: EditorTerrain): TerrainMapFile => {
+    if (map !== null && since !== null) {
+      const change = since;
       const before = { map, kept };
       map = null;
       kept = undefined;
-      const relowered =
-        before.map === null || change === null
-          ? null
-          : relowerTerrain(before.map, decodedGroundOf(terrain), grounds, {
-              cells: change.cells,
-              nodes: change.nodes,
-              ...(change.objects ? { objects: decodedObjectsOf(terrain) } : {}),
-            });
+      since = null;
+      const relowered = relowerTerrain(before.map, decodedGroundOf(held), grounds, {
+        cells: change.cells,
+        nodes: change.nodes,
+        ...(change.objects ? { objects: decodedObjectsOf(held) } : {}),
+      });
       if (relowered !== null) {
         map = relowered.map;
         // The sandbox catalog's landscape types follow the map, so only real content takes them over.
         if (before.kept !== undefined && content !== null)
-          kept = patchedWorldTerrain(before.kept, map, ir, relowered.nodes, change?.objects ?? false);
+          kept = patchedWorldTerrain(before.kept, map, ir, relowered.nodes, change.objects);
       }
     }
-    map ??= lowerTerrain(decodedTerrainOf(terrain), grounds);
+    map ??= lowerTerrain(decodedTerrainOf(held), grounds);
+    return map;
+  };
+
+  const buildOf = (documents: WorldDocuments, held: EditorTerrain) => {
+    const lowering = lowered(held);
     const adopted = kept;
     // A build that throws leaves a graph half taken over, so the next one makes its own.
     kept = undefined;
-    const made = buildEditorWorld({ map, script, entities, ir, content }, adopted, landscapeCounts);
+    const { script, entities } = documents;
+    const made = buildEditorWorld({ map: lowering, script, entities, ir, content }, adopted, landscapeCounts);
     kept = made.terrain ?? undefined;
-    built?.(made.sim);
+    return made;
+  };
+
+  const build = ({ terrain: post, script, entities }: EditorWorldRequest): EditorWorld => {
+    holdsNewest = false;
+    if (post?.kind === 'whole') {
+      terrain = post.terrain;
+      key = createTerrainKey(terrain);
+      map = null;
+      since = null;
+      kept = undefined;
+      // A key compares only the states of the terrain it began with.
+      worlds.clear();
+    } else if (post?.kind === 'patch' && terrain !== null && key !== null) {
+      for (const lane of post.lanes) key.before(lane);
+      terrain = patchedTerrain(terrain, post);
+      for (const lane of post.lanes) key.after(lane);
+      since = joinedChange(since, loweredChangeOf(post));
+    }
+    if (terrain === null || key === null)
+      throw new Error("the editor world's first build carries the whole terrain");
+    const documents: WorldDocuments = {
+      lanes: key.value(),
+      names: terrain.names,
+      fish: terrain.fish,
+      script,
+      entities,
+    };
+    const held = worlds.find(documents);
+    if (held !== null) {
+      newest = { documents, sim: null };
+      holdsNewest = true;
+      return held;
+    }
+    const made = buildOf(documents, terrain);
+    worlds.keep(documents, made.world);
+    newest = { documents, sim: made.sim };
+    holdsNewest = true;
     return made.world;
+  };
+
+  return Object.assign(build, {
+    simulation(): Simulation {
+      if (newest === null) throw new Error('the editor world builder made no world yet');
+      if (newest.sim !== null) return newest.sim;
+      if (!holdsNewest || terrain === null)
+        throw new Error('the terrain of the newest editor world is no longer held');
+      newest.sim = buildOf(newest.documents, terrain).sim;
+      return newest.sim;
+    },
+  });
+}
+
+/** Both changes as one: the boxes joined, and the objects changed where either changed them. */
+function joinedChange(a: LoweredChange | null, b: LoweredChange): LoweredChange {
+  if (a === null) return b;
+  return {
+    cells: joinedCells(a.cells, b.cells),
+    nodes: joinedNodes(a.nodes, b.nodes),
+    objects: a.objects || b.objects,
+  };
+}
+
+function joinedCells(a: TerrainCellBox | null, b: TerrainCellBox | null): TerrainCellBox | null {
+  if (a === null || b === null) return a ?? b;
+  return {
+    minCol: Math.min(a.minCol, b.minCol),
+    maxCol: Math.max(a.maxCol, b.maxCol),
+    minRow: Math.min(a.minRow, b.minRow),
+    maxRow: Math.max(a.maxRow, b.maxRow),
+  };
+}
+
+function joinedNodes(a: NodeBox | null, b: NodeBox | null): NodeBox | null {
+  if (a === null || b === null) return a ?? b;
+  return {
+    minHx: Math.min(a.minHx, b.minHx),
+    maxHx: Math.max(a.maxHx, b.maxHx),
+    minHy: Math.min(a.minHy, b.minHy),
+    maxHy: Math.max(a.maxHy, b.maxHy),
   };
 }

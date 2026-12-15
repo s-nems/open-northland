@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../../src/content/map/ground.js';
-import { buildEditorWorld } from '../../../../src/editor/view/world/build.js';
+import { buildEditorWorld, type EditorWorld } from '../../../../src/editor/view/world/build.js';
 import { NO_ENTITY_VALUE } from '../../../../src/editor/view/world/entity-values.js';
 import { createEditorWorldBuilder } from '../../../../src/editor/view/world/rebuild.js';
 import { withoutEnemies } from '../../../../src/editor/view/world/still.js';
@@ -269,7 +269,7 @@ describe('the builder of one opened map on content of its own', () => {
       ['groundA', WIDTH, lastCell, ROCK],
       ['elevation', WIDTH, [1, 5, 1, 4], RAISED],
       ['elevation', WIDTH, lastCell, RAISED],
-      ['elevation', WIDTH, [0, WIDTH - 1, 0, 0], 0],
+      ['elevation', WIDTH, [0, WIDTH - 1, 0, 0], RAISED],
       ['roads', NODES_WIDE, [4, 9, 6, 6], IN_SET],
       ['roads', NODES_WIDE, [0, 0, 0, 3], IN_SET],
       // Trees planted, grown and one of them felled.
@@ -293,6 +293,43 @@ describe('the builder of one opened map on content of its own', () => {
       createEditorWorldBuilder(content)({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } }),
     );
     patched.mockRestore();
+  });
+
+  it('gives back the world of documents it made lately without a build, and builds its simulation when asked', () => {
+    const lowerings = vi.spyOn(TerrainGraph.prototype, 'patched');
+    const terrain = opened();
+    const build = createEditorWorldBuilder(content);
+    const patchOf = (patch: LanePatch): TerrainPost => ({
+      kind: 'patch',
+      lanes: [patch],
+      names: {},
+      fish: null,
+    });
+    const fresh = (): EditorWorld =>
+      createEditorWorldBuilder(content)({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
+    const first = build({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
+    const flooded = build({
+      ...request,
+      terrain: patchOf(edit(terrain, 'groundA', WIDTH, [5, 6, 1, 2], WATER)),
+    });
+    expect(flooded).not.toEqual(first);
+    // An undo writes the rows back.
+    expect(
+      build({ ...request, terrain: patchOf(edit(terrain, 'groundA', WIDTH, [5, 6, 1, 2], MEADOW)) }),
+    ).toBe(first);
+    // The next build lowers the terrain again over both changes since the last one, once.
+    const lowered = lowerings.mock.calls.length;
+    expect(
+      build({ ...request, terrain: patchOf(edit(terrain, 'elevation', WIDTH, [5, 6, 3, 4], RAISED)) }),
+    ).toEqual(fresh());
+    expect(lowerings.mock.calls.length).toBe(lowered + 1);
+    expect(build({ ...request, terrain: patchOf(edit(terrain, 'elevation', WIDTH, [5, 6, 3, 4], 0)) })).toBe(
+      first,
+    );
+    const freshBuilder = createEditorWorldBuilder(content);
+    freshBuilder({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
+    expect(build.simulation().snapshot()).toEqual(freshBuilder.simulation().snapshot());
+    lowerings.mockRestore();
   });
 });
 
