@@ -32,8 +32,9 @@ export function rovingGrid(
   const keyboardFocused = keyboardFocusWithin(root);
   const restOn = (resting: HTMLElement | undefined, drawn = controls()): void => {
     for (const control of drawn) {
-      const tabIndex = control === resting ? 0 : -1;
-      if (control.tabIndex !== tabIndex) control.tabIndex = tabIndex;
+      // The attribute, not the property: a control without one reads its element's default.
+      const tabIndex = control === resting ? '0' : '-1';
+      if (control.getAttribute('tabindex') !== tabIndex) control.setAttribute('tabindex', tabIndex);
     }
   };
   root.addEventListener('focusin', (event) => {
