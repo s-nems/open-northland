@@ -1,5 +1,16 @@
 import { GROUND_VOID, HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
 
+const EVEN_ROW = 0;
+const ODD_ROW = 1;
+/** Each edge's column step from an even and from an odd row, and its row step. */
+const EDGE_DX_EVEN = Int8Array.from({ length: HEX_EDGE_COUNT }, (_, edge) =>
+  hexEdgeNeighbourX(0, EVEN_ROW, edge),
+);
+const EDGE_DX_ODD = Int8Array.from({ length: HEX_EDGE_COUNT }, (_, edge) =>
+  hexEdgeNeighbourX(0, ODD_ROW, edge),
+);
+const EDGE_DY = Int8Array.from({ length: HEX_EDGE_COUNT }, (_, edge) => hexEdgeNeighbourY(0, edge));
+
 /** The continent of a void node and of a region too small to be one. */
 export const NO_CONTINENT = 0;
 
@@ -21,6 +32,10 @@ export function continentLabels(
   nodeHeight: number,
 ): Uint32Array {
   const count = nodeWidth * nodeHeight;
+  const offsetsOf = (dxs: Int8Array) =>
+    Int32Array.from(dxs, (dx, edge) => (EDGE_DY[edge] ?? 0) * nodeWidth + dx);
+  const evenOffsets = offsetsOf(EDGE_DX_EVEN);
+  const oddOffsets = offsetsOf(EDGE_DX_ODD);
   // Each node's region, 1-based, renumbered into continents once every region's size is known.
   const labels = new Uint32Array(count);
   const stack = new Uint32Array(count);
@@ -40,11 +55,19 @@ export function continentLabels(
       size++;
       const hx = node % nodeWidth;
       const hy = (node - hx) / nodeWidth;
+      const even = (hy & 1) === 0;
+      // Off the border every neighbour lies on the map, a fixed offset away.
+      const inner = hx > 0 && hy > 0 && hx < nodeWidth - 1 && hy < nodeHeight - 1;
+      const dxs = even ? EDGE_DX_EVEN : EDGE_DX_ODD;
+      const offsets = even ? evenOffsets : oddOffsets;
       for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
-        const x = hexEdgeNeighbourX(hx, hy, edge);
-        const y = hexEdgeNeighbourY(hy, edge);
-        if (x < 0 || y < 0 || x >= nodeWidth || y >= nodeHeight) continue;
-        const next = y * nodeWidth + x;
+        let next = node + (offsets[edge] ?? 0);
+        if (!inner) {
+          const x = hx + (dxs[edge] ?? 0);
+          const y = hy + (EDGE_DY[edge] ?? 0);
+          if (x < 0 || y < 0 || x >= nodeWidth || y >= nodeHeight) continue;
+          next = y * nodeWidth + x;
+        }
         if (labels[next] !== 0 || kinds[next] !== kind) continue;
         labels[next] = region;
         stack[top] = next;
