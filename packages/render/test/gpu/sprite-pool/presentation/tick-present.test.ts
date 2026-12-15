@@ -92,6 +92,32 @@ describe('presentItem - a repeat within one tick', () => {
     expect(resolves).toHaveBeenCalledTimes(1);
   });
 
+  it('repeats a fish school within a tick while its clock carries no frame alpha', () => {
+    const sheet: SpriteSheet = {
+      ...body,
+      bindings: {
+        settler: 0,
+        building: 0,
+        resource: 0,
+        fish: { layer: 'fish', bobs: [0], ticksPerFrame: 1 },
+      },
+      families: { fish: body },
+    };
+    const school: DrawItem = { kind: 'fish', ref: 2, x: 20, y: 20, depth: 0, swarmCount: 3 };
+    for (const [motion, resolvesPerTick] of [
+      [false, 1],
+      [true, 2],
+    ] as const) {
+      const track = createPresentationTrack('fish');
+      const resolves = vi.spyOn(track.layers, 'reset');
+      presentItem(track, school, TICK, 0.25, sheet, motion);
+      const again = [...(presentItem(track, school, TICK, 0.75, sheet, motion) ?? [])];
+      expect(resolves).toHaveBeenCalledTimes(resolvesPerTick);
+      const fresh = presentItem(createPresentationTrack('fish'), school, TICK, 0.75, sheet, motion) ?? [];
+      expect(again.map(({ dx, dy }) => [dx, dy])).toEqual(fresh.map(({ dx, dy }) => [dx, dy]));
+    }
+  });
+
   it('resolves every present of a subtick look, whose frame moves within a tick', () => {
     const sheet = sheetWith({ binding: { idle: SUBTICK_IDLE } });
     const { track, resolves } = tracked();

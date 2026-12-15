@@ -242,7 +242,10 @@ export function presentItem(
     track.reveal === undefined &&
     (track.kind === 'settler'
       ? look !== undefined && !smooth && !held && (!readsAlpha || characterStepsOnWholeTicks(look))
-      : standsThroughTick(track, item, sheet));
+      : track.kind === 'fish'
+        ? // A school's fish swim on the animation clock, which reads the frame alpha only under motion.
+          !environmentMotion && atRest(track.motion)
+        : standsThroughTick(track, item, sheet));
   last.item = repeatable ? item : undefined;
   last.tick = tick;
   last.sheet = sheet;
