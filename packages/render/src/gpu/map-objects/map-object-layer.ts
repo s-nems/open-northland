@@ -16,6 +16,7 @@ import {
   type DecorBatchStyle,
   type DecorBounds,
   type DecorChunk,
+  DecorShaders,
   destroyDecorChunk,
   emptyDecorBounds,
   fadeDecorChunk,
@@ -124,6 +125,7 @@ export class MapObjectLayer {
       lut: () => this.textures.recolourLutSource,
       rowOf: (source, frame) => this.textures.recolourRow(source, frame),
     },
+    shaders: new DecorShaders(),
   };
   /** The style the decor shadow uniforms hold; it starts as the authored silhouette, which is `null`. */
   private writtenShadowStyle: ShadowStyle | null = null;
@@ -763,11 +765,7 @@ export class MapObjectLayer {
     const previous = this.decorStyle.cover.texture;
     const texture = makeGroundCoverTexture(sectorsX, sectorsY);
     this.decorStyle = { ...this.decorStyle, cover: { ...this.decorStyle.cover, texture } };
-    for (const chunk of this.decorChunks.values()) {
-      for (const { mesh } of chunk.meshes) {
-        if (mesh.shader?.resources.uCoverTex !== undefined) mesh.shader.resources.uCoverTex = texture;
-      }
-    }
+    this.decorStyle.shaders.rebindCover(texture);
     previous.destroy();
     return texture;
   }
@@ -781,6 +779,7 @@ export class MapObjectLayer {
     this.batchedFor = null;
     this.decorOrder.clear();
     this.decorStyle.clips.table.clear();
+    this.decorStyle.shaders.clear();
     this.objects.clear();
     this.slots.clear();
     this.spriteSlots.clear();

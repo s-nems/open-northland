@@ -104,13 +104,50 @@ const QUAD_INDICES = new Buffer({
   usage: BufferUsage.INDEX | BufferUsage.COPY_DST,
 });
 
-/** The uniforms every decor batch of a layer shares: its cast-shadow style, its weather cover and its
- *  clip table and clock. */
+/** What every decor batch of a layer shares: its cast-shadow style, its weather cover, its clip table
+ *  and clock, its recolouring and its shaders. */
 export interface DecorBatchStyle {
   readonly shadow: DecorShadowUniforms;
   readonly cover: DecorCoverBinding;
   readonly clips: DecorClipBinding;
   readonly recolour: DecorRecolour;
+  readonly shaders: DecorShaders;
+}
+
+/**
+ * The shaders of a layer's decor meshes: one for each lane and run of pages, shared by every mesh that
+ * draws those pages in that order. A shader per mesh would hold a bind group of its own, which listens
+ * to every page, uniform group and table it binds, so each mesh would grow their listener lists by one.
+ */
+export class DecorShaders {
+  private readonly byKey = new Map<string, Shader>();
+
+  /** The shader of `lane` for meshes drawing `pages` with `style`. */
+  shaderFor(lane: DecorLane, pages: readonly TextureSource[], style: DecorBatchStyle): Shader {
+    let key: string = lane;
+    for (const page of pages) key += `,${page.uid}`;
+    let shader = this.byKey.get(key);
+    if (shader === undefined) {
+      shader =
+        lane === 'shadow'
+          ? makeDecorShadowShader(pages, style.shadow, style.clips)
+          : makeShadedDecorShader(pages, style.cover, style.clips, style.recolour.lut());
+      this.byKey.set(key, shader);
+    }
+    return shader;
+  }
+
+  /** Point every body shader at the weather cover `texture`. */
+  rebindCover(texture: TextureSource): void {
+    for (const shader of this.byKey.values())
+      if (shader.resources.uCoverTex !== undefined) shader.resources.uCoverTex = texture;
+  }
+
+  /** Destroy every shader, for a new map: no mesh draws through them any more. */
+  clear(): void {
+    for (const shader of this.byKey.values()) shader.destroy();
+    this.byKey.clear();
+  }
 }
 
 /** How a recoloured stem's decor reads its colours: the LUT, and each frame's row of it
@@ -220,12 +257,8 @@ function buildRun(
     usage: BufferUsage.VERTEX | BufferUsage.COPY_DST | BufferUsage.STATIC,
   });
   const geometry = decorGeometry(buffer, layout, quads);
-  const shader =
-    lane === 'shadow'
-      ? makeDecorShadowShader(pages, style.shadow, style.clips)
-      : makeShadedDecorShader(pages, style.cover, style.clips, style.recolour.lut());
   const mesh: DecorMesh = {
-    mesh: new Mesh({ geometry, shader }),
+    mesh: new Mesh({ geometry, shader: style.shaders.shaderFor(lane, pages, style) }),
     records,
     buffer,
     layout,
@@ -591,13 +624,12 @@ export function buildDecorChunk(
   };
 }
 
-/** Free a chunk's meshes, their records and shaders, and its containers. The page sources and the
+/** Free a chunk's meshes, their records and its containers. The page sources, the shaders and the
  *  shared quad indices outlive it. */
 export function destroyDecorChunk(chunk: DecorChunk): void {
   for (const { mesh, buffer } of chunk.meshes) {
     mesh.geometry.destroy();
     buffer.destroy();
-    mesh.shader?.destroy();
   }
   chunk.container.destroy({ children: true });
   chunk.shadowContainer.destroy({ children: true });
