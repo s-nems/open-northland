@@ -481,13 +481,17 @@ function throwUndiscovered(node: number): never {
  *  holds only node ids or {@link NO_NODE}. */
 function reconstruct(scratch: SearchScratch, goal: NodeId): NodeId[] {
   const { stamps, cameFrom, query } = scratch;
-  const path: NodeId[] = [goal];
-  let node = cameFrom[goal] ?? NO_NODE;
-  while (node !== NO_NODE) {
+  let length = 1;
+  for (let node = cameFrom[goal] ?? NO_NODE; node !== NO_NODE; node = cameFrom[node] ?? NO_NODE) {
     if (stamps[node] !== query) throwUndiscovered(node);
-    path.push(node as NodeId);
+    length += 1;
+  }
+  // Sized once and filled from the goal back, rather than grown and reversed.
+  const path = new Array<NodeId>(length);
+  let node: number = goal;
+  for (let i = length - 1; i >= 0; i--) {
+    path[i] = node as NodeId;
     node = cameFrom[node] ?? NO_NODE;
   }
-  path.reverse();
   return path;
 }

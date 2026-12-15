@@ -1,6 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import {
   isValidPlayer,
+  MAX_PLAYERS,
   Owner,
   PathFollow,
   PathRequest,
@@ -465,8 +466,9 @@ export class ColliderWalkBlocks implements BlockOverlay {
     this.playersAt = units.playersAt;
     this.hostile = hostile;
     let posts = 0;
-    for (const [player, total] of units.totalByPlayer)
-      if ((hostile & playerSlotBit(player)) !== 0) posts += total;
+    // By slot rather than over the tally's entries, which allocates an entry per player.
+    for (let player = 0; player < MAX_PLAYERS; player++)
+      if ((hostile & playerSlotBit(player)) !== 0) posts += units.totalByPlayer.get(player) ?? 0;
     this.posts = posts;
     // 0 exactly when nothing blocks this requester, which lets the search skip its pocket probe.
     this.size = dynamic.size + posts;

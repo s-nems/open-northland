@@ -631,7 +631,7 @@ export function drainPathRequests(
       }
     }
     // A person walks a column straight; a creature keeps every edge.
-    let waypoints =
+    const waypoints =
       path === null
         ? []
         : pathToWaypoints(terrain, world.has(e, Person) ? straightenColumnSteps(terrain, path) : path);
@@ -702,7 +702,7 @@ export function drainPathRequests(
     // Keep the departed leg in the route history when its new start is still ahead. A later
     // closure needs that history to turn back safely.
     if (index === 0 && oldStart !== undefined) {
-      waypoints = [oldStart, ...waypoints];
+      waypoints.unshift(oldStart);
       index = 1;
     }
     world.add(e, PathRoute, { waypoints });
