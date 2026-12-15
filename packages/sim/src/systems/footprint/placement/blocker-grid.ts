@@ -1,13 +1,14 @@
 import type { ContentSet } from '@open-northland/data';
 import { landscapeEditState } from '../../../components/landscape.js';
 import { assertNever } from '../../../core/brand.js';
-import type { World } from '../../../ecs/world.js';
+import type { Entity, World } from '../../../ecs/world.js';
 import type { NodeArea } from '../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
 import { type LandscapeBlocks, landscapeBlocks } from '../../landscape/view.js';
 import { type BlockerJournal, startBlockerJournal } from './blocker-journal.js';
 import {
   type BlockerChannel,
+  type BlockerStore,
   type BlockerVisit,
   BUILDING_ZONE,
   EXCLUSION,
@@ -107,9 +108,8 @@ type StampField =
 const FIELD_BITS = 3;
 const FIELD_MASK = (1 << FIELD_BITS) - 1;
 
-/** One entity's stamped slots, each `slot << FIELD_BITS | field`: one exact-length list per held blocker
- *  rather than a list per channel, since every standing resource on the map holds one. A plain list of
- *  small integers costs less per entity than a typed array and its buffer. */
+/** One entity's stamped slots, each `slot << FIELD_BITS | field`: one list per held blocker rather than a
+ *  list per channel, since every standing resource on the map holds one. */
 type StampedSlots = readonly number[];
 
 /** The scripted landscape layer the grid currently holds: the blocks view it last applied (a read
@@ -203,8 +203,8 @@ function fieldCounts(grid: PlacementGrid, field: StampField): Uint16Array | null
 
 /** `delta` onto each stamped slot's count, tallying every slot's region; counts and tallies are sums,
  *  so the order the slots come in does not matter. */
-function applySlots(grid: PlacementGrid, slots: StampedSlots, delta: number): void {
-  for (let i = 0; i < slots.length; i++) {
+function applySlots(grid: PlacementGrid, slots: StampedSlots, length: number, delta: number): void {
+  for (let i = 0; i < length; i++) {
     const code = slots[i] as number;
     const slot = code >>> FIELD_BITS;
     // Codes are written only by captureSlots, from a StampField.
@@ -272,21 +272,37 @@ function channelStampField(channel: BlockerChannel): StampField | null {
   }
 }
 
-/** The codes one capture collects before they are copied into its own array. */
-const captureScratch: number[] = [];
+/** Where the capture in progress writes its codes, how many it wrote, and the size of the grid it stamps:
+ *  read by the one shared {@link captureCell}. */
+let captureInto: number[] = [];
+let captureCount = 0;
+let captureWidth = 0;
+let captureHeight = 0;
 
-/** The slots `run`'s (cell, channel) pairs occupy, bounds-filtered as every capture is. */
-function captureSlots(grid: PlacementGrid, run: (visit: BlockerVisit) => void): StampedSlots {
-  const w = grid.terrain.width;
-  const h = grid.terrain.height;
-  captureScratch.length = 0;
-  run((x, y, channel) => {
-    const field = channelStampField(channel);
-    if (field === null) return;
-    if (x < 0 || y < 0 || x >= w || y >= h) return; // off-map cells are never stamped (see PlacementGrid)
-    captureScratch.push(((y * w + x) << FIELD_BITS) | field);
-  });
-  return captureScratch.slice();
+const captureCell: BlockerVisit = (x, y, channel) => {
+  const field = channelStampField(channel);
+  if (field === null) return;
+  // Off-map cells are never stamped (see PlacementGrid).
+  if (x < 0 || y < 0 || x >= captureWidth || y >= captureHeight) return;
+  captureInto[captureCount++] = ((y * captureWidth + x) << FIELD_BITS) | field;
+};
+
+/** Write the slots `e`'s (cell, channel) pairs in `store` occupy into `into`, bounds-filtered as every
+ *  capture is, and return how many it wrote. */
+function captureSlots(
+  grid: PlacementGrid,
+  world: World,
+  content: ContentSet,
+  store: BlockerStore,
+  e: Entity,
+  into: number[],
+): number {
+  captureInto = into;
+  captureCount = 0;
+  captureWidth = grid.terrain.width;
+  captureHeight = grid.terrain.height;
+  store.cells(world, content, e, captureCell);
+  return captureCount;
 }
 
 function rebuildGrid(
@@ -309,10 +325,10 @@ function rebuildGrid(
     content,
     terrain,
     grid,
-    journal: startBlockerJournal(world, {
-      capture: (w, store, e) => captureSlots(grid, (visit) => store.cells(w, content, e, visit)),
-      apply: (slots) => applySlots(grid, slots, STAMP),
-      withdraw: (slots) => applySlots(grid, slots, WITHDRAW),
+    journal: startBlockerJournal<number>(world, {
+      capture: (w, store, e, into) => captureSlots(grid, w, content, store, e, into),
+      apply: (slots, length) => applySlots(grid, slots, length, STAMP),
+      withdraw: (slots, length) => applySlots(grid, slots, length, WITHDRAW),
     }),
     landscape,
     rebuilds: (reuse?.rebuilds ?? 0) + 1,

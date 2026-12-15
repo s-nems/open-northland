@@ -12,12 +12,13 @@ import { BLOCKER_STORES, type BlockerStore, BUILDING_STORE, VEHICLE_STORE } from
  * What one cache does with a blocker store's per-entity contribution, a list of int32 codes or node ids.
  * `capture` is the only op that may read the world: `withdraw` replays after the entity may have been
  * destroyed, so it works from the held copy alone. A capture keeps duplicate cells, so a stamp and its
- * withdrawal cancel exactly. Neither `apply` nor `withdraw` may keep the list it is handed.
+ * withdrawal cancel exactly. `capture` writes the list into the journal's array from its first slot and
+ * returns its length; `apply` and `withdraw` read the first `length` values and keep nothing.
  */
 export interface BlockerCaptureOps<V extends number> {
-  capture(world: World, store: BlockerStore, e: Entity): readonly V[];
-  apply(captured: readonly V[]): void;
-  withdraw(captured: readonly V[]): void;
+  capture(world: World, store: BlockerStore, e: Entity, into: V[]): number;
+  apply(captured: readonly V[], length: number): void;
+  withdraw(captured: readonly V[], length: number): void;
 }
 
 /** One cache's replay against the blocker stores, over the world it was started on. */
@@ -55,6 +56,8 @@ export function startBlockerJournal<V extends number>(
   const records = new Map<BlockerStore, EntityIntLists<V>>();
   /** The held capture a withdrawal replays, copied out of {@link records}. */
   const withdrawn: V[] = [];
+  /** The capture in progress, its array kept across captures so it allocates only to grow. */
+  const captured: V[] = [];
   /** The `buildingType` each held Building capture used - the only Building value a capture reads, so a
    *  value bump resyncs exactly the mismatches instead of demanding a full rebuild. */
   const buildingTypes = new Map<Entity, number>();
@@ -80,7 +83,7 @@ export function startBlockerJournal<V extends number>(
   const resync = (store: BlockerStore, e: Entity): void => {
     const byEntity = recordsOf(store);
     if (byEntity.read(e, withdrawn)) {
-      ops.withdraw(withdrawn);
+      ops.withdraw(withdrawn, withdrawn.length);
       byEntity.delete(e);
     }
     if (store === BUILDING_STORE) {
@@ -94,9 +97,9 @@ export function startBlockerJournal<V extends number>(
       else vehicleAnchors.set(e, anchor);
     }
     if (!world.has(e, store.component)) return;
-    const captured = ops.capture(world, store, e);
-    byEntity.set(e, captured);
-    ops.apply(captured);
+    const length = ops.capture(world, store, e, captured);
+    byEntity.set(e, captured, length);
+    ops.apply(captured, length);
   };
 
   /** The Building value-bump response: resync only the written buildings whose live type differs from

@@ -5,7 +5,7 @@ import type { BlockOverlay } from '../../../../nav/block-overlay.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { countsMatchCells } from '../../geometry.js';
 import { type BlockerJournal, startBlockerJournal } from '../blocker-journal.js';
-import { type BlockedCells, blockedCellsOf, markerNode, rederiveBlockedCells } from './blocker-cells.js';
+import { blockedCellsOf, markerNode, rederiveBlockedCells } from './blocker-cells.js';
 import { workFlagMoveCount } from './flag-moves.js';
 
 // The incrementally-maintained work-flag blocked set - the refcounted per-world cache behind
@@ -50,8 +50,8 @@ interface IncrementalBlocks extends BlockedRefcounts {
 }
 const blocksMemo = new WeakMap<World, IncrementalBlocks>();
 
-function addCells(refs: BlockedRefcounts, cells: BlockedCells): void {
-  for (const node of cells) addNode(refs, node);
+function addCells(refs: BlockedRefcounts, cells: readonly NodeId[], length: number): void {
+  for (let i = 0; i < length; i++) addNode(refs, cells[i] as NodeId);
 }
 
 function addNode(refs: BlockedRefcounts, node: number): void {
@@ -60,8 +60,8 @@ function addNode(refs: BlockedRefcounts, node: number): void {
   if (next === 1) refs.blocked.size++;
 }
 
-function removeCells(refs: BlockedRefcounts, cells: BlockedCells): void {
-  for (const node of cells) removeNode(refs, node);
+function removeCells(refs: BlockedRefcounts, cells: readonly NodeId[], length: number): void {
+  for (let i = 0; i < length; i++) removeNode(refs, cells[i] as NodeId);
 }
 
 function removeNode(refs: BlockedRefcounts, node: number): void {
@@ -111,10 +111,10 @@ function rebuildState(
   // The refcounts the journal stamps into are the ones the state below hands out.
   const counts = new Uint16Array(terrain.nodeCount);
   const refs: BlockedRefcounts = { counts, blocked: new PositiveCountOverlay(counts) };
-  const journal = startBlockerJournal(world, {
-    capture: (w, store, e) => blockedCellsOf(w, content, terrain, store, e),
-    apply: (cells) => addCells(refs, cells),
-    withdraw: (cells) => removeCells(refs, cells),
+  const journal = startBlockerJournal<NodeId>(world, {
+    capture: (w, store, e, into) => blockedCellsOf(w, content, terrain, store, e, into),
+    apply: (cells, length) => addCells(refs, cells, length),
+    withdraw: (cells, length) => removeCells(refs, cells, length),
   });
   const state: IncrementalBlocks = {
     content,
