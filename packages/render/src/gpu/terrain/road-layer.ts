@@ -67,6 +67,15 @@ const NO_MEETINGS: readonly RoadMeeting[] = [];
 const KIND_LAYER: TerrainLayerKind = 'overlay2';
 const MEETING_LAYER: TerrainLayerKind = 'overlay1';
 
+/** A block's road meshes, and when they were meshed: the road blocks draw in that order, their child
+ *  order. */
+interface RoadBlock {
+  readonly container: Container;
+  readonly meshed: number;
+}
+
+const byMeshing = (a: RoadBlock, b: RoadBlock): number => a.meshed - b.meshed;
+
 /** A ground triangle: its cell and which of the cell's two. */
 interface TriangleRef {
   readonly col: number;
@@ -118,7 +127,16 @@ function weighted(values: readonly number[], stride: number, w: Barycentric, off
 export class RoadLayer {
   /** Road nodes per block key whose triangles lie in that block. */
   private readonly byChunk = new Map<number, Set<number>>();
-  private readonly meshes = new Map<number, Container>();
+  private readonly meshes = new Map<number, RoadBlock>();
+  /** Road blocks meshed so far, the next one's {@link RoadBlock.meshed}. */
+  private meshedCount = 0;
+  /** The keys of the shown road blocks, and their containers in child order, listed again once a
+   *  cull or a re-mesh changed them. */
+  private readonly shownKeys = new Set<number>();
+  private readonly shownList: Container[] = [];
+  private shownListStale = false;
+  /** The shown road blocks while {@link shownBlocks} sorts them, kept to spare an allocation a cull. */
+  private readonly shownScratch: RoadBlock[] = [];
   private readonly chunkByKey = new Map<number, TerrainChunk>();
   /** Blocks whose mesh no longer matches their roads. */
   private readonly dirty = new Set<number>();
@@ -172,10 +190,30 @@ export class RoadLayer {
   }
 
   cullChunk(chunk: TerrainChunk): void {
-    const mesh = this.meshes.get(this.chunkKeyOf(chunk.c0, chunk.r0));
+    const key = this.chunkKeyOf(chunk.c0, chunk.r0);
+    const mesh = this.meshes.get(key)?.container;
     if (mesh === undefined || mesh.visible === chunk.container.visible) return;
     mesh.visible = chunk.container.visible;
+    this.showBlock(key, mesh.visible);
     if (mesh.visible) uploadDrawnPages(mesh);
+  }
+
+  /** The containers of the shown road blocks, in child order. */
+  shownBlocks(): readonly Container[] {
+    if (this.shownListStale) {
+      const blocks = this.shownScratch;
+      blocks.length = 0;
+      for (const key of this.shownKeys) {
+        const block = this.meshes.get(key);
+        if (block !== undefined) blocks.push(block);
+      }
+      blocks.sort(byMeshing);
+      this.shownList.length = 0;
+      for (const block of blocks) this.shownList.push(block.container);
+      blocks.length = 0;
+      this.shownListStale = false;
+    }
+    return this.shownList;
   }
 
   /** Take a ground block meshed again in place of the one it replaced. */
@@ -203,16 +241,24 @@ export class RoadLayer {
   }
 
   destroy(): void {
-    for (const container of this.meshes.values()) {
+    for (const { container } of this.meshes.values()) {
       destroyTerrainMeshes(container);
     }
     this.meshes.clear();
     this.byChunk.clear();
     this.dirty.clear();
+    this.shownKeys.clear();
+    this.shownList.length = 0;
   }
 
   private chunkKeyOf(col: number, row: number): number {
     return blockKeyOf(col, row, this.terrain.width);
+  }
+
+  private showBlock(key: number, shown: boolean): void {
+    if (shown) this.shownKeys.add(key);
+    else this.shownKeys.delete(key);
+    this.shownListStale = true;
   }
 
   private inGrid(col: number, row: number): boolean {
@@ -279,8 +325,9 @@ export class RoadLayer {
   private remesh(key: number): void {
     const old = this.meshes.get(key);
     if (old !== undefined) {
-      destroyTerrainMeshes(old);
+      destroyTerrainMeshes(old.container);
       this.meshes.delete(key);
+      this.showBlock(key, false);
     }
     const chunk = this.chunkByKey.get(key);
     const nodes = this.byChunk.get(key);
@@ -299,7 +346,8 @@ export class RoadLayer {
     container.visible = chunk.container.visible;
     if (container.visible) uploadDrawnPages(container);
     this.container.addChild(container);
-    this.meshes.set(key, container);
+    this.meshes.set(key, { container, meshed: this.meshedCount++ });
+    this.showBlock(key, container.visible);
   }
 
   private paintTriangle({ col, row, which }: TriangleRef): void {

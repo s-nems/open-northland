@@ -1,5 +1,6 @@
 import { Mesh, Texture, type TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
+import { TILE_HALF_W } from '../../../src/data/projection/index.js';
 import {
   cellsNearNode,
   type HalfTriangle,
@@ -16,6 +17,8 @@ import {
   triangleBNodes,
   triangleRoadNodes,
 } from '../../../src/data/terrain/index.js';
+import { BlockDraw } from '../../../src/gpu/terrain/block-draw.js';
+import { TERRAIN_CHUNK_TILES } from '../../../src/gpu/terrain/geometry.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { SHADED_ROAD_SOURCE, SHADED_TERRAIN_SOURCE } from '../../../src/gpu/terrain/shading.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
@@ -202,9 +205,16 @@ function roadTriangles(layer: TerrainLayer): number[] {
   );
 }
 
-/** A viewport over the whole test map, and one over its first block alone. */
+/** A viewport over the whole test map, one over its first block alone, and one over the blocks after it. */
 const EVERYWHERE = { minX: -1e6, minY: -1e6, maxX: 1e6, maxY: 1e6 };
 const FIRST_BLOCK = { minX: 0, minY: -1e6, maxX: 500, maxY: 1e6 };
+/** Past the first block's box, which reaches a tile and a half beyond its last column. */
+const PAST_FIRST_BLOCK = {
+  minX: (2 * TERRAIN_CHUNK_TILES + 2) * TILE_HALF_W,
+  minY: -1e6,
+  maxX: 1e6,
+  maxY: 1e6,
+};
 
 /** Hand `layer` a road change and cull it to `viewport`, which meshes the changed blocks it shows. */
 function change(
@@ -250,6 +260,26 @@ describe('TerrainLayer roads', () => {
     expect(layer.roadBlocks.children[0]?.visible).toBe(true);
     layer.cull(FIRST_BLOCK);
     expect(layer.roadBlocks.children[0]?.visible).toBe(false);
+    layer.destroy();
+  });
+
+  it('draws the shown road blocks in their child order, a block meshed again last', () => {
+    const layer = new TerrainLayer();
+    layer.set(grid, roadTextures);
+    const draw = layer.roadContainer.children.find((child) => child instanceof BlockDraw);
+    if (draw === undefined) throw new Error('no road draw');
+    const drawn = (): void =>
+      expect(draw.shown()).toEqual(layer.roadBlocks.children.filter((block) => block.visible));
+    change(layer, [4 * NODE_WIDTH + 100]);
+    change(layer, [4 * NODE_WIDTH + 4]);
+    drawn();
+    change(layer, [4 * NODE_WIDTH + 102]);
+    expect(draw.shown().length).toBe(2);
+    drawn();
+    for (const view of [FIRST_BLOCK, EVERYWHERE, PAST_FIRST_BLOCK, EVERYWHERE]) {
+      layer.cull(view);
+      drawn();
+    }
     layer.destroy();
   });
 

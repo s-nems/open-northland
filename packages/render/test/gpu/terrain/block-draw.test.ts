@@ -71,15 +71,11 @@ describe('BlockDraw', () => {
     const shaded = shader();
     const flat = shader();
     const first = mesh(shaded);
-    const hidden = mesh(shaded);
     const second = mesh(shaded);
     const tinted = mesh(flat, 0x808080);
     const third = mesh(shaded);
-    const blocks = new Container();
-    blocks.addChild(block(first), block(hidden), block(second, tinted, third));
-    const [, hiddenBlock] = blocks.children;
-    if (hiddenBlock !== undefined) hiddenBlock.visible = false;
-    const draw = new BlockDraw(blocks);
+    const shown = [block(first), block(second, tinted, third)];
+    const draw = new BlockDraw(() => shown);
     const { renderer, drawn } = recordingRenderer();
     draw.render(renderer);
     expect(drawn.map((call) => call.geometry)).toEqual([first, second, tinted, third].map((m) => m.geometry));

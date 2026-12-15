@@ -27,11 +27,10 @@ type LocalUniforms = UniformGroup & {
 };
 
 /**
- * Draws terrain blocks, the children of a container kept out of the scene graph, as one custom render:
- * the meshes of every shown block in child order, as Pixi's mesh pipe would draw them, with one
- * difference: a mesh whose shader and tint the draw before it shared skips the shader's sync, its
- * bindings and uniforms already bound. Every mesh sits at the draw's own place, as a block at the world
- * origin does.
+ * Draws terrain blocks, containers kept out of the scene graph, as one custom render: the meshes of
+ * each block `shown` lists, in its order, as Pixi's mesh pipe would draw them, with one difference: a
+ * mesh whose shader and tint the draw before it shared skips the shader's sync, its bindings and
+ * uniforms already bound. Every mesh sits at the draw's own place, as a block at the world origin does.
  */
 export class BlockDraw extends RenderContainer {
   private readonly local = new UniformGroup({
@@ -42,7 +41,8 @@ export class BlockDraw extends RenderContainer {
   private readonly localGroup = new BindGroup({ 0: this.local });
   private readonly drawState = State.for2d();
 
-  constructor(readonly blocks: Container) {
+  /** `shown`: the blocks the last cull showed, in paint order, read on each render pass. */
+  constructor(readonly shown: () => readonly Container[]) {
     super({});
   }
 
@@ -53,8 +53,7 @@ export class BlockDraw extends RenderContainer {
     local.uniforms.uRound = renderer._roundPixels;
     let synced: Shader | null = null;
     let syncedColour = -1;
-    for (const block of this.blocks.children) {
-      if (!block.visible) continue;
+    for (const block of this.shown()) {
       for (const mesh of block.children) {
         if (!(mesh instanceof Mesh) || mesh.shader === null) continue;
         const { shader } = mesh;

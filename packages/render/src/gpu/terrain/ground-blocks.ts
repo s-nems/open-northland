@@ -39,10 +39,14 @@ export class GroundBlocks {
   private paddedLift: number;
   private readonly columns: number;
   private readonly rows: number;
-  /** The blocks shown, by key: none until the first {@link cull}. */
+  /** The blocks shown, by key in ascending order, which is their child order: none until the first
+   *  {@link cull}. */
   private shown = new Set<number>();
   /** The set the next {@link cull} fills, kept to spare an allocation a cull. */
   private next = new Set<number>();
+  /** The shown blocks' containers in child order, listed again once a cull or a re-mesh changed them. */
+  private readonly shownList: Container[] = [];
+  private shownListStale = false;
 
   constructor(
     private readonly parent: Container,
@@ -67,6 +71,19 @@ export class GroundBlocks {
     return this.byKey.values();
   }
 
+  /** The containers of the blocks the last {@link cull} showed, in child order. */
+  shownBlocks(): readonly Container[] {
+    if (this.shownListStale) {
+      this.shownList.length = 0;
+      for (const key of this.shown) {
+        const chunk = this.byKey.get(key);
+        if (chunk !== undefined) this.shownList.push(chunk.container);
+      }
+      this.shownListStale = false;
+    }
+    return this.shownList;
+  }
+
   /**
    * Show the blocks whose box meets `vp` and hide the ones shown before that no longer do, handing each
    * block whose visibility changed to `changed`; a block shown uploads the pages it draws. A view meets
@@ -76,6 +93,7 @@ export class GroundBlocks {
   cull(vp: Viewport, changed: (chunk: TerrainChunk) => void): void {
     const next = this.next;
     next.clear();
+    // Filled row by row, column by column: in key order.
     const firstColumn = Math.max(0, Math.floor(vp.minX / BLOCK_SPAN_X) - 1);
     const lastColumn = Math.min(this.columns - 1, Math.floor(vp.maxX / BLOCK_SPAN_X) + 1);
     const firstRow = Math.max(0, Math.floor(vp.minY / BLOCK_SPAN_Y) - 1);
@@ -91,12 +109,14 @@ export class GroundBlocks {
       const chunk = this.byKey.get(key);
       if (chunk === undefined || next.has(key)) continue;
       chunk.container.visible = false;
+      this.shownListStale = true;
       changed(chunk);
     }
     for (const key of next) {
       const chunk = this.byKey.get(key);
       if (chunk === undefined || chunk.container.visible) continue;
       chunk.container.visible = true;
+      this.shownListStale = true;
       uploadDrawnPages(chunk.container);
       changed(chunk);
     }
@@ -152,12 +172,17 @@ export class GroundBlocks {
     for (const chunk of this.byKey.values()) destroyTerrainMeshes(chunk.container);
     this.byKey.clear();
     this.stale.clear();
+    this.shown.clear();
+    this.shownList.length = 0;
   }
 
   private remesh(old: TerrainChunk): TerrainChunk {
     const chunk = meshBlock(this.terrain, old.c0, old.r0, this.paddedLift, this.mesher);
     chunk.container.visible = old.container.visible;
-    if (chunk.container.visible) uploadDrawnPages(chunk.container);
+    if (chunk.container.visible) {
+      uploadDrawnPages(chunk.container);
+      this.shownListStale = true;
+    }
     const index = this.parent.getChildIndex(old.container);
     destroyTerrainMeshes(old.container);
     this.parent.addChildAt(chunk.container, index);

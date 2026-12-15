@@ -115,15 +115,15 @@ function spritesUnder(root: Container): Sprite[] {
   return found;
 }
 
-/** The shared water uniform group of the first shaded terrain mesh under `root`, the blocks a terrain
- *  draw holds out of the graph included. */
+/** The shared water uniform group of the first shaded terrain mesh under `root`, the shown blocks a
+ *  terrain draw holds out of the graph included. */
 function waveUniformsUnder(root: Container): UniformGroup {
   const pending: Container[] = [root];
   for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
     const group = node instanceof Mesh ? node.shader?.resources.waveVars : undefined;
     if (group instanceof UniformGroup) return group;
     pending.push(...node.children);
-    if (node instanceof BlockDraw) pending.push(...node.blocks.children);
+    if (node instanceof BlockDraw) pending.push(...node.shown());
   }
   throw new Error('no shaded terrain mesh');
 }

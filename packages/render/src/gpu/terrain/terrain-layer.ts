@@ -39,6 +39,7 @@ import { WAVE_LOOP_SECONDS } from './water-shading.js';
 /** The shared default for the elevation-free path (synthetic grids / no lane). */
 const FLAT_ELEVATION: EditableElevationField = makeElevationField(undefined, 0, 0);
 const UNSHADED = makeBrightnessField(undefined, 0, 0);
+const NO_BLOCKS: readonly Container[] = [];
 
 /**
  * What a region edit changed in a box of cells: `height` the elevation lane and with it the brightness
@@ -78,8 +79,8 @@ export class TerrainLayer {
   readonly roadContainer = new Container({ isRenderGroup: true });
   /** The ground and the roads as the world mounts them, each in its row-depth pass. */
   readonly depthPasses = new RowDepthPasses(this.container, this.roadContainer);
-  private readonly groundDraw = new BlockDraw(this.blocks);
-  private readonly roadDraw = new BlockDraw(this.roadBlocks);
+  private readonly groundDraw = new BlockDraw(() => this.map?.blocks.shownBlocks() ?? NO_BLOCKS);
+  private readonly roadDraw = new BlockDraw(() => this.roads?.shownBlocks() ?? NO_BLOCKS);
   private map: MapGround | null = null;
   private readonly vertexColors = new TerrainVertexColors((tints) => this.map?.materials.rebindTints(tints));
   /** The grass default until a map is loaded. */
