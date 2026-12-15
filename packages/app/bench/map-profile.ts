@@ -12,6 +12,7 @@ import { intEnv, stringEnv } from './knobs.js';
 import { knobRecord, mapBenchKnobs, mapBenchWorld, worldSourceLines } from './map-world.js';
 import { marchKnobRecord, marchKnobs, marchProbe } from './march-order.js';
 import { measureWindows } from './measure.js';
+import { mirrorProbeFromEnv } from './mirror-probe.js';
 import {
   allocationCallTree,
   type CallTree,
@@ -152,12 +153,18 @@ async function main(): Promise<void> {
   for (const line of worldSourceLines(world, knobs)) console.log(line);
   const marching = marchKnobs();
   const march = marching === null ? null : marchProbe(world.sim, marching, world.startTick);
+  // Snapshots taken, as the app's worker takes them, keep the state only they keep (walk legs).
+  const mirror = mirrorProbeFromEnv(world.sim);
+  const afterTick = (): void => {
+    march?.afterStep();
+    mirror?.tick();
+  };
 
   // Warm up outside the profile: cold-start tiering would otherwise dominate the sample counts.
   const warmUp = (): void => {
     for (let i = 0; i < knobs.warmupTicks; i++) {
       world.sim.step();
-      march?.afterStep();
+      afterTick();
     }
   };
 
@@ -172,7 +179,7 @@ async function main(): Promise<void> {
       warmupTicks: 0,
       measuredTicks: knobs.measuredTicks,
       windows: PROFILE_WINDOWS,
-      ...(march === null ? {} : { afterTick: march.afterStep }),
+      afterTick,
     }),
   );
 

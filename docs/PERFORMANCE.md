@@ -81,6 +81,7 @@ hook `runHooked`) with its five heaviest self functions.
 | Variable | Effect |
 | --- | --- |
 | `ON_BENCH_PROFILE_SYSTEM=planner` | Narrow the self, total and file tables to one system's subtree; the schedule name or the function name (`plannerSystem`) |
+| `ON_BENCH_MIRROR=take` | Take each tick's snapshot delta as the app's worker does, so state kept only while snapshots are taken (walk legs) is profiled; `on` also applies it in the process |
 | `ON_BENCH_PROFILE_FOCUS=get@component-store` | Split one function's total by its direct callers, by the caller that asks for it and by system. The part after `@` matches the source path. The asking caller is the first frame up the stack that spends under half of its own total in the focused function, so wrappers like `tryGet` or `cellOf` are passed through; the system frame ends the walk |
 
 `ON_BENCH_PROFILE=calls` counts every call over the measured ticks with V8's precise coverage:

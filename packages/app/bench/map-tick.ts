@@ -1,10 +1,10 @@
 // First, so the sim it is evaluated before reads the switch.
 import './sim-asserts.js';
-import { boolEnv, intEnv, stringEnv } from './knobs.js';
+import { intEnv, stringEnv } from './knobs.js';
 import { knobRecord, mapBenchKnobs, mapBenchWorld, worldSourceLines } from './map-world.js';
 import { marchKnobRecord, marchKnobs, marchProbe } from './march-order.js';
 import { measureWindows } from './measure.js';
-import { MirrorProbe } from './mirror-probe.js';
+import { mirrorProbeFromEnv } from './mirror-probe.js';
 import type { BenchWindow } from './report/index.js';
 import { publishReport, reportFrom } from './run.js';
 
@@ -74,18 +74,7 @@ async function main(): Promise<void> {
   for (const line of worldSourceLines(world, knobs)) console.log(line);
   const marching = marchKnobs();
   const march = marching === null ? null : marchProbe(world.sim, marching, world.startTick);
-  const mirrorMode = process.env.ON_BENCH_MIRROR?.trim();
-  const mirror =
-    mirrorMode === 'take' || boolEnv('ON_BENCH_MIRROR')
-      ? new MirrorProbe(world.sim, {
-          applies: mirrorMode !== 'take',
-          ticksPerDelta: intEnv('ON_BENCH_MIRROR_BATCH', 1, 1),
-          digest: boolEnv('ON_BENCH_MIRROR_DIGEST'),
-          split: boolEnv('ON_BENCH_MIRROR_SPLIT'),
-          parity: boolEnv('ON_BENCH_MIRROR_PARITY'),
-          breakdown: boolEnv('ON_BENCH_MIRROR_BREAKDOWN'),
-        })
-      : null;
+  const mirror = mirrorProbeFromEnv(world.sim);
 
   const measurement = await measureWindows(world.sim, {
     warmupTicks: knobs.warmupTicks,

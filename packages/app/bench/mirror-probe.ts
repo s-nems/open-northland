@@ -16,6 +16,7 @@ import {
 import { changedFacts, WorldFactsReader } from '../src/session/worker/facts.js';
 import type { FromWorker, TickBatch, TickRecord, WorldFacts } from '../src/session/worker/protocol.js';
 import { type AppFrameIndexReader, FRAME_INDEX_READERS } from '../src/view/projections/frame-indexes.js';
+import { boolEnv, intEnv } from './knobs.js';
 import { DeltaBreakdown } from './mirror-breakdown.js';
 import { percentile } from './report/index.js';
 
@@ -322,6 +323,21 @@ export class MirrorProbe {
     this.batchSeed = x >>> 0;
     return (this.batchSeed % PARITY_MAX_TICKS_PER_DELTA) + 1;
   }
+}
+
+/** The probe `ON_BENCH_MIRROR` and its knobs ask for (`on`, or `take` for the worker's side alone), or
+ *  null without one. */
+export function mirrorProbeFromEnv(sim: Simulation): MirrorProbe | null {
+  const take = process.env.ON_BENCH_MIRROR?.trim() === 'take';
+  if (!take && !boolEnv('ON_BENCH_MIRROR')) return null;
+  return new MirrorProbe(sim, {
+    applies: !take,
+    ticksPerDelta: intEnv('ON_BENCH_MIRROR_BATCH', 1, 1),
+    digest: boolEnv('ON_BENCH_MIRROR_DIGEST'),
+    split: boolEnv('ON_BENCH_MIRROR_SPLIT'),
+    parity: boolEnv('ON_BENCH_MIRROR_PARITY'),
+    breakdown: boolEnv('ON_BENCH_MIRROR_BREAKDOWN'),
+  });
 }
 
 function receivedDelta(bytes: Buffer): SnapshotDelta {
