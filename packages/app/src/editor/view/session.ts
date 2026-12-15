@@ -31,6 +31,7 @@ import { createOpenMapVersions, type OpenMapVersions, pageMapVersionStore } from
 import { settlingHistory } from './bridge.js';
 import { installEditorDebugHandle, type UnitsDrawnAt } from './debug-handle.js';
 import { settleTimings } from './settle-timings.js';
+import { dropParkedWorld } from './world/start.js';
 
 /** What a view of the map answers the session: each edit's end, when all it was told is drawn, and
  *  what it draws for the probe's seam. */
@@ -269,6 +270,8 @@ export function openEditorSession(
       versions.dispose();
       saver.dispose();
       library.dispose();
+      // A world's worker a view parked waits for no view of an ended session.
+      dropParkedWorld();
       window.removeEventListener('pagehide', closed);
       closed();
     },
