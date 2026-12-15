@@ -203,7 +203,8 @@ export interface SimOptions {
    * The graph `buildTerrainGraph` made of this `map` and this content's landscape types for an earlier
    * simulation: this one takes it over instead of building its own, and mirrors its own roads into it.
    * The earlier simulation must never step again: both count their road revisions from the start, so
-   * it would take this one's mirrored roads for its own.
+   * it would take this one's mirrored roads for its own. The map's identity then reads `map`'s own lanes,
+   * which the caller keeps.
    */
   terrain?: TerrainGraph;
   /** Where the world starts its landscape block counts from, held by a caller that builds many worlds
@@ -290,10 +291,15 @@ export class Simulation {
     if (opts.mapAiScript !== undefined) this.mapAiScript = opts.mapAiScript;
     if (opts.landscapeCounts !== undefined) useLandscapeCountsCache(this.world, opts.landscapeCounts);
     if (opts.map !== undefined) {
-      const typeIds = Int32Array.from(opts.map.typeIds);
-      this.terrain = opts.terrain ?? buildTerrainGraph(opts.content, opts.map, typeIds);
-      if (opts.terrain !== undefined) adoptGraph(opts.terrain, opts.map);
-      this.mapIdentity = mapFingerprintInput(opts.map, this.terrain, typeIds);
+      if (opts.terrain === undefined) {
+        const typeIds = Int32Array.from(opts.map.typeIds);
+        this.terrain = buildTerrainGraph(opts.content, opts.map, typeIds);
+        this.mapIdentity = mapFingerprintInput(opts.map, this.terrain, typeIds);
+      } else {
+        this.terrain = opts.terrain;
+        adoptGraph(opts.terrain, opts.map);
+        this.mapIdentity = mapFingerprintInput(opts.map, null, null);
+      }
       this.fog = new FogState(this.terrain, this.world);
     }
   }

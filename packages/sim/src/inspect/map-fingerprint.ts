@@ -24,13 +24,27 @@ export interface MapFingerprintInput {
 /**
  * The fingerprint input of `map` over lanes `graph` already holds, so a simulation can let the map's own
  * arrays go: `typeIds` is the lane the graph was built over. A held lane stands in only where it equals
- * the map's value for value, so the fingerprint never moves.
+ * the map's value for value, so the fingerprint never moves. Without a graph the input reads the map's
+ * own lanes, for a simulation whose caller keeps the map.
  */
 export function mapFingerprintInput(
   map: TerrainMap,
-  graph: TerrainGraph,
-  typeIds: Int32Array,
+  graph: TerrainGraph | null,
+  typeIds: Int32Array | null,
 ): MapFingerprintInput {
+  if (graph === null || typeIds === null) {
+    return {
+      width: map.width,
+      height: map.height,
+      typeIds: map.typeIds,
+      landscapes: map.landscapes,
+      groundKinds: map.groundKinds,
+      groundEdges: map.groundEdges,
+      waterContinents: map.waterContinents,
+      fishSwarms: map.fishSwarms,
+      tints: map.tints === undefined ? undefined : compactLane(map.tints),
+    };
+  }
   return {
     width: map.width,
     height: map.height,
