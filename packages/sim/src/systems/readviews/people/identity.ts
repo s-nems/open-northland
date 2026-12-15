@@ -3,8 +3,6 @@ import { Settler, type SettlerIdentity } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { heldIdentity } from './facts.js';
 
-export { playedIdentity } from './played-identity.js';
-
 /**
  * The pair `e`'s content lookups key by: its tribe and the job it is played as in `content` (`foldSettler`).
  * A soldier is played as the class the good in his weapon slot arms; a civilian as the job of his stage and

@@ -3,8 +3,6 @@ import { Hero, Monster } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { FIGHTER_ROLE, heldRoles, SOLDIER_ROLE } from './facts.js';
 
-export { monsterFights } from './facts.js';
-
 // What a settler is, asked of the settler; a rule that names a job it will take keeps the job-level
 // predicates of `../jobs.ts`. False for an entity holding no `Settler`. A role reads the stored job, not
 // the one it is played as: a weapon plays a soldier as a class of his own profession, which keeps the

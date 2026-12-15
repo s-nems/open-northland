@@ -108,17 +108,16 @@ export {
 export { heldWeaponGood } from './people/facts.js';
 export {
   playedClass,
-  playedIdentity,
   playedJobOf,
   settlerIdentity,
   trySettlerIdentity,
 } from './people/identity.js';
+export { playedIdentity } from './people/played-identity.js';
 export {
   isFighter,
   isHero,
   isMonster,
   isSoldier,
-  monsterFights,
 } from './people/roles.js';
 export { hasNoTrade, heldJobOf, personJobOf, stageOf } from './people/stage.js';
 export { productionAtomic } from './production-atomic.js';

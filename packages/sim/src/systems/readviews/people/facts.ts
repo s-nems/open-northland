@@ -192,7 +192,7 @@ function rolesOf(world: World, content: ContentSet, e: Entity, settler: SettlerV
 }
 
 /** Whether the species of monster `e` fights; false for anyone but a monster. */
-export function monsterFights(world: World, content: ContentSet, e: Entity): boolean {
+function monsterFights(world: World, content: ContentSet, e: Entity): boolean {
   const species = world.tryGet(e, Monster)?.species;
   return species !== undefined && contentIndex(content).species.get(species)?.fights === true;
 }

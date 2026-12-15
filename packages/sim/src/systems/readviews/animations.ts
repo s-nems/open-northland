@@ -2,7 +2,7 @@ import { type AtomicAnimation, type ContentSet, inheritedAtomicBinding } from '@
 import type { SettlerIdentity } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
-import { playedIdentity } from './people/identity.js';
+import { playedIdentity } from './people/played-identity.js';
 
 /**
  * The `atomicanimations.ini` `event <at> <type> <value>` channel ids - the need bar a timed event restores

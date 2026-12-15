@@ -365,7 +365,8 @@ export {
 // The landscape a dead animal leaves, so a scene's terrain types the same record the sim lays.
 export { firstLandscapeGfxOf, MEAT_LANDSCAPE_SLUG } from './readviews/landscape.js';
 // The identity a settler's content lookups key by, for a reader that holds a snapshot or names a job.
-export { playedIdentity, playedJobOf, settlerIdentity } from './readviews/people/identity.js';
+export { playedJobOf, settlerIdentity } from './readviews/people/identity.js';
+export { playedIdentity } from './readviews/people/played-identity.js';
 // The job a settler's trade is at its stage and sex, and the stage, for a scene that asks a live world.
 export { personJobOf, stageOf } from './readviews/people/stage.js';
 export { productionAtomic } from './readviews/production-atomic.js';
