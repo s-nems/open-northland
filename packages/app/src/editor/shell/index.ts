@@ -1228,6 +1228,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
 
   let shownCamera: Camera | null = null;
+  let shownScale: number | null = null;
   let shownUndo: StepInfo | null | undefined;
   let shownRedo: StepInfo | null | undefined;
   const stepName = (step: StepInfo | null): string | null =>
@@ -1306,8 +1307,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         overlays.frame(shown, scale);
         deps.units.frame(shown, scale);
         minimap.showView(shown);
-        status.setZoom(scale);
-        viewBar.setZoom(scale);
+        if (scale !== shownScale) {
+          shownScale = scale;
+          status.setZoom(scale);
+          viewBar.setZoom(scale);
+        }
       }
       overlays.everyFrame(camera.uncoveredView());
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {

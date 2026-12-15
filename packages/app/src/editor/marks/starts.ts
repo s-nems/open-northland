@@ -280,10 +280,11 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
       draw();
     },
     frame(box, next) {
-      if (next === scale && box === view) return;
+      // Only the placed start's label reads the view, to stay inside it.
+      const redraw = next !== scale || (box !== view && shown !== null);
       scale = next;
       view = box;
-      draw();
+      if (redraw) draw();
     },
     setShown(next) {
       container.visible = next;
