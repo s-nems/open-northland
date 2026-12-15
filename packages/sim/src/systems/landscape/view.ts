@@ -1,5 +1,6 @@
 import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import { LandscapeResource, landscapeEditState, landscapeRevision } from '../../components/landscape.js';
+import { BIT_MASK, WORD_SHIFT } from '../../core/bit-words.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, hexDistance } from '../../nav/halfcell.js';
 import {
@@ -751,6 +752,39 @@ export interface LandscapeEditView {
   readonly tintColumns: number;
 }
 
+/** Placement ids below this are marked in a dense bitset, a higher one in a set. */
+const DENSE_ID_LIMIT = 1 << 24;
+const INITIAL_ID_WORDS = 1024;
+
+/** Which placement ids a resource stands for: the kept {@link landscapeResources} index where the world
+ *  holds one, else one pass over the store, so a world read once, as the editor's, never builds it. */
+function standingResourceIds(world: World): Pick<ResourceIndex, 'has'> {
+  if (liveResources.has(world)) return landscapeResources(world);
+  let bits = new Uint32Array(INITIAL_ID_WORDS);
+  const sparse = new Set<number>();
+  for (const entity of world.query(LandscapeResource)) {
+    const id = world.get(entity, LandscapeResource).id;
+    if (id < 0 || id >= DENSE_ID_LIMIT || !Number.isInteger(id)) {
+      sparse.add(id);
+      continue;
+    }
+    const word = id >>> WORD_SHIFT;
+    if (word >= bits.length) {
+      const grown = new Uint32Array(Math.max(word + 1, 2 * bits.length));
+      grown.set(bits);
+      bits = grown;
+    }
+    bits[word] = (bits[word] ?? 0) | (1 << (id & BIT_MASK));
+  }
+  const dense = bits;
+  return {
+    has: (id) =>
+      id >= 0 && id < DENSE_ID_LIMIT && Number.isInteger(id)
+        ? (((dense[id >>> WORD_SHIFT] ?? 0) >>> (id & BIT_MASK)) & 1) !== 0
+        : sparse.has(id),
+  };
+}
+
 export function landscapeEdits(world: World, terrain: TerrainGraph | undefined): LandscapeEditView {
   const state = landscapeEditState(world);
   if (terrain === undefined)
@@ -761,7 +795,7 @@ export function landscapeEdits(world: World, terrain: TerrainGraph | undefined):
       tints: new Uint32Array(0),
       tintColumns: 0,
     };
-  const resources = landscapeResources(world);
+  const resources = standingResourceIds(world);
   const removed = new Set(state.removed);
   const authored = authoredLandscapes(terrain);
   const { resourceBacked } = authored;
