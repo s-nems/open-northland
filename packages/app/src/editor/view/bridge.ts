@@ -28,7 +28,10 @@ export interface BridgeDeps {
   /** Runs `step` before the next frame is drawn. */
   readonly nextFrame: (step: () => void) => void;
   /** The world drawn now, whose light the tints are and over which the units are drawn. */
-  readonly drawn: Pick<DrawnWorld, 'tintsChanged' | 'unitsChanged' | 'roadsChanged' | 'wallsChanged'>;
+  readonly drawn: Pick<
+    DrawnWorld,
+    'tintsChanged' | 'heightsChanged' | 'unitsChanged' | 'roadsChanged' | 'wallsChanged'
+  >;
   /** The map changed in a way the world is built from, for the first time since the last build was
    *  asked: the world the view shows lags the map. */
   readonly onWorldStale: () => void;
@@ -54,9 +57,10 @@ export const REDRAW_BAND_CELLS = 2 * FILL_BAND_CELLS;
  * changed is on the renderer before the next frame: the scene lanes of each changed box, one region redraw
  * for the boxes joined, or its first band of {@link REDRAW_BAND_CELLS} with the rest a band a frame, the
  * objects standing on moved ground and the objects whose lanes changed. What only
- * an edit's end needs waits for {@link ModelBridge.settle}: the units where the documents put them, the shore
- * waves on moved ground or where a wave came or went, the ground's colours, the tone of grounded buildings,
- * and the world, which the sim builds again from the documents as they then stand.
+ * an edit's end needs waits for {@link ModelBridge.settle}: the units where the documents put them and on the
+ * heights as they now stand, the shore waves on moved ground or where a wave came or went, the ground's
+ * colours, the tone of grounded buildings, and the world, which the sim builds again from the documents as
+ * they then stand.
  */
 export interface ModelBridge {
   /** An edit ended: a stroke, a dialog's change, an undo or a redo. */
@@ -279,7 +283,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
       // The next edit's end builds a view on a terrain put in place meanwhile.
       if (disposed || replaced !== null) return;
     }
-    if (lifted !== null) waves.groundChanged(lifted);
+    if (lifted !== null) {
+      waves.groundChanged(lifted);
+      deps.drawn.heightsChanged();
+    }
     if (objectsSince !== null) waves.objectsChanged(objectsSince);
     lifted = null;
     objectsSince = null;

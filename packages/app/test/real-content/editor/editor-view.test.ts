@@ -9,6 +9,7 @@ import {
 import { createHistory } from '@open-northland/editor/history';
 import {
   decodedTerrainOf,
+  type EditorTerrain,
   type MapModel,
   NO_OBJECT,
   openMapModel,
@@ -94,6 +95,7 @@ import { createDrawnLandscape, type LandscapeSurface } from '../../../src/editor
 import { groundRulesOf } from '../../../src/editor/view/scene.js';
 import { buildEditorWorld, type EditorWorld } from '../../../src/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';
+import { samePlain } from '../../../src/editor/view/world/same-plain.js';
 import { unitsAtRest, withoutEnemies } from '../../../src/editor/view/world/still.js';
 import { animalsOnStoredNodes } from '../../../src/editor/view/world/stored-animals.js';
 import { createTerrainOutbox } from '../../../src/editor/view/world/terrain-post.js';
@@ -176,6 +178,11 @@ function kindOf(entity: Parameters<typeof positionOf>[0]): string {
 }
 /** Building each sample's worlds; a hang guard sized for a contended machine. */
 const SAMPLE_TIMEOUT_MS = 600_000;
+/** The maps built again at other heights: each cell this much higher than the cell before, wrapped
+ *  below the highest a cell takes. */
+const HEIGHT_MAPS = ['walhalla', 'wielka_kolonizacja_iii_1_0'];
+const HILL_STEP = 37;
+const MAX_HEIGHT = 256;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 const PLACE = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
 /** The side of the square of cells the synthetic stroke edits. */
@@ -382,6 +389,27 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
     SAMPLE_TIMEOUT_MS,
   );
 
+  it.each(HEIGHT_MAPS)(
+    '%s: builds the same world at other heights, which a world never reads, so an edit of them builds none',
+    async (mapId) => {
+      const { ir, model } = await openSample(mapId);
+      const { merge } = await loadContentUnderTest();
+      const lowered = lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
+      const worldOf = (terrain: EditorTerrain): EditorWorld =>
+        createEditorWorldBuilder({ ir, content: merge.content })({
+          terrain: { kind: 'whole', terrain },
+          ...lowered,
+        });
+      const { terrain } = model.main;
+      const elevation = terrain.lanes.elevation.map((_, cell) => (cell * HILL_STEP) % MAX_HEIGHT);
+      const flat = worldOf(terrain);
+      const hilly = worldOf({ ...terrain, lanes: { ...terrain.lanes, elevation } });
+      for (const part of Object.keys(flat) as (keyof EditorWorld)[])
+        expect({ part, same: samePlain(hilly[part], flat[part]) }).toEqual({ part, same: true });
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+
   it.each(SAMPLE_MAPS)(
     '%s: follows a unit edit, a stroke, its undo and redo, the brushes, an object edit and placements as the edited map loads',
     async (mapId) => {
@@ -433,6 +461,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         nextFrame: (step) => setTimeout(step),
         drawn: {
           tintsChanged: () => {},
+          heightsChanged: () => {},
           unitsChanged: () => {},
           roadsChanged: () => {},
           wallsChanged: () => {},

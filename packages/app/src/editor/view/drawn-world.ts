@@ -72,6 +72,9 @@ export interface DrawnWorld {
   unitsChanged(): void;
   /** The tints of the cells of `box` changed in the map: they light the ground at once. */
   tintsChanged(box: CellBox): void;
+  /** The heights of the map changed, which the world never reads: the units and the swarms it draws
+   *  stand on them anew. */
+  heightsChanged(): void;
   /** The road of the nodes of `box` changed in the map: the world shown draws it as it now stands. */
   roadsChanged(box: NodeBox): void;
   /** The objects of the nodes of `box` changed in the map: the world shown draws its walls and gates
@@ -304,6 +307,13 @@ export function createDrawnWorld(
     },
     unitsChanged: showUnits,
     tintsChanged: (box) => tints?.cellsChanged(terrain.lanes.tints, box),
+    heightsChanged() {
+      // The scene of the units is kept while their snapshot is the same, its lifts with it.
+      current = { ...current, snapshot: { ...current.snapshot } };
+      layAmbient(built.request.entities, generation).catch((error: unknown) => {
+        diag.warn('content', `ambient creatures unavailable: ${String(error)}`);
+      });
+    },
     // Only the picture changes: what reads the world's units has nothing new to read.
     roadsChanged(box) {
       for (let hy = box.minHy; hy <= box.maxHy; hy++)

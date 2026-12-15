@@ -19,16 +19,17 @@ describe('whether a world was built from the documents as they stand', () => {
     const model = openMapModel(openedFixture().map);
     const documents = worldDocumentsOf(model, null);
     edited(model, (edit) => edit.set('shade', CELL, 1));
+    edited(model, (edit) => edit.set('elevation', CELL, 9));
     edited(model, (edit) => edit.set('roadKind', NODE, edit.nameIndex('roadKinds', 'overlay road earth')));
     const sub = model.editTerrain(SUB_MAP);
-    sub.set('elevation', CELL, 9);
+    sub.set('roads', NODE, 1);
     sub.finish(STEP);
     expect(builtFromCurrent(model, null, documents)).toBe(true);
   });
 
-  it('ends with an edit of the heights, a road, the objects or the shoals of the scope', () => {
+  it('ends with an edit of the ground, a road, the objects or the shoals of the scope', () => {
     const edits: ((edit: ReturnType<MapModel['editTerrain']>) => void)[] = [
-      (edit) => edit.set('elevation', CELL, 9),
+      (edit) => edit.set('groundA', CELL, 1),
       (edit) => edit.set('roads', NODE, 1),
       (edit) => edit.set('objectType', NODE, edit.nameIndex('objects', 'tree')),
       (edit) => edit.addFish({ hx: 1, hy: 1, count: 3 }),

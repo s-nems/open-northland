@@ -68,6 +68,7 @@ function bridged(beforeBinding: (model: MapModel) => void = () => undefined, wid
     },
     drawn: {
       tintsChanged: (tinted) => told.push(`tints ${box(tinted)}`),
+      heightsChanged: () => told.push('heights'),
       unitsChanged: () => told.push('units'),
       roadsChanged: ({ minHx, maxHx, minHy, maxHy }) =>
         told.push(`roads ${minHx}..${maxHx} x ${minHy}..${maxHy}`),
@@ -363,6 +364,7 @@ describe('the bridge from the map model to the view', () => {
     expect(told).toEqual([
       'world',
       'waves 4..4 x 4..4',
+      'heights',
       'colours settled',
       'finish',
       'settled 4..13 x 2..11',
@@ -456,6 +458,18 @@ describe('the bridge from the map model to the view', () => {
     expect(told).toEqual([]);
   });
 
+  it('stands the units on raised ground at the end of an edit of the heights alone, and asks for no world', async () => {
+    const { model, bridge, told, lags } = bridged();
+    const edit = model.editTerrain(null);
+    edit.set('elevation', 4 * WIDTH + 4, 50);
+    edit.finish(STEP);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toContain('heights');
+    expect(told).not.toContain('world');
+    expect(lags).toEqual([]);
+  });
+
   it("lights the tints of one task's cells before the next task, and asks for no world", async () => {
     const { model, bridge, told } = bridged();
     const edit = model.editTerrain(null);
@@ -518,10 +532,10 @@ describe('the bridge from the map model to the view', () => {
     duringColours(() => bridge.dispose());
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world', 'waves 4..4 x 4..4', 'colours settled']);
+    expect(told).toEqual(['world', 'waves 4..4 x 4..4', 'heights', 'colours settled']);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world', 'waves 4..4 x 4..4', 'colours settled']);
+    expect(told).toEqual(['world', 'waves 4..4 x 4..4', 'heights', 'colours settled']);
   });
 
   it('builds the world again and draws the units after an edit made before it listened', async () => {

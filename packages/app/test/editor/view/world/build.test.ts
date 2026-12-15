@@ -53,6 +53,10 @@ const IR: ContentIr = {
   ],
 };
 
+/** Heights a hilly copy of the map climbs by from cell to cell, below the highest a cell takes. */
+const HILL_STEP = 37;
+const MAX_HEIGHT = 256;
+
 /** Where AUTHORED_ENTITIES's builder stands. */
 const BUILDER = { hx: 3, hy: 5 };
 
@@ -94,6 +98,12 @@ it('leaves the resource nodes to the static layer and draws the walls as entitie
   expect(entitiesWith(world.snapshot, 'Resource')).toHaveLength(0);
   expect(entitiesWith(world.snapshot, 'Palisade')).toHaveLength(1);
   expect([...world.pooledNodes]).toEqual([POST.hy * NODE_WIDTH + POST.hx]);
+});
+
+it('reads no heights, so an edit of them alone leaves the world as it is', () => {
+  const hilly = { ...MAP, elevation: MAP.elevation.map((_, cell) => (cell * HILL_STEP) % MAX_HEIGHT) };
+  expect(hilly.elevation).not.toEqual(MAP.elevation);
+  expect(buildEditorWorld({ ...INPUTS, map: hilly }).world).toEqual(buildEditorWorld(INPUTS).world);
 });
 
 it('builds on the terrain of an earlier world the world a fresh build gives', () => {

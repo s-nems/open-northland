@@ -304,7 +304,7 @@ function randomObjects(roll: (below: number) => number): DecodedTerrain['objects
     chests: Array.from(chestNodes, (node) => ({
       hx: node % NODE_WIDTH,
       hy: Math.floor(node / NODE_WIDTH),
-      contents: 'goods' as const,
+      contents: 'archers' as const,
     })),
   };
 }
