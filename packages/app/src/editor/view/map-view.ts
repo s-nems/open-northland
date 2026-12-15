@@ -67,6 +67,7 @@ import type { EditorSession } from './session.js';
 import { shellWorldOf } from './shell-world.js';
 import { createSignpostAids } from './signposts.js';
 import { createUnitPreview } from './unit-preview.js';
+import { dropParkedWorld } from './world/start.js';
 import { unitEntitiesAt } from './world-units.js';
 
 /** `range` as a box of nodes; null for none. */
@@ -116,6 +117,9 @@ export interface DrawnScope extends KeptScope {
   readonly minimap: MinimapKeep;
   /** The shell that hears the bridge from now on; null while no view shows the scope. */
   listen(listener: ScopeListener | null): void;
+  /** Ends the scope's drawing as `dispose` does for a view of it built anew: its world's worker waits
+   *  for that view's world. */
+  disposeForRebuild(): void;
 }
 
 function drawScope(
@@ -158,19 +162,22 @@ function drawScope(
       listener = next;
     },
     contextLost: () => contextLost,
-    dispose() {
-      watching.abort();
-      bridge.dispose();
-      scene.landscape.dispose();
-      scene.worldHost.dispose();
-      scene.world.dispose();
-      scene.renderer.dispose();
-      // The filter system still binds its last pooled target when the destroyed view prunes the pool,
-      // which Pixi warns about; the pool forgets its idle targets first.
-      TexturePool.clear(false);
-      app.destroy(false, { children: true });
-    },
+    dispose: () => dispose(false),
+    disposeForRebuild: () => dispose(true),
   };
+  function dispose(rebuilt: boolean): void {
+    watching.abort();
+    bridge.dispose();
+    scene.landscape.dispose();
+    if (rebuilt) scene.worldHost.park();
+    else scene.worldHost.dispose();
+    scene.world.dispose();
+    scene.renderer.dispose();
+    // The filter system still binds its last pooled target when the destroyed view prunes the pool,
+    // which Pixi warns about; the pool forgets its idle targets first.
+    TexturePool.clear(false);
+    app.destroy(false, { children: true });
+  }
 }
 
 /** The scope `subMap` of the open map drawn on `canvas`; null when missing or stale content halted the
@@ -210,6 +217,8 @@ async function buildDrawnScope(
     return drawn;
   } finally {
     built(null);
+    // A worker the view before parked waits for no other view.
+    dropParkedWorld();
     if (drawn === null) app.destroy(false, { children: true });
   }
 }
@@ -583,7 +592,8 @@ function mountMapView(
     if (keep) {
       renderer.clearViewAids();
       setup.scopes.park(drawn, end.next);
-    } else drawn.dispose();
+    } else if (end.kind === 'inPlace') drawn.disposeForRebuild();
+    else drawn.dispose();
     return fresh;
   };
   const leave = createEntryExit({

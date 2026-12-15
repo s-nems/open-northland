@@ -45,6 +45,12 @@ port.listen((data) => {
     build = createEditorWorldBuilder(message);
     return;
   }
+  if (message.kind === 'handover') {
+    // The new host has no world yet: the next goes whole, and no world answers before it.
+    posted = null;
+    answering = null;
+    return;
+  }
   if (message.kind === 'ask') {
     try {
       // A world kept from an earlier request builds its simulation on its first question.

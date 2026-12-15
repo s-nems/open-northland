@@ -32,9 +32,10 @@ export interface EditorWorldAnswer<A extends About> {
 }
 
 /** What the view posts its world's worker: the content once, then each world's documents, and its
- *  questions, each with its number. */
+ *  questions, each with its number; a view built anew that takes over a worker says so first. */
 export type ToEditorWorld =
   | ({ readonly kind: 'open' } & EditorWorldContent)
+  | { readonly kind: 'handover' }
   | { readonly kind: 'build'; readonly request: EditorWorldRequest }
   | { readonly kind: 'ask'; readonly id: number; readonly query: EditorWorldQuery };
 
@@ -80,26 +81,49 @@ export interface EditorWorldHost {
   buildOf(world: EditorWorld): number | undefined;
   /** End the worker; nothing is told after, and no question is answered. */
   dispose(): void;
+  /** End this host as {@link dispose} does, but a worker that builds and owes nothing stays with what
+   *  it holds, for a host of the same content to take over; null when it ended. */
+  park(): ParkedWorker | null;
+}
+
+/** A world worker a host let go of while idle, opened on `content`. */
+export interface ParkedWorker {
+  readonly content: EditorWorldContent;
+  readonly port: SwitchingPort;
+}
+
+/** A port whose listeners a later host replaces, so a host never hears what the worker tells another. */
+type SwitchingPort = SessionPort;
+
+/** Ends a parked worker no host took over. */
+export function closeParkedWorker(parked: ParkedWorker): void {
+  parked.port.close();
 }
 
 /** A world worker started before its map, which the next host takes. */
-let spare: SessionPort | null = null;
+let spare: SwitchingPort | null = null;
 
 /** A port to a new world worker that listens for its failure from the start: a worker's `error` event
- *  is not buffered, and the host listens only once the map is open. */
-function startWorker(): SessionPort {
+ *  is not buffered, and the host listens only once the map is open. Each `listen` and `listenFailure`
+ *  replaces the one before. */
+function startWorker(): SwitchingPort {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   const port = endpointPort(worker, () => worker.terminate());
   let early: Error | null = null;
-  let listener: ((error: Error) => void) | null = null;
+  let failListener: ((error: Error) => void) | null = null;
+  let listener: ((message: unknown, receiveMs: number) => void) | null = null;
   port.listenFailure((error) => {
-    if (listener === null) early ??= error;
-    else listener(error);
+    if (failListener === null) early ??= error;
+    else failListener(error);
   });
+  port.listen((message, receiveMs) => listener?.(message, receiveMs));
   return {
     ...port,
+    listen(receive) {
+      listener = receive;
+    },
     listenFailure(fail) {
-      listener = fail;
+      failListener = fail;
       const failed = early;
       // Told as the event would have been, after the host's own start.
       if (failed !== null) queueMicrotask(() => fail(failed));
@@ -118,9 +142,16 @@ export function dropEditorWorldPrestart(): void {
   spare = null;
 }
 
-export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHost {
-  const port = spare ?? startWorker();
-  spare = null;
+/** The world host of `deps`, on `parked` where its content is that of `deps`, else on a worker of its
+ *  own, started ahead or now. */
+export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: ParkedWorker): EditorWorldHost {
+  const taken =
+    parked !== undefined && parked.content.ir === deps.ir && parked.content.content === deps.content
+      ? parked.port
+      : null;
+  if (parked !== undefined && taken === null) closeParkedWorker(parked);
+  const port = taken ?? spare ?? startWorker();
+  if (taken === null) spare = null;
   /** The request the worker builds now. */
   let building: EditorWorldRequest | null = null;
   /** Whether a world was asked for since the worker took its request, and since when. */
@@ -216,7 +247,8 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
     });
     next();
   });
-  post({ kind: 'open', ir: deps.ir, content: deps.content });
+  if (taken === null) post({ kind: 'open', ir: deps.ir, content: deps.content });
+  else post({ kind: 'handover' });
 
   return {
     request() {
@@ -241,6 +273,16 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
     dispose() {
       disposed = true;
       port.close();
+    },
+    park() {
+      if (disposed) return null;
+      disposed = true;
+      // A worker still building or answering would tell its answer to the host that takes it over.
+      if (building !== null || waiting || unanswered.size > 0) {
+        port.close();
+        return null;
+      }
+      return { content: { ir: deps.ir, content: deps.content }, port };
     },
   };
 }

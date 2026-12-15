@@ -118,13 +118,10 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
     landing: ShellLanding | null,
     built: EditorMessages = words,
     view: MapCentre | null = null,
-    settings = false,
   ): void {
     const before = centreOf(camera);
     replaceEntryUrl(withSubMap(window.location.href, next));
-    let canvas = deps.teardown(
-      next !== subMap ? { kind: 'scope', next } : settings ? { kind: 'whole' } : { kind: 'inPlace' },
-    );
+    let canvas = deps.teardown(next !== subMap ? { kind: 'scope', next } : { kind: 'inPlace' });
     const shown = reopenView(
       { subMap: next, camera: view, notice, landing },
       { subMap, camera: before, notice: { text: built.subMaps.failed, undo: false }, landing: null },
@@ -213,7 +210,7 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
       if (language === null) deps.params.delete(LANGUAGE_PARAM);
       else deps.params.set(LANGUAGE_PARAM, language);
       const notice = { text: words.shell.menu.applied, undo: false };
-      buildScope(subMap, notice, landing, words, centreOf(camera), true);
+      buildScope(subMap, notice, landing, words, centreOf(camera));
     },
     dispose: stopHolding,
   };

@@ -134,6 +134,10 @@ export async function buildMapScene(
       gate?.close();
       started.host.dispose();
     },
+    park() {
+      gate?.close();
+      return started.host.park();
+    },
   };
   let built = false;
   try {

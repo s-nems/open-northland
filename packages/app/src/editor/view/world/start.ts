@@ -6,9 +6,14 @@ import type { ContentIr } from '../../../content/ir/rows.js';
 import { lowerMapScript, MapScriptUnreadable } from '../../../content/map/loader.js';
 import { diag } from '../../../diag/index.js';
 import { type StampedWorld, type WorldDocuments, worldDocumentsOf } from './documents.js';
-import { createEditorWorldHost, type EditorWorldHost } from './index.js';
+import {
+  closeParkedWorker,
+  createEditorWorldHost,
+  type EditorWorldHost,
+  type ParkedWorker,
+} from './index.js';
 import type { EditorWorldRequest } from './rebuild.js';
-import { createTerrainOutbox } from './terrain-post.js';
+import { createTerrainOutbox, type TerrainOutbox } from './terrain-post.js';
 
 /** The script of the main map or sub-map `subMap` as the world build reads it (`drawnScript`), null for
  *  one the content cannot lower: the loader has warned, and the map draws without its script. */
@@ -30,14 +35,36 @@ export interface BuiltWorld extends StampedWorld {
 
 /** The worlds of one scope, built off the main thread. */
 export interface StartedWorld {
+  /** Its `park` keeps an idle worker, with what its terrain changed in since, for the next world of
+   *  the same scope and content that starts; {@link dropParkedWorld} ends one none took. */
   readonly host: EditorWorldHost;
   readonly first: Promise<BuiltWorld>;
   /** The newest world built, null before the first. */
   newest(): BuiltWorld | null;
 }
 
+/** A world's worker a view built anew in place let go of, which still holds the terrain the outbox
+ *  last gave it. */
+interface ParkedWorld {
+  readonly model: MapModel;
+  readonly subMap: SubMapId | null;
+  readonly worker: ParkedWorker;
+  readonly terrain: TerrainOutbox;
+}
+
+let parked: ParkedWorld | null = null;
+
+/** Ends the world's worker a view parked, unless a world started on it. */
+export function dropParkedWorld(): void {
+  if (parked === null) return;
+  closeParkedWorker(parked.worker);
+  parked.terrain.dispose();
+  parked = null;
+}
+
 /** The world of the documents of the main map or sub-map `subMap` as they stand, built off the main
- *  thread; `onLater` takes every world after the first. */
+ *  thread; `onLater` takes every world after the first. A worker parked for the same scope goes on
+ *  with the terrain it holds, so documents it kept a world of get that world without a build. */
 export function startWorld(
   model: MapModel,
   subMap: SubMapId | null,
@@ -45,7 +72,17 @@ export function startWorld(
   content: ContentSet | null,
   onLater: (built: BuiltWorld) => void,
 ): StartedWorld {
-  const terrain = createTerrainOutbox(model, subMap);
+  const resumed =
+    parked !== null &&
+    parked.model === model &&
+    parked.subMap === subMap &&
+    parked.worker.content.ir === ir &&
+    parked.worker.content.content === content
+      ? parked
+      : null;
+  if (resumed === null) dropParkedWorld();
+  parked = null;
+  const terrain = resumed?.terrain ?? createTerrainOutbox(model, subMap);
   /** The script lowered last, with the documents it was lowered from: a terrain edit lowers none. */
   let lowering: {
     readonly from: readonly [ScriptDocument, MapScopeModel['texts'], MapModel['meta']];
@@ -70,35 +107,38 @@ export function startWorld(
   });
   // A boot that halts before it awaits the world must not report the world's failure as unhandled.
   first.catch(() => undefined);
-  const host = createEditorWorldHost({
-    ir,
-    content,
-    read() {
-      const lowered = scriptNow();
-      const request = {
-        terrain: terrain.take(),
-        script: lowered?.script ?? null,
-        entities: lowered?.entities ?? null,
-      };
-      documentsOf.set(request, worldDocumentsOf(model, subMap));
-      return request;
+  const host = createEditorWorldHost(
+    {
+      ir,
+      content,
+      read() {
+        const lowered = scriptNow();
+        const request = {
+          terrain: terrain.take(),
+          script: lowered?.script ?? null,
+          entities: lowered?.entities ?? null,
+        };
+        documentsOf.set(request, worldDocumentsOf(model, subMap));
+        return request;
+      },
+      onWorld(world, request) {
+        const documents = documentsOf.get(request);
+        if (documents === undefined) return;
+        const built = { world, request, documents };
+        newest = built;
+        if (settled) onLater(built);
+        else resolve(built);
+        settled = true;
+      },
+      onFailure(error) {
+        // The documents as they stand build no world: the view keeps the one it draws.
+        if (settled) diag.warn('content', `the editor world was not built (${error.message})`);
+        else reject(error);
+        settled = true;
+      },
     },
-    onWorld(world, request) {
-      const documents = documentsOf.get(request);
-      if (documents === undefined) return;
-      const built = { world, request, documents };
-      newest = built;
-      if (settled) onLater(built);
-      else resolve(built);
-      settled = true;
-    },
-    onFailure(error) {
-      // The documents as they stand build no world: the view keeps the one it draws.
-      if (settled) diag.warn('content', `the editor world was not built (${error.message})`);
-      else reject(error);
-      settled = true;
-    },
-  });
+    resumed?.worker,
+  );
   host.request();
   return {
     host: {
@@ -106,6 +146,13 @@ export function startWorld(
       dispose() {
         terrain.dispose();
         host.dispose();
+      },
+      park() {
+        const worker = host.park();
+        dropParkedWorld();
+        if (worker === null) terrain.dispose();
+        else parked = { model, subMap, worker, terrain };
+        return worker;
       },
     },
     first,

@@ -6,6 +6,7 @@ import {
   createEditorWorldHost,
   dropEditorWorldPrestart,
   type FromEditorWorld,
+  type ParkedWorker,
   prestartEditorWorld,
 } from '../../../../src/editor/view/world/index.js';
 import type { EditorWorldRequest } from '../../../../src/editor/view/world/rebuild.js';
@@ -19,7 +20,10 @@ class FakeWorker {
   constructor() {
     FakeWorker.made.push(this);
   }
-  postMessage(): void {}
+  readonly posted: unknown[] = [];
+  postMessage(message: unknown): void {
+    this.posted.push(message);
+  }
   addEventListener(type: string, listener: (event: unknown) => void): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
@@ -71,18 +75,28 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const IR = {} as ContentIr;
+
 /** A host whose documents are `requests`, one a build, and which hands `onWorld` each world. */
-function hostOf(requests: readonly EditorWorldRequest[], onWorld: (world: EditorWorld) => void = () => {}) {
+function hostOf(
+  requests: readonly EditorWorldRequest[],
+  onWorld: (world: EditorWorld) => void = () => {},
+  parked?: ParkedWorker,
+  ir: ContentIr = IR,
+) {
   let at = 0;
-  const host = createEditorWorldHost({
-    ir: {} as ContentIr,
-    content: null,
-    read: () =>
-      requests[Math.min(at++, requests.length - 1)] ?? { terrain: null, script: null, entities: null },
-    onWorld,
-    onFailure: () => {},
-  });
-  const [worker] = FakeWorker.made;
+  const host = createEditorWorldHost(
+    {
+      ir,
+      content: null,
+      read: () =>
+        requests[Math.min(at++, requests.length - 1)] ?? { terrain: null, script: null, entities: null },
+      onWorld,
+      onFailure: () => {},
+    },
+    parked,
+  );
+  const worker = FakeWorker.made.at(-1);
   if (worker === undefined) throw new Error('the host starts a worker');
   return { host, worker };
 }
@@ -155,5 +169,44 @@ describe("the editor world's host", () => {
     // The next host starts a worker of its own.
     hostOf([]);
     expect(FakeWorker.made).toHaveLength(2);
+  });
+
+  it('hands an idle worker to the next host of its content, which alone hears it from then', () => {
+    const before: EditorWorld[] = [];
+    const after: EditorWorld[] = [];
+    const first = hostOf([{ terrain: null, script: SCRIPT, entities: null }], (world) => before.push(world));
+    first.host.request();
+    first.worker.answer(built);
+    const parked = first.host.park();
+    if (parked === null) throw new Error('an idle host parks its worker');
+    const next = hostOf(
+      [{ terrain: null, script: SCRIPT, entities: null }],
+      (world) => after.push(world),
+      parked,
+    );
+    expect(FakeWorker.made).toHaveLength(1);
+    expect(next.worker.terminated).toBe(false);
+    expect(next.worker.posted.map((message) => (message as { kind: string }).kind)).toEqual([
+      'open',
+      'build',
+      'handover',
+    ]);
+    next.host.request();
+    next.worker.answer(built);
+    expect(before).toHaveLength(1);
+    expect(after).toEqual([WORLD]);
+  });
+
+  it('ends a worker parked while it builds, and one parked for other content', () => {
+    const building = hostOf([{ terrain: null, script: SCRIPT, entities: null }]);
+    building.host.request();
+    expect(building.host.park()).toBeNull();
+    expect(building.worker.terminated).toBe(true);
+    const idle = hostOf([]);
+    const parked = idle.host.park();
+    if (parked === null) throw new Error('an idle host parks its worker');
+    hostOf([], () => {}, parked, {} as ContentIr);
+    expect(idle.worker.terminated).toBe(true);
+    expect(FakeWorker.made).toHaveLength(3);
   });
 });
