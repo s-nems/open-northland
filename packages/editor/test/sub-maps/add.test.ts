@@ -18,7 +18,7 @@ const CAP = 256 * 1024;
 describe('adding a sub-map', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('adds a blank sub-map after the others under the next id, titled in the map language, as one step', () => {
+  it('adds a blank sub-map after the others under the next id, titled in the map language, as one step', async () => {
     const { model, history } = mapWithRules(new Map());
     const added = addSubMap(model, history, { size: SIZE, ground: GROUND, title: '  Wieża  ' }, RULES);
 
@@ -36,7 +36,7 @@ describe('adding a sub-map', () => {
     expect([scope?.script.seats, scope?.script.units, scope?.briefing.pages]).toEqual([[], [], []]);
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.addSubMap', params: { title: 'Wieża' } });
     // The map with it reads as the game reads a map, the sub-map under its own header.
-    const save = saveMap(model, [], null, {
+    const save = await saveMap(model, [], null, {
       stamp: SAVE_STAMP,
       assetFile: () => undefined,
       content: LOWERING,

@@ -216,7 +216,7 @@ async function readEveryMap(): Promise<Corpus> {
       assetFile: (asset) => served.assets.get(asset),
       content: lowering,
     };
-    const save = saveMap(copy, [], null, deps);
+    const save = await saveMap(copy, [], null, deps);
     if (save === null) throw new Error(`the copy of ${id} saved nothing`);
     const saved = savedCheck({ copy: 'whole', ...save.saved.stored, assets: null }, names, STAMP);
     checked.push({
@@ -231,7 +231,7 @@ async function readEveryMap(): Promise<Corpus> {
     // The journey: the edits, a save over the first and both read back as the editor opens a map.
     const generation = copy.generation;
     const edits = makeJourneyEdits(copy, journeyContent);
-    const second = saveMap(copy, copy.edited(generation), save.saved, deps);
+    const second = await saveMap(copy, copy.edited(generation), save.saved, deps);
     const files = storedFiles(save, second);
     const [before, after] = await Promise.all([
       loadMapDocuments(COPY.id, names, storeFetch(storedFiles(save, null)), true),

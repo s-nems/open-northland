@@ -79,7 +79,14 @@ export {
   subMapDocumentSuffix,
   subMapStem,
 } from './files.js';
-export { mapRulesFingerprint, roomRulesFingerprint, type SubMapRules } from './fingerprint.js';
+export {
+  type EncodedMapRules,
+  type EncodedSubMapRules,
+  encodedRulesFingerprint,
+  mapRulesFingerprint,
+  roomRulesFingerprint,
+  type SubMapRules,
+} from './fingerprint.js';
 export { Header, headerMismatch, MAP_DOCUMENTS, type MapDocumentKind, placedDocument } from './header.js';
 export {
   AnimalGroupId,

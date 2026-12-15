@@ -156,7 +156,7 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
   const editor = loaded.editor?.kind === 'read' ? { editor: loaded.editor.document } : {};
   const model = openMapModel(copyAsEditorMap({ ...loaded.map, ...editor }, order.copy), loaded.assets);
   const preview = await previewOf(record, loaded.map.meta.assets, store.fetchFor(record));
-  const save = saveMap(model, [], null, {
+  const save = await saveMap(model, [], null, {
     stamp: order.copy.made,
     assetFile: (id) => loaded.assets.get(id),
     content: session.content,

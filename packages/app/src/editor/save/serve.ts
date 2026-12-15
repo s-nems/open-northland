@@ -8,6 +8,8 @@ import {
   type StoredMap,
   saveMap,
   storedTexts,
+  type TerrainEncodings,
+  terrainEncodings,
   type VersionName,
 } from '@open-northland/editor/io';
 import { changed, type DocumentRef, editedRefs, type MapContent } from '@open-northland/editor/model';
@@ -105,6 +107,9 @@ interface Session {
   /** The newest revision an export of this session gave documents the store does not hold; null once
    *  the store holds that revision or one past it. A new `open` starts without one. */
   handedOut: HandedOut | null;
+  /** The copy's terrains as saves encoded them: `changed` gives a scope a new terrain object on every
+   *  change of its terrain, so a script's save encodes none again. */
+  readonly encodings: TerrainEncodings;
 }
 
 /** A revision an export wrote into a file, and the key of the documents it held there. */
@@ -137,6 +142,7 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
         versioned: data.versioned,
         versionLost: false,
         handedOut: null,
+        encodings: terrainEncodings(),
       };
       return;
     }
@@ -184,11 +190,12 @@ async function exported(
   }
   const last = session.stored;
   const edited = editedRefs(order.changes);
-  const save = pastHandedOut(session.handedOut, (taken) =>
+  const save = await pastHandedOut(session.handedOut, (taken) =>
     saveMap(session.map, edited, last?.saved ?? null, {
       stamp: order.stamp,
       assetFile: (id) => order.assets.get(id),
       content: session.content,
+      encodings: session.encodings,
       ...(taken === undefined ? {} : { taken }),
     }),
   );
@@ -422,11 +429,12 @@ async function write(
 ): Promise<Stored | null> {
   // A copy is another map: no file of the open map's revisions binds it.
   const handedOut = order.copy === undefined ? session.handedOut : null;
-  const save = pastHandedOut(handedOut, (taken) =>
+  const save = await pastHandedOut(handedOut, (taken) =>
     saveMap(map, edited, last?.saved ?? null, {
       stamp: order.stamp,
       assetFile: (id: AssetId) => order.assets.get(id),
       content: session.content,
+      encodings: session.encodings,
       ...(preview === null ? {} : { preview }),
       ...(order.versionName === undefined ? {} : { named: order.versionName }),
       ...(taken === undefined ? {} : { taken }),
@@ -502,8 +510,11 @@ function contentKey(stored: StoredMap): string {
  * file carried away; past a reload an export is forgotten, and the comparison of the file with the
  * stored map reports them `diverged` at an equal revision.
  */
-function pastHandedOut(handed: HandedOut | null, plan: (taken?: number) => MapSave | null): MapSave | null {
-  const save = plan();
+async function pastHandedOut(
+  handed: HandedOut | null,
+  plan: (taken?: number) => Promise<MapSave | null>,
+): Promise<MapSave | null> {
+  const save = await plan();
   if (save === null || handed === null) return save;
   const revision = metaRevision(save.saved);
   const floor = contentKey(save.saved.stored) === handed.key ? handed.revision - 1 : handed.revision;

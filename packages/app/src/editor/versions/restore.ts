@@ -128,7 +128,7 @@ export async function restoreVersion(
     },
     held,
   );
-  const save = saveMap(model, [], null, {
+  const save = await saveMap(model, [], null, {
     stamp: order.stamp,
     assetFile: (id) => held.get(id),
     content: into.content,

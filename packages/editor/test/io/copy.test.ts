@@ -78,9 +78,9 @@ describe('a copy as an editor map', () => {
     expect(copyAsEditorMap(unheld, STAMP).editor).toMatchObject({ kind: 'scenario' });
   });
 
-  it('saves as a map the format reads under the new id', () => {
+  it('saves as a map the format reads under the new id', async () => {
     const model = openMapModel(copyAsEditorMap(convertedOriginal('scenario'), STAMP));
-    const save = saveMap(model, [], null, {
+    const save = await saveMap(model, [], null, {
       stamp: SAVE_STAMP,
       assetFile: () => undefined,
       content: LOWERING,

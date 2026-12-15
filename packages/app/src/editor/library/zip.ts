@@ -280,15 +280,15 @@ function readFiles(into: ImportInto, files: UntrustedMap): ReadMap {
 /** What `storeNewMap`, `storeOwn` and `replaceHeld` write of `model`, made of `read`: every document,
  *  the editor's kept where `read` leaves it out, and each listed asset, its save stamped `stamp`, the
  *  record at `storeRevision` checked as `release` saved it. */
-function writtenMap(
+async function writtenMap(
   into: ImportInto,
   model: MapModel,
   read: ReadMap,
   stamp: SaveStamp,
   storeRevision: string,
   now: number,
-): { readonly record: InstalledMapRecord; readonly files: Map<MapFileSuffix, Uint8Array> } {
-  const save = saveMap(model, [], null, {
+): Promise<{ readonly record: InstalledMapRecord; readonly files: Map<MapFileSuffix, Uint8Array> }> {
+  const save = await saveMap(model, [], null, {
     stamp,
     assetFile: (id) => read.assets.get(id),
     content: into.content,
@@ -362,7 +362,7 @@ async function storeNewMap(
     copyAsEditorMap(copied, title === null ? order.copy : { ...order.copy, title }),
     read.assets,
   );
-  const { record, files } = writtenMap(into, model, read, order.copy.made, order.storeRevision, now);
+  const { record, files } = await writtenMap(into, model, read, order.copy.made, order.storeRevision, now);
   await installed(into, record, files);
   return {
     imported: importedOf(record, model, { renamed: title !== null, replaced: false }),
@@ -379,7 +379,7 @@ async function storeOwn(
   now: number,
 ): Promise<ImportedMap> {
   const model = ownModel(read);
-  const { record, files } = writtenMap(into, model, read, savedStampOf(read), order.storeRevision, now);
+  const { record, files } = await writtenMap(into, model, read, savedStampOf(read), order.storeRevision, now);
   await installed(into, record, files);
   return importedOf(record, model, { renamed: false, replaced: false });
 }
@@ -432,7 +432,7 @@ async function replaceHeld(
   }
   if (kept.kind !== 'made') return refuse({ kind: 'notKept', put: kept });
   const model = ownModel(read);
-  const { record: replaced, files } = writtenMap(
+  const { record: replaced, files } = await writtenMap(
     into,
     model,
     read,

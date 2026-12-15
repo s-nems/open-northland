@@ -1,8 +1,8 @@
 import { bytesToBase64 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { mapRulesFingerprint, roomRulesFingerprint } from '../src/fingerprint.js';
+import { encodedRulesFingerprint, mapRulesFingerprint, roomRulesFingerprint } from '../src/fingerprint.js';
 import { ScriptDocument } from '../src/script/document.js';
-import { decodeTerrain } from '../src/terrain/decoded.js';
+import { decodeTerrain, encodeTerrain } from '../src/terrain/decoded.js';
 import { TerrainDocument } from '../src/terrain/document.js';
 import { encodeIndexSet, encodeLane } from '../src/terrain/lanes.js';
 import { MAP_FORMAT_VERSION } from '../src/version.js';
@@ -69,6 +69,14 @@ describe('the fingerprint of a map with sub-maps', () => {
     expect(mapRulesFingerprint(main, [hill, { ...cave, ...rules() }])).not.toBe(both);
     const labelled = { ...cave, ...rules({}, { places: [{ ...POINT, label: 'Brama' }] }) };
     expect(mapRulesFingerprint(main, [hill, labelled])).toBe(both);
+  });
+
+  it('hashes encoded terrains to the same fingerprint', async () => {
+    const encoded = <Rules extends ReturnType<typeof rules>>({ terrain: decoded, ...rest }: Rules) => ({
+      ...rest,
+      terrain: encodeTerrain(decoded),
+    });
+    expect(await encodedRulesFingerprint(encoded(main), [encoded(hill), encoded(cave)])).toBe(both);
   });
 
   it('hashes for a room the main map and the order of the sub-maps, which a room never plays', () => {

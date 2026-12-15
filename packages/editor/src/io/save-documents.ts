@@ -16,6 +16,7 @@ import {
 import {
   type DocumentRef,
   decodedTerrainOf,
+  type EditorTerrain,
   type MapContent,
   type ScopeDocuments,
   scopeOf,
@@ -59,6 +60,22 @@ export interface StoredMap {
   readonly lifted?: true;
 }
 
+/** A terrain as `encodeTerrain` writes it, encoded once per terrain object. A model's lanes change in
+ *  place, so over a model one holds for a single save; over a copy that gives a scope a new terrain
+ *  object on every change of it (`changed`), one holds across saves. */
+export type TerrainEncodings = (terrain: EditorTerrain) => TerrainDocument;
+
+export function terrainEncodings(): TerrainEncodings {
+  const encoded = new WeakMap<EditorTerrain, TerrainDocument>();
+  return (terrain) => {
+    const known = encoded.get(terrain);
+    if (known !== undefined) return known;
+    const document = encodeTerrain(decodedTerrainOf(terrain));
+    encoded.set(terrain, document);
+    return document;
+  };
+}
+
 /** A save's time and the game release that made it. */
 export type SaveStamp = NonNullable<Identity['saved']>;
 
@@ -91,6 +108,7 @@ export function saveDocuments(
   stamp: SaveStamp,
   named?: VersionName,
   taken?: number,
+  encoded: TerrainEncodings = terrainEncodings(),
 ): DocumentsSave {
   const writes: DocumentWrite[] = [];
   let metaEdited = false;
@@ -105,7 +123,7 @@ export function saveDocuments(
       if (text !== stored.editor) editor = { subMap: null, document: 'editor', text };
       continue;
     }
-    const text = scopeDocumentText(map, ref);
+    const text = scopeDocumentText(map, ref, encoded);
     if (text !== storedText(stored, ref)) writes.push({ ...ref, text });
   }
   const withEditor = (list: DocumentWrite[]): DocumentWrite[] => (editor === null ? list : [...list, editor]);
@@ -120,7 +138,7 @@ export function saveDocuments(
       ? { writes: only, stored }
       : { writes: only, stored: storedAfter(stored, only, map) };
   }
-  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp, named, taken);
+  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp, named, taken, encoded);
   writes.push({
     subMap: null,
     document: 'meta',
@@ -140,12 +158,13 @@ export function newMapDocuments(
   stamp: SaveStamp,
   named?: VersionName,
   taken?: number,
+  encoded: TerrainEncodings = terrainEncodings(),
 ): DocumentsSave {
   const { identity } = map.meta;
   const revision =
     taken === undefined ? identity.revision : Math.min(Math.max(identity.revision, taken + 1), MAX_REVISION);
   const version = named === undefined ? {} : { version: { ...named, revision } };
-  return everyDocument(map, { ...identity, revision, saved: stamp, ...version });
+  return everyDocument(map, { ...identity, revision, saved: stamp, ...version }, encoded);
 }
 
 /** What a save writes that writes every document of `map` over `stored`: the meta document with the
@@ -156,16 +175,17 @@ export function rewrittenDocuments(
   stamp: SaveStamp,
   named?: VersionName,
   taken?: number,
+  encoded: TerrainEncodings = terrainEncodings(),
 ): DocumentsSave {
-  return everyDocument(map, identityAfter(storedIdentity(stored), stamp, named, taken));
+  return everyDocument(map, identityAfter(storedIdentity(stored), stamp, named, taken), encoded);
 }
 
 /** Every document of `map` written out, the meta document under `identity`, and the editor's. */
-function everyDocument(map: MapContent, identity: Identity): DocumentsSave {
+function everyDocument(map: MapContent, identity: Identity, encoded: TerrainEncodings): DocumentsSave {
   const writes: DocumentWrite[] = [];
   for (const { subMap } of [map.main, ...map.subMaps.values()]) {
     for (const document of SUB_MAP_DOCUMENTS) {
-      writes.push({ subMap, document, text: scopeDocumentText(map, { subMap, document }) });
+      writes.push({ subMap, document, text: scopeDocumentText(map, { subMap, document }, encoded) });
     }
   }
   writes.push({ subMap: null, document: 'meta', text: metaText(map, identity) });
@@ -178,10 +198,14 @@ export type ScopeRef = Extract<DocumentRef, { readonly document: SubMapDocumentK
 /** The documents of a scope an edit replaces whole. */
 export type ValueDocumentKind = Exclude<SubMapDocumentKind, 'terrain'>;
 
-function scopeDocumentText(map: MapContent, { subMap, document }: ScopeRef): string {
+function scopeDocumentText(
+  map: MapContent,
+  { subMap, document }: ScopeRef,
+  encoded: TerrainEncodings,
+): string {
   const scope = scopeOf(map, subMap);
   return document === 'terrain'
-    ? terrainText(decodedTerrainOf(scope.terrain))
+    ? writeMapDocument(TerrainDocument, encoded(scope.terrain))
     : valueDocumentText(scope, document);
 }
 

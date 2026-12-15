@@ -5,6 +5,7 @@ import {
   assetOfSuffix,
   assetSuffix,
   editorDocumentSuffix,
+  encodedRulesFingerprint,
   isMapFileSuffix,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
@@ -12,19 +13,12 @@ import {
   type MapAssetFile,
   type MapFileSuffix,
   MetaDocument,
-  mapRulesFingerprint,
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
   textLanguages,
 } from '@open-northland/map-format';
 import { ownMapsIndexRow } from '@open-northland/map-import/index-entry';
-import {
-  type DocumentRef,
-  decodedTerrainOf,
-  type MapContent,
-  type MapScopeModel,
-  scopeOf,
-} from '../model/index.js';
+import { type DocumentRef, type MapContent, type MapScopeModel, scopeOf } from '../model/index.js';
 import {
   newMapDocuments,
   rewrittenDocuments,
@@ -32,6 +26,8 @@ import {
   type StoredMap,
   saveDocuments,
   storedIdentity,
+  type TerrainEncodings,
+  terrainEncodings,
 } from './save-documents.js';
 import type { VersionName } from './versions.js';
 
@@ -76,6 +72,9 @@ export interface MapSaveDeps {
   /** A revision other documents of the map already went out at, in a file the store never held: the
    *  save writes past it, so two contents never share a revision. */
   readonly taken?: number;
+  /** The terrains encoded by an earlier save, where they hold for this one (`TerrainEncodings`);
+   *  absent to encode them anew. */
+  readonly encodings?: TerrainEncodings;
 }
 
 /**
@@ -86,20 +85,21 @@ export interface MapSaveDeps {
  * meta document lists it and the store lacks it, and leaves the store when the meta document lists it
  * no more; a listed asset nobody holds the bytes of is left out, and the map opens without it. The
  * rules fingerprint of all the map's scopes is read again only when a terrain or a script is written,
- * since it costs a pass over each terrain. A script the content cannot lower still saves, listed
+ * since it costs a pass over each terrain, which a terrain the save writes shares with its text. A script the content cannot lower still saves, listed
  * without seats. A map without a picture of its own keeps a terrain preview, a picture file the meta
  * document does not list, which its row names as its picture until the author gives it one.
  */
-export function saveMap(
+export async function saveMap(
   map: MapContent,
   edited: Iterable<DocumentRef>,
   last: SavedMap | null,
   deps: MapSaveDeps,
-): MapSave | null {
+): Promise<MapSave | null> {
+  const encoded = deps.encodings ?? terrainEncodings();
   const documents =
     last === null
-      ? newMapDocuments(map, deps.stamp, deps.named, deps.taken)
-      : saveDocuments(map, edited, last.stored, deps.stamp, deps.named, deps.taken);
+      ? newMapDocuments(map, deps.stamp, deps.named, deps.taken, encoded)
+      : saveDocuments(map, edited, last.stored, deps.stamp, deps.named, deps.taken, encoded);
   const kept = new Set<MapFileSuffix>();
   const assets = new Map<MapFileSuffix, Uint8Array>();
   for (const asset of map.meta.assets) {
@@ -121,11 +121,13 @@ export function saveMap(
   // A save that writes only files still leaves no map in two formats.
   const { writes, stored } =
     documents.writes.length === 0 && last?.stored.lifted === true
-      ? rewrittenDocuments(map, last.stored, deps.stamp, deps.named, deps.taken)
+      ? rewrittenDocuments(map, last.stored, deps.stamp, deps.named, deps.taken, encoded)
       : documents;
   const rules = writes.some(({ document }) => document === 'terrain' || document === 'script');
   const fingerprint =
-    last === null || rules || relisted(map, last.stored) ? rulesFingerprint(map) : last.fingerprint;
+    last === null || rules || relisted(map, last.stored)
+      ? await rulesFingerprint(map, encoded)
+      : last.fingerprint;
   const stays = new Set([...listed, ...(preview === null ? [] : [preview.suffix])]);
   return {
     documents: new Map(writes.map((write) => [documentSuffix(write), write.text])),
@@ -196,10 +198,10 @@ function relisted(map: MapContent, stored: StoredMap): boolean {
 }
 
 /** The rules fingerprint of the map as the model holds it, its sub-maps in the meta document's
- *  order, which numbers them: a pass over every terrain. */
-function rulesFingerprint(map: MapContent): string {
-  const rules = ({ terrain, script }: MapScopeModel) => ({ terrain: decodedTerrainOf(terrain), script });
-  return mapRulesFingerprint(
+ *  order, which numbers them: a pass over every terrain. It reads the map before it first waits. */
+function rulesFingerprint(map: MapContent, encoded: TerrainEncodings): Promise<string> {
+  const rules = ({ terrain, script }: MapScopeModel) => ({ terrain: encoded(terrain), script });
+  return encodedRulesFingerprint(
     rules(map.main),
     map.meta.subMaps.map(({ id }) => ({ id, ...rules(scopeOf(map, id)) })),
   );

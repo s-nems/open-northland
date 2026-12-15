@@ -1,7 +1,8 @@
 import type { SubMapId } from '@open-northland/data';
-import { jsonFingerprint } from '@open-northland/data';
+import { jsonFingerprint, jsonFingerprintAsync } from '@open-northland/data';
 import type { ScriptDocument } from './script/document.js';
 import { type DecodedTerrain, encodeTerrain } from './terrain/decoded.js';
+import type { TerrainDocument } from './terrain/document.js';
 
 /** The documents a map or one sub-map plays by: its terrain decoded, and its script as the schema
  *  parses it, which holds every set sorted; null for one without a script. */
@@ -12,6 +13,17 @@ export interface MapRules {
 
 /** One sub-map's rules under its id. */
 export interface SubMapRules extends MapRules {
+  readonly id: SubMapId;
+}
+
+/** {@link MapRules} with the terrain as `encodeTerrain` writes it, for a caller that encoded it already. */
+export interface EncodedMapRules {
+  readonly terrain: TerrainDocument;
+  readonly script: ScriptDocument | null;
+}
+
+/** One sub-map's encoded rules under its id. */
+export interface EncodedSubMapRules extends EncodedMapRules {
   readonly id: SubMapId;
 }
 
@@ -26,10 +38,27 @@ const LABEL_KEY = 'label';
  * lane's stored width changes nothing. A map without sub-maps hashes its main map alone.
  */
 export function mapRulesFingerprint(main: MapRules, subMaps: readonly SubMapRules[] = []): string {
-  return jsonFingerprint({
+  return jsonFingerprint(
+    mapRulesValue(
+      encodedRules(main),
+      subMaps.map(({ id, ...rules }) => ({ id, ...encodedRules(rules) })),
+    ),
+  );
+}
+
+/** {@link mapRulesFingerprint} of encoded terrains, through the platform's native digest. */
+export function encodedRulesFingerprint(
+  main: EncodedMapRules,
+  subMaps: readonly EncodedSubMapRules[] = [],
+): Promise<string> {
+  return jsonFingerprintAsync(mapRulesValue(main, subMaps));
+}
+
+function mapRulesValue(main: EncodedMapRules, subMaps: readonly EncodedSubMapRules[]): unknown {
+  return {
     ...playedRules(main),
     ...(subMaps.length === 0 ? {} : { subMaps: subMaps.map(({ id, ...rules }) => [id, playedRules(rules)]) }),
-  });
+  };
 }
 
 /**
@@ -39,11 +68,22 @@ export function mapRulesFingerprint(main: MapRules, subMaps: readonly SubMapRule
  * equals `mapRulesFingerprint`.
  */
 export function roomRulesFingerprint(main: MapRules, subMaps: readonly SubMapId[]): string {
-  return jsonFingerprint({ ...playedRules(main), ...(subMaps.length === 0 ? {} : { subMaps }) });
+  return jsonFingerprint({
+    ...playedRules(encodedRules(main)),
+    ...(subMaps.length === 0 ? {} : { subMaps }),
+  });
 }
 
-function playedRules({ terrain, script }: MapRules): { readonly terrain: unknown; readonly script: unknown } {
-  const { header: _header, materials: _materials, picks: _picks, ...played } = encodeTerrain(terrain);
+const encodedRules = ({ terrain, script }: MapRules): EncodedMapRules => ({
+  terrain: encodeTerrain(terrain),
+  script,
+});
+
+function playedRules({ terrain, script }: EncodedMapRules): {
+  readonly terrain: unknown;
+  readonly script: unknown;
+} {
+  const { header: _header, materials: _materials, picks: _picks, ...played } = terrain;
   return { terrain: played, script: script === null ? null : playedScript(script) };
 }
 

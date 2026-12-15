@@ -5,8 +5,10 @@ import type { SubMapId } from '@open-northland/data';
 import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
 import {
+  decodedTerrainOf,
   type EditorDocument,
   type MapModel,
+  type MapScopeModel,
   movedTerrain,
   openMapModel,
   resizeFrame,
@@ -16,6 +18,7 @@ import {
   type MapContentNames,
   type MapFileSuffix,
   type MetaDocument,
+  mapRulesFingerprint,
   mapStageRefusals,
   storedMapOf,
   subMapDocumentSuffix,
@@ -883,6 +886,43 @@ describe('saving the open map into the web library', () => {
         { stage: 'playable', refusals: [{ reason: 'playable.personSeatWithoutUnit', params: { seat: 0 } }] },
       ],
     });
+  });
+
+  it('lists each save under the rules fingerprint of the map as it then stands', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const history = createHistory();
+    const saver = saverOf(model, false, () => directLink(open), { history });
+    const listed = async () =>
+      (await createInstalledMapStore(storage, { budget: null }).list())[0]?.fingerprint;
+    const rulesOf = ({ terrain, script }: MapScopeModel) => ({ terrain: decodedTerrainOf(terrain), script });
+    const rules = () =>
+      mapRulesFingerprint(
+        rulesOf(model.main),
+        [...model.subMaps].map(([id, scope]) => ({ id, ...rulesOf(scope) })),
+      );
+    await saver.save();
+    expect(await listed()).toBe(rules());
+    commitDocumentEdit(model, history, {
+      stage: 'players',
+      subMap: null,
+      step: { key: 'players.steps.deleteUnits', params: {} },
+      swaps: [
+        {
+          document: 'script',
+          subMap: null,
+          base: model.main.script,
+          next: { ...model.main.script, units: [] },
+          parts: ['units'],
+        },
+      ],
+    });
+    await saver.save();
+    expect(await listed()).toBe(rules());
+    // The terrain the save before encoded changed since.
+    raise(model, RAISED_HEIGHT);
+    await saver.save();
+    expect(await listed()).toBe(rules());
   });
 
   it('names a copy at its first save as a step of the history, which undoes as any edit does', async () => {
