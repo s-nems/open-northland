@@ -51,3 +51,40 @@ describe("an unnamed rule's short form in the list, in Polish", () => {
     ]);
   });
 });
+
+describe('a row read again after an edit', () => {
+  const NAMED = unnamed('r5', { label: 'Fala', actions: [{ kind: 'winMatch', seat: 1 }] });
+  const NAMER = unnamed('r6', { actions: [{ kind: 'switchOnRule', rule: 'r5' as RuleId }] });
+  const SWITCHES_R3 = { kind: 'switchOnRule', rule: 'r3' as RuleId } as const;
+
+  it('shows every rule as a reading made anew does, after edits of lines, names and order', async () => {
+    const words = await loadEditorMessages('pol');
+    const base = rulesScript();
+    const { model } = openWithScript(
+      ScriptDocument.parse({
+        ...base,
+        folders: [{ id: 'f1', label: 'Start', rules: [...RULES, NAMED, NAMER] }],
+      }),
+    );
+    const readingOf = () => ruleReading(model, model.main, scriptIndex(model.main), STORED_NAMES, words);
+    const reading = readingOf();
+    const rows = (of: ReturnType<typeof readingOf>) =>
+      model.main.script.folders.flatMap((folder) => folder.rules).map((rule) => of.row(rule.id, MARKS));
+    const write = (rules: readonly Rule[]) => {
+      rows(reading);
+      model.setDocument(
+        null,
+        'script',
+        { ...model.main.script, folders: [{ id: 'f1', label: 'Start', rules }] },
+        ['rules'],
+      );
+      expect(rows(reading)).toEqual(rows(readingOf()));
+    };
+    // A line of one rule; a line that switches another rule on, which changes how that one opens.
+    write([...RULES, { ...NAMED, actions: [{ kind: 'winMatch', seat: 2 }] }, NAMER]);
+    write([...RULES, NAMED, { ...NAMER, actions: [...NAMER.actions, SWITCHES_R3] }]);
+    // A rule another names renamed, then moved before the rest.
+    write([...RULES, { ...NAMED, label: 'Burza' }, NAMER]);
+    write([NAMER, ...RULES, { ...NAMED, label: 'Burza' }]);
+  });
+});

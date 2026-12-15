@@ -24,7 +24,7 @@ import { phraseIn } from '../controls/search-words.js';
 import { shownMapText } from '../shell/map-text.js';
 import type { ContentNames } from './content-names.js';
 import { type MapNames, mapNames, shownLabel } from './names.js';
-import { type RuleFields, ruleTexts } from './texts.js';
+import { type RuleFields, type RuleText, ruleTexts } from './texts.js';
 
 /** Seconds between two checks of the rules, which a repeating rule without a time waits. */
 export const CHECK_SECONDS = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
@@ -65,6 +65,9 @@ export interface RuleRowView {
   /** In the bulk selection. */
   readonly picked: boolean;
 }
+
+/** What a row shows of the rule itself, beside the search's hit. */
+type RowFacts = Omit<RuleRowView, 'hit' | keyof RowMarks>;
 
 /** What a row shows of the author's work beside the rule itself. */
 export interface RowMarks {
@@ -205,6 +208,28 @@ export function ruleReading(
     return found.rule.label === undefined ? number : `${number} ${quoted(shownMapText(found.rule.label))}`;
   };
 
+  /** What a row shows of a rule beside the author's marks and the search: read once per text of the
+   *  rule, which is made anew whenever anything it reads changed, its place in run order included. */
+  const rowFacts = (rule: Rule, run: number, text: RuleText): RowFacts => {
+    const situation = index.situation(rule.id);
+    const divider = dividerTitle(rule, situation);
+    return {
+      number: run + 1,
+      label: shownLabel(rule.label),
+      short: rule.label === undefined ? shortIn(rule, situation) : null,
+      sentence: text.plain,
+      divider: divider === undefined ? null : shownMapText(divider),
+      kinds: ruleKinds(rule),
+      repeat: repeatTip(rule),
+      goal: rule.visible === true,
+      goalEmpty: rule.visible === true && text.fields.goal.trim() === '',
+      offAtStart: rule.active !== true,
+      skipped: rule.skip === true,
+    };
+  };
+  /** Each text's row facts, and its hit for the phrase last asked. */
+  const rows = new WeakMap<RuleText, { readonly facts: RowFacts; phrase: string; hit: RuleHit | null }>();
+
   return {
     names,
     context,
@@ -217,23 +242,16 @@ export function ruleReading(
       if (found === undefined) throw new Error(`rules: the list shows a rule ${id} the script lacks`);
       const { rule, run } = found;
       const text = texts(rule);
-      const situation = index.situation(id);
-      const divider = dividerTitle(rule, situation);
-      return {
-        number: run + 1,
-        label: shownLabel(rule.label),
-        short: rule.label === undefined ? shortIn(rule, situation) : null,
-        sentence: text.plain,
-        divider: divider === undefined ? null : shownMapText(divider),
-        kinds: ruleKinds(rule),
-        hit: phrase === '' ? null : hitIn(text.fields, phrase),
-        repeat: repeatTip(rule),
-        goal: rule.visible === true,
-        goalEmpty: rule.visible === true && text.fields.goal.trim() === '',
-        offAtStart: rule.active !== true,
-        skipped: rule.skip === true,
-        ...marks,
-      };
+      let kept = rows.get(text);
+      if (kept === undefined) {
+        kept = { facts: rowFacts(rule, run, text), phrase: '', hit: null };
+        rows.set(text, kept);
+      }
+      if (phrase !== kept.phrase) {
+        kept.phrase = phrase;
+        kept.hit = phrase === '' ? null : hitIn(text.fields, phrase);
+      }
+      return { ...kept.facts, hit: kept.hit, ...marks };
     },
     short,
     title,
