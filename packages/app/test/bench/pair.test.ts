@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPairs, summarizePairs } from '../../bench/report/index.js';
+import { formatPairs, formatSuite, summarizePairs } from '../../bench/report/index.js';
 import { report, window } from '../support/bench-report.js';
 
 describe('summarizePairs', () => {
@@ -68,5 +68,48 @@ describe('summarizePairs', () => {
         { a: longer, b: longer },
       ]),
     ).toThrow(/different run lengths/);
+  });
+
+  it('ranks the systems by how many milliseconds they moved', () => {
+    const systems = (ai: number, movement: number) =>
+      report({
+        systems: [
+          { name: 'ai', meanMs: ai, medianMs: ai, p95Ms: ai, maxMs: ai, sharePct: 50 },
+          {
+            name: 'movement',
+            meanMs: movement,
+            medianMs: movement,
+            p95Ms: movement,
+            maxMs: movement,
+            sharePct: 50,
+          },
+        ],
+      });
+    const summary = summarizePairs([
+      { a: systems(4, 1), b: systems(3.9, 0.5) },
+      { a: systems(4, 1), b: systems(4.1, 0.5) },
+    ]);
+    expect(summary.systems.map((s) => [s.name, s.ratio])).toEqual([
+      ['movement', 0.5],
+      ['ai', 1],
+    ]);
+    expect(formatPairs(summary)).toMatch(/movement +A +1\.000 +B +0\.500/);
+  });
+});
+
+describe('formatSuite', () => {
+  it('prints one row per checkpoint and the geometric mean of their medians', () => {
+    const at = (meanMs: number, hash = 'abc123') => ({
+      a: report({ tickMs: { ...report().tickMs, meanMs: 4 } }),
+      b: report({ tickMs: { ...report().tickMs, meanMs }, stateHash: hash }),
+    });
+    const text = formatSuite([
+      { checkpoint: 'fr.t60000', summary: summarizePairs([at(2)]) },
+      { checkpoint: 'ml.t60000', summary: summarizePairs([at(8, 'other')]) },
+    ]);
+    expect(text).toMatch(/fr\.t60000 +-50\.0%/);
+    expect(text).toMatch(/ml\.t60000 +\+100\.0%.*DIFFERENT/);
+    // sqrt(0.5 * 2) = 1.
+    expect(text).toMatch(/geometric mean +\+0\.0%.*DIFFERENT/);
   });
 });

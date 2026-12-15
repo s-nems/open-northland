@@ -14,6 +14,12 @@ import type { FogModeName } from '../src/game/fog.js';
 import { mapIdParam, mapSession, seedParam, sessionSearch } from '../src/game/match/session-url.js';
 import { loadContentUnderTest } from '../test/real-content/helpers.js';
 import { realMapScript, realMapWorldOfSession } from '../test/real-content/real-map-world.js';
+import {
+  type CheckpointStamp,
+  SESSION_FIELD_KNOBS,
+  sessionOfCheckpoint,
+  stampOf,
+} from './checkpoint-stamp.js';
 import { boolEnv, intEnv, intListEnv, ruleEnv, stringEnv } from './knobs.js';
 import { formatSeats } from './report/index.js';
 import { SIM_ASSERTS } from './sim-asserts.js';
@@ -28,7 +34,8 @@ import { SIM_ASSERTS } from './sim-asserts.js';
  *
  * The session is a browser `?map=` search, parsed by the entry's own URL adapter and built by the
  * entry's own world builder: `ON_BENCH_SESSION` names it whole, or the per-field knobs assemble
- * `?map=<id>&player=observer&computer=<seats>&seed=<n>&fog=classic`. The observer plays no seat, so
+ * `?map=<id>&player=observer&computer=<seats>&seed=<n>&fog=classic`; with neither, an existing
+ * checkpoint runs the session it was taken under. The observer plays no seat, so
  * the only assistant grants are the AI seats' own. A checkpoint taken under
  * another map, seed, session or content is refused by name rather than measured: the numbers would
  * describe a world nobody asked for.
@@ -47,16 +54,6 @@ const DEFAULT_SEED = 7;
 /** The opening ticks are atypical (crews bind, routes are cold) and JIT tiering has not settled - a
  *  restored checkpoint needs them too, since the restored world's code is cold again. */
 const DEFAULT_WARMUP_TICKS = 200;
-
-/** The knobs `ON_BENCH_SESSION` replaces; naming both is refused rather than merged. */
-const SESSION_FIELD_KNOBS = [
-  'ON_BENCH_MAP',
-  'ON_BENCH_SEATS',
-  'ON_BENCH_TRIBES',
-  'ON_BENCH_SEED',
-  'ON_BENCH_PROGRESSION',
-  'ON_BENCH_NEEDS',
-] as const;
 
 const CHECKPOINT_EXT = '.checkpoint';
 /** The `.t<tick>` a mark adds to the checkpoint stem, stripped again when a mark file is the base. */
@@ -99,37 +96,7 @@ export interface MapBenchWorld {
   readonly afterStep: () => void;
 }
 
-/** What the header alone cannot answer: the session the world was built with, the map size a restore
- *  would otherwise have to re-read the decoded map for, and the state hash a restore must reproduce. */
-interface CheckpointStamp {
-  /** {@link BenchSession.search}. */
-  readonly search: string;
-  readonly mapCells: { readonly width: number; readonly height: number };
-  readonly stateHash: string;
-}
-
 type SessionStamp = Omit<CheckpointStamp, 'stateHash'>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function stampOf(session: unknown, path: string): CheckpointStamp {
-  const fields = isRecord(session) ? session : {};
-  const { search, mapCells, stateHash } = fields;
-  if (
-    typeof search !== 'string' ||
-    !isRecord(mapCells) ||
-    typeof mapCells.width !== 'number' ||
-    typeof mapCells.height !== 'number' ||
-    typeof stateHash !== 'string'
-  ) {
-    throw new Error(
-      `${path} carries no benchmark stamp this tool reads (no session search); take the checkpoint again`,
-    );
-  }
-  return { search, mapCells: { width: mapCells.width, height: mapCells.height }, stateHash };
-}
 
 function readCheckpoint(path: string): SaveGame {
   try {
@@ -326,8 +293,11 @@ function fieldSearch(): URLSearchParams {
   return params;
 }
 
-/** `ON_BENCH_SESSION`, a browser URL or its query, or else the session the per-field knobs name. */
-function sessionEnv(): BenchSession {
+/** `ON_BENCH_SESSION`, a browser URL or its query; else the session the per-field knobs name; else,
+ *  when none is set, the session an existing `checkpoint` was taken under. */
+function sessionEnv(checkpoint: string | null): BenchSession {
+  const fromCheckpoint = sessionOfCheckpoint(checkpoint);
+  if (fromCheckpoint !== null) return benchSession(new URLSearchParams(fromCheckpoint));
   const raw = stringEnv('ON_BENCH_SESSION', '');
   if (raw === '') return benchSession(fieldSearch());
   const conflicting = SESSION_FIELD_KNOBS.filter((name) => stringEnv(name, '') !== '');
@@ -344,7 +314,7 @@ function sessionEnv(): BenchSession {
 export function mapBenchKnobs(defaultMeasuredTicks: number): MapBenchKnobs {
   const checkpoint = stringEnv('ON_BENCH_CHECKPOINT', '');
   return {
-    session: sessionEnv(),
+    session: sessionEnv(checkpoint === '' ? null : checkpoint),
     warmupTicks: intEnv('ON_BENCH_WARMUP', DEFAULT_WARMUP_TICKS, 0),
     measuredTicks: intEnv('ON_BENCH_TICKS', defaultMeasuredTicks, 1),
     syncDigest: boolEnv('ON_BENCH_SYNC_DIGEST'),

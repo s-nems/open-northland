@@ -10,8 +10,24 @@ export {
   worldIdentity,
 } from './compare.js';
 export { formatReport } from './format.js';
-export { formatPairs, type PairMetric, type PairRepeat, type PairSummary, summarizePairs } from './pair.js';
-export { formatProfile, formatSpikes } from './profile.js';
+export {
+  formatPairs,
+  formatSuite,
+  type PairMetric,
+  type PairRepeat,
+  type PairSuiteRow,
+  type PairSummary,
+  type PairSystem,
+  summarizePairs,
+} from './pair.js';
+export {
+  formatCallDeltas,
+  formatCalls,
+  formatFocus,
+  formatProfile,
+  formatSpikes,
+  formatSystemBreakdown,
+} from './profile.js';
 export { readReport } from './read.js';
 export { percentile, type SystemGrowth, summarize, summarizeSegment, systemGrowth } from './summarize.js';
 export { assessTrust, type TrustInputs } from './trust.js';

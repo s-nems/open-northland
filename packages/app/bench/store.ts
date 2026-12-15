@@ -12,8 +12,8 @@ import { formatSeats, readReport, worldIdentity } from './report/index.js';
 const BENCH_OUT_DIR = 'bench-out';
 const INDEX_DIGITS = 3;
 const REPORT_EXT = '.json';
-/** The extensions DevTools recognises when loading each profile kind. */
-const PROFILE_EXT = { cpu: '.cpuprofile', alloc: '.heapprofile' } as const;
+/** The extensions DevTools recognises when loading each sampled profile kind; call counts are plain JSON. */
+const PROFILE_EXT = { cpu: '.cpuprofile', alloc: '.heapprofile', calls: '.calls.json' } as const;
 export type ProfileKind = keyof typeof PROFILE_EXT;
 
 export function benchOutDir(): string {

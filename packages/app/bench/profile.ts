@@ -142,7 +142,12 @@ export interface Frame {
   readonly parent: number | null;
 }
 
-function keyOf(node: CallTreeNode): string {
+/** A call frame's function as the tables name it. */
+export function displayName(callFrame: Runtime.CallFrame): string {
+  return callFrame.functionName === '' ? ANONYMOUS : callFrame.functionName;
+}
+
+export function keyOf(node: CallTreeNode): string {
   const { functionName, url, lineNumber } = node.callFrame;
   return `${functionName}\u0000${url}\u0000${lineNumber}`;
 }
@@ -183,7 +188,7 @@ export function subtreeCost(
 
 /** True when the same function already appears higher up this stack: its subtree is counted there,
  *  so counting it again would report a recursive function's time several times over. */
-function nestedInSelf(frames: ReadonlyMap<number, Frame>, frame: Frame): boolean {
+export function nestedInSelf(frames: ReadonlyMap<number, Frame>, frame: Frame): boolean {
   let parent = frame.parent;
   while (parent !== null) {
     const up = frames.get(parent);
@@ -195,12 +200,31 @@ function nestedInSelf(frames: ReadonlyMap<number, Frame>, frame: Frame): boolean
 }
 
 /** Codepoint order, the stable tie-break of equal self time (see ./report/summarize.ts). */
-function byCodepoint(a: string, b: string): number {
+export function byCodepoint(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** A profile reduced to its call tree and the cost each node holds itself, in the profiler's raw unit
+ *  (microseconds or bytes). */
+export interface CallTree {
+  readonly nodes: readonly CallTreeNode[];
+  readonly self: ReadonlyMap<number, number>;
+  readonly unit: ProfileSummary['unit'];
+  /** Raw units per reported unit. */
+  readonly perUnit: number;
+}
+
+export function cpuCallTree(profile: Profiler.Profile): CallTree {
+  return cpuSelfTree(profile.nodes, selfUsByNode(profile));
+}
+
+/** Any part of a CPU profile: `selfUs` holds the self microseconds to count per node. */
+export function cpuSelfTree(nodes: readonly CallTreeNode[], selfUs: ReadonlyMap<number, number>): CallTree {
+  return { nodes, self: selfUs, unit: 'ms', perUnit: US_PER_MS };
+}
+
 export function summarizeProfile(profile: Profiler.Profile): ProfileSummary {
-  return summarizeCpuSelf(profile.nodes, selfUsByNode(profile));
+  return summarizeCallTree(cpuCallTree(profile));
 }
 
 /** The summary of any part of a CPU profile: `selfUs` holds the self microseconds to count per node. */
@@ -208,19 +232,16 @@ export function summarizeCpuSelf(
   nodes: readonly CallTreeNode[],
   selfUs: ReadonlyMap<number, number>,
 ): ProfileSummary {
-  return summarizeCallTree(nodes, selfUs, 'ms', US_PER_MS);
+  return summarizeCallTree(cpuSelfTree(nodes, selfUs));
 }
 
 /** A sampling heap profile's nested tree as a node list, numbered in visit order: the declared type
  *  carries no node ids, and nothing here needs V8's own. */
-function flattenHeapTree(head: HeapProfiler.SamplingHeapProfileNode): {
-  readonly nodes: readonly CallTreeNode[];
-  readonly selfBytes: ReadonlyMap<number, number>;
-} {
+export function allocationCallTree(profile: HeapProfiler.SamplingHeapProfile): CallTree {
   const nodes: { id: number; callFrame: Runtime.CallFrame; children: number[] }[] = [];
   const selfBytes = new Map<number, number>();
   const stack: { readonly node: HeapProfiler.SamplingHeapProfileNode; readonly parent: number | null }[] = [
-    { node: head, parent: null },
+    { node: profile.head, parent: null },
   ];
   for (let entry = stack.pop(); entry !== undefined; entry = stack.pop()) {
     const id = nodes.length;
@@ -229,21 +250,15 @@ function flattenHeapTree(head: HeapProfiler.SamplingHeapProfileNode): {
     if (entry.parent !== null) nodes[entry.parent]?.children.push(id);
     for (const child of entry.node.children) stack.push({ node: child, parent: id });
   }
-  return { nodes, selfBytes };
+  return { nodes, self: selfBytes, unit: 'KB', perUnit: BYTES_PER_KB };
 }
 
 export function summarizeAllocations(profile: HeapProfiler.SamplingHeapProfile): ProfileSummary {
-  const { nodes, selfBytes } = flattenHeapTree(profile.head);
-  return summarizeCallTree(nodes, selfBytes, 'KB', BYTES_PER_KB);
+  return summarizeCallTree(allocationCallTree(profile));
 }
 
-/** `raw` per node in the profiler's unit (µs or bytes), reported divided by `perUnit`. */
-function summarizeCallTree(
-  nodes: readonly CallTreeNode[],
-  raw: ReadonlyMap<number, number>,
-  unit: ProfileSummary['unit'],
-  perUnit: number,
-): ProfileSummary {
+export function summarizeCallTree(tree: CallTree): ProfileSummary {
+  const { nodes, self: raw, unit, perUnit } = tree;
   const frames = framesOf(nodes);
   const totals = subtreeCost(frames, raw);
 
@@ -251,12 +266,12 @@ function summarizeCallTree(
   const byFile = new Map<string, number>();
   let sampled = 0;
   for (const frame of frames.values()) {
-    const { functionName, url, lineNumber, columnNumber } = frame.node.callFrame;
+    const { url, lineNumber, columnNumber } = frame.node.callFrame;
     const location = resolveLocation(url, lineNumber, columnNumber);
     const self = raw.get(frame.node.id) ?? 0;
     sampled += self;
     const row = byFunction.get(frame.key) ?? {
-      name: functionName === '' ? ANONYMOUS : functionName,
+      name: displayName(frame.node.callFrame),
       location: formatLocation(location),
       self: 0,
       total: 0,

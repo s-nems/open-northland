@@ -1,12 +1,23 @@
 /** The CPU or allocation profile's stdout tables. The `.cpuprofile` / `.heapprofile` beside them is
  *  the machine-readable twin, loadable in Chrome DevTools (and a CPU profile in Speedscope) for the
  *  call tree this flattens. */
+import type { CallCount, CallDelta, StoredCalls } from '../call-counts.js';
 import type { FunctionCost, ProfileSummary } from '../profile.js';
+import {
+  type CallerCost,
+  type FocusAttribution,
+  PASS_THROUGH_SHARE,
+  type SystemCost,
+} from '../profile-attribution.js';
 import type { TickSpike } from '../spike-profile.js';
 import { type Column, table } from './table.js';
 
 const TOP_FUNCTIONS = 40;
 const TOP_FILES = 25;
+
+const TOP_SYSTEMS = 20;
+const TOP_SYSTEM_FUNCTIONS = 5;
+const TOP_CALLERS = 15;
 
 const SPIKE_TOP_SELF = 10;
 const SPIKE_TOP_TOTAL = 15;
@@ -124,5 +135,104 @@ export function formatSpikes(spikes: readonly TickSpike[]): string {
   return [
     `the ${spikes.length} tick(s) the thread ran longest in, by function, from the profile's samples inside each`,
     ...spikes.flatMap(spikeSection),
+  ].join('\n');
+}
+
+/** Each system's subtree with the functions inside it that cost most themselves. */
+export function formatSystemBreakdown(systems: readonly SystemCost[], unit: ProfileSummary['unit']): string {
+  const lines = [
+    `top ${TOP_SYSTEMS} systems by total ${unit} (the frame under runHooked and its callees), ` +
+      `top ${TOP_SYSTEM_FUNCTIONS} self functions inside each`,
+  ];
+  for (const system of systems.slice(0, TOP_SYSTEMS)) {
+    lines.push(
+      `${system.name.padEnd(36)} ${amount(system.total).padStart(9)} ${unit} ${pct(system.totalPct).padStart(6)}  ${system.location}`,
+    );
+    for (const f of system.functions.slice(0, TOP_SYSTEM_FUNCTIONS)) {
+      lines.push(
+        `    ${f.name.padEnd(32)} ${amount(f.self).padStart(9)} ${unit} ${pct(f.selfPct).padStart(6)}  ${f.location}`,
+      );
+    }
+  }
+  return lines.join('\n');
+}
+
+function callerRows(rows: readonly CallerCost[], unit: ProfileSummary['unit']): readonly string[] {
+  return rows
+    .slice(0, TOP_CALLERS)
+    .map(
+      (r) =>
+        `    ${r.name.padEnd(36)} ${amount(r.cost).padStart(9)} ${unit} ${pct(r.pct).padStart(6)}  ${r.location}`,
+    );
+}
+
+export function formatFocus(focus: FocusAttribution, unit: ProfileSummary['unit']): string {
+  const { spec } = focus;
+  const named = spec.file === null ? spec.name : `${spec.name} in *${spec.file}*`;
+  if (focus.matched.length === 0) return `focus ${named}: no frame matched`;
+  return [
+    `focus ${named}: total ${amount(focus.total)} ${unit} (${pct(focus.totalPct)} of the profile), self ${amount(focus.self)} ${unit}`,
+    ...focus.matched.map((m) => `  matched ${m}`),
+    '  by direct caller',
+    ...callerRows(focus.byCaller, unit),
+    `  by asking caller (through callers that spend >= ${PASS_THROUGH_SHARE * 100}% of their total in it, up to the system)`,
+    ...callerRows(focus.byAsker, unit),
+    '  by system',
+    ...callerRows(focus.bySystem, unit),
+  ].join('\n');
+}
+
+/** `ticks` is how many ticks the counts cover. */
+export function formatCalls(counts: readonly CallCount[], ticks: number, top: number): string {
+  let total = 0;
+  for (const c of counts) total += c.calls;
+  const perTick = (calls: number): string => (calls / Math.max(ticks, 1)).toFixed(1);
+  return [
+    `call counts: ${perTick(total)} calls per tick over ${ticks} tick(s), ${counts.length} function(s) called; ` +
+      'exact and load-independent, harness included',
+    ...table(
+      [
+        { header: 'function', width: -34 },
+        { header: 'calls/tick', width: 12 },
+        { header: 'calls', width: 12 },
+        { header: '  file:line', width: -60 },
+      ],
+      counts.slice(0, top).map((c) => [c.name, perTick(c.calls), `${c.calls}`, `  ${c.location}`]),
+    ),
+  ].join('\n');
+}
+
+/** The functions whose calls per tick changed most against an earlier count. */
+export function formatCallDeltas(
+  before: StoredCalls,
+  after: StoredCalls,
+  deltas: readonly CallDelta[],
+  top: number,
+): string {
+  const total = (counts: StoredCalls): number =>
+    counts.functions.reduce((sum, fn) => sum + fn.calls, 0) / Math.max(counts.ticks, 1);
+  const signed = (value: number): string => `${value >= 0 ? '+' : ''}${value.toFixed(1)}`;
+  return [
+    `call count change against the earlier count: ${total(before).toFixed(1)} -> ${total(after).toFixed(1)} ` +
+      `calls per tick; state hash ${before.stateHash === after.stateHash ? 'same' : 'DIFFERENT'}` +
+      (before.ticks === after.ticks ? '' : `; ${before.ticks} vs ${after.ticks} ticks, compared per tick`),
+    ...table(
+      [
+        { header: 'function', width: -34 },
+        { header: 'before/tick', width: 13 },
+        { header: 'after/tick', width: 13 },
+        { header: 'change', width: 12 },
+        { header: '  file', width: -60 },
+      ],
+      deltas
+        .slice(0, top)
+        .map((d) => [
+          d.name,
+          d.beforePerTick.toFixed(1),
+          d.afterPerTick.toFixed(1),
+          signed(d.afterPerTick - d.beforePerTick),
+          `  ${d.file}`,
+        ]),
+    ),
   ].join('\n');
 }

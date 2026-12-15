@@ -8,6 +8,7 @@ untrustworthy and rerun. Profiled timings include overhead: never use them as co
 | What costs time as a settlement grows? | `npm run bench:map` |
 | Which function costs CPU time? | `npm run bench:profile` |
 | Which function allocates memory? | `ON_BENCH_PROFILE=alloc npm run bench:profile` |
+| How often is each function called per tick? | `ON_BENCH_PROFILE=calls npm run bench:profile` |
 | How does cost scale with settlers/fighters? | `npm run bench:sim` |
 | Did a change make the same world slower? | `npm run bench:compare` |
 | Is checkout B faster than checkout A on a shared machine? | `npm run bench:pair` |
@@ -74,6 +75,24 @@ ON_BENCH_PROFILE=alloc npm run bench:profile
 CPU mode writes `.cpuprofile` files and tables by function/file. Allocation mode writes `.heapprofile`
 files and bytes per tick. Open them in DevTools or Speedscope as appropriate.
 
+Both modes print each system's subtree cost (the system is the frame directly under the per-system
+hook `runHooked`) with its five heaviest self functions.
+
+| Variable | Effect |
+| --- | --- |
+| `ON_BENCH_PROFILE_SYSTEM=planner` | Narrow the self, total and file tables to one system's subtree; the schedule name or the function name (`plannerSystem`) |
+| `ON_BENCH_PROFILE_FOCUS=get@component-store` | Split one function's total by its direct callers, by the caller that asks for it and by system. The part after `@` matches the source path. The asking caller is the first frame up the stack that spends under half of its own total in the focused function, so wrappers like `tryGet` or `cellOf` are passed through; the system frame ends the walk |
+
+`ON_BENCH_PROFILE=calls` counts every call over the measured ticks with V8's precise coverage:
+calls per tick per function, source-mapped, writing the full list as `.calls.json`
+(`ON_BENCH_CALLS_TOP` rows printed, default 60). The counts are exact and load-independent, so they
+show work repeated more often than needed and prove that a change removed it. Counting starts before
+the warm-up and is reset after it, so only the measured ticks count. It deoptimizes every function as
+it starts and keeps calls out of inlining: each call written in the source counts once, inlined or not,
+and the counted ticks run many times slower than normal ones, so no timing is printed; keep
+`ON_BENCH_TICKS` in the hundreds. `ON_BENCH_CALLS_BEFORE=<earlier .calls.json>` prints the functions
+whose calls per tick changed most, matched by name and file so moved lines still match.
+
 CPU mode also breaks single ticks down by function: for each of the `ON_BENCH_SPIKE_TICKS` ticks the
 thread ran longest in (default 5, 0 turns it off) it prints the top functions by self and by total time
 from the samples inside that one tick, and the heaviest call path. Each tick's line gives its measured
@@ -93,7 +112,9 @@ ON_BENCH_CHECKPOINT=/tmp/late.checkpoint ON_BENCH_SKIP=40000 npm run bench:profi
 
 The first run builds the world, skips ticks and saves it. Later runs restore it before measuring.
 Warm-up still applies because restored caches are cold. Map, seed, the canonical session search
-(seats, tribes, difficulty, rules), IR version and restored state hash must match.
+(seats, tribes, difficulty, rules), IR version and restored state hash must match. Without
+`ON_BENCH_SESSION` or a per-field session knob, an existing checkpoint runs the session it was taken
+under.
 
 `ON_BENCH_CHECKPOINTS` saves extra checkpoints at absolute ticks. Writes are outside tick timings,
 but their allocations affect GC measurements. Example:
@@ -154,8 +175,10 @@ and reports changed state hashes as behavior changes.
 ### Side-by-side pairs
 
 ```bash
-ON_BENCH_SESSION='?map=...' ON_BENCH_CHECKPOINT=bench-out/late.t43200.checkpoint ON_BENCH_TICKS=2000 \
+ON_BENCH_CHECKPOINT=bench-out/late.t43200.checkpoint ON_BENCH_TICKS=2000 \
   ON_BENCH_WINDOWS=1 ON_BENCH_PAIR_LOAD=0.5 npm run bench:pair -- ../base-checkout . 3
+ON_BENCH_TICKS=2000 ON_BENCH_WINDOWS=1 npm run bench:pair -- ../base-checkout . 3 \
+  bench-out/fr.t60000.checkpoint bench-out/ml.t60000.checkpoint
 ```
 
 Runs the `bench:map` program of checkout A and checkout B at the same time, as many repeats as the
@@ -167,10 +190,18 @@ which must already exist. `ON_BENCH_JSON` and `ON_BENCH_CHECKPOINTS` are refused
 would write the same files. When one side fails, the other is stopped and the pair ends with that
 side's error and log path.
 
-Reports and logs land in `bench-out/pair/<name>/` as `r<repeat>-a.json` and `r<repeat>-b.json`. The
-summary prints each repeat's B/A ratio of tick mean, CPU ms/tick, alloc KB/tick and, with
+Checkpoints after the repeats make a suite (`ON_BENCH_PAIR_CHECKPOINTS`, a comma list): the pair
+runs at each in turn and ends with one row per checkpoint of median B/A tick mean, tick p99, CPU and
+alloc, whether the states matched, and the geometric mean over the checkpoints. Without a session knob
+each checkpoint's own session is passed to both sides, so a side whose build cannot read it from the
+checkpoint still runs the same world.
+
+Reports and logs land in `bench-out/pair/<name>/` as `r<repeat>-a.json` and `r<repeat>-b.json`, a
+suite's under one `<n>-<checkpoint>/` directory each. The
+summary prints each repeat's B/A ratio of tick mean, tick p99, CPU ms/tick, alloc KB/tick and, with
 `ON_BENCH_HEAP=retained`, the retained heap and the retained total (heap plus array buffers) at the end, their median and
-spread, and whether A and B ended in the same state. Reports of different worlds, run lengths or
+spread, the systems whose mean moved most in milliseconds with their B/A, and whether A and B ended in
+the same state. Reports of different worlds, run lengths or
 report formats are refused as `bench:compare` refuses them. Decide on the median, and only when it lies
 outside the spread of a same-code pair.
 
