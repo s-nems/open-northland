@@ -707,6 +707,8 @@ export function positionedInteractionCell(
   const p = world.get(entity, Position);
   const anchor = terrain.nodeAtClamped(nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y));
   const pool = positionedStanceCells(world, ctx, terrain, entity);
+  // The anchor alone answers the anchor, sealed away from `from` or not: no pocket check to run.
+  if (pool.length === 0 || (pool.length === 1 && pool[0] === anchor)) return anchor;
   return nearestOpenStance(terrain, stancePools(world, ctx, terrain).regions, pool, from) ?? anchor;
 }
 
