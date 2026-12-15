@@ -25,4 +25,20 @@ describe('keepKeyboardOnPanel', () => {
     lifetime.abort();
     document.body.replaceChildren();
   });
+
+  it('keeps the keyboard on the panel through a press on the map, never on a control', () => {
+    document.body.replaceChildren();
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const panel = document.body.appendChild(document.createElement('div'));
+    const field = panel.appendChild(document.createElement('input'));
+    const lifetime = new AbortController();
+    keepKeyboardOnPanel(canvas, panel, () => true, lifetime.signal);
+    const press = (): boolean => !canvas.dispatchEvent(new MouseEvent('mousedown', { cancelable: true }));
+    panel.focus();
+    expect(press()).toBe(true);
+    field.focus();
+    expect(press()).toBe(false);
+    lifetime.abort();
+    document.body.replaceChildren();
+  });
 });
