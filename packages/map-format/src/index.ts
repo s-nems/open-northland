@@ -136,6 +136,7 @@ export {
   type PageText,
   type ParagraphRole,
 } from './lower/page.js';
+export { plainArray } from './lower/plain.js';
 export { ScriptNotLowered } from './lower/refusal.js';
 export {
   type RelaidLattice,
