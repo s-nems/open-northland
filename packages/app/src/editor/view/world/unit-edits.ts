@@ -33,8 +33,9 @@ export interface UnitJoin {
   readonly tribes: SeatTribe;
   /** The entity each unit the world placed stands as. */
   readonly entities: ReadonlyMap<UnitId, Entity>;
-  /** For each look ({@link lookOf}), the first unit of it the world placed. */
-  readonly templates: ReadonlyMap<string, Placed>;
+  /** The first unit of look `look` ({@link lookOf}) the world placed. Read the first time an edit asks,
+   *  since a world drawn as built asks none. */
+  template(look: string): Placed | undefined;
   /** One past the highest id of the world's entities. */
   readonly nextId: number;
 }
@@ -46,9 +47,24 @@ export interface DrawnUnits {
   readonly edited: ReadonlySet<UnitId>;
 }
 
-const placeKey = (kind: PlacedKind, hx: number, hy: number): string => `${kind}:${hx},${hy}`;
+/** Each placed kind's place in a {@link placeKey}. */
+const KIND_CODES: Readonly<Record<PlacedKind, number>> = {
+  building: 0,
+  person: 1,
+  vehicle: 2,
+  signpost: 3,
+  animal: 4,
+};
+/** Past every node coordinate a map's units and entities stand on, either side of 0, so a kind, a row
+ *  and a column pack into one exact number: a map is at most a few thousand nodes a side. */
+const NODE_SPAN = 2 ** 20;
+const NODE_OFFSET = NODE_SPAN / 2;
 
-function listed<Item>(lists: Map<string, Item[]>, key: string): Item[] {
+/** A kind on a node as one number, which a map keys faster than a text. */
+const placeKey = (kind: PlacedKind, hx: number, hy: number): number =>
+  (KIND_CODES[kind] * NODE_SPAN + hy + NODE_OFFSET) * NODE_SPAN + hx + NODE_OFFSET;
+
+function listed<Item>(lists: Map<number, Item[]>, key: number): Item[] {
   let list = lists.get(key);
   if (list === undefined) {
     list = [];
@@ -107,7 +123,7 @@ const ofSeatPeople = (unit: Unit): unit is Extract<Unit, { readonly kind: 'perso
 export function joinUnits(snapshot: WorldSnapshot, placed: PlacedUnits): UnitJoin {
   const { units } = placed;
   const tribes = seatTribes(placed);
-  const standing = new Map<string, Entity[]>();
+  const standing = new Map<number, Entity[]>();
   let nextId = 0;
   for (const entity of snapshot.entities) {
     nextId = Math.max(nextId, entity.id + 1);
@@ -117,10 +133,11 @@ export function joinUnits(snapshot: WorldSnapshot, placed: PlacedUnits): UnitJoi
     const { hx, hy } = nodeOfPosition(position.x, position.y);
     listed(standing, placeKey(kind, hx, hy)).push(entity);
   }
-  const onNodes = new Map<string, Unit[]>();
+  const onNodes = new Map<number, Unit[]>();
   for (const unit of units) listed(onNodes, placeKey(placedKindOf(unit), unit.hx, unit.hy)).push(unit);
   const entities = new Map<UnitId, Entity>();
-  const templates = new Map<string, Placed>();
+  /** The units joined, in the order the first of each look is taken in. */
+  const joined: Placed[] = [];
   for (const [key, here] of onNodes) {
     const there = standing.get(key);
     if (there?.length !== here.length) continue;
@@ -128,16 +145,25 @@ export function joinUnits(snapshot: WorldSnapshot, placed: PlacedUnits): UnitJoi
       const entity = there[at];
       if (entity === undefined) continue;
       entities.set(unit.id, entity);
-      const look = lookOf(unit, tribes);
-      if (!templates.has(look)) templates.set(look, { unit, entity });
+      joined.push({ unit, entity });
     }
   }
+  let templates: Map<string, Placed> | null = null;
   return {
     snapshot,
     units: new Map(units.map((unit) => [unit.id, unit])),
     tribes,
     entities,
-    templates,
+    template(look) {
+      if (templates === null) {
+        templates = new Map();
+        for (const placed of joined) {
+          const its = lookOf(placed.unit, tribes);
+          if (!templates.has(its)) templates.set(its, placed);
+        }
+      }
+      return templates.get(look);
+    },
     nextId,
   };
 }
@@ -197,7 +223,7 @@ export function drawUnitEdits(join: UnitJoin, placed: PlacedUnits): DrawnUnits {
     if (built === unit && !(ofSeatPeople(unit) && join.tribes(unit.seat) !== tribes(unit.seat))) continue;
     const entity = join.entities.get(unit.id);
     const look = lookOf(unit, tribes);
-    const template = join.templates.get(look);
+    const template = join.template(look);
     if (built !== undefined && entity !== undefined) {
       const sameLook = lookOf(built, join.tribes) === look;
       if (
