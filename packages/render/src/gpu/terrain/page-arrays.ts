@@ -57,9 +57,9 @@ function samplerOptions(style: TextureStyle): TextureStyleOptions {
 /**
  * Ground pages of one shape as layers of a WebGL 2 texture array, so a ground mesh binds one texture
  * whatever pages it draws. A page takes the next layer on first sight. The GPU copy is allocated at
- * its first bind for the pages known then, and a layer is uploaded once a mesh drawing it is built, so
- * a map uploads the pages of the blocks it shows. The pages keep their own sources, which stay off
- * the GPU unless something else draws them.
+ * its first bind for the pages known then, and a layer is uploaded once a cull shows a mesh drawing
+ * it, so a map uploads the pages of the blocks it shows. The pages keep their own sources, which stay
+ * off the GPU unless something else draws them.
  */
 export class GroundPageArray extends TextureSource {
   private readonly shape: string;
@@ -108,7 +108,7 @@ export class GroundPageArray extends TextureSource {
     return layer;
   }
 
-  /** Mark `layers` as drawn by a built mesh; a GPU copy uploads the new ones now. */
+  /** Mark `layers` as drawn by a mesh shown; a GPU copy uploads the new ones now. */
   want(layers: Iterable<number>): void {
     let added = false;
     for (const layer of layers) {

@@ -315,6 +315,29 @@ describe('TerrainLayer meshed as a cull shows its blocks', () => {
   });
 });
 
+describe('TerrainLayer page uploads', () => {
+  it('has a page uploaded once a cull shows a block drawing it, the map meshed at once or not', () => {
+    const wanted: number[] = [];
+    const want = vi
+      .spyOn(GroundPageArray.prototype, 'want')
+      .mockImplementation((layers: Iterable<number>) => void wanted.push(...layers));
+    try {
+      const layer = fullSet(lanesOf({ lake: true, lost: false }));
+      expect(wanted).toEqual([]);
+      layer.cull({ minX: 0, maxX: 1, minY: 0, maxY: 1 });
+      const [first] = layer.blocks.children;
+      const drawn = new Set(
+        (first === undefined ? [] : meshesOf(first)).flatMap((mesh) =>
+          Array.from(mesh.geometry.getBuffer('aPage').data),
+        ),
+      );
+      expect(new Set(wanted)).toEqual(drawn);
+    } finally {
+      want.mockRestore();
+    }
+  });
+});
+
 describe('TerrainLayer.updateRegion', () => {
   it('moves the vertices of a height edit in place to the geometry a full set of the edited map builds', () => {
     // Centred on a block corner, the edit reaches four blocks, and it lifts the map's highest ground.

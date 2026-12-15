@@ -73,6 +73,12 @@ interface Batch {
   cursor: number;
 }
 
+/** The array and layers each shaded mesh samples its pages from. */
+const meshPages = new WeakMap<
+  Container,
+  { readonly array: GroundPageArray; readonly layers: readonly number[] }
+>();
+
 /** One mesh to build: its batches in triangle order, and the array a shaded mesh samples them from. */
 interface MeshPlan {
   readonly batches: readonly Batch[];
@@ -347,8 +353,9 @@ export class BlockWriter {
       mesh.tint = batch.tint;
       return mesh;
     }
-    array.want(plan.batches.map((drawn) => drawn.layered?.layer ?? 0));
-    return new Mesh({ geometry, texture, shader: this.materials.shaded(array) });
+    const mesh = new Mesh({ geometry, texture, shader: this.materials.shaded(array) });
+    meshPages.set(mesh, { array, layers: plan.batches.map((drawn) => drawn.layered?.layer ?? 0) });
+    return mesh;
   }
 }
 
@@ -362,6 +369,15 @@ function doubledInts(array: Int32Array<ArrayBuffer>): Int32Array<ArrayBuffer> {
   const doubled = new Int32Array(2 * array.length);
   doubled.set(array);
   return doubled;
+}
+
+/** Have the page arrays upload the pages `block`'s meshes draw, as a cull shows it: a page reaches the
+ *  GPU when the first block drawing it does. */
+export function uploadDrawnPages(block: Container): void {
+  for (const child of block.children) {
+    const pages = meshPages.get(child);
+    pages?.array.want(pages.layers);
+  }
 }
 
 /** Free a block's meshes, their geometry with its buffers and their container; the shaders and page

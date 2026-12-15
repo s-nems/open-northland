@@ -9,7 +9,7 @@ import {
 import type { SceneTerrain } from '../../data/scene/index.js';
 import { type CellBox, type ElevationField, growBox, nodeCell } from '../../data/terrain/index.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
-import { destroyTerrainMeshes, POSITION_BYTES } from './block-writer.js';
+import { destroyTerrainMeshes, POSITION_BYTES, uploadDrawnPages } from './block-writer.js';
 import {
   type BlockMesher,
   blockKeyOf,
@@ -49,7 +49,7 @@ export class GroundBlocks {
   private paddedLift: number;
   private readonly columns: number;
   private readonly rows: number;
-  /** The blocks shown, by key: every block until the first {@link cull}. */
+  /** The blocks shown, by key: none until the first {@link cull}. */
   private shown = new Set<number>();
   /** The set the next {@link cull} fills, kept to spare an allocation a cull. */
   private next = new Set<number>();
@@ -67,8 +67,8 @@ export class GroundBlocks {
     const first = meshing === 'now' ? mesher : UNMESHED;
     for (const chunk of buildChunks(parent, terrain, this.paddedLift, first)) {
       const key = blockKeyOf(chunk.c0, chunk.r0, terrain.width);
+      chunk.container.visible = false;
       this.byKey.set(key, chunk);
-      this.shown.add(key);
       if (meshing === 'whenShown') this.stale.add(key);
     }
   }
@@ -79,9 +79,9 @@ export class GroundBlocks {
 
   /**
    * Show the blocks whose box meets `vp` and hide the ones shown before that no longer do, handing each
-   * block whose visibility changed to `changed`. A view meets only the blocks of the grid bands its box
-   * reaches, a block wider than the half tile and the lift its box sticks out by, so a cull walks those
-   * bands and the blocks it showed last, not the map.
+   * block whose visibility changed to `changed`; a block shown uploads the pages it draws. A view meets
+   * only the blocks of the grid bands its box reaches, a block wider than the half tile and the lift its
+   * box sticks out by, so a cull walks those bands and the blocks it showed last, not the map.
    */
   cull(vp: Viewport, changed: (chunk: TerrainChunk) => void): void {
     const next = this.next;
@@ -107,6 +107,7 @@ export class GroundBlocks {
       const chunk = this.byKey.get(key);
       if (chunk === undefined || chunk.container.visible) continue;
       chunk.container.visible = true;
+      uploadDrawnPages(chunk.container);
       changed(chunk);
     }
     this.next = this.shown;
@@ -174,6 +175,7 @@ export class GroundBlocks {
   private remesh(old: TerrainChunk): TerrainChunk {
     const chunk = meshBlock(this.terrain, old.c0, old.r0, this.paddedLift, this.mesher);
     chunk.container.visible = old.container.visible;
+    if (chunk.container.visible) uploadDrawnPages(chunk.container);
     const index = this.parent.getChildIndex(old.container);
     destroyTerrainMeshes(old.container);
     this.parent.addChildAt(chunk.container, index);

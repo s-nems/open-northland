@@ -19,7 +19,12 @@ import {
   triangleUVs,
 } from '../../data/terrain/index.js';
 import { PAIR_BY_CORNERS } from '../../data/terrain/transition-pairs.js';
-import { BlockWriter, destroyTerrainMeshes, type TerrainLayerKind } from './block-writer.js';
+import {
+  BlockWriter,
+  destroyTerrainMeshes,
+  type TerrainLayerKind,
+  uploadDrawnPages,
+} from './block-writer.js';
 import {
   blockKeyOf,
   blockKeysMeeting,
@@ -164,7 +169,9 @@ export class RoadLayer {
 
   cullChunk(chunk: TerrainChunk): void {
     const mesh = this.meshes.get(this.chunkKeyOf(chunk.c0, chunk.r0));
-    if (mesh !== undefined) mesh.visible = chunk.container.visible;
+    if (mesh === undefined || mesh.visible === chunk.container.visible) return;
+    mesh.visible = chunk.container.visible;
+    if (mesh.visible) uploadDrawnPages(mesh);
   }
 
   /** Take a ground block meshed again in place of the one it replaced. */
@@ -286,6 +293,7 @@ export class RoadLayer {
     const container = new Container();
     for (const child of this.writer.meshes()) container.addChild(child);
     container.visible = chunk.container.visible;
+    if (container.visible) uploadDrawnPages(container);
     this.container.addChild(container);
     this.meshes.set(key, container);
   }
