@@ -214,6 +214,10 @@ async function buildDrawnScope(
     if (scene === null) return null;
     await boot.begin('shaders');
     await linking;
+    // The view mounts in a task, as after a link, never inside the frame the step painted: there the
+    // shell's first layout would move the camera before the map's first frame, whose order of visits
+    // decides which spot's ground the grounded feet that share a bake take their colours from.
+    await new Promise((resolve) => setTimeout(resolve));
     drawn = drawScope(model, subMap, canvas, app, scene);
     return drawn;
   } finally {
