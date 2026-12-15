@@ -167,10 +167,11 @@ function addCounts(
   counts: Uint16Array,
   slots: ReadonlySet<number> | readonly number[],
   delta: number,
+  tally = true,
 ): void {
   const add = (slot: number) => {
     counts[slot] = (counts[slot] ?? 0) + delta;
-    tallyChange(grid, slot);
+    if (tally) tallyChange(grid, slot);
   };
   // Never through an iterator: a rebuild walks the landscape layer's sets before its loop is optimized.
   if (Array.isArray(slots)) for (let at = 0; at < slots.length; at++) add(slots[at] as number);
@@ -211,21 +212,33 @@ function fieldCounts(grid: PlacementGrid, field: StampField): Uint16Array | null
 
 /** `delta` onto each stamped slot's count, tallying every slot's region; counts and tallies are sums,
  *  so the order the slots come in does not matter. */
-function applySlots(grid: PlacementGrid, slots: StampedSlots, length: number, delta: number): void {
+function applySlots(
+  grid: PlacementGrid,
+  slots: StampedSlots,
+  length: number,
+  delta: number,
+  tally: boolean,
+): void {
   for (let i = 0; i < length; i++) {
     const code = slots[i] as number;
     const slot = code >>> FIELD_BITS;
     // Codes are written only by captureSlots, from a StampField.
     const counts = fieldCounts(grid, (code & FIELD_MASK) as StampField);
     if (counts !== null) counts[slot] = (counts[slot] ?? 0) + delta;
-    tallyChange(grid, slot);
+    if (tally) tallyChange(grid, slot);
   }
 }
 
-function applyLandscapeLayer(grid: PlacementGrid, layer: LandscapeLayer, delta: number): void {
-  addCounts(grid, grid.obstacle, layer.blocks.walk, delta);
-  addCounts(grid, grid.exclusion, layer.blocks.build, delta);
-  addCounts(grid, grid.obstacle, layer.forbidden, delta);
+/** The landscape layer's counts, tallied unless a rebuild stamps them, whose new epoch changes every key. */
+function applyLandscapeLayer(
+  grid: PlacementGrid,
+  layer: LandscapeLayer,
+  delta: number,
+  tally: boolean,
+): void {
+  addCounts(grid, grid.obstacle, layer.blocks.walk, delta, tally);
+  addCounts(grid, grid.exclusion, layer.blocks.build, delta, tally);
+  addCounts(grid, grid.obstacle, layer.forbidden, delta, tally);
 }
 
 /** Replay the landscape views minted after `held` up to `current`, cell by cell, so a script edit costs
@@ -328,16 +341,20 @@ function rebuildGrid(
   grid.buildingZone.fill(0);
   grid.upgradeReserve.fill(0);
   const landscape = liveLandscapeLayer(world, terrain);
-  applyLandscapeLayer(grid, landscape, STAMP);
+  // The new epoch changes every change key at once, so the stamps of the rebuild itself go untallied.
+  let rebuilding = true;
+  applyLandscapeLayer(grid, landscape, STAMP, false);
+  const journal = startBlockerJournal<number>(world, {
+    capture: (w, store, e, into) => captureSlots(grid, w, content, store, e, into),
+    apply: (slots, length) => applySlots(grid, slots, length, STAMP, !rebuilding),
+    withdraw: (slots, length) => applySlots(grid, slots, length, WITHDRAW, true),
+  });
+  rebuilding = false;
   return {
     content,
     terrain,
     grid,
-    journal: startBlockerJournal<number>(world, {
-      capture: (w, store, e, into) => captureSlots(grid, w, content, store, e, into),
-      apply: (slots, length) => applySlots(grid, slots, length, STAMP),
-      withdraw: (slots, length) => applySlots(grid, slots, length, WITHDRAW),
-    }),
+    journal,
     landscape,
     rebuilds: (reuse?.rebuilds ?? 0) + 1,
     scratch: reuse?.scratch,
@@ -403,7 +420,7 @@ export function placementGridRebuilds(world: World): number {
 function stampBlockerGrid(world: World, content: ContentSet, grid: PlacementGrid): void {
   const w = grid.terrain.width;
   const h = grid.terrain.height;
-  applyLandscapeLayer(grid, liveLandscapeLayer(world, grid.terrain), STAMP);
+  applyLandscapeLayer(grid, liveLandscapeLayer(world, grid.terrain), STAMP, false);
   eachBlockerCell(world, content, (x, y, channel) => {
     const field = channelStampField(channel);
     if (field === null) return;
