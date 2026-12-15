@@ -138,8 +138,8 @@ class DepthBand extends Container {
       super.collectRenderablesSimple(instructionSet, renderer, layer);
   }
 
-  /** Stable merge by depth, then by arrival since `sortFrom` (see {@link tieOf}); invalidates this band's
-   *  instructions only when its painter order changed. */
+  /** Stable merge sort by depth, then by arrival since `sortFrom` (see {@link tieOf}); invalidates this
+   *  band's instructions only when its painter order changed. */
   sortByDepth(scratch: SortScratch, sortFrom: number): void {
     const children = this.children;
     const n = children.length;
@@ -161,33 +161,46 @@ class DepthBand extends Container {
       const db = depths[b] ?? 0;
       return da < db || (da === db && (ties[a] ?? 0) <= (ties[b] ?? 0));
     };
-    const entries = scratch.entries;
-    const merged = scratch.merged;
-    const mergedTies = scratch.mergedTies;
-    // Stable merge preserves the order of settled children at one depth, as Pixi's stable sort does.
-    for (let width = 1; width < n; width *= 2) {
-      for (let start = 0; start < n; start += width * 2) {
-        const mid = Math.min(n, start + width),
-          end = Math.min(n, mid + width);
-        let left = start,
-          right = mid;
-        for (let i = start; i < end; i++) {
-          const takeLeft = left < mid && (right >= end || before(left, right));
-          const from = takeLeft ? left++ : right++;
-          entries[i] = children[from];
-          merged[i] = depths[from] ?? 0;
-          mergedTies[i] = ties[from] ?? 0;
-        }
-      }
-      for (let i = 0; i < n; i++) {
-        const child = entries[i];
-        if (child !== undefined) children[i] = child;
-        depths[i] = merged[i] ?? 0;
-        ties[i] = mergedTies[i] ?? 0;
-      }
+    // The children up to the first one out of order are sorted, most of a band whose new arrivals were
+    // appended: sort the rest, then merge the two runs.
+    let sorted = 1;
+    while (sorted < n && before(sorted - 1, sorted)) sorted++;
+    for (let width = 1; width < n - sorted; width *= 2) {
+      for (let start = sorted; start < n; start += width * 2)
+        this.mergeRuns(scratch, before, start, Math.min(n, start + width), Math.min(n, start + width * 2));
     }
+    this.mergeRuns(scratch, before, 0, sorted, n);
     scratch.clear(n);
     this.renderGroup.structureDidChange = true;
+  }
+
+  /** Stable merge of the sorted runs `[start, mid)` and `[mid, end)`: of equal keys the first run's go
+   *  first, as Pixi's stable sort keeps the settled children of one depth in order. */
+  private mergeRuns(
+    scratch: SortScratch,
+    before: (a: number, b: number) => boolean,
+    start: number,
+    mid: number,
+    end: number,
+  ): void {
+    if (mid >= end) return;
+    const children = this.children;
+    const { depths, ties, entries, merged, mergedTies } = scratch;
+    let left = start;
+    let right = mid;
+    for (let i = start; i < end; i++) {
+      const takeLeft = left < mid && (right >= end || before(left, right));
+      const from = takeLeft ? left++ : right++;
+      entries[i] = children[from];
+      merged[i] = depths[from] ?? 0;
+      mergedTies[i] = ties[from] ?? 0;
+    }
+    for (let i = start; i < end; i++) {
+      const child = entries[i];
+      if (child !== undefined) children[i] = child;
+      depths[i] = merged[i] ?? 0;
+      ties[i] = mergedTies[i] ?? 0;
+    }
   }
 }
 
