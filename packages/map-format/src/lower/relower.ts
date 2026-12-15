@@ -2,6 +2,7 @@ import type {
   ContentNameAliases,
   ContentNameSpace,
   GroundKind,
+  GroundLattice,
   NodeBox,
   TerrainMapFile,
 } from '@open-northland/data';
@@ -14,7 +15,7 @@ import {
 } from '@open-northland/data';
 import { CONTENT_NAME_ALIASES } from '../content/aliases.js';
 import { continentLabels, NO_CONTINENT } from '../derive/continents.js';
-import { type GroundTable, patternGrounds } from '../derive/ground.js';
+import { type GroundLanes, type GroundTable, patternGrounds } from '../derive/ground.js';
 import { roughnessOfBox } from '../derive/roughness.js';
 import { shadeRule } from '../derive/shade.js';
 import type { DecodedTerrain } from '../terrain/decoded.js';
@@ -88,38 +89,21 @@ export function relowerTerrain(
     reached,
     change.nodes === null ? null : clampNodes(change.nodes, nodeWidth, nodeHeight),
   );
-  // A node's edges also read the kinds of the nodes beside it.
-  const latticeBox = reached === null ? null : growNodes(reached, 1, nodeWidth, nodeHeight);
-  let kindLane: ArrayLike<number> = lattice.kinds;
-  if (latticeBox !== null) {
-    const kindsOf = patternGrounds(terrain.ground, grounds).map(({ kind }) => kind);
-    // An index past the dictionary walks as land, as `groundLatticeOf` reads it.
-    const triangleKinds = (lane: ArrayLike<number>): Uint8Array => {
-      const out = new Uint8Array(lane.length);
-      for (let i = 0; i < lane.length; i++) out[i] = kindsOf[lane[i] ?? 0] ?? GROUND_LAND;
-      return out;
-    };
-    const next = { kinds: lattice.kinds.slice(), edges: lattice.edges.slice() };
-    writeGroundLatticeBox(
-      next,
-      width,
-      height,
-      triangleKinds(terrain.ground.a) as ArrayLike<GroundKind>,
-      triangleKinds(terrain.ground.b) as ArrayLike<GroundKind>,
-      latticeBox,
-    );
-    if (anyDiffers(previous.lattice.kinds, next.kinds, latticeBox, nodeWidth)) {
-      const labels = continentLabels(next.kinds, nodeWidth, nodeHeight);
+  let latticeBox: NodeBox | null = null;
+  if (cells !== null) {
+    const relaid = relaidGroundLattice(lattice, width, height, terrain.ground, grounds, cells);
+    if (relaid.kindsChanged) {
+      const labels = continentLabels(relaid.lattice.kinds, nodeWidth, nodeHeight);
       roughBox = union(roughBox, reachChanged(previous.continents, labels, nodeWidth));
       continents = Array.from(labels);
     }
-    lattice = next;
-    kindLane = next.kinds;
+    lattice = relaid.lattice;
+    latticeBox = relaid.nodes;
   }
   let roughness = previous.roughness;
   if (roughBox !== null) {
     const box = roughBox;
-    const values = roughnessOfBox(terrain, grounds, kindLane, continents, box);
+    const values = roughnessOfBox(terrain, grounds, lattice.kinds, continents, box);
     const columns = box.maxHx - box.minHx + 1;
     const out = roughness.slice();
     for (let hy = box.minHy; hy <= box.maxHy; hy++) {
@@ -170,6 +154,56 @@ export function relowerTerrain(
     lattice,
   };
   return { map, nodes: union(union(latticeBox, roughBox), blocksOf(cells)) };
+}
+
+/** A ground lattice laid again over the cells of a change. */
+export interface RelaidLattice {
+  readonly lattice: GroundLattice;
+  /** Every node whose kind or edges may differ from the lattice before. */
+  readonly nodes: NodeBox;
+  /** Whether a node took another kind, which the continents follow. */
+  readonly kindsChanged: boolean;
+}
+
+/**
+ * `previous`, the lattice of a `width x height`-cell map's ground, laid again for `ground`, which
+ * differs from the ground it was laid of only in the cells of `cells`: equal to `groundLatticeOf` of
+ * the whole ground, at a cost that follows the box but for copying the lattice.
+ */
+export function relaidGroundLattice(
+  previous: GroundLattice,
+  width: number,
+  height: number,
+  ground: GroundLanes,
+  grounds: GroundTable,
+  cells: TerrainCellBox,
+): RelaidLattice {
+  const nodeWidth = width * HALF_CELLS_PER_CELL;
+  const nodeHeight = height * HALF_CELLS_PER_CELL;
+  // A node's edges also read the kinds of the nodes beside it.
+  const box = growNodes(
+    touchedNodes(clampCells(cells, width, height), nodeWidth, nodeHeight),
+    1,
+    nodeWidth,
+    nodeHeight,
+  );
+  const kindsOf = patternGrounds(ground, grounds).map(({ kind }) => kind);
+  // An index past the dictionary walks as land, as `groundLatticeOf` reads it.
+  const triangleKinds = (lane: ArrayLike<number>): Uint8Array => {
+    const out = new Uint8Array(lane.length);
+    for (let i = 0; i < lane.length; i++) out[i] = kindsOf[lane[i] ?? 0] ?? GROUND_LAND;
+    return out;
+  };
+  const lattice = { kinds: previous.kinds.slice(), edges: previous.edges.slice() };
+  writeGroundLatticeBox(
+    lattice,
+    width,
+    height,
+    triangleKinds(ground.a) as ArrayLike<GroundKind>,
+    triangleKinds(ground.b) as ArrayLike<GroundKind>,
+    box,
+  );
+  return { lattice, nodes: box, kindsChanged: anyDiffers(previous.kinds, lattice.kinds, box, nodeWidth) };
 }
 
 /** `lane` with the cells of `box` taken from `from`; `lane` itself without a box. */

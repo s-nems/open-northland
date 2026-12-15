@@ -37,13 +37,21 @@ export interface GroundContent {
   readonly houseWater: HouseWaterOf;
 }
 
-/** The ground of a `width x height`-cell terrain of `lattice`, its continents made once asked for. */
-export function mapGround(lattice: GroundLattice, width: number, height: number): MapGround {
+/** The ground of a `width x height`-cell terrain of `lattice`, its continents made once asked for, or
+ *  taken from `alike`, a ground whose lattice holds the same node kinds. */
+export function mapGround(
+  lattice: GroundLattice,
+  width: number,
+  height: number,
+  alike?: MapGround,
+): MapGround {
   let labels: Uint32Array | null = null;
   return {
     lattice,
     continents: () =>
-      (labels ??= continentLabels(lattice.kinds, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL)),
+      (labels ??=
+        alike?.continents() ??
+        continentLabels(lattice.kinds, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL)),
   };
 }
 

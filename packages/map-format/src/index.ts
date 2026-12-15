@@ -130,8 +130,10 @@ export {
 } from './lower/page.js';
 export { ScriptNotLowered } from './lower/refusal.js';
 export {
+  type RelaidLattice,
   type ReloweredSource,
   type ReloweredTerrain,
+  relaidGroundLattice,
   relowerTerrain,
   type TerrainCellBox,
   type TerrainChange,

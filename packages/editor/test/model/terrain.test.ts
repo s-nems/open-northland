@@ -11,6 +11,9 @@ import {
   NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
+  redecodedTerrainOf,
+  TERRAIN_LANES,
+  type TerrainLane,
 } from '../../src/model/terrain.js';
 import {
   FIXTURE_TINT,
@@ -63,5 +66,20 @@ describe('editor terrain', () => {
     const terrain = editorTerrainOf(decodeTerrain(document));
     expect([9, 2].map((node) => terrain.lanes.objectChest[node])).toEqual([CHEST_TYPES.wolves, NO_CHEST]);
     expect(textOf(encodeTerrain(decodedTerrainOf(terrain)))).toBe(textOf(document));
+  });
+
+  it('gathers again only the sets of the lanes and names that changed, as a whole decoding does', () => {
+    const terrain = editorTerrainOf(decodeTerrain(terrainDocument()));
+    let decoded = decodedTerrainOf(terrain);
+    // Each lane changed at its second index in turn, then the object names grown.
+    for (const lane of Object.keys(TERRAIN_LANES) as TerrainLane[]) {
+      const values = terrain.lanes[lane];
+      values[1] = values[1] === 0 ? 1 : 0;
+      decoded = redecodedTerrainOf(decoded, terrain, { lanes: new Set([lane]), names: new Set() });
+      expect(decoded, lane).toEqual(decodedTerrainOf(terrain));
+    }
+    terrain.names.objects.push('stone 02');
+    decoded = redecodedTerrainOf(decoded, terrain, { lanes: new Set(), names: new Set(['objects']) });
+    expect(decoded).toEqual(decodedTerrainOf(terrain));
   });
 });

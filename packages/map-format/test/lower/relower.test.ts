@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL, type NodeBox, type TerrainMapFile } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { groundTable } from '../../src/derive/ground.js';
-import { relowerTerrain, type TerrainCellBox } from '../../src/lower/relower.js';
+import { groundLatticeOf, groundTable } from '../../src/derive/ground.js';
+import { relaidGroundLattice, relowerTerrain, type TerrainCellBox } from '../../src/lower/relower.js';
 import { lowerTerrain } from '../../src/lower/terrain.js';
 import type { DecodedTerrain } from '../../src/terrain/decoded.js';
 import { MAP_FORMAT_VERSION } from '../../src/version.js';
@@ -238,6 +238,22 @@ describe('terrain lowered again after a change', () => {
       for (let column = box.minCol; column <= box.maxCol; column++) elevation[row * WIDTH + column] = 9;
     const relowered = relowerTerrain(previous, { ...terrain, elevation }, TABLE, { cells: box, nodes: null });
     expect(relowered?.map.continents).toBe(previous.continents);
+  });
+
+  it('lays the ground lattice again over a changed box as the whole ground lays it', () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const roll = rolls(round + 1);
+      const terrain = randomTerrain(roll);
+      const before = groundLatticeOf(WIDTH, HEIGHT, terrain.ground, TABLE);
+      const cells = randomCellBox(roll);
+      const after = edited(terrain, roll, cells, null);
+      const relaid = relaidGroundLattice(before, WIDTH, HEIGHT, after.ground, TABLE, cells);
+      const whole = groundLatticeOf(WIDTH, HEIGHT, after.ground, TABLE);
+      expect(relaid.lattice, `round ${round}`).toEqual(whole);
+      expect(relaid.kindsChanged, `round ${round}`).toBe(
+        whole.kinds.some((kind, at) => kind !== before.kinds[at]),
+      );
+    }
   });
 
   it('lowers changed landscape objects alone, as the whole lowering does', () => {

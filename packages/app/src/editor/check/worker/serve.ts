@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data';
 import {
   type GameStageFindings,
   gameStageFindings,
@@ -6,7 +7,16 @@ import {
   type MapGround,
   mapGround,
 } from '@open-northland/editor/check';
-import { changed, decodedTerrainOf, type EditorTerrain, type MapContent } from '@open-northland/editor/model';
+import {
+  changed,
+  decodedTerrainOf,
+  type MapContent,
+  type MapScopeModel,
+  type PostedChange,
+  redecodedTerrainOf,
+  type TerrainDictionary,
+  type TerrainLane,
+} from '@open-northland/editor/model';
 import { houseKey } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
@@ -15,6 +25,8 @@ import {
   groundLatticeOf,
   groundTable,
   type MapContentNames,
+  relaidGroundLattice,
+  type TerrainCellBox,
 } from '@open-northland/map-format';
 import type { CheckRequest, CheckResponse } from './protocol.js';
 
@@ -24,23 +36,36 @@ export interface CheckPort {
   onmessage: ((event: { readonly data: CheckRequest }) => void) | null;
 }
 
+/** A scope's terrain in the format's form, and what the terrain changed in since it was read. */
+interface Decoded {
+  readonly decoded: DecodedTerrain;
+  readonly lanes: Set<TerrainLane>;
+  readonly names: Set<TerrainDictionary>;
+}
+
 interface Session {
   map: MapContent;
   readonly names: MapContentNames;
   readonly ground: GroundTable;
   readonly isHeadquarters: HeadquartersTest;
   readonly houseWater: HouseWaterOf;
-  /** Each terrain in the format's form and its ground, until a change puts another terrain in its
-   *  scope. */
-  readonly decoded: WeakMap<EditorTerrain, DecodedTerrain>;
-  readonly grounds: WeakMap<EditorTerrain, MapGround>;
+  /** Each scope's terrain in the format's form, until a change puts a terrain of another size or
+   *  another sub-map in the scope. */
+  readonly decoded: Map<SubMapId | null, Decoded>;
+  /** The main map's ground with the cells its ground lanes changed in since, laid again where they
+   *  changed; null until read, and after a change of its patterns, its size or a ground lane whole. */
+  mainGround: { readonly ground: MapGround; changed: TerrainCellBox | null } | null;
 }
+
+/** The lanes and the dictionary the ground of the checks is read from. */
+const GROUND_LANES: ReadonlySet<TerrainLane> = new Set<TerrainLane>(['groundA', 'groundB']);
+const GROUND_NAMES: TerrainDictionary = 'patterns';
 
 /**
  * Serves the checks of one open map off the page's thread: it keeps a copy of the map's lanes and
  * documents, which each request brings up to date with what changed, and reads it through the game's
- * stages and the checks of the ground. A terrain is turned into the format's form and into its ground
- * lattice again only once a change replaced it.
+ * stages and the checks of the ground. A terrain's form gathers again only the sets of the lanes that
+ * changed, and the ground is read again only once its own lanes changed.
  */
 export function serveChecks(port: CheckPort): void {
   let session: Session | null = null;
@@ -55,14 +80,17 @@ export function serveChecks(port: CheckPort): void {
         ground: groundTable(ground),
         isHeadquarters: (house) => keys.has(houseKey(house)),
         houseWater: (house) => waterOf.get(houseKey(house)) ?? null,
-        decoded: new WeakMap(),
-        grounds: new WeakMap(),
+        decoded: new Map(),
+        mainGround: null,
       };
       return;
     }
     try {
       if (session === null) throw new Error('a check was asked for before its map');
-      for (const change of data.changes) session.map = changed(session.map, change);
+      for (const change of data.changes) {
+        noteChange(session, change);
+        session.map = changed(session.map, change);
+      }
       const { findings, omitted } = findingsOf(session);
       port.postMessage({ kind: 'checked', id: data.id, findings, omitted });
     } catch (error) {
@@ -71,39 +99,93 @@ export function serveChecks(port: CheckPort): void {
   };
 }
 
-function findingsOf({
-  map,
-  names,
-  ground,
-  isHeadquarters,
-  houseWater,
-  decoded,
-  grounds,
-}: Session): GameStageFindings {
-  const stages = gameStageFindings(map, names, ({ terrain }) => held(decoded, terrain, decodedTerrainOf));
-  const heldGround = held(grounds, map.main.terrain, ({ width, height, names, lanes }) =>
-    mapGround(
-      groundLatticeOf(width, height, { names: names.patterns, a: lanes.groundA, b: lanes.groundB }, ground),
-      width,
-      height,
-    ),
-  );
+/** Lets `session`'s readings of a terrain know what `change`, about to be taken in, changes of it. */
+function noteChange(session: Session, change: PostedChange): void {
+  if (change.document === 'scope') {
+    session.decoded.delete(change.subMap);
+    return;
+  }
+  if (change.document !== 'terrain') return;
+  const scope = change.subMap === null ? session.map.main : session.map.subMaps.get(change.subMap);
+  const lanes = new Set<TerrainLane>([
+    ...(Object.keys(change.lanes) as TerrainLane[]),
+    ...change.patches.map((patch) => patch.lane),
+  ]);
+  const names = Object.keys(change.names) as TerrainDictionary[];
+  const resized = scope?.terrain.width !== change.width || scope.terrain.height !== change.height;
+  const held = session.decoded.get(change.subMap);
+  if (resized) session.decoded.delete(change.subMap);
+  else if (held !== undefined) {
+    for (const lane of lanes) held.lanes.add(lane);
+    for (const dictionary of names) held.names.add(dictionary);
+  }
+  if (change.subMap !== null || session.mainGround === null) return;
+  const replaced = Object.keys(change.lanes).some((lane) => GROUND_LANES.has(lane as TerrainLane));
+  if (resized || replaced || names.includes(GROUND_NAMES)) {
+    session.mainGround = null;
+    return;
+  }
+  for (const patch of change.patches) {
+    if (!GROUND_LANES.has(patch.lane)) continue;
+    const box = { minCol: patch.minX, maxCol: patch.maxX, minRow: patch.minY, maxRow: patch.maxY };
+    session.mainGround.changed = joinedCells(session.mainGround.changed, box);
+  }
+}
+
+function joinedCells(a: TerrainCellBox | null, b: TerrainCellBox): TerrainCellBox {
+  if (a === null) return b;
   return {
-    findings: [...stages.findings, ...groundFindings(map, heldGround, { isHeadquarters, houseWater })],
-    omitted: stages.omitted,
+    minCol: Math.min(a.minCol, b.minCol),
+    maxCol: Math.max(a.maxCol, b.maxCol),
+    minRow: Math.min(a.minRow, b.minRow),
+    maxRow: Math.max(a.maxRow, b.maxRow),
   };
 }
 
-/** What `make` makes of `terrain`, made once a terrain. */
-function held<Made>(
-  cache: WeakMap<EditorTerrain, Made>,
-  terrain: EditorTerrain,
-  make: (terrain: EditorTerrain) => Made,
-): Made {
-  let made = cache.get(terrain);
-  if (made === undefined) {
-    made = make(terrain);
-    cache.set(terrain, made);
+/** The main map's ground as it stands: read whole the first time, then laid again where it changed. */
+function mainGroundOf(session: Session): MapGround {
+  const { width, height, names, lanes } = session.map.main.terrain;
+  const ground = { names: names.patterns, a: lanes.groundA, b: lanes.groundB };
+  const held = session.mainGround;
+  let read: MapGround;
+  if (held === null) read = mapGround(groundLatticeOf(width, height, ground, session.ground), width, height);
+  else if (held.changed === null) read = held.ground;
+  else {
+    const relaid = relaidGroundLattice(
+      held.ground.lattice,
+      width,
+      height,
+      ground,
+      session.ground,
+      held.changed,
+    );
+    read = mapGround(relaid.lattice, width, height, relaid.kindsChanged ? undefined : held.ground);
   }
-  return made;
+  session.mainGround = { ground: read, changed: null };
+  return read;
+}
+
+/** `scope`'s terrain in the format's form, gathering again only what changed since it was last read. */
+function decodedOf(session: Session, scope: MapScopeModel): DecodedTerrain {
+  const held = session.decoded.get(scope.subMap);
+  const decoded =
+    held === undefined
+      ? decodedTerrainOf(scope.terrain)
+      : held.lanes.size === 0 && held.names.size === 0
+        ? held.decoded
+        : redecodedTerrainOf(held.decoded, scope.terrain, held);
+  session.decoded.set(scope.subMap, { decoded, lanes: new Set(), names: new Set() });
+  return decoded;
+}
+
+function findingsOf(session: Session): GameStageFindings {
+  const { map, names, isHeadquarters, houseWater } = session;
+  const stages = gameStageFindings(map, names, (scope) => decodedOf(session, scope));
+  return {
+    findings: [
+      ...stages.findings,
+      ...groundFindings(map, mainGroundOf(session), { isHeadquarters, houseWater }),
+    ],
+    omitted: stages.omitted,
+  };
 }

@@ -277,22 +277,79 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
  */
 export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
   const { lanes, names } = terrain;
-  const ground = decodedGroundOf(terrain);
+  return decodedFrom(terrain, {
+    shade: shadeOf(lanes),
+    roughness: roughnessOf(lanes),
+    roads: roadsOf(lanes, names.roadKinds),
+    objects: decodedObjectsOf(terrain),
+    picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
+  });
+}
+
+/** What a terrain changed in: the lanes written and the dictionaries that gained or lost names. */
+export interface TerrainChanges {
+  readonly lanes: ReadonlySet<TerrainLane>;
+  readonly names: ReadonlySet<TerrainDictionary>;
+}
+
+/** The lanes and dictionary that feed the landscape objects of a decoding. */
+const OBJECT_SOURCES: readonly TerrainLane[] = [
+  'objectType',
+  'objectLevel',
+  'objectOwner',
+  'objectChest',
+  'objectTint',
+  'objectInfinite',
+];
+
+/**
+ * {@link decodedTerrainOf} of `terrain`, which has the size of the terrain `previous` was decoded of and
+ * differs from it only in `changed`: only the sets the changed lanes and dictionaries feed are gathered
+ * again, at the cost of a pass over their lanes.
+ */
+export function redecodedTerrainOf(
+  previous: DecodedTerrain,
+  terrain: EditorTerrain,
+  changed: TerrainChanges,
+): DecodedTerrain {
+  const { lanes, names } = terrain;
+  const wrote = (lane: TerrainLane): boolean => changed.lanes.has(lane);
+  return decodedFrom(terrain, {
+    shade: wrote('shade') ? shadeOf(lanes) : previous.shade,
+    roughness: wrote('roughness') ? roughnessOf(lanes) : previous.roughness,
+    roads:
+      wrote('roads') || wrote('roadKind') || changed.names.has('roadKinds')
+        ? roadsOf(lanes, names.roadKinds)
+        : previous.roads,
+    objects:
+      OBJECT_SOURCES.some(wrote) || changed.names.has('objects')
+        ? decodedObjectsOf(terrain)
+        : previous.objects,
+    picks: wrote('picks') ? { transitions: gather(lanes.picks, OUT_OF_SET) } : previous.picks,
+  });
+}
+
+/** The index sets a decoding gathers from the lanes. */
+type GatheredSets = Pick<DecodedTerrain, 'shade' | 'roughness' | 'roads' | 'objects' | 'picks'>;
+
+/** The decoding of `terrain` with `sets` gathered from it, its other lanes and its names shared. */
+function decodedFrom(terrain: EditorTerrain, sets: GatheredSets): DecodedTerrain {
+  const { lanes, names } = terrain;
   return {
     header: terrain.header,
     width: terrain.width,
     height: terrain.height,
     materials: { names: names.materials, cells: lanes.materials },
-    ground: ground.ground,
-    transitions: ground.transitions,
-    elevation: ground.elevation,
+    ground: { names: names.patterns, a: lanes.groundA, b: lanes.groundB },
+    transitions: transitionsOf(terrain),
+    elevation: lanes.elevation,
     tints: lanes.tints,
-    shade: ground.shade,
-    roughness: ground.roughness,
-    roads: ground.roads,
-    objects: decodedObjectsOf(terrain),
-    fish: ground.fish,
-    picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
+    shade: sets.shade,
+    roughness: sets.roughness,
+    roads: sets.roads,
+    objects: sets.objects,
+    fish: [...terrain.fish],
+    picks: sets.picks,
   };
 }
 
@@ -327,32 +384,40 @@ export function decodedObjectsOf(terrain: EditorTerrain): DecodedTerrain['object
  *  objects and the parts lowering never reads, so it costs nothing per object. */
 export function decodedGroundOf(terrain: EditorTerrain): ReloweredSource {
   const { lanes, names } = terrain;
-  const shadeCells = gather(lanes.shade, NO_SHADE_EXCEPTION);
-  const roughNodes = gather(lanes.roughness, NO_ROUGHNESS_EXCEPTION);
   return {
     width: terrain.width,
     height: terrain.height,
     ground: { names: names.patterns, a: lanes.groundA, b: lanes.groundB },
-    transitions: {
-      names: names.transitions,
-      layers: [
-        { a: lanes.transitionsA1, b: lanes.transitionsB1 },
-        { a: lanes.transitionsA2, b: lanes.transitionsB2 },
-      ],
-    },
+    transitions: transitionsOf(terrain),
     elevation: lanes.elevation,
     tints: lanes.tints,
-    shade: {
-      cells: shadeCells,
-      values: valuesAt(lanes.shade, shadeCells, new Uint8Array(shadeCells.length)),
-    },
-    roughness: {
-      nodes: roughNodes,
-      values: valuesAt(lanes.roughness, roughNodes, new Uint8Array(roughNodes.length)),
-    },
+    shade: shadeOf(lanes),
+    roughness: roughnessOf(lanes),
     roads: roadsOf(lanes, names.roadKinds),
     fish: [...terrain.fish],
   };
+}
+
+function transitionsOf({ lanes, names }: EditorTerrain): DecodedTerrain['transitions'] {
+  return {
+    names: names.transitions,
+    layers: [
+      { a: lanes.transitionsA1, b: lanes.transitionsB1 },
+      { a: lanes.transitionsA2, b: lanes.transitionsB2 },
+    ],
+  };
+}
+
+/** The cells whose shade differs from the shading rule's, with that shade. */
+function shadeOf(lanes: TerrainLanes): DecodedTerrain['shade'] {
+  const cells = gather(lanes.shade, NO_SHADE_EXCEPTION);
+  return { cells, values: valuesAt(lanes.shade, cells, new Uint8Array(cells.length)) };
+}
+
+/** The nodes whose roughness differs from the roughness rule's, with that roughness. */
+function roughnessOf(lanes: TerrainLanes): DecodedTerrain['roughness'] {
+  const nodes = gather(lanes.roughness, NO_ROUGHNESS_EXCEPTION);
+  return { nodes, values: valuesAt(lanes.roughness, nodes, new Uint8Array(nodes.length)) };
 }
 
 /** The road nodes, and the kinds of those not stone, left out when every road is stone. A kind on a

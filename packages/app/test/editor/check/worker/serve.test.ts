@@ -1,11 +1,16 @@
 import type { Finding } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { type MapModel, NO_OBJECT, openMapModel, type TerrainEdit } from '@open-northland/editor/model';
 import { isRefusalReason } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../../../editor/test/fixtures/map.js';
 import { CHECK_WORKER_REST_MS, createGameStageCheck } from '../../../../src/editor/check/worker/link.js';
 import { FIXTURE_CHECK_CONTENT, inThreadCheck } from '../../support/map-check.js';
+
+/** A node of the fixture's lattice with no object, and a height a cell is raised to. */
+const OBJECT_NODE = 2;
+const RAISED = 7;
+const OTHER_PATTERN = 1;
 
 /** The game's own refusals among what the worker found. */
 const refusals = (findings: readonly Finding[]) =>
@@ -128,5 +133,29 @@ describe('the check worker', () => {
     void check.check().then(() => ended.push('held'));
     await check.check().then(() => ended.push('refused'));
     expect([ended, check.failed]).toEqual([['held', 'refused'], true]);
+  });
+
+  it('finds after terrain edits what a worker opened on the edited map finds', async () => {
+    const model = openMapModel(openedFixture().map);
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, inThreadCheck);
+    await check.check();
+    const step = { name: { key: 'terrain.steps.paint', params: {} }, stage: 'terrain' } as const;
+    const edits: readonly ((edit: TerrainEdit) => void)[] = [
+      // An object the content does not know, its node's level, then the object taken off again.
+      (edit) => edit.set('objectType', OBJECT_NODE, edit.nameIndex('objects', 'mystery 01')),
+      (edit) => edit.set('objectLevel', OBJECT_NODE, 2),
+      (edit) => edit.set('elevation', 0, RAISED),
+      (edit) => edit.set('groundA', 0, OTHER_PATTERN),
+      (edit) => edit.set('objectType', OBJECT_NODE, NO_OBJECT),
+    ];
+    for (const [at, write] of edits.entries()) {
+      const edit = model.editTerrain(null);
+      write(edit);
+      edit.finish(step);
+      await check.check();
+      const fresh = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, inThreadCheck);
+      await fresh.check();
+      expect(check.findings, `edit ${at}`).toEqual(fresh.findings);
+    }
   });
 });
