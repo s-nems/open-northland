@@ -214,7 +214,7 @@ export const UNDO = {
 export const CHECK_REPEATS = 3;
 
 /** The `check` part's rows: at rest, and right after a unit move of {@link unitOffset}'s `moves`.
- *  A row's `key` names it in the summary where it kept the key of an older name. */
+ *  A row's `key`, where it has one, names it in the summary, which runs compare by. */
 export const CHECK_ROWS = [
   { name: 'at rest' },
   { name: 'after a building moved two nodes and back', key: 'after a unit move', moves: 'back' },
@@ -511,7 +511,7 @@ export function summaryOf(report) {
     put(`windows.${window.name}.allocKbPerFrame`, window.allocatedKbPerFrame);
     put(`windows.${window.name}.gcPerSecond`, window.gcMsPerSecond);
   }
-  // The `back` row keeps the key `unitEdit`, so runs from before the `newNodes` row still compare.
+  // Runs compare by these keys: the `back` row reports as `unitEdit`, the `newNodes` row beside it.
   put('unitEdit.median', report.unitEdit?.medianMs);
   settled('unitEdit', report.unitEdit?.settle);
   put('unitEdit.newNodes.median', report.unitEditNewNodes?.medianMs);
