@@ -7,7 +7,14 @@ import {
   NO_OBJECT,
   type TerrainLane,
 } from '@open-northland/editor/model';
-import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode, TerrainGraph } from '@open-northland/sim';
+import {
+  entitiesWith,
+  NODE_FACT,
+  nodeSetIndexOf,
+  positionOfNode,
+  Simulation,
+  TerrainGraph,
+} from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../src/content/ir/rows.js';
@@ -261,6 +268,13 @@ describe('the builder of one opened map on content of its own', () => {
     return { lane, stride, minX, maxX, minY, maxY, values: box };
   };
 
+  const patchOf = (patch: LanePatch): TerrainPost => ({
+    kind: 'patch',
+    lanes: [patch],
+    names: {},
+    fish: null,
+  });
+
   it('patches its world to what a fresh build of the edited terrain gives', () => {
     const patched = vi.spyOn(TerrainGraph.prototype, 'patched');
     const terrain = opened();
@@ -309,12 +323,6 @@ describe('the builder of one opened map on content of its own', () => {
     const lowerings = vi.spyOn(TerrainGraph.prototype, 'patched');
     const terrain = opened();
     const build = createEditorWorldBuilder(content);
-    const patchOf = (patch: LanePatch): TerrainPost => ({
-      kind: 'patch',
-      lanes: [patch],
-      names: {},
-      fish: null,
-    });
     const fresh = (): EditorWorld =>
       createEditorWorldBuilder(content)({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
     const first = build({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
@@ -340,6 +348,28 @@ describe('the builder of one opened map on content of its own', () => {
     freshBuilder({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
     expect(build.simulation().snapshot()).toEqual(freshBuilder.simulation().snapshot());
     lowerings.mockRestore();
+  });
+
+  it('answers of the newest world it made after a later request was refused, of the terrain it was built on', () => {
+    const terrain = opened();
+    const build = createEditorWorldBuilder(content);
+    build({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
+    build({ ...request, terrain: patchOf(edit(terrain, 'groundA', WIDTH, [5, 6, 1, 2], WATER)) });
+    const fresh = createEditorWorldBuilder(content);
+    fresh({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
+    const refusal = vi.spyOn(Simulation.prototype, 'step').mockImplementation(() => {
+      throw new Error('refused');
+    });
+    try {
+      expect(() =>
+        build({ ...request, terrain: patchOf(edit(terrain, 'groundA', WIDTH, [2, 4, 1, 3], WATER)) }),
+      ).toThrow('refused');
+    } finally {
+      refusal.mockRestore();
+    }
+    const answered = build.simulation();
+    expect(answered.nodeFacts()).toEqual(fresh.simulation().nodeFacts());
+    expect(answered.snapshot()).toEqual(fresh.simulation().snapshot());
   });
 
   it('keeps its worlds for a whole terrain equal to the one it holds, and builds anew for another', () => {

@@ -10,6 +10,9 @@ import {
   decodedObjectsOf,
   decodedTerrainOf,
   type EditorTerrain,
+  type LanePatch,
+  lanePatchOf,
+  writeLanePatch,
 } from '@open-northland/editor/model';
 import { lowerTerrain, relowerTerrain, type TerrainCellBox } from '@open-northland/map-format';
 import { createLandscapeCountsCache, type Simulation } from '@open-northland/sim';
@@ -45,8 +48,7 @@ export interface EditorWorldRequest {
 export interface EditorWorldBuilder {
   (request: EditorWorldRequest): EditorWorld;
   /** The simulation of the newest world made: the one it was built with, or one built now of its
-   *  documents where it was kept from an earlier request. Throws where a refused request since changed
-   *  the terrain the builder holds. */
+   *  documents where the world was kept from an earlier request or a later build let it go. */
   simulation(): Simulation;
 }
 
@@ -71,8 +73,10 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
   let kept: WorldTerrain | undefined;
   /** The newest world made with its documents, and its simulation once built. */
   let newest: { readonly documents: WorldDocuments; sim: Simulation | null } | null = null;
-  /** Whether the builder holds the terrain of the newest world made. */
-  let holdsNewest = false;
+  /** The terrain of the newest world made where a refused request changed the one held since, null where
+   *  the builder holds it: `base`'s lanes with `undo`, what each later patch of them wrote over, written
+   *  back newest first. */
+  let back: { readonly base: EditorTerrain; readonly undo: LanePatch[] } | null = null;
 
   /** The map of the terrain as it stands, lowered again where it changed. */
   const lowered = (held: EditorTerrain): TerrainMapFile => {
@@ -110,7 +114,7 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
   };
 
   const build = ({ terrain: post, script, entities }: EditorWorldRequest): EditorWorld => {
-    holdsNewest = false;
+    if (back === null && newest !== null && terrain !== null) back = { base: terrain, undo: [] };
     // A whole terrain equal to the one held, as a view built anew in place posts, keeps every world and
     // lowering made of it.
     if (post?.kind === 'whole' && (terrain === null || !samePlain(terrain, post.terrain))) {
@@ -122,6 +126,9 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
       // A key compares only the states of the terrain it began with.
       worlds.clear();
     } else if (post?.kind === 'patch' && terrain !== null && key !== null) {
+      const held = terrain.lanes;
+      if (back?.base.lanes === held)
+        for (const patch of post.lanes) back.undo.push(lanePatchOf(held, patch.lane, patch.stride, patch));
       for (const lane of post.lanes) key.before(lane);
       terrain = patchedTerrain(terrain, post);
       for (const lane of post.lanes) key.after(lane);
@@ -139,24 +146,44 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
     const held = worlds.find(documents);
     if (held !== null) {
       newest = { documents, sim: null };
-      holdsNewest = true;
+      back = null;
       return held;
     }
+    // Let go before the build, which would otherwise hold two simulations at its peak: a question
+    // before the next world builds this one again.
+    if (newest !== null) newest.sim = null;
     const made = buildOf(documents, terrain);
     const world = sharedWith(worlds.newest(), made.world);
     worlds.keep(documents, world);
     newest = { documents, sim: made.sim };
-    holdsNewest = true;
+    back = null;
     return world;
+  };
+
+  /** A simulation of `documents` on the terrain of the newest world made, which the builder no longer
+   *  holds, built apart from the lowering and the terrain the builder keeps. */
+  const builtBack = (documents: WorldDocuments, { base, undo }: NonNullable<typeof back>): Simulation => {
+    const lanes = Object.fromEntries(
+      Object.entries(base.lanes).map(([lane, values]) => [lane, values.slice()]),
+    ) as unknown as EditorTerrain['lanes'];
+    for (let at = undo.length - 1; at >= 0; at--) {
+      const patch = undo[at];
+      if (patch !== undefined) writeLanePatch(lanes, patch);
+    }
+    const restored = { ...base, lanes, names: documents.names, fish: documents.fish };
+    const { script, entities } = documents;
+    const map = lowerTerrain(decodedTerrainOf(restored), grounds);
+    return buildEditorWorld({ map, script, entities, ir, content }).sim;
   };
 
   return Object.assign(build, {
     simulation(): Simulation {
       if (newest === null) throw new Error('the editor world builder made no world yet');
       if (newest.sim !== null) return newest.sim;
-      if (!holdsNewest || terrain === null)
-        throw new Error('the terrain of the newest editor world is no longer held');
-      newest.sim = buildOf(newest.documents, terrain).sim;
+      if (back !== null && (back.base !== terrain || back.undo.length > 0))
+        newest.sim = builtBack(newest.documents, back);
+      else if (terrain === null) throw new Error('the editor world builder holds no terrain');
+      else newest.sim = buildOf(newest.documents, terrain).sim;
       return newest.sim;
     },
   });
