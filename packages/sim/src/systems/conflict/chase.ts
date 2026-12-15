@@ -37,7 +37,7 @@ import { breakThroughWall } from '../palisades/breach.js';
 import { isRangedWeapon, MILITARY_MODE, stanceMode } from '../readviews/index.js';
 import { anyNeedPressing } from '../settlers/drives/needs.js';
 import { markLostWay } from '../settlers/lost-way.js';
-import { closer, hexNodeDistance, nearestHexCell } from '../spatial/metric.js';
+import { closer, hexNodeDistance } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
 import {
   type CombatantStance,
@@ -754,12 +754,51 @@ function faceApproach(
     slot = walkedFace(terrain, faces, here, free, near);
   }
   if (slot !== null) return { cell: slot, free: true };
-  const face = nearestHexCell(terrain, faces, here, openOnBank);
+  const { open: face, free: freeFace } = nearestOpenAndFree(terrain, faces, here, openOnBank, (cell) =>
+    slots.isTaken(cell, mine.goal, mine.standingOn, mine.chaser),
+  );
   if (face === null) return { cell: target.node, free: true };
-  const freeFace = nearestHexCell(terrain, faces, here, free);
   if (freeFace !== null && (!collides || !weapon.contact || asNear(terrain, here, freeFace, face)))
     return { cell: freeFace, free: true };
   return { cell: face, free: false };
+}
+
+/** {@link nearestOpenAndFree}'s result, reused: a caller reads it before the next call. */
+const nearestFaces: { open: NodeId | null; free: NodeId | null } = { open: null, free: null };
+
+/**
+ * The `open` cell of `cells` nearest `from`, and the nearest of them not `taken`, each by (map points, cell
+ * id), from one walk. A taken cell is still open, so the free winner is never nearer than the open one,
+ * and a cell that does not beat the free winner is asked nothing. Both tests must be pure reads.
+ */
+function nearestOpenAndFree(
+  terrain: TerrainGraph,
+  cells: readonly NodeId[],
+  from: NodeId,
+  open: (cell: NodeId) => boolean,
+  taken: (cell: NodeId) => boolean,
+): { readonly open: NodeId | null; readonly free: NodeId | null } {
+  const fx = terrain.xOf(from);
+  const fy = terrain.yOf(from);
+  let openCell: NodeId | null = null;
+  let openDist = Number.POSITIVE_INFINITY;
+  let freeCell: NodeId | null = null;
+  let freeDist = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < cells.length; i++) {
+    const cell = cells[i] as NodeId;
+    const dist = hexDistanceBetween(fx, fy, terrain.xOf(cell), terrain.yOf(cell));
+    if (!closer(dist, cell, freeDist, freeCell ?? Number.POSITIVE_INFINITY) || !open(cell)) continue;
+    if (closer(dist, cell, openDist, openCell ?? Number.POSITIVE_INFINITY)) {
+      openCell = cell;
+      openDist = dist;
+    }
+    if (taken(cell)) continue;
+    freeCell = cell;
+    freeDist = dist;
+  }
+  nearestFaces.open = openCell;
+  nearestFaces.free = freeCell;
+  return nearestFaces;
 }
 
 /** How many steps past a melee band a walk round a building may stray from its body: room to pass an enemy
@@ -1027,8 +1066,9 @@ function freeOverBand(
   let openDist = Number.POSITIVE_INFINITY;
   let openCell = Number.POSITIVE_INFINITY;
   forEachNodeInBand(terrain, targetCell, band, (cell) => {
-    if (!slots.isOpen(cell) || !reachable(cell)) return true;
     const d = hexDistanceBetween(fromX, fromY, terrain.xOf(cell), terrain.yOf(cell));
+    // The free winner is never nearer than the open one, so a cell it beats can change neither.
+    if (!closer(d, cell, freeDist, freeCell) || !slots.isOpen(cell) || !reachable(cell)) return true;
     if (closer(d, cell, openDist, openCell)) {
       open = cell;
       openDist = d;
