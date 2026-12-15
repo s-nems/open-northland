@@ -1,11 +1,12 @@
 import {
   applyMinimapGroundMode,
-  buildMinimapCellField,
   type CellBox,
-  changedMinimapTiles,
+  changedMinimapTilesOf,
   changeMinimapObjectCounts,
   MINIMAP_DEPOSIT_KINDS,
   MINIMAP_TILE_PX,
+  type MinimapCellFieldChange,
+  type MinimapCellFieldState,
   type MinimapFeature,
   type MinimapGroundMode,
   type MinimapObjectChanges,
@@ -13,10 +14,12 @@ import {
   type MinimapObjectLanes,
   type MinimapObjects,
   type MinimapScene,
+  minimapCellFieldState,
   minimapLanesOfCounts,
   minimapObjectCounts,
   minimapScene,
   rasterizeMinimapRegion,
+  relaidMinimapCellField,
   type SceneTerrain,
 } from '@open-northland/render/data';
 
@@ -115,12 +118,11 @@ export interface CachedMinimapBake {
   patch(box: CellBox, part: MinimapBakeScene): void;
 }
 
-/** The natural picture of one size, the cell field it was drawn from and its grade in the last mode. */
+/** The natural picture of one size and its grade in the last mode. */
 interface KeptPicture {
   readonly width: number;
   readonly height: number;
   readonly natural: Uint8Array;
-  field: Float32Array;
   graded: Uint8Array;
   mode: MinimapGroundMode;
 }
@@ -131,11 +133,12 @@ const OPAQUE = 0xff;
 
 /**
  * The ground of a packed scene in a mode, each answer a fresh buffer the caller may transfer. The
- * natural picture of the last size is kept with its cell field, so a bake that changes only the mode
- * grades it again (on a 1880x834 raster 8 to 9 ms of CPU, Node, M2 Pro, against about 445 ms for the
- * whole raster), and one that only changes objects or follows a patch repaints the tiles whose field
- * moved and answers their rows. The hidden mode draws no ground, so it skips the raster and leaves the
- * next mode that needs one to draw the whole picture.
+ * natural picture of the last size is kept with the scene's cell field, so a bake that changes only the
+ * mode grades it again (on a 1880x834 raster 8 to 9 ms of CPU, Node, M2 Pro, against about 445 ms for
+ * the whole raster), and one that only changes objects or follows a patch lays the field again where
+ * they changed (`relaidMinimapCellField`), repaints the tiles whose field moved and answers their rows.
+ * The hidden mode draws no ground, so it skips the raster and leaves the next mode that needs one to
+ * draw the whole picture.
  */
 export function createCachedMinimapBake(packed: MinimapBakeScene): CachedMinimapBake {
   let scene = packed;
@@ -145,35 +148,78 @@ export function createCachedMinimapBake(packed: MinimapBakeScene): CachedMinimap
   let counts: MinimapObjectCounts | null = null;
   let lanes: MinimapObjectLanes | undefined;
   let kept: KeptPicture | null = null;
+  /** The cell field as of the last bake that read one, and the cells and water a patch or an object
+   *  change moved since; null before the first, and after objects given whole. */
+  let field: MinimapCellFieldState | null = null;
+  let moved: CellBox | null = null;
+  let waterMoved = false;
   /** Whether a patch wrote the scene since the last bake. */
   let patched = false;
-  const fieldOf = (): Float32Array => buildMinimapCellField({ ...scene, colourOfCell, ...lanes });
+  const sceneOf = (): MinimapScene => ({ ...scene, colourOfCell, ...lanes });
+  const note = (box: CellBox): void => {
+    moved = moved === null ? box : joinedBox(moved, box);
+  };
+  /** The field as the scene stands, and what changed in it since it was last read; null for a field
+   *  read anew whole. */
+  const fieldNow = (): {
+    readonly state: MinimapCellFieldState;
+    readonly change: MinimapCellFieldChange | null;
+  } => {
+    if (field === null) {
+      field = minimapCellFieldState(sceneOf());
+      moved = null;
+      waterMoved = false;
+      return { state: field, change: null };
+    }
+    const box = moved;
+    const water = waterMoved;
+    moved = null;
+    waterMoved = false;
+    return {
+      state: field,
+      change: box === null ? null : relaidMinimapCellField(field, sceneOf(), box, water),
+    };
+  };
 
   const bake: MinimapGroundBake = (width, height, mode, { objects, changes } = {}) => {
-    if (objects !== undefined) counts = minimapObjectCounts(scene.width, scene.height, objects, featureOf);
+    if (objects !== undefined) {
+      counts = minimapObjectCounts(scene.width, scene.height, objects, featureOf);
+      field = null;
+    }
     if (changes !== undefined) {
       counts ??= minimapObjectCounts(scene.width, scene.height, { types: [], placements: [] }, featureOf);
       changeMinimapObjectCounts(counts, changes, featureOf);
     }
     const objectsMoved = objects !== undefined || changes !== undefined;
-    if (objectsMoved && counts !== null) lanes = minimapLanesOfCounts(counts);
-    const moved = objectsMoved || patched;
+    if (objectsMoved && counts !== null) {
+      const next = minimapLanesOfCounts(counts);
+      if (field !== null) {
+        const box = changedLaneCells(lanes, next, scene.width, scene.height);
+        if (box !== null) note(box);
+      }
+      lanes = next;
+    }
+    const pictureMoved = objectsMoved || patched;
     patched = false;
     if (mode === 'hidden') {
       // The flat picture replaces the kept grade, so the next mode grades the whole picture again.
-      if (moved) kept = null;
+      if (pictureMoved) kept = null;
       else if (kept !== null) kept.mode = mode;
       return { rgba: applyMinimapGroundMode(opaqueRaster(width, height), mode) };
     }
     if (kept === null || kept.width !== width || kept.height !== height || objects !== undefined) {
-      const field = fieldOf();
+      const { state } = fieldNow();
       const natural = new Uint8Array(width * height * RGBA);
-      rasterizeMinimapRegion(scene, field, width, height, natural, 0, 0, width, height);
+      rasterizeMinimapRegion(scene, state.field, width, height, natural, 0, 0, width, height);
       const graded = applyMinimapGroundMode(natural, mode, new Uint8Array(natural.length));
-      kept = { width, height, natural, field, graded, mode };
+      kept = { width, height, natural, graded, mode };
       return { rgba: graded.slice() };
     }
-    const rows = moved ? repaintChanged(scene, kept, fieldOf()) : [];
+    let rows: number[] = [];
+    if (pictureMoved) {
+      const { state, change } = fieldNow();
+      if (change !== null) rows = repaintChanged(scene, kept, state.field, change);
+    }
     if (mode !== kept.mode) {
       kept.mode = mode;
       kept.graded = applyMinimapGroundMode(kept.natural, mode, kept.graded);
@@ -205,21 +251,28 @@ export function createCachedMinimapBake(packed: MinimapBakeScene): CachedMinimap
           lane = copied.lane;
           owned.set(name, lane);
         }
+        const water = WATER_LANES.has(name);
         // A lane the part lacks reads zero in its box: the box draws no water.
         for (let row = box.minRow; row <= box.maxRow; row++) {
           for (let col = box.minCol; col <= box.maxCol; col++) {
-            lane[row * scene.width + col] = values?.[(row - box.minRow) * columns + col - box.minCol] ?? 0;
+            const cell = row * scene.width + col;
+            const value = values?.[(row - box.minRow) * columns + col - box.minCol] ?? 0;
+            if (water && lane[cell] !== value) waterMoved = true;
+            lane[cell] = value;
           }
         }
       }
+      if (field !== null) note(box);
       patched = true;
     },
   };
 }
 
-/** The lanes of a packed scene a patch writes, one value a cell each. */
+/** The lanes of a packed scene a patch writes, one value a cell each, and those of its water, whose
+ *  depth reads the whole map. */
 const PATCHED_LANES = ['typeIds', 'elevation', 'brightness', 'water', 'deepWater', 'colours'] as const;
 type PatchedLane = (typeof PATCHED_LANES)[number];
+const WATER_LANES: ReadonlySet<PatchedLane> = new Set<PatchedLane>(['water', 'deepWater']);
 
 /** A lane a bake owns, which a patch writes in place. */
 type WritableLane = { [cell: number]: number };
@@ -252,12 +305,16 @@ function withOwnLane(
   }
 }
 
-/** Repaint the tiles of `kept` whose cell field moved to `field`, grade their rows in its mode and
- *  answer those rows as `[start, end)` bands. */
-function repaintChanged(scene: MinimapBakeScene, kept: KeptPicture, field: Float32Array): number[] {
+/** Repaint the tiles of `kept` whose cell field `change` moved, field `field` now, grade their rows in
+ *  its mode and answer those rows as `[start, end)` bands. */
+function repaintChanged(
+  scene: MinimapBakeScene,
+  kept: KeptPicture,
+  field: Float32Array,
+  change: MinimapCellFieldChange,
+): number[] {
   const { width, height, natural, graded, mode } = kept;
-  const tiles = changedMinimapTiles(scene, kept.field, field, width, height);
-  kept.field = field;
+  const tiles = changedMinimapTilesOf(scene, change, field, width, height);
   if (tiles === null) return [];
   const tilesW = Math.ceil(width / MINIMAP_TILE_PX);
   const rows: number[] = [];
@@ -293,6 +350,40 @@ function repaintChanged(scene: MinimapBakeScene, kept: KeptPicture, field: Float
     else rows.push(start, end);
   }
   return rows;
+}
+
+/** The box of the cells whose object lanes differ between `before` and `after`; the whole map when
+ *  there were none before. */
+function changedLaneCells(
+  before: MinimapObjectLanes | undefined,
+  after: MinimapObjectLanes,
+  width: number,
+  height: number,
+): CellBox | null {
+  if (before === undefined) return { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
+  let box: CellBox | null = null;
+  for (let cell = 0; cell < width * height; cell++) {
+    if (
+      before.forest[cell] === after.forest[cell] &&
+      before.depositKind[cell] === after.depositKind[cell] &&
+      before.depositDensity[cell] === after.depositDensity[cell]
+    )
+      continue;
+    const col = cell % width;
+    const row = (cell - col) / width;
+    const at = { minCol: col, maxCol: col, minRow: row, maxRow: row };
+    box = box === null ? at : joinedBox(box, at);
+  }
+  return box;
+}
+
+function joinedBox(a: CellBox, b: CellBox): CellBox {
+  return {
+    minCol: Math.min(a.minCol, b.minCol),
+    maxCol: Math.max(a.maxCol, b.maxCol),
+    minRow: Math.min(a.minRow, b.minRow),
+    maxRow: Math.max(a.maxRow, b.maxRow),
+  };
 }
 
 function opaqueRaster(width: number, height: number): Uint8Array {

@@ -13,7 +13,13 @@ export { empireInventoryContains, empireInventoryOf, networkInventoryOf } from '
 export { stockCounts } from './hud/model.js';
 export { gradeLuma, nightLevel, shownGrade } from './lighting/grade.js';
 export { type LightGrade, NEUTRAL_GRADE } from './lighting/types.js';
-export { buildMinimapCellField } from './minimap/cells.js';
+export {
+  buildMinimapCellField,
+  type MinimapCellFieldChange,
+  type MinimapCellFieldState,
+  minimapCellFieldState,
+  relaidMinimapCellField,
+} from './minimap/cells.js';
 export {
   changeMinimapObjectCounts,
   type MinimapFeature,
@@ -51,6 +57,7 @@ export {
 } from './minimap/scene.js';
 export {
   changedMinimapTiles,
+  changedMinimapTilesOf,
   MINIMAP_TILE_PX,
   rasterizeMinimap,
   rasterizeMinimapRegion,

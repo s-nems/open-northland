@@ -2,7 +2,7 @@ import { BRIGHTNESS_NEUTRAL } from '@open-northland/data';
 import { clamp, clamp01 } from '../math.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/iso.js';
 import { elevationLiftPerUnit } from '../terrain/elevation.js';
-import { boxBlur, laneOf, staggerBlur } from './grid.js';
+import { boxBlur, boxBlurRows, laneOf, staggerBlur } from './grid.js';
 import type { MinimapScene } from './scene.js';
 
 /**
@@ -56,6 +56,33 @@ const BAKED_ACCENT_MAX = 1.18;
 const BORDER_BAKED_LEVEL = 0.4;
 const BORDER_SHADE = 0.4;
 
+/** How far {@link cellLight} reads its lanes from a cell, in columns and rows: a staggered blur and a
+ *  Lambert term each reach one cell, the far box reaches farthest. */
+const LAMBERT_REACH = 1;
+const STAGGER_BLUR_REACH = 1;
+export const CELL_LIGHT_REACH = {
+  cols: Math.max(
+    FAR_RADIUS_COLS,
+    MASSING_RADIUS_COLS + LAMBERT_REACH,
+    NEAR_RADIUS_COLS + STAGGER_BLUR_REACH + LAMBERT_REACH,
+  ),
+  rows: Math.max(
+    boxBlurRows(FAR_RADIUS_COLS),
+    boxBlurRows(MASSING_RADIUS_COLS) + LAMBERT_REACH,
+    boxBlurRows(NEAR_RADIUS_COLS) + STAGGER_BLUR_REACH + LAMBERT_REACH,
+  ),
+} as const;
+
+/** The mean of an elevation lane over `cells` cells as {@link cellLight} lifts high ground against it;
+ *  0 without one. */
+export function meanElevation(elevation: ArrayLike<number> | undefined, cells: number): number {
+  const lane = laneOf(elevation, cells);
+  if (lane === undefined || cells === 0) return 0;
+  let sum = 0;
+  for (let i = 0; i < cells; i++) sum += Math.fround(lane[i] ?? 0);
+  return sum / cells;
+}
+
 /** A cell's land light before clipping, and the map-border fade applied after it. */
 export interface CellLight {
   /** Relief, massing, occlusion, ridge light, height gain and the bake's accent; flat ground = 1. */
@@ -67,12 +94,14 @@ export interface CellLight {
 /**
  * Per-cell land light. `canopyHeight` (elevation units per cell, optional) raises wooded cells for the
  * fine relief only, so a forest edge lights up on the sun side and falls into shade on the far side;
- * `canopyCover` (0..1 per cell, optional) damps the fine relief under the stand.
+ * `canopyCover` (0..1 per cell, optional) damps the fine relief under the stand. `mean` is the height
+ * high ground is lifted against, the scene's own mean elevation unless a part of a larger map is lit.
  */
 export function cellLight(
   scene: MinimapScene,
   canopyHeight?: ArrayLike<number>,
   canopyCover?: ArrayLike<number>,
+  mean = meanElevation(scene.elevation, scene.width * scene.height),
 ): CellLight {
   const { width, height } = scene;
   const cells = width * height;
@@ -96,9 +125,6 @@ export function cellLight(
       MASSING_RELIEF,
     );
     const far = boxBlur(ground, width, height, FAR_RADIUS_COLS);
-    let mean = 0;
-    for (let i = 0; i < cells; i++) mean += ground[i] ?? 0;
-    mean /= cells;
     for (let i = 0; i < cells; i++) {
       const e = ground[i] ?? 0;
       const fineLight = clamp(fine[i] ?? 1, FINE_RELIEF_MIN, FINE_RELIEF_MAX);

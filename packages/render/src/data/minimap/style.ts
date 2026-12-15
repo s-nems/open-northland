@@ -1,6 +1,6 @@
 import { clamp, clamp01 } from '../math.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/iso.js';
-import { buildMinimapCellField, FIELD_COVER, FIELD_STRIDE } from './cells.js';
+import { buildMinimapCellField, FIELD_COVER, FIELD_STRIDE, type MinimapCellFieldChange } from './cells.js';
 import { LandPainter } from './land.js';
 import { MINIMAP_LIGHT } from './light.js';
 import { terrainWorldBounds } from './map-preview.js';
@@ -243,32 +243,75 @@ export function changedMinimapTiles(
 ): Uint8Array | null {
   const { width, height } = scene;
   if (before.length !== after.length || width <= 0 || height <= 0 || pxW <= 0 || pxH <= 0) return null;
+  const marker = tileMarker(scene, pxW, pxH);
+  for (let cell = 0; cell < width * height; cell++)
+    if (!sameCell(before, cell, after, cell)) marker.mark(cell);
+  return marker.marked ? marker.tiles : null;
+}
+
+/** {@link changedMinimapTiles} after `change` laid the field `after` again over its box. */
+export function changedMinimapTilesOf(
+  scene: Pick<MinimapScene, 'width' | 'height'>,
+  change: MinimapCellFieldChange,
+  after: Float32Array,
+  pxW: number,
+  pxH: number,
+): Uint8Array | null {
+  const { width, height } = scene;
+  if (width <= 0 || height <= 0 || pxW <= 0 || pxH <= 0) return null;
+  const { box, before } = change;
+  const boxWidth = box.maxCol - box.minCol + 1;
+  const marker = tileMarker(scene, pxW, pxH);
+  for (let row = box.minRow; row <= box.maxRow; row++) {
+    for (let col = box.minCol; col <= box.maxCol; col++) {
+      const cell = row * width + col;
+      if (!sameCell(before, (row - box.minRow) * boxWidth + col - box.minCol, after, cell)) marker.mark(cell);
+    }
+  }
+  return marker.marked ? marker.tiles : null;
+}
+
+function sameCell(before: Float32Array, at: number, after: Float32Array, cell: number): boolean {
+  const o = at * FIELD_STRIDE;
+  const p = cell * FIELD_STRIDE;
+  for (let lane = 0; lane < FIELD_STRIDE; lane++) if (before[o + lane] !== after[p + lane]) return false;
+  return true;
+}
+
+/** The tiles of a `pxW × pxH` picture, and the marking of every tile a cell's field reaches. */
+function tileMarker(
+  scene: Pick<MinimapScene, 'width' | 'height'>,
+  pxW: number,
+  pxH: number,
+): { readonly tiles: Uint8Array; readonly marked: boolean; mark(cell: number): void } {
+  const { width } = scene;
   const { minX, minY, worldPerPxX, worldPerPxY, warpReach } = rasterSetup(scene, pxW, pxH);
   const tilesW = Math.ceil(pxW / MINIMAP_TILE_PX);
   const tilesH = Math.ceil(pxH / MINIMAP_TILE_PX);
   const tiles = new Uint8Array(tilesW * tilesH);
   const reachX = SAMPLE_REACH_HALF_CELLS * TILE_HALF_W + warpReach / 2;
   const reachY = SAMPLE_REACH_ROWS * TILE_HALF_H + warpReach / 2;
-  let changed = false;
-  for (let cell = 0; cell < width * height; cell++) {
-    const o = cell * FIELD_STRIDE;
-    let same = true;
-    for (let lane = 0; lane < FIELD_STRIDE && same; lane++) same = before[o + lane] === after[o + lane];
-    if (same) continue;
-    changed = true;
-    const row = Math.floor(cell / width);
-    const cx = (2 * (cell - row * width) + (row & 1)) * TILE_HALF_W;
-    const cy = row * TILE_HALF_H;
-    // A pixel's samples span its own width either side of its centre's warped place.
-    const px0 = clamp(Math.floor((cx - reachX - minX) / worldPerPxX) - 1, 0, pxW - 1);
-    const px1 = clamp(Math.ceil((cx + reachX - minX) / worldPerPxX), 0, pxW - 1);
-    const py0 = clamp(Math.floor((cy - reachY - minY) / worldPerPxY) - 1, 0, pxH - 1);
-    const py1 = clamp(Math.ceil((cy + reachY - minY) / worldPerPxY), 0, pxH - 1);
-    for (let ty = Math.floor(py0 / MINIMAP_TILE_PX); ty <= Math.floor(py1 / MINIMAP_TILE_PX); ty++)
-      for (let tx = Math.floor(px0 / MINIMAP_TILE_PX); tx <= Math.floor(px1 / MINIMAP_TILE_PX); tx++)
-        tiles[ty * tilesW + tx] = 1;
-  }
-  return changed ? tiles : null;
+  let marked = false;
+  return {
+    tiles,
+    get marked() {
+      return marked;
+    },
+    mark(cell) {
+      marked = true;
+      const row = Math.floor(cell / width);
+      const cx = (2 * (cell - row * width) + (row & 1)) * TILE_HALF_W;
+      const cy = row * TILE_HALF_H;
+      // A pixel's samples span its own width either side of its centre's warped place.
+      const px0 = clamp(Math.floor((cx - reachX - minX) / worldPerPxX) - 1, 0, pxW - 1);
+      const px1 = clamp(Math.ceil((cx + reachX - minX) / worldPerPxX), 0, pxW - 1);
+      const py0 = clamp(Math.floor((cy - reachY - minY) / worldPerPxY) - 1, 0, pxH - 1);
+      const py1 = clamp(Math.ceil((cy + reachY - minY) / worldPerPxY), 0, pxH - 1);
+      for (let ty = Math.floor(py0 / MINIMAP_TILE_PX); ty <= Math.floor(py1 / MINIMAP_TILE_PX); ty++)
+        for (let tx = Math.floor(px0 / MINIMAP_TILE_PX); tx <= Math.floor(px1 / MINIMAP_TILE_PX); tx++)
+          tiles[ty * tilesW + tx] = 1;
+    },
+  };
 }
 
 function toByte(v: number): number {

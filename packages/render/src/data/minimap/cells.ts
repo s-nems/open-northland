@@ -1,7 +1,8 @@
 import { clamp, clamp01 } from '../math.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/iso.js';
+import type { CellBox } from '../terrain/cell-box.js';
 import { forEachStaggerNeighbour, laneOf, staggerBlur } from './grid.js';
-import { cellLight } from './light.js';
+import { CELL_LIGHT_REACH, cellLight, meanElevation } from './light.js';
 import { valueNoise } from './noise.js';
 import { MINIMAP_DEPOSIT_KINDS, type MinimapDepositKind, type MinimapScene } from './scene.js';
 import { classifyGround, type GroundClass, luma } from './texture.js';
@@ -111,6 +112,216 @@ function channel(colour: number, shift: number): number {
 
 /** Build the interleaved cell field. */
 export function buildMinimapCellField(scene: MinimapScene): Float32Array {
+  const mean = meanElevation(scene.elevation, scene.width * scene.height);
+  return fieldOf(scene, WHOLE_MAP, mean, waterDepth(scene));
+}
+
+/**
+ * A scene's cell field with the terms that read the whole map, which laying it again over a box
+ * reuses: each cell's water depth and the mean elevation high ground is lifted against.
+ */
+export interface MinimapCellFieldState {
+  field: Float32Array;
+  depth: Float32Array;
+  mean: number;
+}
+
+export function minimapCellFieldState(scene: MinimapScene): MinimapCellFieldState {
+  const mean = meanElevation(scene.elevation, scene.width * scene.height);
+  const depth = waterDepth(scene);
+  return { field: fieldOf(scene, WHOLE_MAP, mean, depth), depth, mean };
+}
+
+/** How far a cell's field reads the scene's lanes, in columns and rows: the ore blur over the light,
+ *  the farthest of its terms; the canopy's blur and shadow and the coast's blur reach less. */
+const ORE_BLUR_REACH = 1;
+const FIELD_REACH = {
+  cols: CELL_LIGHT_REACH.cols + ORE_BLUR_REACH,
+  rows: CELL_LIGHT_REACH.rows + ORE_BLUR_REACH,
+} as const;
+
+/** The largest elevation whose box blurs sum exactly in doubles from any first cell: past it, a part
+ *  of a map could round differently from the whole. */
+const EXACT_ELEVATION_MAX = 0xffff;
+
+/** The cells of a field that changed, and their values before, box-major in field lanes. */
+export interface MinimapCellFieldChange {
+  readonly box: CellBox;
+  readonly before: Float32Array;
+}
+
+/**
+ * Lays `state` again for `scene`, whose lanes changed only in the cells of `changed` since `state` was
+ * laid, its water lanes too where `waterChanged`; the same field {@link buildMinimapCellField} makes.
+ * Only the cells the change reaches are laid again, over a part of the map wide enough that each of
+ * them reads what the whole map would; the depth is read whole on a change of water, and a change of
+ * the mean elevation, which lifts every cell, lays the whole field.
+ */
+export function relaidMinimapCellField(
+  state: MinimapCellFieldState,
+  scene: MinimapScene,
+  changed: CellBox,
+  waterChanged: boolean,
+): MinimapCellFieldChange {
+  const { width, height } = scene;
+  const cells = width * height;
+  const mean = meanElevation(scene.elevation, cells);
+  const depth = waterChanged ? waterDepth(scene) : state.depth;
+  if (mean !== state.mean || !exactElevation(laneOf(scene.elevation, cells))) {
+    const before = state.field;
+    state.field = fieldOf(scene, WHOLE_MAP, mean, depth);
+    state.depth = depth;
+    state.mean = mean;
+    return { box: { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 }, before };
+  }
+  let box = grownBox(changed, FIELD_REACH.cols, FIELD_REACH.rows, width, height);
+  if (depth !== state.depth) {
+    const deeper = changedCells(state.depth, depth, width);
+    if (deeper !== null) box = joinedBox(box, deeper);
+    state.depth = depth;
+  }
+  const part = grownBox(box, FIELD_REACH.cols, FIELD_REACH.rows, width, height);
+  // An even first row keeps each row's stagger the map's.
+  const origin = { col: part.minCol, row: part.minRow - (part.minRow & 1) };
+  const partWidth = part.maxCol - origin.col + 1;
+  const partHeight = part.maxRow - origin.row + 1;
+  const partField = fieldOf(
+    partOf(scene, origin, partWidth, partHeight),
+    origin,
+    mean,
+    laneOfPart(depth, width, origin, partWidth, partHeight),
+  );
+  const boxWidth = box.maxCol - box.minCol + 1;
+  const before = new Float32Array(boxWidth * (box.maxRow - box.minRow + 1) * FIELD_STRIDE);
+  for (let row = box.minRow; row <= box.maxRow; row++) {
+    const from = (row * width + box.minCol) * FIELD_STRIDE;
+    const length = boxWidth * FIELD_STRIDE;
+    before.set(state.field.subarray(from, from + length), (row - box.minRow) * length);
+    const partFrom = ((row - origin.row) * partWidth + box.minCol - origin.col) * FIELD_STRIDE;
+    state.field.set(partField.subarray(partFrom, partFrom + length), from);
+  }
+  return { box, before };
+}
+
+/** Whether every height of `lane` is a whole number no larger than {@link EXACT_ELEVATION_MAX}. */
+function exactElevation(lane: ArrayLike<number> | undefined): boolean {
+  if (lane === undefined || lane instanceof Uint8Array || lane instanceof Uint16Array) return true;
+  for (let i = 0; i < lane.length; i++) {
+    const value = lane[i] ?? 0;
+    if (!Number.isInteger(value) || Math.abs(value) > EXACT_ELEVATION_MAX) return false;
+  }
+  return true;
+}
+
+function grownBox(box: CellBox, cols: number, rows: number, width: number, height: number): CellBox {
+  return {
+    minCol: Math.max(0, box.minCol - cols),
+    maxCol: Math.min(width - 1, box.maxCol + cols),
+    minRow: Math.max(0, box.minRow - rows),
+    maxRow: Math.min(height - 1, box.maxRow + rows),
+  };
+}
+
+function joinedBox(a: CellBox, b: CellBox): CellBox {
+  return {
+    minCol: Math.min(a.minCol, b.minCol),
+    maxCol: Math.max(a.maxCol, b.maxCol),
+    minRow: Math.min(a.minRow, b.minRow),
+    maxRow: Math.max(a.maxRow, b.maxRow),
+  };
+}
+
+/** The box of the cells whose values differ between two lanes of a `width`-wide map; null for none. */
+function changedCells(before: ArrayLike<number>, after: ArrayLike<number>, width: number): CellBox | null {
+  let box: CellBox | null = null;
+  for (let cell = 0; cell < after.length; cell++) {
+    if (before[cell] === after[cell]) continue;
+    const col = cell % width;
+    const row = (cell - col) / width;
+    const at = { minCol: col, maxCol: col, minRow: row, maxRow: row };
+    box = box === null ? at : joinedBox(box, at);
+  }
+  return box;
+}
+
+/** The lane of a `width`-wide map cut to a part from `origin`, absent where the map has none. */
+function laneOfPart(
+  lane: ArrayLike<number>,
+  width: number,
+  origin: FieldOrigin,
+  partWidth: number,
+  partHeight: number,
+): Float32Array {
+  const part = new Float32Array(partWidth * partHeight);
+  for (let row = 0; row < partHeight; row++)
+    for (let col = 0; col < partWidth; col++)
+      part[row * partWidth + col] = lane[(origin.row + row) * width + origin.col + col] ?? 0;
+  return part;
+}
+
+/** `scene` cut to the part `partWidth x partHeight` cells from `origin`, with the lanes it has. */
+function partOf(
+  scene: MinimapScene,
+  origin: FieldOrigin,
+  partWidth: number,
+  partHeight: number,
+): MinimapScene {
+  const { width } = scene;
+  const cells = width * scene.height;
+  const cut = (lane: ArrayLike<number> | undefined): number[] | undefined => {
+    const whole = laneOf(lane, cells);
+    if (whole === undefined) return undefined;
+    const part = new Array<number>(partWidth * partHeight);
+    for (let row = 0; row < partHeight; row++)
+      for (let col = 0; col < partWidth; col++)
+        part[row * partWidth + col] = whole[(origin.row + row) * width + origin.col + col] ?? 0;
+    return part;
+  };
+  const cellOf = (cell: number): number => {
+    const col = cell % partWidth;
+    return (origin.row + (cell - col) / partWidth) * width + origin.col + col;
+  };
+  const typeIds = scene.typeIds;
+  const elevation = cut(scene.elevation);
+  const brightness = cut(scene.brightness);
+  const water = cut(scene.water);
+  const forest = cut(scene.forest);
+  const depositKind = cut(scene.depositKind);
+  const depositDensity = cut(scene.depositDensity);
+  // A cell reads its type even past a short lane, as zero.
+  const types =
+    typeIds === undefined
+      ? undefined
+      : Array.from({ length: partWidth * partHeight }, (_, cell) => typeIds[cellOf(cell)] ?? 0);
+  return {
+    width: partWidth,
+    height: partHeight,
+    colourOfCell: (cell, typeId) => scene.colourOfCell(cellOf(cell), typeId),
+    ...(types === undefined ? {} : { typeIds: types }),
+    ...(elevation === undefined ? {} : { elevation }),
+    ...(brightness === undefined ? {} : { brightness }),
+    ...(water === undefined ? {} : { water }),
+    ...(forest === undefined ? {} : { forest }),
+    ...(depositKind === undefined ? {} : { depositKind }),
+    ...(depositDensity === undefined ? {} : { depositDensity }),
+  };
+}
+
+/** Where a scene's cells stand on the map: its first column and row. */
+interface FieldOrigin {
+  readonly col: number;
+  readonly row: number;
+}
+const WHOLE_MAP: FieldOrigin = { col: 0, row: 0 };
+
+/** The field of `scene`, a part of a map from `origin` (its row even, so a row's stagger is the map's),
+ *  lit against the map's `mean` elevation with its water `depth` term per cell of the part. */
+function fieldOf(
+  scene: MinimapScene,
+  origin: FieldOrigin,
+  mean: number,
+  depth: ArrayLike<number>,
+): Float32Array {
   const { width, height } = scene;
   const cells = width * height;
   const field = new Float32Array(cells * FIELD_STRIDE);
@@ -118,9 +329,8 @@ export function buildMinimapCellField(scene: MinimapScene): Float32Array {
   // One more blur than the caller's density, so per-cell tree counts do not tile the canopy into a mosaic.
   const forestLane = forestInput === undefined ? undefined : staggerBlur(forestInput, width, height);
   const canopyHeight = forestLane?.map((f) => clamp01(f) * CANOPY_HEIGHT);
-  const { light, edge } = cellLight(scene, canopyHeight, forestLane);
+  const { light, edge } = cellLight(scene, canopyHeight, forestLane, mean);
   const shadow = forestLane === undefined ? undefined : canopyShadow(forestLane, width, height);
-  const depth = waterDepth(scene);
   const water = laneOf(scene.water, cells);
   const oreKind = laneOf(scene.depositKind, cells);
   const oreDensity = laneOf(scene.depositDensity, cells);
@@ -134,8 +344,9 @@ export function buildMinimapCellField(scene: MinimapScene): Float32Array {
     const forest = clamp01(forestLane?.[cell] ?? 0);
     const canopy = forest * CANOPY_COVER;
     const row = Math.floor(cell / width);
-    const x = (2 * (cell - row * width) + (row & 1)) * mottleScale;
-    const mottle = valueNoise(x, row * mottleScaleY, SEED_MOTTLE) - 0.5;
+    const mapRow = origin.row + row;
+    const x = (2 * (origin.col + cell - row * width) + (mapRow & 1)) * mottleScale;
+    const mottle = valueNoise(x, mapRow * mottleScaleY, SEED_MOTTLE) - 0.5;
     const lit = (light[cell] ?? 1) * LAND_EXPOSURE * (1 + MOTTLE * mottle);
     const floor = LIGHT_GAIN_MIN + (CANOPY_GAIN_MIN - LIGHT_GAIN_MIN) * forest;
     classifyGround(channel(colour, 16), channel(colour, 8), channel(colour, 0), ground);

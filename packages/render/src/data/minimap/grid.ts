@@ -8,6 +8,12 @@ export function laneOf(lane: ArrayLike<number> | undefined, cells: number): Arra
   return lane !== undefined && lane.length === cells ? lane : undefined;
 }
 
+/** The rows {@link boxBlur} reaches either way for a radius of `radiusCols` columns: the pitch ratio
+ *  keeps its kernel roughly round. */
+export function boxBlurRows(radiusCols: number): number {
+  return Math.round((radiusCols * 2 * TILE_HALF_W) / TILE_HALF_H);
+}
+
 /** Separable box blur over the cell grid with running sums; rows take the pitch ratio so the kernel is
  *  roughly round. Edges repeat the boundary cell. */
 export function boxBlur(
@@ -16,7 +22,7 @@ export function boxBlur(
   height: number,
   radiusCols: number,
 ): Float32Array {
-  const radiusRows = Math.round((radiusCols * 2 * TILE_HALF_W) / TILE_HALF_H);
+  const radiusRows = boxBlurRows(radiusCols);
   const tmp = new Float32Array(width * height);
   const out = new Float32Array(width * height);
   const lastCol = width - 1;
