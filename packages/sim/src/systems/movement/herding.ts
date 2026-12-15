@@ -1,5 +1,5 @@
 import { HerdMember, Owner, Settler, YoungAnimal } from '../../components/index.js';
-import { includesSortedId } from '../../core/sorted-id.js';
+import { BIT_MASK, WORD_SHIFT } from '../../core/bit-words.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import type { NodeId, TerrainGraph, Traversal } from '../../nav/terrain/index.js';
@@ -16,8 +16,6 @@ import { settlerMovementNode } from './traversal.js';
 /** Original behavior: an animal without a leader looks for a herd, and gathers its own, within 40 map
  *  points. */
 const LEADER_SEARCH_RANGE = 40;
-
-const idOf = (e: Entity): number => e;
 
 /**
  * The leadership drive: an animal whose leader is gone (reaped, claimed, or never assigned) finds one on
@@ -37,11 +35,39 @@ export const herdingSystem: System = (world, ctx) => {
   const terrain = ctx.terrain;
   const roster = herdRoster(world);
   const dirty = roster.takeDirty();
-  for (const e of dirty) {
-    if (!world.isAlive(e) || !herdEligible(world, e) || hasValidLeader(world, e)) continue;
-    findLeader(world, ctx, terrain, roster, e, dirty);
+  if (dirty.length === 0) return;
+  const orphans = markOrphans(dirty);
+  try {
+    for (const e of dirty) {
+      if (!world.isAlive(e) || !herdEligible(world, e) || hasValidLeader(world, e)) continue;
+      findLeader(world, ctx, terrain, roster, e, orphans);
+    }
+  } finally {
+    unmarkOrphans(orphans, dirty);
   }
 };
+
+/** A bit per entity id, set for the animals one herding pass handles: the pass asks it of every animal
+ *  near each of them. Cleared after the pass, so it holds nothing between ticks. */
+let orphanBits = new Uint32Array(0);
+
+function markOrphans(dirty: readonly Entity[]): Uint32Array {
+  let highest = 0;
+  for (const e of dirty) highest = Math.max(highest, e);
+  const words = (highest >>> WORD_SHIFT) + 1;
+  if (orphanBits.length < words) orphanBits = new Uint32Array(Math.max(words, 2 * orphanBits.length));
+  for (const e of dirty)
+    orphanBits[e >>> WORD_SHIFT] = (orphanBits[e >>> WORD_SHIFT] ?? 0) | (1 << (e & BIT_MASK));
+  return orphanBits;
+}
+
+function unmarkOrphans(bits: Uint32Array, dirty: readonly Entity[]): void {
+  for (const e of dirty) bits[e >>> WORD_SHIFT] = 0;
+}
+
+function isOrphan(bits: Uint32Array, e: Entity): boolean {
+  return (((bits[e >>> WORD_SHIFT] ?? 0) >>> (e & BIT_MASK)) & 1) !== 0;
+}
 
 function findLeader(
   world: World,
@@ -49,7 +75,7 @@ function findLeader(
   terrain: TerrainGraph,
   roster: HerdRoster,
   e: Entity,
-  orphans: readonly Entity[],
+  orphans: Uint32Array,
 ): void {
   const tribe = world.get(e, Settler).tribe;
   const herd = herdParams(ctx.content, tribe);
@@ -69,7 +95,7 @@ function findLeader(
   const near: Entity[] = [];
   const { x, y } = terrain.coordsOf(here);
   herdGrid(world, terrain).forEachNear(x, y, LEADER_SEARCH_RANGE, (c) => {
-    if (c !== e && includesSortedId(orphans, c, idOf)) near.push(c);
+    if (c !== e && isOrphan(orphans, c)) near.push(c);
   });
   near.sort((a, b) => a - b);
   for (const c of near) {
