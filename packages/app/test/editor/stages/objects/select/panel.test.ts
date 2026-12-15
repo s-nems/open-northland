@@ -42,7 +42,8 @@ describe('the select panel', () => {
     panel.rewind();
     expect(scrolled.scrollTop).toBe(0);
     expect(writes).toEqual(['scrolled']);
-    // Nothing scrolled since: the next selection writes no offset at all.
+    // The rewind's own scroll event, and nothing scrolled since: the next selection writes no offset.
+    scrolled.dispatchEvent(new Event('scroll'));
     panel.rewind();
     expect(writes).toEqual(['scrolled']);
     panel.element.remove();

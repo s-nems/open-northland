@@ -98,12 +98,15 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
   const held = element('p', 'editor-note');
   root.append(filterRow, props, row, held);
   /** The scrolled parts the author moved off their top since the last rewind: writing a scroll offset
-   *  lays the page out at once, so the parts still at their top are left alone. */
+   *  lays the page out at once, so the parts still at their top are left alone. A part back at its top,
+   *  as a rewind leaves it, needs none. */
   const scrolledOff = new Set<Element>();
   root.addEventListener(
     'scroll',
-    (event) => {
-      if (event.target instanceof Element && event.target.matches(SCROLLED)) scrolledOff.add(event.target);
+    ({ target }) => {
+      if (!(target instanceof Element) || !target.matches(SCROLLED)) return;
+      if (target.scrollTop > 0) scrolledOff.add(target);
+      else scrolledOff.delete(target);
     },
     { capture: true, passive: true },
   );
