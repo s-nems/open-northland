@@ -12,7 +12,6 @@ import {
   JobAssignment,
   Monster,
   ownerOf,
-  Person,
   Residence,
   restampMissionId,
   Settler,
@@ -20,7 +19,7 @@ import {
 } from '../../../components/index.js';
 import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { ownedSettlers } from '../../ai-shared/seat-roster.js';
+import { ownedBuildings, ownedSettlers } from '../../ai-shared/seat-roster.js';
 import { isMinor } from '../../family/households.js';
 import { isSoldier, playedClass, stageOf } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
@@ -86,10 +85,9 @@ export function buildHousesHolds(
 ): boolean {
   const { world } = pass;
   const matches: Entity[] = [];
-  for (const e of world.query(Building)) {
+  for (const e of ownedBuildings(world, op.player)) {
     const building = world.get(e, Building);
-    if (building.buildingType !== op.houseType || building.built !== ONE) continue;
-    if (ownerOf(world, e) === op.player) matches.push(e);
+    if (building.buildingType === op.houseType && building.built === ONE) matches.push(e);
   }
   if (op.objectId !== KEEP_GROUP_NUMBER) tagMatches(world, matches, op.objectId);
   return countReaches(matches.length, op.amount);
@@ -169,8 +167,8 @@ function countPlayerHumans(world: World, player: number, keep: (e: Entity) => bo
 
 function playerHumans(world: World, player: number, keep: (e: Entity) => boolean): Entity[] {
   const out: Entity[] = [];
-  for (const e of world.query(Person, Settler)) {
-    if (ownerOf(world, e) === player && keep(e)) out.push(e);
+  for (const e of ownedSettlers(world, player)) {
+    if (world.has(e, Settler) && keep(e)) out.push(e);
   }
   return out;
 }

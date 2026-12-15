@@ -4,7 +4,6 @@ import {
   isAboardVehicle,
   isValidPlayer,
   ownerOf,
-  Person,
   Position,
   Settler,
   Signpost,
@@ -14,6 +13,7 @@ import {
 import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { type HalfCellNode, hexDistance } from '../../../nav/halfcell.js';
+import { ownedBuildings } from '../../ai-shared/seat-roster.js';
 import type { ContentContext } from '../../context.js';
 import { isHero, isSoldier } from '../../readviews/index.js';
 import { vehicleIndex } from '../../vehicles/registry.js';
@@ -25,6 +25,7 @@ import {
   isMissionAnimal,
   missionHumans,
   ownedBy,
+  peopleOwnedBy,
   someMissionMember,
   withinRange,
 } from '../targets.js';
@@ -36,9 +37,9 @@ import { neededMatches } from './count.js';
  *
  * A goal keyed on an object id reads the id index, id 0 the kind's store (`missionMembers`); a goal
  * between two groups indexes the named one and walks the untagged one to its first match. One keyed
- * on a player walks the population once:
- * the region index maintains itself against a store generation on the promise that a member never
- * moves, which a walking human breaks, so these goals scan rather than index.
+ * on a player walks that player's roster once: the region index maintains itself against a store
+ * generation on the promise that a member never moves, which a walking human breaks, so these goals
+ * scan rather than index.
  */
 
 /** Any human with the id stands within `range` of the point, a passenger where its carrier stands. Maps
@@ -59,8 +60,7 @@ export function playerNearPoint(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindPosByPlayersMapMoveable' }>,
 ): boolean {
-  for (const e of world.query(Person)) {
-    if (!ownedBy(world, e, op.player)) continue;
+  for (const e of peopleOwnedBy(world, op.player)) {
     const at = carriedPoint(world, e);
     if (at !== undefined && hexDistance(at, op.point) <= op.range) return true;
   }
@@ -118,7 +118,7 @@ export function playerNearHumans(
 }
 
 function* playerMoveables(world: World, player: number): Generator<Entity> {
-  for (const e of world.query(Person)) if (ownedBy(world, e, player)) yield e;
+  yield* peopleOwnedBy(world, player);
   if (isValidPlayer(player)) yield* vehicleIndex(world).ownedBy(player);
 }
 
@@ -183,10 +183,10 @@ export function countHousesInArea(
   limit = Number.POSITIVE_INFINITY,
 ): number {
   let count = 0;
-  for (const e of world.query(Building, Position)) {
+  for (const e of ownedBuildings(world, player)) {
     const building = world.get(e, Building);
     if (building.buildingType !== houseType || building.built !== ONE) continue;
-    if (ownerOf(world, e) !== player || !withinRange(world, e, point, range)) continue;
+    if (!withinRange(world, e, point, range)) continue;
     if (++count >= limit) break;
   }
   return count;
@@ -241,8 +241,8 @@ function countPlayerHumansInRange(
   keep: (e: Entity) => boolean,
 ): number {
   let count = 0;
-  for (const e of world.query(Person, Settler, Position)) {
-    if (ownedBy(world, e, player) && withinRange(world, e, point, range) && keep(e)) count++;
+  for (const e of peopleOwnedBy(world, player)) {
+    if (world.has(e, Settler) && withinRange(world, e, point, range) && keep(e)) count++;
   }
   if (!isValidPlayer(player)) return count;
   for (const vehicle of vehicleIndex(world).ownedBy(player)) {

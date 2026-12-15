@@ -13,6 +13,7 @@ import {
 } from '../../components/index.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../nav/halfcell.js';
+import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import { vehicleStandNode } from '../footprint/index.js';
 import { vehicleIndex } from '../vehicles/registry.js';
 import { missionObjects } from './object-index.js';
@@ -179,4 +180,14 @@ export function withinRange(world: World, e: Entity, point: HalfCellNode, range:
 export function ownedBy(world: World, e: Entity, player: number): boolean {
   const owner = ownerOf(world, e);
   return isValidPlayer(player) ? owner === player : owner === undefined;
+}
+
+/** The people {@link ownedBy} `player`: a known slot's off its owner roster, the wild slot's by a walk
+ *  over the ownerless. */
+export function peopleOwnedBy(world: World, player: number): Iterable<Entity> {
+  return isValidPlayer(player) ? ownedSettlers(world, player) : ownerlessPeople(world);
+}
+
+function* ownerlessPeople(world: World): Generator<Entity> {
+  for (const e of world.query(Person)) if (!world.has(e, Owner)) yield e;
 }
