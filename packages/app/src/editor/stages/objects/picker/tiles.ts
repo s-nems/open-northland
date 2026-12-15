@@ -42,12 +42,32 @@ export interface CatalogueTiles<Entry> {
   dispose(): void;
 }
 
+/** A heading's tiles: the group's element, its grid and a tile of its own for each entry it showed. */
+interface GroupView<Entry> {
+  readonly element: HTMLElement;
+  readonly grid: HTMLElement;
+  readonly tiles: Map<Entry, HTMLButtonElement>;
+}
+
+/** `shown` in order among `parent`'s children, moving only a node out of its place; the other children
+ *  stay where they are, hidden. */
+function placeInOrder(parent: HTMLElement, shown: readonly HTMLElement[]): void {
+  const wanted = new Set<Node>(shown);
+  let next = parent.firstChild;
+  for (const node of shown) {
+    while (next !== null && next !== node && !wanted.has(next)) next = next.nextSibling;
+    if (next === node) next = node.nextSibling;
+    else parent.insertBefore(node, next);
+  }
+}
+
 /**
  * The catalogue's tiles, a thumbnail and a label each, as many to a line as the panel's width fits
  * under their headings, one tab
  * stop with Home and End on the first and the last tile and Page Up and Page Down a view of lines at a
- * time. A tile is made once and kept for the session, and its picture is drawn the first time it
- * scrolls into view; an entry without one shows a star.
+ * time. A group is made once per heading and kept for the session with its tiles, hidden while
+ * another list shows, and a tile's picture is drawn the first time it scrolls into view; an entry
+ * without one shows a star.
  */
 export function createCatalogueTiles<Entry>(
   label: string,
@@ -60,14 +80,16 @@ export function createCatalogueTiles<Entry>(
   list.setAttribute('aria-label', label);
   const none = element('p', 'editor-note editor-objects__none');
   root.append(list, none);
-  const tiles = new Map<Entry, HTMLButtonElement>();
   const entryOf = new Map<Element, Entry>();
-  const headings = new Map<string, HTMLElement>();
-  /** The tiles shown, heading by heading. */
+  /** Every group shown so far, by its heading and the heading's repeat within one list. */
+  const groupViews = new Map<string, GroupView<Entry>>();
+  /** The groups shown, in order. */
+  let viewsShown: GroupView<Entry>[] = [];
+  /** The tiles shown, group by group. */
   let groupsShown: HTMLButtonElement[][] = [];
   /** Tiles to a line now: the tracks the layout gave a group's grid, which grow with the panel. */
   const tilesPerLine = (): number => {
-    const grid = groupsShown[0]?.[0]?.parentElement;
+    const grid = viewsShown[0]?.grid;
     const tracks = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
     return Math.max(LEAST_TILES_PER_LINE, tracks);
   };
@@ -109,34 +131,33 @@ export function createCatalogueTiles<Entry>(
     setChildren(tile, [pictureSlot(), label, ...look.marks(entry)]);
     setTip(tile, look.tip(entry));
   };
-  const tileOf = (entry: Entry): HTMLButtonElement => {
-    const known = tiles.get(entry);
+  const tileOf = (view: GroupView<Entry>, entry: Entry): HTMLButtonElement => {
+    const known = view.tiles.get(entry);
     if (known !== undefined) return known;
     const tile = button('editor-objects__tile');
     tile.setAttribute('role', 'option');
     face(tile, entry);
     tile.addEventListener('click', () => onChoose(entry));
     tile.addEventListener('focus', () => tile.scrollIntoView({ block: 'nearest' }));
-    tiles.set(entry, tile);
+    view.tiles.set(entry, tile);
     entryOf.set(tile, entry);
     observer.observe(tile);
     return tile;
   };
-  const headingOf = (text: string): HTMLElement => {
-    const known = headings.get(text);
+  const viewOf = (key: string, heading: string | null): GroupView<Entry> => {
+    const known = groupViews.get(key);
     if (known !== undefined) return known;
-    const heading = element('h3', 'editor-objects__heading');
-    write(heading, text);
-    headings.set(text, heading);
-    return heading;
-  };
-  const grids = new Map<string, HTMLElement>();
-  const gridOf = (key: string): HTMLElement => {
-    const known = grids.get(key);
-    if (known !== undefined) return known;
+    const group = element('div', 'editor-objects__group');
     const grid = element('div', 'editor-objects__tiles');
-    grids.set(key, grid);
-    return grid;
+    if (heading !== null) {
+      const title = element('h3', 'editor-objects__heading');
+      write(title, heading);
+      group.append(title);
+    }
+    group.append(grid);
+    const view: GroupView<Entry> = { element: group, grid, tiles: new Map() };
+    groupViews.set(key, view);
+    return view;
   };
   const flat = (): HTMLButtonElement[] => groupsShown.flat();
   const roving = rovingGrid(list, (): GridLines => linesNow(), flat);
@@ -178,29 +199,41 @@ export function createCatalogueTiles<Entry>(
     show(groups, chosen, armed, empty) {
       // Before the tiles move into their new lines, which takes the keyboard from a moved tile.
       const focused = document.activeElement;
-      const nodes: HTMLElement[] = [];
+      const views: GroupView<Entry>[] = [];
       groupsShown = [];
       /** How often each heading came so far in this show. */
       const seen = new Map<string, number>();
       for (const { heading, entries } of groups) {
         if (entries.length === 0) continue;
-        if (heading !== null) nodes.push(headingOf(heading));
-        // A grid kept by its heading, so tiles that stay are not moved, also as the groups above it come
+        // A group kept by its heading, so tiles that stay are not moved, also as the groups above it come
         // and go: moving the clicked one out would lay the list out half empty, which scrolls it, and a
         // moved tile is laid out anew.
         const named = heading ?? '';
         const repeat = seen.get(named) ?? 0;
         seen.set(named, repeat + 1);
-        const grid = gridOf(`${repeat} ${named}`);
-        const shown = entries.map(tileOf);
+        const view = viewOf(`${repeat} ${named}`, heading);
+        const shown = entries.map((entry) => tileOf(view, entry));
+        setChildren(view.grid, shown);
+        for (const [at, tile] of shown.entries()) {
+          const entry = entries[at];
+          if (entry !== undefined) setAttribute(tile, 'aria-selected', String(chosen(entry)));
+        }
+        views.push(view);
         groupsShown.push(shown);
-        setChildren(grid, shown);
-        nodes.push(grid);
       }
-      setChildren(list, nodes);
-      if (focused instanceof HTMLElement && focused !== document.activeElement && list.contains(focused))
-        focused.focus({ preventScroll: true });
-      for (const [entry, tile] of tiles) setAttribute(tile, 'aria-selected', String(chosen(entry)));
+      const showing = new Set(views);
+      for (const view of viewsShown) if (!showing.has(view)) view.element.hidden = true;
+      placeInOrder(
+        list,
+        views.map((view) => view.element),
+      );
+      for (const view of views) view.element.hidden = false;
+      viewsShown = views;
+      if (focused instanceof HTMLElement && list.contains(focused)) {
+        const stays = views.some((view) => view.element.contains(focused));
+        if (!stays) focused.blur();
+        else if (focused !== document.activeElement) focused.focus({ preventScroll: true });
+      }
       root.dataset.armed = String(armed);
       write(none, empty);
       none.hidden = groupsShown.length > 0;
@@ -210,11 +243,13 @@ export function createCatalogueTiles<Entry>(
       window.setTimeout(markMore, 0);
     },
     redraw(entry) {
-      const tile = tiles.get(entry);
-      if (tile === undefined) return;
-      face(tile, entry);
-      observer.unobserve(tile);
-      observer.observe(tile);
+      for (const view of groupViews.values()) {
+        const tile = view.tiles.get(entry);
+        if (tile === undefined) continue;
+        face(tile, entry);
+        observer.unobserve(tile);
+        observer.observe(tile);
+      }
     },
     focusFirst() {
       const first = flat()[0];
@@ -222,7 +257,7 @@ export function createCatalogueTiles<Entry>(
       return first !== undefined;
     },
     reveal(entry) {
-      tiles.get(entry)?.scrollIntoView({ block: 'nearest' });
+      for (const view of viewsShown) view.tiles.get(entry)?.scrollIntoView({ block: 'nearest' });
     },
     scrollTo(top) {
       root.scrollTop = top;

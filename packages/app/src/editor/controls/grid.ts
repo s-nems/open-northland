@@ -31,7 +31,10 @@ export function rovingGrid(
 ): RovingGrid {
   const keyboardFocused = keyboardFocusWithin(root);
   const restOn = (resting: HTMLElement | undefined, drawn = controls()): void => {
-    for (const control of drawn) control.tabIndex = control === resting ? 0 : -1;
+    for (const control of drawn) {
+      const tabIndex = control === resting ? 0 : -1;
+      if (control.tabIndex !== tabIndex) control.tabIndex = tabIndex;
+    }
   };
   root.addEventListener('focusin', (event) => {
     const drawn = controls();

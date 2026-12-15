@@ -454,7 +454,7 @@ function pickIn(root: HTMLElement | null, key: string, label: string): void {
 const shownTiles = (stage: HTMLElement): (string | null)[] =>
   [
     ...stage.querySelectorAll(
-      '.editor-objects__picker:not([hidden]) .editor-objects__tile .editor-objects__label',
+      '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) .editor-objects__tile .editor-objects__label',
     ),
   ].map((label) => label.textContent);
 /** Choose the tile of „Ludzie” labelled `tile` and its list `key`'s entry `label`, the soldier's weapon
@@ -468,7 +468,7 @@ function chooseTile(stage: HTMLElement, label: string): void {
   toolTile(stage, PLACE_TOOL)?.click();
   [
     ...stage.querySelectorAll<HTMLButtonElement>(
-      '.editor-objects__picker:not([hidden]) .editor-objects__tile',
+      '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) .editor-objects__tile',
     ),
   ]
     .find((tile) => tile.querySelector('.editor-objects__label')?.textContent === label)
@@ -720,7 +720,11 @@ describe('the Objects stage', () => {
     const { stage, model, history, seen } = await placingStage();
     const picker = '.editor-objects__picker:not([hidden])';
     chooseChip(stage.element, 'Ludzie');
-    [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__tile`)]
+    [
+      ...stage.element.querySelectorAll<HTMLButtonElement>(
+        `${picker} .editor-objects__group:not([hidden]) .editor-objects__tile`,
+      ),
+    ]
       .find((tile) => tile.textContent === 'Kobieta')
       ?.click();
     const pick = seen.pick;
@@ -936,9 +940,11 @@ describe('the Objects stage', () => {
       'Bjarni',
     ]);
     // The section arms its people's first tile, not a hero of another people.
-    expect(stage.element.querySelector('.editor-objects__tile[aria-selected="true"]')?.textContent).toBe(
-      'Żołnierz',
-    );
+    expect(
+      stage.element.querySelector(
+        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"]',
+      )?.textContent,
+    ).toBe('Żołnierz');
     nation('Wiking')?.click();
     choosePerson(stage.element, 'Osadnik', 'Kowal', 'unit.job');
     // „Zawód” lists what the tile places, never a trade the people offers that no job plays.
@@ -951,9 +957,11 @@ describe('the Objects stage', () => {
     expect(placedAt(smithAt)).toMatchObject({ kind: 'person', profession: 'smith' });
     // The tile is drawn as the person it places now.
     const settler = () =>
-      [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__tile')].find(
-        (tile) => tile.textContent === 'Osadnik',
-      );
+      [
+        ...stage.element.querySelectorAll<HTMLElement>(
+          '.editor-objects__group:not([hidden]) .editor-objects__tile',
+        ),
+      ].find((tile) => tile.textContent === 'Osadnik');
     expect(settler()?.getAttribute('data-tip')).toContain('Osadnik: Kowal');
     // „Ostatnie” names the smith, not the settler the tile placed before the list's pick.
     const recent = () =>
@@ -990,7 +998,9 @@ describe('the Objects stage', () => {
     pick.picked(smithAt, 1, { ...PRESS, alt: true });
     expect([
       kit()?.querySelector('[data-key="unit.job"]')?.textContent,
-      stage.element.querySelector('.editor-objects__tile[aria-selected="true"]')?.textContent,
+      stage.element.querySelector(
+        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"]',
+      )?.textContent,
     ]).toEqual([expect.stringContaining('Kowal'), 'Osadnik']);
     stage.dispose();
   });
@@ -1069,7 +1079,11 @@ describe('the Objects stage', () => {
     const { stage, model, seen } = await placingStage();
     const picker = '.editor-objects__picker:not([hidden])';
     chooseChip(stage.element, 'Ludzie');
-    [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__tile`)]
+    [
+      ...stage.element.querySelectorAll<HTMLButtonElement>(
+        `${picker} .editor-objects__group:not([hidden]) .editor-objects__tile`,
+      ),
+    ]
       .find((tile) => tile.textContent === 'Kobieta')
       ?.click();
     const owners = () => [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__owner')];
@@ -1348,14 +1362,19 @@ describe('the Objects stage', () => {
     const catalogueShown = () =>
       stage.element.querySelector('.editor-objects__picker:not([hidden])') !== null;
     const chosenTile = () =>
-      stage.element.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')
-        ?.textContent;
+      stage.element.querySelector(
+        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"] .editor-objects__label',
+      )?.textContent;
     const head = () => stage.element.querySelector<HTMLButtonElement>('.editor-objects__shelf-head');
     expect([pressedTool(), catalogueShown()]).toEqual(['Wskaźnik', true]);
     chooseChip(stage.element, 'Palisady');
     expect([pressedTool(), seen.pick, chosenTile()]).toEqual(['Wskaźnik', null, 'Palisada']);
     chooseChip(stage.element, 'Rośliny');
-    [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tile')]
+    [
+      ...stage.element.querySelectorAll<HTMLButtonElement>(
+        '.editor-objects__group:not([hidden]) .editor-objects__tile',
+      ),
+    ]
       .find((tile) => tile.textContent === 'Buk 2')
       ?.click();
     expect([pressedTool(), seen.tools.at(-1), seen.pick === null]).toEqual(['Postaw', 'Postaw', false]);
@@ -1399,12 +1418,13 @@ describe('the Objects stage', () => {
     const listed = () =>
       [
         ...stage.element.querySelectorAll(
-          '.editor-objects__picker:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
+          '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
         ),
       ].map((node) => node.textContent);
     const chosen = () =>
-      stage.element.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')
-        ?.textContent;
+      stage.element.querySelector(
+        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"] .editor-objects__label',
+      )?.textContent;
     // Listed first, the falling tree stands under „Techniczne” alone; the sets lead the trees.
     chooseChip(stage.element, 'Rośliny');
     expect([listed().slice(listed().indexOf('Drzewa')), chosen()]).toEqual([
@@ -1434,7 +1454,7 @@ describe('the Objects stage', () => {
     const listed = () =>
       [
         ...stage.element.querySelectorAll(
-          '.editor-objects__picker:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
+          '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
         ),
       ].map((node) => node.textContent);
     const pressed = () => pressedChips(stage.element);
@@ -1506,7 +1526,9 @@ describe('the Objects stage', () => {
       tool: stage.element.querySelector('.editor-objects__tool[aria-pressed="true"] > span:last-child')
         ?.textContent,
       armed: seen.pick !== null && !seen.released,
-      kind: stage.element.querySelector('.editor-objects__tile[aria-selected="true"]')?.textContent,
+      kind: stage.element.querySelector(
+        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"]',
+      )?.textContent,
       nation: stage.element
         .querySelector('.editor-objects__nation[aria-pressed="true"]')
         ?.getAttribute('aria-label'),
@@ -1531,7 +1553,9 @@ describe('the Objects stage', () => {
 
   it('keeps the keyboard on a tile chosen by keyboard', async () => {
     const { stage } = await placingStage();
-    const tile = stage.element.querySelector<HTMLButtonElement>('.editor-objects__tile');
+    const tile = stage.element.querySelector<HTMLButtonElement>(
+      '.editor-objects__group:not([hidden]) .editor-objects__tile',
+    );
     if (tile === null) throw new Error('no tile');
     tile.focus();
     tile.click();
@@ -1579,7 +1603,9 @@ describe('the Objects stage', () => {
     search.value = 'ryba';
     search.dispatchEvent(new Event('input'));
     const labels = [
-      ...stage.element.querySelectorAll('.editor-objects__picker:not([hidden]) .editor-objects__label'),
+      ...stage.element.querySelectorAll(
+        '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) .editor-objects__label',
+      ),
     ].map((node) => node.textContent);
     expect(labels).not.toContain('Ryba');
     pick.picked(STONE_AT, 0, { alt: true, clientX: 0, clientY: 0 });
@@ -1688,13 +1714,17 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.querySelector<HTMLElement>('.editor-objects__variant:not([hidden])')?.textContent ?? null;
 
   const tileLabels = (stage: HTMLElement) =>
-    [...stage.querySelectorAll('.editor-objects__picker .editor-objects__tile .editor-objects__label')].map(
-      (label) => label.textContent,
-    );
+    [
+      ...stage.querySelectorAll(
+        '.editor-objects__picker .editor-objects__group:not([hidden]) .editor-objects__tile .editor-objects__label',
+      ),
+    ].map((label) => label.textContent);
   const headings = (stage: HTMLElement) =>
-    [...stage.querySelectorAll('.editor-objects__picker:not([hidden]) .editor-objects__heading')].map(
-      (heading) => heading.textContent,
-    );
+    [
+      ...stage.querySelectorAll(
+        '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) .editor-objects__heading',
+      ),
+    ].map((heading) => heading.textContent);
   /** Enough draws of a set of two things for both to show. */
   const DRAWS = 16;
   /** What the fixture's set of beeches places: each beech full grown, as a growing plant stands. */
@@ -1913,7 +1943,7 @@ describe('placing singly and brushing with „Postaw”', () => {
     expect(modeShown(stage.element)).toBe('Pojedynczo');
     key('r');
     const chosen = stage.element.querySelector(
-      '.editor-objects__tile[aria-selected="true"] .editor-objects__label',
+      '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"] .editor-objects__label',
     );
     expect([chosen?.textContent, seen.mouse.at(-1)]).toEqual(['Buk 2', 'stawia: Buk 2']);
     chooseChip(stage.element, 'Ławice ryb');
@@ -2968,7 +2998,7 @@ describe('a building’s set, look and stage', () => {
   const tiles = (stage: HTMLElement) =>
     [
       ...stage.querySelectorAll(
-        '.editor-objects__picker:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
+        '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
       ),
     ].map((node) => node.textContent);
 

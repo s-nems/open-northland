@@ -44,8 +44,11 @@ export function removeAttribute(node: Element, name: string): void {
 export function setChildren(parent: Element, nodes: readonly Node[]): void {
   const kept = new Set(nodes);
   for (const child of [...parent.childNodes]) if (!kept.has(child)) child.remove();
-  for (const [at, node] of nodes.entries()) {
-    if (parent.childNodes[at] !== node) parent.insertBefore(node, parent.childNodes[at] ?? null);
+  // A cursor along the children, since indexing the live child list after an insertion walks it anew.
+  let next = parent.firstChild;
+  for (const node of nodes) {
+    if (next === node) next = node.nextSibling;
+    else parent.insertBefore(node, next);
   }
 }
 

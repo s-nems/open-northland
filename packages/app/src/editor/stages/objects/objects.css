@@ -363,6 +363,18 @@
 .on-hud .editor-toolcard__art .on-good {
   zoom: calc(38 / 44);
 }
+/* A group the list does not show now keeps its layout out of sight at the list's width, so showing it
+   again, as a search's Backspace back to browsing does, lays out only what changed meanwhile. */
+.on-hud .editor-objects__list {
+  position: relative;
+}
+.on-hud .editor-objects__group[hidden] {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  content-visibility: hidden;
+  visibility: hidden;
+}
 .on-hud .editor-objects__heading {
   margin: 6px 6px 0;
   color: var(--muted);
