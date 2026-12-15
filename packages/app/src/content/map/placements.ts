@@ -41,3 +41,34 @@ export function forEachPlacementOf<Picked>(
     if (picked !== undefined) visit(picked, hx, hy, i / PLACEMENT_STRIDE);
   }
 }
+
+/** Lists made of an object list, kept with it: every world of an unchanged lowered map shares the list. */
+export type PlacementLists<List> = WeakMap<
+  Pick<TerrainObjects, 'types' | 'placements'>,
+  { readonly ir: object; readonly byKey: Map<string, List> }
+>;
+
+/**
+ * `make`'s list of `objects` read with `ir` and what `key` names, made once per object list: the editor
+ * builds a world of one lowered map at every edit of its units. A list is shared, so its readers never
+ * edit it, and an object list is never edited in place.
+ */
+export function placementListOnce<List>(
+  lists: PlacementLists<List>,
+  objects: Pick<TerrainObjects, 'types' | 'placements'>,
+  ir: object,
+  key: string,
+  make: () => List,
+): List {
+  let held = lists.get(objects);
+  if (held?.ir !== ir) {
+    held = { ir, byKey: new Map() };
+    lists.set(objects, held);
+  }
+  let list = held.byKey.get(key);
+  if (list === undefined) {
+    list = make();
+    held.byKey.set(key, list);
+  }
+  return list;
+}

@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data';
 import type { components } from '@open-northland/sim';
 import type { ContentIr } from '../ir/rows.js';
-import { forEachPlacementOf } from './placements.js';
+import { forEachPlacementOf, type PlacementLists, placementListOnce } from './placements.js';
 
 /**
  * The decoded-map → sim resource join: which placed landscape objects are harvestable
@@ -82,7 +82,19 @@ export interface MapFieldSpawn {
   readonly placement: number;
 }
 
+const fieldSpawns: PlacementLists<readonly MapFieldSpawn[]> = new WeakMap();
+
 export function mapFieldSpawns(
+  objects: TerrainObjects,
+  ir: ContentIr,
+  farmedGoodIds: ReadonlySet<string>,
+): readonly MapFieldSpawn[] {
+  return placementListOnce(fieldSpawns, objects, ir, [...farmedGoodIds].join(), () =>
+    readFieldSpawns(objects, ir, farmedGoodIds),
+  );
+}
+
+function readFieldSpawns(
   objects: TerrainObjects,
   ir: ContentIr,
   farmedGoodIds: ReadonlySet<string>,
@@ -111,6 +123,8 @@ export function mapFieldSpawns(
   return out;
 }
 
+const resourceSpawns: PlacementLists<readonly MapResourceSpawn[]> = new WeakMap();
+
 /**
  * The harvestable resource nodes a decoded map's placed objects define, for every placement whose EditName
  * maps to a good with a real gatherer trade; a good without one stays decor rather than spawning an
@@ -118,6 +132,16 @@ export function mapFieldSpawns(
  * the caller mints entity ids in a fixed order.
  */
 export function mapResourceSpawns(
+  objects: TerrainObjects,
+  ir: ContentIr,
+  spawnableGoodIds: ReadonlySet<string>,
+): readonly MapResourceSpawn[] {
+  return placementListOnce(resourceSpawns, objects, ir, [...spawnableGoodIds].join(), () =>
+    readResourceSpawns(objects, ir, spawnableGoodIds),
+  );
+}
+
+function readResourceSpawns(
   objects: TerrainObjects,
   ir: ContentIr,
   spawnableGoodIds: ReadonlySet<string>,
@@ -205,11 +229,17 @@ export interface MapBerryBushSpawn extends BerryBushRecord {
   readonly placement: number;
 }
 
+const bushSpawns: PlacementLists<readonly MapBerryBushSpawn[]> = new WeakMap();
+
 /**
  * The berry bushes a decoded map's placed objects define, in every stage. Deterministic: one pass over
  * `map.objects.placements` in native row-major order, so the caller mints entity ids in a fixed order.
  */
-export function mapBerryBushSpawns(objects: TerrainObjects, ir: ContentIr): MapBerryBushSpawn[] {
+export function mapBerryBushSpawns(objects: TerrainObjects, ir: ContentIr): readonly MapBerryBushSpawn[] {
+  return placementListOnce(bushSpawns, objects, ir, '', () => readBerryBushSpawns(objects, ir));
+}
+
+function readBerryBushSpawns(objects: TerrainObjects, ir: ContentIr): MapBerryBushSpawn[] {
   const byName = berryBushRecordByName(ir);
   const out: MapBerryBushSpawn[] = [];
   forEachPlacementOf(
@@ -268,12 +298,18 @@ function chestRecordByName(ir: ContentIr): ReadonlyMap<string, { kind: ChestKind
   return out;
 }
 
+const chestSpawns: PlacementLists<readonly MapChestSpawn[]> = new WeakMap();
+
 /**
  * The closed chests a decoded map's placed objects define. A placement with no `levels` entry authors an
  * empty chest (type 0, which the contents table does not know). Deterministic: one pass over
  * `map.objects.placements` in native row-major order, so the caller mints entity ids in a fixed order.
  */
-export function mapChestSpawns(objects: TerrainObjects, ir: ContentIr): MapChestSpawn[] {
+export function mapChestSpawns(objects: TerrainObjects, ir: ContentIr): readonly MapChestSpawn[] {
+  return placementListOnce(chestSpawns, objects, ir, '', () => readChestSpawns(objects, ir));
+}
+
+function readChestSpawns(objects: TerrainObjects, ir: ContentIr): MapChestSpawn[] {
   const byName = chestRecordByName(ir);
   const out: MapChestSpawn[] = [];
   forEachPlacementOf(
@@ -323,11 +359,17 @@ export interface MapGroundGoodsSpawn {
   readonly placement: number;
 }
 
+const groundGoodsSpawns: PlacementLists<readonly MapGroundGoodsSpawn[]> = new WeakMap();
+
 /**
  * The ground heaps a decoded map's placed goods objects define. Deterministic: one pass over
  * `map.objects.placements` in native row-major order, so the caller mints entity ids in a fixed order.
  */
-export function mapGroundGoodsSpawns(objects: TerrainObjects, ir: ContentIr): MapGroundGoodsSpawn[] {
+export function mapGroundGoodsSpawns(objects: TerrainObjects, ir: ContentIr): readonly MapGroundGoodsSpawn[] {
+  return placementListOnce(groundGoodsSpawns, objects, ir, '', () => readGroundGoodsSpawns(objects, ir));
+}
+
+function readGroundGoodsSpawns(objects: TerrainObjects, ir: ContentIr): MapGroundGoodsSpawn[] {
   const byName = groundGoodByObjectName(ir);
   const out: MapGroundGoodsSpawn[] = [];
   forEachPlacementOf(

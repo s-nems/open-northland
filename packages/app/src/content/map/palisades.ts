@@ -3,7 +3,7 @@ import type { Command } from '@open-northland/sim';
 import type { WorldSetup } from '../../game/world/index.js';
 import type { ContentIr } from '../ir/rows.js';
 import { playerWallRows, wallLevelHitpoints, wallStrengthScales } from './palisade-rows.js';
-import { forEachPlacementOf } from './placements.js';
+import { forEachPlacementOf, type PlacementLists, placementListOnce } from './placements.js';
 
 export interface MapPalisadeSpawn {
   readonly gfxIndex: number;
@@ -25,8 +25,14 @@ function palisadeGfxByName(ir: ContentIr): ReadonlyMap<string, number> {
   return out;
 }
 
+const palisadeSpawns: PlacementLists<readonly MapPalisadeSpawn[]> = new WeakMap();
+
 /** Source-order authored wall/gate placements on the map's native half-cell lattice. */
-export function mapPalisadeSpawns(objects: TerrainObjects, ir: ContentIr): MapPalisadeSpawn[] {
+export function mapPalisadeSpawns(objects: TerrainObjects, ir: ContentIr): readonly MapPalisadeSpawn[] {
+  return placementListOnce(palisadeSpawns, objects, ir, '', () => readPalisadeSpawns(objects, ir));
+}
+
+function readPalisadeSpawns(objects: TerrainObjects, ir: ContentIr): MapPalisadeSpawn[] {
   const byName = palisadeGfxByName(ir);
   const scales = wallStrengthScales(ir);
   const out: MapPalisadeSpawn[] = [];
