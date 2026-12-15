@@ -16,11 +16,12 @@ import {
   buildTerrainGraph,
   HALF_COLUMN,
   halfCellMapFromCells,
+  NO_COMPONENT,
   type NodeId,
   TerrainGraph,
   type TerrainMap,
 } from '../../../src/index.js';
-import type { LandscapeProps } from '../../../src/nav/terrain/index.js';
+import { type LandscapeProps, StepBuffer } from '../../../src/nav/terrain/index.js';
 import { ROW_EDGE } from '../../../src/nav/world-metric.js';
 import { testContent } from '../../fixtures/content.js';
 import { crossMap, GRASS, rawGrid, WATER } from './support.js';
@@ -455,6 +456,13 @@ describe('a terrain graph patched from another', () => {
     }
   });
 
+  it('labels land components first, then water ones, each class in the order of its first node', () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const graph = built(mapOf(randomLanes(rolls(round + 1))));
+      expect([...graph.componentLane()], `round ${round}`).toEqual(floodComponents(graph));
+    }
+  });
+
   it('keeps the components of a change that moves no step', () => {
     const roll = rolls(5);
     const lanes = randomLanes(roll);
@@ -467,3 +475,29 @@ describe('a terrain graph patched from another', () => {
     expect(patched.componentLane()).toBe(basis.componentLane());
   });
 });
+
+/** The definition of the components: a flood over each class's steps from every node it may stand on
+ *  and no earlier flood reached, land first. */
+function floodComponents(graph: TerrainGraph): number[] {
+  const labels = new Array<number>(graph.nodeCount).fill(NO_COMPONENT);
+  const steps = new StepBuffer();
+  let next = 0;
+  for (const traversal of ['land', 'water'] as const) {
+    for (let seed = 0; seed < graph.nodeCount; seed++) {
+      if (labels[seed] !== NO_COMPONENT || !graph.traversable(seed as NodeId, traversal)) continue;
+      const label = next++;
+      labels[seed] = label;
+      const queue = [seed];
+      for (let node = queue.pop(); node !== undefined; node = queue.pop()) {
+        graph.stepsInto(node as NodeId, undefined, steps, traversal);
+        for (let i = 0; i < steps.length; i++) {
+          const to = steps.at(i).node;
+          if (labels[to] !== NO_COMPONENT) continue;
+          labels[to] = label;
+          queue.push(to);
+        }
+      }
+    }
+  }
+  return labels;
+}

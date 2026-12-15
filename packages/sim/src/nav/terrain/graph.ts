@@ -1,4 +1,4 @@
-import { HEX_EDGE_COUNT, NEUTRAL_TINT, type NodeBox, ROAD_RESISTANCE } from '@open-northland/data';
+import { HEX_EDGE, NEUTRAL_TINT, type NodeBox, ROAD_RESISTANCE } from '@open-northland/data';
 import { type Fixed, fx, ONE } from '../../core/fixed.js';
 import { NodeChangeStamps } from '../change-stamps.js';
 import { cellOfNode, type NodeArea } from '../halfcell.js';
@@ -495,46 +495,146 @@ export class TerrainGraph extends TerrainEdges {
     return boxes;
   }
 
-  /** Flood-fill the static components over the pathfinder's own edge set, the bits of its step lanes, so
-   *  the edge rule has one owner: the land components first, then the water bodies. Edges are symmetric
-   *  within one class's node set, so the labelling is well-defined. Runs from the constructor, so it reads
-   *  the lanes and no overridable step method. */
+  /** Label the static components over the pathfinder's own edge set, the bits of its step lanes, so
+   *  the edge rule has one owner: the land components first, then the water bodies, each class's in the
+   *  order of their first node. Edges are symmetric within one class's node set, so a component is the
+   *  runs of its nodes joined along the row by east steps, and to the row above by the slant steps. Runs
+   *  from the constructor, so it reads the lanes and no overridable step method. */
   private computeComponents(): Int32Array {
     const components = new Int32Array(this.nodeCount).fill(NO_COMPONENT);
-    // Each node joins the queue once, when it takes its label.
-    const queue = new Int32Array(this.nodeCount);
+    const { width, height } = this;
+    const runs = new ComponentRuns();
+    // Each column's run in the row above and in this row, NO_RUN where no node of the class stands.
+    let aboveRuns = new Int32Array(width).fill(NO_RUN);
+    let rowRuns = new Int32Array(width);
     const gate = new StepGate();
     let nextLabel = 0;
-    const { width, nodeCount } = this;
     for (const traversal of TRAVERSALS) {
       this.resetGate(gate, traversal, undefined, NO_READMITTED);
       const lane = gate.lane;
       const enter = this.enterLane(traversal);
-      for (let seed = 0; seed < nodeCount; seed++) {
-        if (components[seed] !== NO_COMPONENT || ((enter[seed] ?? 0) & ENTER_BIT) === 0) continue;
-        const label = nextLabel;
-        nextLabel += 1;
-        components[seed] = label;
-        queue[0] = seed;
-        let head = 0;
-        let tail = 1;
-        while (head < tail) {
-          const node = queue[head] ?? 0;
-          head += 1;
-          const open = lane[node] ?? 0;
-          if (open === 0) continue;
-          const offsets = this.stepOffsets(Math.floor(node / width));
-          for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
-            if ((open & (1 << edge)) === 0) continue;
-            const next = node + (offsets[edge] ?? 0);
-            if (components[next] !== NO_COMPONENT) continue;
-            components[next] = label;
-            queue[tail] = next;
-            tail += 1;
+      runs.clear();
+      aboveRuns.fill(NO_RUN);
+      for (let y = 0; y < height; y++) {
+        const offsets = this.stepOffsets(y);
+        // The columns the slant steps up reach, relative to the node's own.
+        const northWestDx = (offsets[HEX_EDGE.NORTH_WEST] ?? 0) + width;
+        const northEastDx = (offsets[HEX_EDGE.NORTH_EAST] ?? 0) + width;
+        let open = NO_RUN;
+        // The run above this run was last joined to, so a run along another joins it once.
+        let joined = NO_RUN;
+        for (let x = 0; x < width; x++) {
+          const node = y * width + x;
+          if (((enter[node] ?? 0) & ENTER_BIT) === 0 || components[node] !== NO_COMPONENT) {
+            rowRuns[x] = NO_RUN;
+            open = NO_RUN;
+            continue;
           }
+          if (open === NO_RUN) {
+            open = runs.open(node);
+            joined = NO_RUN;
+          } else runs.extend(open, node);
+          rowRuns[x] = open;
+          const steps = lane[node] ?? 0;
+          if ((steps & NORTH_WEST_STEP) !== 0) {
+            const above = aboveRuns[x + northWestDx] ?? NO_RUN;
+            if (above !== NO_RUN && above !== joined) {
+              runs.join(above, open);
+              joined = above;
+            }
+          }
+          if ((steps & NORTH_EAST_STEP) !== 0) {
+            const above = aboveRuns[x + northEastDx] ?? NO_RUN;
+            if (above !== NO_RUN && above !== joined) {
+              runs.join(above, open);
+              joined = above;
+            }
+          }
+          if ((steps & EAST_STEP) === 0) open = NO_RUN;
         }
+        const swap = aboveRuns;
+        aboveRuns = rowRuns;
+        rowRuns = swap;
       }
+      nextLabel = runs.label(components, nextLabel);
     }
     return components;
+  }
+}
+
+/** No run holds the node. */
+const NO_RUN = -1;
+const EAST_STEP = 1 << HEX_EDGE.EAST;
+const NORTH_WEST_STEP = 1 << HEX_EDGE.NORTH_WEST;
+const NORTH_EAST_STEP = 1 << HEX_EDGE.NORTH_EAST;
+const INITIAL_RUNS = 1024;
+
+/** The runs of one class's nodes in row-major order, joined into components through a union-find
+ *  whose root is each component's first run. */
+class ComponentRuns {
+  private first = new Int32Array(INITIAL_RUNS);
+  private last = new Int32Array(INITIAL_RUNS);
+  private parent = new Int32Array(INITIAL_RUNS);
+  private count = 0;
+
+  clear(): void {
+    this.count = 0;
+  }
+
+  /** A run starting at `node`. */
+  open(node: number): number {
+    if (this.count === this.parent.length) this.grow();
+    const run = this.count++;
+    this.first[run] = node;
+    this.last[run] = node;
+    this.parent[run] = run;
+    return run;
+  }
+
+  extend(run: number, node: number): void {
+    this.last[run] = node;
+  }
+
+  join(a: number, b: number): void {
+    const rootA = this.rootOf(a);
+    const rootB = this.rootOf(b);
+    if (rootA < rootB) this.parent[rootB] = rootA;
+    else if (rootB < rootA) this.parent[rootA] = rootB;
+  }
+
+  /** Writes each run's component into `components`, numbered from `from` in order of the components'
+   *  first runs; the next free label. */
+  label(components: Int32Array, from: number): number {
+    const labelOf = new Int32Array(this.count);
+    let next = from;
+    for (let run = 0; run < this.count; run++) {
+      const root = this.rootOf(run);
+      if (root === run) labelOf[run] = next++;
+      components.fill(labelOf[root] ?? NO_COMPONENT, this.first[run], (this.last[run] ?? 0) + 1);
+    }
+    return next;
+  }
+
+  private rootOf(run: number): number {
+    const { parent } = this;
+    let at = run;
+    while ((parent[at] ?? at) !== at) {
+      const up = parent[at] ?? at;
+      parent[at] = parent[up] ?? up;
+      at = up;
+    }
+    return at;
+  }
+
+  private grow(): void {
+    const size = this.parent.length * 2;
+    const grown = (lane: Int32Array<ArrayBuffer>): Int32Array<ArrayBuffer> => {
+      const out = new Int32Array(size);
+      out.set(lane);
+      return out;
+    };
+    this.first = grown(this.first);
+    this.last = grown(this.last);
+    this.parent = grown(this.parent);
   }
 }
