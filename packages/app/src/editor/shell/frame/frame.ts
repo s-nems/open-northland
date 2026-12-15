@@ -118,7 +118,10 @@ export function createShellFrame(
   /** The width the map's arming set aside, put back once it is not armed. */
   let beforeArmed: number | null = null;
   let stage: StageId | undefined;
-  const frameWidth = (): number => frame.offsetWidth;
+  /** The frame's width as its last resize left it, read when the page is laid out anyway: reading it
+   *  as a stage opens would lay the page out twice. 0 before the frame is first laid out. */
+  let frameWidthNow = 0;
+  const frameWidth = (): number => frameWidthNow;
   const least = (): number => panelMinimum(stage, frame.dataset.armed === 'narrow');
   // A frame not laid out yet has no room to clamp to.
   const shown = (): number =>
@@ -137,6 +140,7 @@ export function createShellFrame(
 
   // The view's box moves with the panel, the window and the interface scale alike.
   const reportView = (): void => {
+    frameWidthNow = frame.offsetWidth;
     applyWidth();
     const at = view.getBoundingClientRect();
     if (at.width === 0 || at.height === 0) return;

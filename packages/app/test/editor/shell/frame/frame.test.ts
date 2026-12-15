@@ -9,7 +9,12 @@ import {
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../support/keyboard-focus.js';
 
-class NoResizes {
+/** The frame's resize callbacks: jsdom lays nothing out, so a test reports a resize itself. */
+const resized: (() => void)[] = [];
+class ReportedResizes {
+  constructor(callback: () => void) {
+    resized.push(callback);
+  }
   observe(): void {}
   disconnect(): void {}
 }
@@ -37,6 +42,7 @@ async function frame(stored = PANEL_DEFAULT_PX) {
   Object.defineProperty(shell.element, 'offsetWidth', { value: FRAME_PX });
   shell.element.getBoundingClientRect = () => new DOMRect(0, 0, FRAME_PX, 768);
   document.body.append(shell.element);
+  for (const report of resized) report();
   const splitter = shell.element.querySelector<HTMLElement>('[role="separator"]');
   if (splitter === null) throw new Error('the frame has no splitter');
   // jsdom has no pointer capture.
@@ -47,8 +53,9 @@ async function frame(stored = PANEL_DEFAULT_PX) {
   return { shell, splitter, stretch, panel, kept, folds, width, words: words.shell };
 }
 
-beforeEach(() => vi.stubGlobal('ResizeObserver', NoResizes));
+beforeEach(() => vi.stubGlobal('ResizeObserver', ReportedResizes));
 afterEach(() => {
+  resized.length = 0;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
