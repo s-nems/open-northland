@@ -76,10 +76,14 @@ function canPlaceAnchor(
  *  other buildings' reserved zones, so two buildings' reserved rings never overlap. Vehicles and
  *  signposts are discounted: placement pushes them aside. */
 export function reservedCellOpen(grid: PlacementGrid, x: number, y: number): boolean {
-  const { terrain, obstacle, movableBody, buildingZone } = grid;
+  const { terrain } = grid;
   if (!terrain.isBuildable(terrain.nodeAt(x, y))) return false; // blocking terrain too close
-  const slot = y * terrain.width + x;
-  return (obstacle[slot] ?? 0) <= (movableBody[slot] ?? 0) && (buildingZone[slot] ?? 0) === 0;
+  return reservedSlotClear(grid, y * terrain.width + x);
+}
+
+/** {@link reservedCellOpen} of buildable node `slot`: what stands round it, without its ground. */
+export function reservedSlotClear(grid: PlacementGrid, slot: number): boolean {
+  return (grid.obstacle[slot] ?? 0) <= (grid.movableBody[slot] ?? 0) && (grid.buildingZone[slot] ?? 0) === 0;
 }
 
 /** Whether a family body may cover node `slot`: clear of resource EXCLUSION zones and wall bodies. Some

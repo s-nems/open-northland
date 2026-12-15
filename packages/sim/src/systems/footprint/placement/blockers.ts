@@ -13,7 +13,7 @@ import {
 import { landscapePlacementRevision } from '../../../components/landscape.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Component, Entity, World } from '../../../ecs/world.js';
-import { nodeOfPosition } from '../../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition, nodeOfPosition } from '../../../nav/halfcell.js';
 import { type HouseKey, houseLookOf } from '../../readviews/house.js';
 import { ANCHOR_ONLY, buildingFlagBody, houseFootprintOf, houseUpgradeFootprintOf } from '../geometry.js';
 import { footprintCellsOf } from '../resource-footprint-cells.js';
@@ -89,11 +89,18 @@ export type BlockerVisit = (x: number, y: number, channel: BlockerChannel) => vo
 export function resourceBlockerCells(world: World, e: Entity, visit: BlockerVisit): void {
   const p = world.tryGet(e, Position);
   if (p === undefined) return;
-  const { hx, hy } = nodeOfPosition(p.x, p.y);
-  const fp = footprintCellsOf(world, e);
+  const hx = nodeHxOfPosition(p.x, p.y);
+  const hy = nodeHyOfPosition(p.x, p.y);
+  const { walk, build } = footprintCellsOf(world, e);
   visit(hx, hy, RESOURCE_ANCHOR);
-  for (const c of fp.walk) visit(hx + footprintCellDx(hy, c), hy + c.dy, OBSTACLE);
-  for (const c of fp.build) visit(hx + footprintCellDx(hy, c), hy + c.dy, EXCLUSION);
+  for (let i = 0; i < walk.length; i++) {
+    const c = walk[i] as FootprintCell;
+    visit(hx + footprintCellDx(hy, c), hy + c.dy, OBSTACLE);
+  }
+  for (let i = 0; i < build.length; i++) {
+    const c = build[i] as FootprintCell;
+    visit(hx + footprintCellDx(hy, c), hy + c.dy, EXCLUSION);
+  }
 }
 
 /** One standing building's (cell, channel) contributions (see {@link resourceBlockerCells}). */

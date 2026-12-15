@@ -19,10 +19,12 @@ import {
 import { type LandscapeProps, UNKNOWN_LANDSCAPE_PROPS } from './landscape-props.js';
 import type { NodeId } from './node-id.js';
 
-/** The per-node flag bits a node's {@link LandscapeProps} resolve to. */
-const WALKABLE = 1;
-const BUILDABLE = 2;
-const PLANTABLE = 4;
+/** The per-node flag bits a node's {@link LandscapeProps} resolve to, as {@link TerrainLattice.flagLane}
+ *  holds them. */
+export const TERRAIN_FLAG = { walkable: 1, buildable: 2, plantable: 4 } as const;
+const WALKABLE = TERRAIN_FLAG.walkable;
+const BUILDABLE = TERRAIN_FLAG.buildable;
+const PLANTABLE = TERRAIN_FLAG.plantable;
 
 /** The bit {@link TerrainLattice.enterLane} sets on a node a mover of its traversal may stand on. */
 export const ENTER_BIT = WALKABLE;
@@ -341,6 +343,17 @@ export abstract class TerrainLattice {
   /** Whether crops may be sown on this node. Farming only. */
   isPlantable(node: NodeId): boolean {
     return (this.flagsAt(node) & PLANTABLE) !== 0;
+  }
+
+  /** Each node's {@link TERRAIN_FLAG} bits, row-major: {@link isWalkable}, {@link isBuildable} and
+   *  {@link isPlantable} for a scan of the whole map. Read only. */
+  flagLane(): Uint8Array {
+    return this.flags;
+  }
+
+  /** {@link ENTER_BIT} on each node where {@link isWater} holds, row-major. Read only. */
+  waterNodeLane(): Uint8Array {
+    return this.enterLane('water');
   }
 
   /** A per-node lane holding {@link ENTER_BIT} exactly where {@link traversable} holds for `traversal`,

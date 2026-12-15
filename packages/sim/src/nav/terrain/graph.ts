@@ -303,6 +303,11 @@ export class TerrainGraph extends TerrainEdges {
     return this.checkedSlot(this.roads, node) !== 0;
   }
 
+  /** Non-zero on each node {@link isRoad} holds for, row-major. Read only. */
+  roadLane(): Uint8Array {
+    return this.roads;
+  }
+
   /** The obstacle-free lattice distance from `node` to the nearest road in column units, or
    *  {@link NO_ROAD_DISTANCE} on a map without roads; for a node the caller has bounds-checked. */
   roadDistanceAt(node: NodeId): Fixed {

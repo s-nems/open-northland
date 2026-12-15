@@ -15,9 +15,9 @@ import {
   Signpost,
   Vehicle,
 } from '../components/index.js';
-import type { Entity, World } from '../ecs/world.js';
-import { nodeOfPosition } from '../nav/halfcell.js';
-import type { NodeId, TerrainGraph } from '../nav/terrain/index.js';
+import type { World } from '../ecs/world.js';
+import { nodeHxOfPosition, nodeHyOfPosition } from '../nav/halfcell.js';
+import { TERRAIN_FLAG, type TerrainGraph } from '../nav/terrain/index.js';
 import { placementBlockerGrid } from '../systems/footprint/placement/blocker-grid.js';
 import {
   type BlockerVisit,
@@ -31,7 +31,7 @@ import {
   signpostBlockerCells,
   vehicleBlockerCells,
 } from '../systems/footprint/placement/blockers.js';
-import { bodyCellOpen, reservedCellOpen } from '../systems/footprint/placement/building.js';
+import { bodyCellOpen, reservedSlotClear } from '../systems/footprint/placement/building.js';
 import { walkBlockMask } from '../systems/footprint/walk-block-mask.js';
 import { authoredLandscapes, eachLandscapeBlockCell } from '../systems/landscape/view.js';
 import { syncRoadLane } from '../systems/roads/index.js';
@@ -70,6 +70,17 @@ export const GROUND_FACT = {
 /** The bits of a node an object takes. */
 const TAKEN = NODE_FACT.blocked | NODE_FACT.kept | NODE_FACT.held;
 
+/** The terrain flag bits the ground facts read, and the {@link GROUND_FACT} bits of each of their
+ *  combinations. */
+const TERRAIN_FLAGS = TERRAIN_FLAG.walkable | TERRAIN_FLAG.buildable | TERRAIN_FLAG.plantable;
+const GROUND_OF_FLAGS = Uint8Array.from(
+  { length: TERRAIN_FLAGS + 1 },
+  (_, flags) =>
+    ((flags & TERRAIN_FLAG.walkable) !== 0 ? GROUND_FACT.walk : 0) |
+    ((flags & TERRAIN_FLAG.buildable) !== 0 ? GROUND_FACT.build : 0) |
+    ((flags & TERRAIN_FLAG.plantable) !== 0 ? GROUND_FACT.plant : 0),
+);
+
 /** A taker entry that names nothing: of an entity where a landscape placement takes the node, of a
  *  placement where an entity does. */
 export const NO_TAKER = -1;
@@ -106,86 +117,103 @@ const UNCLAIMED = 0;
 export function nodeFactsAnswer(world: World, content: ContentSet, terrain: TerrainGraph): NodeFactsAnswer {
   const { width, height, nodeCount } = terrain;
   const { claim, entities, landscapes } = landscapeClaims(world, terrain);
-  /** `entity` and `landscape` as the answer names a taker. */
-  const take = (hx: number, hy: number, strength: number, entity: number, landscape: number) => {
-    if (!terrain.inBounds(hx, hy)) return;
-    const node = terrain.nodeAt(hx, hy);
+  /** The entity the visitors below claim for: one visitor per kind rather than one per entity. */
+  let taker = NO_TAKER;
+  const take = (hx: number, hy: number, strength: number) => {
+    if (hx < 0 || hy < 0 || hx >= width || hy >= height) return;
+    const node = hy * width + hx;
     if ((claim[node] ?? UNCLAIMED) >= strength) return;
     claim[node] = strength;
-    entities[node] = entity;
-    landscapes[node] = landscape;
+    entities[node] = taker;
+    landscapes[node] = NO_TAKER;
   };
-  const byEntity = (e: Entity, strength: number) => (hx: number, hy: number) =>
-    take(hx, hy, strength, e, NO_TAKER);
-  /** The movable part of what a vehicle or a signpost blocks: the nodes it stands on. */
-  const movable =
-    (e: Entity, strength: number): BlockerVisit =>
-    (hx, hy, channel) => {
-      if (channel === MOVABLE_BODY) take(hx, hy, strength, e, NO_TAKER);
-    };
+  const resourceCell: BlockerVisit = (hx, hy, channel) => {
+    if (channel === OBSTACLE) take(hx, hy, BODY);
+    else if (channel === EXCLUSION) take(hx, hy, KEPT);
+  };
+  const buildingCell: BlockerVisit = (hx, hy, channel) => {
+    if (channel === OBSTACLE) take(hx, hy, BODY);
+    else if (channel === BUILDING_ZONE) take(hx, hy, KEPT);
+  };
+  const bodyCell = (hx: number, hy: number) => take(hx, hy, BODY);
+  /** The movable part of what a signpost or a vehicle blocks: the nodes it stands on. */
+  const postCell: BlockerVisit = (hx, hy, channel) => {
+    if (channel === MOVABLE_BODY) take(hx, hy, POST);
+  };
+  const moverCell: BlockerVisit = (hx, hy, channel) => {
+    if (channel === MOVABLE_BODY) take(hx, hy, MOVER);
+  };
 
   for (const e of world.canonicalQuery(ResourceFootprint, Position)) {
-    resourceBlockerCells(world, e, (hx, hy, channel) => {
-      if (channel === OBSTACLE) take(hx, hy, BODY, e, NO_TAKER);
-      else if (channel === EXCLUSION) take(hx, hy, KEPT, e, NO_TAKER);
-    });
+    taker = e;
+    resourceBlockerCells(world, e, resourceCell);
   }
   for (const e of world.canonicalQuery(Building, Position)) {
-    buildingBlockerCells(world, content, e, (hx, hy, channel) => {
-      if (channel === OBSTACLE) take(hx, hy, BODY, e, NO_TAKER);
-      else if (channel === BUILDING_ZONE) take(hx, hy, KEPT, e, NO_TAKER);
-    });
+    taker = e;
+    buildingBlockerCells(world, content, e, buildingCell);
   }
-  for (const e of world.canonicalQuery(Palisade, Position)) palisadeBodyCells(world, e, byEntity(e, BODY));
-  for (const e of world.canonicalQuery(Signpost, Position)) signpostBlockerCells(world, e, movable(e, POST));
-  for (const e of world.canonicalQuery(Vehicle, Position))
-    vehicleBlockerCells(world, content, e, movable(e, MOVER));
-  for (const e of world.canonicalQuery(Settler, Position)) standOn(world, e, byEntity(e, MOVER));
+  for (const e of world.canonicalQuery(Palisade, Position)) {
+    taker = e;
+    palisadeBodyCells(world, e, bodyCell);
+  }
+  for (const e of world.canonicalQuery(Signpost, Position)) {
+    taker = e;
+    signpostBlockerCells(world, e, postCell);
+  }
+  for (const e of world.canonicalQuery(Vehicle, Position)) {
+    taker = e;
+    vehicleBlockerCells(world, content, e, moverCell);
+  }
+  for (const e of world.canonicalQuery(Settler, Position)) {
+    taker = e;
+    const p = world.get(e, Position);
+    take(nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y), MOVER);
+  }
 
   syncRoadLane(world, terrain);
-  const blocked = walkBlockMask(world, { content }, terrain).levelled();
+  const blocked = walkBlockMask(world, { content }, terrain).levelled().blocked;
   const grid = placementBlockerGrid(world, content, terrain);
+  const flags = terrain.flagLane();
+  const water = terrain.waterNodeLane();
+  const roads = terrain.roadLane();
   const facts = new Uint8Array(nodeCount);
   const ground = new Uint8Array(nodeCount);
   let takenCount = 0;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const node = (y * width + x) as NodeId;
-      const walkBlocked = blocked.has(node);
-      let bits = 0;
-      if (terrain.isWalkable(node) && !walkBlocked) bits |= NODE_FACT.walk;
-      // Walls need what a margin needs and a clear body besides.
-      if (reservedCellOpen(grid, x, y)) {
-        bits |= NODE_FACT.zone;
-        if (bodyCellOpen(grid, node)) bits |= NODE_FACT.build;
-      }
-      if (terrain.isWater(node)) bits |= NODE_FACT.water;
-      if (terrain.isRoad(node)) bits |= NODE_FACT.road;
-      const claimed = claim[node] ?? UNCLAIMED;
-      if (walkBlocked) bits |= NODE_FACT.blocked;
-      else if (claimed >= KEPT) bits |= NODE_FACT.kept;
-      else if (claimed !== UNCLAIMED) bits |= NODE_FACT.held;
-      facts[node] = bits;
-      if ((bits & TAKEN) !== 0) takenCount++;
-      ground[node] =
-        (terrain.isWalkable(node) ? GROUND_FACT.walk : 0) |
-        (terrain.isBuildable(node) ? GROUND_FACT.build : 0) |
-        (terrain.isPlantable(node) ? GROUND_FACT.plant : 0);
+  for (let node = 0; node < nodeCount; node++) {
+    const nodeFlags = flags[node] ?? 0;
+    const walkBlocked = (blocked[node] ?? 0) !== 0;
+    let bits = 0;
+    if ((nodeFlags & TERRAIN_FLAG.walkable) !== 0 && !walkBlocked) bits |= NODE_FACT.walk;
+    // Walls need what a margin needs and a clear body besides.
+    if ((nodeFlags & TERRAIN_FLAG.buildable) !== 0 && reservedSlotClear(grid, node)) {
+      bits |= NODE_FACT.zone;
+      if (bodyCellOpen(grid, node)) bits |= NODE_FACT.build;
     }
+    if ((water[node] ?? 0) !== 0) bits |= NODE_FACT.water;
+    if ((roads[node] ?? 0) !== 0) bits |= NODE_FACT.road;
+    const claimed = claim[node] ?? UNCLAIMED;
+    if (walkBlocked) bits |= NODE_FACT.blocked;
+    else if (claimed >= KEPT) bits |= NODE_FACT.kept;
+    else if (claimed !== UNCLAIMED) bits |= NODE_FACT.held;
+    facts[node] = bits;
+    if ((bits & TAKEN) !== 0) takenCount++;
+    ground[node] = GROUND_OF_FLAGS[nodeFlags & TERRAIN_FLAGS] ?? 0;
   }
 
   const taken = new Uint32Array(takenCount);
   const takerEntities = new Int32Array(takenCount).fill(NO_TAKER);
   const takerLandscapes = new Int32Array(takenCount).fill(NO_TAKER);
   let at = 0;
-  for (let node = 0; node < nodeCount; node++) {
-    if (((facts[node] ?? 0) & TAKEN) === 0) continue;
-    taken[at] = Math.floor(node / width) * NODE_SET_STRIDE + (node % width);
-    if ((claim[node] ?? UNCLAIMED) !== UNCLAIMED) {
-      takerEntities[at] = entities[node] ?? NO_TAKER;
-      takerLandscapes[at] = landscapes[node] ?? NO_TAKER;
+  for (let y = 0, node = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, node++) {
+      if (((facts[node] ?? 0) & TAKEN) === 0) continue;
+      taken[at] = y * NODE_SET_STRIDE + x;
+      if ((claim[node] ?? UNCLAIMED) !== UNCLAIMED) {
+        takerEntities[at] = entities[node] ?? NO_TAKER;
+        takerLandscapes[at] = landscapes[node] ?? NO_TAKER;
+      }
+      at++;
     }
-    at++;
   }
   return { width, height, facts, ground, taken, takerEntities, takerLandscapes };
 }
@@ -234,11 +262,4 @@ function copyOf(claims: Claims): Claims {
     entities: claims.entities.slice(),
     landscapes: claims.landscapes.slice(),
   };
-}
-
-/** Hand the node `e` stands on to `visit`. */
-function standOn(world: World, e: Entity, visit: (hx: number, hy: number) => void): void {
-  const p = world.get(e, Position);
-  const { hx, hy } = nodeOfPosition(p.x, p.y);
-  visit(hx, hy);
 }
