@@ -292,7 +292,7 @@ describe('the status bar', () => {
         return hints.some((hint) => hint.hidden) ? 100 : 200;
       },
     });
-    const hidden = (): boolean[] => hints.map((hint) => hint.hidden);
+    const hidden = (): boolean[] => hints.map((hint) => hint.hidden !== false);
     const at = (width: number) => [{ contentRect: { width } }];
     fit(at(100));
     const fitted = hidden();
