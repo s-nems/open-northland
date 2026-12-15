@@ -55,10 +55,10 @@ interface JointNode {
  * its first canonical query on and a joint from its first query; untracked components pay nothing on
  * add/remove. A membership change only notes the entity, in a joint only while it carries the joint's
  * other components; the next query re-checks the noted entities against the stores and merges them in one
- * pass, which also makes the new list readers get. Lists are
- * not frozen: a reader that edits one corrupts it for every later caller until a membership change
- * replaces it. `readonly` types and {@link verify} catch such an edit; verify settles first, so a missed
- * `changed` for an entity that is already pending is repaired silently rather than reported.
+ * pass, which also makes the new list readers get. Lists are not frozen: a reader that edits one corrupts
+ * it for every later caller until a membership change replaces it. `readonly` types and {@link verify}
+ * catch such an edit; verify settles first, so a missed `changed` for an entity that is already pending
+ * is repaired silently rather than reported.
  */
 export class CanonicalQueries {
   private readonly members = new Map<Component<unknown>, Members>();
