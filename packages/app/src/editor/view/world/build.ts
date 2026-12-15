@@ -15,7 +15,8 @@ import {
   type LandscapeEditView,
   type MissionScript,
   type NodeFactsAnswer,
-  nodeOfPosition,
+  nodeHxOfPosition,
+  nodeHyOfPosition,
   type Simulation,
   takeSnapshot,
   type WorldSnapshot,
@@ -76,6 +77,9 @@ export interface BuiltEditorWorld {
   readonly sim: Simulation;
 }
 
+/** The numbers {@link MinimapObjects.placements} holds per placement. */
+const MINIMAP_PLACEMENT_STRIDE = 3;
+
 /** Editor design value: the seed of every editor world, so a map's world builds the same each time. */
 export const EDITOR_WORLD_SEED = 1;
 
@@ -113,10 +117,18 @@ export function buildEditorWorld(
   );
   const { sim, extras } = built;
   // In id order, as a placement spawns after the one before.
-  const staticIds = extras.harvestablePlacements.map(([entity]) => entity).sort((a, b) => a - b);
-  const statics = new Set(staticIds);
+  const staticIds = extras.harvestablePlacements.map((placement) => placement[0]).sort((a, b) => a - b);
+  const idSpan = (staticIds.at(-1) ?? NO_ENTITY_VALUE) + 1;
+  const statics = new Uint8Array(idSpan);
+  // Indexed, as every loop of this once-a-build pass: an unoptimized `for...of` allocates per item.
+  for (let index = 0; index < staticIds.length; index++) statics[staticIds[index] ?? NO_ENTITY_VALUE] = 1;
   // The statics, most of a map's entities, are read off the world the build holds and never cloned.
-  const { tick, entities: started } = takeSnapshot(sim.world, sim.tick, [], (entity) => !statics.has(entity));
+  const { tick, entities: started } = takeSnapshot(
+    sim.world,
+    sim.tick,
+    [],
+    (entity) => (statics[entity] ?? 0) === 0,
+  );
   const tribes = new Map((content?.tribes ?? []).map((row) => [row.id, row.typeId]));
   const entities = animalsOnStoredNodes(
     unitsAtRest(started, tick),
@@ -128,13 +140,15 @@ export function buildEditorWorld(
   const groundEdges = built.terrain?.collision.groundEdges;
   if (groundEdges === undefined)
     throw new Error('the editor world is built on a map, so its ground has edges');
-  const idSpan = (staticIds.at(-1) ?? NO_ENTITY_VALUE) + 1;
   const resourceGoods = new Int32Array(idSpan).fill(NO_ENTITY_VALUE);
   const resourceGraphics = new Int32Array(idSpan).fill(NO_ENTITY_VALUE);
   const featureOfGood = minimapFeatureOfGoodTypes(sim.content.goods);
-  const minimapPlacements: number[] = [];
-  for (const entity of staticIds) {
-    if (!sim.world.isAlive(entity)) continue;
+  // Three numbers per placement: its node and its minimap object type.
+  const minimapPlacements = new Int32Array(MINIMAP_PLACEMENT_STRIDE * staticIds.length);
+  let placed = 0;
+  for (let index = 0; index < staticIds.length; index++) {
+    const entity = staticIds[index];
+    if (entity === undefined || !sim.world.isAlive(entity)) continue;
     const resource = sim.world.tryGet(entity, components.Resource);
     const good = resource?.goodType;
     const graphic = resource?.gfxIndex;
@@ -143,8 +157,9 @@ export function buildEditorWorld(
     const feature = good === undefined ? undefined : featureOfGood.get(good);
     const at = sim.world.tryGet(entity, components.Position);
     if (feature === undefined || at === undefined) continue;
-    const { hx, hy } = nodeOfPosition(at.x, at.y);
-    minimapPlacements.push(hx, hy, MINIMAP_OBJECT_TYPES.indexOf(feature));
+    minimapPlacements[placed++] = nodeHxOfPosition(at.x, at.y);
+    minimapPlacements[placed++] = nodeHyOfPosition(at.x, at.y);
+    minimapPlacements[placed++] = MINIMAP_OBJECT_TYPES.indexOf(feature);
   }
   return {
     world: {
@@ -158,7 +173,7 @@ export function buildEditorWorld(
       groundEdges: groundEdges instanceof Uint8Array ? groundEdges : Uint8Array.from(groundEdges),
       resourceGoods,
       resourceGraphics,
-      minimapObjects: { types: MINIMAP_OBJECT_TYPES, placements: Int32Array.from(minimapPlacements) },
+      minimapObjects: { types: MINIMAP_OBJECT_TYPES, placements: minimapPlacements.slice(0, placed) },
     },
     terrain: built.terrain,
     sim,

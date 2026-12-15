@@ -716,8 +716,10 @@ export function landscapeEdits(world: World, terrain: TerrainGraph | undefined):
   const resources = landscapeResources(world);
   const removed = new Set(state.removed);
   const authored = authoredLandscapes(terrain);
-  for (const i of authored.resourceBacked) {
-    const id = authored.placements.id(i);
+  const { resourceBacked } = authored;
+  // Indexed: a view read once walks every resource-backed placement before its loop is optimized.
+  for (let at = 0; at < resourceBacked.length; at++) {
+    const id = authored.placements.id(resourceBacked[at] ?? 0);
     if (!resources.has(id)) removed.add(id);
   }
   const tints = new Uint32Array(terrain.cellColumns * terrain.cellRows);

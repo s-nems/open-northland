@@ -86,7 +86,9 @@ export function createSpatialMemo<S, M>(
       members: new Map(),
       payload: payload.empty(world),
     };
-    for (const e of world.canonicalQuery(component, Position)) admit(world, state, e);
+    const members = world.canonicalQuery(component, Position);
+    // Indexed: a rebuild walks every member before its loop is optimized.
+    for (let at = 0; at < members.length; at++) admit(world, state, members[at] as Entity);
     return state;
   };
 

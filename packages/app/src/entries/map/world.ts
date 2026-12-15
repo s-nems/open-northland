@@ -406,14 +406,16 @@ function spawnHarvestables(
     new Set(options.absentSeats),
   );
   const bushes = options.berryBushes === false ? null : spawnMapBerryBushes(sim, map.objects, ir);
-  return {
-    harvestablePlacements: [...resources.placementByEntity, ...(bushes?.placementByEntity ?? [])],
-    pooledPlacements: [
-      ...fields.retiredPlacements,
-      ...(bushes?.retiredPlacements ?? []),
-      ...chests.placementByEntity.values(),
-      ...goods.placementByEntity.values(),
-      ...palisades,
-    ],
-  };
+  // Joined through forEach rather than spread: a spread of each map's entries allocates per entry before
+  // this once-a-world pass is optimized.
+  const harvestablePlacements: (readonly [Entity, number])[] = [];
+  const pairUp = (placement: number, entity: Entity) => harvestablePlacements.push([entity, placement]);
+  resources.placementByEntity.forEach(pairUp);
+  bushes?.placementByEntity.forEach(pairUp);
+  const pooledPlacements = [...fields.retiredPlacements, ...(bushes?.retiredPlacements ?? [])];
+  const pool = (placement: number) => pooledPlacements.push(placement);
+  chests.placementByEntity.forEach(pool);
+  goods.placementByEntity.forEach(pool);
+  palisades.forEach(pool);
+  return { harvestablePlacements, pooledPlacements };
 }

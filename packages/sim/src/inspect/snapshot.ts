@@ -58,8 +58,12 @@ export function takeSnapshot(
   const clones = snapshotClonesFor(world);
   clones.refresh();
   const entities: EntitySnapshot[] = [];
-  for (const id of world.canonicalEntities())
+  const ids = world.canonicalEntities();
+  // Indexed: a snapshot taken once walks every entity before its loop is optimized.
+  for (let at = 0; at < ids.length; at++) {
+    const id = ids[at] as Entity;
     if (admit === undefined || admit(id)) entities.push(clones.snapOf(id));
+  }
   return { tick, entities, events: cloneEvents(events) };
 }
 

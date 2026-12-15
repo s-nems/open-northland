@@ -1,6 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
 import { FishSwarm, MineDeposit, Position, Resource } from '../../../../components/index.js';
-import type { World } from '../../../../ecs/world.js';
+import type { Entity, World } from '../../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
 import { goodTypeByContentId } from '../../../ai-shared/content-lookup.js';
@@ -40,7 +40,10 @@ export function scanDeposits(
     goods.push(id);
   }
   const deposits = new Array<number>(zones * goods.length).fill(0);
-  for (const e of canonicalResources(world)) {
+  const resources = canonicalResources(world);
+  // Indexed: the brief is scanned once, before its loop is optimized.
+  for (let at = 0; at < resources.length; at++) {
+    const e = resources[at] as Entity;
     const resource = world.get(e, Resource);
     const column = columnOf.get(resource.goodType);
     if (column === undefined || resource.remaining <= 0) continue;

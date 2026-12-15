@@ -162,11 +162,19 @@ function emptyGrid(terrain: TerrainGraph): PlacementGrid {
 /** `delta` onto every listed slot of one of `grid`'s channels, tallying the change in the slot's region.
  *  Slots are captured in bounds, so the `?? 0` fallbacks that `noUncheckedIndexedAccess` demands are
  *  unreachable. */
-function addCounts(grid: PlacementGrid, counts: Uint16Array, slots: Iterable<number>, delta: number): void {
-  for (const slot of slots) {
+function addCounts(
+  grid: PlacementGrid,
+  counts: Uint16Array,
+  slots: ReadonlySet<number> | readonly number[],
+  delta: number,
+): void {
+  const add = (slot: number) => {
     counts[slot] = (counts[slot] ?? 0) + delta;
     tallyChange(grid, slot);
-  }
+  };
+  // Never through an iterator: a rebuild walks the landscape layer's sets before its loop is optimized.
+  if (Array.isArray(slots)) for (let at = 0; at < slots.length; at++) add(slots[at] as number);
+  else slots.forEach(add);
 }
 
 /** Tally a change at `slot` in its region, so {@link gridChangeKey} over an area holding it moves. */

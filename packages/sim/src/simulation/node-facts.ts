@@ -15,7 +15,7 @@ import {
   Signpost,
   Vehicle,
 } from '../components/index.js';
-import type { World } from '../ecs/world.js';
+import type { Entity, World } from '../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../nav/halfcell.js';
 import { TERRAIN_FLAG, type TerrainGraph } from '../nav/terrain/index.js';
 import { placementBlockerGrid } from '../systems/footprint/placement/blocker-grid.js';
@@ -144,31 +144,27 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
     if (channel === MOVABLE_BODY) take(hx, hy, MOVER);
   };
 
-  for (const e of world.canonicalQuery(ResourceFootprint, Position)) {
-    taker = e;
-    resourceBlockerCells(world, e, resourceCell);
-  }
-  for (const e of world.canonicalQuery(Building, Position)) {
-    taker = e;
-    buildingBlockerCells(world, content, e, buildingCell);
-  }
-  for (const e of world.canonicalQuery(Palisade, Position)) {
-    taker = e;
-    palisadeBodyCells(world, e, bodyCell);
-  }
-  for (const e of world.canonicalQuery(Signpost, Position)) {
-    taker = e;
-    signpostBlockerCells(world, e, postCell);
-  }
-  for (const e of world.canonicalQuery(Vehicle, Position)) {
-    taker = e;
-    vehicleBlockerCells(world, content, e, moverCell);
-  }
-  for (const e of world.canonicalQuery(Settler, Position)) {
-    taker = e;
+  /** Each of `takers` in ascending id, indexed: an answer made once walks them before it is optimized. */
+  const claimFor = (takers: readonly Entity[], stake: (e: Entity) => void) => {
+    for (let at = 0; at < takers.length; at++) {
+      const e = takers[at] as Entity;
+      taker = e;
+      stake(e);
+    }
+  };
+  claimFor(world.canonicalQuery(ResourceFootprint, Position), (e) =>
+    resourceBlockerCells(world, e, resourceCell),
+  );
+  claimFor(world.canonicalQuery(Building, Position), (e) =>
+    buildingBlockerCells(world, content, e, buildingCell),
+  );
+  claimFor(world.canonicalQuery(Palisade, Position), (e) => palisadeBodyCells(world, e, bodyCell));
+  claimFor(world.canonicalQuery(Signpost, Position), (e) => signpostBlockerCells(world, e, postCell));
+  claimFor(world.canonicalQuery(Vehicle, Position), (e) => vehicleBlockerCells(world, content, e, moverCell));
+  claimFor(world.canonicalQuery(Settler, Position), (e) => {
     const p = world.get(e, Position);
     take(nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y), MOVER);
-  }
+  });
 
   syncRoadLane(world, terrain);
   const blocked = walkBlockMask(world, { content }, terrain).levelled().blocked;
