@@ -208,6 +208,16 @@ describe('walk legs', () => {
     expect(carried).toBe(3);
   });
 
+  it('derive a fractional tick as the whole tick before it, and the next whole tick unharmed', () => {
+    const { run, walker } = walkingSim();
+    midLeg(run, walker, 1);
+    const view = entityById(run.mirror.snapshot(), walker)?.components.Position;
+    const tick = run.mirror.snapshot().tick;
+    const fresh = (at: number) => positionAt(structuredClone(view), at);
+    expect(positionAt(view, tick + 1.5)).toEqual(fresh(tick + 1));
+    expect(positionAt(view, tick + 2)).toEqual(fresh(tick + 2));
+  });
+
   it('derive a creature walking a step period or a constant pace past its stops', () => {
     const sim = new Simulation({ seed: 3, content: testContent(), map: grassNodeMap(10, 4) });
     const periodic = followerAt(

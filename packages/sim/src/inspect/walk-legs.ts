@@ -202,23 +202,25 @@ const stepped = { x: 0 as Fixed, y: 0 as Fixed };
 /**
  * The position a snapshot's `Position` read view stands for at `tick`: a walker's derived along its leg
  * (exactly the sim's at that tick), anyone else's as carried; null for a malformed value. The result is
- * shared per view and tick: read it, do not keep it past the tick.
+ * shared per view and tick: read it, do not keep it past the tick. A fractional `tick` reads the whole
+ * tick before it, so the shared derivation only ever stands on whole steps.
  */
 export function positionAt(position: unknown, tick: number): TickPosition | null {
   if (typeof position !== 'object' || position === null) return null;
   const view = position as Partial<Record<keyof WalkLegView, unknown>>;
   if (typeof view.x !== 'number' || typeof view.y !== 'number') return null;
-  if (typeof view.at !== 'number' || tick <= view.at || !isLegRule(view)) return position as TickPosition;
+  const whole = Math.floor(tick);
+  if (typeof view.at !== 'number' || whole <= view.at || !isLegRule(view)) return position as TickPosition;
   let derived = derivations.get(position);
-  if (derived === undefined || derived.tick > tick) {
+  if (derived === undefined || derived.tick > whole) {
     derived = { tick: view.at, x: view.x as Fixed, y: view.y as Fixed, landed: false, out: null };
     derivations.set(position, derived);
   }
-  if (derived.tick < tick) {
+  if (derived.tick < whole) {
     if (!derived.landed) {
       stepped.x = derived.x;
       stepped.y = derived.y;
-      for (let t = derived.tick + 1; t <= tick; t++) {
+      for (let t = derived.tick + 1; t <= whole; t++) {
         if (stepWalkLeg(stepped, view, t)) {
           derived.landed = true;
           break;
@@ -228,7 +230,7 @@ export function positionAt(position: unknown, tick: number): TickPosition | null
       derived.x = stepped.x;
       derived.y = stepped.y;
     }
-    derived.tick = tick;
+    derived.tick = whole;
   }
   derived.out ??= { x: derived.x, y: derived.y };
   return derived.out;
