@@ -56,6 +56,10 @@ export function workAreaGate(
     allowsNode: (node) =>
       Math.abs(terrain.xOf(node) - cx) + Math.abs(terrain.yOf(node) - cy) <= radius &&
       (limit === null || limit.allowsNode(node)),
+    // Most loose candidates a scan meets lie outside the area, and this drops them before their tests.
+    mayAllowNear: (x, y, near) =>
+      Math.abs(x - cx) + Math.abs(y - cy) <= radius + near &&
+      (limit?.mayAllowNear === undefined || limit.mayAllowNear(x, y, near)),
   };
 }
 
