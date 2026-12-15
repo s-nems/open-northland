@@ -36,6 +36,7 @@ import {
   matchRanking,
   missionBriefingHistory,
   missionBriefingPage,
+  missionStateRevision,
   needsEnabled,
   type Paper,
   PlayerContacts,
@@ -248,6 +249,8 @@ export class Simulation {
    *  not held for a digest only a save or a load reads. */
   private readonly mapIdentity?: MapFingerprintInput;
   private mapFingerprintMemo?: string;
+  /** The last {@link missionStatus} list and the mission state revision it was read at. */
+  private missionStatusMemo?: { readonly revision: number; readonly statuses: readonly MissionStatus[] };
   /** Null until {@link setSyncDigest} turns the digest on; while set it is the world's mutation sink. */
   private digest: SyncDigestRecorder | null = null;
   private lastDigest: SyncDigest | null = null;
@@ -940,7 +943,12 @@ export class Simulation {
   /** Every mission of the map's script with its live flags, for the mission window's goal list;
    *  empty for a world that runs none. */
   missionStatus(): readonly MissionStatus[] {
-    return missionStatus(this.world, this.missions);
+    // A pass writes the records every few seconds, and a host reads the list per posted batch.
+    const revision = missionStateRevision(this.world);
+    if (this.missionStatusMemo?.revision !== revision) {
+      this.missionStatusMemo = { revision, statuses: missionStatus(this.world, this.missions) };
+    }
+    return this.missionStatusMemo.statuses;
   }
 
   /** Delivered briefing pages in first-shown order, detached from saved state. */

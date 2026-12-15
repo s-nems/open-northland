@@ -1,4 +1,10 @@
-import { components, type DiplomacyState, type Simulation } from '@open-northland/sim';
+import {
+  components,
+  type DiplomacyState,
+  type MatchOutcome,
+  type MatchRank,
+  type Simulation,
+} from '@open-northland/sim';
 import { samePlainData } from '../last-answer-cache.js';
 import type { AssistantFacts, WorldFacts } from './protocol.js';
 
@@ -42,14 +48,26 @@ function readAssistants(sim: Simulation): readonly AssistantFacts[] {
   );
 }
 
+/** `held` when `next` lists the same entries, else `next`: an unchanged list keeps its identity. */
+function sameOr<T>(held: readonly T[], next: readonly T[], same: (a: T, b: T) => boolean): readonly T[] {
+  if (held.length !== next.length) return next;
+  for (let i = 0; i < next.length; i++) if (!same(held[i] as T, next[i] as T)) return next;
+  return held;
+}
+
+const sameRank = (a: MatchRank, b: MatchRank): boolean => a.player === b.player && a.outcome === b.outcome;
+
 /** The per-frame reads that are no snapshot component, read off one sim for every seat, once per posted
- *  batch. The seat tables are re-read only when the sim's version over them moves, and are otherwise
- *  handed out as the same arrays, which {@link changedFacts} then skips by identity. */
+ *  batch. The seat tables are re-read only when the sim's version over them moves, and every list is
+ *  handed out as the same array while it holds the same entries, which {@link changedFacts} then skips
+ *  by identity. */
 export class WorldFactsReader {
   private diplomacyVersion: string | null = null;
   private stances: { stances: DiplomacyState[]; met: boolean[] } = { stances: [], met: [] };
   private assistantVersion: number | null = null;
   private assistants: readonly AssistantFacts[] = [];
+  private matchOutcomes: readonly MatchOutcome[] = [];
+  private matchRanking: readonly MatchRank[] = [];
 
   constructor(private readonly sim: Simulation) {}
 
@@ -65,6 +83,9 @@ export class WorldFactsReader {
       this.assistantVersion = assistantVersion;
       this.assistants = readAssistants(sim);
     }
+    const outcomes = SEATS.map((player) => sim.matchOutcome(player));
+    this.matchOutcomes = sameOr(this.matchOutcomes, outcomes, (a, b) => a === b);
+    this.matchRanking = sameOr(this.matchRanking, sim.matchRanking(), sameRank);
     return {
       constructionPlots: sim.constructionPlots(),
       placementBlockerVersion: sim.placementBlockerVersion(),
@@ -78,15 +99,15 @@ export class WorldFactsReader {
       assistants: this.assistants,
       needsEnabled: sim.needsEnabled(),
       fogMode: sim.fogMode(),
-      matchOutcomes: SEATS.map((player) => sim.matchOutcome(player)),
-      matchRanking: sim.matchRanking(),
+      matchOutcomes: this.matchOutcomes,
+      matchRanking: this.matchRanking,
       missionStatus: sim.missionStatus(),
     };
   }
 }
 
-/** The facts of `next` that differ from `last`; the plots and the seat tables compare by identity first,
- *  since the sim and {@link WorldFactsReader} hand out the same arrays while nothing changes. */
+/** The facts of `next` that differ from `last`; the lists compare by identity first, since the sim and
+ *  {@link WorldFactsReader} hand out the same arrays while nothing changes. */
 export function changedFacts(last: WorldFacts, next: WorldFacts): Partial<WorldFacts> {
   const changed: { -readonly [K in keyof WorldFacts]?: WorldFacts[K] } = {};
   if (next.constructionPlots !== last.constructionPlots) changed.constructionPlots = next.constructionPlots;
@@ -108,8 +129,9 @@ export function changedFacts(last: WorldFacts, next: WorldFacts): Partial<WorldF
     changed.assistants = next.assistants;
   if (next.needsEnabled !== last.needsEnabled) changed.needsEnabled = next.needsEnabled;
   if (next.fogMode !== last.fogMode) changed.fogMode = next.fogMode;
-  if (!samePlainData(next.matchOutcomes, last.matchOutcomes)) changed.matchOutcomes = next.matchOutcomes;
-  if (!samePlainData(next.matchRanking, last.matchRanking)) changed.matchRanking = next.matchRanking;
-  if (!samePlainData(next.missionStatus, last.missionStatus)) changed.missionStatus = next.missionStatus;
+  if (next.matchOutcomes !== last.matchOutcomes) changed.matchOutcomes = next.matchOutcomes;
+  if (next.matchRanking !== last.matchRanking) changed.matchRanking = next.matchRanking;
+  if (next.missionStatus !== last.missionStatus && !samePlainData(next.missionStatus, last.missionStatus))
+    changed.missionStatus = next.missionStatus;
   return changed;
 }

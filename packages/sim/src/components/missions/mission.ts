@@ -132,6 +132,11 @@ export function missionStateExists(world: World): boolean {
   return world.lowestEntityWith(MissionState) !== null;
 }
 
+/** Changes whenever {@link missionRecords}, {@link missionCounters} or the load tick may read differently. */
+export function missionStateRevision(world: World): number {
+  return world.componentGeneration(MissionState) + world.componentValueGeneration(MissionState);
+}
+
 /** The script's counters by index; empty before the script loads. */
 export function missionCounters(world: World): readonly number[] {
   return missionState.read(world).counters;

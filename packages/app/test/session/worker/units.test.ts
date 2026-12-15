@@ -154,7 +154,7 @@ describe('world facts', () => {
     expect(changedFacts(first, reader.read())).toMatchObject({ needsEnabled: !first.needsEnabled });
   });
 
-  it('re-reads the seat tables when a stance or an assistant setting moves', () => {
+  it('hands out unchanged lists again and re-reads the seat tables when a stance or an assistant setting moves', () => {
     const sim = createSceneSim(sandbox());
     sim.run(2);
     const reader = new WorldFactsReader(sim);
@@ -163,6 +163,8 @@ describe('world facts', () => {
     const idle = reader.read();
     expect(idle.assistants).toBe(first.assistants);
     expect(idle.stances).toBe(first.stances);
+    expect(idle.matchOutcomes).toBe(first.matchOutcomes);
+    expect(idle.missionStatus).toBe(first.missionStatus);
     const moves = !first.assistants[1]?.movesFlags;
     sim.enqueueSetup({ kind: 'setAssistantMoveFlags', player: 1, enabled: moves });
     sim.enqueueSetup({ kind: 'setDiplomacy', from: 1, to: 2, state: 'friend' });
