@@ -133,6 +133,9 @@ const NO_WATCHERS: readonly ChangeFeed[] = [];
 const MEMBERSHIP_WRITE = 0;
 const VALUE_WRITE = 1;
 const WRITE_KIND_BITS = 1;
+/** Numbers per deferred write in the log: its code, then its entity. */
+const DEFERRED_WRITE_STRIDE = 2;
+const ENTITY_OF_WRITE = 1;
 
 /** Each component's watching feeds, indexed by {@link Component.id}. */
 export class ChangeFeeds {
@@ -209,13 +212,14 @@ export class ChangeFeeds {
     if (writes === null || writes.length === 0) return;
     // Swapped out first: a feed's own overflow hands over again, which must find nothing left.
     this.deferred = this.spareLog;
-    const overflowing = writes.length > 2 * CHANGE_FEED_LIMIT ? this.overflowingFeeds(writes) : NO_FEEDS;
+    const overflowing =
+      writes.length > DEFERRED_WRITE_STRIDE * CHANGE_FEED_LIMIT ? this.overflowingFeeds(writes) : NO_FEEDS;
     overflowing.forEach((feed) => {
       feed.lose();
     });
     /** Per write code, the feeds left to record its writes. */
     const recording: Array<readonly ChangeFeed[] | undefined> = [];
-    for (let at = 0; at < writes.length; at += 2) {
+    for (let at = 0; at < writes.length; at += DEFERRED_WRITE_STRIDE) {
       const code = writes[at] as number;
       let feeds = recording[code];
       if (feeds === undefined) {
@@ -223,7 +227,7 @@ export class ChangeFeeds {
         feeds = overflowing.size === 0 ? watching : watching.filter((feed) => !overflowing.has(feed));
         recording[code] = feeds;
       }
-      const entity = writes[at + 1] as Entity;
+      const entity = writes[at + ENTITY_OF_WRITE] as Entity;
       for (let i = 0; i < feeds.length; i++) (feeds[i] as ChangeFeed).record(entity);
     }
     writes.length = 0;
@@ -234,7 +238,7 @@ export class ChangeFeeds {
   private overflowingFeeds(writes: readonly number[]): ReadonlySet<ChangeFeed> {
     const overflowing = new Set<ChangeFeed>();
     const codes = new Set<number>();
-    for (let at = 0; at < writes.length; at += 2) codes.add(writes[at] as number);
+    for (let at = 0; at < writes.length; at += DEFERRED_WRITE_STRIDE) codes.add(writes[at] as number);
     const seen = new DistinctEntities();
     codes.forEach((code) => {
       const feeds = this.feedsOf(code);
@@ -256,9 +260,9 @@ class DistinctEntities {
 
   count(writes: readonly number[], code: number): number {
     let distinct = 0;
-    for (let at = 0; at < writes.length; at += 2) {
+    for (let at = 0; at < writes.length; at += DEFERRED_WRITE_STRIDE) {
       if (writes[at] !== code) continue;
-      const entity = writes[at + 1] as number;
+      const entity = writes[at + ENTITY_OF_WRITE] as number;
       const word = entity >>> WORD_SHIFT;
       if (word >= this.bits.length) this.bits = grownBits(this.bits, word);
       const bit = 1 << (entity & BIT_MASK);
@@ -266,9 +270,9 @@ class DistinctEntities {
       this.bits[word] = (this.bits[word] as number) | bit;
       distinct++;
     }
-    for (let at = 0; at < writes.length; at += 2) {
+    for (let at = 0; at < writes.length; at += DEFERRED_WRITE_STRIDE) {
       if (writes[at] !== code) continue;
-      const entity = writes[at + 1] as number;
+      const entity = writes[at + ENTITY_OF_WRITE] as number;
       this.bits[entity >>> WORD_SHIFT] = 0;
     }
     return distinct;
