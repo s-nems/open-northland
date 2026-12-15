@@ -18,6 +18,8 @@ export * from './program.js';
 export * from './threats.js';
 export * from './triggers.js';
 
+type MapBriefSeat = MapBriefView['seats'][number];
+
 /** The immutable inputs the map intent reads: the content (who is a fighter) and the map's scripts. */
 export type MapIntentInputs = Pick<SystemContext, 'content' | 'missions' | 'mapAiScript'>;
 
@@ -29,6 +31,8 @@ interface MapIntent {
   readonly threats: readonly ScriptedThreat[];
   readonly objectives: Map<number, readonly ScriptObjective[]>;
   readonly programs: Map<number, readonly ProgramTask[]>;
+  /** {@link seatThreatsOf} per map-brief seat entry, which the brief never rewrites in place. */
+  readonly threatsByStart: WeakMap<MapBriefSeat, readonly SeatThreat[]>;
 }
 
 /** The stand-in key for an absent script, so a world without one still memoizes. */
@@ -60,6 +64,7 @@ function mapIntentOf(inputs: MapIntentInputs): MapIntent {
     threats: scriptedThreats(inputs.content, script, timing, mapAi),
     objectives: new Map(),
     programs: new Map(),
+    threatsByStart: new WeakMap(),
   };
   byMapAi.set(mapAiKey, intent);
   return intent;
@@ -109,9 +114,30 @@ export function seatMapIntentOf(
 /** The seat's start as the map brief recorded it, or null before the scan or for a seat it has none of. */
 export function seatTerritoryOf(brief: MapBriefView | null, seat: number): SeatTerritory | null {
   const start = brief?.seats.find((s) => s.player === seat);
-  if (start === undefined) return null;
+  return start === undefined ? null : territoryOf(start);
+}
+
+function territoryOf(start: MapBriefSeat): SeatTerritory {
   return {
     anchor: { hx: start.hx, hy: start.hy },
     buildings: start.buildings.map((b) => ({ hx: b.hx, hy: b.hy })),
   };
+}
+
+/** {@link SeatMapIntent.threats} toward the seat's start in `brief`, none before the scan: one shared
+ *  list per brief entry, never to be edited. */
+export function seatThreatsOf(
+  inputs: MapIntentInputs,
+  brief: MapBriefView | null,
+  seat: number,
+): readonly SeatThreat[] {
+  const start = brief?.seats.find((s) => s.player === seat);
+  if (start === undefined) return [];
+  const intent = mapIntentOf(inputs);
+  let threats = intent.threatsByStart.get(start);
+  if (threats === undefined) {
+    threats = threatsToward(intent.threats, seat, territoryOf(start));
+    intent.threatsByStart.set(start, threats);
+  }
+  return threats;
 }

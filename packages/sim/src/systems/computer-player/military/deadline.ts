@@ -5,8 +5,7 @@ import { minutesToTicks } from '../game-phase.js';
 import {
   type IntentPoint,
   type SeatThreat,
-  seatMapIntentOf,
-  seatTerritoryOf,
+  seatThreatsOf,
   type Trigger,
 } from '../knowledge/map-intent/index.js';
 
@@ -126,9 +125,7 @@ export function forecastAttackOrigin(world: World, ctx: SystemContext, seat: num
 /** The scripted attacks forecast on `seat` by an enemy or an unknown owner, from the map's scripts, the
  *  seat's start and live relations. */
 function forecastThreats(world: World, ctx: SystemContext, seat: number): SeatThreat[] {
-  const territory = seatTerritoryOf(mapBriefOf(world), seat);
-  if (territory === null) return [];
-  return seatMapIntentOf(ctx, seat, territory).threats.filter(
+  return seatThreatsOf(ctx, mapBriefOf(world), seat).filter(
     (threat) => threat.player === null || diplomacyStance(world, seat, threat.player) === 'enemy',
   );
 }

@@ -25,7 +25,7 @@ import { interactionCell } from '../../settlers/targets/index.js';
 import { seatBarracksOf } from '../base.js';
 import { AI_PROFILES, type Share } from '../difficulty.js';
 import { believedEnemyBuildings } from '../knowledge/intel/index.js';
-import { type SeatThreat, seatMapIntentOf, seatTerritoryOf } from '../knowledge/map-intent/index.js';
+import { type SeatThreat, seatThreatsOf } from '../knowledge/map-intent/index.js';
 import { campaignObjective } from '../military/campaign.js';
 import {
   type BelievedArmy,
@@ -337,10 +337,8 @@ export function holdAimOf(world: World, ctx: SystemContext, terrain: TerrainGrap
  *  window or within {@link THREAT_ARRIVAL_GRACE_TICKS} past an exact tick; null for none ahead. A
  *  conditional trigger has no forecast tick and is left out (gap: it waits on world state). */
 export function nearestThreatIn(world: World, ctx: SystemContext, seat: number): number | null {
-  const territory = seatTerritoryOf(mapBriefOf(world), seat);
-  if (territory === null) return null;
   let nearest: number | null = null;
-  for (const threat of seatMapIntentOf(ctx, seat, territory).threats) {
+  for (const threat of seatThreatsOf(ctx, mapBriefOf(world), seat)) {
     if (threat.player !== null && diplomacyStance(world, seat, threat.player) !== 'enemy') continue;
     const inTicks = threatInTicks(threat, ctx.tick);
     if (inTicks !== null && (nearest === null || inTicks < nearest)) nearest = inTicks;
