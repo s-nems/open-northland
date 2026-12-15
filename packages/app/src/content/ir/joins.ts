@@ -90,13 +90,19 @@ export function loopsFrames(record: Pick<LandscapeGfxRow, 'loopAnimation' | 'isS
   return record.loopAnimation === true && record.isStatic !== true;
 }
 
+/** {@link landscapeRecordsByName} of each content set asked: a boot asks once per building look. */
+const recordsByNameOf = new WeakMap<ContentIr, ReadonlyMap<string, LandscapeGfxRow>>();
+
 /** The `landscapeGfx` rows by `EditName`, the key a map's `objects` lane joins on; the first row of a
  *  repeated name wins. */
 export function landscapeRecordsByName(ir: ContentIr): ReadonlyMap<string, LandscapeGfxRow> {
+  const kept = recordsByNameOf.get(ir);
+  if (kept !== undefined) return kept;
   const byName = new Map<string, LandscapeGfxRow>();
   for (const row of ir.landscapeGfx ?? []) {
     if (row.editName !== undefined && !byName.has(row.editName)) byName.set(row.editName, row);
   }
+  recordsByNameOf.set(ir, byName);
   return byName;
 }
 
