@@ -127,8 +127,12 @@ export function buildTerrainGraph(
 
   // A typeId with no matching LandscapeType means a bad map and IR pairing; fail rather than silently
   // treating those nodes as blocking.
+  // Asked once per run of one type: a map's nodes come in long runs of a few hundred types.
+  let present: number | undefined;
   for (const id of typeIds) {
+    if (id === present) continue;
     if (!props.has(id)) throw new Error(`terrain map references landscape typeId ${id} absent from content`);
+    present = id;
   }
   return new TerrainGraph(
     map.width,

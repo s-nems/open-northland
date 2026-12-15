@@ -41,6 +41,10 @@ const ALL_EDGES = (1 << HEX_EDGE_COUNT) - 1;
 
 /** The six edges in bit order, the canonical neighbour order: E, SE, SW, W, NW, NE. */
 const EDGE_BITS: readonly number[] = [EAST, SOUTH_EAST, SOUTH_WEST, WEST, NORTH_WEST, NORTH_EAST];
+// The step lane keeps a ground edge on its own bit, which the step writer's masks rely on.
+if (EDGE_BITS.some((bit, edge) => bit !== 1 << edge) || ENTER_BIT !== 1) {
+  throw new Error('TerrainEdges: the edge bits are not the canonical order or a node enters by another bit');
+}
 const EVEN_ROW = 0;
 const ODD_ROW = 1;
 /** Each edge's column offset from an even row and from an odd row, and its row offset. */
@@ -267,10 +271,25 @@ export abstract class TerrainEdges extends TerrainLattice {
     // Plain reads in the loop, which runs six times per node of the map.
     for (let y = box.minHy; y <= box.maxHy; y++) {
       const dxs = (y & 1) === 0 ? EDGE_DX_EVEN : EDGE_DX_ODD;
+      const offsets = this.stepOffsets(y);
+      // Every neighbour of a node off the map's border lies on the map.
+      const innerRow = y > 0 && y < height - 1;
       for (let x = box.minHx; x <= box.maxHx; x++) {
         const node = y * width + x;
         const edges = groundEdges === undefined ? ALL_EDGES : (groundEdges[node] ?? 0);
         let open = 0;
+        if (edges === 0) {
+          lane[node] = open;
+          continue;
+        }
+        if (innerRow && x > 0 && x < width - 1) {
+          // Each neighbour's enter bit on its edge's bit, read without a branch per edge.
+          let entered = 0;
+          for (let edge = 0; edge < HEX_EDGE_COUNT; edge++)
+            entered |= ((enter[node + (offsets[edge] ?? 0)] ?? 0) & ENTER_BIT) << edge;
+          lane[node] = edges & entered;
+          continue;
+        }
         for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
           if ((edges & (EDGE_BITS[edge] ?? 0)) === 0) continue;
           const nx = x + (dxs[edge] ?? 0);

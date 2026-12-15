@@ -53,16 +53,36 @@ const BACK_BITS = Uint8Array.from(HEX_EDGES, (edge) => 1 << oppositeHexEdge(edge
 /** Throws unless every open edge of the nodes of `box` in the `width x height` lane leads to a node
  *  that opens it back. */
 function assertSymmetricEdges(width: number, height: number, edges: Uint8Array, box: NodeBox): void {
+  const offsetsOf = (dxs: Int8Array) => Int32Array.from(dxs, (dx, edge) => (EDGE_DY[edge] ?? 0) * width + dx);
+  const evenOffsets = offsetsOf(EDGE_DX_EVEN);
+  const oddOffsets = offsetsOf(EDGE_DX_ODD);
   for (let y = box.minHy; y <= box.maxHy; y++) {
-    const dxs = (y & 1) === 0 ? EDGE_DX_EVEN : EDGE_DX_ODD;
+    const even = (y & 1) === 0;
+    const dxs = even ? EDGE_DX_EVEN : EDGE_DX_ODD;
+    const offsets = even ? evenOffsets : oddOffsets;
+    // Every neighbour of a node off the map's border lies on the map.
+    const innerRow = y > 0 && y < height - 1;
     for (let x = box.minHx; x <= box.maxHx; x++) {
-      const mask = edges[y * width + x] ?? 0;
+      const node = y * width + x;
+      const mask = edges[node] ?? 0;
       if (mask === 0) continue;
+      const inner = innerRow && x > 0 && x < width - 1;
+      if (inner) {
+        // Each neighbour's bit back on the edge it answers, read without a branch per edge.
+        let backs = 0;
+        for (let edge = 0; edge < HEX_EDGE_COUNT; edge++)
+          backs |=
+            (((edges[node + (offsets[edge] ?? 0)] ?? 0) & (BACK_BITS[edge] ?? 0)) !== 0 ? 1 : 0) << edge;
+        if ((mask & ~backs) === 0) continue;
+      }
       for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
         if ((mask & (1 << edge)) === 0) continue;
         const nx = x + (dxs[edge] ?? 0);
         const ny = y + (EDGE_DY[edge] ?? 0);
-        const back = nx >= 0 && ny >= 0 && nx < width && ny < height ? (edges[ny * width + nx] ?? 0) : 0;
+        const back =
+          inner || (nx >= 0 && ny >= 0 && nx < width && ny < height)
+            ? (edges[node + (offsets[edge] ?? 0)] ?? 0)
+            : 0;
         if ((back & (BACK_BITS[edge] ?? 0)) === 0) {
           throw new Error(`ground edge ${edge} of node (${x}, ${y}) is open from one side only`);
         }

@@ -5,7 +5,7 @@ import { cellOfNode, type NodeArea } from '../halfcell.js';
 import { NO_READMITTED, StepGate, TerrainEdges } from './edges.js';
 import type { LandscapeProps } from './landscape-props.js';
 import type { LandscapeMapInput } from './landscapes.js';
-import { type LatticeBasis, patchedLane, type Traversal } from './lattice.js';
+import { ENTER_BIT, type LatticeBasis, patchedLane, type Traversal } from './lattice.js';
 import type { TerrainMap } from './map.js';
 import type { NodeId } from './node-id.js';
 import { NO_NEAREST_ROAD, NO_ROAD_DISTANCE, RoadDistanceField } from './road-distance.js';
@@ -505,11 +505,13 @@ export class TerrainGraph extends TerrainEdges {
     const queue = new Int32Array(this.nodeCount);
     const gate = new StepGate();
     let nextLabel = 0;
+    const { width, nodeCount } = this;
     for (const traversal of TRAVERSALS) {
       this.resetGate(gate, traversal, undefined, NO_READMITTED);
       const lane = gate.lane;
-      for (let seed = 0; seed < this.nodeCount; seed++) {
-        if (components[seed] !== NO_COMPONENT || !this.traversable(seed as NodeId, traversal)) continue;
+      const enter = this.enterLane(traversal);
+      for (let seed = 0; seed < nodeCount; seed++) {
+        if (components[seed] !== NO_COMPONENT || ((enter[seed] ?? 0) & ENTER_BIT) === 0) continue;
         const label = nextLabel;
         nextLabel += 1;
         components[seed] = label;
@@ -521,7 +523,7 @@ export class TerrainGraph extends TerrainEdges {
           head += 1;
           const open = lane[node] ?? 0;
           if (open === 0) continue;
-          const offsets = this.stepOffsets(this.yOf(node as NodeId));
+          const offsets = this.stepOffsets(Math.floor(node / width));
           for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
             if ((open & (1 << edge)) === 0) continue;
             const next = node + (offsets[edge] ?? 0);
