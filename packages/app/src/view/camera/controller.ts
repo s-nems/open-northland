@@ -262,8 +262,10 @@ export function createCameraController(
     if (e.button === MIDDLE_BUTTON) beginDrag(e);
   };
   const onMouseDown = (e: MouseEvent): void => {
+    if (e.button !== MIDDLE_BUTTON && !(e.button === LEFT_BUTTON && spaceHeld)) return;
+    // After the button: the guard's hit test lays out what the press's own handlers changed.
     if (pointerGuard?.(e.clientX, e.clientY) === true) return;
-    if (e.button === MIDDLE_BUTTON || (e.button === LEFT_BUTTON && spaceHeld)) beginDrag(e);
+    beginDrag(e);
   };
   // The page cannot hold the cursor inside the window. One that leaves a window covering its display
   // went to another display, so it keeps scrolling as if pressed against the edge it crossed until it
