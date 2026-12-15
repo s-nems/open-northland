@@ -1002,8 +1002,18 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   function openStage(next: StageId): void {
     // The address first, while the page stands laid out: rewriting it makes the browser lay out what
-    // changed since.
+    // changed since. A switch that fails names the stage left again, so a reload opens what stood.
+    const left = stage;
     deps.onStage(next);
+    try {
+      switchStage(next);
+    } catch (error) {
+      deps.onStage(left);
+      throw error;
+    }
+  }
+
+  function switchStage(next: StageId): void {
     menus.closePopovers();
     // A stage's tool lets go of the map before a pick of the stage it leaves is cancelled.
     if (next !== 'objects') objects.left();
