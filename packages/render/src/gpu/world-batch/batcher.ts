@@ -437,6 +437,34 @@ export function worldBatchGeometry(attributeBuffer: Buffer, indexBuffer: Buffer)
   });
 }
 
+/** A program as a lookup asked for it, under those arguments; rewritten in place. The shadow style's
+ *  compiled values are kept beside it: a style changed in place asks for another program. */
+interface RecentShader {
+  maxTextures: number;
+  mode: number;
+  shadow: ShadowStyle | null;
+  alphaGain: number;
+  maxAlpha: number;
+  tint: number;
+  sampling: WorldBatchSampling;
+  stains: WorldBatchStains;
+  shader: Shader | null;
+}
+
+/** Whether `recent` was asked for under `shadow` as it stands now. */
+function sameShadow(recent: RecentShader, shadow: ShadowStyle | null): boolean {
+  return (
+    recent.shadow === shadow &&
+    (shadow === null ||
+      (recent.alphaGain === shadow.alphaGain &&
+        recent.maxAlpha === shadow.maxAlpha &&
+        recent.tint === shadow.tint))
+  );
+}
+
+/** Programs {@link RecentShader} keeps: a draw takes one of two samplings and one of two stains. */
+const RECENT_SHADERS = 4;
+
 function defineWorldBatcher(): WorldBatcherClass {
   /** The one {@link LutBinding} every batcher answers with, minted by the first answer. */
   let lutBinding: LutBinding | undefined;
@@ -454,18 +482,22 @@ function defineWorldBatcher(): WorldBatcherClass {
   // and a magnifying mode also has its unmagnified program, so the map holds at most four programs per
   // magnification mode.
   const shaders = new Map<string, Shader>();
-  let lastShader:
-    | {
-        readonly maxTextures: number;
-        readonly mode: number;
-        readonly alphaGain: number | undefined;
-        readonly maxAlpha: number | undefined;
-        readonly tint: number | undefined;
-        readonly sampling: WorldBatchSampling;
-        readonly stains: WorldBatchStains;
-        readonly shader: Shader;
-      }
-    | undefined;
+  // Draws alternate among a few programs: these find one without formatting its key, and are rewritten
+  // in place, so a frame's lookups allocate nothing.
+  const recentShaders: RecentShader[] = Array.from({ length: RECENT_SHADERS }, () => ({
+    maxTextures: 0,
+    mode: 0,
+    shadow: null,
+    alphaGain: Number.NaN,
+    maxAlpha: Number.NaN,
+    tint: Number.NaN,
+    sampling: 'magnifying',
+    stains: 'stained',
+    shader: null,
+  }));
+  let nextRecent = 0;
+  /** The sampling of the program last asked for. */
+  let lastSampling: WorldBatchSampling | undefined;
 
   function shadowKey(shadow: ShadowStyle | null): string {
     return shadow === null ? 'off' : `${shadow.alphaGain}/${shadow.maxAlpha}/${shadow.tint.toString(16)}`;
@@ -478,18 +510,18 @@ function defineWorldBatcher(): WorldBatcherClass {
     sampling: WorldBatchSampling,
     stains: WorldBatchStains,
   ): Shader {
-    // Most batches use the same variant; avoid formatting its cache key on every bind.
-    if (
-      lastShader !== undefined &&
-      lastShader.maxTextures === maxTextures &&
-      lastShader.mode === mode &&
-      lastShader.alphaGain === shadow?.alphaGain &&
-      lastShader.maxAlpha === shadow?.maxAlpha &&
-      lastShader.tint === shadow?.tint &&
-      lastShader.sampling === sampling &&
-      lastShader.stains === stains
-    )
-      return lastShader.shader;
+    lastSampling = sampling;
+    for (const recent of recentShaders) {
+      if (
+        recent.shader !== null &&
+        recent.maxTextures === maxTextures &&
+        recent.mode === mode &&
+        sameShadow(recent, shadow) &&
+        recent.sampling === sampling &&
+        recent.stains === stains
+      )
+        return recent.shader;
+    }
     const shading = shadowKey(shadow);
     const key = `${maxTextures}:${mode}:${shading}:${sampling}:${stains}`;
     let shader = shaders.get(key);
@@ -516,16 +548,19 @@ function defineWorldBatcher(): WorldBatcherClass {
       if (twinSlots !== null) twinSlotsOf.set(shader, twinSlots);
       shaders.set(key, shader);
     }
-    lastShader = {
-      maxTextures,
-      mode,
-      alphaGain: shadow?.alphaGain,
-      maxAlpha: shadow?.maxAlpha,
-      tint: shadow?.tint,
-      sampling,
-      stains,
-      shader,
-    };
+    const recent = recentShaders[nextRecent];
+    nextRecent = (nextRecent + 1) % RECENT_SHADERS;
+    if (recent !== undefined) {
+      recent.maxTextures = maxTextures;
+      recent.mode = mode;
+      recent.shadow = shadow;
+      recent.alphaGain = shadow?.alphaGain ?? Number.NaN;
+      recent.maxAlpha = shadow?.maxAlpha ?? Number.NaN;
+      recent.tint = shadow?.tint ?? Number.NaN;
+      recent.sampling = sampling;
+      recent.stains = stains;
+      recent.shader = shader;
+    }
     return shader;
   }
 
@@ -955,7 +990,7 @@ function defineWorldBatcher(): WorldBatcherClass {
       const sampling: WorldBatchSampling =
         mode === WORLD_MAGNIFY_MODES.off
           ? 'magnifying'
-          : (this.samplingNow() ?? lastShader?.sampling ?? 'magnifying');
+          : (this.samplingNow() ?? lastSampling ?? 'magnifying');
       return shaderFor(
         this.maxTextures + LUT_SLOTS,
         mode,
