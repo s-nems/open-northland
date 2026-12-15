@@ -9,7 +9,7 @@ import { loadGuiStrings, type UiString, uiStringLookup } from '../../content/gui
 import { landscapeRecordsByName } from '../../content/ir/joins.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { groundMaterials, mapGroundTable } from '../../content/map/ground.js';
-import { groundWaveLoader } from '../../content/map/ground-waves.js';
+import { groundWaveRowLoader } from '../../content/map/ground-waves.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { type MapObjectsData, walkFootprintReach } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
@@ -226,7 +226,7 @@ export async function buildMapScene(
     const records = landscapeRecordsByName(ir);
     const waves = createDrawnWaves(
       renderer,
-      groundWaveLoader(ir, elevation),
+      groundWaveRowLoader(ir, elevation),
       elevation,
       terrain.width * HALF_CELLS_PER_CELL,
       {

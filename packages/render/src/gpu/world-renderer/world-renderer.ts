@@ -47,7 +47,7 @@ import {
 import type { WeatherField } from '../../data/weather/field.js';
 import type { WeatherConditions } from '../../data/weather/types.js';
 import { GroundTone } from '../ground-foot/index.js';
-import { type GroundWave, GroundWaveLayer } from '../ground-waves/index.js';
+import { type GroundWave, GroundWaveLayer, type GroundWaveRows } from '../ground-waves/index.js';
 import { SceneLight } from '../lighting/scene-light.js';
 import {
   type DecorBuild,
@@ -546,10 +546,19 @@ export class WorldRenderer {
     this.groundWaves.set(waves);
   }
 
-  /** Draw each wave of `moves` in the place of the one it is keyed by, the same wave lifted anew
-   *  (`GroundWaveLayer.move`). */
-  moveGroundWaves(moves: ReadonlyMap<GroundWave, GroundWave>): void {
-    this.groundWaves.move(moves);
+  /** {@link setGroundWaves} for waves given as rows (`GroundWaveLayer.setRows`). */
+  setGroundWaveRows(lists: readonly GroundWaveRows[]): void {
+    this.groundWaves.setRows(lists);
+  }
+
+  /** Take out the waves anchored in `box` and place `added` after the rest (`GroundWaveLayer.change`). */
+  changeGroundWaves(box: Viewport, added: GroundWaveRows): void {
+    this.groundWaves.change(box, added);
+  }
+
+  /** Lift the waves anchored in `box` anew, in their places (`GroundWaveLayer.relift`). */
+  reliftGroundWaves(box: Viewport, liftAt: (x: number, y: number) => number): void {
+    this.groundWaves.relift(box, liftAt);
   }
 
   removeGroundWave(wave: GroundWave): void {

@@ -5,6 +5,7 @@ import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import {
   type GroundWave,
   GroundWaveLayer,
+  type GroundWaveRows,
   groundWaveFrameIndex,
 } from '../../../src/gpu/ground-waves/index.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
@@ -291,7 +292,7 @@ describe('GroundWaveLayer', () => {
     ]);
   });
 
-  it('draws a wave lifted anew in the place of the one it replaces, and the lift map again', () => {
+  it('draws a wave lifted anew in its place, and the lift map again', () => {
     const { renderer, render } = fakeRenderer();
     const layer = new GroundWaveLayer(renderer, new Container());
     const first = wave();
@@ -299,13 +300,42 @@ describe('GroundWaveLayer', () => {
     layer.set([first, second]);
     layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
     const lift = 3;
-    layer.move(new Map([[first, { ...first, lift }]]));
+    layer.relift({ minX: -1, minY: -1, maxX: 1, maxY: 1 }, () => lift);
     layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
     expect(render).toHaveBeenCalledTimes(2);
     // Still drawn first, its quad raised by the lift.
     const [moved, kept] = mapQuads(render);
     expect(moved?.[1]).toBe(FRAME_0.offsetY - lift);
     expect(kept?.[0]).toBe(second.x + FRAME_0.offsetX);
+  });
+
+  it('draws changed waves as rows of what stands after the change would draw them', () => {
+    // Three blocks apart: the first holds waves at 0 and 40, the second at 3000, the third at 6000.
+    const rows = (xs: readonly number[]): GroundWaveRows => ({
+      count: xs.length,
+      x: xs,
+      y: xs.map(() => 0),
+      lift: xs.map(() => 0),
+      phase: xs.map(() => 0),
+      look: xs.map(() => 0),
+      looks: [{ source: Texture.WHITE.source, frames: [FRAME_0, FRAME_1] }],
+    });
+    const all = { minX: -1000, minY: -1000, maxX: 7000, maxY: 1000 };
+    const drawnXs = (layer: GroundWaveLayer, render: ReturnType<typeof vi.fn>): number[] => {
+      layer.update(all, CAMERA, SCREEN * 20, SCREEN, render.mock.calls.length, true);
+      return mapQuads(render).map(([x = 0]) => x - FRAME_0.offsetX);
+    };
+    const changed = fakeRenderer();
+    const layer = new GroundWaveLayer(changed.renderer, new Container());
+    layer.setRows([rows([0, 3000, 40]), rows([6000])]);
+    // The wave at 0 made again and one at 6040 placed: the first block now draws from its wave at 40.
+    layer.change({ minX: -1, minY: -1, maxX: 1, maxY: 1 }, rows([0]));
+    layer.change({ minX: 6039, minY: -1, maxX: 6041, maxY: 1 }, rows([6040]));
+    const fresh = fakeRenderer();
+    const reset = new GroundWaveLayer(fresh.renderer, new Container());
+    reset.setRows([rows([3000, 40, 6000, 0, 6040])]);
+    expect(drawnXs(layer, changed.render)).toEqual(drawnXs(reset, fresh.render));
+    expect(drawnXs(reset, fresh.render)).toEqual([3000, 40, 0, 6000, 6040]);
   });
 
   it('stops lifting the ground once its only wave is removed', () => {

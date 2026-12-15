@@ -214,7 +214,7 @@ export {
   type GalleryDirection,
   type GalleryPalette,
 } from './gpu/gallery/index.js';
-export type { GroundWave } from './gpu/ground-waves/index.js';
+export type { GroundWave, GroundWaveLook, GroundWaveRows } from './gpu/ground-waves/index.js';
 export {
   type DecorBuild,
   type DecorHandle,

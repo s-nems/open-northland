@@ -1,18 +1,26 @@
 import { HALF_CELLS_PER_CELL, type NodeBox, PLACEMENT_STRIDE } from '@open-northland/data';
-import type { CellBox, ElevationField, GroundWave } from '@open-northland/render';
-import type { LoadedGroundWaves } from '../../content/map/ground-waves.js';
+import {
+  type CellBox,
+  type ElevationField,
+  type GroundWaveRows,
+  halfCellToScreenX,
+  halfCellToScreenY,
+  screenToHalfCell,
+  type Viewport,
+} from '@open-northland/render';
 import type { MapObjectsData } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 
 /** The renderer's shore waves, as the editor writes them. */
 export interface WaveSurface {
-  setGroundWaves(waves: readonly GroundWave[]): void;
-  moveGroundWaves(moves: ReadonlyMap<GroundWave, GroundWave>): void;
+  setGroundWaveRows(lists: readonly GroundWaveRows[]): void;
+  changeGroundWaves(box: Viewport, added: GroundWaveRows): void;
+  reliftGroundWaves(box: Viewport, liftAt: (x: number, y: number) => number): void;
 }
 
 /**
  * The map's shore waves on the renderer. A wave is drawn at the lift its node had when it was made, so
- * where the heights change the waves standing there are made again with the new lift.
+ * where the heights change the waves standing there are lifted anew.
  */
 export interface DrawnWaves {
   /** Draw the waves among `bands`, the landscape's lists. */
@@ -34,35 +42,50 @@ export interface WaveLandscape {
   isWave(type: string): boolean;
 }
 
+/** Makes the waves of a list's placements as rows, leaving out the placements `keep` refuses once the
+ *  art loaded. */
+export type WaveRowLoader = (
+  objects: MapObjectsData,
+  keep?: (placement: number) => boolean,
+) => Promise<GroundWaveRows>;
+
 /** A wave's quad reaches the ground of the cells beside its node. */
 const WAVE_REACH_CELLS = 1;
+const NO_WAVES: GroundWaveRows = { count: 0, x: [], y: [], lift: [], phase: [], look: [], looks: [] };
+
+/** The world box holding the anchors of exactly the nodes `minHx..maxHx` across and `minHy..maxHy` down. */
+function anchorsOf(minHx: number, minHy: number, maxHx: number, maxHy: number): Viewport {
+  return {
+    minX: halfCellToScreenX(minHx, 0),
+    minY: halfCellToScreenY(minHy),
+    // An odd row's nodes stand half a node right of an even row's.
+    maxX: halfCellToScreenX(maxHx, 1),
+    maxY: halfCellToScreenY(maxHy),
+  };
+}
 
 export function createDrawnWaves(
   surface: WaveSurface,
-  loader: (objects: MapObjectsData) => Promise<LoadedGroundWaves>,
+  loader: WaveRowLoader,
   elevation: Pick<ElevationField, 'liftAtNode'>,
   nodeWidth: number,
   landscape: WaveLandscape,
 ): DrawnWaves {
-  /** Each wave by the node it stands on, in the order the renderer draws them. */
-  let byNode = new Map<number, GroundWave>();
   /** Counts the loads asked, so only the newest one draws. */
   let loads = 0;
   const load = async (bands: readonly MapObjectsData[]): Promise<void> => {
     const asked = ++loads;
-    const found = new Map<number, GroundWave>();
+    const lists: GroundWaveRows[] = [];
     for (const objects of bands) {
-      const { byPlacement } = await loader(objects);
+      const rows = await loader(objects);
       if (asked !== loads) return;
-      // `forEach`, not an entries loop: that allocates a pair per wave, a large map's hundreds of thousands.
-      byPlacement.forEach((wave, placement) => {
-        const hx = objects.placements[placement * PLACEMENT_STRIDE] ?? 0;
-        const hy = objects.placements[placement * PLACEMENT_STRIDE + 1] ?? 0;
-        found.set(hy * nodeWidth + hx, wave);
-      });
+      lists.push(rows);
     }
-    byNode = found;
-    surface.setGroundWaves([...found.values()]);
+    surface.setGroundWaveRows(lists);
+  };
+  const liftAt = (x: number, y: number): number => {
+    const node = screenToHalfCell(x, y);
+    return elevation.liftAtNode(node.col, node.row);
   };
   return {
     load,
@@ -71,11 +94,9 @@ export function createDrawnWaves(
       const placements: number[] = [];
       const levels: number[] = [];
       const nodes: number[] = [];
-      let dropped = false;
       for (let hy = box.minHy; hy <= box.maxHy; hy++) {
         for (let hx = box.minHx; hx <= box.maxHx; hx++) {
           const node = hy * nodeWidth + hx;
-          dropped = byNode.delete(node) || dropped;
           const type = landscape.typeAt(node);
           if (type === undefined || !landscape.isWave(type)) continue;
           let index = types.indexOf(type);
@@ -85,56 +106,26 @@ export function createDrawnWaves(
           nodes.push(node);
         }
       }
-      if (dropped && nodes.length === 0) surface.setGroundWaves([...byNode.values()]);
-      if (nodes.length === 0) return;
-      void loader({ types, placements, levels }).then(
-        ({ byPlacement }) => {
-          for (const [placement, wave] of byPlacement) {
-            const node = nodes[placement];
-            // A wave changed again while its art loaded is made by that later change.
-            if (
-              node === undefined ||
-              landscape.typeAt(node) !== types[placements[placement * PLACEMENT_STRIDE + 2] ?? -1]
-            )
-              continue;
-            byNode.set(node, wave);
-          }
-          surface.setGroundWaves([...byNode.values()]);
-        },
+      const anchors = anchorsOf(box.minHx, box.minHy, box.maxHx, box.maxHy);
+      if (nodes.length === 0) {
+        surface.changeGroundWaves(anchors, NO_WAVES);
+        return;
+      }
+      // A wave changed again while its art loaded is made by that later change.
+      const keep = (placement: number): boolean =>
+        landscape.typeAt(nodes[placement] ?? -1) ===
+        types[placements[placement * PLACEMENT_STRIDE + 2] ?? -1];
+      void loader({ types, placements, levels }, keep).then(
+        (rows) => surface.changeGroundWaves(anchors, rows),
         (error: unknown) => diag.warn('content', `shore waves not drawn again: ${String(error)}`),
       );
     },
     groundChanged(box) {
-      if (byNode.size === 0) return;
       const minHx = Math.max(0, (box.minCol - WAVE_REACH_CELLS) * HALF_CELLS_PER_CELL);
       const maxHx = Math.min(nodeWidth - 1, (box.maxCol + WAVE_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1);
       const minHy = Math.max(0, (box.minRow - WAVE_REACH_CELLS) * HALF_CELLS_PER_CELL);
       const maxHy = (box.maxRow + WAVE_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1;
-      const moves = new Map<GroundWave, GroundWave>();
-      const follow = (node: number, wave: GroundWave, hx: number, hy: number): void => {
-        const lift = elevation.liftAtNode(hx, hy);
-        if (lift === (wave.lift ?? 0)) return;
-        const lifted = { ...wave, lift };
-        byNode.set(node, lifted);
-        moves.set(wave, lifted);
-      };
-      // The fewer of the two: the box's nodes, or the map's waves.
-      if ((maxHx - minHx + 1) * (maxHy - minHy + 1) <= byNode.size) {
-        for (let hy = minHy; hy <= maxHy; hy++) {
-          for (let hx = minHx; hx <= maxHx; hx++) {
-            const wave = byNode.get(hy * nodeWidth + hx);
-            if (wave !== undefined) follow(hy * nodeWidth + hx, wave, hx, hy);
-          }
-        }
-      } else {
-        for (const [node, wave] of byNode) {
-          const hx = node % nodeWidth;
-          const hy = (node - hx) / nodeWidth;
-          if (hx >= minHx && hx <= maxHx && hy >= minHy && hy <= maxHy) follow(node, wave, hx, hy);
-        }
-      }
-      // Only the waves that moved go to the renderer, each in its own place.
-      if (moves.size > 0) surface.moveGroundWaves(moves);
+      surface.reliftGroundWaves(anchorsOf(minHx, minHy, maxHx, maxHy), liftAt);
     },
   };
 }

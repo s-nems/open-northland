@@ -1,5 +1,12 @@
-import type { AtlasFrame, ElevationField, GroundWave, SpriteLayer } from '@open-northland/render';
-import { halfCellToScreen } from '@open-northland/render';
+import type {
+  AtlasFrame,
+  ElevationField,
+  GroundWave,
+  GroundWaveLook,
+  GroundWaveRows,
+  SpriteLayer,
+} from '@open-northland/render';
+import { halfCellToScreen, halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
 import { diag } from '../../diag/index.js';
 import { landscapeRecordsByName } from '../ir/joins.js';
 import { loadDisplacementLayer, MissingAtlasError } from '../ir/load.js';
@@ -30,23 +37,60 @@ export function loadGroundWaves(
   ir: ContentIr,
   elevation?: ElevationField,
 ): Promise<LoadedGroundWaves> {
-  return groundWaveLoader(ir, elevation)(objects);
+  return loadWaves(objects, landscapeRecordsByName(ir), elevation);
 }
 
-/** {@link loadGroundWaves} for many lists of one map, its content's records read once. */
-export function groundWaveLoader(
+/** {@link loadGroundWaves} for many lists of one map, its content's records read once, the waves as rows,
+ *  which an editor holds without an object a wave. `keep` is asked of each wave's placement once its art
+ *  loaded: a wave it refuses is left out. */
+export function groundWaveRowLoader(
   ir: ContentIr,
-  elevation?: ElevationField,
-): (objects: MapObjectsData) => Promise<LoadedGroundWaves> {
+  elevation: Pick<ElevationField, 'liftAtNode'>,
+): (objects: MapObjectsData, keep?: (placement: number) => boolean) => Promise<GroundWaveRows> {
   const recordByName = landscapeRecordsByName(ir);
-  return (objects) => loadWaves(objects, recordByName, elevation);
+  return async (objects, keep) => {
+    const types = await waveTypesOf(objects, recordByName);
+    const looks: GroundWaveLook[] = [];
+    const lookIds = new Map<readonly AtlasFrame[], number>();
+    const x: number[] = [];
+    const y: number[] = [];
+    const lift: number[] = [];
+    const phase: number[] = [];
+    const look: number[] = [];
+    forEachPlacement(objects.placements, (hx, hy, typeIndex, placement) => {
+      const frames = waveFramesOf(types[typeIndex], objects, placement);
+      const source = types[typeIndex]?.source;
+      if (frames === undefined || source === undefined || keep?.(placement) === false) return;
+      let id = lookIds.get(frames);
+      if (id === undefined) {
+        id = looks.push({ source, frames }) - 1;
+        lookIds.set(frames, id);
+      }
+      x.push(halfCellToScreenX(hx, hy));
+      y.push(halfCellToScreenY(hy));
+      lift.push(elevation.liftAtNode(hx, hy));
+      phase.push(wavePhase(hx, hy));
+      look.push(id);
+    });
+    return { count: x.length, x, y, lift, phase, look, looks };
+  };
 }
 
-async function loadWaves(
+/** A wave's start offset into its loop, from its node. */
+const wavePhase = (hx: number, hy: number): number => hx + 2 * hy;
+
+/** A wave type's art: its page and, per state, the non-empty frames. */
+interface WaveType {
+  readonly source: SpriteLayer['source'];
+  readonly states: readonly (readonly AtlasFrame[])[];
+}
+
+/** The art of each of `objects`' types; undefined for a type that is no wave or whose atlas is
+ *  missing. */
+async function waveTypesOf(
   objects: MapObjectsData,
   recordByName: ReadonlyMap<string, LandscapeGfxRow>,
-  elevation: ElevationField | undefined,
-): Promise<LoadedGroundWaves> {
+): Promise<(WaveType | undefined)[]> {
   const effectTypes = objects.types.map((type) => {
     const record = recordByName.get(type);
     return record?.userFxMatrix === true ? record : undefined;
@@ -65,7 +109,7 @@ async function loadWaves(
     }),
   );
   // Per type, per state list: the non-empty frames of that list.
-  const framesByType = effectTypes.map((record) => {
+  return effectTypes.map((record) => {
     const stem = record === undefined ? undefined : effectAtlasStem(record);
     const layer = stem === undefined ? undefined : layers.get(stem);
     if (record === undefined || layer === undefined) return undefined;
@@ -78,14 +122,32 @@ async function loadWaves(
       ),
     };
   });
+}
+
+/** The frames placement `placement` of `type` loops, by its level; undefined for none. */
+function waveFramesOf(
+  type: WaveType | undefined,
+  objects: MapObjectsData,
+  placement: number,
+): readonly AtlasFrame[] | undefined {
+  if (type === undefined) return undefined;
+  const level = objects.levels?.[placement] ?? type.states.length;
+  const frames = type.states[stateIndexForLevel(level, type.states.length)] ?? type.states[0];
+  return frames === undefined || frames.length === 0 ? undefined : frames;
+}
+
+async function loadWaves(
+  objects: MapObjectsData,
+  recordByName: ReadonlyMap<string, LandscapeGfxRow>,
+  elevation: ElevationField | undefined,
+): Promise<LoadedGroundWaves> {
+  const types = await waveTypesOf(objects, recordByName);
   const waves: GroundWave[] = [];
   const byPlacement = new Map<number, GroundWave>();
   forEachPlacement(objects.placements, (hx, hy, typeIndex, placement) => {
-    const type = framesByType[typeIndex];
-    if (type === undefined) return;
-    const level = objects.levels?.[placement] ?? type.states.length;
-    const frames = type.states[stateIndexForLevel(level, type.states.length)] ?? type.states[0];
-    if (frames === undefined || frames.length === 0) return;
+    const type = types[typeIndex];
+    const frames = waveFramesOf(type, objects, placement);
+    if (type === undefined || frames === undefined) return;
     const screen = halfCellToScreen(hx, hy);
     const lift = elevation?.liftAtNode(hx, hy) ?? 0;
     const wave: GroundWave = {
@@ -93,7 +155,7 @@ async function loadWaves(
       y: screen.y,
       source: type.source,
       frames,
-      phase: hx + 2 * hy,
+      phase: wavePhase(hx, hy),
       ...(lift !== 0 ? { lift } : {}),
     };
     waves.push(wave);

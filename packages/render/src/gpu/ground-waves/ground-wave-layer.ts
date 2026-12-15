@@ -15,20 +15,101 @@ const BLOCK_ROW_STRIDE = 1 << 16;
 
 const blockOf = (px: number): number => Math.floor(px / BLOCK_PX);
 const blockKeyAt = (column: number, row: number): number => row * BLOCK_ROW_STRIDE + column;
-const blockKey = (wave: GroundWave): number => blockKeyAt(blockOf(wave.x), blockOf(wave.y));
 
 /** The lift map grows in steps of this many pixels a side. */
 const MAP_STEP_PX = 256;
+/** Rows a block holds before its columns first grow. */
+const BLOCK_ROWS = 16;
 
-interface WaveBlock {
-  /** Blocks draw in the order their first wave was placed, so overlapping waves keep their order. */
-  readonly order: number;
-  readonly waves: GroundWave[];
-  /** Each wave's textures, one per frame of its loop, index-paired with {@link waves}. */
-  readonly loops: (readonly Texture[])[];
+/** What waves of one kind draw: the displacement page and the loop of frames. */
+export interface GroundWaveLook {
+  readonly source: TextureSource;
+  readonly frames: readonly AtlasFrame[];
+}
+
+/** Shore waves as rows of numbers, in placement order: wave `i` draws `looks[look[i]]` anchored at
+ *  `(x[i], y[i])`, lifted `lift[i]`, from loop phase `phase[i]`, as a {@link GroundWave} of those
+ *  fields would. */
+export interface GroundWaveRows {
+  readonly count: number;
+  readonly x: ArrayLike<number>;
+  readonly y: ArrayLike<number>;
+  readonly lift: ArrayLike<number>;
+  readonly phase: ArrayLike<number>;
+  readonly look: ArrayLike<number>;
+  readonly looks: readonly GroundWaveLook[];
+}
+
+/** The waves anchored in one block, in placement order, as columns. */
+class WaveBlock {
+  count = 0;
+  /** Each wave's place in the layer's placement order. */
+  seq = new Int32Array(BLOCK_ROWS);
+  /** Anchors are lattice points, whole or half pixels, which single precision holds exactly. */
+  x = new Float32Array(BLOCK_ROWS);
+  y = new Float32Array(BLOCK_ROWS);
+  lift = new Float64Array(BLOCK_ROWS);
+  phase = new Int32Array(BLOCK_ROWS);
+  /** The wave's loop among the layer's. */
+  loop = new Int32Array(BLOCK_ROWS);
+
+  /** Blocks draw in this order, so overlapping waves keep theirs: the place of the block's first wave
+   *  when it was made, or when {@link GroundWaveLayer.change} last took waves out of it. */
+  constructor(public order: number) {}
+
+  push(seq: number, x: number, y: number, lift: number, phase: number, loop: number): void {
+    if (this.count === this.seq.length) this.grow();
+    const at = this.count++;
+    this.seq[at] = seq;
+    this.x[at] = x;
+    this.y[at] = y;
+    this.lift[at] = lift;
+    this.phase[at] = phase;
+    this.loop[at] = loop;
+  }
+
+  /** Take out the waves `drop` names, keeping the others' order; whether any went. */
+  removeWhere(drop: (x: number, y: number) => boolean): boolean {
+    let kept = 0;
+    for (let at = 0; at < this.count; at++) {
+      if (drop(this.x[at] ?? 0, this.y[at] ?? 0)) continue;
+      if (kept !== at) {
+        this.seq[kept] = this.seq[at] ?? 0;
+        this.x[kept] = this.x[at] ?? 0;
+        this.y[kept] = this.y[at] ?? 0;
+        this.lift[kept] = this.lift[at] ?? 0;
+        this.phase[kept] = this.phase[at] ?? 0;
+        this.loop[kept] = this.loop[at] ?? 0;
+      }
+      kept++;
+    }
+    const removed = kept !== this.count;
+    this.count = kept;
+    return removed;
+  }
+
+  private grow(): void {
+    const capacity = this.seq.length * 2;
+    const widen = <Column extends Float32Array | Float64Array | Int32Array>(
+      column: Column,
+      wider: Column,
+    ): Column => {
+      wider.set(column);
+      return wider;
+    };
+    this.seq = widen(this.seq, new Int32Array(capacity));
+    this.x = widen(this.x, new Float32Array(capacity));
+    this.y = widen(this.y, new Float32Array(capacity));
+    this.lift = widen(this.lift, new Float64Array(capacity));
+    this.phase = widen(this.phase, new Int32Array(capacity));
+    this.loop = widen(this.loop, new Int32Array(capacity));
+  }
 }
 
 const byPlacement = (a: WaveBlock, b: WaveBlock): number => a.order - b.order;
+
+const within = (box: Viewport, x: number, y: number): boolean =>
+  x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
 
 /** What the last lift map was drawn from; the same inputs draw the same map. */
 interface LiftInputs {
@@ -39,8 +120,7 @@ interface LiftInputs {
   screenW: number;
   screenH: number;
   resolution: number;
-  /** Bumped by every {@link GroundWaveLayer.set}, {@link GroundWaveLayer.move} and
-   *  {@link GroundWaveLayer.remove}. */
+  /** Bumped by every change of the waves. */
   revision: number;
 }
 
@@ -64,11 +144,16 @@ export class GroundWaveLayer {
   /** This frame's blocks in view, in placement order. */
   private readonly inView: WaveBlock[] = [];
   private revision = 0;
+  /** The next wave's place in placement order. */
+  private nextSeq = 0;
   /** Null until a map is drawn, and after a frame without one. */
   private drawnFrom: LiftInputs | null = null;
   private readonly textures = new Map<AtlasFrame, Texture>();
-  /** The textures of each frame list the placed waves share. */
-  private readonly loops = new Map<readonly AtlasFrame[], readonly Texture[]>();
+  /** The loop of each frame list the placed waves share, by its number among {@link loopTextures}. */
+  private readonly loops = new Map<readonly AtlasFrame[], number>();
+  /** Each loop's frames and their textures. */
+  private readonly loopFrames: (readonly AtlasFrame[])[] = [];
+  private readonly loopTextures: (readonly Texture[])[] = [];
   private map: RenderTexture | null = null;
   private readonly lift = new GroundWaveLift(Texture.EMPTY.source);
   /** The drawn waves' rectangles, `[x0, y0, x1, y1]` world px each, grown on demand. */
@@ -94,49 +179,101 @@ export class GroundWaveLayer {
 
   /** Call once per map. */
   set(waves: readonly GroundWave[]): void {
-    this.blocks.clear();
-    this.dropTextures();
-    this.revision++;
+    this.clear();
     for (const wave of waves) {
       if (wave.frames.length === 0) continue;
-      const key = blockKey(wave);
-      let block = this.blocks.get(key);
-      if (block === undefined) {
-        block = { order: this.blocks.size, waves: [], loops: [] };
-        this.blocks.set(key, block);
-      }
-      block.waves.push(wave);
-      block.loops.push(this.loopOf(wave));
+      this.push(wave.x, wave.y, wave.lift ?? 0, wave.phase, this.loopOf(wave));
     }
   }
 
-  /** Draw each wave of `moves` in the place of the one it is keyed by, which stands on the same anchor
-   *  (the same wave lifted anew); O(the moved waves' blocks). An unknown wave is passed over. */
-  move(moves: ReadonlyMap<GroundWave, GroundWave>): void {
-    for (const [from, to] of moves) {
-      const block = this.blocks.get(blockKey(from));
-      const index = block?.waves.indexOf(from) ?? -1;
-      if (block === undefined || index < 0) continue;
-      if (to.frames.length === 0 || blockKey(to) !== blockKey(from)) {
-        block.waves.splice(index, 1);
-        block.loops.splice(index, 1);
-      } else {
-        block.waves[index] = to;
-        block.loops[index] = this.loopOf(to);
+  /** {@link set} for waves given as rows, the lists in order. */
+  setRows(lists: readonly GroundWaveRows[]): void {
+    this.clear();
+    for (const rows of lists) this.pushRows(rows);
+  }
+
+  /** Take out the waves anchored inside `box` and place `added` after every wave placed before: the
+   *  waves drawn as {@link setRows} of the waves left, then `added`, would draw them. */
+  change(box: Viewport, added: GroundWaveRows): void {
+    let changed = added.count > 0;
+    this.forBlocksIn(box, (block, key) => {
+      if (!block.removeWhere((x, y) => within(box, x, y))) return;
+      changed = true;
+      if (block.count === 0) this.blocks.delete(key);
+      else block.order = block.seq[0] ?? 0;
+    });
+    this.pushRows(added);
+    if (changed) this.revision++;
+  }
+
+  /** Lift the waves anchored inside `box` anew, each by `liftAt` its anchor, in its place. */
+  relift(box: Viewport, liftAt: (x: number, y: number) => number): void {
+    this.forBlocksIn(box, (block) => {
+      for (let at = 0; at < block.count; at++) {
+        const x = block.x[at] ?? 0;
+        const y = block.y[at] ?? 0;
+        if (!within(box, x, y)) continue;
+        const lift = liftAt(x, y);
+        if (lift === block.lift[at]) continue;
+        block.lift[at] = lift;
+        this.revision++;
       }
-    }
-    this.revision++;
+    });
   }
 
   /** Take one placed wave out (a script removed it); O(its block). An unknown wave is a no-op. */
   remove(wave: GroundWave): void {
-    const block = this.blocks.get(blockKey(wave));
-    const index = block?.waves.indexOf(wave) ?? -1;
-    if (block !== undefined && index >= 0) {
-      block.waves.splice(index, 1);
-      block.loops.splice(index, 1);
-    }
+    const block = this.blocks.get(blockKeyAt(blockOf(wave.x), blockOf(wave.y)));
+    let gone = false;
+    block?.removeWhere((x, y) => {
+      if (gone || x !== wave.x || y !== wave.y) return false;
+      gone = true;
+      return true;
+    });
+    this.dropIfEmpty(wave.x, wave.y);
     this.revision++;
+  }
+
+  private clear(): void {
+    this.blocks.clear();
+    this.dropTextures();
+    this.nextSeq = 0;
+    this.revision++;
+  }
+
+  private pushRows(rows: GroundWaveRows): void {
+    const loops = rows.looks.map((look) => this.loopOf(look));
+    for (let i = 0; i < rows.count; i++) {
+      const loop = loops[rows.look[i] ?? 0];
+      if (loop === undefined || (this.loopFrames[loop]?.length ?? 0) === 0) continue;
+      this.push(rows.x[i] ?? 0, rows.y[i] ?? 0, rows.lift[i] ?? 0, rows.phase[i] ?? 0, loop);
+    }
+  }
+
+  private push(x: number, y: number, lift: number, phase: number, loop: number): void {
+    const key = blockKeyAt(blockOf(x), blockOf(y));
+    let block = this.blocks.get(key);
+    if (block === undefined) {
+      block = new WaveBlock(this.nextSeq);
+      this.blocks.set(key, block);
+    }
+    block.push(this.nextSeq++, x, y, lift, phase, loop);
+  }
+
+  private dropIfEmpty(x: number, y: number): void {
+    const key = blockKeyAt(blockOf(x), blockOf(y));
+    if (this.blocks.get(key)?.count === 0) this.blocks.delete(key);
+  }
+
+  /** Call `visit` on each block whose square `box` meets. */
+  private forBlocksIn(box: Viewport, visit: (block: WaveBlock, key: number) => void): void {
+    for (let row = blockOf(box.minY); row <= blockOf(box.maxY); row++) {
+      for (let column = blockOf(box.minX); column <= blockOf(box.maxX); column++) {
+        const key = blockKeyAt(column, row);
+        const block = this.blocks.get(key);
+        if (block !== undefined) visit(block, key);
+      }
+    }
   }
 
   /**
@@ -164,17 +301,19 @@ export class GroundWaveLayer {
     let corners = this.drawnAt;
     if (enabled) {
       for (const block of this.blocksInView(vp)) {
-        const { waves, loops } = block;
-        for (let w = 0; w < waves.length; w++) {
-          const wave = waves[w];
-          if (wave === undefined || !isVisible(vp, wave.x, wave.y)) continue;
-          const index = groundWaveFrameIndex(wave.phase, wave.frames.length, step);
-          const frame = wave.frames[index];
-          const texture = loops[w]?.[index];
+        for (let w = 0; w < block.count; w++) {
+          const anchorX = block.x[w] ?? 0;
+          const anchorY = block.y[w] ?? 0;
+          if (!isVisible(vp, anchorX, anchorY)) continue;
+          const loop = block.loop[w] ?? 0;
+          const frames = this.loopFrames[loop] ?? [];
+          const index = groundWaveFrameIndex(block.phase[w] ?? 0, frames.length, step);
+          const frame = frames[index];
+          const texture = this.loopTextures[loop]?.[index];
           if (frame === undefined || texture === undefined || frame.width <= 0 || frame.height <= 0) continue;
-          const x = wave.x + frame.offsetX;
+          const x = anchorX + frame.offsetX;
           // The anchor and its cull stay pre-lift; the quad draws lifted.
-          const y = wave.y - (wave.lift ?? 0) + frame.offsetY;
+          const y = anchorY - (block.lift[w] ?? 0) + frame.offsetY;
           if (rects.length < (drawn + 1) * FLOATS_PER_RECT) {
             this.growScratch(drawn + 1);
             rects = this.rects;
@@ -340,14 +479,16 @@ export class GroundWaveLayer {
     return next;
   }
 
-  /** The textures of `wave`'s loop, made once per frame list. */
-  private loopOf(wave: GroundWave): readonly Texture[] {
+  /** The loop of `look`, its textures made once per frame list. */
+  private loopOf(look: GroundWaveLook): number {
     // The frames hold values, not colours: a filtered sample would invent lifts between them.
-    wave.source.scaleMode = 'nearest';
-    let loop = this.loops.get(wave.frames);
+    look.source.scaleMode = 'nearest';
+    let loop = this.loops.get(look.frames);
     if (loop === undefined) {
-      loop = wave.frames.map((frame) => this.textureFor(wave.source, frame));
-      this.loops.set(wave.frames, loop);
+      loop = this.loopTextures.length;
+      this.loopFrames.push(look.frames);
+      this.loopTextures.push(look.frames.map((frame) => this.textureFor(look.source, frame)));
+      this.loops.set(look.frames, loop);
     }
     return loop;
   }
@@ -365,5 +506,7 @@ export class GroundWaveLayer {
     for (const texture of this.textures.values()) texture.destroy(false);
     this.textures.clear();
     this.loops.clear();
+    this.loopFrames.length = 0;
+    this.loopTextures.length = 0;
   }
 }
