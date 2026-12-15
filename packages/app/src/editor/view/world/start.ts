@@ -1,7 +1,7 @@
 import type { ContentSet, SubMapId } from '@open-northland/data';
-import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
-import type { LoweredScript } from '@open-northland/map-format';
+import type { LoweredScript, ScriptDocument } from '@open-northland/map-format';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { lowerMapScript, MapScriptUnreadable } from '../../../content/map/loader.js';
 import { diag } from '../../../diag/index.js';
@@ -46,6 +46,18 @@ export function startWorld(
   onLater: (built: BuiltWorld) => void,
 ): StartedWorld {
   const terrain = createTerrainOutbox(model, subMap);
+  /** The script lowered last, with the documents it was lowered from: a terrain edit lowers none. */
+  let lowering: {
+    readonly from: readonly [ScriptDocument, MapScopeModel['texts'], MapModel['meta']];
+    readonly lowered: LoweredScript | null;
+  } | null = null;
+  const scriptNow = (): LoweredScript | null => {
+    const scope = scopeOf(model, subMap);
+    const from = [scope.script, scope.texts, model.meta] as const;
+    if (lowering === null || from.some((document, at) => document !== lowering?.from[at]))
+      lowering = { from, lowered: loweredScript(model, subMap, ir) };
+    return lowering.lowered;
+  };
   /** The documents each request was read from. */
   const documentsOf = new WeakMap<EditorWorldRequest, WorldDocuments>();
   let newest: BuiltWorld | null = null;
@@ -62,7 +74,7 @@ export function startWorld(
     ir,
     content,
     read() {
-      const lowered = loweredScript(model, subMap, ir);
+      const lowered = scriptNow();
       const request = {
         terrain: terrain.take(),
         script: lowered?.script ?? null,
