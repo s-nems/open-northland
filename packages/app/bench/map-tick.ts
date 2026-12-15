@@ -23,7 +23,8 @@ import { publishReport, reportFrom } from './run.js';
  * the per-field `ON_BENCH_MAP`, `ON_BENCH_SEATS` (a count or a comma list), `ON_BENCH_TRIBES`,
  * `ON_BENCH_SEED`, `ON_BENCH_PROGRESSION` and `ON_BENCH_NEEDS` (`on`/`off`), `ON_BENCH_TICKS`, `ON_BENCH_WARMUP`,
  * `ON_BENCH_WINDOWS`, `ON_BENCH_SYNC_DIGEST` (fold the per-tick sync digest, the lockstep session's
- * cost), `ON_BENCH_MIRROR` (sample the snapshot delta path, see `mirror-probe.ts`) with
+ * cost), `ON_BENCH_MIRROR` (sample the snapshot delta path, see `mirror-probe.ts`; `take` times the worker's side
+ * alone) with
  * `ON_BENCH_MIRROR_BATCH` (ticks per delta, default 1), `ON_BENCH_MIRROR_DIGEST` (carry the truth digest),
  * `ON_BENCH_MIRROR_SPLIT` (time each frame index reader), `ON_BENCH_MIRROR_PARITY` (random batches,
  * indexes checked per delta) and `ON_BENCH_MIRROR_BREAKDOWN` (what the deltas are made of),
@@ -73,15 +74,18 @@ async function main(): Promise<void> {
   for (const line of worldSourceLines(world, knobs)) console.log(line);
   const marching = marchKnobs();
   const march = marching === null ? null : marchProbe(world.sim, marching, world.startTick);
-  const mirror = boolEnv('ON_BENCH_MIRROR')
-    ? new MirrorProbe(world.sim, {
-        ticksPerDelta: intEnv('ON_BENCH_MIRROR_BATCH', 1, 1),
-        digest: boolEnv('ON_BENCH_MIRROR_DIGEST'),
-        split: boolEnv('ON_BENCH_MIRROR_SPLIT'),
-        parity: boolEnv('ON_BENCH_MIRROR_PARITY'),
-        breakdown: boolEnv('ON_BENCH_MIRROR_BREAKDOWN'),
-      })
-    : null;
+  const mirrorMode = process.env.ON_BENCH_MIRROR?.trim();
+  const mirror =
+    mirrorMode === 'take' || boolEnv('ON_BENCH_MIRROR')
+      ? new MirrorProbe(world.sim, {
+          applies: mirrorMode !== 'take',
+          ticksPerDelta: intEnv('ON_BENCH_MIRROR_BATCH', 1, 1),
+          digest: boolEnv('ON_BENCH_MIRROR_DIGEST'),
+          split: boolEnv('ON_BENCH_MIRROR_SPLIT'),
+          parity: boolEnv('ON_BENCH_MIRROR_PARITY'),
+          breakdown: boolEnv('ON_BENCH_MIRROR_BREAKDOWN'),
+        })
+      : null;
 
   const measurement = await measureWindows(world.sim, {
     warmupTicks: knobs.warmupTicks,

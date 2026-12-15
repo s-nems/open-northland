@@ -138,6 +138,7 @@ Real-map mirror controls:
 | Variable | Effect |
 | --- | --- |
 | `ON_BENCH_MIRROR=on` | Time the worker seam as `serve.ts` pays it (delta take, event clones, facts, V8 serialization of the batch), deserialization, mirror/index application and size; check parity at each window end |
+| `ON_BENCH_MIRROR=take` | Time only the worker's side: take, event clones, facts and serialization of each batch, with nothing deserialized or applied in the process, as the app keeps the mirror on another thread. No parity check |
 | `ON_BENCH_MIRROR_BATCH` | Ticks per delta; default 1 |
 | `ON_BENCH_MIRROR_SPLIT=on` | Measure each frame index reader against a bare mirror |
 | `ON_BENCH_MIRROR_PARITY=on` | Vary deltas from 1–7 ticks and check indexes after each delta |

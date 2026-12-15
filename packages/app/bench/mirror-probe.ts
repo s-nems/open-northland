@@ -29,6 +29,9 @@ const PARITY_MAX_TICKS_PER_DELTA = 7;
 const NO_EVENTS: readonly SimEvent[] = [];
 
 export interface MirrorProbeOptions {
+  /** Deserialize and apply each delta in this process; false times the worker's side alone, as the app
+   *  splits it, without the mirrors sharing the sim's heap. */
+  readonly applies: boolean;
   /** Ticks per delta, the batching a worker does when several ticks reach one frame. */
   readonly ticksPerDelta: number;
   /** Carry the `debug=diag` truth digest and time the mirror side's check. */
@@ -185,6 +188,21 @@ export class MirrorProbe {
     const message: FromWorker<unknown> = { kind: 'ticks', batch };
     const bytes = serialize(message);
     const t2 = performance.now();
+    this.takeUs.push((t1 - t0) * US_PER_MS);
+    this.eventsUs.push(this.heldEventsUs);
+    this.heldEventsUs = 0;
+    this.factsUs.push((tFacts - t1) * US_PER_MS);
+    this.serializeUs.push((t2 - tFacts) * US_PER_MS);
+    this.touched.push(delta.changeOf.length + delta.removed.length);
+    const changes = deltaChanges(delta);
+    let components = 0;
+    for (const at of delta.changeOf) {
+      const change = changes[at];
+      components += (change?.written.length ?? 0) + (change?.removed.length ?? 0);
+    }
+    this.components.push(components);
+    this.kilobytes.push(bytes.byteLength / BYTES_PER_KB);
+    if (!this.options.applies) return;
     const received = receivedDelta(bytes);
     const t3 = performance.now();
     if (this.breakdown !== null && this.bare.mirror.tick !== null) {
@@ -206,21 +224,7 @@ export class MirrorProbe {
       if (mismatch !== null)
         throw new Error(`mirror digest parted from the world: ${JSON.stringify(mismatch)}`);
     }
-    this.takeUs.push((t1 - t0) * US_PER_MS);
-    this.eventsUs.push(this.heldEventsUs);
-    this.heldEventsUs = 0;
-    this.factsUs.push((tFacts - t1) * US_PER_MS);
-    this.serializeUs.push((t2 - tFacts) * US_PER_MS);
     this.deserializeUs.push((t3 - t2) * US_PER_MS);
-    this.touched.push(delta.changeOf.length + delta.removed.length);
-    const changes = deltaChanges(delta);
-    let components = 0;
-    for (const at of delta.changeOf) {
-      const change = changes[at];
-      components += (change?.written.length ?? 0) + (change?.removed.length ?? 0);
-    }
-    this.components.push(components);
-    this.kilobytes.push(bytes.byteLength / BYTES_PER_KB);
   }
 
   /** The report lines for the window that just closed, resetting the samples; throws when the mirror
@@ -228,6 +232,7 @@ export class MirrorProbe {
   windowLines(): string[] {
     // A batch the window cut short delivers now, so the mirror compares at the live tick.
     if (this.ticksSinceDelta > 0) this.deliver();
+    if (!this.options.applies) return this.workerLines();
     const live = liveSnapshot(this.sim);
     const mirrored = this.bare.mirror.snapshot();
     const diff = diffSnapshots(mirrored, live);
@@ -271,16 +276,33 @@ export class MirrorProbe {
     }
     if (this.breakdown !== null) lines.push(...this.breakdown.lines());
     for (const mirror of [this.bare, this.indexed, ...this.split]) mirror.applyUs = [];
+    this.deserializeUs = [];
+    this.truthUs = [];
+    this.resetWorkerSamples();
+    return lines;
+  }
+
+  /** {@link windowLines} of a probe that applies nothing: the worker's side, unchecked. */
+  private workerLines(): string[] {
+    const line =
+      `  mirror (worker side only)  ticks/delta ${this.options.ticksPerDelta}  ` +
+      `changed/delta p50 ${percentile(this.touched, 50).toFixed(0)}  ` +
+      `components/delta p50 ${percentile(this.components, 50).toFixed(0)}  ` +
+      `delta KB p50 ${percentile(this.kilobytes, 50).toFixed(1)}  take µs ${us(this.takeUs)}  ` +
+      `events µs ${us(this.eventsUs)}  facts µs ${us(this.factsUs)}  ` +
+      `serialize µs ${us(this.serializeUs)}  worker seam µs ${us(this.seamUs())}`;
+    this.resetWorkerSamples();
+    return [line];
+  }
+
+  private resetWorkerSamples(): void {
     this.takeUs = [];
     this.eventsUs = [];
     this.factsUs = [];
     this.serializeUs = [];
-    this.deserializeUs = [];
-    this.truthUs = [];
     this.touched = [];
     this.components = [];
     this.kilobytes = [];
-    return lines;
   }
 
   /** Per batch, everything the worker spends on it beyond the step: take, events, facts, serialize. */
