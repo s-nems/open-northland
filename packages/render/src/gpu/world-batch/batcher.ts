@@ -206,9 +206,10 @@ export function bindWorldBatchPagesAndLut(renderer: Renderer): void {
 /**
  * Screen pixels per render-group unit of the draw starting now, along its larger axis, or infinity when
  * the group is rotated or sheared, which the unmagnified program's bound does not cover. Read where a
- * batch run starts, after Pixi pushed the group's transform, and before its shader is chosen.
+ * batch run starts, after Pixi pushed the group's transform, and before its shader is chosen. Held in a
+ * typed array: a module `let` boxes each fractional value written to it.
  */
-let drawPixelsPerUnit = Number.POSITIVE_INFINITY;
+const drawPixelsPerUnit = new Float64Array([Number.POSITIVE_INFINITY]);
 /** How far a draw's texel bound must clear {@link MAGNIFIED_BELOW} for the unmagnified program: the
  *  shader's derivative noise of a few thousandths of a texel must not take a fragment below it. */
 const UNMAGNIFIED_MARGIN = 1.01;
@@ -236,7 +237,7 @@ function noteDrawScale(renderer: Renderer): void {
   const scale = Math.max(Math.abs(a), Math.abs(d));
   // An empty target has no scale to bound.
   const aligned = scale > 0 && Math.abs(b) + Math.abs(c) <= scale * AXIS_ALIGNED_TOLERANCE;
-  drawPixelsPerUnit = aligned ? scale : Number.POSITIVE_INFINITY;
+  drawPixelsPerUnit[0] = aligned ? scale : Number.POSITIVE_INFINITY;
 }
 
 /** Writes each listed slot's texture size, in texels, as the program's `uPageSizes`; whether any
@@ -937,7 +938,8 @@ function defineWorldBatcher(): WorldBatcherClass {
      *  magnified, or null while none gathers, so either program draws it alike. */
     samplingNow(): WorldBatchSampling | null {
       if (this.texelsPerUnit === Number.POSITIVE_INFINITY) return null;
-      return this.texelsPerUnit >= MAGNIFIED_BELOW * UNMAGNIFIED_MARGIN * drawPixelsPerUnit
+      return this.texelsPerUnit >=
+        MAGNIFIED_BELOW * UNMAGNIFIED_MARGIN * (drawPixelsPerUnit[0] ?? Number.POSITIVE_INFINITY)
         ? 'unmagnified'
         : 'magnifying';
     }
