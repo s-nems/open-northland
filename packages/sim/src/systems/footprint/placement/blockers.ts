@@ -83,15 +83,39 @@ export type MarkerScan = 'with-markers' | 'without-markers';
 
 export type BlockerVisit = (x: number, y: number, channel: BlockerChannel) => void;
 
+/** Where a footprinted object's blocker cells lie: its anchor node, whose own cell is its
+ *  RESOURCE_ANCHOR, and its walk cells on OBSTACLE and build cells on EXCLUSION, each offset from the
+ *  anchor through `footprintCellDx`. */
+export interface ResourceBlockerFootprint {
+  hx: number;
+  hy: number;
+  walk: readonly FootprintCell[];
+  build: readonly FootprintCell[];
+}
+
+/** The record {@link resourceBlockerFootprint} answers in. */
+const footprintAnswer: ResourceBlockerFootprint = { hx: 0, hy: 0, walk: [], build: [] };
+
+/** `e`'s {@link ResourceBlockerFootprint}, for a reader of many that visits the cells itself; null for a
+ *  Position-less entity. The record is overwritten by the next call. */
+export function resourceBlockerFootprint(world: World, e: Entity): Readonly<ResourceBlockerFootprint> | null {
+  const p = world.tryGet(e, Position);
+  if (p === undefined) return null;
+  const { walk, build } = footprintCellsOf(world, e);
+  footprintAnswer.hx = nodeHxOfPosition(p.x, p.y);
+  footprintAnswer.hy = nodeHyOfPosition(p.x, p.y);
+  footprintAnswer.walk = walk;
+  footprintAnswer.build = build;
+  return footprintAnswer;
+}
+
 /** One footprinted object's (cell, channel) contributions - a resource node or a chest, the per-entity
  *  slice of {@link eachBlockerCell}, shared with the incremental blocker caches so they cannot drift from
  *  it. A Position-less entity contributes nothing, which a replayed journal entry can reach. */
 export function resourceBlockerCells(world: World, e: Entity, visit: BlockerVisit): void {
-  const p = world.tryGet(e, Position);
-  if (p === undefined) return;
-  const hx = nodeHxOfPosition(p.x, p.y);
-  const hy = nodeHyOfPosition(p.x, p.y);
-  const { walk, build } = footprintCellsOf(world, e);
+  const footprint = resourceBlockerFootprint(world, e);
+  if (footprint === null) return;
+  const { hx, hy, walk, build } = footprint;
   visit(hx, hy, RESOURCE_ANCHOR);
   for (let i = 0; i < walk.length; i++) {
     const c = walk[i] as FootprintCell;

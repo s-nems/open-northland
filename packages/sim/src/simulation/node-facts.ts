@@ -4,7 +4,7 @@
  * walk-block overlay settlers route under, building from the placement count grid the `placeBuilding`
  * command gates on.
  */
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, type FootprintCell, footprintCellDx } from '@open-northland/data';
 import {
   Building,
   landscapeEditState,
@@ -23,11 +23,10 @@ import {
   type BlockerVisit,
   BUILDING_ZONE,
   buildingBlockerCells,
-  EXCLUSION,
   MOVABLE_BODY,
   OBSTACLE,
   palisadeBodyCells,
-  resourceBlockerCells,
+  resourceBlockerFootprint,
   signpostBlockerCells,
   vehicleBlockerCells,
 } from '../systems/footprint/placement/blockers.js';
@@ -127,10 +126,6 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
     entities[node] = taker;
     landscapes[node] = NO_TAKER;
   };
-  const resourceCell: BlockerVisit = (hx, hy, channel) => {
-    if (channel === OBSTACLE) take(hx, hy, BODY);
-    else if (channel === EXCLUSION) take(hx, hy, KEPT);
-  };
   const buildingCell: BlockerVisit = (hx, hy, channel) => {
     if (channel === OBSTACLE) take(hx, hy, BODY);
     else if (channel === BUILDING_ZONE) take(hx, hy, KEPT);
@@ -152,9 +147,23 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
       stake(e);
     }
   };
-  claimFor(world.canonicalQuery(ResourceFootprint, Position), (e) =>
-    resourceBlockerCells(world, e, resourceCell),
-  );
+  // Read off each footprint, not through a visitor: a map's resources are most of its takers.
+  const resources = world.canonicalQuery(ResourceFootprint, Position);
+  for (let at = 0; at < resources.length; at++) {
+    const e = resources[at] as Entity;
+    const footprint = resourceBlockerFootprint(world, e);
+    if (footprint === null) continue;
+    taker = e;
+    const { hx, hy, walk, build } = footprint;
+    for (let i = 0; i < walk.length; i++) {
+      const c = walk[i] as FootprintCell;
+      take(hx + footprintCellDx(hy, c), hy + c.dy, BODY);
+    }
+    for (let i = 0; i < build.length; i++) {
+      const c = build[i] as FootprintCell;
+      take(hx + footprintCellDx(hy, c), hy + c.dy, KEPT);
+    }
+  }
   claimFor(world.canonicalQuery(Building, Position), (e) =>
     buildingBlockerCells(world, content, e, buildingCell),
   );
