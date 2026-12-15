@@ -223,6 +223,7 @@
 /* The catalogue with its heading, which shows only under a selection: open, it shares the block with
    the selection half and half and keeps a line of tiles; folded, it is its heading alone. */
 .on-hud .editor-objects__shelf {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -284,6 +285,14 @@
   flex: 1;
   flex-direction: column;
   gap: 6px;
+}
+/* Folded, the catalogue keeps its layout out of sight at its width, so unfolding it lays out only what
+   changed meanwhile, not every tile. */
+.on-hud .editor-objects__picker[hidden] {
+  position: absolute;
+  inset: 0 0 auto;
+  content-visibility: hidden;
+  visibility: hidden;
 }
 /* The edge between the catalogue and the card (card-split.ts): the hairline that parts them, with a grip
    at its middle, in a strip tall enough to take hold of. It takes no room of the block's own. */
@@ -579,7 +588,6 @@
     .editor-objects__chest-search,
     .editor-objects__chest-count,
     .editor-objects__list,
-    .editor-objects__picker,
     .editor-objects__shelf,
     .editor-objects__shelf-head,
     .editor-objects__actions,
