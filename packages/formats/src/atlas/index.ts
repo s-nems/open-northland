@@ -26,3 +26,9 @@ export {
   GREY_ALPHA_INDEXED,
   type IndexedPixelLayout,
 } from './paletted-sheet.js';
+export {
+  readSparseBox,
+  readSparseSheet,
+  type SparseIndexedSheet,
+  sparseIndexedSheet,
+} from './sparse-sheet.js';

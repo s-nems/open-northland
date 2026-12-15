@@ -1,3 +1,4 @@
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createPalettedSheetClient,
@@ -96,7 +97,8 @@ describe('createPalettedSheetClient', () => {
     const pending = ask('https://x/bobs/sheet.png');
     const request = worker.requests[0];
     expect(request).toEqual({ id: request?.id, url: 'https://x/bobs/sheet.png' });
-    const indexed = { pixels: new Uint8Array([3, 255]), width: 1, height: 1 };
+    const texels = new Uint8Array([3, 255]);
+    const indexed = { sheet: sparseIndexedSheet(texels, 1, 1), texels };
     worker.reply({ id: request?.id ?? -1, indexed });
     await expect(pending).resolves.toHaveProperty('indexed', indexed);
   });

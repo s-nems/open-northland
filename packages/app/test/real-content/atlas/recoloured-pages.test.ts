@@ -6,6 +6,7 @@ import {
   decodeAtlasPalette,
   GREY_ALPHA_INDEXED,
 } from '@open-northland/formats/atlas/paletted-sheet';
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { decodeGreyAlphaPng } from '@open-northland/formats/png';
 import { colourRecolouredFrame, RecolouredPageSource } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
@@ -41,7 +42,7 @@ describe.runIf(hasRealIr())('recoloured pages on real content', () => {
         const sheet = await decodeGreyAlphaPng(
           new Uint8Array(readFileSync(resolve(contentDir(), 'bobs', image))),
         );
-        const page = new RecolouredPageSource(sheet.pixels, sheet.width, sheet.height);
+        const page = new RecolouredPageSource(sparseIndexedSheet(sheet.pixels, sheet.width, sheet.height));
         const whole = { x: 0, y: 0, width: sheet.width, height: sheet.height };
         const coloured = new Uint8Array(sheet.width * sheet.height * RGBA);
         const drawn = new Uint8Array(coloured.length);

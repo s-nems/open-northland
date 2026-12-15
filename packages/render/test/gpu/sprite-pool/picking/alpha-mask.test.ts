@@ -1,3 +1,4 @@
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { describe, expect, it } from 'vitest';
 import {
   alphaMaskOf,
@@ -101,7 +102,7 @@ describe('lazyAlphaMask', () => {
 describe('alphaMaskOf, recoloured page', () => {
   it("reads coverage from each texel's second byte, the same mask for every recolour", () => {
     const bytes = new Uint8Array([7, 0, 7, SOLID_ALPHA_MIN, 9, 255, 9, SOLID_ALPHA_MIN - 1]);
-    const mask = alphaMaskOf(new RecolouredPageSource(bytes, 2, 2));
+    const mask = alphaMaskOf(new RecolouredPageSource(sparseIndexedSheet(bytes, 2, 2)));
     if (mask === null) throw new Error('no mask');
     expect([
       maskSolidAt(mask, 0, 0),

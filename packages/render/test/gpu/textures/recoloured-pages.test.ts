@@ -1,6 +1,7 @@
 import { colourIndexedSheet, GREY_ALPHA_INDEXED } from '@open-northland/formats/atlas/paletted-sheet';
-import { Texture } from 'pixi.js';
-import { describe, expect, it } from 'vitest';
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
+import { type GlTexture, Texture } from 'pixi.js';
+import { describe, expect, it, vi } from 'vitest';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { isIndexedSource, palettedLutOf, palettedRowOf } from '../../../src/gpu/pixel-art/registry.js';
 import { PaletteRowsLut } from '../../../src/gpu/textures/palette-rows-lut.js';
@@ -9,6 +10,8 @@ import {
   copyRecolour,
   drawableFrame,
   frameImageData,
+  RECOLOURED_PAGE_UPLOADER,
+  RELEASE_UNPACKED_MS,
   RecolouredPageSource,
   readFrameRgba,
   recolourOf,
@@ -31,6 +34,24 @@ function syntheticSheet(): Uint8Array {
   return pixels;
 }
 
+const pageOf = (pixels: Uint8Array): RecolouredPageSource =>
+  new RecolouredPageSource(sparseIndexedSheet(pixels, WIDTH, HEIGHT));
+
+/** The bytes an upload of `page` hands WebGL. */
+function upload(page: RecolouredPageSource): unknown {
+  const gl = { texImage2D: vi.fn(), texSubImage2D: vi.fn(), pixelStorei: vi.fn(), UNPACK_ALIGNMENT: 1 };
+  const glTexture = {
+    target: 1,
+    width: 0,
+    height: 0,
+    format: 2,
+    type: 3,
+    internalFormat: 4,
+  } as unknown as GlTexture;
+  RECOLOURED_PAGE_UPLOADER.upload(page, glTexture, gl as unknown as WebGL2RenderingContext, 2);
+  return gl.texImage2D.mock.calls[0]?.[8];
+}
+
 function palette(seed: number): Uint8Array {
   return Uint8Array.from({ length: 256 * RGB }, (_, i) => (i * seed + 11) % 256);
 }
@@ -47,24 +68,40 @@ const frameAt = (x: number, y: number, width: number, height: number): AtlasFram
 describe('RecolouredPageSource', () => {
   it('is an indexed RG8 page holding the sheet bytes as they are', () => {
     const pixels = syntheticSheet();
-    const page = new RecolouredPageSource(pixels, WIDTH, HEIGHT);
+    const page = pageOf(pixels);
     expect(page.format).toBe('rg8unorm');
-    expect(page.indexCoverage).toBe(pixels);
+    expect(page.readBox(0, 0, WIDTH, HEIGHT)).toEqual(pixels);
     expect(isIndexedSource(page)).toBe(true);
     // A straight-alpha label would make Pixi blend the premultiplied shader output again.
     expect(page.alphaMode).toBe('premultiply-alpha-on-upload');
   });
 
+  it('uploads the texels it came with, or unpacks its sheet once they were released', () => {
+    vi.useFakeTimers();
+    try {
+      const pixels = syntheticSheet();
+      const sheet = sparseIndexedSheet(pixels, WIDTH, HEIGHT);
+      const soon = new RecolouredPageSource(sheet, pixels);
+      const late = new RecolouredPageSource(sheet, pixels.slice());
+      expect(upload(soon)).toBe(pixels);
+      // Neither the page nor the options Pixi keeps hold the texels past the upload.
+      expect(soon.resource.byteLength).toBe(0);
+      expect((soon as unknown as { options: { resource: Uint8Array } }).options.resource.byteLength).toBe(0);
+      vi.advanceTimersByTime(RELEASE_UNPACKED_MS);
+      expect(late.resource.byteLength).toBe(0);
+      expect(upload(late)).toEqual(pixels);
+      expect(upload(soon)).toEqual(pixels);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("takes the world's sampling flip as a name for its copies, its sampler staying nearest", () => {
-    const page = new RecolouredPageSource(syntheticSheet(), WIDTH, HEIGHT);
+    const page = pageOf(syntheticSheet());
     page.scaleMode = 'linear';
     expect(page.scaleMode).toBe('linear');
     expect(page.style.magFilter).toBe('nearest');
     expect(page.style.minFilter).toBe('nearest');
-  });
-
-  it('refuses bytes that do not fill the page', () => {
-    expect(() => new RecolouredPageSource(new Uint8Array(3), WIDTH, HEIGHT)).toThrow(/bytes/);
   });
 });
 
@@ -76,7 +113,7 @@ describe('colourRecolouredFrame', () => {
     colourIndexedSheet(pixels, GREY_ALPHA_INDEXED, colours, whole);
     const frame = frameAt(2, 1, 4, 3);
     const out = new Uint8Array(frame.width * frame.height * RGBA);
-    colourRecolouredFrame(new RecolouredPageSource(pixels, WIDTH, HEIGHT), frame, colours, out);
+    colourRecolouredFrame(pageOf(pixels), frame, colours, out);
     for (let y = 0; y < frame.height; y++) {
       const row = whole.subarray(
         ((frame.y + y) * WIDTH + frame.x) * RGBA,
@@ -91,7 +128,7 @@ describe('colourRecolouredFrame', () => {
 
 describe('reading a recoloured frame', () => {
   it("colours it straight, and into a reader's image at an offset on clear ground", () => {
-    const page = new RecolouredPageSource(syntheticSheet(), WIDTH, HEIGHT);
+    const page = pageOf(syntheticSheet());
     const frame = frameAt(1, 1, 3, 2);
     const colours = palette(9);
     registerRecolouredFrames([frame], colours);
@@ -136,14 +173,14 @@ describe('recoloured frames', () => {
   });
 
   it('cannot be read from a recoloured page without a palette', () => {
-    const page = new RecolouredPageSource(syntheticSheet(), WIDTH, HEIGHT);
+    const page = pageOf(syntheticSheet());
     expect(drawableFrame(page, frameAt(0, 0, 2, 2))).toBeNull();
   });
 });
 
 describe('TextureCache over a recoloured page', () => {
   it('draws each stem through its own LUT row, off the prescaled pages', () => {
-    const page = new RecolouredPageSource(syntheticSheet(), WIDTH, HEIGHT);
+    const page = pageOf(syntheticSheet());
     const lut = new PaletteRowsLut();
     const cache = new TextureCache();
     cache.setRecolourLut(lut);
@@ -163,7 +200,7 @@ describe('TextureCache over a recoloured page', () => {
   });
 
   it("gives an unmagnified twin its view's row", () => {
-    const page = new RecolouredPageSource(syntheticSheet(), WIDTH, HEIGHT);
+    const page = pageOf(syntheticSheet());
     const cache = new TextureCache();
     const frame = frameAt(1, 1, 2, 2);
     registerRecolouredFrames([frame], palette(9));
@@ -176,7 +213,7 @@ describe('TextureCache over a recoloured page', () => {
   });
 
   it('keeps a recoloured page from every prescaler, which would rescale its indices', () => {
-    const page = new RecolouredPageSource(syntheticSheet(), WIDTH, HEIGHT);
+    const page = pageOf(syntheticSheet());
     const cache = new TextureCache();
     const frame = frameAt(0, 0, 2, 2);
     registerRecolouredFrames([frame], palette(4));

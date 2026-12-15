@@ -3,8 +3,9 @@ import {
   colourIndexedSheet,
   decodeAtlasPalette,
 } from '@open-northland/formats/atlas/paletted-sheet';
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { fetchImageData, readImageData } from '../net.js';
-import type { IndexedSheetPixels, PictureChannel } from './protocol.js';
+import type { IndexedSheet, PictureChannel } from './protocol.js';
 
 /** Bytes per texel of a sheet's own pixels: palette index, coverage. */
 const INDEX_COVERAGE_BYTES = 2;
@@ -57,7 +58,7 @@ export async function colourOnPage(url: string, palette: string): Promise<ImageB
  * decode one. The same approximation as {@link colourOnPage}: below full coverage the index read back
  * through the canvas drifts.
  */
-export async function indexedOnPage(url: string): Promise<IndexedSheetPixels> {
+export async function indexedOnPage(url: string): Promise<IndexedSheet> {
   const sheet = await sheetAt(url);
   const texels = sheet.width * sheet.height;
   const pixels = new Uint8Array(texels * INDEX_COVERAGE_BYTES);
@@ -66,7 +67,7 @@ export async function indexedOnPage(url: string): Promise<IndexedSheetPixels> {
     pixels[o] = sheet.data[i] ?? 0;
     pixels[o + 1] = sheet.data[i + coverage] ?? 0;
   }
-  return { pixels, width: sheet.width, height: sheet.height };
+  return { sheet: sparseIndexedSheet(pixels, sheet.width, sheet.height), texels: pixels };
 }
 
 /** A picture's red channel read on the page, for a browser whose workers cannot read one back; null

@@ -1,5 +1,10 @@
 import { ATLAS_PALETTE_BYTES } from '@open-northland/formats/atlas/paletted-sheet';
 import {
+  readSparseBox,
+  readSparseSheet,
+  type SparseIndexedSheet,
+} from '@open-northland/formats/atlas/sparse-sheet';
+import {
   BufferImageSource,
   ExtensionType,
   extensions,
@@ -38,35 +43,66 @@ const DEFAULT_UNPACK_ALIGNMENT = 4;
 /** CPU copies of coloured frames kept for readers, least recently used out first. */
 const COLOURED_FRAME_BUDGET_BYTES = 32 * 1024 * 1024;
 
+/** The resource of a page that holds no unpacked texels: its sheet holds them. */
+const NO_TEXELS = new Uint8Array(0);
+/**
+ * A page's unpacked texels stay until its first upload, or until this long passes without another page
+ * arriving: the pages a boot draws first upload what the decode gave them, and a page first drawn later
+ * unpacks its sheet. Approximation: the quiet that ends a boot's burst of pages, as the sheet workers
+ * keep their decoded sheets.
+ */
+export const RELEASE_UNPACKED_MS = 2000;
+
+/** The pages still holding their unpacked texels, and the timer that releases them. */
+const unpacked = new Set<RecolouredPageSource>();
+let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+
+function holdUnpacked(page: RecolouredPageSource): void {
+  unpacked.add(page);
+  clearTimeout(releaseTimer);
+  releaseTimer = setTimeout(releaseUnpacked, RELEASE_UNPACKED_MS);
+}
+
+function releaseUnpacked(): void {
+  for (const page of unpacked) page.resource = NO_TEXELS;
+  unpacked.clear();
+}
+
 /** The shared indexed page of a bob set's recolours: palette index in red, coverage in green, two bytes
- *  a texel on the CPU and on the GPU. The CPU copy stays for the readers and for a re-upload after the
- *  residency budget unloaded the page. */
+ *  a texel on the GPU. The CPU keeps the sheet's drawn texels ({@link SparseIndexedSheet}) for the
+ *  readers and for each upload, which unpacks them for its call: a first one after the unpacked texels
+ *  were released, one after the residency budget unloaded the page, one after a lost context. */
 export class RecolouredPageSource extends BufferImageSource {
   /** The sampling named by {@link scaleMode}, which never reaches the page's sampler. */
   private nominalScaleMode: SCALE_MODE = 'nearest';
 
+  /** `texels`: the sheet unpacked as it is stored, which the first upload takes if it comes soon. */
   constructor(
-    readonly indexCoverage: Uint8Array,
-    width: number,
-    height: number,
+    readonly sheet: SparseIndexedSheet,
+    texels?: Uint8Array,
   ) {
+    // Pixi keeps the options it was built with, so the texels go in after: in them they would outlive
+    // their release.
     super({
-      resource: indexCoverage,
-      width,
-      height,
+      resource: NO_TEXELS,
+      width: sheet.width,
+      height: sheet.height,
       format: 'rg8unorm',
       scaleMode: 'nearest',
       // What the shaders draw from the page is premultiplied, and Pixi blends a page it is told is not
       // as straight alpha. Premultiplying on upload leaves the two channels of an RG page as they are.
       alphaMode: 'premultiply-alpha-on-upload',
     });
-    if (indexCoverage.length !== width * height * INDEX_COVERAGE_BYTES) {
-      throw new Error(`recoloured page: ${indexCoverage.length} bytes for ${width}x${height}`);
+    if (texels !== undefined && texels.length !== sheet.width * sheet.height * INDEX_COVERAGE_BYTES) {
+      throw new Error(`recoloured page: ${texels.length} bytes for ${sheet.width}x${sheet.height}`);
     }
     this.uploadMethodId = UPLOAD_METHOD;
     this.autoGarbageCollect = false;
     markPixelArtSource(this);
     markIndexedSource(this);
+    if (texels === undefined) return;
+    this.resource = texels;
+    holdUnpacked(this);
   }
 
   /**
@@ -81,12 +117,22 @@ export class RecolouredPageSource extends BufferImageSource {
   override set scaleMode(mode: SCALE_MODE) {
     this.nominalScaleMode = mode;
   }
+
+  /** The texels of a box of the page as the sheet stores them, palette index then coverage, row-major. */
+  readBox(x: number, y: number, width: number, height: number): Uint8Array {
+    const out = new Uint8Array(width * height * INDEX_COVERAGE_BYTES);
+    readSparseBox(this.sheet, x, y, width, height, out);
+    return out;
+  }
 }
 
-/** Pixi's buffer upload with byte-aligned rows, then the residency budget. */
-const RECOLOURED_PAGE_UPLOADER: GLTextureUploader = {
+/** Pixi's buffer upload of the page's unpacked texels, with byte-aligned rows, then the residency
+ *  budget. The texels go with the upload. */
+export const RECOLOURED_PAGE_UPLOADER: GLTextureUploader = {
   id: UPLOAD_METHOD,
   upload(source, glTexture, gl, webGLVersion, targetOverride, forceAllocation) {
+    const page = source instanceof RecolouredPageSource ? source : null;
+    if (page !== null && page.resource.byteLength === 0) page.resource = readSparseSheet(page.sheet);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     try {
       glUploadBufferImageResource.upload(
@@ -99,6 +145,10 @@ const RECOLOURED_PAGE_UPLOADER: GLTextureUploader = {
       );
     } finally {
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, DEFAULT_UNPACK_ALIGNMENT);
+      if (page !== null) {
+        page.resource = NO_TEXELS;
+        unpacked.delete(page);
+      }
     }
     admitResidentPage(source);
   },
@@ -152,11 +202,10 @@ export function colourRecolouredFrame(
   palette: Uint8Array,
   out: Uint8Array | Uint8ClampedArray,
 ): void {
-  const pixels = page.indexCoverage;
-  const pageWidth = page.pixelWidth;
+  const pixels = page.readBox(frame.x, frame.y, frame.width, frame.height);
   let o = 0;
+  let i = 0;
   for (let y = 0; y < frame.height; y++) {
-    let i = ((frame.y + y) * pageWidth + frame.x) * INDEX_COVERAGE_BYTES;
     for (let x = 0; x < frame.width; x++, i += INDEX_COVERAGE_BYTES, o += RGBA) {
       const coverage = pixels[i + COVERAGE_BYTE] ?? 0;
       if (coverage === 0) {

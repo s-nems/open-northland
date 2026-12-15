@@ -1,4 +1,5 @@
 import { ATLAS_PALETTE_BYTES } from '@open-northland/formats/atlas/paletted-sheet';
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { type Buffer, Container, type Mesh, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
@@ -31,9 +32,11 @@ const STEM_PAGE_SIDE = 16;
 /** An indexed page's texel: its palette index and its coverage. */
 const INDEXED_TEXEL_BYTES = 2;
 const STEM_PAGE = new RecolouredPageSource(
-  new Uint8Array(STEM_PAGE_SIDE * STEM_PAGE_SIDE * INDEXED_TEXEL_BYTES),
-  STEM_PAGE_SIDE,
-  STEM_PAGE_SIDE,
+  sparseIndexedSheet(
+    new Uint8Array(STEM_PAGE_SIDE * STEM_PAGE_SIDE * INDEXED_TEXEL_BYTES),
+    STEM_PAGE_SIDE,
+    STEM_PAGE_SIDE,
+  ),
 );
 const STEM_FRAME: AtlasFrame = { ...FRAME_0 };
 registerRecolouredFrames([STEM_FRAME], new Uint8Array(ATLAS_PALETTE_BYTES));

@@ -12,12 +12,13 @@ import { bobAtlasDocument } from '../../support/bob-atlases.js';
 /** One page per sheet, as the loader shares a recoloured page between a bob set's recolours. */
 vi.mock('../../../src/content/atlas-sheet/index.js', async () => {
   const { RecolouredPageSource } = await import('@open-northland/render');
+  const { sparseIndexedSheet } = await import('@open-northland/formats/atlas/sparse-sheet');
   const pages = new Map<string, InstanceType<typeof RecolouredPageSource>>();
   return {
     loadAtlasSheet: (sheet: AtlasSheetRef) => {
       let page = pages.get(sheet.image);
       if (page === undefined) {
-        page = new RecolouredPageSource(new Uint8Array(8 * 8 * 2), 8, 8);
+        page = new RecolouredPageSource(sparseIndexedSheet(new Uint8Array(8 * 8 * 2), 8, 8));
         pages.set(sheet.image, page);
       }
       return Promise.resolve(page);

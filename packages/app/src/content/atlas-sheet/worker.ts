@@ -3,6 +3,7 @@ import {
   decodeAtlasPalette,
   GREY_ALPHA_INDEXED,
 } from '@open-northland/formats/atlas/paletted-sheet';
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { decodeGreyAlphaPng, type GreyAlphaImage } from '@open-northland/formats/png';
 import type { PalettedSheetReply, PalettedSheetRequest } from './protocol.js';
 
@@ -111,9 +112,10 @@ function serve(request: PalettedSheetRequest): Promise<PalettedSheetReply> {
 async function colour(request: PalettedSheetRequest, turns: SheetTurns): Promise<PalettedSheetReply> {
   const sheet = await indexedSheet(request.url);
   if (request.palette === undefined) {
+    const { pixels, width, height } = sheet;
     // A copy, since the cache may hand the decoded sheet to the next request.
-    const { width, height } = sheet;
-    return { id: request.id, indexed: { pixels: sheet.pixels.slice(), width, height } };
+    const indexed = { sheet: sparseIndexedSheet(pixels, width, height), texels: pixels.slice() };
+    return { id: request.id, indexed };
   }
   const bytes = sheet.width * sheet.height * 4;
   if (turns.page?.length !== bytes) turns.page = new Uint8ClampedArray(bytes);
@@ -151,7 +153,11 @@ async function readRed(request: PalettedSheetRequest): Promise<PalettedSheetRepl
 
 function transferablesOf(reply: PalettedSheetReply): Transferable[] {
   if ('bitmap' in reply) return [reply.bitmap];
-  if ('indexed' in reply) return [reply.indexed.pixels.buffer];
+  if ('indexed' in reply) {
+    const { sheet, texels } = reply.indexed;
+    const { rowRuns, rowBytes, runStart, runLength, bytes } = sheet;
+    return [rowRuns.buffer, rowBytes.buffer, runStart.buffer, runLength.buffer, bytes.buffer, texels.buffer];
+  }
   if ('red' in reply) return [reply.red.values.buffer];
   return [];
 }

@@ -9,7 +9,7 @@ import { diag } from '../../diag/log.js';
 import { atlasImagePath, contentUrl } from '../url.js';
 import { colourOnPage, indexedOnPage, redOnPage } from './page-colour.js';
 import type {
-  IndexedSheetPixels,
+  IndexedSheet,
   PalettedSheetPayload,
   PalettedSheetReply,
   PalettedSheetRequest,
@@ -153,7 +153,7 @@ async function colourInWorkers(url: string, palette: string): Promise<ImageBitma
   return payload.bitmap;
 }
 
-async function indexedInWorkers(url: string): Promise<IndexedSheetPixels> {
+async function indexedInWorkers(url: string): Promise<IndexedSheet> {
   const payload = await sheetWorkers()(url);
   if (!('indexed' in payload)) throw new Error(`paletted sheet ${url}: no sheet bytes in the reply`);
   return payload.indexed;
@@ -209,7 +209,7 @@ export function recolouredPage(sheet: PalettedSheetRef): Promise<RecolouredPageS
   if (page === undefined) {
     const url = sheetUrl(sheet.image);
     page = (workersDecode() ? indexedInWorkers(url) : indexedOnPage(url)).then(
-      ({ pixels, width, height }) => new RecolouredPageSource(pixels, width, height),
+      ({ sheet: indexed, texels }) => new RecolouredPageSource(indexed, texels),
     );
     recolouredPages.set(sheet.image, page);
     const pending = page;

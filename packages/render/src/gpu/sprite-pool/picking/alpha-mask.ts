@@ -164,10 +164,8 @@ export function alphaMaskOf(source: TextureSource): AlphaMask | null {
   const height = source.pixelHeight;
   let mask: AlphaMask | null = null;
   if (source instanceof RecolouredPageSource) {
-    const { stride } = RECOLOURED_COVERAGE;
-    const bytes = source.indexCoverage;
     mask = lazyAlphaMask(width, height, RECOLOURED_COVERAGE, (y0, rows) =>
-      bytes.subarray(y0 * width * stride, (y0 + rows) * width * stride),
+      source.readBox(0, y0, width, rows),
     );
   } else if (isDrawableResource(resource) && readRows(resource, width, 0, 1) !== null) {
     const channel = isIndexedSource(source) ? INDEXED_COVERAGE_CHANNEL : ALPHA_CHANNEL;
