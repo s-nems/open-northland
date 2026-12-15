@@ -14,22 +14,40 @@ import { tellsQuadReach } from '../world-batch/quad-reach.js';
 
 /** Painter-depth span one band holds, in world px of feet row (a row is 38): narrower bands rebuild
  *  fewer entries per change but each adds a render-group pass and a draw call. Chosen by measuring the
- *  instruction rebuild at the dense and the widest zoom. */
+ *  instruction rebuild at the dense and the widest zoom of a match. */
 export const BAND_DEPTH = 32;
+
+/** {@link BAND_DEPTH}s a row-sorted band spans at most zooms, and below {@link WIDE_BANDS_BELOW}. */
+const NARROW_BAND_WIDTH = 1;
+const WIDE_BAND_WIDTH = 4;
+/** Camera scale below which a row-sorted band widens: past the farthest zoom a match allows, so only the
+ *  editor and the debug zoom draw wide bands. On a 650x650 map at the editor's farthest zoom, 210 narrow
+ *  bands drew in 389 calls, 72 wide ones in 251. */
+const WIDE_BANDS_BELOW = 0.35;
+/** How far past {@link WIDE_BANDS_BELOW} the scale must rise before narrow bands return, so a view
+ *  resting on it does not refile every entry each frame. */
+const BAND_WIDTH_HYSTERESIS = 0.03;
+
+/** The width a row-sorted band takes at camera `scale`, given the width it had. */
+export function bandWidthAt(scale: number, previous: number): number {
+  const below = previous === WIDE_BAND_WIDTH ? WIDE_BANDS_BELOW + BAND_WIDTH_HYSTERESIS : WIDE_BANDS_BELOW;
+  return scale < below ? WIDE_BAND_WIDTH : NARROW_BAND_WIDTH;
+}
 
 /** {@link BAND_DEPTH}s a band of a pass under the row-sorted one holds. Nothing walks there, so such a
  *  band rebuilds only as an entry appears or leaves, and a wide one stands for the render groups and
  *  draws of the narrow bands it replaces. */
 const STILL_PASS_BAND_WIDTH = 16;
 
-/** The painter-depth span of the band `depth` files into. */
-function bandSpanAt(depth: number): number {
-  return paintsUnderSortedPass(depth) ? STILL_PASS_BAND_WIDTH * BAND_DEPTH : BAND_DEPTH;
+/** The painter-depth span of the band `depth` files into while a row-sorted band spans `width`
+ *  {@link BAND_DEPTH}s. */
+function bandSpanAt(depth: number, width: number): number {
+  return (paintsUnderSortedPass(depth) ? Math.max(STILL_PASS_BAND_WIDTH, width) : width) * BAND_DEPTH;
 }
 
 /** A band's place in painter order, its first depth in {@link BAND_DEPTH}s; a NaN depth files last. */
-function bandIndexOf(depth: number): number {
-  const span = bandSpanAt(depth);
+function bandIndexOf(depth: number, width: number): number {
+  const span = bandSpanAt(depth, width);
   const index = Math.floor(depth / span) * (span / BAND_DEPTH);
   return Number.isNaN(index) ? Number.POSITIVE_INFINITY : index;
 }
@@ -238,6 +256,8 @@ export class DepthSortedLayer extends Container {
   private arrivalCount = 0;
   private sortFrom = 0;
   private readonly scratch = new SortScratch();
+  /** {@link BAND_DEPTH}s a row-sorted band spans. */
+  private bandWidth = NARROW_BAND_WIDTH;
   /** Draws the pooled entries of each band from a retained mesh; absent, Pixi batches every entry. */
   stills: StillBandCollector | null = null;
 
@@ -253,7 +273,7 @@ export class DepthSortedLayer extends Container {
   override addChild<U extends ContainerChild[]>(...children: U): U[0] {
     for (const child of children) {
       if (child.parent instanceof DepthBand && child.parent.layer === this) child.parent.removeChild(child);
-      const band = this.bandAt(bandIndexOf(child.zIndex));
+      const band = this.bandAt(bandIndexOf(child.zIndex, this.bandWidth));
       band.addChild(child);
       (child as ArrivalHost)[ARRIVAL] = this.arrivalCount++;
       this.queueSort(band);
@@ -292,7 +312,7 @@ export class DepthSortedLayer extends Container {
       if (!(band instanceof DepthBand) || !band.visible) continue;
       const first = band.index * BAND_DEPTH;
       const top = rowOfDepth(first);
-      const inRows = top === null || (top + bandSpanAt(first) >= minRow && top <= maxRow);
+      const inRows = top === null || (top + bandSpanAt(first, this.bandWidth) >= minRow && top <= maxRow);
       if (inRows && (view === undefined || drawsInto(band, view, pad))) continue;
       hidden.push(band);
       drawRenderGroup(band.renderGroup, false);
@@ -315,6 +335,31 @@ export class DepthSortedLayer extends Container {
     return this.children.flatMap((band) => band.children);
   }
 
+  /**
+   * Let a row-sorted band span `width` {@link BAND_DEPTH}s from now on, refiling every entry in its
+   * painter order. A wider band draws in fewer calls and render groups and rebuilds more entries per
+   * change in it.
+   */
+  setBandWidth(width: number): void {
+    if (width === this.bandWidth) return;
+    this.sortChildren();
+    this.bandWidth = width;
+    const entries = this.entries();
+    for (const band of this.children.slice()) {
+      if (!(band instanceof DepthBand)) continue;
+      band.removeChildren();
+      this.retire(band);
+    }
+    // In painter order, each band takes its entries sorted, and entries of one depth keep their order.
+    for (const child of entries) this.bandAt(bandIndexOf(child.zIndex, width)).addChild(child);
+    for (const band of this.bands.values()) band.freshFrom = band.children.length;
+  }
+
+  /** Widen or narrow the bands for camera `scale` (see {@link bandWidthAt}). */
+  fitBandsTo(scale: number): void {
+    this.setBandWidth(bandWidthAt(scale, this.bandWidth));
+  }
+
   queueSort(band: DepthBand): void {
     this.unsorted.add(band);
     this.sortDirty = true;
@@ -323,7 +368,7 @@ export class DepthSortedLayer extends Container {
   /** `child` of `band` took a new depth: the band sorts, and the child moves if another band files it. */
   depthChanged(child: Container, band: DepthBand): void {
     this.queueSort(band);
-    if (bandIndexOf(child.zIndex) !== band.index) this.leavers.push(child);
+    if (bandIndexOf(child.zIndex, this.bandWidth) !== band.index) this.leavers.push(child);
   }
 
   override sortChildren = (): void => {
@@ -365,7 +410,7 @@ export class DepthSortedLayer extends Container {
     for (const child of this.leavers) {
       const band = child.parent;
       if (!(band instanceof DepthBand) || band.layer !== this) continue;
-      if (bandIndexOf(child.zIndex) === band.index) continue;
+      if (bandIndexOf(child.zIndex, this.bandWidth) === band.index) continue;
       const at = band.children.indexOf(child);
       migrants.push({ child, from: band, at, fresh: at >= band.freshFrom });
     }
@@ -388,7 +433,7 @@ export class DepthSortedLayer extends Container {
    * this frame's arrivals, and an arrival keeps its arrival order among the others.
    */
   private settle({ child, from, fresh }: Migrant, touched: DepthBand[]): void {
-    const band = this.bandAt(bandIndexOf(child.zIndex));
+    const band = this.bandAt(bandIndexOf(child.zIndex, this.bandWidth));
     if (!touched.includes(band)) touched.push(band);
     if (fresh) {
       const seq = (child as ArrivalHost)[ARRIVAL] ?? this.arrivalCount;

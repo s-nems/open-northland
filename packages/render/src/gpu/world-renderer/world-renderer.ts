@@ -721,6 +721,7 @@ export class WorldRenderer {
       this.app.screen.height,
       SPRITE_CULL_MARGIN + this.elevation.maxLift,
     );
+    this.spriteLayer.fitBandsTo(frame.camera.scale ?? 1);
     const detail = viewDetailAt(frame.camera.scale ?? 1, this.detailMode, this.detail);
     this.detail = detail;
     this.mapObjects.setDetail(detail);

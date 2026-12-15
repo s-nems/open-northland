@@ -171,6 +171,59 @@ describe('depth sorted layer', () => {
     }
   });
 
+  it('keeps Pixi’s single stable sort while the band width changes between and amid the changes', () => {
+    const next = random(11);
+    const layer = new DepthSortedLayer();
+    layer.isRenderGroup = true;
+    const flat = new FlatOrder();
+    const pool = Array.from({ length: 80 }, () => new Container());
+    const depth = (): number => Math.floor(next() * 12) * 23;
+    const widths = [1, 2, 4];
+    let width = 1;
+    for (let frame = 0; frame < 120; frame++) {
+      const rebandAt = next() < 0.3 ? Math.floor(next() * pool.length) : -1;
+      for (const [i, child] of pool.entries()) {
+        const asked = widths[Math.floor(next() * widths.length)] ?? 1;
+        if (i === rebandAt && asked !== width) {
+          // A width change sorts first, as a render would.
+          layer.setBandWidth(asked);
+          flat.sort();
+          width = asked;
+        }
+        const roll = next();
+        const attached = child.parent !== null;
+        if (!attached && roll < 0.2) {
+          child.zIndex = depth();
+          layer.addChild(child);
+          flat.add(child);
+        } else if (attached && roll < 0.05) {
+          layer.removeChild(child);
+          flat.remove(child);
+        } else if (attached && roll < 0.1) {
+          layer.rearrive(child);
+          flat.add(child);
+        } else if (attached && roll < 0.3) {
+          child.zIndex = depth();
+        }
+      }
+      layer.sortChildren();
+      flat.sort();
+      expect(layer.entries()).toEqual(flat.list);
+      expect(layer.sortDirty).toBe(false);
+    }
+  });
+
+  it('files one band per width of rows', () => {
+    const { layer, children } = layerWith([0, 3 * BAND_DEPTH, 4 * BAND_DEPTH]);
+    const [first, last, next] = children;
+    if (first === undefined || last === undefined || next === undefined) throw new Error('missing');
+    layer.setBandWidth(4);
+    expect(bandOf(first)).toBe(bandOf(last));
+    expect(bandOf(next)).not.toBe(bandOf(first));
+    layer.setBandWidth(1);
+    expect(layer.children).toHaveLength(3);
+  });
+
   it('keeps a band’s instructions when its children re-arrive in their painter order', () => {
     const { layer, children } = layerWith([5, 5, 5, 7]);
     const [a, b, c, d] = children;
