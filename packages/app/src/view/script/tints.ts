@@ -50,7 +50,9 @@ function colourCounts(tints: Uint32Array): Map<number, number> {
   const counts = new Map<number, number>();
   let run = 0;
   let last = NEUTRAL_TINT;
-  for (const colour of tints) {
+  // Indexed: a typed array's iterator allocates a result per cell wherever the loop is not optimised.
+  for (let cell = 0; cell < tints.length; cell++) {
+    const colour = tints[cell] ?? NEUTRAL_TINT;
     if (colour === last) {
       run++;
       continue;

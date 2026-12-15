@@ -278,7 +278,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   });
   function paintedByCount(): readonly string[] {
     const counts = new Uint32Array(terrain.names.materials.length);
-    for (const material of terrain.lanes.materials) counts[material] = (counts[material] ?? 0) + 1;
+    const { materials } = terrain.lanes;
+    // Indexed: a typed array's iterator allocates a result per cell wherever the loop is not optimised.
+    for (let cell = 0; cell < materials.length; cell++) {
+      const material = materials[cell] ?? 0;
+      counts[material] = (counts[material] ?? 0) + 1;
+    }
     return terrain.names.materials
       .map((name, material) => ({ name, count: counts[material] ?? 0 }))
       .filter(({ name, count }) => count > 0 && painted.has(name))

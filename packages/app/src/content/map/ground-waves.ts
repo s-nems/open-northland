@@ -25,12 +25,28 @@ export interface LoadedGroundWaves {
  * per sim tick from the original's per-node phase `x + 2y`; which lattice the original's node
  * coordinates count in is unconfirmed, so the half-cell is used.
  */
-export async function loadGroundWaves(
+export function loadGroundWaves(
   objects: MapObjectsData,
   ir: ContentIr,
   elevation?: ElevationField,
 ): Promise<LoadedGroundWaves> {
+  return groundWaveLoader(ir, elevation)(objects);
+}
+
+/** {@link loadGroundWaves} for many lists of one map, its content's records read once. */
+export function groundWaveLoader(
+  ir: ContentIr,
+  elevation?: ElevationField,
+): (objects: MapObjectsData) => Promise<LoadedGroundWaves> {
   const recordByName = landscapeRecordsByName(ir);
+  return (objects) => loadWaves(objects, recordByName, elevation);
+}
+
+async function loadWaves(
+  objects: MapObjectsData,
+  recordByName: ReadonlyMap<string, LandscapeGfxRow>,
+  elevation: ElevationField | undefined,
+): Promise<LoadedGroundWaves> {
   const effectTypes = objects.types.map((type) => {
     const record = recordByName.get(type);
     return record?.userFxMatrix === true ? record : undefined;

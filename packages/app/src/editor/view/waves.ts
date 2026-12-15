@@ -45,7 +45,7 @@ export function createDrawnWaves(
   landscape: WaveLandscape,
 ): DrawnWaves {
   /** Each wave by the node it stands on, in the order the renderer draws them. */
-  const byNode = new Map<number, GroundWave>();
+  let byNode = new Map<number, GroundWave>();
   /** Counts the loads asked, so only the newest one draws. */
   let loads = 0;
   const load = async (bands: readonly MapObjectsData[]): Promise<void> => {
@@ -54,15 +54,15 @@ export function createDrawnWaves(
     for (const objects of bands) {
       const { byPlacement } = await loader(objects);
       if (asked !== loads) return;
-      for (const [placement, wave] of byPlacement) {
+      // `forEach`, not an entries loop: that allocates a pair per wave, a large map's hundreds of thousands.
+      byPlacement.forEach((wave, placement) => {
         const hx = objects.placements[placement * PLACEMENT_STRIDE] ?? 0;
         const hy = objects.placements[placement * PLACEMENT_STRIDE + 1] ?? 0;
         found.set(hy * nodeWidth + hx, wave);
-      }
+      });
     }
-    byNode.clear();
-    for (const [node, wave] of found) byNode.set(node, wave);
-    surface.setGroundWaves([...byNode.values()]);
+    byNode = found;
+    surface.setGroundWaves([...found.values()]);
   };
   return {
     load,
