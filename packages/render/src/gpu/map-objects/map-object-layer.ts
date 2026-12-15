@@ -580,7 +580,8 @@ export class MapObjectLayer {
       last.wind === wind &&
       last.textureRevision === textureRevision &&
       last.fogEpoch === fogEpoch &&
-      last.collectOccluders === collectOccluders
+      last.collectOccluders === collectOccluders &&
+      !this.tall.holding
     ) {
       return;
     }
@@ -619,7 +620,13 @@ export class MapObjectLayer {
       wind,
       this.detail,
       collectOccluders,
+      fogEpoch,
     );
+  }
+
+  /** See {@link TallObjectLayer.setHoldSlack}. */
+  setHoldSlack(slack: number): void {
+    this.tall.setHoldSlack(slack);
   }
 
   /** Hide the shown decor chunks, bodies and shadows, that `vp` misses, for a framed pass;

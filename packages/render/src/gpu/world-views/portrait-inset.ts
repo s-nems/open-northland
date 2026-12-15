@@ -127,6 +127,11 @@ export class PortraitInsetLayer {
     }
   }
 
+  /** Whether an inset draws this frame. */
+  get shown(): boolean {
+    return this.frames.length > 0;
+  }
+
   /** The entities the insets are centred on, so the sprite pool can force-draw them through the cull:
    *  a cutout must survive its subject scrolling off-screen or stepping inside a building. */
   subjects(): PortraitSubjects {

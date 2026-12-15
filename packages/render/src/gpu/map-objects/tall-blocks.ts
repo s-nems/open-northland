@@ -85,6 +85,12 @@ interface TallBlock {
   attachedCount: number;
 }
 
+/** World px a held box may exceed the view by beyond its slack, for the rounding of the boxes' sums. */
+const HOLD_FIT_TOLERANCE = 1;
+/** Updates a view must stand still before the held members go: a drag pan leaves a frame or two
+ *  without a move whenever the pointer reports slower than the screen draws. */
+const HOLD_RELEASE_STILL_UPDATES = 30;
+
 const EMPTY_BOX = {
   minX: Number.POSITIVE_INFINITY,
   minY: Number.POSITIVE_INFINITY,
@@ -199,6 +205,17 @@ export class TallObjectLayer {
   private lastDetail: ViewDetail = FULL_DETAIL;
   private lastWind: WindSway | undefined;
   private lastTextureRevision = -1;
+  private lastFogEpoch: number | undefined;
+  private lastCollectOccluders = false;
+  /** A member was built, removed or replaced since the last update that ran the members. */
+  private membersChanged = true;
+  /** The box members attach within while the view moves inside it; see {@link hold}. */
+  private readonly held = { ...EMPTY_BOX };
+  /** The cull box of the last update, which tells a view that stood still, and for how many updates. */
+  private readonly lastView = { ...EMPTY_BOX };
+  private stillUpdates = 0;
+  /** World px {@link held} reaches past the cull box when the view leaves it. */
+  private holdSlack = 0;
   /** The visible members of the last {@link update} as the ghost scan's static occluder candidates,
    *  trimmed to the visible count each update; the scan reads it off the frame. */
   readonly occluders: GhostOccluder[] = [];
@@ -222,6 +239,24 @@ export class TallObjectLayer {
       for (const obj of block) this.blockByObject.set(obj, tall);
       fitBox(tall);
     }
+    this.membersChanged = true;
+  }
+
+  /**
+   * Let a member stay attached while its anchor lies within `slack` world px past the cull box's left or
+   * right edge: a row-sorted depth band spans the view's width, so a member attached at a side rebuilds
+   * the band it sorts into, and a sideways pan would rebuild most bands every frame; held, the members
+   * there attach and detach once per `slack` of travel. Past the top and bottom the bands are the view's
+   * own, and holding there would only add bands to draw. A held member off the cull box draws nothing on
+   * screen: the box's margin covers the tallest object. 0 attaches exactly the members the box holds.
+   */
+  setHoldSlack(slack: number): void {
+    this.holdSlack = slack;
+  }
+
+  /** Whether members past the last update's cull box are held, which the next still view lets go. */
+  get holding(): boolean {
+    return this.held.minX < this.lastView.minX || this.held.maxX > this.lastView.maxX;
   }
 
   /**
@@ -233,6 +268,7 @@ export class TallObjectLayer {
     const block = this.blockByObject.get(obj);
     if (block === undefined) return false;
     this.blockByObject.delete(obj);
+    this.membersChanged = true;
     const i = block.objects.findIndex((po) => po.obj === obj);
     const po = block.objects[i];
     if (po === undefined) return true;
@@ -252,6 +288,7 @@ export class TallObjectLayer {
     const block = this.blockByObject.get(from);
     if (block === undefined) return false;
     this.blockByObject.delete(from);
+    this.membersChanged = true;
     const i = block.objects.findIndex((po) => po.obj === from);
     const po = block.objects[i];
     if (po === undefined) return true;
@@ -389,16 +426,35 @@ export class TallObjectLayer {
     wind?: WindSway,
     detail: ViewDetail = FULL_DETAIL,
     collectOccluders: boolean = false,
+    fogEpoch?: number,
   ): void {
     const detailSwitched = detail !== this.lastDetail;
-    this.lastDetail = detail;
     const animAdvanced = tick !== this.lastAnimTick;
     const motionAdvanced = motionTime !== this.lastMotionTime || wind !== this.lastWind;
     const motionSwitched = environmentMotion !== this.lastEnvironmentMotion;
     const texturesChanged = this.lastTextureRevision !== this.textures.retryRevision;
+    // A fog probe without an epoch has no change signal, so it is read on every update.
+    const fogChanged =
+      fogEpoch !== this.lastFogEpoch || (fogStateOfCell !== undefined && fogEpoch === undefined);
+    const heldMoved = this.hold(vp);
+    if (
+      !heldMoved &&
+      !this.membersChanged &&
+      !detailSwitched &&
+      !animAdvanced &&
+      !motionAdvanced &&
+      !motionSwitched &&
+      !texturesChanged &&
+      !fogChanged &&
+      collectOccluders === this.lastCollectOccluders
+    ) {
+      return;
+    }
+    this.lastDetail = detail;
+    const held = this.held;
     this.occluderCount = 0;
     for (const block of this.blocks.values()) {
-      if (!aabbIntersects(vp, block)) {
+      if (!aabbIntersects(held, block)) {
         if (block.attachedCount > 0) {
           for (const po of block.objects) this.detach(po);
           block.attachedCount = 0;
@@ -409,12 +465,14 @@ export class TallObjectLayer {
         const obj = po.obj;
         // Fog is gated per visual cell, but tall objects sit on half-cell nodes, so the anchor's cell
         // is its screen→cell inverse.
-        const cell = screenToCell(obj.x, obj.y);
-        const fogState =
-          fogStateOfCell === undefined ? FOG_STATE.VISIBLE : fogStateOfCell(cell.col, cell.row);
+        let fogState: number = FOG_STATE.VISIBLE;
+        if (fogStateOfCell !== undefined) {
+          const cell = screenToCell(obj.x, obj.y);
+          fogState = fogStateOfCell(cell.col, cell.row);
+        }
         const hidden =
           fogState === FOG_STATE.UNEXPLORED || (obj.creature === true && fogState !== FOG_STATE.VISIBLE);
-        if (hidden || !isVisible(vp, obj.x, obj.y)) {
+        if (hidden || !isVisible(held, obj.x, obj.y)) {
           if (this.detach(po)) block.attachedCount--;
           continue;
         }
@@ -485,6 +543,42 @@ export class TallObjectLayer {
     this.lastEnvironmentMotion = environmentMotion;
     this.lastWind = wind;
     this.lastTextureRevision = this.textures.retryRevision;
+    this.lastFogEpoch = fogEpoch;
+    this.lastCollectOccluders = collectOccluders;
+    this.membersChanged = false;
+  }
+
+  /**
+   * Keep the held box while `vp` stays inside it and it reaches no further than the slack past `vp`'s
+   * sides, and exactly `vp`'s top and bottom; else hold `vp` so grown. A view that stood still a while
+   * holds no slack, so a view at rest attaches what its cull box holds. Whether the box moved.
+   */
+  private hold(vp: Viewport): boolean {
+    const held = this.held;
+    const last = this.lastView;
+    const still =
+      vp.minX === last.minX && vp.maxX === last.maxX && vp.minY === last.minY && vp.maxY === last.maxY;
+    last.minX = vp.minX;
+    last.maxX = vp.maxX;
+    last.minY = vp.minY;
+    last.maxY = vp.maxY;
+    this.stillUpdates = still ? this.stillUpdates + 1 : 0;
+    const slack = this.stillUpdates >= HOLD_RELEASE_STILL_UPDATES ? 0 : this.holdSlack;
+    if (
+      vp.minX >= held.minX &&
+      vp.maxX <= held.maxX &&
+      held.maxX - held.minX <= vp.maxX - vp.minX + 2 * slack + HOLD_FIT_TOLERANCE &&
+      vp.minY >= held.minY &&
+      vp.maxY <= held.maxY &&
+      held.maxY - held.minY <= vp.maxY - vp.minY + HOLD_FIT_TOLERANCE
+    ) {
+      return false;
+    }
+    held.minX = vp.minX - slack;
+    held.maxX = vp.maxX + slack;
+    held.minY = vp.minY;
+    held.maxY = vp.maxY;
+    return true;
   }
 
   /** Free the tall-object sprites (a map change re-invalidates them). */
@@ -503,5 +597,6 @@ export class TallObjectLayer {
     this.lastAnimTick = -1;
     this.lastMotionTime = -1;
     this.lastTextureRevision = -1;
+    this.membersChanged = true;
   }
 }

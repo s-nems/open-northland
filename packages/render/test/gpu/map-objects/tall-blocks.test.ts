@@ -85,3 +85,66 @@ describe('tall objects as occlusion ghost occluders', () => {
     expect(sprites.every((s) => s.alpha === 1)).toBe(true);
   });
 });
+
+describe('tall objects held past the sides of the view', () => {
+  const tree = (x: number, y: number) => ({
+    x,
+    y,
+    source: Texture.WHITE.source,
+    frames: [FRAME_0],
+    scale: 1,
+    decor: false,
+    phase: 0,
+  });
+  const sideways = (dx: number) => ({ ...WIDE, minX: WIDE.minX + dx, maxX: WIDE.maxX + dx });
+  const SLACK = 300;
+  /** More updates than a view stands still before the held members go. */
+  const STILL_FRAMES = 60;
+
+  it('stay attached until the view travels the slack sideways, and never past its top or bottom', () => {
+    const sprites = new Container();
+    const layer = new MapObjectLayer(sprites, new TextureCache());
+    const right = tree(WIDE.maxX + SLACK / 2, 0);
+    const below = tree(0, WIDE.maxY + SLACK / 2);
+    layer.set([tree(0, 0), right, below]);
+    layer.setHoldSlack(SLACK);
+    layer.update(WIDE, 0);
+    expect(sprites.children).toHaveLength(2);
+    const held = [...sprites.children];
+    // Inside the held box: nothing attaches or detaches, though `right` is now well past the view.
+    layer.update(sideways(-SLACK + 1), 0);
+    expect(sprites.children).toEqual(held);
+    // Past it, the box follows the view and lets `right` go.
+    layer.update(sideways(-SLACK - 1), 0);
+    expect(sprites.children).toHaveLength(1);
+    layer.destroy();
+  });
+
+  it('let the held members go once the view stands still a while', () => {
+    const sprites = new Container();
+    const layer = new MapObjectLayer(sprites, new TextureCache());
+    layer.set([tree(0, 0), tree(WIDE.maxX + SLACK / 2, 0)]);
+    layer.setHoldSlack(SLACK);
+    layer.update(sideways(1), 0);
+    layer.update(WIDE, 0);
+    // A frame or two without a move, as a drag pan leaves, keeps them.
+    layer.update(WIDE, 0);
+    expect(sprites.children).toHaveLength(2);
+    for (let frame = 0; frame < STILL_FRAMES; frame++) layer.update(WIDE, 0);
+    expect(sprites.children).toHaveLength(1);
+    layer.destroy();
+  });
+
+  it('attach exactly the members in the view without slack', () => {
+    const sprites = new Container();
+    const layer = new MapObjectLayer(sprites, new TextureCache());
+    layer.set([tree(0, 0), tree(WIDE.maxX + SLACK / 2, 0)]);
+    layer.setHoldSlack(SLACK);
+    layer.update(WIDE, 0);
+    expect(sprites.children).toHaveLength(2);
+    layer.setHoldSlack(0);
+    layer.update(sideways(-1), 0);
+    expect(sprites.children).toHaveLength(1);
+    layer.destroy();
+  });
+});

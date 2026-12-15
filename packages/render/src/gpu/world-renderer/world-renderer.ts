@@ -119,6 +119,10 @@ import { WorldSites } from './world-sites.js';
  *  main camera's device grid and to an inset's, and the batch shader's rounding, half a px each. */
 const QUAD_SNAP_PX = 2;
 
+/** Screen px past the sprite cull box's sides the tall landscape objects stay attached: a sideways pan
+ *  attaches and detaches them, and rebuilds the depth bands for them, once per this much travel. */
+const TALL_HOLD_SLACK_PX = 96;
+
 export class WorldRenderer {
   private readonly app: Application;
   /** The world layer, the weather sky, the scene light and the screen chrome: what the offscreen world draws
@@ -751,6 +755,9 @@ export class WorldRenderer {
     const siteFog = this.fog.siteFog;
     this.rememberedPlots.set(this.sites.rememberedPlots(siteFog), this.elevation);
     this.weatherSky.update(this.weather, weatherView, gameSeconds);
+    // An inset draws the world round its subject, wherever that stands, so it could show a member the
+    // main view only holds off screen.
+    this.mapObjects.setHoldSlack(this.portrait.shown ? 0 : TALL_HOLD_SLACK_PX / (camera.scale ?? 1));
     this.mapObjects.update(
       vp,
       tick,
