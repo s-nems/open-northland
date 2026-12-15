@@ -35,11 +35,10 @@ function terrainOf(s: Simulation): TerrainGraph {
 function columnStepper(s: Simulation): Entity {
   const terrain = terrainOf(s);
   const walker = settlerAt(s, COLUMN_HX, FROM_HY, SOLDIER, P0);
-  const waypoints = [FROM_HY, TO_HY].map((hy) => ({
-    ...positionOfNode(COLUMN_HX, hy),
-    node: terrain.nodeAt(COLUMN_HX, hy),
-  }));
-  s.world.add(walker, PathRoute, { waypoints });
+  s.world.add(walker, PathRoute, {
+    width: terrain.width,
+    nodes: [FROM_HY, TO_HY].map((hy) => terrain.nodeAt(COLUMN_HX, hy)),
+  });
   s.world.add(walker, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
   return walker;
 }

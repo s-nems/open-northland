@@ -100,7 +100,7 @@ export class ChaseEnds {
 function heldNode(world: World, e: Entity): NodeId | undefined {
   if (!world.isAlive(e) || !world.has(e, Engagement) || !world.has(e, PathFollow)) return undefined;
   const goal = world.tryGet(e, MoveGoal)?.cell;
-  if (goal === undefined || world.get(e, PathRoute).waypoints.at(-1)?.node !== goal) return undefined;
+  if (goal === undefined || world.get(e, PathRoute).nodes.at(-1) !== goal) return undefined;
   return world.has(e, Owner) ? goal : undefined;
 }
 

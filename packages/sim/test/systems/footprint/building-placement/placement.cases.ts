@@ -16,7 +16,6 @@ import {
 import {
   adminCommand,
   halfCellMapFromCells,
-  nodeOfPosition,
   playerCommand,
   positionOfNode,
   Simulation,
@@ -515,11 +514,9 @@ describe('building walk-block - houses have collision', () => {
       failed: false,
     });
     sim.step();
-    // Waypoints back to node coords.
-    const path = sim.world.get(walker, PathRoute).waypoints.map((w) => {
-      const n = nodeOfPosition(w.x, w.y);
-      return `${n.hx},${n.hy}`;
-    });
+    const path = sim.world
+      .get(walker, PathRoute)
+      .nodes.map((n) => `${terrainOf(sim).xOf(n)},${terrainOf(sim).yOf(n)}`);
     expect(path).not.toContain('3,1');
     expect(path).not.toContain('4,1');
     expect(path[path.length - 1]).toBe('7,1'); // still reaches the far side, routed around the walls

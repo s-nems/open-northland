@@ -200,7 +200,7 @@ describe('restoreSimulation continuation', () => {
     const LEG_COST = 9;
     sim.world.add(e, PathFollow, pathFollowRecord({ index: 1, legElapsed: 0, legCost: LEG_COST }));
     sim.world.mut(e, PathFollow).legStartedAt = LEG_STARTED_AT;
-    sim.world.add(e, PathRoute, { waypoints: [] });
+    sim.world.add(e, PathRoute, { width: 0, nodes: [] });
     sim.world.add(e, Position, positionOfNode(1, 1));
     const { bytes, save } = throughBytes(sim);
     const restored = restoreSimulation(save, { content: testContent() });

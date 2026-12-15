@@ -15,6 +15,7 @@ import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
+import { routeOf } from '../../fixtures/waypoints.js';
 import { VIKING } from './combat-system/support.js';
 
 const DRAWS = 400;
@@ -100,7 +101,9 @@ describe('leading a walker', () => {
     const pace = fx.div(fx.fromInt(1), fx.fromInt(BOW_SPEED)); // an eighth of a tile a tick
     s.world.add(walker, MoveSpeed, { perTick: pace });
     const end = positionOfNode(30, 10);
-    s.world.add(walker, PathRoute, { waypoints: [{ x: end.x, y: end.y, node: 0 as NodeId }] });
+    const terrain = s.terrain;
+    if (terrain === undefined) throw new Error('mapless sim');
+    s.world.add(walker, PathRoute, routeOf(terrain, [terrain.nodeAt(30, 10)]));
     s.world.add(walker, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     const from = positionOfNode(10, 2);
 
@@ -129,15 +132,13 @@ describe('leading a walker', () => {
       piety: fx.fromInt(0),
       enjoyment: fx.fromInt(0),
     });
-    const next = positionOfNode(12, 10);
-    const end = positionOfNode(30, 10);
-    s.world.add(walker, PathRoute, {
-      waypoints: [
-        { x: start.x, y: start.y, node: 0 as NodeId },
-        { x: next.x, y: next.y, node: 0 as NodeId },
-        { x: end.x, y: end.y, node: 0 as NodeId },
-      ],
-    });
+    const terrain = s.terrain;
+    if (terrain === undefined) throw new Error('mapless sim');
+    s.world.add(
+      walker,
+      PathRoute,
+      routeOf(terrain, [terrain.nodeAt(10, 10), terrain.nodeAt(12, 10), terrain.nodeAt(30, 10)]),
+    );
     s.world.add(walker, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
 
     const lead = leadPoint(s.world, ctxOf(s), positionOfNode(10, 2), walker, BOW_SPEED);

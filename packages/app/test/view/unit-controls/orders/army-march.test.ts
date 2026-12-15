@@ -83,9 +83,7 @@ it.each(['move', 'redirect'] as const)(
         sim.step();
         expect(members.filter(({ entity }) => sim.world.has(entity, components.PathRequest))).toHaveLength(0);
         for (const { entity, x, y } of destinations)
-          expect(sim.world.get(entity, components.PathRoute).waypoints.at(-1)?.node).toBe(
-            sim.terrain?.nodeAt(x, y),
-          );
+          expect(sim.world.get(entity, components.PathRoute).nodes.at(-1)).toBe(sim.terrain?.nodeAt(x, y));
       }
     }
     report(`app-${kind}`, reports);

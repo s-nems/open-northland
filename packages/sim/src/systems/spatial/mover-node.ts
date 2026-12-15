@@ -1,39 +1,40 @@
-import { PathFollow, PathRoute, type Waypoint } from '../../components/index.js';
-import { type Fixed, fx, ONE } from '../../core/fixed.js';
+import { PathFollow, PathRoute, stopX, stopY } from '../../components/index.js';
+import { type Fixed, fx } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, insideNodeCore, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
-import { worldX } from '../../nav/world-metric.js';
+import type { NodeId } from '../../nav/terrain/index.js';
 
-/** The Position `y` span of a column step: two node rows, one visual row. */
-const COLUMN_STEP_SPAN: Fixed = ONE;
-
-/** The stops {@link readColumnStep} found, valid until its next call. */
-const step: { from: Waypoint | null; to: Waypoint | null } = { from: null, to: null };
-
-/** The start and destination stops of the column step `e` walks now, two rows straight up or down
- *  (`pathfinding/straight-steps.ts`), or undefined on any other leg. */
-export function liveColumnStep(world: World, e: Entity): readonly [Waypoint, Waypoint] | undefined {
-  const from = readColumnStep(world, e) ? step.from : null;
-  const to = step.to;
-  return from === null || to === null ? undefined : [from, to];
+/** The ends of a column step, two node rows straight up or down (`pathfinding/straight-steps.ts`): route
+ *  stops on a lattice `width` nodes wide. */
+export interface ColumnStep {
+  readonly width: number;
+  readonly from: NodeId;
+  readonly to: NodeId;
 }
 
-/** Whether `e` walks a column step now, its stops written into {@link step}. Read off the stops' positions,
- *  which are their nodes' centres, so it needs no terrain. */
+/** The column step {@link readColumnStep} found, valid until its next call. */
+const step = { width: 0, from: 0 as NodeId, to: 0 as NodeId };
+
+/** The column step `e` walks now, or undefined on any other leg. Shared and overwritten by the next read
+ *  of a mover's node. */
+export function liveColumnStep(world: World, e: Entity): Readonly<ColumnStep> | undefined {
+  return readColumnStep(world, e) ? step : undefined;
+}
+
+/** Whether `e` walks a column step now, its ends written into {@link step}. */
 function readColumnStep(world: World, e: Entity): boolean {
   const follow = world.tryGet(e, PathFollow);
-  if (follow === undefined) return holdColumnStep(undefined, undefined);
-  const stops = world.tryGet(e, PathRoute)?.waypoints;
-  return holdColumnStep(stops?.[follow.index - 1], stops?.[follow.index]);
+  if (follow === undefined) return false;
+  const route = world.tryGet(e, PathRoute);
+  if (route === undefined) return false;
+  return holdColumnStep(route.width, route.nodes[follow.index - 1], route.nodes[follow.index]);
 }
 
-/** Whether the leg from `from` to `to` is a column step, its stops written into {@link step}. */
-function holdColumnStep(from: Waypoint | undefined, to: Waypoint | undefined): boolean {
-  step.from = null;
-  step.to = null;
-  if (from === undefined || to === undefined) return false;
-  if (Math.abs(fx.sub(to.y, from.y)) !== COLUMN_STEP_SPAN) return false;
-  if (worldX(from.x, from.y) !== worldX(to.x, to.y)) return false;
+/** Whether the leg from stop `from` to stop `to` is a column step, its ends written into {@link step}: the
+ *  same column two rows apart. */
+function holdColumnStep(width: number, from: NodeId | undefined, to: NodeId | undefined): boolean {
+  if (from === undefined || to === undefined || Math.abs(to - from) !== 2 * width) return false;
+  step.width = width;
   step.from = from;
   step.to = to;
   return true;
@@ -93,18 +94,17 @@ export function moverNodeNear(
 
 /**
  * Whether a mover walking the leg from stop `from` to stop `to` (its route's stops before and at its follow
- * index, undefined where it has none) reads one {@link moverNode} at `a` and at `b`, read off those stops
- * instead of its components and with no per-entity memo.
+ * index, undefined where it has none, on a lattice `width` nodes wide) reads one {@link moverNode} at `a`
+ * and at `b`, read off those stops instead of its components and with no per-entity memo.
  */
 export function sameMoverNodeOnLeg(
   a: { readonly x: Fixed; readonly y: Fixed },
   b: { readonly x: Fixed; readonly y: Fixed },
-  from: Waypoint | undefined,
-  to: Waypoint | undefined,
+  width: number,
+  from: NodeId | undefined,
+  to: NodeId | undefined,
 ): boolean {
-  if (holdColumnStep(from, to) && from !== undefined && to !== undefined) {
-    return columnStepStopAt(from, to, a.y) === columnStepStopAt(from, to, b.y);
-  }
+  if (holdColumnStep(width, from, to)) return columnStepStopAt(step, a.y) === columnStepStopAt(step, b.y);
   const hx = nodeHxOfPosition(a.x, a.y);
   const hy = nodeHyOfPosition(a.x, a.y);
   return (
@@ -121,12 +121,10 @@ function locatedMoverNode(
 ): Readonly<HalfCellNode> {
   let x = p.x;
   let y = p.y;
-  const from = step.from;
-  const to = step.to;
-  if (onColumnStep && from !== null && to !== null) {
-    const stop = columnStepStopAt(from, to, p.y);
-    x = stop.x;
-    y = stop.y;
+  if (onColumnStep) {
+    const stop = columnStepStopAt(step, p.y);
+    x = stopX(step.width, stop);
+    y = stopY(step.width, stop);
   }
   const slot = e & NODE_MEMO_MASK;
   if (memoX[slot] !== x || memoY[slot] !== y) {
@@ -140,8 +138,9 @@ function locatedMoverNode(
   return read;
 }
 
-/** The stop a column step from `from` to `to` reads at row `y`: its start until the skipped row, its
- *  destination past it. */
-export function columnStepStopAt(from: Waypoint, to: Waypoint, y: Fixed): Waypoint {
-  return Math.abs(fx.sub(y, to.y)) < Math.abs(fx.sub(y, from.y)) ? to : from;
+/** The stop column step `column` reads at row `y`: its start until the skipped row, its destination past
+ *  it. */
+export function columnStepStopAt(column: Readonly<ColumnStep>, y: Fixed): NodeId {
+  const { width, from, to } = column;
+  return Math.abs(fx.sub(y, stopY(width, to))) < Math.abs(fx.sub(y, stopY(width, from))) ? to : from;
 }

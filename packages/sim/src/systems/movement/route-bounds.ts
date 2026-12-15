@@ -1,4 +1,3 @@
-import type { Waypoint } from '../../components/index.js';
 import { columnStepMiddles, isColumnStep } from '../../nav/pathfinding/index.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 
@@ -14,23 +13,23 @@ export interface NodeBounds {
  *  a cut replaces rather than edits. Routing reads a route's bounds as it installs it, while its stops are
  *  fresh in memory, so a closing tests the routes in view without walking each again. Derived, never
  *  hashed. */
-const routeBounds = new WeakMap<readonly Waypoint[], NodeBounds>();
+const routeBounds = new WeakMap<readonly NodeId[], NodeBounds>();
 
-export function routeBoundsOf(terrain: TerrainGraph, waypoints: readonly Waypoint[]): NodeBounds {
-  let bounds = routeBounds.get(waypoints);
+export function routeBoundsOf(terrain: TerrainGraph, nodes: readonly NodeId[]): NodeBounds {
+  let bounds = routeBounds.get(nodes);
   if (bounds === undefined) {
     bounds = emptyBounds();
-    for (let i = 0; i < waypoints.length; i++) {
-      const stop = waypoints[i];
+    for (let i = 0; i < nodes.length; i++) {
+      const stop = nodes[i];
       if (stop === undefined) continue;
-      extendBounds(terrain, bounds, stop.node);
-      const previous = waypoints[i - 1];
-      if (previous === undefined || !isColumnStep(terrain, previous.node, stop.node)) continue;
-      for (const middle of columnStepMiddles(terrain, previous.node, stop.node)) {
+      extendBounds(terrain, bounds, stop);
+      const previous = nodes[i - 1];
+      if (previous === undefined || !isColumnStep(terrain, previous, stop)) continue;
+      for (const middle of columnStepMiddles(terrain, previous, stop)) {
         if (middle !== undefined) extendBounds(terrain, bounds, middle);
       }
     }
-    routeBounds.set(waypoints, bounds);
+    routeBounds.set(nodes, bounds);
   }
   return bounds;
 }

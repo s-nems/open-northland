@@ -20,7 +20,7 @@ import {
 import { pathfindingSystem } from '../../../src/systems/movement/routing.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
-import { stopAt } from '../../fixtures/waypoints.js';
+import { routeOf, stopAt } from '../../fixtures/waypoints.js';
 import { houseContent } from '../missions/support.js';
 import { fresh, map, POINT, terrainOf, WALL } from './support.js';
 
@@ -84,7 +84,7 @@ describe('script landscape route invalidation', () => {
     const e = sim.world.create();
     sim.world.add(e, Position, positionOfNode(4, 8));
     sim.world.add(e, MoveGoal, { cell: terrain.nodeAt(12, 8) });
-    sim.world.add(e, PathRoute, { waypoints: [stopAt(terrain, 8, 8), stopAt(terrain, 12, 8)] });
+    sim.world.add(e, PathRoute, routeOf(terrain, [stopAt(terrain, 8, 8), stopAt(terrain, 12, 8)]));
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     invalidateLandscapeRoutes(sim.world, terrain, new Set([terrain.nodeAt(8, 8)]));
     expect(sim.world.has(e, PathFollow)).toBe(false);
@@ -100,14 +100,22 @@ describe('script landscape route invalidation', () => {
     const terrain = terrainOf(sim);
     const left = stopAt(terrain, 4, 8);
     const ahead = stopAt(terrain, 8, 8);
+    const leftAt = positionOfNode(4, 8);
+    const aheadAt = positionOfNode(8, 8);
     const e = sim.world.create();
-    sim.world.add(e, Position, { x: fx.add(left.x, fx.fromFloat(0.5)), y: left.y });
+    sim.world.add(e, Position, { x: fx.add(leftAt.x, fx.fromFloat(0.5)), y: leftAt.y });
     sim.world.add(e, MoveGoal, { cell: terrain.nodeAt(12, 8) });
-    sim.world.add(e, PathRoute, { waypoints: [left, ahead, stopAt(terrain, 12, 8)] });
-    sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0, towardX: ahead.x, towardY: ahead.y });
-    invalidateLandscapeRoutes(sim.world, terrain, new Set([ahead.node]));
-    expect(sim.world.get(e, PathRoute).waypoints).toEqual([left]);
-    expect(sim.world.get(e, PathFollow)).toMatchObject({ index: 0, towardX: left.x, towardY: left.y });
+    sim.world.add(e, PathRoute, routeOf(terrain, [left, ahead, stopAt(terrain, 12, 8)]));
+    sim.world.add(e, PathFollow, {
+      index: 1,
+      legElapsed: 0,
+      legCost: 0,
+      towardX: aheadAt.x,
+      towardY: aheadAt.y,
+    });
+    invalidateLandscapeRoutes(sim.world, terrain, new Set([ahead]));
+    expect(sim.world.get(e, PathRoute).nodes).toEqual([left]);
+    expect(sim.world.get(e, PathFollow)).toMatchObject({ index: 0, towardX: leftAt.x, towardY: leftAt.y });
   });
 
   it('requeues a diagonal whose endpoints remain free when its midpoint flanks close', () => {
@@ -129,20 +137,18 @@ describe('script landscape route invalidation', () => {
     const e = sim.world.create();
     sim.world.add(e, Position, positionOfNode(4, 4));
     sim.world.add(e, MoveGoal, { cell: goal });
-    sim.world.add(e, PathRoute, {
-      waypoints: [
-        stopAt(terrain, 4, 4),
-        { x: fx.fromInt(2), y: fx.fromFloat(2.5), node: terrain.nodeAt(4, 5) },
-        stopAt(terrain, 5, 6),
-      ],
-    });
+    sim.world.add(
+      e,
+      PathRoute,
+      routeOf(terrain, [stopAt(terrain, 4, 4), stopAt(terrain, 4, 5), stopAt(terrain, 5, 6)]),
+    );
     sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
     expect(blocked.has(start)).toBe(false);
     expect(blocked.has(goal)).toBe(false);
     expect(terrain.steps(start, blocked).some((step) => step.node === goal)).toBe(false);
     invalidateLandscapeRoutes(sim.world, terrain, new Set([terrain.nodeAt(4, 5), terrain.nodeAt(5, 5)]));
-    expect(sim.world.get(e, PathRoute).waypoints.at(-1)?.node).toBe(terrainOf(sim).nodeAt(4, 4));
+    expect(sim.world.get(e, PathRoute).nodes.at(-1)).toBe(terrainOf(sim).nodeAt(4, 4));
     expect(sim.world.get(e, PathRequest)).toEqual({ start, goal, failed: false, retainRoute: true });
   });
 
@@ -152,13 +158,11 @@ describe('script landscape route invalidation', () => {
     const e = sim.world.create();
     sim.world.add(e, Position, positionOfNode(4, 4));
     sim.world.add(e, MoveGoal, { cell: terrainOf(sim).nodeAt(5, 6) });
-    sim.world.add(e, PathRoute, {
-      waypoints: [
-        stopAt(terrain, 4, 4),
-        { x: fx.fromInt(2), y: fx.fromFloat(2.5), node: terrain.nodeAt(4, 5) },
-        stopAt(terrain, 5, 6),
-      ],
-    });
+    sim.world.add(
+      e,
+      PathRoute,
+      routeOf(terrain, [stopAt(terrain, 4, 4), stopAt(terrain, 4, 5), stopAt(terrain, 5, 6)]),
+    );
     sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     editScriptedLandscape(passOf(sim), 0, {
       opcode: 'SetLandscape',
@@ -177,7 +181,7 @@ describe('script landscape route invalidation', () => {
       level: 1,
       flag: false,
     });
-    expect(sim.world.get(e, PathRoute).waypoints.at(-1)?.node).toBe(terrainOf(sim).nodeAt(4, 4));
+    expect(sim.world.get(e, PathRoute).nodes.at(-1)).toBe(terrainOf(sim).nodeAt(4, 4));
     expect(sim.world.has(e, PathRequest)).toBe(true);
   });
 
@@ -189,13 +193,11 @@ describe('script landscape route invalidation', () => {
     const e = sim.world.create();
     sim.world.add(e, Position, positionOfNode(4, 4));
     sim.world.add(e, MoveGoal, { cell: terrain.nodeAt(5, 6) });
-    sim.world.add(e, PathRoute, {
-      waypoints: [
-        stopAt(terrain, 4, 4),
-        { x: fx.fromInt(2), y: fx.fromFloat(2.5), node: terrain.nodeAt(4, 5) },
-        stopAt(terrain, 5, 6),
-      ],
-    });
+    sim.world.add(
+      e,
+      PathRoute,
+      routeOf(terrain, [stopAt(terrain, 4, 4), stopAt(terrain, 4, 5), stopAt(terrain, 5, 6)]),
+    );
     sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     const pass = passOf(sim);
     editScriptedLandscape(pass, 0, { opcode: 'RemoveLandscape', point: POINT });
@@ -293,7 +295,7 @@ describe('script landscape route invalidation', () => {
       point: { hx: 4, hy: 5 },
     });
     expect(sim.landscapeEdits().added).toHaveLength(1);
-    expect(sim.world.get(e, PathRoute).waypoints.at(-1)?.node).toBe(terrainOf(sim).nodeAt(4, 4));
+    expect(sim.world.get(e, PathRoute).nodes.at(-1)).toBe(terrainOf(sim).nodeAt(4, 4));
     expect(sim.world.has(e, PathRequest)).toBe(true);
   });
 

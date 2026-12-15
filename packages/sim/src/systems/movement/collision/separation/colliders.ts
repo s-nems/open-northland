@@ -1,4 +1,12 @@
-import { Engagement, Obstructed, PathFollow, PathRoute, Position } from '../../../../components/index.js';
+import {
+  Engagement,
+  Obstructed,
+  PathFollow,
+  PathRoute,
+  Position,
+  stopX,
+  stopY,
+} from '../../../../components/index.js';
 import { type Fixed, ZERO } from '../../../../core/fixed.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
@@ -94,11 +102,11 @@ export function moverGoal(world: World, scratch: SeparationScratch, slot: number
   const e = movers.entity[slot];
   if (e === undefined) return; // a census slot, so only for the type
   // Present by the census's walkers query.
-  const waypoints = world.get(e, PathRoute).waypoints;
-  const goal = waypoints[waypoints.length - 1];
+  const route = world.get(e, PathRoute);
+  const goal = route.nodes[route.nodes.length - 1];
   movers.hasGoal[slot] = goal !== undefined;
-  movers.goalX[slot] = goal?.x ?? ZERO;
-  movers.goalY[slot] = goal?.y ?? ZERO;
+  movers.goalX[slot] = goal === undefined ? ZERO : stopX(route.width, goal);
+  movers.goalY[slot] = goal === undefined ? ZERO : stopY(route.width, goal);
   movers.engaged[slot] = world.has(e, Engagement);
 }
 
@@ -111,15 +119,16 @@ export function moverHeading(world: World, scratch: SeparationScratch, slot: num
   const e = movers.entity[slot];
   if (e === undefined) return; // a census slot, so only for the type
   // Both present by the census's walkers query.
-  const target = world.get(e, PathRoute).waypoints[world.get(e, PathFollow).index];
+  const route = world.get(e, PathRoute);
+  const target = route.nodes[world.get(e, PathFollow).index];
   const out = scratch.heading;
   if (target !== undefined) {
     const from = scratch.headingFrom;
     const to = scratch.headingTo;
     from.x = movers.x[slot] ?? ZERO;
     from.y = movers.y[slot] ?? ZERO;
-    to.x = target.x;
-    to.y = target.y;
+    to.x = stopX(route.width, target);
+    to.y = stopY(route.width, target);
     writeLegHeading(from, to, out);
   } else {
     out.hx = ZERO;

@@ -530,10 +530,8 @@ describe('a chase whose target its own side rings', () => {
     const crossing = 9;
     const subject = fighterOnNode(sim, crossing, 0, SOLDIER, P0, MILITARY_MODE.ATTACK);
     sim.world.add(subject, PathRoute, {
-      waypoints: [crossing - 1, crossing, crossing + 1].map((hx) => ({
-        ...positionOfNode(hx, 0),
-        node: terrain.nodeAt(hx, 0),
-      })),
+      width: terrain.width,
+      nodes: [crossing - 1, crossing, crossing + 1].map((hx) => terrain.nodeAt(hx, 0)),
     });
     sim.world.add(subject, PathFollow, { index: 2, legElapsed: 0, legCost: 0 });
     sim.world.add(subject, MoveGoal, { cell: terrain.nodeAt(crossing + 1, 0) });

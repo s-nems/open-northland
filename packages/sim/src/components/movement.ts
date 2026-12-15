@@ -1,6 +1,7 @@
 import type { AnimalFlag } from '@open-northland/data';
 import type { Fixed } from '../core/fixed.js';
 import { defineComponent, type Entity, type World } from '../ecs/world.js';
+import { positionXOfNode, positionYOfNode } from '../nav/halfcell.js';
 import type { NodeId } from '../nav/terrain/index.js';
 
 /** World position in fixed-point tile units. */
@@ -81,14 +82,6 @@ export const WalkFacing = defineComponent<{ direction: WalkDirection; target: Wa
   { simOnlyFields: ['target'] },
 );
 
-/** One stop of a route: a fixed-point position and the lattice node the walker stands on there, whose
- *  roughness paces and shoes the step that leaves it. */
-export interface Waypoint {
-  x: Fixed;
-  y: Fixed;
-  node: NodeId;
-}
-
 /**
  * A walker's progress along its {@link PathRoute}: the index of the stop it walks toward. `legStartedAt` anchors
  * its executed movement ticks; while turning or awaiting its first step, `legElapsed` holds them.
@@ -154,9 +147,36 @@ export function pathLegTicks(
  * route is delivered, so a step along it does not re-fold the stops into the sync digest. It stays with
  * the sim: a read view gets the one stop it draws by from {@link PathFollow}.
  */
-export const PathRoute = defineComponent<{ waypoints: readonly Waypoint[] }>('PathRoute', 'movement', {
-  simOnly: true,
-});
+export const PathRoute = defineComponent<RouteStops>('PathRoute', 'movement', { simOnly: true });
+
+/**
+ * A route's stops: the lattice nodes a walker steps between, standing on each one's centre, whose
+ * roughness paces and shoes the step that leaves it. Held as row-major node ids of a lattice `width`
+ * nodes wide, so a stop's position derives without the terrain ({@link stopX}, {@link stopY}).
+ */
+export interface RouteStops {
+  width: number;
+  nodes: readonly NodeId[];
+}
+
+/** The Position `x` of stop node `node` of a route over a lattice `width` nodes wide. */
+export function stopX(width: number, node: NodeId): Fixed {
+  const hy = Math.floor(node / width);
+  return positionXOfNode(node - hy * width, hy);
+}
+
+/** The Position `y` of stop node `node` of a route over a lattice `width` nodes wide. */
+export function stopY(width: number, node: NodeId): Fixed {
+  return positionYOfNode(Math.floor(node / width));
+}
+
+/** Write the position of stop node `node` into `out` and return it, so a per-tick read allocates nothing. */
+export function stopPoint(width: number, node: NodeId, out: PositionState): PositionState {
+  const hy = Math.floor(node / width);
+  out.x = positionXOfNode(node - hy * width, hy);
+  out.y = positionYOfNode(hy);
+  return out;
+}
 
 /**
  * A navigation goal: the destination cell an entity wants to reach, kept separate from the transient

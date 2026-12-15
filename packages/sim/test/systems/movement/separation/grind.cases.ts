@@ -6,6 +6,8 @@ import {
   PathRequest,
   PathRoute,
   Position,
+  stopX,
+  stopY,
   WALK_DIRECTION,
   WalkFacing,
 } from '../../../../src/components/index.js';
@@ -94,11 +96,11 @@ describe('unit body collision - grind reroutes', () => {
     const runner = settlerAt(s, 4, 6, SOLDIER, P0);
     orderTo(s, runner, 16, 6);
     s.step();
-    const route = s.world.get(runner, PathRoute).waypoints;
+    const route = s.world.get(runner, PathRoute).nodes;
 
     wedge(s, runner, OBSTRUCTED_REROUTE_TICKS * OBSTRUCTED_MAX_REROUTES);
 
-    expect(s.world.get(runner, PathRoute).waypoints).toBe(route);
+    expect(s.world.get(runner, PathRoute).nodes).toBe(route);
     expect(s.world.get(runner, Obstructed).hold).toBeGreaterThan(0);
   });
 
@@ -109,10 +111,10 @@ describe('unit body collision - grind reroutes', () => {
     const runner = settlerAt(s, 4, 1, SOLDIER, P0);
     orderTo(s, runner, 4, 11);
     s.step();
-    const route = s.world.get(runner, PathRoute).waypoints;
+    const route = s.world.get(runner, PathRoute).nodes;
     const first = route[1];
     if (first === undefined) throw new Error('expected a route');
-    expect([terrain.xOf(first.node), terrain.yOf(first.node)]).toEqual([4, 3]);
+    expect([terrain.xOf(first), terrain.yOf(first)]).toEqual([4, 3]);
     // Into the step's second half, where the rows bracketing the walker hold the skipped row 2.
     const skipped = fx.fromInt(1);
     for (let tick = 0; tick < 40 && s.world.get(runner, Position).y <= skipped; tick++) s.step();
@@ -120,7 +122,7 @@ describe('unit body collision - grind reroutes', () => {
 
     wedge(s, runner, OBSTRUCTED_REROUTE_TICKS * OBSTRUCTED_MAX_REROUTES);
 
-    expect(s.world.get(runner, PathRoute).waypoints).toBe(route);
+    expect(s.world.get(runner, PathRoute).nodes).toBe(route);
     expect(s.world.get(runner, Obstructed).hold).toBeGreaterThan(0);
   });
 
@@ -129,18 +131,18 @@ describe('unit body collision - grind reroutes', () => {
     const runner = settlerAt(s, 4, 6, SOLDIER, P0);
     orderTo(s, runner, 16, 6);
     s.step();
-    const route = s.world.get(runner, PathRoute).waypoints;
+    const route = s.world.get(runner, PathRoute).nodes;
     // A post standing on the route ahead from the first window on: the reroute finds a flank.
     const blocked = s.terrain?.nodeAt(14, 6);
-    expect(route.some((stop) => stop.node === blocked)).toBe(true);
+    expect(route.some((stop) => stop === blocked)).toBe(true);
     settlerAt(s, 14, 6, SOLDIER, P1);
 
     const { asks } = wedge(s, runner, OBSTRUCTED_REROUTE_TICKS);
 
     expect(asks).toEqual([OBSTRUCTED_REROUTE_TICKS]);
-    const taken = s.world.get(runner, PathRoute).waypoints;
+    const taken = s.world.get(runner, PathRoute).nodes;
     expect(taken).not.toBe(route);
-    expect(taken.some((stop) => stop.node === blocked)).toBe(false);
+    expect(taken.some((stop) => stop === blocked)).toBe(false);
     expect(s.world.get(runner, Obstructed).hold).toBe(0);
   });
 
@@ -165,7 +167,7 @@ describe('unit body collision - grind reroutes', () => {
     const runner = settlerAt(s, 4, 6, SOLDIER, P0);
     orderTo(s, runner, 16, 6);
     s.step();
-    const route = s.world.get(runner, PathRoute).waypoints;
+    const route = s.world.get(runner, PathRoute).nodes;
     const facing = s.world.mut(runner, WalkFacing);
     facing.direction = facing.target;
     for (let tick = 0; tick < OBSTRUCTED_REROUTE_TICKS; tick++) {
@@ -175,7 +177,7 @@ describe('unit body collision - grind reroutes', () => {
 
     drainPathRequests(s.world, ctxOf(s), terrain, SPENT_BUDGET);
 
-    expect(s.world.get(runner, PathRoute).waypoints).toBe(route);
+    expect(s.world.get(runner, PathRoute).nodes).toBe(route);
     expect(s.world.get(runner, PathRequest).grind).toBe(true);
   });
 
@@ -186,7 +188,7 @@ describe('unit body collision - grind reroutes', () => {
     const runner = settlerAt(s, 4, 6, SOLDIER, P0);
     orderTo(s, runner, 16, 6);
     s.step();
-    const route = s.world.get(runner, PathRoute).waypoints;
+    const route = s.world.get(runner, PathRoute).nodes;
     const facing = s.world.mut(runner, WalkFacing);
     facing.direction = facing.target;
     for (let tick = 0; tick < OBSTRUCTED_REROUTE_TICKS; tick++) {
@@ -199,14 +201,14 @@ describe('unit body collision - grind reroutes', () => {
     const to = route[passed + 1];
     if (from === undefined || to === undefined) throw new Error('a route of several legs expected');
     const at = s.world.mut(runner, Position);
-    at.x = fx.div(fx.add(from.x, to.x), fx.fromInt(2));
-    at.y = fx.div(fx.add(from.y, to.y), fx.fromInt(2));
+    at.x = fx.div(fx.add(stopX(terrain.width, from), stopX(terrain.width, to)), fx.fromInt(2));
+    at.y = fx.div(fx.add(stopY(terrain.width, from), stopY(terrain.width, to)), fx.fromInt(2));
     s.world.mut(runner, PathFollow).index = passed + 1;
 
     pathfindingSystem(s.world, ctxOf(s));
 
     expect(s.world.has(runner, PathRequest)).toBe(false);
-    expect(s.world.get(runner, PathRoute).waypoints).toBe(route);
+    expect(s.world.get(runner, PathRoute).nodes).toBe(route);
     expect(s.world.get(runner, PathFollow).index).toBe(passed + 1);
   });
 
@@ -217,7 +219,7 @@ describe('unit body collision - grind reroutes', () => {
       orderTo(s, runner, 16, 6);
       s.run(LEG_TICKS_IN);
       const follow = s.world.get(runner, PathFollow);
-      const start = s.world.get(runner, PathRoute).waypoints[follow.index - 1]?.node;
+      const start = s.world.get(runner, PathRoute).nodes[follow.index - 1];
       const goal = s.world.get(runner, MoveGoal).cell;
       if (start === undefined) throw new Error('a walker on a leg expected');
       // Shoved round mid-leg: the restarted leg has to turn back toward its stop.
@@ -233,7 +235,7 @@ describe('unit body collision - grind reroutes', () => {
     const legOf = (s: Simulation) => {
       const { index, bootsDegree, ...leg } = s.world.get(runnerOf(s), PathFollow);
       void bootsDegree;
-      return { leg, stop: s.world.get(runnerOf(s), PathRoute).waypoints[index] };
+      return { leg, stop: s.world.get(runnerOf(s), PathRoute).nodes[index] };
     };
 
     expect(held.world.has(runnerOf(held), PathRequest)).toBe(false);

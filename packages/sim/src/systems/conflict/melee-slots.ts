@@ -250,13 +250,13 @@ export class MeleeSlots {
     const here = entityNode(this.world, this.terrain, chaser.entity);
     const there = entityNode(this.world, this.terrain, prior.entity);
     const follow = this.world.tryGet(prior.entity, PathFollow);
-    const route = this.world.tryGet(prior.entity, PathRoute)?.waypoints;
+    const route = this.world.tryGet(prior.entity, PathRoute)?.nodes;
     if (follow !== undefined && route !== undefined) {
       const end = liveStepEnd(follow.index, route);
-      if (end !== undefined && route[end]?.node === cell) return false;
+      if (end !== undefined && route[end] === cell) return false;
       // Yielding stops the walker where its live step ends, or where it stands on a node's centre: never on
       // a node a body stands on, which a walker crossing a friend would share with him.
-      const rest = end === undefined || onNodeCentre(this.world, prior.entity) ? there : route[end]?.node;
+      const rest = end === undefined || onNodeCentre(this.world, prior.entity) ? there : route[end];
       this.standing ??= standingFighterPosts(this.world, this.ctx.content, this.terrain);
       if (rest === undefined || this.standing.has(rest)) return false;
     }

@@ -38,14 +38,7 @@ it.each(['straight', 'diagonal-first', 'diagonal-second', 'replace-stop'] as con
     sim.enqueueSetup({ kind: 'moveUnit', entity: e, x: 20, y: 4 });
     sim.step();
     expect(sim.world.get(e, PathRequest).failed).toBe(true);
-    const follow = sim.world.get(e, PathFollow);
-    const stop = sim.world
-      .get(e, PathRoute)
-      .waypoints.slice(follow.index)
-      .find((p) => {
-        const c = positionOfNode(terrain.xOf(p.node), terrain.yOf(p.node));
-        return p.x === c.x && p.y === c.y;
-      });
+    const stop = sim.world.get(e, PathRoute).nodes[sim.world.get(e, PathFollow).index];
     if (stop === undefined) throw new Error('safe stopping node');
     let lost = 0;
     sim.step();
@@ -59,7 +52,7 @@ it.each(['straight', 'diagonal-first', 'diagonal-second', 'replace-stop'] as con
     }
     expect(lost).toBe(1);
     expect(sim.world.get(e, Position)).toEqual(
-      kind === 'replace-stop' ? positionOfNode(2, 2) : { x: stop.x, y: stop.y },
+      kind === 'replace-stop' ? positionOfNode(2, 2) : positionOfNode(terrain.xOf(stop), terrain.yOf(stop)),
     );
     expect(sim.world.has(e, PathFollow)).toBe(false);
     sim.enqueueSetup({ kind: 'moveUnit', entity: e, x: 6, y: 4 });

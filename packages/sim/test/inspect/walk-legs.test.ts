@@ -12,11 +12,13 @@ import {
 import type { Entity } from '../../src/ecs/world.js';
 import { entityById, fx, Simulation, type SnapshotDelta, SnapshotMirror } from '../../src/index.js';
 import { positionAt } from '../../src/inspect/walk-legs.js';
+import type { HalfCellNode } from '../../src/nav/halfcell.js';
 import { clearNavState } from '../../src/systems/movement/nav-state.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
+import { routeOf } from '../fixtures/waypoints.js';
 import { P0, sim as separationSim, settlerAt, WOODCUTTER } from '../systems/movement/separation/support.js';
-import { followerAt, waypointAt } from '../systems/movement/system/support.js';
+import { followerAt, routeAt } from '../systems/movement/system/support.js';
 
 /**
  * A walker's read view announces each leg once and derives the steps between, so these runs check, after
@@ -70,11 +72,16 @@ function carriesPosition(delta: SnapshotDelta, mirror: SnapshotMirror, e: Entity
   return entityById(mirror.snapshot(), e)?.components.Position !== before && delta.tick > 0;
 }
 
-/** A settler walking a straight east-west lane at row `y` from column `from` to column `to`. */
-function walkerOnLane(sim: Simulation, from: number, to: number, y: number): Entity {
-  const e = settlerAt(sim, 0, 0, WOODCUTTER, P0);
-  sim.world.add(e, Position, { x: fx.fromFloat(from), y: fx.fromFloat(y) });
-  sim.world.add(e, PathRoute, { waypoints: [waypointAt(sim, from, y), waypointAt(sim, to, y)] });
+/** A settler walking one straight leg from node `from` to node `to`. */
+function walkerOnLane(sim: Simulation, from: HalfCellNode, to: HalfCellNode): Entity {
+  const terrain = sim.terrain;
+  if (terrain === undefined) throw new Error('mapped sim expected');
+  const e = settlerAt(sim, from.hx, from.hy, WOODCUTTER, P0);
+  sim.world.add(
+    e,
+    PathRoute,
+    routeOf(terrain, [terrain.nodeAt(from.hx, from.hy), terrain.nodeAt(to.hx, to.hy)]),
+  );
   sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
   return e;
 }
@@ -161,9 +168,16 @@ describe('walk legs', () => {
     const { run, walker } = walkingSim();
     midLeg(run, walker, 2);
     const here = run.sim.world.get(walker, Position);
-    run.sim.world.add(walker, PathRoute, {
-      waypoints: [waypointAt(run.sim, fx.toFloat(here.x), fx.toFloat(here.y)), waypointAt(run.sim, 1, 1)],
-    });
+    // From the stop it left, as routing keeps a departed leg's start ahead of a new route.
+    expect(fx.toFloat(here.x)).toBeGreaterThan(0.5);
+    run.sim.world.add(
+      walker,
+      PathRoute,
+      routeAt(run.sim, [
+        { x: 0.5, y: 0 },
+        { x: 1, y: 1 },
+      ]),
+    );
     run.sim.world.add(walker, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     while (run.sim.world.has(walker, PathFollow)) run.step();
   });
@@ -188,9 +202,10 @@ describe('walk legs', () => {
 
   it('send a walker pushed aside by passing traffic, and its leg again from there', () => {
     const sim = separationSim();
-    // Two lanes an eighth of a row apart, so the passing bodies overlap and split sideways.
-    const west = walkerOnLane(sim, 2, 8, 2.9375);
-    walkerOnLane(sim, 8, 2, 3.0625);
+    // Neighbouring parallel lanes through the lattice, closer than a body's width and walked in opposite
+    // directions, so the passing bodies overlap and split sideways.
+    const west = walkerOnLane(sim, { hx: 2, hy: 2 }, { hx: 14, hy: 10 });
+    walkerOnLane(sim, { hx: 15, hy: 10 }, { hx: 3, hy: 2 });
     const run = watched(sim);
     let carried = 0;
     while (sim.world.has(west, PathFollow)) {

@@ -19,7 +19,7 @@ import { layRoad } from '../../../../src/systems/roads/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { roughNodeMap } from '../../../fixtures/terrain.js';
 
-import { followerAt, grassMap, LAND_STEP_TICKS, pos, ticksToArrive, waypointAt } from './support.js';
+import { followerAt, grassMap, LAND_STEP_TICKS, pos, routeAt, ticksToArrive } from './support.js';
 
 /** A cell-long E/W walk east from node column 0: two half-column stops per cell. */
 const halfSteps = (cells: number): Array<{ x: number; y: number }> =>
@@ -114,14 +114,14 @@ describe('movementSystem - path following', () => {
   });
 
   it('adds heading changes to the same per-step cost on a bent route', () => {
-    // The E/W half column (34 px), the half-row edge and a diagonal edge's half (each an original
-    // 25.5 px step under the stagger) all cost one step of ticks, like the original's accumulator.
+    // The E/W half column (34 px), the half-row edge (an original 25.5 px step under the stagger) and a
+    // column step all cost one step of ticks, like the original's accumulator.
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 6) });
     const e = followerAt(sim, 1, 1, [
       { x: 1, y: 1 },
       { x: 1.5, y: 1 }, // E half column
       { x: 1.5, y: 1.5 }, // SW under the stagger
-      { x: 1.75, y: 2 }, // S: world X stays constant
+      { x: 1.5, y: 2.5 }, // S: a column step, world X constant
     ]);
     expect(ticksToArrive(sim, e)).toBe(3 * LAND_STEP_TICKS + 2); // E → SW: three sectors, two held ticks
   });
@@ -130,7 +130,7 @@ describe('movementSystem - path following', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const e = sim.world.create();
     sim.world.add(e, Position, { x: fx.fromFloat(0.25), y: fx.fromInt(0) });
-    sim.world.add(e, PathRoute, { waypoints: [waypointAt(sim, 0.5, 0)] });
+    sim.world.add(e, PathRoute, routeAt(sim, [{ x: 0.5, y: 0 }]));
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     expect(ticksToArrive(sim, e)).toBe(LAND_STEP_TICKS + 2); // initial SW → E
     expect(pos(sim, e)).toEqual({ x: 0.5, y: 0 });
@@ -179,7 +179,7 @@ describe('movementSystem - arrival in place', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(2, 1) });
     const e = sim.world.create();
     sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(e, PathRoute, { waypoints: [waypointAt(sim, 0, 0)] });
+    sim.world.add(e, PathRoute, routeAt(sim, [{ x: 0, y: 0 }]));
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     sim.step();
     expect(pos(sim, e)).toEqual({ x: 0, y: 0 });

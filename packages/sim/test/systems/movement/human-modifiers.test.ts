@@ -16,7 +16,7 @@ import { nextWalkDirection } from '../../../src/systems/movement/turning.js';
 import { walkStepModifiersOf } from '../../../src/systems/movement/walk-cost.js';
 import { testContent } from '../../fixtures/content.js';
 import { settlerAt } from '../../fixtures/settler.js';
-import { followerAt, grassMap, pos, ticksToArrive, waypointAt } from './system/support.js';
+import { followerAt, grassMap, pos, routeAt, ticksToArrive } from './system/support.js';
 
 describe('human walk modifiers', () => {
   const content = {
@@ -122,7 +122,7 @@ describe('human turning', () => {
       sim.world.mut(e, Position).y = fx.fromFloat(0.001);
       if (singleStop) {
         const route = sim.world.get(e, PathRoute);
-        sim.world.add(e, PathRoute, { waypoints: route.waypoints.slice(1) });
+        sim.world.add(e, PathRoute, { width: route.width, nodes: route.nodes.slice(1) });
         sim.world.mut(e, PathFollow).index = 0;
       }
       sim.step();
@@ -161,7 +161,14 @@ describe('human turning', () => {
     expect(pos(sim, e).x).toBe(0.125);
     expect(ticksToArrive(sim, e)).toBe(6); // 8 move ticks + 2 held turn ticks total
     expect(sim.world.get(e, WalkFacing)).toEqual({ direction: 0, target: 0 });
-    sim.world.add(e, PathRoute, { waypoints: [waypointAt(sim, 0.5, 0), waypointAt(sim, 0, 0)] });
+    sim.world.add(
+      e,
+      PathRoute,
+      routeAt(sim, [
+        { x: 0.5, y: 0 },
+        { x: 0, y: 0 },
+      ]),
+    );
     sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     expect(ticksToArrive(sim, e)).toBe(11); // four-sector reversal adds three ticks
   });

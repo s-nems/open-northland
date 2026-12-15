@@ -227,7 +227,7 @@ describe('e2e game-level: scenario harness', () => {
   it('the standing-atomic invariant names an action played along a walk', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const walker = sim.world.create();
-    sim.world.add(walker, components.PathRoute, { waypoints: [] });
+    sim.world.add(walker, components.PathRoute, { width: 0, nodes: [] });
     sim.world.add(walker, components.PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     components.addCurrentAtomic(sim.world, walker, {
       atomicId: BUILD_GUIDE,

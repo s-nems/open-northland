@@ -9,6 +9,8 @@ import {
   PathRoute,
   PlayerOrder,
   Position,
+  stopX,
+  stopY,
   WALK_DIRECTION,
   WalkFacing,
 } from '../../../src/components/index.js';
@@ -48,7 +50,11 @@ const WATER = 1;
 /** Exact quarter-tile fixed-point values - node positions land on quarters (ONE % 4 === 0). */
 const Q = (n: number): number => (n * ONE) / 4;
 
-/** A flat all-grass NODE grid of the given dimensions. */
+/** `e`'s route stops, each with the position of its node's centre. */
+function stopsOf(sim: Simulation, e: Entity): { x: number; y: number; node: NodeId }[] {
+  const { width, nodes } = sim.world.get(e, PathRoute);
+  return nodes.map((node) => ({ x: stopX(width, node), y: stopY(width, node), node }));
+}
 
 /** Build a mapped sim, returning it plus a helper to enqueue a request on a fresh entity. */
 function mappedSim(map: TerrainMap): { sim: Simulation; request: (start: number, goal: number) => Entity } {
@@ -75,7 +81,7 @@ describe('pathfindingSystem - request to PathFollow handoff', () => {
     // Row 0 (even): node hx sits at grid x = hx/2 - half-tile pitch, no stagger. Each stop carries its
     // node, whose roughness paces the step off it.
     const node = (hx: number): number => sim.terrain?.nodeAt(hx, 0) as number;
-    expect(sim.world.get(e, PathRoute).waypoints).toEqual([
+    expect(stopsOf(sim, e)).toEqual([
       { x: Q(0), y: Q(0), node: node(0) },
       { x: Q(2), y: Q(0), node: node(1) },
       { x: Q(4), y: Q(0), node: node(2) },
@@ -91,7 +97,7 @@ describe('pathfindingSystem - request to PathFollow handoff', () => {
     const e = request(c, c);
     sim.step();
     // Node (1,1): world ½ + ¼ (an odd row), row ½ (stagger ¼) → grid x = ¾ − ¼ = ½.
-    expect(sim.world.get(e, PathRoute).waypoints).toEqual([{ x: Q(2), y: Q(2), node: c }]);
+    expect(stopsOf(sim, e)).toEqual([{ x: Q(2), y: Q(2), node: c }]);
     expect(sim.world.get(e, PathFollow).index).toBe(0);
   });
 
@@ -100,7 +106,7 @@ describe('pathfindingSystem - request to PathFollow handoff', () => {
     const { sim, request } = mappedSim(grassMap(5, 5));
     const e = request(sim.terrain?.nodeAt(2, 1) as number, sim.terrain?.nodeAt(3, 3) as number);
     sim.step();
-    expect(sim.world.get(e, PathRoute).waypoints).toEqual([
+    expect(stopsOf(sim, e)).toEqual([
       { x: Q(4), y: Q(2), node: sim.terrain?.nodeAt(2, 1) }, // node (2,1): 1¼ − ¼
       { x: Q(4), y: Q(4), node: sim.terrain?.nodeAt(3, 2) }, // node (3,2), row 1
       { x: Q(6), y: Q(6), node: sim.terrain?.nodeAt(3, 3) }, // node (3,3): 1¾ − ¼
@@ -112,7 +118,7 @@ describe('pathfindingSystem - request to PathFollow handoff', () => {
     const { sim, request } = mappedSim(grassMap(5, 5));
     const e = request(sim.terrain?.nodeAt(2, 0) as number, sim.terrain?.nodeAt(3, 2) as number);
     sim.step();
-    expect(sim.world.get(e, PathRoute).waypoints).toEqual([
+    expect(stopsOf(sim, e)).toEqual([
       { x: Q(4), y: Q(0), node: sim.terrain?.nodeAt(2, 0) }, // node (2,0)
       { x: Q(4), y: Q(2), node: sim.terrain?.nodeAt(2, 1) }, // node (2,1): 1¼ − ¼
       { x: Q(4), y: Q(4), node: sim.terrain?.nodeAt(3, 2) }, // node (3,2): row 1, grid x = 1½ − ½
@@ -124,14 +130,14 @@ describe('pathfindingSystem - request to PathFollow handoff', () => {
     const { sim, request } = mappedSim(grassMap(5, 5));
     const e = request(sim.terrain?.nodeAt(3, 0) as number, sim.terrain?.nodeAt(2, 2) as number);
     sim.step();
-    expect(sim.world.get(e, PathRoute).waypoints.map((w) => w.node)).toEqual([
+    expect(sim.world.get(e, PathRoute).nodes).toEqual([
       sim.terrain?.nodeAt(3, 0),
       sim.terrain?.nodeAt(2, 1),
       sim.terrain?.nodeAt(2, 2),
     ]);
     const f = request(sim.terrain?.nodeAt(2, 1) as number, sim.terrain?.nodeAt(1, 3) as number);
     sim.step();
-    expect(sim.world.get(f, PathRoute).waypoints.map((w) => w.node)).toEqual([
+    expect(sim.world.get(f, PathRoute).nodes).toEqual([
       sim.terrain?.nodeAt(2, 1),
       sim.terrain?.nodeAt(2, 2),
       sim.terrain?.nodeAt(1, 3),
@@ -176,7 +182,7 @@ describe('pathfindingSystem - a person walks a column straight', () => {
     if (terrain === undefined) throw new Error('mapped sim expected');
     const e = walkerOn(sim, true);
     sim.step();
-    const stops = sim.world.get(e, PathRoute).waypoints.map((w) => terrain.coordsOf(w.node));
+    const stops = sim.world.get(e, PathRoute).nodes.map((n) => terrain.coordsOf(n));
     // Column steps down to the goal tail, whose two edges stay single.
     expect(stops).toEqual([
       { x: 4, y: 2 },
@@ -218,7 +224,7 @@ describe('pathfindingSystem - a person walks a column straight', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 20) });
     const e = walkerOn(sim, false);
     sim.step();
-    expect(sim.world.get(e, PathRoute).waypoints).toHaveLength(GOAL.hy - FROM.hy + 1);
+    expect(sim.world.get(e, PathRoute).nodes).toHaveLength(GOAL.hy - FROM.hy + 1);
   });
 });
 
@@ -257,11 +263,9 @@ describe('pathfindingSystem - failure handling', () => {
     const e = sim.world.create();
     if (sim.terrain === undefined) throw new Error('mapped sim expected');
     // A walker mid-route whose redirected goal turns out unreachable: the request is flagged, but
-    // the OLD route must keep playing out - dropping it froze the walker wherever it stood
-    // (possibly on a seam waypoint, off any centre) with a goal nothing would ever service again.
-    sim.world.add(e, PathRoute, {
-      waypoints: [{ x: fx.fromInt(9), y: fx.fromInt(9), node: sim.terrain.nodeAt(0, 0) }],
-    });
+    // the OLD route must keep playing out - dropping it froze the walker wherever it stood, possibly
+    // mid-step, with a goal nothing would ever service again.
+    sim.world.add(e, PathRoute, { width: sim.terrain.width, nodes: [sim.terrain.nodeAt(0, 0)] });
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     sim.world.add(e, PathRequest, {
       start: sim.terrain?.nodeAt(0, 0) as NodeId,
@@ -360,8 +364,8 @@ describe('pathfindingSystem - corridor handover', () => {
     // The second request is served only while the first left the budget unspent.
     drainPathRequests(sim.world, ctx, terrain, flood.explored / 2);
 
-    expect(sim.world.get(walker, PathRoute).waypoints.at(-1)?.node).toBe(goal);
-    expect(sim.world.get(walker, PathRoute).waypoints.length).toBeLessThanOrEqual(mapWide?.length ?? 0);
+    expect(sim.world.get(walker, PathRoute).nodes.at(-1)).toBe(goal);
+    expect(sim.world.get(walker, PathRoute).nodes.length).toBeLessThanOrEqual(mapWide?.length ?? 0);
     expect(sim.world.has(next, PathRequest)).toBe(false);
   });
 });
@@ -444,7 +448,7 @@ describe('pathfindingSystem - a group move shares one route', () => {
 
     members.forEach((e, i) => {
       expect(sim.world.has(e, PathRequest)).toBe(false);
-      const nodes = sim.world.get(e, PathRoute).waypoints.map((w) => w.node);
+      const nodes = sim.world.get(e, PathRoute).nodes;
       expect(nodes[0]).toBe(requests[i]?.start);
       expect(nodes[nodes.length - 1]).toBe(requests[i]?.goal); // the formation keeps its spots
     });
@@ -456,9 +460,7 @@ describe('pathfindingSystem - a group move shares one route', () => {
       throw new Error('a march has members');
     }
     drainPathRequests(alone.sim.world, alone.ctx, alone.ctx.terrain, soloCost);
-    expect(sim.world.get(lead, PathRoute).waypoints).toEqual(
-      alone.sim.world.get(soloLead, PathRoute).waypoints,
-    );
+    expect(sim.world.get(lead, PathRoute).nodes).toEqual(alone.sim.world.get(soloLead, PathRoute).nodes);
   });
 
   it('starts the whole march in one drain even when the first route alone spends the budget', () => {
@@ -639,8 +641,8 @@ describe('pathfindingSystem - mid-walk reroute', () => {
         failed: false,
       });
       sim.step();
-      const stops = sim.world.get(e, PathRoute).waypoints;
-      expect(stops[sim.world.get(e, PathFollow).index]?.node).toBe(terrain.nodeAt(1, 0));
+      const stops = sim.world.get(e, PathRoute).nodes;
+      expect(stops[sim.world.get(e, PathFollow).index]).toBe(terrain.nodeAt(1, 0));
       expect(sim.world.get(e, Position).x).toBe(fx.fromFloat((6 + i) / 16));
     }
     sim.step();
@@ -675,7 +677,7 @@ describe('pathfindingSystem - mid-walk reroute', () => {
       reorder(world, e, 60);
       world.run(30);
     }
-    expect(sim.world.get(e, PathRoute).waypoints.length).toBeGreaterThan(40); // past the long-walk distance
+    expect(sim.world.get(e, PathRoute).nodes.length).toBeGreaterThan(40); // past the long-walk distance
     expect(restored.hashState()).toBe(sim.hashState());
     expect(sim.world.verifyCaches()).toEqual([]);
   });
@@ -744,7 +746,7 @@ describe('pathfindingSystem - mid-walk reroute', () => {
 
     reorder(sim, e, 16); // further along the SAME heading
     sim.step();
-    expect(sim.world.get(e, PathRoute).waypoints.at(-1)?.node).toBe(sim.terrain?.nodeAt(16, 0));
+    expect(sim.world.get(e, PathRoute).nodes.at(-1)).toBe(sim.terrain?.nodeAt(16, 0));
     expect(sim.world.get(e, PathFollow).index).toBe(1); // the fresh route's first leg, from where the walker stands
     expect(sim.world.get(e, Position).x).toBeGreaterThan(before);
   });
@@ -756,7 +758,7 @@ describe('pathfindingSystem - mid-walk reroute', () => {
 
     reorder(sim, e, 0); // flip: back west
     sim.step();
-    expect(sim.world.get(e, PathRoute).waypoints.at(-1)?.node).toBe(sim.terrain?.nodeAt(0, 0));
+    expect(sim.world.get(e, PathRoute).nodes.at(-1)).toBe(sim.terrain?.nodeAt(0, 0));
     sim.run(4); // the heading change occupies its intermediate turn ticks
     expect(sim.world.get(e, Position).x).toBeLessThan(before);
   });
@@ -798,6 +800,6 @@ describe('pathfindingSystem - runs inside the real schedule before movement', ()
     sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
     sim.step();
     expect(sim.world.has(e, PathFollow)).toBe(true);
-    expect(sim.world.get(e, PathRoute).waypoints.length).toBe(3);
+    expect(sim.world.get(e, PathRoute).nodes.length).toBe(3);
   });
 });

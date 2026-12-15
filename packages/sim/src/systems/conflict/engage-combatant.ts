@@ -446,7 +446,7 @@ function pullUpInReach(
   weapon: ArmedWith,
 ): boolean {
   const follow = world.tryGet(e, PathFollow);
-  const stop = follow === undefined ? undefined : world.tryGet(e, PathRoute)?.waypoints[follow.index]?.node;
+  const stop = follow === undefined ? undefined : world.tryGet(e, PathRoute)?.nodes[follow.index];
   const goal = world.tryGet(e, MoveGoal)?.cell;
   const order = world.tryGet(e, AttackOrder);
   if (goal !== undefined && order?.target === target && order.breach?.stand === goal) return false;

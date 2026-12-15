@@ -31,8 +31,8 @@ import {
   grassMap,
   LAND_STEP_TICKS,
   LAND_STEP_TICKS_SHOD,
+  routeAt,
   ticksToArrive,
-  waypointAt,
 } from './support.js';
 
 // Worn boots take two ticks off every step until the pair is spent, and every node left spends its
@@ -184,7 +184,7 @@ describe('movementSystem - worn boots', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
     const e = settlerAt(sim, { jobType: 1, position: { x: fx.fromInt(0), y: fx.fromInt(0) } });
     sim.world.add(e, WalkFacing, { direction: 0, target: 0 });
-    sim.world.add(e, PathRoute, { waypoints: WALK.slice(0, 2).map((w) => waypointAt(sim, w.x, w.y)) });
+    sim.world.add(e, PathRoute, routeAt(sim, WALK.slice(0, 2)));
     sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     wearBoots(sim, e, SHOES, fx.div(fx.fromInt(SHOE_POINTS - 1), fx.fromInt(SHOE_POINTS)));
     sim.step();
@@ -248,7 +248,7 @@ describe('movementSystem - worn boots', () => {
     const walked = (carrying: boolean, shod: boolean, flags = 0): number => {
       const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
       const e = settlerAt(sim, { jobType: 1, position: { x: fx.fromInt(0), y: fx.fromInt(0) } });
-      sim.world.add(e, PathRoute, { waypoints: WALK.map((w) => waypointAt(sim, w.x, w.y)) });
+      sim.world.add(e, PathRoute, routeAt(sim, WALK));
       sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
       if (carrying) sim.world.add(e, Carrying, { goodType: 1, amount: 1 });
       if (shod) wearBoots(sim, e, SHOES);

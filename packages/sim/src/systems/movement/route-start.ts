@@ -84,5 +84,5 @@ export function grindStartCell(
   y: Fixed,
   traversal: Traversal,
 ): NodeId {
-  return liveColumnStep(world, e)?.[0].node ?? routeStartCell(terrain, x, y, traversal);
+  return liveColumnStep(world, e)?.from ?? routeStartCell(terrain, x, y, traversal);
 }

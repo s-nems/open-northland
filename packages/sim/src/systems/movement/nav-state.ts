@@ -7,9 +7,10 @@ import {
   StandIn,
   Stranded,
   settleWalkWear,
+  stopPoint,
   WalkFacing,
-  type Waypoint,
 } from '../../components/index.js';
+import type { Fixed } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import {
   nodeHxOfPosition,
@@ -61,17 +62,21 @@ export function dropPath(world: World, e: Entity): void {
  *  re-timed and charged again, and the walker turns toward the stop it walks to. */
 export function restartLeg(world: World, e: Entity): void {
   const index = world.tryGet(e, PathFollow)?.index;
-  const target = index === undefined ? undefined : world.tryGet(e, PathRoute)?.waypoints[index];
+  const route = world.tryGet(e, PathRoute);
+  const target = index === undefined ? undefined : route?.nodes[index];
   const position = world.tryGet(e, Position);
-  if (target === undefined || position === undefined) return;
+  if (route === undefined || target === undefined || position === undefined) return;
   const follow = world.mutUnseen(e, PathFollow);
   follow.legElapsed = 0;
   follow.legStartedAt = undefined;
   follow.legCost = 0;
   follow.legPace = undefined;
   follow.departureCharged = undefined;
-  if (world.has(e, WalkFacing)) beginWalkTurn(world, e, position, target);
+  if (world.has(e, WalkFacing)) beginWalkTurn(world, e, position, stopPoint(route.width, target, turnTarget));
 }
+
+/** {@link restartLeg}'s turn target, reused so a restart allocates none. */
+const turnTarget = { x: 0 as Fixed, y: 0 as Fixed };
 
 /** Re-aim `e`'s live route at `dest`. PathFollow survives so the routing splice carries the gait through
  *  the turn; clearing it would reset the gait to zero on every re-aim. An unchanged goal is left alone so
@@ -90,7 +95,7 @@ export function stopAtNextNode(world: World, e: Entity): boolean {
   world.remove(e, PathRequest);
   world.remove(e, Stranded);
   const follow = world.tryGet(e, PathFollow);
-  const stops = world.tryGet(e, PathRoute)?.waypoints;
+  const stops = world.tryGet(e, PathRoute)?.nodes;
   const p = world.tryGet(e, Position);
   if (follow === undefined || stops === undefined || p === undefined) {
     dropPath(world, e);
@@ -107,12 +112,12 @@ export function stopAtNextNode(world: World, e: Entity): boolean {
     dropPath(world, e);
     return false;
   }
-  if (end + 1 < stops.length) world.mut(e, PathRoute).waypoints = stops.slice(0, end + 1);
+  if (end + 1 < stops.length) world.mut(e, PathRoute).nodes = stops.slice(0, end + 1);
   return true;
 }
 
 /** The index of the stop that ends a walker's live lattice step, the one the leg toward `index` heads
  *  for: every stop is a node centre. Undefined past the route's end. */
-export function liveStepEnd(index: number, stops: readonly Waypoint[]): number | undefined {
+export function liveStepEnd(index: number, stops: readonly NodeId[]): number | undefined {
   return index < stops.length ? index : undefined;
 }

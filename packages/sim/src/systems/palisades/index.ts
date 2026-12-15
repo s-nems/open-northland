@@ -286,7 +286,7 @@ function columnStepperThrough(
       for (const settler of byNode.at(near.hx, near.hy)) {
         const step = liveColumnStep(world, settler);
         if (step === undefined) continue;
-        for (const middle of columnStepMiddles(terrain, step[0].node, step[1].node)) {
+        for (const middle of columnStepMiddles(terrain, step.from, step.to)) {
           if (middle !== undefined && cells.has(middle)) return true;
         }
       }

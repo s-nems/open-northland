@@ -5,10 +5,11 @@ import {
   PathRoute,
   Position,
   Stranded,
+  stopX,
+  stopY,
   UnreachableGoals,
   VehicleYardRefusals,
   WalkFacing,
-  type Waypoint,
 } from '../../components/index.js';
 import type { Fixed } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -66,10 +67,9 @@ export function invalidateRoutesThrough(
   const closed = nodeBoundsOf(terrain, cells);
   const crossing: { e: Entity; stop: number }[] = [];
   for (const e of walkersWhoseRoutesMeet(world, terrain, closed)) {
-    const waypoints = world.get(e, PathRoute).waypoints;
     const stop = firstStopInto(
       terrain,
-      waypoints,
+      world.get(e, PathRoute).nodes,
       world.get(e, PathFollow).index,
       world.get(e, Position).y,
       cells,
@@ -86,19 +86,19 @@ export function invalidateRoutesThrough(
  *  column step again while one of the two stays open. */
 function firstStopInto(
   terrain: TerrainGraph,
-  waypoints: readonly Waypoint[],
+  nodes: readonly NodeId[],
   from: number,
   y: Fixed,
   cells: ReadonlySet<NodeId>,
 ): number | null {
-  for (let at = from; at < waypoints.length; at++) {
-    const stop = waypoints[at];
+  for (let at = from; at < nodes.length; at++) {
+    const stop = nodes[at];
     if (stop === undefined) continue;
-    if (cells.has(stop.node)) return at;
-    const previous = waypoints[at - 1];
-    if (previous === undefined || !isColumnStep(terrain, previous.node, stop.node)) continue;
-    if (at === from && passedSkippedRow(terrain, previous.node, stop.node, y)) continue;
-    for (const middle of columnStepMiddles(terrain, previous.node, stop.node)) {
+    if (cells.has(stop)) return at;
+    const previous = nodes[at - 1];
+    if (previous === undefined || !isColumnStep(terrain, previous, stop)) continue;
+    if (at === from && passedSkippedRow(terrain, previous, stop, y)) continue;
+    for (const middle of columnStepMiddles(terrain, previous, stop)) {
       if (middle !== undefined && cells.has(middle)) return at;
     }
   }
@@ -120,15 +120,15 @@ function passedSkippedRow(terrain: TerrainGraph, from: NodeId, to: NodeId, y: Fi
 function haltBefore(world: World, terrain: TerrainGraph, e: Entity, stop: number): void {
   const route = world.mut(e, PathFollow);
   const path = world.mut(e, PathRoute);
-  const waypoints = path.waypoints;
+  const nodes = path.nodes;
   if (stop > route.index) {
-    path.waypoints = waypoints.slice(0, stop);
+    path.nodes = nodes.slice(0, stop);
   } else {
-    const back = waypoints[route.index - 1];
+    const back = nodes[route.index - 1];
     if (back === undefined) {
       dropPath(world, e);
     } else {
-      path.waypoints = [back];
+      path.nodes = [back];
       route.index = 0;
       route.legElapsed = 0;
       route.legStartedAt = undefined;
@@ -137,8 +137,8 @@ function haltBefore(world: World, terrain: TerrainGraph, e: Entity, stop: number
       route.departureCharged = undefined;
       // A walker without a turn heading is drawn facing the stop it walks toward, now the one behind it.
       const turns = world.has(e, WalkFacing);
-      route.towardX = turns ? undefined : back.x;
-      route.towardY = turns ? undefined : back.y;
+      route.towardX = turns ? undefined : stopX(path.width, back);
+      route.towardY = turns ? undefined : stopY(path.width, back);
     }
   }
   requestFromHere(world, terrain, e, true);
@@ -152,7 +152,7 @@ function requestFromHere(world: World, terrain: TerrainGraph, e: Entity, retainS
   // A closing may have turned the live leg back. Search from the end of that safe prefix,
   // not a nearby bracket which could lie on or beyond the newly closed cells.
   const safeEnd =
-    retainSafePrefix && world.has(e, PathFollow) ? world.get(e, PathRoute).waypoints.at(-1)?.node : undefined;
+    retainSafePrefix && world.has(e, PathFollow) ? world.get(e, PathRoute).nodes.at(-1) : undefined;
   world.add(e, PathRequest, {
     start: safeEnd ?? routeStartCell(terrain, p.x, p.y, settlerTraversal(world, e)),
     goal,

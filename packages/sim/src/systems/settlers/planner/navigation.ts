@@ -23,9 +23,9 @@ function needsVisit(world: World, e: Entity): boolean {
   const goal = world.tryGet(e, MoveGoal);
   if (goal === undefined || world.has(e, PathRequest)) return false;
   if (!world.has(e, PathFollow)) return true;
-  const stops = world.get(e, PathRoute).waypoints;
-  // A route ends on the centre of its last path node, which that waypoint carries.
-  return stops[stops.length - 1]?.node !== goal.cell;
+  const stops = world.get(e, PathRoute).nodes;
+  // A route ends on the centre of its last stop's node.
+  return stops[stops.length - 1] !== goal.cell;
 }
 
 /** The goal holders {@link needsVisit} names, in ascending id, kept from a change feed so the planner

@@ -90,7 +90,7 @@ export function haltBeside(world: World, terrain: TerrainGraph, walker: Entity):
 /** The node {@link stopAtNextNode} would halt `walker` on, when its route goes on past that node. */
 function haltMidRoute(world: World, terrain: TerrainGraph, walker: Entity): HalfCellNode | undefined {
   const follow = world.tryGet(walker, PathFollow);
-  const stops = world.tryGet(walker, PathRoute)?.waypoints;
+  const stops = world.tryGet(walker, PathRoute)?.nodes;
   const p = world.tryGet(walker, Position);
   if (follow === undefined || stops === undefined || p === undefined) return undefined;
   const here = nodeOfPosition(p.x, p.y);
@@ -99,7 +99,7 @@ function haltMidRoute(world: World, terrain: TerrainGraph, walker: Entity): Half
   const end = liveStepEnd(follow.index, stops);
   if (end === undefined || end + 1 >= stops.length) return undefined;
   const stop = stops[end];
-  return stop === undefined ? undefined : { hx: terrain.xOf(stop.node), hy: terrain.yOf(stop.node) };
+  return stop === undefined ? undefined : { hx: terrain.xOf(stop), hy: terrain.yOf(stop) };
 }
 
 /**

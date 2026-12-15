@@ -14,6 +14,7 @@ import {
   Position,
   WalkFacing,
 } from '../../../../src/components/index.js';
+import { ZERO } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { exportSaveGame, fx, ONE, restoreSimulation, Simulation } from '../../../../src/index.js';
 import { HALF_COLUMN, worldDistance } from '../../../../src/nav/world-metric.js';
@@ -160,12 +161,12 @@ describe('movementSystem - constant pace: no ramp, corner loss or brake', () => 
 });
 
 describe('movementSystem - per-entity movement timing', () => {
-  it('an animal step period counts every half-cell step, including a short vertical one', () => {
+  it('an animal step period counts every half-cell step, including a shorter row step', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 4) });
     const e = followerAt(sim, 0, 0, [
       { x: 0, y: 0 },
       { x: 0.5, y: 0 },
-      { x: 0.25, y: 0.5 },
+      { x: 0, y: 0.5 },
     ]);
     sim.world.add(e, MoveStepPeriod, { ticks: 8 });
     for (let i = 0; i < 7; i++) sim.step();
@@ -299,14 +300,23 @@ describe('movementSystem - per-entity movement timing', () => {
     // An explicit `ONE/duration` pace can truncate to 2 ulps (duration 30000) or even 0
     // (duration > 65536); an unguarded 0-ulp gait would make no progress, ever - the walker never moves and the
     // path never completes. The one-ULP gait floor keeps such a walker absurdly slow but the sim total.
-    // Short legs so the crawl fits a bounded test.
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const twoUlpWalker = followerAt(sim, 0, 0, [{ x: 0.002, y: 0 }]); // 131-ulp leg
+    // Short legs so the crawl fits a bounded test: each walker stands a 131-ulp crawl short of its stop,
+    // west of it or north-west.
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 2) });
+    const crawl = fx.fromFloat(0.002);
+    const crawlerTo = (stop: { x: number; y: number }, diagonal: boolean): Entity => {
+      const e = followerAt(sim, 0, 0, [stop]);
+      const at = sim.world.mut(e, Position);
+      at.x = fx.sub(fx.fromFloat(stop.x), crawl);
+      at.y = fx.sub(fx.fromFloat(stop.y), diagonal ? crawl : ZERO);
+      return e;
+    };
+    const twoUlpWalker = crawlerTo({ x: 0.5, y: 0 }, false);
     sim.world.add(twoUlpWalker, MoveSpeed, { perTick: fx.div(ONE, fx.fromInt(30000)) });
     expect(ticksToArrive(sim, twoUlpWalker, 500)).toBeGreaterThan(0);
-    expect(sim.world.get(twoUlpWalker, Position).x).toBe(fx.fromFloat(0.002)); // the arrival snap, bit-exact
+    expect(sim.world.get(twoUlpWalker, Position).x).toBe(fx.fromFloat(0.5)); // the arrival snap, bit-exact
 
-    const zeroGaitWalker = followerAt(sim, 0, 0, [{ x: 0.002, y: 0 }]);
+    const zeroGaitWalker = crawlerTo({ x: 0.5, y: 0 }, false);
     sim.world.add(zeroGaitWalker, MoveSpeed, { perTick: fx.div(ONE, fx.fromInt(70000)) });
     expect(sim.world.get(zeroGaitWalker, MoveSpeed).perTick).toBe(0); // the truncated-to-zero mint
     expect(ticksToArrive(sim, zeroGaitWalker, 500)).toBeGreaterThan(0); // floored to 1 ulp/tick
@@ -315,12 +325,12 @@ describe('movementSystem - per-entity movement timing', () => {
     // 1-ulp step truncates to (0,0) - without stepTowardPoint's dominant-component ulp guard this
     // walker stalled forever (the arrival snap needs dist <= speed, which a stationary walker never
     // reaches). The guard advances one grid ulp per tick, so the crawl still terminates.
-    const diagonalWalker = followerAt(sim, 0, 0, [{ x: 0.002, y: 0.002 }]);
+    const diagonalWalker = crawlerTo({ x: 0.5, y: 0.5 }, true);
     sim.world.add(diagonalWalker, MoveSpeed, { perTick: fx.div(ONE, fx.fromInt(70000)) });
     expect(ticksToArrive(sim, diagonalWalker, 1000)).toBeGreaterThan(0);
     const arrived = sim.world.get(diagonalWalker, Position);
-    expect(arrived.x).toBe(fx.fromFloat(0.002)); // the arrival snap, bit-exact
-    expect(arrived.y).toBe(fx.fromFloat(0.002));
+    expect(arrived.x).toBe(fx.fromFloat(0.5)); // the arrival snap, bit-exact
+    expect(arrived.y).toBe(fx.fromFloat(0.5));
   });
 
   it('reaches a one-tile waypoint in 16 ticks at ONE/16: the constant creature pace', () => {

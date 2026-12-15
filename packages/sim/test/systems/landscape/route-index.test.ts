@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { PathFollow, PathRoute, Position, type Waypoint } from '../../../src/components/index.js';
+import { PathFollow, PathRoute, Position } from '../../../src/components/index.js';
 import { type Entity, positionOfNode, Simulation } from '../../../src/index.js';
-import type { TerrainGraph } from '../../../src/nav/terrain/index.js';
+import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { walkersWhoseRoutesMeet } from '../../../src/systems/landscape/route-index.js';
 import { nodeBoundsOf, routeBoundsOf } from '../../../src/systems/movement/route-bounds.js';
 import { testContent } from '../../fixtures/content.js';
@@ -10,8 +10,8 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
 /** Wider than one block of the index, so routes land in several. */
 const MAP_NODES = 200;
 
-function routeOf(terrain: TerrainGraph, nodes: readonly (readonly [number, number])[]): Waypoint[] {
-  return nodes.map(([hx, hy]) => ({ ...positionOfNode(hx, hy), node: terrain.nodeAt(hx, hy) }));
+function nodesOf(terrain: TerrainGraph, nodes: readonly (readonly [number, number])[]): NodeId[] {
+  return nodes.map(([hx, hy]) => terrain.nodeAt(hx, hy));
 }
 
 it('answers the walkers whose route bounds meet a box in query order, scanned or indexed, as routes change', () => {
@@ -24,7 +24,7 @@ it('answers the walkers whose route bounds meet a box in query order, scanned or
     const [first] = nodes;
     world.add(e, Position, positionOfNode(first?.[0] ?? 0, first?.[1] ?? 0));
     world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-    world.add(e, PathRoute, { waypoints: routeOf(terrain, nodes) });
+    world.add(e, PathRoute, { width: terrain.width, nodes: nodesOf(terrain, nodes) });
     return e;
   };
   const near = walk([
@@ -51,7 +51,7 @@ it('answers the walkers whose route bounds meet a box in query order, scanned or
     );
     const met: Entity[] = [];
     for (const e of world.query(PathFollow, PathRoute, Position)) {
-      const box = routeBoundsOf(terrain, world.get(e, PathRoute).waypoints);
+      const box = routeBoundsOf(terrain, world.get(e, PathRoute).nodes);
       if (
         box.minX <= closed.maxX &&
         closed.minX <= box.maxX &&
@@ -79,14 +79,15 @@ it('answers the walkers whose route bounds meet a box in query order, scanned or
   expect(scan([[11, 11]])).toContain(near);
   // Set: a fresh route replaces the stored one.
   world.add(far, PathRoute, {
-    waypoints: routeOf(terrain, [
+    width: terrain.width,
+    nodes: nodesOf(terrain, [
       [151, 10],
       [153, 12],
     ]),
   });
   expect(scan([[152, 11]])).toContain(far);
   // Cut: the stored route's stops are replaced in place.
-  world.mut(far, PathRoute).waypoints = routeOf(terrain, [
+  world.mut(far, PathRoute).nodes = nodesOf(terrain, [
     [10, 11],
     [12, 13],
   ]);

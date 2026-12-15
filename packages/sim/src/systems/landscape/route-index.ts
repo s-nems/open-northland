@@ -69,7 +69,7 @@ function buildIndex(world: World, terrain: TerrainGraph): RouteIndex {
   const blockColumns = Math.ceil(terrain.width / BLOCK_NODES);
   for (const e of world.query(PathFollow, PathRoute)) {
     const ordinal = walkers.length;
-    const box = routeBoundsOf(terrain, world.get(e, PathRoute).waypoints);
+    const box = routeBoundsOf(terrain, world.get(e, PathRoute).nodes);
     walkers.push(e);
     bounds.push(box);
     // An empty route meets nothing.
@@ -101,7 +101,7 @@ function boundsMeet(a: NodeBounds, b: NodeBounds): boolean {
 function scanWalkers(world: World, terrain: TerrainGraph, closed: NodeBounds): Entity[] {
   const met: Entity[] = [];
   for (const e of world.query(PathFollow, PathRoute, Position))
-    if (boundsMeet(routeBoundsOf(terrain, world.get(e, PathRoute).waypoints), closed)) met.push(e);
+    if (boundsMeet(routeBoundsOf(terrain, world.get(e, PathRoute).nodes), closed)) met.push(e);
   return met;
 }
 

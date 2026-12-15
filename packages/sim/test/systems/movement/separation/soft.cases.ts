@@ -12,7 +12,8 @@ import {
   Position,
 } from '../../../../src/components/index.js';
 import { fx } from '../../../../src/core/fixed.js';
-import { positionOfNode } from '../../../../src/index.js';
+import type { Entity } from '../../../../src/ecs/world.js';
+import { positionOfNode, type Simulation } from '../../../../src/index.js';
 import { positionXOfWorld } from '../../../../src/nav/halfcell.js';
 import { HALF_ROW, worldDistance, worldX } from '../../../../src/nav/world-metric.js';
 import { separationSystem } from '../../../../src/systems/movement/collision/separation.js';
@@ -37,66 +38,73 @@ import {
  *  the other. */
 const SPACED_ARRIVAL = 2;
 
+/** Column `hx` of the lattice: its even-row nodes stand on one world column and its odd-row nodes a
+ *  quarter unit east, two lanes closer than a body's width. */
+const ABREAST_HX = 8;
+const EVEN_LANE_WX = fx.fromInt(ABREAST_HX / 2);
+const ODD_LANE_WX = fx.add(EVEN_LANE_WX, fx.fromFloat(0.25));
+/** A row between the lanes' nodes, where two walkers heading south stand abreast. */
+const ABREAST_Y = fx.fromFloat(3.25);
+
+/** Two walkers of `job` abreast at {@link ABREAST_Y}, the first on the even lane and the second on the odd
+ *  one, each following a route the caller adds. */
+function abreastOnColumns(s: Simulation, job: number): [Entity, Entity] {
+  const walkers: [Entity, Entity] = [settlerAt(s, 6, 6, job, P0), settlerAt(s, 6, 6, job, P0)];
+  for (const [entity, lane] of [
+    [walkers[0], EVEN_LANE_WX],
+    [walkers[1], ODD_LANE_WX],
+  ] as const) {
+    s.world.add(entity, Position, { x: positionXOfWorld(lane, ABREAST_Y), y: ABREAST_Y });
+    s.world.add(entity, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
+  }
+  return walkers;
+}
+
 describe('unit body collision - soft and civilian traffic', () => {
   it.each(['shared-goal', 'first-engaged', 'second-engaged'] as const)(
     'aligned neighbours yield along their heading for %s',
     (situation) => {
       const s = sim();
-      const a = settlerAt(s, 6, 6, SOLDIER, P0);
-      const b = settlerAt(s, 6, 6, SOLDIER, P0);
-      const rows = [fx.fromFloat(2.875), fx.fromFloat(3.125)];
-      const startWX = fx.fromInt(3);
       const terrain = s.terrain;
       if (terrain === undefined) throw new Error('mapped separation fixture');
-      for (const [i, entity] of [a, b].entries()) {
-        const y = rows[i];
-        if (y === undefined) throw new Error('one position per walker');
-        s.world.add(entity, Position, { x: positionXOfWorld(startWX, y), y });
-        const goalY = situation === 'shared-goal' ? fx.fromInt(3) : y;
-        s.world.add(entity, PathRoute, {
-          waypoints: [
-            { x: positionXOfWorld(fx.fromInt(8), y), y, node: terrain.nodeAt(16, 6) },
-            { x: positionXOfWorld(fx.fromInt(10), goalY), y: goalY, node: terrain.nodeAt(20, 6) },
-          ],
-        });
-        s.world.add(entity, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-      }
+      const [a, b] = abreastOnColumns(s, SOLDIER);
+      // Each walks its own column south; a shared goal or an engagement puts them on one lane.
+      const column = (hy: number) => terrain.nodeAt(ABREAST_HX, hy);
+      s.world.add(a, PathRoute, { width: terrain.width, nodes: [column(8), column(10)] });
+      const bGoal = situation === 'shared-goal' ? column(10) : column(11);
+      s.world.add(b, PathRoute, { width: terrain.width, nodes: [column(9), bGoal] });
       if (situation !== 'shared-goal')
         s.world.add(situation === 'first-engaged' ? a : b, Engagement, { repathAt: 0 });
       separationSystem(s.world, ctxOf(s));
-      // A horizontal brake round-trips world Y through the fixed grid projection (at most two ulps),
+      // A vertical brake round-trips world X through the fixed grid projection (at most two ulps),
       // without the hundreds of ulps a lateral overlap split would apply here.
-      expect(Math.abs(s.world.get(a, Position).y - (rows[0] ?? 0))).toBeLessThanOrEqual(2);
-      expect(Math.abs(s.world.get(b, Position).y - (rows[1] ?? 0))).toBeLessThanOrEqual(2);
-      expect(worldX(s.world.get(b, Position).x, s.world.get(b, Position).y)).toBeLessThan(startWX);
+      for (const [entity, lane] of [
+        [a, EVEN_LANE_WX],
+        [b, ODD_LANE_WX],
+      ] as const) {
+        const p = s.world.get(entity, Position);
+        expect(Math.abs(worldX(p.x, p.y) - lane)).toBeLessThanOrEqual(2);
+      }
+      expect(s.world.get(a, Position).y).toBe(ABREAST_Y);
+      expect(s.world.get(b, Position).y).toBeLessThan(ABREAST_Y);
     },
   );
 
   it.each([WOODCUTTER, SOLDIER])('walkers abreast keep their lateral space, job %i', (job) => {
     const s = sim();
-    const a = settlerAt(s, 6, 6, job, P0);
-    const b = settlerAt(s, 6, 6, job, P0);
-    const starts = [fx.fromFloat(2.875), fx.fromFloat(3.125)];
-    const startWX = fx.fromInt(3);
     const terrain = s.terrain;
     if (terrain === undefined) throw new Error('mapped separation fixture');
-    for (const [i, entity] of [a, b].entries()) {
-      const y = starts[i];
-      if (y === undefined) throw new Error('one position per walker');
-      s.world.add(entity, Position, { x: positionXOfWorld(startWX, y), y });
-      s.world.add(entity, PathRoute, {
-        waypoints: [{ x: positionXOfWorld(fx.fromInt(8), y), y, node: terrain.nodeAt(16, 6) }],
-      });
-      s.world.add(entity, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-    }
+    const [a, b] = abreastOnColumns(s, job);
+    s.world.add(a, PathRoute, { width: terrain.width, nodes: [terrain.nodeAt(ABREAST_HX, 8)] });
+    s.world.add(b, PathRoute, { width: terrain.width, nodes: [terrain.nodeAt(ABREAST_HX, 9)] });
 
     separationSystem(s.world, ctxOf(s));
 
     const pa = s.world.get(a, Position);
     const pb = s.world.get(b, Position);
-    expect(pa.y).toBeLessThan(starts[0] ?? 0);
-    expect(pb.y).toBeGreaterThan(starts[1] ?? 0);
-    for (const p of [pa, pb]) expect(Math.abs(worldX(p.x, p.y) - startWX)).toBeLessThanOrEqual(1);
+    expect(worldX(pa.x, pa.y)).toBeLessThan(EVEN_LANE_WX);
+    expect(worldX(pb.x, pb.y)).toBeGreaterThan(ODD_LANE_WX);
+    for (const p of [pa, pb]) expect(Math.abs(p.y - ABREAST_Y)).toBeLessThanOrEqual(2);
   });
 
   it.each([
@@ -116,7 +124,7 @@ describe('unit body collision - soft and civilian traffic', () => {
       ] as const) {
         s.world.add(entity, Position, { ...position });
         // No established heading: overlapping walkers use the radial split.
-        s.world.add(entity, PathRoute, { waypoints: [] });
+        s.world.add(entity, PathRoute, { width: 0, nodes: [] });
         s.world.add(entity, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
       }
       separationSystem(s.world, ctxOf(s));
@@ -316,7 +324,7 @@ describe('unit body collision - soft and civilian traffic', () => {
     for (const { entity, position, target } of starts) {
       const node = terrain.nodeAt(target.hx, target.hy);
       s.world.add(entity, Position, { ...position });
-      s.world.add(entity, PathRoute, { waypoints: [{ ...positionOfNode(target.hx, target.hy), node }] });
+      s.world.add(entity, PathRoute, { width: terrain.width, nodes: [node] });
       s.world.add(entity, PathFollow, {
         index: 0,
         legElapsed: 0,

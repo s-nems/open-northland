@@ -1,17 +1,22 @@
-import { PathFollow, PathRoute, Position, type Waypoint } from '../../src/components/index.js';
+import { PathFollow, PathRoute, Position, type RouteStops } from '../../src/components/index.js';
 import { type Fixed, fx } from '../../src/core/fixed.js';
 import type { Entity, World } from '../../src/ecs/world.js';
 import { nodeOfPosition, positionOfNode } from '../../src/nav/halfcell.js';
-import type { TerrainGraph } from '../../src/nav/terrain/index.js';
+import type { NodeId, TerrainGraph } from '../../src/nav/terrain/index.js';
 
 /** The node rows a column step spans: straight down one visual row. */
 const COLUMN_STEP_ROWS = 2;
 /** Samples along a column step at which its position is read. */
 const STEP_SAMPLES = 16;
 
-/** A route stop on lattice node `(hx, hy)`, as routing mints one. */
-export function stopAt(terrain: TerrainGraph, hx: number, hy: number): Waypoint {
-  return { ...positionOfNode(hx, hy), node: terrain.nodeAt(hx, hy) };
+/** A route stop on lattice node `(hx, hy)`. */
+export function stopAt(terrain: TerrainGraph, hx: number, hy: number): NodeId {
+  return terrain.nodeAt(hx, hy);
+}
+
+/** A {@link PathRoute} over `nodes` of `terrain`'s lattice, as routing mints one. */
+export function routeOf(terrain: TerrainGraph, nodes: readonly NodeId[]): RouteStops {
+  return { width: terrain.width, nodes: [...nodes] };
 }
 
 /**
@@ -35,9 +40,11 @@ export function midColumnStep(
     const at = world.mut(e, Position);
     at.x = from.x;
     at.y = y;
-    world.add(e, PathRoute, {
-      waypoints: [stopAt(terrain, hx, hy), stopAt(terrain, hx, hy + COLUMN_STEP_ROWS)],
-    });
+    world.add(
+      e,
+      PathRoute,
+      routeOf(terrain, [stopAt(terrain, hx, hy), stopAt(terrain, hx, hy + COLUMN_STEP_ROWS)]),
+    );
     world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     return { x: from.x, y };
   }

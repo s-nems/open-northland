@@ -1,5 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import { PathFollow, PathRoute, Position } from '../../components/index.js';
+import { PathFollow, PathRoute, Position, stopPoint } from '../../components/index.js';
 import { type Fixed, fx } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
@@ -56,18 +56,23 @@ export function leadPoint(
   const lead = { x: at.x, y: at.y };
   const pace = walkPacePerTick(world, ctx, target);
   const pf = world.tryGet(target, PathFollow);
-  const stops = world.tryGet(target, PathRoute)?.waypoints;
-  if (pace === null || pf === undefined || stops === undefined) return lead;
+  const route = world.tryGet(target, PathRoute);
+  if (pace === null || pf === undefined || route === undefined) return lead;
+  const stops = route.nodes;
   let budget = fx.mul(pace, fx.fromInt(shotFlightTicks(mapPointDistance(from, at), speed)));
   for (let i = pf.index; i < stops.length && budget > 0; i++) {
-    const stop = stops[i];
-    if (stop === undefined) break;
+    const node = stops[i];
+    if (node === undefined) break;
+    const stop = stopPoint(route.width, node, leadStop);
     const leg = worldDistance(lead.x, lead.y, stop.x, stop.y);
     if (!stepTowardPoint(lead, stop, budget)) break;
     budget = fx.sub(budget, leg);
   }
   return lead;
 }
+
+/** {@link leadPoint}'s next stop, reused so a lead allocates none per stop. */
+const leadStop = { x: 0 as Fixed, y: 0 as Fixed };
 
 /** A shot's scatter reaches up to a quarter of its range. Original behavior. */
 const SCATTER_RANGE_DIVISOR = 4;

@@ -154,13 +154,8 @@ describe('completed construction errands', () => {
     }
     const before = sim.world.get(builder, Position);
     expect(before).not.toEqual(start);
-    const follow = sim.world.get(builder, PathFollow);
-    const stops = sim.world.get(builder, PathRoute).waypoints;
-    const next = stops.slice(follow.index).find((stop) => {
-      const centre = positionOfNode(terrain.xOf(stop.node), terrain.yOf(stop.node));
-      return stop.x === centre.x && stop.y === centre.y;
-    });
-    if (next === undefined) throw new Error('missing next centre');
+    const next = sim.world.get(builder, PathRoute).nodes[sim.world.get(builder, PathFollow).index];
+    if (next === undefined) throw new Error('missing next stop');
     expect(sim.world.has(builder, PathFollow)).toBe(true);
     forceFinishConstruction(sim.world, ctxOf(sim), site);
     expect(sim.world.get(builder, Position)).toEqual(before);
@@ -168,7 +163,7 @@ describe('completed construction errands', () => {
     expect(sim.world.has(builder, MoveGoal)).toBe(false);
     for (let i = 0; i < 30 && sim.world.has(builder, PathFollow); i++) sim.step();
     expect(sim.world.has(builder, PathFollow)).toBe(false);
-    expect(sim.world.get(builder, Position)).toEqual({ x: next.x, y: next.y });
+    expect(sim.world.get(builder, Position)).toEqual(positionOfNode(terrain.xOf(next), terrain.yOf(next)));
     observe(sim, builder, goal, 30);
   });
 

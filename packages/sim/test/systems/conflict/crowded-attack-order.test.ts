@@ -197,9 +197,9 @@ function plannedNodes(sim: Simulation, terrain: TerrainGraph, e: Entity): Node[]
   const planned: NodeId[] = [];
   const goal = sim.world.tryGet(e, MoveGoal)?.cell;
   if (goal !== undefined) planned.push(goal);
-  const route = sim.world.tryGet(e, PathRoute)?.waypoints ?? [];
+  const route = sim.world.tryGet(e, PathRoute)?.nodes ?? [];
   const from = sim.world.tryGet(e, PathFollow)?.index ?? 0;
-  for (const stop of route.slice(from)) planned.push(stop.node);
+  planned.push(...route.slice(from));
   return planned.map((n) => ({ hx: terrain.xOf(n), hy: terrain.yOf(n) }));
 }
 

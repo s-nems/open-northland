@@ -52,11 +52,11 @@ export function liveBandRoutes(
     if (routes.length >= MAX_LIVE_BAND_ROUTES) break;
     if (world.tryGet(e, Owner)?.player !== player) continue;
     if ((world.get(e, PlayerOrder).attackMove !== undefined) !== marching) continue;
-    const stops = world.tryGet(e, PathRoute)?.waypoints;
+    const stops = world.tryGet(e, PathRoute)?.nodes;
     const next = world.tryGet(e, PathFollow)?.index;
     if (stops === undefined || next === undefined) continue;
     const heading = stops[next];
-    if (heading === undefined || marks.stamps[heading.node] === taken) continue;
+    if (heading === undefined || marks.stamps[heading] === taken) continue;
     if (hasBodyCollision(world, content, e) !== collides) continue;
     const path = latticePath(terrain, stops, next, blocked);
     if (path === null || path.length < LIVE_ROUTE_MIN_NODES) continue;
@@ -76,13 +76,13 @@ export function liveBandRoutes(
  */
 function latticePath(
   terrain: TerrainGraph,
-  stops: readonly { readonly node: NodeId }[],
+  stops: readonly NodeId[],
   from: number,
   blocked: BlockOverlay,
 ): NodeId[] | null {
   const path: NodeId[] = [];
   for (let i = from; i < stops.length; i++) {
-    const node = stops[i]?.node;
+    const node = stops[i];
     const previous = path.at(-1);
     if (node === undefined || node === previous) continue;
     if (blocked.has(node)) return null;

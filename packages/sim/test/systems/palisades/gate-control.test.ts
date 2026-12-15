@@ -13,7 +13,6 @@ import {
   Settler,
   UnderConstruction,
   Vehicle,
-  type Waypoint,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
@@ -249,14 +248,13 @@ describe('shared gate control', () => {
     const from = { hx: GATE.x - 1, hy: GATE.y - 1 };
     const to = { hx: GATE.x - 1, hy: GATE.y + 1 };
     const passer = spawn(sim, { x: from.hx, y: from.hy }, CIVILIST, SEAT);
-    const stop = (n: { hx: number; hy: number }): Waypoint => ({
-      ...positionOfNode(n.hx, n.hy),
-      node: terrain.nodeAt(n.hx, n.hy),
-    });
     const y = fx.add(positionOfNode(GATE.x, GATE.y).y, fx.div(ONE, fx.fromInt(16)));
     sim.world.add(passer, Position, { x: positionXOfWorld(nodeWorldX(from.hx, from.hy), y), y });
     sim.world.add(passer, MoveGoal, { cell: terrain.nodeAt(to.hx, to.hy) });
-    sim.world.add(passer, PathRoute, { waypoints: [stop(from), stop(to)] });
+    sim.world.add(passer, PathRoute, {
+      width: terrain.width,
+      nodes: [terrain.nodeAt(from.hx, from.hy), terrain.nodeAt(to.hx, to.hy)],
+    });
     sim.world.add(passer, PathFollow, pathFollowRecord({ index: 1, legElapsed: 0, legCost: 0 }));
     spawn(sim, { x: 43, y: 44 }, SPEARMAN);
     expect(sim.world.get(passer, PathFollow).index).toBe(1);

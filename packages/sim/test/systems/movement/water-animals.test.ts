@@ -111,18 +111,15 @@ describe('water wildlife', () => {
       expect(terrain.isWater(nodeOf(sim, duck))).toBe(true);
       const route = sim.world.tryGet(duck, PathRoute);
       if (route !== undefined && !checkedRoute) {
-        const endpoints = route.waypoints.filter((stop) => {
-          const centre = positionOfNode(terrain.xOf(stop.node), terrain.yOf(stop.node));
-          return stop.x === centre.x && stop.y === centre.y;
-        });
-        expect(endpoints.at(-1)?.node).toBe(goal);
+        const stops = route.nodes;
+        expect(stops.at(-1)).toBe(goal);
         const steps = new StepBuffer();
-        for (const [at, stop] of endpoints.entries()) {
-          expect(terrain.isWater(stop.node)).toBe(true);
-          const next = endpoints[at + 1];
+        for (const [at, stop] of stops.entries()) {
+          expect(terrain.isWater(stop)).toBe(true);
+          const next = stops[at + 1];
           if (next === undefined) continue;
-          terrain.stepsInto(stop.node, undefined, steps, 'water');
-          expect(Array.from({ length: steps.length }, (_, i) => steps.nodeAt(i))).toContain(next.node);
+          terrain.stepsInto(stop, undefined, steps, 'water');
+          expect(Array.from({ length: steps.length }, (_, i) => steps.nodeAt(i))).toContain(next);
         }
         checkedRoute = true;
       }

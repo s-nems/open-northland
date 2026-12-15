@@ -95,9 +95,7 @@ function ask(sim: Simulation, terrain: TerrainGraph, e: Entity, goal: Node, chas
 }
 
 function route(sim: Simulation, terrain: TerrainGraph, e: Entity): Node[] {
-  return sim.world
-    .get(e, PathRoute)
-    .waypoints.map((w) => ({ hx: terrain.xOf(w.node), hy: terrain.yOf(w.node) }));
+  return sim.world.get(e, PathRoute).nodes.map((n) => ({ hx: terrain.xOf(n), hy: terrain.yOf(n) }));
 }
 
 function drain(sim: Simulation, terrain: TerrainGraph): void {

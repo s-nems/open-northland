@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathFollow, PathRoute, Position, Settler, type Waypoint } from '../../../src/components/index.js';
+import { PathFollow, PathRoute, Position, Settler } from '../../../src/components/index.js';
 import { type Entity, positionOfNode, Simulation } from '../../../src/index.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { invalidateRoutesThrough } from '../../../src/systems/landscape/routes.js';
@@ -35,7 +35,7 @@ function walkerOnTwoDiagonals(): { sim: Simulation; terrain: TerrainGraph; walke
   sim.world.add(walker, Position, positionOfNode(START.hx, START.hy));
   moveUnit(sim.world, ctxOf(sim), { kind: 'moveUnit', entity: walker, x: GOAL.hx, y: GOAL.hy });
   for (let tick = 0; tick < 5 && !sim.world.has(walker, PathFollow); tick++) sim.step();
-  const nodes = stops(sim, walker).map((stop) => [terrain.xOf(stop.node), terrain.yOf(stop.node)]);
+  const nodes = stops(sim, walker).map((stop) => [terrain.xOf(stop), terrain.yOf(stop)]);
   expect(nodes).toEqual([
     [4, 4],
     [4, 5],
@@ -47,14 +47,8 @@ function walkerOnTwoDiagonals(): { sim: Simulation; terrain: TerrainGraph; walke
   return { sim, terrain, walker };
 }
 
-function stops(sim: Simulation, walker: Entity): readonly Waypoint[] {
-  return sim.world.get(walker, PathRoute).waypoints;
-}
-
-function onNodeCentre(stop: Waypoint | undefined, terrain: TerrainGraph): boolean {
-  if (stop === undefined) return false;
-  const centre = positionOfNode(terrain.xOf(stop.node), terrain.yOf(stop.node));
-  return centre.x === stop.x && centre.y === stop.y;
+function stops(sim: Simulation, walker: Entity): readonly NodeId[] {
+  return sim.world.get(walker, PathRoute).nodes;
 }
 
 describe('a closing ahead of a walker', () => {
@@ -63,8 +57,7 @@ describe('a closing ahead of a walker', () => {
     invalidateRoutesThrough(sim.world, terrain, new Set([terrain.nodeAt(JOINT.hx, JOINT.hy)]));
     const route = stops(sim, walker);
     expect(route).toHaveLength(2);
-    expect(onNodeCentre(route.at(-1), terrain)).toBe(true);
-    expect(route.at(-1)?.node).toBe(terrain.nodeAt(START.hx, START.hy + 1));
+    expect(route.at(-1)).toBe(terrain.nodeAt(START.hx, START.hy + 1));
     expect(sim.world.get(walker, PathFollow).index).toBe(1);
   });
 });
@@ -93,7 +86,7 @@ describe('a closing beside a column step', () => {
       y: COLUMN_GOAL.hy,
     });
     for (let tick = 0; tick < 5 && !sim.world.has(walker, PathFollow); tick++) sim.step();
-    const nodes = stops(sim, walker).map((stop) => [terrain.xOf(stop.node), terrain.yOf(stop.node)]);
+    const nodes = stops(sim, walker).map((stop) => [terrain.xOf(stop), terrain.yOf(stop)]);
     expect(nodes.slice(0, 3)).toEqual([
       [4, 4],
       [4, 6],
@@ -123,14 +116,14 @@ describe('a closing beside a column step', () => {
     sim.world.mut(walker, PathFollow).index = 1;
     // (3,7) is the west node between (4,6) and (4,8), on no stop of the route.
     invalidateRoutesThrough(sim.world, terrain, new Set([terrain.nodeAt(3, 7)]));
-    expect(stops(sim, walker).map((stop) => stop.node)).toEqual([terrain.nodeAt(4, 4), terrain.nodeAt(4, 6)]);
+    expect(stops(sim, walker)).toEqual([terrain.nodeAt(4, 4), terrain.nodeAt(4, 6)]);
   });
 
   it('turns a walker back to the step start when the row it has yet to pass closes', () => {
     const { sim, terrain, walker } = columnWalker();
     walkUntil(sim, walker, false);
     invalidateRoutesThrough(sim.world, terrain, middleCells(terrain));
-    expect(stops(sim, walker).map((stop) => stop.node)).toEqual([terrain.nodeAt(4, 4)]);
+    expect(stops(sim, walker)).toEqual([terrain.nodeAt(4, 4)]);
   });
 
   it('lets a walker past the skipped row finish its step when that row closes behind it', () => {

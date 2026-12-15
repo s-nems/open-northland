@@ -4,12 +4,12 @@ import {
   PathRoute,
   Position,
   type PositionState,
-  type Waypoint,
 } from '../../components/index.js';
 import type { Fixed } from '../../core/fixed.js';
 import { ChangeFeed } from '../../ecs/change-feed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
+import type { NodeId } from '../../nav/terrain/index.js';
 import { HeldNodes, NO_NODE } from './held-nodes.js';
 import { moverNode, moverNodeNear, sameMoverNodeOnLeg } from './mover-node.js';
 
@@ -85,18 +85,19 @@ class NodeMoves {
     return this.writes.has(e);
   }
 
-  /** `e`'s Position for a move from `was` to `p` on the leg from `from` to `to`, unheard by the pass when
-   *  `e` reads one node at both. With no write pending, the held node is `e`'s node at `was`, so the pass's
-   *  compare would find nothing to forward. */
+  /** `e`'s Position for a move from `was` to `p` on the leg from stop `from` to stop `to` of a route over a
+   *  lattice `width` nodes wide, unheard by the pass when `e` reads one node at both. With no write pending,
+   *  the held node is `e`'s node at `was`, so the pass's compare would find nothing to forward. */
   mutPosition(
     e: Entity,
     was: { readonly x: Fixed; readonly y: Fixed },
     p: { readonly x: Fixed; readonly y: Fixed },
-    from: Waypoint | undefined,
-    to: Waypoint | undefined,
+    width: number,
+    from: NodeId | undefined,
+    to: NodeId | undefined,
     seen: boolean,
   ): PositionState {
-    if (!this.writes.has(e) && sameMoverNodeOnLeg(was, p, from, to)) {
+    if (!this.writes.has(e) && sameMoverNodeOnLeg(was, p, width, from, to)) {
       return this.world.mutUnheardBy(e, Position, this.writes, seen);
     }
     return seen ? this.world.mut(e, Position) : this.world.mutUnseen(e, Position);
@@ -205,21 +206,23 @@ export function heldMoverNode(world: World, e: Entity): Readonly<HalfCellNode> {
 
 /**
  * `world.mut(e, Position)` for walker `e` moving from its stored Position `was` to `p` on the leg from stop
- * `from` to stop `to` (its route's stops before and at its follow index): the node-moves pass hears the
- * write only when it may move `e`'s node, so a step inside a node costs the pass nothing. Without `seen`
- * the touched log does not hear it either, for a step the read view derives (`inspect/walk-legs.ts`).
+ * `from` to stop `to` (its route's stops before and at its follow index, on a lattice `width` nodes wide):
+ * the node-moves pass hears the write only when it may move `e`'s node, so a step inside a node costs the
+ * pass nothing. Without `seen` the touched log does not hear it either, for a step the read view derives
+ * (`inspect/walk-legs.ts`).
  */
 export function mutWalkerPosition(
   world: World,
   e: Entity,
   was: { readonly x: Fixed; readonly y: Fixed },
   p: { readonly x: Fixed; readonly y: Fixed },
-  from: Waypoint | undefined,
-  to: Waypoint | undefined,
+  width: number,
+  from: NodeId | undefined,
+  to: NodeId | undefined,
   seen = true,
 ): PositionState {
   const moves = byWorld.get(world);
-  if (moves !== undefined) return moves.mutPosition(e, was, p, from, to, seen);
+  if (moves !== undefined) return moves.mutPosition(e, was, p, width, from, to, seen);
   return seen ? world.mut(e, Position) : world.mutUnseen(e, Position);
 }
 

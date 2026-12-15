@@ -16,10 +16,13 @@ import {
   Position,
   pathFollowRecord,
   pathLegTicks,
+  type RouteStops,
   StandIn,
   Stranded,
+  stopPoint,
+  stopX,
+  stopY,
   WalkFacing,
-  type Waypoint,
 } from '../../components/index.js';
 import { type Fixed, fx } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -630,14 +633,12 @@ export function drainPathRequests(
         world.remove(e, StandIn);
       }
     }
-    // A person walks a column straight; a creature keeps every edge.
-    const waypoints =
-      path === null
-        ? []
-        : pathToWaypoints(terrain, world.has(e, Person) ? straightenColumnSteps(terrain, path) : path);
+    // A person walks a column straight; a creature keeps every edge. A copy: a found path may be shared.
+    const nodes: NodeId[] =
+      path === null ? [] : (world.has(e, Person) ? straightenColumnSteps(terrain, path) : path).slice();
     // A grind reroute that found the route already walked keeps it; any other answer replaces it.
     if (req.grind) {
-      if (path !== null && walksRoute(world, e, waypoints)) {
+      if (path !== null && walksRoute(world, e, nodes)) {
         holdGrindRoute(world, e);
         continue;
       }
@@ -657,17 +658,19 @@ export function drainPathRequests(
     // terrain and node charge. A start behind the new heading is bypassed rather than backing up;
     // a blocked start only permits escape, never a return to its centre.
     const previous = world.tryGet(e, PathFollow);
-    const previousStops = world.tryGet(e, PathRoute)?.waypoints;
+    const previousRoute = world.tryGet(e, PathRoute);
+    const previousStops = previousRoute?.nodes;
     // A topology reroute starts at the end of the retained safe prefix. Finish that prefix
     // before the detour.
-    if (req.retainRoute && previous !== undefined && previousStops?.at(-1)?.node === req.start) {
-      const spliced = [...previousStops, ...waypoints.slice(1)];
-      world.mut(e, PathRoute).waypoints = spliced;
+    if (req.retainRoute && previous !== undefined && previousStops?.at(-1) === req.start) {
+      const spliced = previousStops.concat(nodes.slice(1));
+      world.mut(e, PathRoute).nodes = spliced;
       routeBoundsOf(terrain, spliced);
       endGrindHold(world, e);
       settleRoute(world, e, req.goal);
       continue;
     }
+    const width = terrain.width;
     const oldTarget = previous && previousStops?.[previous.index];
     const oldStart = previous && previousStops?.[previous.index - 1];
     const activeCost = previous?.legCost ?? 0;
@@ -675,40 +678,46 @@ export function drainPathRequests(
     const moved =
       oldStart !== undefined &&
       position !== undefined &&
-      (position.x !== oldStart.x || position.y !== oldStart.y);
+      (position.x !== stopX(width, oldStart) || position.y !== stopY(width, oldStart));
     const oldPace =
       activeCost > 0
         ? (previous?.legPace ??
           (moved && oldTarget !== undefined && oldStart !== undefined
             ? fx.divCeil(
-                worldDistance(oldStart.x, oldStart.y, oldTarget.x, oldTarget.y),
+                worldDistance(
+                  stopX(width, oldStart),
+                  stopY(width, oldStart),
+                  stopX(width, oldTarget),
+                  stopY(width, oldTarget),
+                ),
                 fx.fromInt(activeCost),
               )
             : undefined))
         : undefined;
     // A walker partway through a step finishes it along its edge before the new route, however sharply
     // that route then turns.
-    const finishesStep = moved && stepEnd !== undefined && waypoints[0]?.node === stepEnd;
+    const finishesStep = moved && stepEnd !== undefined && nodes[0] === stepEnd;
     let index =
-      waypoints.length < 2 ||
+      nodes.length < 2 ||
       finishesStep ||
       (activeCost > 0 &&
         position !== undefined &&
-        waypoints[0] !== undefined &&
-        !blocked.has(waypoints[0].node) &&
-        startIsAhead(position, waypoints))
+        nodes[0] !== undefined &&
+        !blocked.has(nodes[0]) &&
+        startIsAhead(width, position, nodes))
         ? 0
         : 1;
     // Keep the departed leg in the route history when its new start is still ahead. A later
     // closure needs that history to turn back safely.
     if (index === 0 && oldStart !== undefined) {
-      waypoints.unshift(oldStart);
+      nodes.unshift(oldStart);
       index = 1;
     }
-    world.add(e, PathRoute, { waypoints });
-    routeBoundsOf(terrain, waypoints);
+    const route: RouteStops = { width, nodes };
+    world.add(e, PathRoute, route);
+    routeBoundsOf(terrain, nodes);
     endGrindHold(world, e);
-    const firstTarget = waypoints[index];
+    const firstTarget = nodes[index];
     const turns = world.has(e, WalkFacing);
     world.add(
       e,
@@ -720,12 +729,12 @@ export function drainPathRequests(
         legPace: oldPace,
         departureCharged: previous?.departureCharged,
         bootsDegree: previous?.bootsDegree,
-        towardX: turns ? undefined : firstTarget?.x,
-        towardY: turns ? undefined : firstTarget?.y,
+        towardX: turns || firstTarget === undefined ? undefined : stopX(width, firstTarget),
+        towardY: turns || firstTarget === undefined ? undefined : stopY(width, firstTarget),
       }),
     );
     if (position !== undefined && firstTarget !== undefined && turns) {
-      beginWalkTurn(world, e, position, firstTarget);
+      beginWalkTurn(world, e, position, stopPoint(width, firstTarget, turnTarget));
     }
     settleRoute(world, e, req.goal);
   }
@@ -782,19 +791,16 @@ function endGrindHold(world: World, e: Entity): void {
   if ((world.tryGet(e, Obstructed)?.hold ?? 0) > 0) world.mut(e, Obstructed).hold = 0;
 }
 
-/** Whether `waypoints` is the tail of the route `e` walks from its live leg's start, so taking it would aim
+/** Whether `nodes` is the tail of the route `e` walks from its live leg's start, so taking it would aim
  *  the walker at the target it already walks toward. */
-function walksRoute(world: World, e: Entity, waypoints: readonly Waypoint[]): boolean {
+function walksRoute(world: World, e: Entity, nodes: readonly NodeId[]): boolean {
   const follow = world.tryGet(e, PathFollow);
-  const stops = world.tryGet(e, PathRoute)?.waypoints;
-  if (follow === undefined || stops === undefined || waypoints.length < 2) return false;
+  const stops = world.tryGet(e, PathRoute)?.nodes;
+  if (follow === undefined || stops === undefined || nodes.length < 2) return false;
   const offset = follow.index - 1;
-  if (offset < 0 || stops.length - offset !== waypoints.length) return false;
-  for (let i = 0; i < waypoints.length; i++) {
-    const held = stops[offset + i];
-    const found = waypoints[i];
-    if (held === undefined || found === undefined) return false;
-    if (held.node !== found.node || held.x !== found.x || held.y !== found.y) return false;
+  if (offset < 0 || stops.length - offset !== nodes.length) return false;
+  for (let i = 0; i < nodes.length; i++) {
+    if (stops[offset + i] !== nodes[i]) return false;
   }
   return true;
 }
@@ -826,38 +832,35 @@ function finishesStepOnReroute(world: World, e: Entity): boolean {
  */
 function freeStepEnd(world: World, e: Entity, blocked: BlockOverlay): NodeId | undefined {
   const follow = world.tryGet(e, PathFollow);
-  const stops = world.tryGet(e, PathRoute)?.waypoints;
+  const route = world.tryGet(e, PathRoute);
   const p = world.tryGet(e, Position);
-  if (follow === undefined || stops === undefined || p === undefined) return undefined;
-  const from = stops[follow.index - 1];
-  if (from === undefined || (from.x === p.x && from.y === p.y)) return undefined;
-  const end = liveStepEnd(follow.index, stops);
-  const node = end === undefined ? undefined : stops[end]?.node;
+  if (follow === undefined || route === undefined || p === undefined) return undefined;
+  const from = route.nodes[follow.index - 1];
+  if (from === undefined || (stopX(route.width, from) === p.x && stopY(route.width, from) === p.y))
+    return undefined;
+  const end = liveStepEnd(follow.index, route.nodes);
+  const node = end === undefined ? undefined : route.nodes[end];
   return node === undefined || blocked.has(node) ? undefined : node;
 }
 
-function startIsAhead(position: { x: Fixed; y: Fixed }, waypoints: readonly Waypoint[]): boolean {
-  const start = waypoints[0];
-  const next = waypoints[1];
+function startIsAhead(width: number, position: { x: Fixed; y: Fixed }, nodes: readonly NodeId[]): boolean {
+  const start = nodes[0];
+  const next = nodes[1];
   if (start === undefined || next === undefined) return false;
-  const approachX = worldX(start.x, start.y) - worldX(position.x, position.y);
-  const approachY = fx.mul(fx.sub(start.y, position.y), ROW_STEP);
-  const outgoingX = worldX(next.x, next.y) - worldX(start.x, start.y);
-  const outgoingY = fx.mul(fx.sub(next.y, start.y), ROW_STEP);
+  const startX = stopX(width, start);
+  const startY = stopY(width, start);
+  const nextX = stopX(width, next);
+  const nextY = stopY(width, next);
+  const approachX = worldX(startX, startY) - worldX(position.x, position.y);
+  const approachY = fx.mul(fx.sub(startY, position.y), ROW_STEP);
+  const outgoingX = worldX(nextX, nextY) - worldX(startX, startY);
+  const outgoingY = fx.mul(fx.sub(nextY, startY), ROW_STEP);
   // The outgoing vector spans one lattice step; the integer dot product needs no normalization.
   return approachX * outgoingX + approachY * outgoingY > 0;
 }
 
-/** Turn a node path into the stops a walker steps between, each on its node's centre with the lattice
- *  node whose roughness paces the step that leaves it. A column step is one leg. */
-function pathToWaypoints(terrain: TerrainGraph, path: ReadonlyArray<NodeId>): Waypoint[] {
-  return path.map((node) => {
-    // `yOf` once and the column by subtraction: `xOf` exactly, one division fewer.
-    const y = terrain.yOf(node);
-    const x = node - y * terrain.width;
-    return { x: positionXOfNode(x, y), y: positionYOfNode(y), node };
-  });
-}
+/** {@link beginWalkTurn}'s target point, reused so an install allocates none. */
+const turnTarget = { x: 0 as Fixed, y: 0 as Fixed };
 
 /** Run A* for a request, a land refusal through the sealed pockets; an off-grid `start` or `goal` reads as
  *  no route. */

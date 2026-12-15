@@ -166,7 +166,7 @@ export function drinkDueOnTheWay(
   if (loaded && !anyAtOrPast(needs, DRAUGHT_BARS, level, ctx.tick)) return null;
   if (world.has(e, Fleeing) || world.has(e, Frightened) || world.has(e, Sheltering)) return null;
   const at = (world.tryGet(e, PathFollow)?.index ?? 0) - 1;
-  const stops = world.tryGet(e, PathRoute)?.waypoints.length ?? 0;
+  const stops = world.tryGet(e, PathRoute)?.nodes.length ?? 0;
   if (at < DRINK_STOP_CLEARANCE_LEGS || stops - 1 - at < DRINK_STOP_CLEARANCE_LEGS) return null;
   return drinkDue(world, ctx, front, e, level, DRAUGHT_BARS);
 }

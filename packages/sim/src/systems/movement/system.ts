@@ -13,9 +13,12 @@ import {
   Position,
   pacedTicks,
   pathLegTicks,
+  type RouteStops,
   Settler,
+  stopPoint,
+  stopX,
+  stopY,
   WalkFacing,
-  type Waypoint,
 } from '../../components/index.js';
 import { type Fixed, fx, ONE, ULP, ZERO } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -72,6 +75,12 @@ export const SLOWEST_PACE_PER_TICK: Fixed = fx.div(HALF_ROW, fx.fromInt(MAX_STEP
 
 /** The current walker's leg, measured once per tick and shared by its distance check and its step. */
 const leg = emptyLegMeasure();
+/** The positions of the stops the current walker walks from and toward. */
+const fromPoint = { x: ZERO, y: ZERO };
+const targetPoint = { x: ZERO, y: ZERO };
+/** {@link walkPacePerTick}'s leg ends. */
+const paceFrom = { x: ZERO, y: ZERO };
+const paceTo = { x: ZERO, y: ZERO };
 /** The rule the current walker's step followed, which its read view's leg announces or derives. */
 const rule: WalkLegRule = { toX: ZERO, toY: ZERO, endsAt: undefined, pace: undefined, cap: undefined };
 /** The step modifiers of the leg being laid out or paced, read and consumed before the next walker's. */
@@ -137,7 +146,9 @@ function walk(world: World, ctx: SystemContext, pass: WalkPass, e: Entity): void
     }
     return;
   }
-  const stops = world.get(e, PathRoute).waypoints;
+  const route = world.get(e, PathRoute);
+  const stops = route.nodes;
+  const width = route.width;
   const stored = world.get(e, Position);
   // Read with the other components so its fetch overlaps theirs; a leg start re-reads it after turning.
   const facing = world.tryGet(e, WalkFacing);
@@ -146,7 +157,7 @@ function walk(world: World, ctx: SystemContext, pass: WalkPass, e: Entity): void
   // Whether the walker stands on its stop, read this early so the stop's fetch overlaps the reads
   // below. A human's leg is the one reader and runs once, on the first pass, before anything moves p.
   const first = stops[pf.index];
-  const onFirstStop = first !== undefined && first.x === p.x && first.y === p.y;
+  const onFirstStop = first !== undefined && stopX(width, first) === p.x && stopY(width, first) === p.y;
   const wild = isWildlife(world, e);
   if (wild) syncAnimalGait(world, ctx, e, pf);
   // Wildlife with source `movespeed = 0` has no period component, but stays on the animal fallback
@@ -156,23 +167,24 @@ function walk(world: World, ctx: SystemContext, pass: WalkPass, e: Entity): void
   const pace = paced ? creaturePace(world, e) : ULP;
   let budget = pace;
   while (true) {
-    const target = stops[pf.index];
-    if (target === undefined) {
+    const targetNode = stops[pf.index];
+    if (targetNode === undefined) {
       dropPath(world, e);
       world.remove(e, AnimalRunning);
       break;
     }
+    const target = stopPoint(width, targetNode, targetPoint);
     const distance = paced ? measureLeg(p, target, leg) : ULP;
     if (paced) setRule(target, undefined, pace, undefined);
     const arrived = paced
       ? stepAlongLeg(p, target, leg, budget)
       : period === undefined
-        ? walkHumanLeg(world, ctx, front, e, pf, write, stops, p, target, facing, onFirstStop)
-        : walkPeriodicLeg(world, ctx, e, pf, write, stops, p, target, period);
+        ? walkHumanLeg(world, ctx, front, e, pf, write, route, p, target, facing, onFirstStop)
+        : walkPeriodicLeg(world, ctx, e, pf, write, route, p, target, period);
     if (p.x !== stored.x || p.y !== stored.y) {
       // A creature's pace left over past a stop is no step of the rule from where it stood.
       const seen = legs === null || legs.seesStep(e, rule, budget === pace);
-      const moved = mutWalkerPosition(world, e, stored, p, stops[pf.index - 1], target, seen);
+      const moved = mutWalkerPosition(world, e, stored, p, width, stops[pf.index - 1], targetNode, seen);
       moved.x = p.x;
       moved.y = p.y;
       legs?.stepped(e, rule, seen, p);
@@ -180,7 +192,7 @@ function walk(world: World, ctx: SystemContext, pass: WalkPass, e: Entity): void
     if (!arrived) break;
     const from = stops[pf.index - 1];
     if (countTraffic !== null && !paced && period === undefined && from !== undefined) {
-      countTraffic(e, from.node, target.node);
+      countTraffic(e, from, targetNode);
     }
     if (pf.index + 1 >= stops.length) {
       if (!paced && period === undefined) {
@@ -188,7 +200,7 @@ function walk(world: World, ctx: SystemContext, pass: WalkPass, e: Entity): void
           world,
           ctx,
           e,
-          resistanceAt(ctx.terrain, target),
+          resistanceAt(ctx.terrain, targetNode),
           hasLiveBoots(world, e),
           isCarryingGood(world, e),
         );
@@ -204,8 +216,8 @@ function walk(world: World, ctx: SystemContext, pass: WalkPass, e: Entity): void
       const faced = stops[pf.index + 1];
       next = mutFollowKeepingNode(world, e, true);
       write.follow = next;
-      next.towardX = faced?.x;
-      next.towardY = faced?.y;
+      next.towardX = faced === undefined ? undefined : stopX(width, faced);
+      next.towardY = faced === undefined ? undefined : stopY(width, faced);
     } else next = writableFollow(world, e, write);
     next.index += 1;
     next.legElapsed = 0;
@@ -291,10 +303,8 @@ function chargeNode(
   drinkPressingDraughts(world, ctx, e);
 }
 
-function resistanceAt(terrain: TerrainGraph | undefined, waypoint: { node: NodeId } | undefined): number {
-  return terrain === undefined || waypoint === undefined
-    ? DEFAULT_NODE_ROUGHNESS
-    : terrain.resistanceAt(waypoint.node);
+function resistanceAt(terrain: TerrainGraph | undefined, node: NodeId | undefined): number {
+  return terrain === undefined || node === undefined ? DEFAULT_NODE_ROUGHNESS : terrain.resistanceAt(node);
 }
 
 /** The resistance of the node the current leg leaves, a road's included, which paces and shoes it: the
@@ -303,10 +313,9 @@ function resistanceAt(terrain: TerrainGraph | undefined, waypoint: { node: NodeI
 function departureResistance(
   terrain: TerrainGraph | undefined,
   pf: Readonly<FollowState>,
-  stops: readonly Waypoint[],
+  stops: readonly NodeId[],
 ): number {
-  const from = stops[pf.index > 0 ? pf.index - 1 : 0];
-  return resistanceAt(terrain, from);
+  return resistanceAt(terrain, stops[pf.index > 0 ? pf.index - 1 : 0]);
 }
 
 /** One tick of a human's leg; true once it stands on `target`. */
@@ -317,7 +326,7 @@ function walkHumanLeg(
   e: Entity,
   pf: Readonly<FollowState>,
   write: FollowWrite,
-  stops: readonly Waypoint[],
+  route: Readonly<RouteStops>,
   p: { x: Fixed; y: Fixed },
   target: { x: Fixed; y: Fixed },
   facing: Readonly<WalkFacingState> | undefined,
@@ -329,14 +338,17 @@ function walkHumanLeg(
   let turn = facing;
   if (pf.legCost === 0) {
     if (stopsToDrink(world, ctx, front, e, pf)) return false;
-    const resistance = departureResistance(ctx.terrain, pf, stops);
+    const resistance = departureResistance(ctx.terrain, pf, route.nodes);
     const follow = writableFollow(world, e, write);
     const modifiers = walkStepModifiersOf(world, e, ctx.content, ctx.tick, stepModifiers);
-    beginTimedLeg(follow, stops, p, target, walkStepTicks(resistance, modifiers));
+    beginTimedLeg(follow, route, p, target, walkStepTicks(resistance, modifiers));
     // The planned heading is fixed for this leg. Separation can nudge the position across an octant
     // boundary; re-aiming every tick would insert fresh turn holds in the middle of a steady step.
     // The departure charge below spends boots and needs only, so the facing read here still holds.
-    turn = beginWalkTurn(world, e, pf.legPace === undefined ? (stops[pf.index - 1] ?? p) : p, target);
+    const departed = route.nodes[pf.index - 1];
+    const from =
+      pf.legPace !== undefined || departed === undefined ? p : stopPoint(route.width, departed, fromPoint);
+    turn = beginWalkTurn(world, e, from, target);
     if (pf.departureCharged !== true) {
       // Laying the leg and the turn out writes neither boots nor load, so the modifiers still hold.
       chargeNode(world, ctx, e, resistance, modifiers.shoes, modifiers.carrying);
@@ -384,14 +396,14 @@ function walkPeriodicLeg(
   e: Entity,
   pf: Readonly<FollowState>,
   write: FollowWrite,
-  stops: readonly Waypoint[],
+  route: Readonly<RouteStops>,
   p: { x: Fixed; y: Fixed },
   target: { x: Fixed; y: Fixed },
   period: number,
 ): boolean {
   if (pf.legCost === 0) {
     if (p.x === target.x && p.y === target.y) return true;
-    beginTimedLeg(writableFollow(world, e, write), stops, p, target, pacedStepPeriod(world, e, period));
+    beginTimedLeg(writableFollow(world, e, write), route, p, target, pacedStepPeriod(world, e, period));
   }
   return advanceTimedLeg(world, ctx, e, pf, write, p, target);
 }
@@ -403,15 +415,18 @@ function pacedStepPeriod(world: World, e: Entity, period: number): number {
 
 function beginTimedLeg(
   pf: FollowState,
-  stops: readonly Waypoint[],
+  route: Readonly<RouteStops>,
   p: { x: Fixed; y: Fixed },
   target: { x: Fixed; y: Fixed },
   fullCost: number,
 ): void {
   pf.legCost = fullCost;
-  const plannedFrom = stops[pf.index - 1];
-  if (plannedFrom === undefined || (plannedFrom.x === p.x && plannedFrom.y === p.y)) return;
-  const plannedDistance = worldDistance(plannedFrom.x, plannedFrom.y, target.x, target.y);
+  const plannedFrom = route.nodes[pf.index - 1];
+  if (plannedFrom === undefined) return;
+  const fromX = stopX(route.width, plannedFrom);
+  const fromY = stopY(route.width, plannedFrom);
+  if (fromX === p.x && fromY === p.y) return;
+  const plannedDistance = worldDistance(fromX, fromY, target.x, target.y);
   if (plannedDistance <= 0) return;
   // Route splices retain the ordinary whole-step pace even when their first leg is a fraction of an
   // edge or extends past one. The partial leg can therefore end before or after its nominal period.
@@ -450,16 +465,24 @@ function advanceTimedLeg(
  *  read at the pace its next leg will start with. */
 export function walkPacePerTick(world: World, ctx: SystemContext, e: Entity): Fixed | null {
   const pf = world.tryGet(e, PathFollow);
-  const stops = world.tryGet(e, PathRoute)?.waypoints;
-  if (pf === undefined || stops === undefined) return null;
+  const route = world.tryGet(e, PathRoute);
+  if (pf === undefined || route === undefined) return null;
+  const stops = route.nodes;
   const period = world.tryGet(e, MoveStepPeriod)?.ticks;
   if (period === undefined && (world.has(e, MoveSpeed) || isWildlife(world, e)))
     return creaturePace(world, e);
   if (pf.legPace !== undefined) return pf.legPace;
-  const to = stops[pf.index];
-  if (to === undefined) return null;
-  const from = pf.legCost === 0 ? world.get(e, Position) : stops[pf.index - 1];
+  const toNode = stops[pf.index];
+  if (toNode === undefined) return null;
+  const fromNode = stops[pf.index - 1];
+  const from =
+    pf.legCost === 0
+      ? world.get(e, Position)
+      : fromNode === undefined
+        ? undefined
+        : stopPoint(route.width, fromNode, paceFrom);
   if (from === undefined) return null;
+  const to = stopPoint(route.width, toNode, paceTo);
   const ticks =
     pf.legCost !== 0
       ? pf.legCost

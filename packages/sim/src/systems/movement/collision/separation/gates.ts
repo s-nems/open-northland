@@ -1,4 +1,4 @@
-import { hostileMaskOf, hostilePlayerMasks, type Waypoint } from '../../../../components/index.js';
+import { hostileMaskOf, hostilePlayerMasks } from '../../../../components/index.js';
 import type { Fixed } from '../../../../core/fixed.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { NodeMask } from '../../../../nav/block-overlay.js';
@@ -12,7 +12,7 @@ import { columnStepMiddles } from '../../../../nav/pathfinding/straight-steps.js
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import type { SystemContext } from '../../../context.js';
 import { walkBlockMask } from '../../../footprint/walk-block-mask.js';
-import { columnStepStopAt } from '../../../spatial/mover-node.js';
+import { type ColumnStep, columnStepStopAt } from '../../../spatial/mover-node.js';
 import { type CalmZones, calmZonesByPlayer } from '../bodies.js';
 import { playerSlotBit } from '../standing-posts.js';
 
@@ -86,16 +86,16 @@ export class SeparationGates {
    *  walkable and unblocked, since walking on it reads either. On column step `step` the stop it reads
    *  there is, and so is the node under it unless that is one the step passes between: the step reads only
    *  its own stops, so a closed middle does not hold it. */
-  allowsLanding(x: Fixed, y: Fixed, step: readonly [Waypoint, Waypoint] | undefined): boolean {
+  allowsLanding(x: Fixed, y: Fixed, step: Readonly<ColumnStep> | undefined): boolean {
     if (step !== undefined) {
-      const stop = columnStepStopAt(step[0], step[1], y);
-      if (!this.openNode(nodeHxOfPosition(stop.x, stop.y), nodeHyOfPosition(stop.x, stop.y))) return false;
+      const stop = columnStepStopAt(step, y);
+      if (!this.openNode(this.terrain.xOf(stop), this.terrain.yOf(stop))) return false;
       const hx = nodeHxOfPosition(x, y);
       const hy = nodeHyOfPosition(x, y);
       if (this.openNode(hx, hy)) return true;
       if (!this.terrain.inBounds(hx, hy)) return false;
       const under = this.terrain.nodeAt(hx, hy);
-      return columnStepMiddles(this.terrain, step[0].node, step[1].node).includes(under);
+      return columnStepMiddles(this.terrain, step.from, step.to).includes(under);
     }
     nodesBesidePosition(x, y, beside);
     return this.openNode(beside.northHx, beside.northHy) && this.openNode(beside.southHx, beside.southHy);

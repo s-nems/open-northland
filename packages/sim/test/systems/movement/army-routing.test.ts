@@ -188,7 +188,7 @@ describe('army player routing', () => {
     sim.step();
     for (const { entity, x, y } of members) {
       expect(sim.world.has(entity, PathRequest)).toBe(false);
-      expect(sim.world.get(entity, PathRoute).waypoints.at(-1)?.node).toBe(terrain.nodeAt(x + 240, y));
+      expect(sim.world.get(entity, PathRoute).nodes.at(-1)).toBe(terrain.nodeAt(x + 240, y));
     }
   });
 
@@ -203,7 +203,7 @@ describe('army player routing', () => {
         expect(sim.world.has(entity, PlayerOrder)).toBe(true);
         expect(sim.world.has(entity, PathFollow)).toBe(true);
         expect(sim.world.get(entity, Position).x).toBeGreaterThan(positionOfNode(x, y).x);
-        expect(sim.world.get(entity, PathRoute).waypoints.at(-1)?.node).toBe(sim.terrain?.nodeAt(x + 24, y));
+        expect(sim.world.get(entity, PathRoute).nodes.at(-1)).toBe(sim.terrain?.nodeAt(x + 24, y));
       }
       for (const { entity, x, y } of members) sim.enqueue(playerCommand(0, { kind, entity, x: x - 2, y }));
       sim.step();
@@ -211,7 +211,7 @@ describe('army player routing', () => {
       for (const { entity, x, y } of members) {
         const goal = sim.terrain?.nodeAt(x - 2, y);
         expect(sim.world.get(entity, MoveGoal).cell).toBe(goal);
-        expect(sim.world.get(entity, PathRoute).waypoints.at(-1)?.node).toBe(goal);
+        expect(sim.world.get(entity, PathRoute).nodes.at(-1)).toBe(goal);
       }
     },
   );
@@ -225,15 +225,10 @@ describe('army player routing', () => {
     sim.step();
     expect(members.filter(({ entity }) => sim.world.has(entity, PathRequest))).toEqual([]);
     for (const { entity, x, y } of members) {
-      const route = sim.world.get(entity, PathRoute).waypoints;
-      expect(route.at(-1)?.node).toBe(terrain.nodeAt(x + 240, y));
-      if (wall) expect(route.some(({ node }) => terrain.yOf(node) >= GAP_Y)).toBe(true);
-      // Diagonal interpolation stops also carry a pacing node; only lattice centres are route nodes.
-      const centres = route.filter((stop) => {
-        const at = positionOfNode(terrain.xOf(stop.node), terrain.yOf(stop.node));
-        return stop.x === at.x && stop.y === at.y;
-      });
-      expect(centres.every(({ node }) => terrain.isWalkable(node))).toBe(true);
+      const route = sim.world.get(entity, PathRoute).nodes;
+      expect(route.at(-1)).toBe(terrain.nodeAt(x + 240, y));
+      if (wall) expect(route.some((node) => terrain.yOf(node) >= GAP_Y)).toBe(true);
+      expect(route.every((node) => terrain.isWalkable(node))).toBe(true);
       expect(sim.world.get(entity, PathFollow).legCost).toBeGreaterThan(0);
     }
   });
@@ -288,23 +283,18 @@ describe('army player routing', () => {
     sim.step();
     const [leader] = members;
     if (leader === undefined) throw new Error('band missing');
-    const leaderRoute = new Set(sim.world.get(leader.entity, PathRoute).waypoints.map(({ node }) => node));
+    const leaderRoute = new Set(sim.world.get(leader.entity, PathRoute).nodes);
     // The far band walks its own way to the gap and rides the leaders' corridor from there until a
     // straight lane to its slots opens.
     for (const { entity } of members.slice(bandSize)) {
-      const shared = sim.world.get(entity, PathRoute).waypoints.filter(({ node }) => leaderRoute.has(node));
+      const shared = sim.world.get(entity, PathRoute).nodes.filter((node) => leaderRoute.has(node));
       expect(shared.length).toBeGreaterThan(MET_STRETCH_NODES);
     }
     for (const { entity, goal } of members) {
       expect(sim.world.has(entity, PathRequest)).toBe(false);
-      const route = sim.world.get(entity, PathRoute).waypoints;
-      expect(route.at(-1)?.node).toBe(goal);
-      // Diagonal interpolation stops also carry a pacing node; only lattice centres are route nodes.
-      const centres = route.filter((stop) => {
-        const at = positionOfNode(terrain.xOf(stop.node), terrain.yOf(stop.node));
-        return stop.x === at.x && stop.y === at.y;
-      });
-      expect(centres.every(({ node }) => terrain.isWalkable(node))).toBe(true);
+      const route = sim.world.get(entity, PathRoute).nodes;
+      expect(route.at(-1)).toBe(goal);
+      expect(route.every((node) => terrain.isWalkable(node))).toBe(true);
     }
   });
   it('offers a soldier ordered later the route a band-mate still walks, the same after a restore', () => {
@@ -345,8 +335,7 @@ describe('army player routing', () => {
     expect(live).toHaveLength(1);
     const [route] = live;
     if (route === undefined) throw new Error('live route missing');
-    const ahead = sim.world.get(leader, PathRoute).waypoints.slice(sim.world.get(leader, PathFollow).index);
-    expect(route[0]).toBe(ahead[0]?.node);
+    expect(route[0]).toBe(sim.world.get(leader, PathRoute).nodes[sim.world.get(leader, PathFollow).index]);
     expect(route.at(-1)).toBe(terrain.nodeAt(340, 8));
     for (let i = 1; i < route.length; i++) {
       expect(terrain.joined(route[i - 1] as NodeId, route[i] as NodeId)).toBe(true);
@@ -360,9 +349,9 @@ describe('army player routing', () => {
     restored.enqueue(order);
     sim.step();
     restored.step();
-    const taken = sim.world.get(late, PathRoute).waypoints;
-    expect(taken.at(-1)?.node).toBe(terrain.nodeAt(344, 10));
-    expect(restored.world.get(late, PathRoute).waypoints).toEqual(taken);
+    const taken = sim.world.get(late, PathRoute).nodes;
+    expect(taken.at(-1)).toBe(terrain.nodeAt(344, 10));
+    expect(restored.world.get(late, PathRoute).nodes).toEqual(taken);
   });
 
   it("has two players' civilians ordered late in one drain each take up their own band-mate's route", () => {
@@ -405,9 +394,7 @@ describe('army player routing', () => {
         ...(findPath(terrain, node(via), node(to)) ?? []),
       ];
       const mate = ordered(from[0], from[1], player);
-      sim.world.add(mate, PathRoute, {
-        waypoints: path.map((n) => ({ ...positionOfNode(terrain.xOf(n), terrain.yOf(n)), node: n })),
-      });
+      sim.world.add(mate, PathRoute, { width: terrain.width, nodes: path });
       sim.world.add(mate, PathFollow, pathFollowRecord({ index: 1, legElapsed: 0, legCost: 0 }));
     }
     const late = bands.map(({ player, late: [x, y], goal }) => {
@@ -428,7 +415,7 @@ describe('army player routing', () => {
     bands.forEach(({ via, goal }, i) => {
       const entity = late[i];
       if (entity === undefined) throw new Error('late member missing');
-      const route = sim.world.get(entity, PathRoute).waypoints.map((stop) => stop.node);
+      const route = sim.world.get(entity, PathRoute).nodes;
       expect(route.at(-1)).toBe(node(goal));
       const nearVia = (n: NodeId): boolean =>
         Math.abs(terrain.xOf(n) - via[0]) + Math.abs(terrain.yOf(n) - via[1]) <= VIA_REACH_NODES;
@@ -485,8 +472,7 @@ describe('army player routing', () => {
       }),
     );
     sim.step();
-    const routeNodes = (entity: Entity): NodeId[] =>
-      sim.world.get(entity, PathRoute).waypoints.map(({ node }) => node);
+    const routeNodes = (entity: Entity): readonly NodeId[] => sim.world.get(entity, PathRoute).nodes;
     for (const { entity, goal } of members) {
       expect(sim.world.has(entity, PathRequest)).toBe(false);
       expect(routeNodes(entity).at(-1)).toBe(goal);

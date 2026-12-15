@@ -126,8 +126,8 @@ describe('routing a walker pressed against a wall', () => {
     const { sim, terrain } = walledMap();
     const walker = walkerBesideWall(sim, terrain, WALL_ROW - 4);
     sim.step();
-    const stops = sim.world.get(walker, PathRoute).waypoints;
-    expect(stops[0]?.node).toBe(terrain.nodeAt(WALKER_X, WALL_ROW - 1));
-    expect(stops.every((stop) => terrain.yOf(stop.node) < WALL_ROW)).toBe(true);
+    const stops = sim.world.get(walker, PathRoute).nodes;
+    expect(stops[0]).toBe(terrain.nodeAt(WALKER_X, WALL_ROW - 1));
+    expect(stops.every((stop) => terrain.yOf(stop) < WALL_ROW)).toBe(true);
   });
 });

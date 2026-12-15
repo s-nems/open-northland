@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { MoveGoal, PathFollow, PathRequest, PathRoute, Position } from '../../../../src/components/index.js';
+import {
+  MoveGoal,
+  PathFollow,
+  PathRequest,
+  PathRoute,
+  Position,
+  type RouteStops,
+} from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, fx, type NodeId, Simulation } from '../../../../src/index.js';
 import { plannerSystem } from '../../../../src/systems/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
+import { routeOf } from '../../../fixtures/waypoints.js';
 
 /**
  * Unit + integration tests for the PlannerSystem's navigation-planner slice - the seam that turns a
@@ -24,6 +32,12 @@ function anchorCell(sim: Simulation, x: number, y: number) {
   const n = cellAnchorNode(x, y);
   if (sim.terrain === undefined) throw new Error('mapped sim expected');
   return sim.terrain.nodeAt(n.hx, n.hy);
+}
+
+/** A route over `nodes` of the sim's lattice. */
+function routeOver(sim: Simulation, nodes: readonly NodeId[]): RouteStops {
+  if (sim.terrain === undefined) throw new Error('mapped sim expected');
+  return routeOf(sim.terrain, nodes);
 }
 
 /** Place an entity at integer tile (x,y) with a navigation goal to the given cell id. */
@@ -52,7 +66,7 @@ describe('plannerSystem - navigation planner: MoveGoal -> PathRequest', () => {
     expect(sim.world.has(e, MoveGoal)).toBe(true);
     expect(sim.world.has(e, PathFollow)).toBe(true);
     // Node (0,0) to node (6,0) is seven E-step nodes, one waypoint each (no seams on a straight row).
-    expect(sim.world.get(e, PathRoute).waypoints.length).toBe(7);
+    expect(sim.world.get(e, PathRoute).nodes.length).toBe(7);
   });
 
   it('does not issue a second request while one is already in flight', () => {
@@ -68,12 +82,8 @@ describe('plannerSystem - navigation planner: MoveGoal -> PathRequest', () => {
   it('does not issue a request while a route that ENDS AT THE GOAL is being followed', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const e = travellerAt(sim, 0, 0, anchorCell(sim, 3, 0));
-    sim.world.add(e, PathRoute, {
-      waypoints: [
-        { x: fx.fromInt(1), y: fx.fromInt(0), node: anchorCell(sim, 1, 0) },
-        { x: fx.fromInt(3), y: fx.fromInt(0), node: anchorCell(sim, 3, 0) }, // destination === the goal centre
-      ],
-    });
+    // The destination is the goal.
+    sim.world.add(e, PathRoute, routeOver(sim, [anchorCell(sim, 1, 0), anchorCell(sim, 3, 0)]));
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     plannerSystem(sim.world, ctxOf(sim));
     expect(sim.world.has(e, PathRequest)).toBe(false);
@@ -83,9 +93,7 @@ describe('plannerSystem - navigation planner: MoveGoal -> PathRequest', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const e = travellerAt(sim, 0, 0, anchorCell(sim, 3, 0));
     // A stale route elsewhere.
-    sim.world.add(e, PathRoute, {
-      waypoints: [{ x: fx.fromInt(1), y: fx.fromInt(0), node: anchorCell(sim, 1, 0) }],
-    });
+    sim.world.add(e, PathRoute, routeOver(sim, [anchorCell(sim, 1, 0)]));
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     plannerSystem(sim.world, ctxOf(sim));
     // A fresh request is issued right away; the stale path keeps the walker moving until the
@@ -172,7 +180,7 @@ describe('plannerSystem - navigation planner: later passes over the same world',
   /** A walker on a route to `goal`, planned once so the planner holds it as settled. */
   function settledWalker(sim: Simulation, goal: NodeId): Entity {
     const e = travellerAt(sim, 0, 0, goal);
-    sim.world.add(e, PathRoute, { waypoints: [{ x: fx.fromInt(3), y: fx.fromInt(0), node: goal }] });
+    sim.world.add(e, PathRoute, routeOver(sim, [goal]));
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     plannerSystem(sim.world, ctxOf(sim));
     expect(sim.world.has(e, PathRequest)).toBe(false);
@@ -191,9 +199,7 @@ describe('plannerSystem - navigation planner: later passes over the same world',
   it('re-routes a settled walker whose route is replaced by one ending elsewhere', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const e = settledWalker(sim, anchorCell(sim, 3, 0));
-    sim.world.add(e, PathRoute, {
-      waypoints: [{ x: fx.fromInt(1), y: fx.fromInt(0), node: anchorCell(sim, 1, 0) }],
-    });
+    sim.world.add(e, PathRoute, routeOver(sim, [anchorCell(sim, 1, 0)]));
     plannerSystem(sim.world, ctxOf(sim));
     expect(sim.world.get(e, PathRequest).goal).toBe(anchorCell(sim, 3, 0));
     expect(sim.world.verifyCaches()).toEqual([]);

@@ -13,7 +13,13 @@ import {
 } from '../../../../src/components/index.js';
 import { fx } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { halfCellMapFromCells, positionOfNode, Simulation, worldDistance } from '../../../../src/index.js';
+import {
+  halfCellMapFromCells,
+  type NodeId,
+  positionOfNode,
+  Simulation,
+  worldDistance,
+} from '../../../../src/index.js';
 import { pathfindingSystem, stampResourceFootprintData } from '../../../../src/systems/index.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
@@ -47,7 +53,8 @@ describe('unit body collision - firm routing and resolution', () => {
     const blocked = terrain.nodeAt(9, 6);
     const goal = terrain.nodeAt(16, 6);
     s.world.add(runner, PathRoute, {
-      waypoints: [8, 9, 10].map((hx) => ({ ...positionOfNode(hx, 6), node: terrain.nodeAt(hx, 6) })),
+      width: terrain.width,
+      nodes: [8, 9, 10].map((hx) => terrain.nodeAt(hx, 6)),
     });
     s.world.add(runner, PathFollow, { index: 1, legCost: 8, legElapsed: 6, departureCharged: true });
     settlerAt(s, 9, 6, SOLDIER, P1); // an enemy post: the runner's own side would not block it
@@ -55,9 +62,9 @@ describe('unit body collision - firm routing and resolution', () => {
 
     pathfindingSystem(s.world, ctxOf(s));
 
-    const stops = s.world.get(runner, PathRoute).waypoints;
-    expect(stops[0]?.node).toBe(blocked); // A* allows leaving an occupied start.
-    expect(stops[s.world.get(runner, PathFollow).index]?.node).not.toBe(blocked);
+    const stops = s.world.get(runner, PathRoute).nodes;
+    expect(stops[0]).toBe(blocked); // A* allows leaving an occupied start.
+    expect(stops[s.world.get(runner, PathFollow).index]).not.toBe(blocked);
   });
 
   it('two walking fighters cross head-on and both arrive - movers never deadlock movers', () => {
@@ -266,11 +273,9 @@ describe('unit body collision - firm routing and resolution', () => {
     const [north, south] = COLUMN_ENDS;
     const walkColumn = (walker: Entity, from: number, to: number): void => {
       const step = from < to ? 2 : -2;
-      const waypoints = [];
-      for (let hy = from; hy !== to + step; hy += step) {
-        waypoints.push({ ...positionOfNode(COLUMN_HX, hy), node: terrain.nodeAt(COLUMN_HX, hy) });
-      }
-      s.world.add(walker, PathRoute, { waypoints });
+      const nodes: NodeId[] = [];
+      for (let hy = from; hy !== to + step; hy += step) nodes.push(terrain.nodeAt(COLUMN_HX, hy));
+      s.world.add(walker, PathRoute, { width: terrain.width, nodes });
       s.world.add(walker, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     };
     const down = settlerAt(s, COLUMN_HX, north, SOLDIER, P0);

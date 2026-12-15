@@ -152,7 +152,7 @@ export const separationSystem: System = (world, ctx) => {
       if (lands) {
         census.x = px;
         census.y = py;
-        const moved = mutWalkerPosition(world, e, census, candidate, step?.[0], step?.[1]);
+        const moved = mutWalkerPosition(world, e, census, candidate, step?.width ?? 0, step?.from, step?.to);
         moved.x = candidate.x;
         moved.y = candidate.y;
       }

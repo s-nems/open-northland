@@ -238,9 +238,7 @@ describe('a move order on a carrying settler - drop first, then walk', () => {
     const e = carryingWoodcutter(sim, 3, 1, 1);
     // Simulate a porter mid-haul: a live walk route toward tile 9 (the drop must interrupt this, not run
     // alongside it - a surviving PathFollow would advance the settler this tick).
-    sim.world.add(e, PathRoute, {
-      waypoints: [{ x: fx.fromInt(9), y: fx.fromInt(1), node: anchorNodeId(sim, 9, 1) }],
-    });
+    sim.world.add(e, PathRoute, { width: terrainOf(sim).width, nodes: [anchorNodeId(sim, 9, 1)] });
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     const startX = sim.world.get(e, Position).x;
 

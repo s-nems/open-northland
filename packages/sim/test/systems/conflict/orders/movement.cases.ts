@@ -144,7 +144,7 @@ describe('moveUnit order', () => {
 
     expect(s.world.has(e, PlayerOrder)).toBe(true);
     expect(s.world.has(e, PathRequest)).toBe(false);
-    expect(s.world.get(e, PathRoute).waypoints.at(-1)?.node).toBe(goal);
+    expect(s.world.get(e, PathRoute).nodes.at(-1)).toBe(goal);
     expect(s.world.get(e, Position).x).toBeGreaterThan(before);
   });
 

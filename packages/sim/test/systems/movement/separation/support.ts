@@ -58,9 +58,7 @@ export function orderTo(simulation: Simulation, entity: Entity, x: number, y: nu
 export function walkStraightTo(simulation: Simulation, entity: Entity, x: number, y: number): void {
   const terrain = simulation.terrain;
   if (terrain === undefined) throw new Error('walkStraightTo needs a mapped sim');
-  simulation.world.add(entity, PathRoute, {
-    waypoints: [{ ...positionOfNode(x, y), node: terrain.nodeAt(x, y) }],
-  });
+  simulation.world.add(entity, PathRoute, { width: terrain.width, nodes: [terrain.nodeAt(x, y)] });
   simulation.world.add(entity, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
 }
 

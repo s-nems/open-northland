@@ -305,7 +305,7 @@ function marcherStatus(sim: Simulation, marchers: readonly Marcher[]): string {
     const follow = sim.world.tryGet(entity, PathFollow);
     if (follow !== undefined) {
       walking++;
-      stopsLeft.push((sim.world.tryGet(entity, PathRoute)?.waypoints.length ?? 0) - follow.index);
+      stopsLeft.push((sim.world.tryGet(entity, PathRoute)?.nodes.length ?? 0) - follow.index);
     }
     const node = nodeOf(sim, entity);
     if (node !== null) distances.push(Math.sqrt(squaredDistance(node, slot)));

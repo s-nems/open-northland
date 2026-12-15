@@ -43,7 +43,8 @@ it.each(['previous pass', 'current pass', 'mid-stride'])(
       const p = sim.world.mut(far, Position);
       p.x = fx.sub(p.x, fx.fromFloat(0.25));
       sim.world.add(far, PathRoute, {
-        waypoints: [19, 18, 17].map((hx) => ({ ...positionOfNode(hx, 10), node: terrain.nodeAt(hx, 10) })),
+        width: terrain.width,
+        nodes: [19, 18, 17].map((hx) => terrain.nodeAt(hx, 10)),
       });
       sim.world.add(far, PathFollow, { index: 0, legElapsed: 1, legCost: 4 });
     }
@@ -55,9 +56,7 @@ it.each(['previous pass', 'current pass', 'mid-stride'])(
     sim.world.add(near, MoveGoal, { cell });
     expect(sim.world.has(far, MoveGoal)).toBe(false);
     if (state === 'mid-stride') {
-      expect(sim.world.get(far, PathRoute).waypoints).toEqual([
-        { ...positionOfNode(19, 10), node: terrain.nodeAt(19, 10) },
-      ]);
+      expect(sim.world.get(far, PathRoute).nodes).toEqual([terrain.nodeAt(19, 10)]);
       expect(sim.world.get(far, PathFollow).legElapsed).toBe(1);
     }
     expect(sim.world.get(far, Engagement).repathAt).toBe(sim.tick);
@@ -95,7 +94,8 @@ it.each(['tie', 'arriving', 'other owner', 'other target', 'occupied', 'crossing
       const friend = fighterAtNode(sim, 20, 10, VIKING, SOLDIER_SWORD_SHORT);
       sim.world.add(friend, Owner, { player: 0 });
       sim.world.add(far, PathRoute, {
-        waypoints: [20, 19].map((hx) => ({ ...positionOfNode(hx, 10), node: terrain.nodeAt(hx, 10) })),
+        width: terrain.width,
+        nodes: [20, 19].map((hx) => terrain.nodeAt(hx, 10)),
       });
       sim.world.add(far, PathFollow, { index: 1, legElapsed: 0, legCost: 4 });
     }
@@ -122,12 +122,7 @@ it('keeps the destination of a final step under way reserved', () => {
   start.y = fx.add(from.y, fx.div(fx.sub(to.y, from.y), fx.fromInt(2)));
   sim.world.add(far, MoveGoal, { cell });
   sim.world.add(far, Engagement, { target, repathAt: 100 });
-  sim.world.add(far, PathRoute, {
-    waypoints: [
-      { ...from, node: terrain.nodeAt(20, 11) },
-      { ...to, node: cell },
-    ],
-  });
+  sim.world.add(far, PathRoute, { width: terrain.width, nodes: [terrain.nodeAt(20, 11), cell] });
   sim.world.add(far, PathFollow, { index: 1, legElapsed: 1, legCost: 8 });
   const slots = new MeleeSlots(sim.world, ctxOf(sim), terrain);
   expect(slots.isTaken(cell, undefined, undefined, { entity: near, target })).toBe(true);

@@ -9,7 +9,7 @@ import {
 } from '../../../../src/components/index.js';
 import { fx, ONE } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { type NodeId, Simulation } from '../../../../src/index.js';
+import { Simulation } from '../../../../src/index.js';
 import { FLEE_STEP_NODES } from '../../../../src/systems/conflict/flee.js';
 import { combatSystem } from '../../../../src/systems/index.js';
 import { movementSystem } from '../../../../src/systems/movement/system.js';
@@ -21,6 +21,7 @@ import { spawnSettler } from '../../../../src/systems/spawn/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import { setNeeds } from '../../../fixtures/settler.js';
+import { routeOf } from '../../../fixtures/waypoints.js';
 import { combatant, ctxOf, grassMap, P0, P1, VIKING, WOOD, WOODCUTTER } from './support.js';
 
 /** The fixture scout trade, a raider who strikes by hand. */
@@ -102,14 +103,15 @@ describe('civilians run from a blow, never from the sight of an enemy', () => {
 describe('a runner moves at its normal pace (no sprint exists)', () => {
   it('a Fleeing path-follower walks at the same step cost as a calm one', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(10, 1) });
-    const stop = { x: fx.fromFloat(0.5), y: fx.fromInt(0), node: sim.terrain?.nodeAt(1, 0) ?? (0 as NodeId) };
+    const terrain = sim.terrain;
+    if (terrain === undefined) throw new Error('mapped sim expected');
     const walker = sim.world.create();
     sim.world.add(walker, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(walker, PathRoute, { waypoints: [{ ...stop }] });
+    sim.world.add(walker, PathRoute, routeOf(terrain, [terrain.nodeAt(1, 0)]));
     sim.world.add(walker, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     const runner = sim.world.create();
     sim.world.add(runner, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(runner, PathRoute, { waypoints: [{ ...stop }] });
+    sim.world.add(runner, PathRoute, routeOf(terrain, [terrain.nodeAt(1, 0)]));
     sim.world.add(runner, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
     sim.world.add(runner, Fleeing, {});
 

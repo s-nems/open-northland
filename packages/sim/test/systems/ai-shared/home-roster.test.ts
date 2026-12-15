@@ -131,10 +131,8 @@ describe('the home view of a seat', () => {
     if (colonist === undefined) throw new Error('setup: no colonist');
     const step = shoreColumnStep(terrain, land);
     sim.world.add(colonist, PathRoute, {
-      waypoints: [step.from, step.to].map(({ hx, hy }) => ({
-        ...positionOfNode(hx, hy),
-        node: terrain.nodeAt(hx, hy),
-      })),
+      width: terrain.width,
+      nodes: [step.from, step.to].map(({ hx, hy }) => terrain.nodeAt(hx, hy)),
     });
     sim.world.add(colonist, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     Object.assign(sim.world.mut(colonist, Position), step.between);

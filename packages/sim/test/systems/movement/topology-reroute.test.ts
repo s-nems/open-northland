@@ -86,9 +86,7 @@ describe('topology reroutes', () => {
     sim.world.add(e, MoveGoal, { cell: goal });
     navigationPlanner(sim.world, terrain);
     pathfindingSystem(sim.world, ctxOf(sim));
-    expect(
-      sim.world.get(e, PathRoute).waypoints.map((p) => [terrain.xOf(p.node), terrain.yOf(p.node)]),
-    ).toEqual([
+    expect(sim.world.get(e, PathRoute).nodes.map((n) => [terrain.xOf(n), terrain.yOf(n)])).toEqual([
       [4, 4],
       [4, 5],
       [5, 6],
@@ -137,11 +135,11 @@ describe('topology reroutes', () => {
       expect(sim.hashState()).toBe(hash);
       expect(sim.world.get(e, PathRequest).retainRoute).toBe(true);
     }
-    const safePrefix = sim.world.tryGet(e, PathRoute)?.waypoints;
+    const safePrefix = sim.world.tryGet(e, PathRoute)?.nodes;
     pathfindingSystem(sim.world, ctxOf(sim));
     if (change !== 'landscape') {
       if (safePrefix === undefined) throw new Error('safe return prefix');
-      expect(sim.world.get(e, PathRoute).waypoints.slice(0, safePrefix.length)).toEqual(safePrefix);
+      expect(sim.world.get(e, PathRoute).nodes.slice(0, safePrefix.length)).toEqual(safePrefix);
     }
     expect(sim.world.tryGet(e, PathRequest)?.failed ?? false).toBe(change.includes('sealed'));
 
@@ -205,9 +203,9 @@ it.each(closureCases)(
     world.add(e, MoveGoal, { cell: goal });
     world.add(e, PathRequest, { start, goal, failed: false });
     pathfindingSystem(world, ctxOf(sim));
-    const oldStops = world.get(e, PathRoute).waypoints;
+    const oldStops = world.get(e, PathRoute).nodes;
     expect(oldStops).toHaveLength(3);
-    expect(oldStops[1]?.node).toBe(between);
+    expect(oldStops[1]).toBe(between);
 
     // At exactly half the two-row walk the between node has been reached; the destination is next.
     world.mut(e, PathFollow).index = progress < 0.5 ? 1 : 2;
@@ -232,12 +230,10 @@ it.each(closureCases)(
     invalidateRoutesThrough(world, terrain, new Set([terrain.nodeAt(closed.x, closed.y)]));
 
     const unaffected = closing === 'opposite' || (closing === 'between' && progress >= 0.5);
-    if (unaffected) expect(world.get(e, PathRoute).waypoints).toBe(oldStops);
+    if (unaffected) expect(world.get(e, PathRoute).nodes).toBe(oldStops);
     else {
       // A closed destination ends the live step on the between node.
-      expect(world.get(e, PathRoute).waypoints.at(-1)?.node).toBe(
-        closing === 'destination' ? between : start,
-      );
+      expect(world.get(e, PathRoute).nodes.at(-1)).toBe(closing === 'destination' ? between : start);
       expect(world.get(e, PathRequest).retainRoute).toBe(true);
     }
     const restored = restoreSimulation(exportSaveGame(sim), options);
