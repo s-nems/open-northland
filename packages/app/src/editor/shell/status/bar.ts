@@ -164,8 +164,9 @@ export function createStatusBar(
   // the right, then the tool's keys from the right, then the map's size, the left button's hint, last the
   // way back to the pointer and the armed tool's name.
   let toolHints: readonly HTMLElement[] = [];
-  /** How many parts left the bar, by the line's width and what it and the size say: a line laid out
-   *  alike leaves alike, so a tool's hints coming back fit without laying the page out. */
+  /** How many parts left the bar, by the line's width, whether the size showed and what the line and
+   *  the size say: a line laid out alike leaves alike, so a tool's hints coming back fit without laying
+   *  the page out. */
   const fits = new Map<string, number>();
   /** Hides the first `count` parts of `leaving` and shows the rest. */
   const leave = (leaving: readonly HTMLElement[], count: number): void => {
@@ -215,7 +216,8 @@ export function createStatusBar(
       measure(line, hints, mouse.left, leaving);
       return;
     }
-    const key = [width, cells.textContent, mouse.said()].join('\n');
+    // The size stands beside the line, so the width reported depends on whether the size shows.
+    const key = [width, cells.hidden, cells.textContent, mouse.said()].join('\n');
     const known = fits.get(key);
     if (known !== undefined) {
       leave(leaving, known);

@@ -310,6 +310,54 @@ describe('the status bar', () => {
     Reflect.deleteProperty(document, 'fonts');
   });
 
+  it('settles a line whose width the size beside it changes, wherever the bar grows to', async () => {
+    let fit = (_entries: readonly { readonly contentRect: { readonly width: number } }[]): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: typeof fit) {
+          fit = callback;
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { status: 'loaded' } });
+    const { bar } = await statusBar();
+    const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
+    const size = bar.element.querySelector<HTMLElement>('.editor-status__size');
+    if (line === null || size === null) throw new Error('the bar has no mouse line or size');
+    const hints = [...line.querySelectorAll<HTMLElement>('.editor-mouse__hint')];
+    /** Layout px of a hint and of the size; the line takes the room the size leaves. */
+    const HINT_PX = 20;
+    const SIZE_PX = 40;
+    let room = 0;
+    const width = (): number => room + (size.hidden ? SIZE_PX : 0);
+    Object.defineProperty(line, 'clientWidth', { configurable: true, get: width });
+    Object.defineProperty(line, 'scrollWidth', {
+      configurable: true,
+      get: () => Math.max(width(), HINT_PX * hints.filter((hint) => !hint.hidden).length),
+    });
+    /** The observer's reports while the line's width keeps changing, the size's state after each. */
+    const resized = (to: number): boolean[] => {
+      room = to;
+      const states: boolean[] = [];
+      let reported = Number.NaN;
+      for (let report = 0; report < 6 && width() !== reported; report++) {
+        reported = width();
+        fit([{ contentRect: { width: reported } }]);
+        states.push(size.hidden);
+      }
+      return states;
+    };
+    // Narrow, the size leaves and the line takes its room.
+    expect(resized(15).at(-1)).toBe(true);
+    // Grown by just the size's width, the size comes back and stays.
+    expect(resized(15 + SIZE_PX)).toEqual([false, false]);
+    Reflect.deleteProperty(document, 'fonts');
+  });
+
   it('names the tool armed before what the buttons do, with the way back to the pointer, and none for the pointer', async () => {
     const { bar } = await statusBar();
     const armed = bar.element.querySelector<HTMLElement>('.editor-mouse__armed');
