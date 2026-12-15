@@ -1,7 +1,8 @@
 import type { TextureSource } from 'pixi.js';
 import { halfCellToScreenX, halfCellToScreenY } from '../../data/projection/index.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
-import type { MapObjectSprite } from './map-object-sprite.js';
+import type { DecorEntries } from './decor-batch.js';
+import type { MapObjectSprite, OneShotClip } from './map-object-sprite.js';
 
 /** What every decor row of one object type and state draws: the parts of its sprite all such rows
  *  share. */
@@ -42,11 +43,11 @@ export type RowLikeness = 'same' | 'moved' | 'other';
 
 /** The sprite `row` stands for: the fields a loader's sprite of the same object holds. */
 export function spriteOfRow(row: DecorRow): MapObjectSprite {
-  return spriteOf(row.look, row.hx, row.hy, row.phase, row.lift, row.brightness, row.tint);
+  return spriteAt(row.look, row.hx, row.hy, row.phase, row.lift, row.brightness, row.tint);
 }
 
 /** The sprite of a row of `look` on node `(hx, hy)`. */
-function spriteOf(
+function spriteAt(
   look: DecorLook,
   hx: number,
   hy: number,
@@ -81,6 +82,10 @@ export function isDecorRow(entry: MapObjectSprite | DecorRow): entry is DecorRow
 
 /** No slot: the end of a list, or a slot not waiting in one. */
 export const NO_SLOT = -1;
+/** No quad: a slot waiting for its block to batch, or an object that casts no shadow. */
+export const NO_QUAD = -1;
+/** A row draws at its look's own size. */
+const ROW_SCALE = 1;
 /** A row's tint column where it has none: a tint is `0xRRGGBB`, never negative. */
 const NO_TINT = -1;
 const INITIAL_CAPACITY = 1024;
@@ -97,7 +102,7 @@ const ROW = 1;
 const SPRITE = 2;
 type SlotKind = typeof FREE | typeof ROW | typeof SPRITE;
 
-/** A block's waiting decor: its slots in paint order, linked through {@link DecorSlots}. */
+/** A block's decor, waiting or batched: its slots in paint order, linked through {@link DecorSlots}. */
 export interface SlotList {
   head: number;
   tail: number;
@@ -107,11 +112,11 @@ export interface SlotList {
 export const emptySlotList = (): SlotList => ({ head: NO_SLOT, tail: NO_SLOT, count: 0 });
 
 /**
- * The layer's decor as columns, one slot per object: a {@link DecorRow}'s numbers, or a sprite added
- * while its block waits, which keeps its place among the rows. A slot waits in one block's list, in
- * paint order, until the block batches; a row keeps its slot after, with the sprite it batched as.
+ * The layer's decor as columns, one slot per object: a {@link DecorRow}'s numbers, or a sprite. A slot
+ * stands in one list, in paint order: its block's waiting list until the block batches, then its chunk's
+ * members, and it keeps where the chunk drew its quads.
  */
-export class DecorSlots {
+export class DecorSlots implements DecorEntries {
   private capacity = 0;
   /** Slots ever handed out; a freed one joins the free list. */
   private high = 0;
@@ -119,15 +124,18 @@ export class DecorSlots {
   private kind = new Uint8Array(0);
   private hx = new Uint16Array(0);
   private hy = new Uint16Array(0);
-  private phase = new Int32Array(0);
-  private tint = new Int32Array(0);
+  private phases = new Int32Array(0);
+  private tints = new Int32Array(0);
   private look = new Uint16Array(0);
-  private lift = new Float64Array(0);
-  /** NaN where a row has none. Single precision, as the batch attribute that draws it is. */
-  private brightness = new Float32Array(0);
+  private lifts = new Float64Array(0);
+  /** Each row's brightness, NaN where it has none. Single precision, as the record that draws it is. */
+  private shades = new Float32Array(0);
   private prev = new Int32Array(0);
-  private next = new Int32Array(0);
-  /** Each slot's sprite: a sprite slot's own, or the one a row batched as; undefined for a waiting row. */
+  private nextSlot = new Int32Array(0);
+  /** Where its chunk drew each batched slot's body and shadow quads; {@link NO_QUAD} while it waits. */
+  private body = new Int32Array(0);
+  private cast = new Int32Array(0);
+  /** A sprite slot's sprite; undefined for a row. */
   private readonly sprites: (MapObjectSprite | undefined)[] = [];
   private readonly looks: DecorLook[] = [];
   private readonly lookIds = new Map<DecorLook, number>();
@@ -148,7 +156,7 @@ export class DecorSlots {
     return slot;
   }
 
-  /** A slot standing for `sprite`, which keeps its place in a waiting list. */
+  /** A slot standing for `sprite`. */
   addSprite(sprite: MapObjectSprite): number {
     const slot = this.take(SPRITE);
     this.sprites[slot] = sprite;
@@ -158,23 +166,90 @@ export class DecorSlots {
   free(slot: number): void {
     this.kind[slot] = FREE;
     this.sprites[slot] = undefined;
-    this.next[slot] = this.freeHead;
+    this.nextSlot[slot] = this.freeHead;
     this.freeHead = slot;
   }
 
-  isRow(slot: number): boolean {
-    return this.kind[slot] === ROW;
-  }
-
-  /** The sprite slot `slot` stands for, or the sprite row `slot` batched as; undefined for a waiting
-   *  row. */
+  /** The sprite sprite slot `slot` stands for; undefined for a row. */
   spriteOf(slot: number): MapObjectSprite | undefined {
     return this.sprites[slot];
   }
 
-  /** Point sprite slot `slot`, or batched row `slot`, at `sprite`. */
+  /** Point sprite slot `slot` at `sprite`. */
   setSprite(slot: number, sprite: MapObjectSprite): void {
     this.sprites[slot] = sprite;
+  }
+
+  /** The slot after `slot` in its list, {@link NO_SLOT} at the end. */
+  next(slot: number): number {
+    return this.nextSlot[slot] ?? NO_SLOT;
+  }
+
+  bodyAt(slot: number): number {
+    return this.body[slot] ?? NO_QUAD;
+  }
+
+  shadowAt(slot: number): number {
+    return this.cast[slot] ?? NO_QUAD;
+  }
+
+  placed(slot: number, body: number, shadow: number): void {
+    this.body[slot] = body;
+    this.cast[slot] = shadow;
+  }
+
+  /** Whether `slot` waits for its block to batch rather than standing in a chunk. */
+  waits(slot: number): boolean {
+    return this.bodyAt(slot) === NO_QUAD;
+  }
+
+  source(slot: number): TextureSource {
+    return this.sprites[slot]?.source ?? this.lookOf(slot).source;
+  }
+
+  frames(slot: number): readonly AtlasFrame[] {
+    return this.sprites[slot]?.frames ?? this.lookOf(slot).frames;
+  }
+
+  shadow(slot: number): MapObjectSprite['shadow'] {
+    const sprite = this.sprites[slot];
+    return sprite === undefined ? this.lookOf(slot).shadow : sprite.shadow;
+  }
+
+  seeThrough(slot: number): boolean {
+    const sprite = this.sprites[slot];
+    return (sprite === undefined ? this.lookOf(slot).seeThrough : sprite.seeThrough) === true;
+  }
+
+  scale(slot: number): number {
+    return this.sprites[slot]?.scale ?? ROW_SCALE;
+  }
+
+  phase(slot: number): number {
+    return this.sprites[slot]?.phase ?? this.phases[slot] ?? 0;
+  }
+
+  once(slot: number): OneShotClip | undefined {
+    return this.sprites[slot]?.once;
+  }
+
+  lift(slot: number): number {
+    const sprite = this.sprites[slot];
+    return sprite === undefined ? (this.lifts[slot] ?? 0) : (sprite.lift ?? 0);
+  }
+
+  brightness(slot: number): number | undefined {
+    const sprite = this.sprites[slot];
+    if (sprite !== undefined) return sprite.brightness;
+    const brightness = this.shades[slot] ?? Number.NaN;
+    return Number.isNaN(brightness) ? undefined : brightness;
+  }
+
+  tint(slot: number): number | undefined {
+    const sprite = this.sprites[slot];
+    if (sprite !== undefined) return sprite.tint;
+    const tint = this.tints[slot] ?? NO_TINT;
+    return tint === NO_TINT ? undefined : tint;
   }
 
   /** Take `row`'s lift, shade and tint into row `slot`; its look and node stay. */
@@ -189,25 +264,23 @@ export class DecorSlots {
   }
 
   x(slot: number): number {
-    return halfCellToScreenX(this.hx[slot] ?? 0, this.hy[slot] ?? 0);
+    return this.sprites[slot]?.x ?? halfCellToScreenX(this.hx[slot] ?? 0, this.hy[slot] ?? 0);
   }
 
   y(slot: number): number {
-    return halfCellToScreenY(this.hy[slot] ?? 0);
+    return this.sprites[slot]?.y ?? halfCellToScreenY(this.hy[slot] ?? 0);
   }
 
   /** The row `slot` holds now. */
   rowAt(slot: number): DecorRow {
-    const brightness = this.brightness[slot] ?? Number.NaN;
-    const tint = this.tint[slot] ?? NO_TINT;
     return {
       look: this.lookOf(slot),
       hx: this.hx[slot] ?? 0,
       hy: this.hy[slot] ?? 0,
-      phase: this.phase[slot] ?? 0,
-      lift: this.lift[slot] ?? 0,
-      brightness: Number.isNaN(brightness) ? undefined : brightness,
-      tint: tint === NO_TINT ? undefined : tint,
+      phase: this.phases[slot] ?? 0,
+      lift: this.lifts[slot] ?? 0,
+      brightness: this.brightness(slot),
+      tint: this.tint(slot),
     };
   }
 
@@ -215,56 +288,67 @@ export class DecorSlots {
    *  shade and tint it draws what `row` would, whatever look each holds; with others, `row` takes its
    *  place by a move only where it has the same look. */
   compare(slot: number, row: DecorRow): RowLikeness {
-    const brightness = this.brightness[slot] ?? Number.NaN;
+    const brightness = this.shades[slot] ?? Number.NaN;
     const same =
-      this.lift[slot] === row.lift &&
+      this.lifts[slot] === row.lift &&
       (row.brightness === undefined
         ? Number.isNaN(brightness)
         : brightness === Math.fround(row.brightness)) &&
-      this.tint[slot] === (row.tint ?? NO_TINT);
+      this.tints[slot] === (row.tint ?? NO_TINT);
     if (same) return 'same';
     return this.lookOf(slot) === row.look ? 'moved' : 'other';
   }
 
   /** The sprite row `slot` draws as now, made afresh. */
   rowSprite(slot: number): MapObjectSprite {
-    const brightness = this.brightness[slot] ?? Number.NaN;
-    const tint = this.tint[slot] ?? NO_TINT;
-    return spriteOf(
+    return spriteAt(
       this.lookOf(slot),
       this.hx[slot] ?? 0,
       this.hy[slot] ?? 0,
-      this.phase[slot] ?? 0,
-      this.lift[slot] ?? 0,
-      Number.isNaN(brightness) ? undefined : brightness,
-      tint === NO_TINT ? undefined : tint,
+      this.phases[slot] ?? 0,
+      this.lifts[slot] ?? 0,
+      this.brightness(slot),
+      this.tint(slot),
     );
   }
 
   append(list: SlotList, slot: number): void {
     this.prev[slot] = list.tail;
-    this.next[slot] = NO_SLOT;
+    this.nextSlot[slot] = NO_SLOT;
     if (list.tail === NO_SLOT) list.head = slot;
-    else this.next[list.tail] = slot;
+    else this.nextSlot[list.tail] = slot;
     list.tail = slot;
     list.count++;
   }
 
   unlink(list: SlotList, slot: number): void {
     const before = this.prev[slot] ?? NO_SLOT;
-    const after = this.next[slot] ?? NO_SLOT;
+    const after = this.nextSlot[slot] ?? NO_SLOT;
     if (before === NO_SLOT) list.head = after;
-    else this.next[before] = after;
+    else this.nextSlot[before] = after;
     if (after === NO_SLOT) list.tail = before;
     else this.prev[after] = before;
     list.count--;
   }
 
-  /** The slots of `list` in order. */
-  slotsOf(list: SlotList): number[] {
-    const slots: number[] = [];
-    for (let slot = list.head; slot !== NO_SLOT; slot = this.next[slot] ?? NO_SLOT) slots.push(slot);
-    return slots;
+  relink(list: SlotList, slots: readonly number[]): void {
+    list.head = NO_SLOT;
+    list.tail = NO_SLOT;
+    list.count = 0;
+    for (const slot of slots) this.append(list, slot);
+  }
+
+  /** Move every slot of `from` to the end of `to`, in order, leaving `from` empty. */
+  splice(to: SlotList, from: SlotList): void {
+    if (from.head === NO_SLOT) return;
+    this.prev[from.head] = to.tail;
+    if (to.tail === NO_SLOT) to.head = from.head;
+    else this.nextSlot[to.tail] = from.head;
+    to.tail = from.tail;
+    to.count += from.count;
+    from.head = NO_SLOT;
+    from.tail = NO_SLOT;
+    from.count = 0;
   }
 
   clear(): void {
@@ -274,13 +358,15 @@ export class DecorSlots {
     this.kind = new Uint8Array(0);
     this.hx = new Uint16Array(0);
     this.hy = new Uint16Array(0);
-    this.phase = new Int32Array(0);
-    this.tint = new Int32Array(0);
+    this.phases = new Int32Array(0);
+    this.tints = new Int32Array(0);
     this.look = new Uint16Array(0);
     this.prev = new Int32Array(0);
-    this.next = new Int32Array(0);
-    this.lift = new Float64Array(0);
-    this.brightness = new Float32Array(0);
+    this.nextSlot = new Int32Array(0);
+    this.lifts = new Float64Array(0);
+    this.shades = new Float32Array(0);
+    this.body = new Int32Array(0);
+    this.cast = new Int32Array(0);
     this.sprites.length = 0;
     this.looks.length = 0;
     this.lookIds.clear();
@@ -289,10 +375,10 @@ export class DecorSlots {
   private write(slot: number, row: DecorRow): void {
     this.hx[slot] = row.hx;
     this.hy[slot] = row.hy;
-    this.phase[slot] = row.phase;
-    this.lift[slot] = row.lift;
-    this.brightness[slot] = row.brightness ?? Number.NaN;
-    this.tint[slot] = row.tint ?? NO_TINT;
+    this.phases[slot] = row.phase;
+    this.lifts[slot] = row.lift;
+    this.shades[slot] = row.brightness ?? Number.NaN;
+    this.tints[slot] = row.tint ?? NO_TINT;
   }
 
   private take(kind: SlotKind): number {
@@ -303,9 +389,11 @@ export class DecorSlots {
       // Pushed, so the array stays packed as it grows rather than turning sparse.
       this.sprites.push(undefined);
     } else {
-      this.freeHead = this.next[slot] ?? NO_SLOT;
+      this.freeHead = this.nextSlot[slot] ?? NO_SLOT;
     }
     this.kind[slot] = kind;
+    this.body[slot] = NO_QUAD;
+    this.cast[slot] = NO_QUAD;
     return slot;
   }
 
@@ -321,13 +409,15 @@ export class DecorSlots {
     this.kind = widen(this.kind, new Uint8Array(capacity));
     this.hx = widen(this.hx, new Uint16Array(capacity));
     this.hy = widen(this.hy, new Uint16Array(capacity));
-    this.phase = widen(this.phase, new Int32Array(capacity));
-    this.tint = widen(this.tint, new Int32Array(capacity));
+    this.phases = widen(this.phases, new Int32Array(capacity));
+    this.tints = widen(this.tints, new Int32Array(capacity));
     this.look = widen(this.look, new Uint16Array(capacity));
     this.prev = widen(this.prev, new Int32Array(capacity));
-    this.next = widen(this.next, new Int32Array(capacity));
-    this.lift = widen(this.lift, new Float64Array(capacity));
-    this.brightness = widen(this.brightness, new Float32Array(capacity));
+    this.nextSlot = widen(this.nextSlot, new Int32Array(capacity));
+    this.lifts = widen(this.lifts, new Float64Array(capacity));
+    this.shades = widen(this.shades, new Float32Array(capacity));
+    this.body = widen(this.body, new Int32Array(capacity));
+    this.cast = widen(this.cast, new Int32Array(capacity));
     this.capacity = capacity;
   }
 }

@@ -18,7 +18,8 @@ import {
   HIDDEN_CLIP,
 } from './decor-clip.js';
 import { type DecorShadowUniforms, makeDecorShadowShader } from './decor-shadow-shader.js';
-import type { MapObjectSprite } from './map-object-sprite.js';
+import { NO_QUAD, NO_SLOT, type SlotList } from './decor-slots.js';
+import type { MapObjectSprite, OneShotClip } from './map-object-sprite.js';
 
 /**
  * Flat ground decor batched into per-block meshes of instanced quads, a block's pages sharing its draw
@@ -33,8 +34,35 @@ import type { MapObjectSprite } from './map-object-sprite.js';
 /** Which of an object's two index-paired frame lists a batch draws. */
 type DecorLane = 'body' | 'shadow';
 
-function laneSource(obj: MapObjectSprite, lane: DecorLane): TextureSource | undefined {
-  return lane === 'body' ? obj.source : obj.shadow?.source;
+/**
+ * The decor a chunk batches, read slot by slot: each slot an object the layer holds, a row of numbers or
+ * a sprite. A chunk's members are a list of slots, and the chunk tells each slot where it drew its quads.
+ */
+export interface DecorEntries {
+  /** The slot after `slot` in its list, {@link NO_SLOT} at the end. */
+  next(slot: number): number;
+  source(slot: number): TextureSource;
+  frames(slot: number): readonly AtlasFrame[];
+  shadow(slot: number): MapObjectSprite['shadow'];
+  seeThrough(slot: number): boolean;
+  x(slot: number): number;
+  y(slot: number): number;
+  lift(slot: number): number;
+  scale(slot: number): number;
+  phase(slot: number): number;
+  once(slot: number): OneShotClip | undefined;
+  brightness(slot: number): number | undefined;
+  tint(slot: number): number | undefined;
+  /** Where its chunk drew `slot`'s body and shadow quads, as {@link quadAt} gives them. */
+  bodyAt(slot: number): number;
+  shadowAt(slot: number): number;
+  placed(slot: number, body: number, shadow: number): void;
+  /** Link `list` anew as `slots`, in their order. */
+  relink(list: SlotList, slots: readonly number[]): void;
+}
+
+function laneSource(entries: DecorEntries, slot: number, lane: DecorLane): TextureSource | undefined {
+  return lane === 'body' ? entries.source(slot) : entries.shadow(slot)?.source;
 }
 
 /** Source pixels a lane's quad extends past its frame on every side. */
@@ -66,7 +94,8 @@ const layoutOf = (lane: DecorLane): RecordLayout => (lane === 'body' ? BODY_RECO
 
 /** The LUT row of a quad of a coloured page. */
 const NO_LUT_ROW = -1;
-/** The brightness of a quad shaded only to be recoloured, which draws its texel as a plain mesh. */
+/** The brightness of a quad of a batch with no shade or tint of its own, which draws its texel as a
+ *  plain mesh would. */
 const PLAIN_QUAD = -1;
 
 /** The two triangles every quad instance draws, its corners as `decorClipVertex` numbers them. */
@@ -92,20 +121,29 @@ export interface DecorRecolour {
 }
 
 /** The LUT row an object's body draws through, -1 for none; every frame of an object is one stem's. */
-function bodyRow(obj: MapObjectSprite, recolour: DecorRecolour): number {
-  const frame = obj.frames[0];
-  return frame === undefined ? NO_LUT_ROW : recolour.rowOf(obj.source, frame);
+function bodyRow(entries: DecorEntries, slot: number, recolour: DecorRecolour): number {
+  const frame = entries.frames(slot)[0];
+  return frame === undefined ? NO_LUT_ROW : recolour.rowOf(entries.source(slot), frame);
 }
 
 /** Whether an object carries a brightness or a tint of its own, which only a lit batch draws. */
 export const litObject = (obj: MapObjectSprite): boolean =>
   obj.brightness !== undefined || obj.tint !== undefined;
 
+const litSlot = (entries: DecorEntries, slot: number): boolean =>
+  entries.brightness(slot) !== undefined || entries.tint(slot) !== undefined;
+
 /** The objects of one page on one lane that draw together, still or animated. */
 interface BatchSpec {
   readonly source: TextureSource;
-  readonly objects: MapObjectSprite[];
+  readonly slots: number[];
 }
+
+/** A chunk's quad numbers `mesh * QUAD_STRIDE + quad`: a chunk holds fewer objects than this. */
+const QUAD_STRIDE = 0x10000;
+
+/** The number of quad `quad` of the chunk's mesh `mesh`. */
+const quadAt = (mesh: number, quad: number): number => mesh * QUAD_STRIDE + quad;
 
 /** One mesh of a chunk: its quads' records, kept on the CPU for the moves, fog flags and re-uploads,
  *  and the GPU buffer they upload to. */
@@ -119,18 +157,13 @@ export interface DecorMesh {
   flaggedTo: number;
 }
 
-/** Where one quad of a decor object lives. */
-interface DecorQuadRef {
-  readonly mesh: DecorMesh;
-  readonly quad: number;
-}
-
 /** A chunk's meshes and animated quads as its lanes build them. */
 interface ChunkBuild {
   readonly meshes: DecorMesh[];
-  /** Each animated quad as its mesh's place in {@link meshes} and its quad there. */
+  /** Each animated quad as its number ({@link quadAt}) and its object's slot. */
   readonly animated: number[];
-  readonly animatedObjects: MapObjectSprite[];
+  /** The slots in the order their bodies were drawn. */
+  readonly drawn: number[];
 }
 
 /** The geometry of `quads` instanced quads whose records `buffer` holds. */
@@ -156,11 +189,11 @@ function decorGeometry(buffer: Buffer, layout: RecordLayout, quads: number): Geo
   });
 }
 
-/** Write `obj`'s feet into record `quad`: where it stands, lifted as it draws. */
-function writeAnchor(records: Float32Array, layout: RecordLayout, quad: number, obj: MapObjectSprite): void {
-  const r = quad * layout.floats;
-  records[r + ANCHOR_X] = obj.x;
-  records[r + ANCHOR_Y] = obj.y - (obj.lift ?? 0);
+/** Write the feet of `slot`'s object into record `quad`: where it stands, lifted as it draws. */
+function writeAnchor(mesh: DecorMesh, quad: number, entries: DecorEntries, slot: number): void {
+  const r = quad * mesh.layout.floats;
+  mesh.records[r + ANCHOR_X] = entries.x(slot);
+  mesh.records[r + ANCHOR_Y] = entries.y(slot) - entries.lift(slot);
 }
 
 /**
@@ -169,17 +202,18 @@ function writeAnchor(records: Float32Array, layout: RecordLayout, quad: number, 
  * clip; a batch with no lit object draws its quads as a plain mesh would ({@link PLAIN_QUAD}).
  */
 function buildRun(
+  entries: DecorEntries,
   run: readonly BatchSpec[],
   pages: readonly TextureSource[],
   lane: DecorLane,
   style: DecorBatchStyle,
   container: Container,
   chunk: ChunkBuild,
-  placed: (obj: MapObjectSprite, quad: DecorQuadRef) => void,
 ): void {
   const layout = layoutOf(lane);
   let quads = 0;
-  for (const spec of run) quads += spec.objects.length;
+  for (const spec of run) quads += spec.slots.length;
+  if (quads > QUAD_STRIDE) throw new Error(`a decor chunk of ${quads} objects`);
   const records = new Float32Array(quads * layout.floats);
   const buffer = new Buffer({
     data: records,
@@ -205,29 +239,29 @@ function buildRun(
   let quad = 0;
   for (const spec of run) {
     const page = pages.indexOf(spec.source);
-    // A batch shaded only to be recoloured draws its texels as the plain mesh it was.
-    const plain = !spec.objects.some(litObject);
-    for (const obj of spec.objects) {
-      const count = obj.frames.length;
-      const frames = lane === 'body' ? obj.frames : (obj.shadow?.frames ?? []);
+    // A batch with no lit object draws its texels as a plain mesh would.
+    const plain = !spec.slots.some((slot) => litSlot(entries, slot));
+    for (const slot of spec.slots) {
+      const count = entries.frames(slot).length;
+      const frames = lane === 'body' ? entries.frames(slot) : (entries.shadow(slot)?.frames ?? []);
+      const once = entries.once(slot);
       const r = quad * layout.floats;
-      writeAnchor(records, layout, quad, obj);
+      writeAnchor(mesh, quad, entries, slot);
       records[r + CLIP_AT + CLIP_ENTRY] = table.entryOf({ frames, page: spec.source, margin }, count);
-      records[r + CLIP_AT + CLIP_COUNT] = obj.once === undefined ? count : -count;
-      records[r + CLIP_AT + CLIP_START] = obj.once === undefined ? obj.phase : obj.once.from;
+      records[r + CLIP_AT + CLIP_COUNT] = once === undefined ? count : -count;
+      records[r + CLIP_AT + CLIP_START] = once === undefined ? entries.phase(slot) : once.from;
       // Watched until a fog answer says otherwise.
-      records[r + CLIP_AT + CLIP_SCALE] = obj.scale;
+      records[r + CLIP_AT + CLIP_SCALE] = entries.scale(slot);
       records[r + layout.page] = page;
+      const at = quadAt(meshIndex, quad);
       if (lane === 'body') {
-        records[r + BRIGHTNESS_AT] = plain ? PLAIN_QUAD : (obj.brightness ?? 1);
-        records[r + TINT_AT] = obj.tint ?? NEUTRAL_TINT;
-        records[r + LUT_ROW_AT] = bodyRow(obj, style.recolour);
-      }
-      if (count > 1) {
-        chunk.animated.push(meshIndex, quad);
-        chunk.animatedObjects.push(obj);
-      }
-      placed(obj, { mesh, quad });
+        records[r + BRIGHTNESS_AT] = plain ? PLAIN_QUAD : (entries.brightness(slot) ?? 1);
+        records[r + TINT_AT] = entries.tint(slot) ?? NEUTRAL_TINT;
+        records[r + LUT_ROW_AT] = bodyRow(entries, slot, style.recolour);
+        entries.placed(slot, at, NO_QUAD);
+        chunk.drawn.push(slot);
+      } else entries.placed(slot, entries.bodyAt(slot), at);
+      if (count > 1) chunk.animated.push(at, slot);
       quad++;
     }
   }
@@ -240,12 +274,21 @@ function uploadQuads(mesh: DecorMesh, first: number, end: number): void {
   updateByteRange(mesh.buffer, first * bytes, (end - first + 1) * bytes);
 }
 
-/** Hide a quad for good. Its record is uploaded at once, or with `uploads` when that is flushed. */
-export function retireDecorQuad(quad: DecorQuadRef, uploads?: QuadUploads): void {
-  const { mesh } = quad;
-  mesh.records[quad.quad * mesh.layout.floats + CLIP_AT + CLIP_COUNT] = HIDDEN_CLIP;
-  if (uploads === undefined) uploadQuads(mesh, quad.quad, quad.quad);
-  else uploads.add(quad);
+/** The mesh and quad quad number `at` of `chunk` names. */
+function meshOf(chunk: DecorChunk, at: number): DecorMesh {
+  const mesh = chunk.meshes[Math.floor(at / QUAD_STRIDE)];
+  if (mesh === undefined) throw new Error(`decor quad ${at} outside its chunk`);
+  return mesh;
+}
+
+/** Hide quad `at` of `chunk` for good. Its record is uploaded at once, or with `uploads` when that is
+ *  flushed. */
+export function retireDecorQuad(chunk: DecorChunk, at: number, uploads?: QuadUploads): void {
+  const mesh = meshOf(chunk, at);
+  const quad = at % QUAD_STRIDE;
+  mesh.records[quad * mesh.layout.floats + CLIP_AT + CLIP_COUNT] = HIDDEN_CLIP;
+  if (uploads === undefined) uploadQuads(mesh, quad, quad);
+  else uploads.add(mesh, quad);
 }
 
 /**
@@ -255,12 +298,12 @@ export function retireDecorQuad(quad: DecorQuadRef, uploads?: QuadUploads): void
 export class QuadUploads {
   private readonly ranges = new Map<DecorMesh, { first: number; end: number }>();
 
-  add(quad: DecorQuadRef): void {
-    const range = this.ranges.get(quad.mesh);
-    if (range === undefined) this.ranges.set(quad.mesh, { first: quad.quad, end: quad.quad });
+  add(mesh: DecorMesh, quad: number): void {
+    const range = this.ranges.get(mesh);
+    if (range === undefined) this.ranges.set(mesh, { first: quad, end: quad });
     else {
-      range.first = Math.min(range.first, quad.quad);
-      range.end = Math.max(range.end, quad.quad);
+      range.first = Math.min(range.first, quad);
+      range.end = Math.max(range.end, quad);
     }
   }
 
@@ -270,34 +313,41 @@ export class QuadUploads {
   }
 }
 
-/** A decor object's quads: its body, and its cast shadow when it carries one. */
-export interface DecorObjectQuads {
-  readonly body: DecorQuadRef;
-  shadow: DecorQuadRef | null;
-}
-
 /**
- * Draw `to` through the quads of the object `quads` belong to: `to` is that object placed again, with
- * only its lift and shade changed. Each quad's feet and shade are rewritten where they lie and join
- * `uploads`, as a build from `to` would write them.
+ * Draw `slot`'s object, placed again with only its lift and shade changed, through the quads `chunk`
+ * drew it with. Each quad's feet and shade are rewritten where they lie and join `uploads`, as a build
+ * of the object would write them.
  */
-export function moveDecorQuads(quads: DecorObjectQuads, to: MapObjectSprite, uploads: QuadUploads): void {
-  moveQuad(quads.body, to, uploads);
-  if (quads.shadow !== null) moveQuad(quads.shadow, to, uploads);
+export function moveDecorQuads(
+  chunk: DecorChunk,
+  entries: DecorEntries,
+  slot: number,
+  uploads: QuadUploads,
+): void {
+  moveQuad(chunk, entries.bodyAt(slot), entries, slot, uploads);
+  const shadow = entries.shadowAt(slot);
+  if (shadow !== NO_QUAD) moveQuad(chunk, shadow, entries, slot, uploads);
 }
 
-function moveQuad(quad: DecorQuadRef, to: MapObjectSprite, uploads: QuadUploads): void {
-  const { mesh } = quad;
-  const { records, layout } = mesh;
-  writeAnchor(records, layout, quad.quad, to);
-  if (layout === BODY_RECORD) {
-    const r = quad.quad * layout.floats;
-    // `to` is lit as its old record was (`litObject`): a defined shade means a lit batch; an undefined
-    // one leaves what the build wrote, plain or neutral.
-    if (to.brightness !== undefined) records[r + BRIGHTNESS_AT] = to.brightness;
-    records[r + TINT_AT] = to.tint ?? NEUTRAL_TINT;
+function moveQuad(
+  chunk: DecorChunk,
+  at: number,
+  entries: DecorEntries,
+  slot: number,
+  uploads: QuadUploads,
+): void {
+  const mesh = meshOf(chunk, at);
+  const quad = at % QUAD_STRIDE;
+  writeAnchor(mesh, quad, entries, slot);
+  if (mesh.layout === BODY_RECORD) {
+    const r = quad * mesh.layout.floats;
+    // The object is lit as its old record was: a defined shade means a lit batch; an undefined one
+    // leaves what the build wrote, plain or neutral.
+    const brightness = entries.brightness(slot);
+    if (brightness !== undefined) mesh.records[r + BRIGHTNESS_AT] = brightness;
+    mesh.records[r + TINT_AT] = entries.tint(slot) ?? NEUTRAL_TINT;
   }
-  uploads.add(quad);
+  uploads.add(mesh, quad);
 }
 
 /**
@@ -316,8 +366,9 @@ export interface DecorChunk {
   readonly meshes: readonly DecorMesh[];
   /** The animated quads by where they draw. */
   readonly animatedBins: readonly AnimatedBin[];
-  /** Each object's quads, in the order the chunk batched them. */
-  quads: Map<MapObjectSprite, DecorObjectQuads>;
+  /** The slots it batched, in the order it drew their bodies: a later batch of the block takes them in
+   *  that order, then the slots that joined the block. */
+  readonly members: SlotList;
   /** The meshes of the {@link MapObjectSprite.seeThrough} objects, bodies and cast shadows, drawn over
    *  the rest of their lane. */
   readonly seeThrough: readonly Container[];
@@ -328,49 +379,47 @@ export function fadeDecorChunk(chunk: DecorChunk, alpha: number | undefined): vo
   for (const mesh of chunk.seeThrough) mesh.alpha = alpha ?? 1;
 }
 
-/** Batch one lane of a block into `container`: a still and an animated batch per texture source, in
+/** Batch one lane of `slots` into `container`: a still and an animated batch per texture source, in
  *  that order, consecutive batches sharing a mesh of up to {@link PAGE_SAMPLER_SLOTS} pages (quads of one
- *  batch share a page; opacity is per pixel, in the page). Reports each object's quad to `placed`. */
+ *  batch share a page; opacity is per pixel, in the page). */
 function buildLane(
-  block: readonly MapObjectSprite[],
+  entries: DecorEntries,
+  slots: readonly number[],
   lane: DecorLane,
   container: Container,
   style: DecorBatchStyle,
   chunk: ChunkBuild,
-  placed: (obj: MapObjectSprite, quad: DecorQuadRef) => void,
 ): void {
   // One group per page, and per stem on a recoloured page: each stem's quads draw together, in the
   // order the stems first appear in the block.
-  const groups = new Map<
-    object,
-    { source: TextureSource; still: MapObjectSprite[]; moving: MapObjectSprite[] }
-  >();
-  for (const obj of block) {
-    const source = laneSource(obj, lane);
+  const groups = new Map<object, { source: TextureSource; still: number[]; moving: number[] }>();
+  for (const slot of slots) {
+    const source = laneSource(entries, slot, lane);
     if (source === undefined) continue;
-    const first = lane === 'body' ? obj.frames[0] : undefined;
+    const frames = entries.frames(slot);
+    const first = lane === 'body' ? frames[0] : undefined;
     const key = (first === undefined ? undefined : recolourOf(first)) ?? source;
     let group = groups.get(key);
     if (group === undefined) {
       group = { source, still: [], moving: [] };
       groups.set(key, group);
     }
-    (obj.frames.length > 1 ? group.moving : group.still).push(obj);
+    (frames.length > 1 ? group.moving : group.still).push(slot);
   }
   let run: BatchSpec[] = [];
   let pages: TextureSource[] = [];
   const flush = (): void => {
-    if (run.length > 0) buildRun(run, pages, lane, style, container, chunk, placed);
+    if (run.length > 0) buildRun(entries, run, pages, lane, style, container, chunk);
     run = [];
     pages = [];
   };
   for (const group of groups.values()) {
     const { source } = group;
-    for (const objects of [group.still, group.moving]) {
-      if (objects.length === 0) continue;
+    for (const batch of [group.still, group.moving]) {
+      if (batch.length === 0) continue;
       if (!pages.includes(source) && pages.length === PAGE_SAMPLER_SLOTS) flush();
       if (!pages.includes(source)) pages.push(source);
-      run.push({ source, objects });
+      run.push({ source, slots: batch });
     }
   }
   flush();
@@ -429,15 +478,10 @@ function frameReachOf(
   return reach;
 }
 
-/** Grow `bounds` over every frame `obj` can show (frames differ a little in size/offset), its
- *  silhouettes included. Adding the feet to the reach bounds what adding them to each frame bounds, as
- *  a float sum keeps the order of its terms. */
-export function includeDecorObject(bounds: DecorBounds, obj: MapObjectSprite): void {
-  includeDecorAt(bounds, obj.x, obj.y, obj.frames, obj.shadow?.frames, obj.scale);
-}
-
-/** {@link includeDecorObject} for an object of `frames` and `shadow` frames at `scale` standing at
- *  `(x, y)`. */
+/** Grow `bounds` over every frame an object of `frames` and `shadow` frames at `scale` standing at
+ *  `(x, y)` can show (frames differ a little in size/offset), its silhouettes included. Adding the feet
+ *  to the reach bounds what adding them to each frame bounds, as a float sum keeps the order of its
+ *  terms. */
 export function includeDecorAt(
   bounds: DecorBounds,
   x: number,
@@ -458,9 +502,9 @@ const ANIMATED_BIN_TILES = 4;
 const ANIMATED_BIN_PX = ANIMATED_BIN_TILES * TILE_HALF_W * 2;
 /** The numeric key of animated bin `(column, row)`: unique while a row stays within half the stride. */
 const BIN_KEY_STRIDE = 0x100000;
-/** Ints an animated quad takes in its bin: its mesh's place in the chunk, its quad there, and the
- *  column and row of the cell its fog is read at. */
-const BIN_QUAD_INTS = 4;
+/** Ints an animated quad takes in its bin: its number ({@link quadAt}), and the column and row of the
+ *  cell its fog is read at. */
+const BIN_QUAD_INTS = 3;
 
 /**
  * The animated quads of a chunk whose objects anchor in one square, culled as one box over every frame
@@ -474,19 +518,24 @@ interface AnimatedBin extends DecorBounds {
 }
 
 /** Sort a chunk's animated quads into bins by their object's anchor. */
-function binAnimated(build: ChunkBuild): AnimatedBin[] {
+function binAnimated(entries: DecorEntries, build: ChunkBuild): AnimatedBin[] {
   const bins = new Map<number, { bounds: DecorBounds; quads: number[] }>();
-  build.animatedObjects.forEach((obj, at) => {
-    const key = Math.floor(obj.x / ANIMATED_BIN_PX) * BIN_KEY_STRIDE + Math.floor(obj.y / ANIMATED_BIN_PX);
+  const { animated } = build;
+  for (let at = 0; at < animated.length; at += 2) {
+    const quad = animated[at] ?? 0;
+    const slot = animated[at + 1] ?? 0;
+    const x = entries.x(slot);
+    const y = entries.y(slot);
+    const key = Math.floor(x / ANIMATED_BIN_PX) * BIN_KEY_STRIDE + Math.floor(y / ANIMATED_BIN_PX);
     let bin = bins.get(key);
     if (bin === undefined) {
       bin = { bounds: emptyDecorBounds(), quads: [] };
       bins.set(key, bin);
     }
-    includeDecorObject(bin.bounds, obj);
-    const cell = screenToCell(obj.x, obj.y);
-    bin.quads.push(build.animated[at * 2] ?? 0, build.animated[at * 2 + 1] ?? 0, cell.col, cell.row);
-  });
+    includeDecorAt(bin.bounds, x, y, entries.frames(slot), entries.shadow(slot)?.frames, entries.scale(slot));
+    const cell = screenToCell(x, y);
+    bin.quads.push(quad, cell.col, cell.row);
+  }
   return Array.from(bins.values(), ({ bounds, quads }) => ({
     ...bounds,
     quads: Int32Array.from(quads),
@@ -494,41 +543,50 @@ function binAnimated(build: ChunkBuild): AnimatedBin[] {
   }));
 }
 
-/** Batch one decor block. The caller owns attaching the returned chunk's containers to its layers. */
-export function buildDecorChunk(block: readonly MapObjectSprite[], style: DecorBatchStyle): DecorChunk {
+/** Batch the decor of `members`, slots of `entries` in paint order, which the chunk keeps as its own.
+ *  The caller owns attaching the returned chunk's containers to its layers. */
+export function buildDecorChunk(
+  entries: DecorEntries,
+  members: SlotList,
+  style: DecorBatchStyle,
+): DecorChunk {
   const bounds = emptyDecorBounds();
-  for (const obj of block) includeDecorObject(bounds, obj);
+  // The see-through objects batch after the rest, so their meshes hold nothing else.
+  const solid: number[] = [];
+  const faded: number[] = [];
+  for (let slot = members.head; slot !== NO_SLOT; slot = entries.next(slot)) {
+    includeDecorAt(
+      bounds,
+      entries.x(slot),
+      entries.y(slot),
+      entries.frames(slot),
+      entries.shadow(slot)?.frames,
+      entries.scale(slot),
+    );
+    (entries.seeThrough(slot) ? faded : solid).push(slot);
+  }
   const container = new Container();
   const shadowContainer = new Container();
-  const build: ChunkBuild = { meshes: [], animated: [], animatedObjects: [] };
-  const quads = new Map<MapObjectSprite, DecorObjectQuads>();
-  // The see-through objects batch after the rest, so their meshes hold nothing else.
-  const solid: MapObjectSprite[] = [];
-  const faded: MapObjectSprite[] = [];
-  for (const obj of block) (obj.seeThrough === true ? faded : solid).push(obj);
+  const build: ChunkBuild = { meshes: [], animated: [], drawn: [] };
   const seeThrough: Container[] = [];
   for (const part of [solid, faded]) {
     if (part.length === 0) continue;
     const bodies = container.children.length;
     const shadows = shadowContainer.children.length;
-    buildLane(part, 'body', container, style, build, (obj, body) => {
-      quads.set(obj, { body, shadow: null });
-    });
-    buildLane(part, 'shadow', shadowContainer, style, build, (obj, shadow) => {
-      const placed = quads.get(obj);
-      if (placed !== undefined) placed.shadow = shadow;
-    });
+    buildLane(entries, part, 'body', container, style, build);
+    buildLane(entries, part, 'shadow', shadowContainer, style, build);
     if (part === faded)
       seeThrough.push(...container.children.slice(bodies), ...shadowContainer.children.slice(shadows));
   }
   style.clips.table.upload();
+  entries.relink(members, build.drawn);
   return {
     container,
     shadowContainer,
     ...bounds,
     meshes: build.meshes,
-    animatedBins: binAnimated(build),
-    quads,
+    animatedBins: binAnimated(entries, build),
+    members,
     seeThrough,
   };
 }
@@ -579,13 +637,14 @@ function flagWatched(
   fogStateOfCell: (cellX: number, cellY: number) => number,
 ): void {
   for (let at = 0; at < quads.length; at += BIN_QUAD_INTS) {
-    const mesh = meshes[quads[at] ?? 0];
+    const number = quads[at] ?? 0;
+    const mesh = meshes[Math.floor(number / QUAD_STRIDE)];
     if (mesh === undefined) continue;
-    const quad = quads[at + 1] ?? 0;
+    const quad = number % QUAD_STRIDE;
     const clip = quad * mesh.layout.floats + CLIP_AT;
     if (mesh.records[clip + CLIP_COUNT] === HIDDEN_CLIP) continue;
     const scale = mesh.records[clip + CLIP_SCALE] ?? 0;
-    const watched = fogStateOfCell(quads[at + 2] ?? 0, quads[at + 3] ?? 0) === FOG_STATE.VISIBLE;
+    const watched = fogStateOfCell(quads[at + 1] ?? 0, quads[at + 2] ?? 0) === FOG_STATE.VISIBLE;
     if (scale > 0 === watched) continue;
     mesh.records[clip + CLIP_SCALE] = -scale;
     mesh.flaggedFrom = Math.min(mesh.flaggedFrom, quad);

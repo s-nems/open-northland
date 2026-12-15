@@ -16,8 +16,10 @@ import {
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 import {
+  batchedDecor,
   decorBodyMesh,
   decorChunksOf,
+  decorMembers,
   decorShade,
   drawnDecorQuad,
   FRAME_0,
@@ -132,7 +134,9 @@ function meshState(mesh: Mesh) {
  * each chunk's bounds, quads and animated and clipped slots, the tall sprites and the fires.
  */
 function layerState(layer: MapObjectLayer, spriteLayer: Container, records: readonly MapObjectSprite[]) {
-  const id = (obj: MapObjectSprite | null): number | null => (obj === null ? null : records.indexOf(obj));
+  // A row batched is no sprite of its own: it is the record of its look on its node.
+  const id = (obj: MapObjectSprite): number =>
+    records.findIndex((record) => record.x === obj.x && record.y === obj.y && record.frames === obj.frames);
   const meshes = (lane: Container) =>
     lane.children.map((chunk) => chunk.children.map((mesh) => meshState(mesh as Mesh)));
   const lights = new LightSiteList();
@@ -146,7 +150,7 @@ function layerState(layer: MapObjectLayer, spriteLayer: Container, records: read
       .map(([key, chunk]) => ({
         key,
         bounds: [chunk.minX, chunk.minY, chunk.maxX, chunk.maxY],
-        quads: [...chunk.quads.keys()].map(id),
+        members: decorMembers(layer, chunk).map(id),
         bins: chunk.animatedBins.map((bin) => ({
           bounds: [bin.minX, bin.minY, bin.maxX, bin.maxY],
           quads: [...bin.quads],
@@ -276,7 +280,7 @@ describe('MapObjectLayer.move', () => {
     const { layer } = loaded([from, kept]);
     layer.remove(from);
     layer.move(new Map([[from, { ...from, lift: RAISE_PX }]]));
-    expect([...decorChunksOf(layer).values()].flatMap((chunk) => [...chunk.quads.keys()])).toEqual([kept]);
+    expect(batchedDecor(layer)).toEqual([kept]);
   });
 });
 
@@ -300,9 +304,7 @@ describe('MapObjectLayer decor that waits for a cull', () => {
     const lazy = waiting(records);
     expect(decorChunksOf(lazy.layer).size).toBe(0);
     lazy.layer.update({ minX: SECOND_CHUNK_X, minY: 0, maxX: SECOND_CHUNK_X + 1, maxY: 100 }, 2);
-    expect([...decorChunksOf(lazy.layer).values()].flatMap((chunk) => [...chunk.quads.keys()])).toEqual(
-      placed.slice(-2),
-    );
+    expect(batchedDecor(lazy.layer)).toEqual(placed.slice(-2));
     lazy.layer.update(EVERYWHERE, 2);
     const eager = loaded(records);
     eager.layer.update(EVERYWHERE, 2);
@@ -345,8 +347,7 @@ describe('MapObjectLayer decor that waits for a cull', () => {
     grown.layer.remove(unmoved);
     const moves = raised();
     grown.layer.move(moves);
-    const batched = () =>
-      [...decorChunksOf(grown.layer).values()].flatMap((chunk) => [...chunk.quads.keys()]);
+    const batched = () => batchedDecor(grown.layer);
     expect(batched()).not.toContain(kept);
     grown.layer.update(EVERYWHERE, AFTER_CLIP);
     const edited = [...placed.map((obj) => moves.get(obj) ?? obj), kept, far];
@@ -379,7 +380,7 @@ describe('MapObjectLayer decor that waits for a cull', () => {
     const grown = loaded(blocks.map((x) => decor(x)));
     const added = blocks.flatMap((x) => Array.from({ length: share }, (_, at) => decor(x + 1 + (at % 40))));
     grown.layer.add(added, 'whenShown');
-    const sizes = () => [...decorChunksOf(grown.layer).values()].map((chunk) => chunk.quads.size).sort();
+    const sizes = () => [...decorChunksOf(grown.layer).values()].map((chunk) => chunk.members.count).sort();
     grown.layer.update(EVERYWHERE, 0);
     expect(sizes()).toEqual([1, share + 1]);
     grown.layer.update(EVERYWHERE, 0);
@@ -483,8 +484,8 @@ describe('MapObjectLayer decor rows', () => {
     const far = lazy.handles.at(-1) ?? -1;
     const batched = lazy.layer.rowSprite(near);
     lazy.layer.change([], new Map(), [], 'whenShown', { removed: [near, far], moved: new Map() });
-    const quads = () => [...decorChunksOf(lazy.layer).values()].flatMap((chunk) => [...chunk.quads.keys()]);
-    expect(quads()).not.toContain(batched);
+    const quads = () => batchedDecor(lazy.layer);
+    expect(quads()).not.toContainEqual(batched);
     lazy.layer.update(EVERYWHERE, 2);
     expect(quads()).toHaveLength(rows.length - 2);
   });

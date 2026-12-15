@@ -3,7 +3,8 @@ import type { Viewport } from '../../../src/data/projection/index.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import type { DecorChunk } from '../../../src/gpu/map-objects/decor-batch.js';
 import { CLIP_FLOATS, HIDDEN_CLIP } from '../../../src/gpu/map-objects/decor-clip.js';
-import type { MapObjectLayer } from '../../../src/gpu/map-objects/index.js';
+import { type DecorSlots, NO_SLOT } from '../../../src/gpu/map-objects/decor-slots.js';
+import type { MapObjectLayer, MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 
 /**
  * The {@link MapObjectLayer}'s GPU state is the only place its decisions are observable, so these read
@@ -27,6 +28,21 @@ export function decorBodyMesh(layer: MapObjectLayer): Mesh {
 /** The layer's decor chunks by key, which hold its records' slots and the chunks' bounds. */
 export function decorChunksOf(layer: MapObjectLayer): ReadonlyMap<string, DecorChunk> {
   return (layer as unknown as { decorChunks: ReadonlyMap<string, DecorChunk> }).decorChunks;
+}
+
+/** The objects `chunk` of `layer` batched, in its paint order: a sprite as itself, a row as the sprite
+ *  it stands for. */
+export function decorMembers(layer: MapObjectLayer, chunk: DecorChunk): MapObjectSprite[] {
+  const { slots } = layer as unknown as { slots: DecorSlots };
+  const members: MapObjectSprite[] = [];
+  for (let slot = chunk.members.head; slot !== NO_SLOT; slot = slots.next(slot))
+    members.push(slots.spriteOf(slot) ?? slots.rowSprite(slot));
+  return members;
+}
+
+/** Every object the layer's decor chunks batched. */
+export function batchedDecor(layer: MapObjectLayer): MapObjectSprite[] {
+  return [...decorChunksOf(layer).values()].flatMap((chunk) => decorMembers(layer, chunk));
 }
 
 /** A collapsed quad's corners. */
