@@ -110,6 +110,18 @@ function pressing(level: Fixed, ordered: NeedKind | undefined, need: NeedKind): 
   return ordered === need || level >= NEED_DRIVE_THRESHOLD;
 }
 
+/** Whether {@link answerNeedInPlace} may act for `e`: a need order waits, or hunger or fatigue, the bars it
+ *  answers where `e` stands, is at the drive level. False proves it does nothing. */
+export function mayAnswerNeedInPlace(world: World, tick: number, e: Entity): boolean {
+  if (world.has(e, NeedOrder)) return true;
+  const needs = world.tryGet(e, SettlerNeeds);
+  return (
+    needs !== undefined &&
+    (needLevel(needs, 'hunger', tick) >= NEED_DRIVE_THRESHOLD ||
+      needLevel(needs, 'fatigue', tick) >= NEED_DRIVE_THRESHOLD)
+  );
+}
+
 /**
  * Whether the settler may go looking for what `need` wants rather than answer it from what it carries.
  * A soldier whose regeneration the player prohibited may not, and an explicit order overrides that -

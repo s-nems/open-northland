@@ -16,6 +16,7 @@ import {
   IdleStand,
   JobAssignment,
   MoveGoal,
+  NeedOrder,
   Owner,
   PathRequest,
   PickupClaim,
@@ -23,6 +24,7 @@ import {
   Resting,
   Rider,
   Settler,
+  SettlerNeeds,
   Sheltering,
   Stranded,
   SupplyRun,
@@ -40,6 +42,7 @@ import { positionOfNode, Simulation } from '../../../../src/index.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import { BattleFront } from '../../../../src/systems/conflict/battle-alert.js';
 import type { ShelterSites } from '../../../../src/systems/defence/index.js';
+import { NEED_DRIVE_THRESHOLD } from '../../../../src/systems/lifecycle/needs/index.js';
 import { CUT_OFF_CHECK_TICKS } from '../../../../src/systems/settlers/drives/cut-off.js';
 import { collectFarmClaims } from '../../../../src/systems/settlers/drives/farming/index.js';
 import { IDLE_REPLAN_PERIOD_TICKS, wakeIdle } from '../../../../src/systems/settlers/planner/idle-replan.js';
@@ -199,8 +202,33 @@ describe('planner sweep order', () => {
 
     world.mut(failing, PathRequest).failed = true;
     world.add(engaged, Engagement, { repathAt: 0 });
+    world.add(engaged, NeedOrder, { need: 'hunger' });
     world.add(supplying, Fleeing, {});
     expect(swept(world, CONTENT, NO_SHELTERS, EVERY_IDLER)).toEqual([failing, engaged, supplying]);
+    expect(world.verifyCaches()).toEqual([]);
+  });
+
+  it('passes a fighter on the march by until one of its needs presses, which it may answer on the way', () => {
+    const world = new World();
+    const fighter = walking(world);
+    world.add(fighter, Engagement, { repathAt: 0 });
+    const bars = {
+      hunger: ZERO,
+      fatigue: ZERO,
+      piety: ZERO,
+      enjoyment: ZERO,
+      asOf: 0,
+      drain: 'none',
+    } as const;
+    world.add(fighter, SettlerNeeds, bars);
+    expect(swept(world, CONTENT, NO_SHELTERS, EVERY_IDLER)).toEqual([]);
+
+    world.mut(fighter, SettlerNeeds).fatigue = NEED_DRIVE_THRESHOLD;
+    expect(swept(world, CONTENT, NO_SHELTERS, EVERY_IDLER)).toEqual([fighter]);
+    expect(world.verifyCaches()).toEqual([]);
+
+    world.mut(fighter, SettlerNeeds).fatigue = ZERO;
+    expect(swept(world, CONTENT, NO_SHELTERS, EVERY_IDLER)).toEqual([]);
     expect(world.verifyCaches()).toEqual([]);
   });
 
@@ -408,7 +436,7 @@ describe('idle release contract', () => {
             enter(world, e);
             mark(world, e);
             if (idle) world.add(e, IdleStand, { standing: true });
-            const release = idleRelease(world, e);
+            const release = idleRelease(world, e, ctx.tick);
             kinds.add(release);
             if (release === null) continue;
             const before = world.mutationVersion;

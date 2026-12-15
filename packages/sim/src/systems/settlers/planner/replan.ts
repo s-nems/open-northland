@@ -17,6 +17,7 @@ import {
   inPastimeChat,
   JobAssignment,
   MoveGoal,
+  NeedOrder,
   ownerOf,
   PathFollow,
   PathRequest,
@@ -26,6 +27,7 @@ import {
   Resting,
   removeCurrentAtomic,
   Settler,
+  SettlerNeeds,
   Sheltering,
   Stranded,
   SupplyRun,
@@ -54,7 +56,7 @@ import { topsUpAtHome } from '../drives/at-home.js';
 import { coinDrillGoesOnInside } from '../drives/coin-drill-coins.js';
 import { reconcileYardRoute, yardRouteSettled } from '../drives/economy/index.js';
 import { type FarmClaims, releaseFarmTask } from '../drives/farming/index.js';
-import { answerNeedInPlace } from '../drives/needs.js';
+import { answerNeedInPlace, mayAnswerNeedInPlace } from '../drives/needs.js';
 import { planShelter } from '../drives/shelter.js';
 import { heldIndoors, stepOut } from '../indoors.js';
 import { markLostWay } from '../lost-way.js';
@@ -107,6 +109,7 @@ function feedOnTheMarch(
   routeFailed: boolean,
 ): void {
   if (routeFailed || !combatOwnsFeet(world, e) || !onNodeCentre(world, e)) return;
+  if (!mayAnswerNeedInPlace(world, ctx.tick, e)) return;
   const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined || !answerNeedInPlace(world, ctx, front, e, settler)) return;
   clearNavState(world, e);
@@ -188,6 +191,10 @@ export const RELEASE_IDLE_VALUES: readonly Component<unknown>[] = [
   Carrying,
   WorkFlag,
 ];
+/** What {@link idleRelease} reads of a settler holding an {@link Engagement} alone: its need order, and its
+ *  bars, which the needs pass writes on the tick one rises onto a band, the drive level among them. */
+export const RELEASE_MARCH_MEMBERSHIP: readonly Component<unknown>[] = [NeedOrder];
+export const RELEASE_MARCH_VALUES: readonly Component<unknown>[] = [SettlerNeeds];
 
 /**
  * Why the sweep's visit of a settler changes nothing: an atomic holds it or it walks a quiet route, so
@@ -202,12 +209,13 @@ export type IdleRelease = 'held' | 'travelling' | 'jobless' | 'idle';
  * a live route that only a shelter of its owner on alarm diverts ({@link takesCoverFrom}), and it
  * carries nothing {@link releaseStaleIntent} reconciles on the way (a yard route still whole is
  * nothing) or the busy branch wakes, an errand
- * mattering only under an owner that walks it elsewhere ({@link divertsErrand}); or it has no trade and nothing to shed,
+ * mattering only under an owner that walks it elsewhere ({@link divertsErrand}), a combatant only while a
+ * need of its presses at `tick` ({@link feedOnTheMarch}); or it has no trade and nothing to shed,
  * which an alarm never draws; or it stands idle carrying nothing that call sheds, or waits inside a
  * building ({@link waitsInside}, {@link waitsOutDutyIndoors}); or it is a growing settler with nothing to
  * shed, whose ladder only strolls on its idle beat. Keep in step with that call's early-outs.
  */
-export function idleRelease(world: World, e: Entity): IdleRelease | null {
+export function idleRelease(world: World, e: Entity, tick: number): IdleRelease | null {
   if (!yardRouteSettled(world, e) || world.has(e, UnreachableGoals) || world.has(e, UnreachableTargets)) {
     return null;
   }
@@ -224,7 +232,7 @@ export function idleRelease(world: World, e: Entity): IdleRelease | null {
   const quiet =
     isTravelling(world, e) &&
     !(hasErrand(world, e) && divertsErrand(world, e)) &&
-    !world.has(e, Engagement) &&
+    !(world.has(e, Engagement) && mayAnswerNeedInPlace(world, tick, e)) &&
     world.tryGet(e, PathRequest)?.failed !== true;
   return quiet ? 'travelling' : null;
 }

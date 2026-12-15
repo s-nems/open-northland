@@ -3,6 +3,7 @@ import {
   Age,
   AiControl,
   DeliveryFlag,
+  Engagement,
   HaulFlag,
   IdleStand,
   LostWay,
@@ -31,6 +32,8 @@ import {
   idleRelease,
   RELEASE_IDLE_MEMBERSHIP,
   RELEASE_IDLE_VALUES,
+  RELEASE_MARCH_MEMBERSHIP,
+  RELEASE_MARCH_VALUES,
   releaseStaleIntent,
   shelterHasRoom,
   takesCoverFrom,
@@ -75,7 +78,14 @@ class SweepCandidates {
   /** The passed-by settlers holding a yard route, by the route's flag. */
   private readonly routedTo = new Map<Entity, Set<Entity>>();
   private readonly feed: ChangeFeed;
+  /** The need orders and bars, which file only a settler holding an engagement. */
+  private readonly marchFeed: ChangeFeed;
+  /** The tick the filing reads need bars at: the latest pass's. */
+  private tick: number;
   private readonly refreshEntity = (e: Entity): void => this.refresh(e);
+  private readonly refreshEngaged = (e: Entity): void => {
+    if (this.world.has(e, Engagement)) this.refresh(e);
+  };
   /** List edits so far: a remembered index stays a valid start for a later cursor while this holds
    *  still, so a pass walks forward instead of searching. */
   private edits = 0;
@@ -90,13 +100,16 @@ class SweepCandidates {
   constructor(
     private readonly world: World,
     readonly content: ContentSet,
+    tick: number,
   ) {
     this.ctx = { content };
+    this.tick = tick;
     // Age's stage, as the trade: a settler's cut-off check reads the job of its stage.
     this.feed = world.watchChanges(
       [Settler, Position, Owner, Age, DeliveryFlag, LostWay, HaulFlag, ...RELEASE_IDLE_MEMBERSHIP],
       [...RELEASE_IDLE_VALUES, Age],
     );
+    this.marchFeed = world.watchChanges(RELEASE_MARCH_MEMBERSHIP, RELEASE_MARCH_VALUES);
     this.rebuild();
   }
 
@@ -117,6 +130,7 @@ class SweepCandidates {
     checkDue: (owner: number | undefined) => boolean,
     shelterRoom: ReadonlySet<number>,
   ): Entity | undefined {
+    this.tick = tick;
     this.catchUp();
     const { content } = this;
     let next = earlier(
@@ -184,15 +198,21 @@ class SweepCandidates {
       this.world.componentValueGeneration(AiControl) !== this.aiControlValueGeneration
     ) {
       if (this.feed.pending) this.feed.drain(() => {});
+      if (this.marchFeed.pending) this.marchFeed.drain(() => {});
       this.rebuild();
       return;
     }
-    if (this.feed.pending && this.feed.drain(this.refreshEntity)) this.rebuild();
+    if (
+      (this.feed.pending && this.feed.drain(this.refreshEntity)) ||
+      (this.marchFeed.pending && this.marchFeed.drain(this.refreshEngaged))
+    ) {
+      this.rebuild();
+    }
   }
 
   private refresh(e: Entity): void {
     const positioned = this.world.has(e, Settler) && this.world.has(e, Position);
-    const release = positioned ? idleRelease(this.world, e) : undefined;
+    const release = positioned ? idleRelease(this.world, e, this.tick) : undefined;
     const beat = release === 'idle' ? idleSlotOf(this.world, e) : undefined;
     const checked = release === 'idle' && checkedOnCutOff(this.world, this.ctx, e);
     const owner = release === 'travelling' || release === 'idle' ? ownerOf(this.world, e) : undefined;
@@ -279,7 +299,7 @@ class SweepCandidates {
     this.routedTo.clear();
     for (const slot of this.idleBySlot) slot.length = 0;
     for (const e of this.world.canonicalQuery(Settler, Position)) {
-      const release = idleRelease(this.world, e);
+      const release = idleRelease(this.world, e, this.tick);
       let beat: number | undefined;
       let checked = false;
       if (release === null) this.acting.push(e);
@@ -317,12 +337,12 @@ class SweepCandidates {
   verify(): string[] {
     this.catchUp();
     const all = this.world.canonicalQuery(Settler, Position);
-    const acting = all.filter((e) => idleRelease(this.world, e) === null);
-    const idle = all.filter((e) => idleRelease(this.world, e) === 'idle');
+    const acting = all.filter((e) => idleRelease(this.world, e, this.tick) === null);
+    const idle = all.filter((e) => idleRelease(this.world, e, this.tick) === 'idle');
     const problems: string[] = [];
     if (
       this.filed.size !== all.length ||
-      all.some((e) => this.filed.get(e)?.release !== idleRelease(this.world, e))
+      all.some((e) => this.filed.get(e)?.release !== idleRelease(this.world, e, this.tick))
     )
       problems.push('plannerSweep filed releases diverge from a fresh scan');
     if (!sameIds(acting, this.acting))
@@ -346,7 +366,8 @@ class SweepCandidates {
       const lists = new Map<number, Entity[]>();
       for (const e of all) {
         const owner = ownerOf(this.world, e);
-        if (owner !== undefined && idleRelease(this.world, e) === release) ownerList(lists, owner).push(e);
+        if (owner !== undefined && idleRelease(this.world, e, this.tick) === release)
+          ownerList(lists, owner).push(e);
       }
       return lists;
     };
@@ -356,7 +377,9 @@ class SweepCandidates {
     if (!sameOwnerLists(byOwner('idle'), this.idleByOwner)) {
       problems.push('plannerSweep idlers by owner diverge from a fresh scan');
     }
-    const routed = all.filter((e) => routeFlagOf(this.world, e, idleRelease(this.world, e)) !== undefined);
+    const routed = all.filter(
+      (e) => routeFlagOf(this.world, e, idleRelease(this.world, e, this.tick)) !== undefined,
+    );
     if (
       routed.length !== [...this.routedTo.values()].reduce((n, walkers) => n + walkers.size, 0) ||
       routed.some((e) => !this.routedTo.get(this.world.get(e, YardDeliveryRoute).flag)?.has(e))
@@ -466,7 +489,7 @@ export function sweepOrder(
 ): PlannerSweep {
   let held = candidates.get(world);
   if (held === undefined || held.content !== content) {
-    const created = new SweepCandidates(world, content);
+    const created = new SweepCandidates(world, content, tick);
     if (held === undefined) world.registerCacheVerifier('plannerSweep', () => verifySweep(world));
     candidates.set(world, created);
     held = created;
