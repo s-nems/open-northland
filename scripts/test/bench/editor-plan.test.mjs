@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   diagonalPath,
   dragSummary,
+  GC_MARK_CATEGORY,
+  GC_TRACE_MARK,
   gcSpan,
   MOVE_GROUPS,
   mirrorTerrain,
@@ -400,26 +402,32 @@ test('the moves groups are all of them unless some are named, in their order', (
   assert.throws(() => parseMoveGroups('zoom'), /ON_BENCH_EDITOR_MOVES/);
 });
 
-test("a span's allocation is the page heap's growth between its collections, workers left out", () => {
-  const thread = (tid, name) => ({ ph: 'M', name: 'thread_name', pid: 1, tid, args: { name } });
-  const gc = (tid, name, ts, before, after) => ({
+test("a span's allocation is the marked page heap's growth between its collections, workers and other pages left out", () => {
+  const thread = (pid, tid, name) => ({ ph: 'M', name: 'thread_name', pid, tid, args: { name } });
+  const gc = (pid, tid, name, ts, before, after) => ({
     ph: 'X',
     name,
-    pid: 1,
+    pid,
     tid,
     ts,
     dur: 2000,
     args: { usedHeapSizeBefore: before, usedHeapSizeAfter: after },
   });
+  const mark = { ph: 'I', name: GC_TRACE_MARK, cat: GC_MARK_CATEGORY, pid: 1, tid: 10, ts: 50 };
   const events = [
-    thread(10, 'CrRendererMain'),
-    thread(20, 'DedicatedWorker thread'),
-    gc(10, 'MajorGC', 300, 9000, 2000),
-    gc(10, 'MinorGC', 100, 5000, 3000),
-    gc(20, 'MinorGC', 200, 90000, 1000),
-    gc(10, 'V8.GCScavenger', 100, 0, 0),
+    thread(1, 10, 'CrRendererMain'),
+    thread(1, 20, 'DedicatedWorker thread'),
+    // Another tab's renderer, as a browser reached over CDP holds.
+    thread(2, 10, 'CrRendererMain'),
+    mark,
+    gc(1, 10, 'MajorGC', 300, 9000, 2000),
+    gc(1, 10, 'MinorGC', 100, 5000, 3000),
+    gc(1, 20, 'MinorGC', 200, 90000, 1000),
+    gc(2, 10, 'MinorGC', 150, 70000, 60000),
+    gc(1, 10, 'V8.GCScavenger', 100, 0, 0),
   ];
   // 1000 to 5000, then 3000 to 9000, then 2000 to the end's 2500.
   assert.deepEqual(gcSpan(events, 1000, 2500), { allocatedBytes: 10500, collections: 2, gcMs: 4 });
-  assert.deepEqual(gcSpan([], 1000, 800), { allocatedBytes: 0, collections: 0, gcMs: 0 });
+  assert.deepEqual(gcSpan([mark], 1000, 800), { allocatedBytes: 0, collections: 0, gcMs: 0 });
+  assert.throws(() => gcSpan(events.slice(0, 3), 1000, 800), /no bench-gc-span mark/);
 });

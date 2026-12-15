@@ -814,6 +814,10 @@ export function intervalQuantiles(intervals, budgetMs) {
 
 /** The trace's name of a renderer's page thread. */
 const PAGE_THREAD = 'CrRendererMain';
+/** The user timing mark the measured page sets as its GC trace starts, in category
+ *  {@link GC_MARK_CATEGORY}: its process is the page's renderer, among every process the trace holds. */
+export const GC_TRACE_MARK = 'bench-gc-span';
+export const GC_MARK_CATEGORY = 'blink.user_timing';
 /** V8's collections that stop the thread they run on: a scavenge and a mark-compact's atomic pause. */
 const GC_PAUSES = new Set(['MinorGC', 'MajorGC']);
 const MICROSECONDS_PER_MS = 1000;
@@ -823,12 +827,21 @@ const MICROSECONDS_PER_MS = 1000;
  * and the heap's used size at the span's start and end: the bytes allocated, as the heap's growth
  * between collections (each collection's size before less the size after the one before, and the end
  * less the last), the collections and their pauses' ms. A collection that freed more than the heap grew
- * since the one before counts no growth. Workers, other isolates, are left out.
+ * since the one before counts no growth. Only the main thread of the renderer that set
+ * {@link GC_TRACE_MARK} counts: workers, other isolates, and the browser's other pages are left out.
  */
 export function gcSpan(events, startBytes, endBytes) {
+  const mark = events.find((event) => event.name === GC_TRACE_MARK && event.cat === GC_MARK_CATEGORY);
+  if (mark === undefined) throw new Error(`the GC trace holds no ${GC_TRACE_MARK} mark of the measured page`);
   const pageThreads = new Set(
     events
-      .filter((event) => event.ph === 'M' && event.name === 'thread_name' && event.args?.name === PAGE_THREAD)
+      .filter(
+        (event) =>
+          event.ph === 'M' &&
+          event.name === 'thread_name' &&
+          event.args?.name === PAGE_THREAD &&
+          event.pid === mark.pid,
+      )
       .map((event) => `${event.pid}:${event.tid}`),
   );
   const pauses = events
