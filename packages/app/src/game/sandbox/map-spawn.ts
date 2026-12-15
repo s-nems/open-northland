@@ -95,6 +95,47 @@ function placedSpec(
     : { ...spec, gfxIndex, blockLevel, landscapeId };
 }
 
+/** Each spawn list's node specs by deposit yield and landscape join, kept with the list as the list is
+ *  kept with its object list: every world of an unchanged lowered map spawns the same nodes. A spec is
+ *  only read, so worlds share them. */
+const nodeSpecLists = new WeakMap<
+  readonly MapResourceSpawn[],
+  Map<string, readonly (ResourceNodeSpec | null)[]>
+>();
+
+/** The node spec of each of `spawns`, null where its good has no gatherer trade. */
+function resourceNodeSpecs(
+  spawns: readonly MapResourceSpawn[],
+  objects: TerrainObjects,
+  depositYield: Readonly<Record<string, number>>,
+  landscaped: boolean,
+): readonly (ResourceNodeSpec | null)[] {
+  const yields = Object.keys(depositYield)
+    .sort()
+    .map((good) => `${good}=${depositYield[good]}`);
+  const key = `${landscaped}|${yields.join()}`;
+  let byKey = nodeSpecLists.get(spawns);
+  if (byKey === undefined) {
+    byKey = new Map();
+    nodeSpecLists.set(spawns, byKey);
+  }
+  const held = byKey.get(key);
+  if (held !== undefined) return held;
+  const specs = spawns.map((spawn) => {
+    const { goodId, gfxIndex, hx, hy, placement } = spawn;
+    const g = GATHERER_BY_GOOD_ID.get(goodId);
+    if (g === undefined) return null;
+    return placedSpec(
+      withDepositYield(withRecordDeposit(resourceSpecFor(g, hx, hy), spawn), depositYield[goodId] ?? 1),
+      gfxIndex,
+      objects.levels?.[placement],
+      landscaped ? placement : undefined,
+    );
+  });
+  byKey.set(key, specs);
+  return specs;
+}
+
 /** `placementByEntity` holds each spawned entity's ordinal in `objects.placements`, the join back to the
  *  static layer's drawn sprite for the same placement. */
 export interface MapResourceSpawnResult {
@@ -147,26 +188,18 @@ export function spawnMapResources(
   const placementByEntity = new Map<Entity, number>();
   const landscaped = sim.terrain?.landscapes !== undefined;
   const spawns = mapResourceSpawns(objects, ir, SPAWNABLE_GOOD_IDS);
+  const specs = resourceNodeSpecs(spawns, objects, depositYield, landscaped);
   // Indexed: a world's start walks every spawn before this loop is optimized.
   for (let at = 0; at < spawns.length; at++) {
-    const spawn = spawns[at] as MapResourceSpawn;
-    const { goodId, gfxIndex, hx, hy, placement } = spawn;
-    const g = GATHERER_BY_GOOD_ID.get(goodId);
-    if (g === undefined) continue;
-    const blockLevel = objects.levels?.[placement];
-    const spec = placedSpec(
-      withDepositYield(withRecordDeposit(resourceSpecFor(g, hx, hy), spawn), depositYield[goodId] ?? 1),
-      gfxIndex,
-      blockLevel,
-      landscaped ? placement : undefined,
-    );
+    const spec = specs[at];
+    if (spec === undefined || spec === null) continue;
     const e = systems.createResourceNode(sim.world, sim.content, spec);
     if (e !== null) {
-      if (spec.felling === true && blockLevel !== undefined) {
-        systems.startTreeGrowth(sim.world, sim.content, e, blockLevel);
+      if (spec.felling === true && spec.blockLevel !== undefined) {
+        systems.startTreeGrowth(sim.world, sim.content, e, spec.blockLevel);
       }
       spawned++;
-      placementByEntity.set(e, placement);
+      placementByEntity.set(e, (spawns[at] as MapResourceSpawn).placement);
     } else {
       unspawnable++;
     }
