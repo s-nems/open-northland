@@ -22,7 +22,7 @@ import { contentIndex } from '../../core/content-index.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 import type { ContentContext, System } from '../context.js';
 import { declaresNoTrades } from '../readviews/index.js';
-import { personJobOfSettler } from '../readviews/people/stage.js';
+import { personJobOf } from '../readviews/people/stage.js';
 import {
   goodEnabled,
   jobAwaitsDiscovery,
@@ -153,7 +153,7 @@ function readSettler(
   const settler = world.tryGet(entity, Settler);
   if (settler === undefined) return null;
   // The job of the settler's stage and sex: a child growing up is walked again as a trade change is.
-  const jobType = personJobOfSettler(world, content, entity, settler);
+  const jobType = personJobOf(world, content, entity);
   if (jobType === null) return null;
   const tribe = contentIndex(content).tribes.get(settler.tribe);
   if (tribe === undefined || declaresNoTrades(content, settler.tribe)) return null;

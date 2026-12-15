@@ -8,7 +8,6 @@ import {
   NoRegeneration,
   OrderQueue,
   ownerOf,
-  Settler,
   type SettlerIdentity,
   SettlerNeeds,
   type SettlerNeedsView,
@@ -33,7 +32,7 @@ import {
 } from '../../lifecycle/needs/index.js';
 import { noteOrderedMealUnserved } from '../../orders/meal-break.js';
 import { atomicDuration } from '../../readviews/animations.js';
-import { isEdibleFoodIn, jobNeedsReligion, personJobOfSettler } from '../../readviews/index.js';
+import { isEdibleFoodIn, jobNeedsReligion, personJobOf } from '../../readviews/index.js';
 import { type NavigationLimit, rankFromSpot } from '../../signposts/index.js';
 import type { SupplyTally } from '../../stores/index.js';
 import { MEAL_UNITS } from '../atomics/effects/goods/index.js';
@@ -74,7 +73,6 @@ import { eatAtPost, eatOffShelf, sleepAtPost } from './tower-post.js';
  */
 export function anyNeedPressing(world: World, ctx: SystemContext, e: Entity): boolean {
   if (!carriesNeeds(world, ctx.content, e)) return false;
-  const settler = world.get(e, Settler);
   const needs = world.get(e, SettlerNeeds);
   const ordered = orderedNeed(world, e);
   return (
@@ -82,8 +80,8 @@ export function anyNeedPressing(world: World, ctx: SystemContext, e: Entity): bo
     needLevel(needs, 'hunger', ctx.tick) >= NEED_DRIVE_THRESHOLD ||
     needLevel(needs, 'fatigue', ctx.tick) >= NEED_DRIVE_THRESHOLD ||
     (needs.piety >= NEED_DRIVE_THRESHOLD &&
-      jobCanPray(ctx.content.jobs, personJobOfSettler(world, ctx.content, e, settler)) &&
-      jobNeedsReligion(ctx.content, personJobOfSettler(world, ctx.content, e, settler)))
+      jobCanPray(ctx.content.jobs, personJobOf(world, ctx.content, e)) &&
+      jobNeedsReligion(ctx.content, personJobOf(world, ctx.content, e)))
   );
 }
 

@@ -37,6 +37,7 @@ import {
   atomicEventFrames,
   eventTick,
   hasMonsterHide,
+  heldWeaponGood,
   isAnimalTribe,
   isAreaWeapon,
   isRangedWeapon,
@@ -100,7 +101,7 @@ export function attackerWeapon(
  *  slot. */
 export function armedWith(world: World, ctx: Pick<SystemContext, 'content'>, e: Entity): WeaponReach | null {
   const identity = settlerIdentity(world, ctx.content, e);
-  return attackerWeapon(ctx, identity.tribe, identity.jobType, world.tryGet(e, Equipment)?.weapon?.goodType);
+  return attackerWeapon(ctx, identity.tribe, identity.jobType, heldWeaponGood(world, ctx.content, e));
 }
 
 /** Content-keyed: each {@link attackerWeapon} answer by {@link armingKey}, so the per-attacker lookup

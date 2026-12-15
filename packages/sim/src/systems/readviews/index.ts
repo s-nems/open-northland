@@ -105,6 +105,7 @@ export {
   firstLandscapeGfxOf,
   MEAT_LANDSCAPE_SLUG,
 } from './landscape.js';
+export { heldWeaponGood } from './people/facts.js';
 export {
   playedClass,
   playedIdentity,
@@ -119,7 +120,7 @@ export {
   isSoldier,
   monsterFights,
 } from './people/roles.js';
-export { hasNoTrade, heldJobOf, personJobOf, personJobOfSettler, stageOf } from './people/stage.js';
+export { hasNoTrade, heldJobOf, personJobOf, stageOf } from './people/stage.js';
 export { productionAtomic } from './production-atomic.js';
 export {
   defaultStance,

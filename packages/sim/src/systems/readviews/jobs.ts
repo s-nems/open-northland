@@ -9,7 +9,7 @@ import {
 } from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { playedIdentity } from './people/identity.js';
+import { playedIdentity } from './people/played-identity.js';
 import { atomicSpendsReligion } from './religion.js';
 
 /**

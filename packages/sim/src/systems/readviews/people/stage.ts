@@ -1,8 +1,8 @@
 import type { ContentSet, PersonStage } from '@open-northland/data';
-import { Age, Female, Monster, Settler, type SettlerView } from '../../../components/index.js';
+import { Age, Female, Monster, Settler } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { CIVILIST_JOB } from '../../lifecycle/ageclass.js';
-import { foldSettler } from './fold.js';
+import { heldPersonJob } from './facts.js';
 
 /** The stage of life `e` stands at before it is grown, or undefined for a grown settler. */
 export function stageOf(world: World, e: Entity): PersonStage | undefined {
@@ -24,7 +24,7 @@ export function hasNoTrade(world: World, e: Entity): boolean {
 export function heldJobOf(world: World, content: ContentSet, e: Entity): number | null {
   const settler = world.tryGet(e, Settler);
   if (settler === undefined) return null;
-  return settler.jobType ?? personJobOfSettler(world, content, e, settler);
+  return settler.jobType ?? heldPersonJob(world, content, e);
 }
 
 /**
@@ -36,16 +36,5 @@ export function heldJobOf(world: World, content: ContentSet, e: Entity): number 
  * settler without a job or species.
  */
 export function personJobOf(world: World, content: ContentSet, e: Entity): number | null {
-  const settler = world.tryGet(e, Settler);
-  return settler === undefined ? null : personJobOfSettler(world, content, e, settler);
-}
-
-/** {@link personJobOf} of `e`, whose {@link Settler} the caller already holds. */
-export function personJobOfSettler(
-  world: World,
-  content: ContentSet,
-  e: Entity,
-  settler: SettlerView,
-): number | null {
-  return foldSettler(world, content, e, settler, false);
+  return heldPersonJob(world, content, e);
 }

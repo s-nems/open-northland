@@ -34,7 +34,7 @@ import {
   isFighterJob,
   isHunterJob,
   isScoutJob,
-  personJobOfSettler,
+  personJobOf,
 } from '../readviews/index.js';
 import type { RankFrom } from '../spatial/walk-rank.js';
 import { floodMayEnter, GenerationalCache, type WalkReach, walkReachLimitAt } from './reach.js';
@@ -276,7 +276,7 @@ export function navigationLimitFor(
   if (settler === undefined || owner === undefined || p === undefined) return null;
   const hx = nodeHxOfPosition(p.x, p.y);
   const hy = nodeHyOfPosition(p.x, p.y);
-  const jobType = personJobOfSettler(world, content, e, settler);
+  const jobType = personJobOf(world, content, e);
   return computeNavigationLimit(world, content, terrain, jobType, owner.player, hx, hy);
 }
 
