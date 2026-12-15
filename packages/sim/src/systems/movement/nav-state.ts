@@ -11,7 +11,13 @@ import {
   type Waypoint,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { nodeHxOfPosition, nodeHyOfPosition, nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
+import {
+  nodeHxOfPosition,
+  nodeHyOfPosition,
+  nodeOfPosition,
+  positionOfNode,
+  positionYOfNode,
+} from '../../nav/halfcell.js';
 import type { NodeId } from '../../nav/terrain/index.js';
 import { beginWalkTurn } from './turning.js';
 
@@ -20,10 +26,16 @@ export function isTravelling(world: World, e: Entity): boolean {
   return world.has(e, MoveGoal) || world.has(e, PathRequest) || world.has(e, PathFollow);
 }
 
+/** The Position `y` pitch of the node rows. */
+const NODE_ROW_Y = positionYOfNode(1);
+
 /** Whether `e` stands on a node's exact centre. A path follower snaps onto each waypoint before advancing
  *  its index, so a walker is on-lattice for the tick that ends any leg. */
 export function onNodeCentre(world: World, e: Entity): boolean {
   const p = world.get(e, Position);
+  // Every centre lies on a node row, a whole number of half units down: a walker between rows, as one is
+  // for most of a slant or column step, stands on none.
+  if (p.y % NODE_ROW_Y !== 0) return false;
   const centre = positionOfNode(nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y));
   return p.x === centre.x && p.y === centre.y;
 }
