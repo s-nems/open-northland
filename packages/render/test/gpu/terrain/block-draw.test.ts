@@ -1,4 +1,15 @@
-import { BindGroup, Container, Mesh, MeshGeometry, Shader, Texture, WebGLRenderer } from 'pixi.js';
+import {
+  BindGroup,
+  Container,
+  GlProgram,
+  Mesh,
+  MeshGeometry,
+  Shader,
+  Texture,
+  type TextureShader,
+  UniformGroup,
+  WebGLRenderer,
+} from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { BlockDraw } from '../../../src/gpu/terrain/block-draw.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
@@ -21,12 +32,13 @@ function recordingRenderer(): { renderer: WebGLRenderer; drawn: Drawn[] } {
     globalUniforms: { bindGroup: new BindGroup() },
     encoder: {
       draw: (options: { geometry: MeshGeometry; shader: Shader; skipSync?: boolean }) => {
-        const local = options.shader.groups[101]?.resources[0] as { uniforms: { uColor: Float32Array } };
+        const local = options.shader.groups[101]?.resources[0];
+        if (!(local instanceof UniformGroup)) throw new Error('the draw carries no local uniforms');
         drawn.push({
           geometry: options.geometry,
           shader: options.shader,
           skipSync: options.skipSync ?? false,
-          colour: Array.from(local.uniforms.uColor),
+          colour: Array.from(local.uniforms.uColor as Float32Array),
         });
       },
     },
@@ -34,9 +46,14 @@ function recordingRenderer(): { renderer: WebGLRenderer; drawn: Drawn[] } {
   return { renderer, drawn };
 }
 
-const shader = (): Shader => new Shader({ resources: {} });
+const EMPTY_MAIN = 'void main() {}';
+const shader = (): TextureShader =>
+  Object.assign(
+    new Shader({ glProgram: new GlProgram({ vertex: EMPTY_MAIN, fragment: EMPTY_MAIN }), resources: {} }),
+    { texture: Texture.WHITE },
+  );
 
-function mesh(drawnWith: Shader, tint = 0xffffff): Mesh {
+function mesh(drawnWith: TextureShader, tint = 0xffffff): Mesh {
   const geometry = new MeshGeometry({ positions: new Float32Array(6), indices: new Uint32Array([0, 1, 2]) });
   const drawn = new Mesh({ geometry, shader: drawnWith, texture: Texture.WHITE });
   drawn.tint = tint;
