@@ -23,7 +23,7 @@ export class FeedHeldCells {
   private pages: PageTable;
 
   constructor(
-    readonly feed: ChangeFeed,
+    private readonly feed: ChangeFeed,
     private readonly columns: HeldColumns,
   ) {
     this.blocks = new PagedBlocks((capacity) => columns.grow(capacity));
