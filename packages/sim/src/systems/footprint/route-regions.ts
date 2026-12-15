@@ -1,6 +1,12 @@
 import type { World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
-import { type NodeId, StepBuffer, type TerrainGraph } from '../../nav/terrain/index.js';
+import {
+  NO_READMITTED,
+  type NodeId,
+  StepBuffer,
+  StepGate,
+  type TerrainGraph,
+} from '../../nav/terrain/index.js';
 import type { ContentContext } from '../context.js';
 import { type WalkBlockMask, walkBlockMask } from './walk-block-mask.js';
 
@@ -52,6 +58,8 @@ interface RouteRegionCache {
   readonly marks: Uint16Array;
   pass: number;
   readonly queue: NodeId[];
+  /** The land steps under the overlay a flood reads, set once per flood rather than per node. */
+  readonly gate: StepGate;
   readonly steps: StepBuffer;
   /** A blocked start's exits, apart from {@link steps}, which the region floods reuse. */
   readonly exits: StepBuffer;
@@ -201,9 +209,10 @@ export class RouteRegions {
    *  one pass, so a pocket is flooded once until a flip retires it, and open ground accretes swept
    *  patches that later floods join and stop at. */
   private regionOf(node: NodeId, blocked: BlockOverlay): number {
-    const { terrain, labels, stamps, epoch, queue, steps, retired } = this.cache;
+    const { terrain, labels, stamps, epoch, queue, gate, steps, retired } = this.cache;
     const known = labels[node];
     if (stamps[node] === epoch && known !== undefined && (known < 0 || retired[known] === 0)) return known;
+    terrain.resetGate(gate, 'land', blocked, NO_READMITTED);
     let queued = 1;
     queue[0] = node;
     stamps[node] = epoch;
@@ -219,7 +228,7 @@ export class RouteRegions {
         break;
       }
       expanded += 1;
-      terrain.stepsInto(cur, blocked, steps);
+      terrain.stepsIntoAt(cur, terrain.yOf(cur), gate, steps);
       for (let i = 0; i < steps.length && sealed; i++) {
         const next = steps.at(i).node;
         const label = labels[next];
@@ -243,7 +252,8 @@ export class RouteRegions {
    */
   private reflood(seed: NodeId, blocked: BlockOverlay): void {
     const cache = this.cache;
-    const { terrain, labels, stamps, epoch, queue, steps, marks, pass } = cache;
+    const { terrain, labels, stamps, epoch, queue, gate, steps, marks, pass } = cache;
+    terrain.resetGate(gate, 'land', blocked, NO_READMITTED);
     let queued = 1;
     queue[0] = seed;
     marks[seed] = pass;
@@ -259,7 +269,7 @@ export class RouteRegions {
         break;
       }
       expanded += 1;
-      terrain.stepsInto(cur, blocked, steps);
+      terrain.stepsIntoAt(cur, terrain.yOf(cur), gate, steps);
       for (let i = 0; i < steps.length && sealed; i++) {
         const next = steps.at(i).node;
         if (marks[next] === pass) {
@@ -399,6 +409,7 @@ export function routeRegions(world: World, ctx: ContentContext, terrain: Terrain
       marks: new Uint16Array(terrain.nodeCount),
       pass: 0,
       queue: [],
+      gate: new StepGate(),
       steps: new StepBuffer(),
       exits: new StepBuffer(),
       flips: [],
