@@ -74,6 +74,8 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   /** The hints of the stage's tool, which stand after the left button's; returns them in their order,
    *  the very nodes of the call before where the hints are the same. */
   setTool(hints: readonly ToolHint[]): readonly HTMLElement[];
+  /** What the line says now, the same for two lines laid out alike at one width. */
+  said(): string;
 } {
   const line = element('p', 'editor-mouse');
   line.setAttribute('aria-live', 'polite');
@@ -126,5 +128,6 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
       left.node.after(...tool);
       return tool;
     },
+    said: () => [armedNow, line.textContent, toolKey].join('\n'),
   };
 }

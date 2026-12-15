@@ -265,6 +265,51 @@ describe('the status bar', () => {
     expect(observed).toEqual([line, line, line]);
   });
 
+  it('fits a line it fitted before at that width without laying it out, once the fonts have loaded', async () => {
+    let fit = (_entries: readonly { readonly contentRect: { readonly width: number } }[]): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: typeof fit) {
+          fit = callback;
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { status: 'loaded' } });
+    const { bar } = await statusBar();
+    const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
+    if (line === null) throw new Error('the bar has no mouse line');
+    const hints = [...line.querySelectorAll<HTMLElement>('.editor-mouse__hint')];
+    let measured = 0;
+    Object.defineProperty(line, 'clientWidth', { configurable: true, get: () => 100 });
+    Object.defineProperty(line, 'scrollWidth', {
+      configurable: true,
+      get: () => {
+        measured++;
+        return hints.some((hint) => hint.hidden) ? 100 : 200;
+      },
+    });
+    const hidden = (): boolean[] => hints.map((hint) => hint.hidden);
+    const at = (width: number) => [{ contentRect: { width } }];
+    fit(at(100));
+    const fitted = hidden();
+    expect(fitted).toContain(true);
+    // A tool's hints that came and went: the line says the same at the same width again.
+    bar.setMouse('places', []);
+    bar.setMouse(null, []);
+    for (const hint of hints) hint.hidden = false;
+    measured = 0;
+    fit(at(100));
+    expect([hidden(), measured]).toEqual([fitted, 0]);
+    // Another width lays it out again.
+    fit(at(120));
+    expect(measured).toBeGreaterThan(0);
+    Reflect.deleteProperty(document, 'fonts');
+  });
+
   it('names the tool armed before what the buttons do, with the way back to the pointer, and none for the pointer', async () => {
     const { bar } = await statusBar();
     const armed = bar.element.querySelector<HTMLElement>('.editor-mouse__armed');

@@ -5,6 +5,7 @@ import {
   isDisabled,
   setAttribute,
   setDisabled,
+  setHidden,
   setTip,
   write,
 } from '../../../hud/dom/parts/dom.js';
@@ -30,6 +31,8 @@ const PERCENT = 100;
 /** Layout px a hint may end past the hint line before one measure alone rules it out; the line is
  *  laid out again to tell for one ending nearer. */
 const FIT_SLACK_PX = 2;
+/** The fits kept before the oldest is let go: as many as a session's tools and their hints give. */
+const KEPT_FITS = 64;
 
 export interface StatusBarActions {
   readonly undo: () => void;
@@ -161,12 +164,21 @@ export function createStatusBar(
   // the right, then the tool's keys from the right, then the map's size, the left button's hint, last the
   // way back to the pointer and the armed tool's name.
   let toolHints: readonly HTMLElement[] = [];
-  const fit = (): void => {
-    const line = mouse.element;
-    const hints = [...[...mouse.constants].reverse(), ...[...toolHints].reverse()];
-    const leaving = [...hints, cells, mouse.left, ...mouse.armed];
-    for (const part of leaving) part.hidden = false;
-    if (line.scrollWidth <= line.clientWidth) return;
+  /** How many parts left the bar, by the line's width and what it and the size say: a line laid out
+   *  alike leaves alike, so a tool's hints coming back fit without laying the page out. */
+  const fits = new Map<string, number>();
+  /** Hides the first `count` parts of `leaving` and shows the rest. */
+  const leave = (leaving: readonly HTMLElement[], count: number): void => {
+    for (const [at, part] of leaving.entries()) setHidden(part, at < count);
+  };
+  /** How many parts of `leaving` the line sheds to fit, laying it out as it goes. */
+  const measure = (
+    line: HTMLElement,
+    hints: readonly HTMLElement[],
+    leaving: readonly HTMLElement[],
+  ): number => {
+    leave(leaving, 0);
+    if (line.scrollWidth <= line.clientWidth) return 0;
     // The hints are the line's last parts and leave from its end, so the ones staying keep their place:
     // one measure of the line as it stands rules out each count of hints that leaves it more than
     // FIT_SLACK_PX too long, and only the counts after that lay it out again.
@@ -175,11 +187,37 @@ export function createStatusBar(
     const ends = hints.map((part) => part.getBoundingClientRect().right);
     let gone = 0;
     while (gone < hints.length && (ends[gone] ?? 0) > room.right + slack) gone++;
-    for (const part of leaving.slice(0, gone)) part.hidden = true;
-    for (const part of leaving.slice(gone)) {
-      if (line.scrollWidth <= line.clientWidth) return;
-      part.hidden = true;
+    leave(leaving, gone);
+    for (; gone < leaving.length; gone++) {
+      if (line.scrollWidth <= line.clientWidth) return gone;
+      const part = leaving[gone];
+      if (part !== undefined) part.hidden = true;
     }
+    return gone;
+  };
+  const fit = (entries?: readonly ResizeObserverEntry[]): void => {
+    const line = mouse.element;
+    const hints = [...[...mouse.constants].reverse(), ...[...toolHints].reverse()];
+    const leaving = [...hints, cells, mouse.left, ...mouse.armed];
+    const width = entries?.at(-1)?.contentRect.width;
+    if (width === undefined) {
+      measure(line, hints, leaving);
+      return;
+    }
+    // A font still loading lays the text out at other widths once it lands.
+    if (document.fonts.status !== 'loaded') {
+      fits.clear();
+      measure(line, hints, leaving);
+      return;
+    }
+    const key = [width, cells.textContent, mouse.said()].join('\n');
+    const known = fits.get(key);
+    if (known !== undefined) {
+      leave(leaving, known);
+      return;
+    }
+    if (fits.size >= KEPT_FITS) fits.clear();
+    fits.set(key, measure(line, hints, leaving));
   };
   const observer = new ResizeObserver(fit);
   observer.observe(mouse.element);
