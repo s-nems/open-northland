@@ -32,7 +32,7 @@ import { entityNode } from '../../../spatial/nodes.js';
 import { fogHides, playerSeesNode } from '../../../vision/gates.js';
 import type { FogState } from '../../../vision/state.js';
 import { type FireCover, fireCover } from './fire-cover.js';
-import { wallDistanceWithin, wallSpanOf } from './walls.js';
+import { gaugeDistanceWithin, wallGaugeOf, wallSpanOf } from './walls.js';
 
 /** An enemy fighter, at the node he stands on this decision, with the walkable component that node
  *  belongs to - the seat can shelter from a man it cannot reach, but it cannot march out at him - and
@@ -689,10 +689,11 @@ export function raidOnTheSettlement(
     const e = owned[i] as Entity;
     const door = terrain.componentOf(interactionCell(world, ctx, terrain, e));
     const band = watchBandOf(world, ctx, e);
+    const gauge = wallGaugeOf(world, ctx, terrain, e);
     for (let j = 0; j < near.length; j++) {
       const raider = near[j] as Raider;
       if (raider.component !== door) continue;
-      const distance = wallDistanceWithin(world, ctx, terrain, e, band, raider.x, raider.y);
+      const distance = gaugeDistanceWithin(terrain, gauge, band, raider.x, raider.y);
       if (distance === null) continue;
       if (
         best === null ||

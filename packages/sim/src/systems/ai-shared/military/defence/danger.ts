@@ -38,7 +38,7 @@ import {
   THREAT_STAND_DOWN_MARGIN_NODES,
   watchBandOf,
 } from './threat.js';
-import { wallDistanceWithin, wallSpanOf } from './walls.js';
+import { gaugeDistanceWithin, wallGaugeOf } from './walls.js';
 
 // A computer seat weighing the enemies inside its settlement against what it can answer them with. The
 // weights are the original's per-unit danger values; the zones are an approximation of its per-position
@@ -171,31 +171,35 @@ export function assessSeatThreat(
   if (intruders.length === 0) return NO_THREAT;
   const zones: ZoneThreat[] = [];
   let soldiers: number | null = null;
+  let works: readonly DefenceWork[] | null = null;
   for (const anchor of owned) {
-    const at = terrain.coordsOf(entityNode(world, terrain, anchor));
+    const gauge = wallGaugeOf(world, ctx, terrain, anchor);
     const band = watchBandOf(world, ctx, anchor);
-    const inside = intruders.filter(
-      (i) => wallDistanceWithin(world, ctx, terrain, anchor, band, i.x, i.y) !== null,
-    );
-    if (inside.length === 0) continue;
+    let inside: Intruder[] | null = null;
     let danger = 0;
     let armedDanger = 0;
-    for (const i of inside) {
+    for (let k = 0; k < intruders.length; k++) {
+      const i = intruders[k] as Intruder;
+      if (gaugeDistanceWithin(terrain, gauge, band, i.x, i.y) === null) continue;
+      if (inside === null) inside = [];
+      inside.push(i);
       danger += i.danger;
       if (i.armed) armedDanger += i.danger;
     }
+    if (inside === null) continue;
     soldiers ??= fighterDefence(world, ctx, player, away);
-    const works = fortificationOf(world, ctx, terrain, owned, at.x, at.y, band);
+    works ??= defenceWorksOf(world, ctx, terrain, owned);
+    const fortification = fortificationOf(works, gauge.x, gauge.y, band);
     zones.push({
       anchor,
-      x: at.x,
-      y: at.y,
-      radius: band + wallSpanOf(world, ctx, terrain, anchor) + THREAT_STAND_DOWN_MARGIN_NODES,
+      x: gauge.x,
+      y: gauge.y,
+      radius: band + gauge.span + THREAT_STAND_DOWN_MARGIN_NODES,
       intruders: inside,
       danger,
       armedDanger,
-      defence: soldiers + works.defence,
-      sheltersRung: works.sheltersRung,
+      defence: soldiers + fortification.defence,
+      sheltersRung: fortification.sheltersRung,
     });
   }
   return { zones };
@@ -301,13 +305,46 @@ function isCivilian(world: World, ctx: SystemContext, e: Entity): boolean {
   );
 }
 
-/** The manned towers and standing shelters of `owned` within `band` of `(x, y)`: what they add to the
- *  defence, and whether the shelters among them stand rung ({@link ZoneThreat.sheltersRung}). */
-function fortificationOf(
+/** A manned tower or standing shelter of the seat, where it stands and what it adds to a zone's defence. */
+interface DefenceWork {
+  readonly x: number;
+  readonly y: number;
+  readonly defence: number;
+  readonly shelter: boolean;
+  /** A shelter already in defence mode. */
+  readonly rung: boolean;
+}
+
+/** The manned towers and standing shelters of `owned`, read once for every zone of the assessment. */
+function defenceWorksOf(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
   owned: readonly Entity[],
+): DefenceWork[] {
+  const works: DefenceWork[] = [];
+  for (let i = 0; i < owned.length; i++) {
+    const e = owned[i] as Entity;
+    if (!isBuilt(world, e)) continue;
+    const tower = garrisonSlots(world, ctx, e).size > 0 && assignedWorkers(world, e).length > 0;
+    const shelter = shelterCapacityOf(ctx.content, world.get(e, Building).buildingType) > 0;
+    if (!tower && !shelter) continue;
+    const at = entityNode(world, terrain, e);
+    works.push({
+      x: terrain.xOf(at),
+      y: terrain.yOf(at),
+      defence: (tower ? TOWER_DEFENCE : 0) + (shelter ? SHELTER_DEFENCE : 0),
+      shelter,
+      rung: shelter && world.has(e, DefenceMode),
+    });
+  }
+  return works;
+}
+
+/** What the `works` within `band` of `(x, y)` add to the defence, and whether the shelters among them
+ *  stand rung ({@link ZoneThreat.sheltersRung}). */
+function fortificationOf(
+  works: readonly DefenceWork[],
   x: number,
   y: number,
   band: number,
@@ -315,18 +352,13 @@ function fortificationOf(
   let defence = 0;
   let shelters = false;
   let rung = false;
-  for (let i = 0; i < owned.length; i++) {
-    const e = owned[i] as Entity;
-    if (!isBuilt(world, e)) continue;
-    const tower = garrisonSlots(world, ctx, e).size > 0 && assignedWorkers(world, e).length > 0;
-    const shelter = shelterCapacityOf(ctx.content, world.get(e, Building).buildingType) > 0;
-    if (!tower && !shelter) continue;
-    const at = terrain.coordsOf(entityNode(world, terrain, e));
-    if (hexDistanceBetween(at.x, at.y, x, y) > band) continue;
-    defence += (tower ? TOWER_DEFENCE : 0) + (shelter ? SHELTER_DEFENCE : 0);
-    if (shelter) {
+  for (let i = 0; i < works.length; i++) {
+    const work = works[i] as DefenceWork;
+    if (hexDistanceBetween(work.x, work.y, x, y) > band) continue;
+    defence += work.defence;
+    if (work.shelter) {
       shelters = true;
-      if (world.has(e, DefenceMode)) rung = true;
+      if (work.rung) rung = true;
     }
   }
   return { defence, sheltersRung: !shelters || rung };

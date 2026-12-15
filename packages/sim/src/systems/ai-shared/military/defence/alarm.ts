@@ -15,7 +15,7 @@ import {
   type VehicleThreats,
   watchBandOf,
 } from './threat.js';
-import { wallDistanceWithin } from './walls.js';
+import { gaugeDistanceWithin, wallGaugeOf } from './walls.js';
 
 /** Ring and unring the seat's shelters: defence mode goes up on every standing shelter a raider has closed
  *  inside its {@link watchBandOf}, an armed ship inside its plain watch or a crewed catapult inside its
@@ -55,10 +55,9 @@ function closedOn(
   raiders: readonly Raider[],
 ): boolean {
   const band = watchBandOf(world, ctx, shelter);
+  const gauge = wallGaugeOf(world, ctx, terrain, shelter);
   // Reachability is not asked: a bow across a river still puts arrows in the street.
-  return raiders.some(
-    (raider) => wallDistanceWithin(world, ctx, terrain, shelter, band, raider.x, raider.y) !== null,
-  );
+  return raiders.some((raider) => gaugeDistanceWithin(terrain, gauge, band, raider.x, raider.y) !== null);
 }
 
 /**
@@ -75,9 +74,8 @@ function shipOff(
 ): boolean {
   if (ships.length === 0) return false;
   const watch = threatWatchNodes(ctx, houseNationOf(ctx.content, world.get(shelter, Building)));
-  return ships.some(
-    (ship) => wallDistanceWithin(world, ctx, terrain, shelter, watch, ship.x, ship.y) !== null,
-  );
+  const gauge = wallGaugeOf(world, ctx, terrain, shelter);
+  return ships.some((ship) => gaugeDistanceWithin(terrain, gauge, watch, ship.x, ship.y) !== null);
 }
 
 /**
@@ -95,13 +93,12 @@ function siegeOff(
   if (siege.length === 0) return false;
   const watch = threatWatchNodes(ctx, houseNationOf(ctx.content, world.get(shelter, Building)));
   const standDown = world.has(shelter, DefenceMode) ? ALARM_STAND_DOWN_MARGIN_NODES : 0;
+  const gauge = wallGaugeOf(world, ctx, terrain, shelter);
   return siege.some(
     (catapult) =>
-      wallDistanceWithin(
-        world,
-        ctx,
+      gaugeDistanceWithin(
         terrain,
-        shelter,
+        gauge,
         siegeBandOf(watch, catapult.reach) + standDown,
         catapult.x,
         catapult.y,
