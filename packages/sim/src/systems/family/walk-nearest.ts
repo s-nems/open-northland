@@ -2,11 +2,11 @@ import { Position } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
-import type { WalkLengths } from '../../nav/node-circle.js';
+import type { SpatialGate, WalkLengths } from '../../nav/node-circle.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { interactionCellOf } from '../footprint/interaction.js';
-import { interactionCell } from '../settlers/targets/index.js';
+import { interactionCell, nearBox } from '../settlers/targets/index.js';
 import { hexNodeDistance, manhattan } from '../spatial/metric.js';
 import { leastRankLength, rankLength } from '../spatial/walk-rank.js';
 
@@ -65,6 +65,29 @@ export function nearestSourceByWalk(
     bestLength = length;
   }
   return { store: best, length: bestLength };
+}
+
+/** False only when the cell `source` is lifted at cannot lie in `gate`, told without resolving that cell:
+ *  a building is lifted at its door, a pile within the largest work-cell offset of its own node. */
+export function liftMayLieIn(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  source: Entity,
+  gate: SpatialGate,
+): boolean {
+  const door = interactionCellOf(world, ctx, terrain, source);
+  if (door !== null) return mayAllowNear(gate, terrain.xOf(door), terrain.yOf(door), 0);
+  const p = world.tryGet(source, Position);
+  if (p === undefined) return false;
+  const node = terrain.nodeAtClamped(nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y));
+  const slack = contentIndex(ctx.content).maxResourceWorkOffset;
+  return mayAllowNear(gate, terrain.xOf(node), terrain.yOf(node), slack);
+}
+
+/** False only when no node `gate` allows lies within Manhattan `radius` of `(x, y)`. */
+function mayAllowNear(gate: SpatialGate, x: number, y: number, radius: number): boolean {
+  return nearBox(gate.bounds, x, y, radius) && gate.mayAllowNear?.(x, y, radius) !== false;
 }
 
 /** The Manhattan distance from `from` to `store`'s own node: the length a source ranks at without a walk. */

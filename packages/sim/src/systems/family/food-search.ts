@@ -13,7 +13,13 @@ import { allowedInteractionCell, interactionCell, unclaimedGoodsAt } from '../se
 import { type RankFrom, rankWalk } from '../spatial/walk-rank.js';
 import { accessibleStockAmounts, mayFetchGoodFrom, type SupplyTally } from '../stores/index.js';
 import { type FoodSources, foodSourcesOf, meatGoodOf } from './food-sources.js';
-import { type HaulSource, nearestSourceByWalk, type RankedSource, sourceDistance } from './walk-nearest.js';
+import {
+  type HaulSource,
+  liftMayLieIn,
+  nearestSourceByWalk,
+  type RankedSource,
+  sourceDistance,
+} from './walk-nearest.js';
 
 /**
  * The greatest Manhattan ring radius (half-cell nodes) {@link ExternalFoodIndex.nearest} expands to before
@@ -183,10 +189,11 @@ export class ExternalFoodIndex {
 
   /** Whether the cell the seeker would lift at lies inside her allowed area (no gate/terrain =
    *  everywhere): a store's own node is buried in its body, where no walk is measured. A pile displaced
-   *  mid-pass has no Position and reads as outside, as its missing stock would reject it. */
+   *  mid-pass has no Position and reads as outside, as its missing stock would reject it. Most sources lie
+   *  out of her area, so the cheap bound answers for them before the cell is resolved. */
   private inArea(e: Entity, from: { hx: number; hy: number }, gate: SpatialGate | null): boolean {
     if (gate === null || this.terrain === undefined) return true;
-    if (!this.world.has(e, Position)) return false;
+    if (!liftMayLieIn(this.world, this.ctx, this.terrain, e, gate)) return false;
     const here = this.terrain.nodeAtClamped(from.hx, from.hy);
     return allowedInteractionCell(this.world, this.ctx, this.terrain, e, gate, here) !== null;
   }

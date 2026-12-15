@@ -23,7 +23,7 @@ import { NodeBuckets } from '../spatial/nodes.js';
 import { type RankFrom, rankWalk } from '../spatial/walk-rank.js';
 import { accessibleStockAmounts, type SupplyTally } from '../stores/index.js';
 import { SidedCandidates, sidesMatch } from './candidate-sides.js';
-import { type HaulSource, nearestSourceByWalk, sourceDistance } from './walk-nearest.js';
+import { type HaulSource, liftMayLieIn, nearestSourceByWalk, sourceDistance } from './walk-nearest.js';
 
 /**
  * Per-tick searchable view of external stores carrying a configured household-quality good. The
@@ -56,6 +56,15 @@ export class ExternalQualityIndex {
     const here = this.terrain?.nodeAtClamped(from.hx, from.hy);
     const accept = (store: Entity): boolean => {
       if (!ownersCompatible(owner, ownerOf(this.world, store))) return false;
+      // The cheap bound first: most of a side's stores lie out of her area.
+      const { terrain } = this;
+      if (
+        gate !== null &&
+        terrain !== undefined &&
+        !liftMayLieIn(this.world, this.ctx, terrain, store, gate)
+      ) {
+        return false;
+      }
       const goodType = this.lowestDemanded(store, demanded);
       if (goodType === null || pileUnderEnemyTowers(this.world, this.ctx, owner, store)) return false;
       if (this.terrain === undefined || here === undefined) return true;

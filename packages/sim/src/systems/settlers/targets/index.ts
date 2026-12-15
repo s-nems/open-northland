@@ -4,6 +4,7 @@ export {
   firstUnvetoed,
   InteractionCellIndex,
   type NearestByCell,
+  nearBox,
   nearerOf,
   nearestByCell,
   QUALIFIES,
