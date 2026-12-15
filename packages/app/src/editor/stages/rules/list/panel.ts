@@ -78,7 +78,8 @@ export interface ListPanel {
   /** The rules the list shows while its search or a filter narrows it, else null. */
   listShown(): ReadonlySet<RuleId> | null;
   showRecipes(shown: boolean): void;
-  warn(rows: readonly ProblemRow[]): void;
+  /** Read the rules' warnings from `rows`; whether a rule's count changed. */
+  warn(rows: readonly ProblemRow[]): boolean;
   /** Open rule `id` alone, shown in the list: a search or a filter that hides it lets go, and its folder
    *  unfolds. */
   select(id: RuleId): void;
@@ -576,7 +577,11 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     },
     showRecipes: (shown) => setAttribute(tools.recipes, 'aria-pressed', String(shown)),
     warn(rows) {
-      warnings = ruleWarnings(rows, scope.subMap);
+      const next = ruleWarnings(rows, scope.subMap);
+      const same =
+        next.size === warnings.size && [...next].every(([id, count]) => warnings.get(id) === count);
+      warnings = next;
+      return !same;
     },
     select: selectRule,
     clear: clearQuery,

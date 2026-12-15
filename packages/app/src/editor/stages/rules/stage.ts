@@ -729,10 +729,15 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       // The check hands back the rows it read before while the map stands as it did.
       const changed = rows !== problemRows;
       problemRows = rows;
-      listPanel.warn(rows);
+      const warned = listPanel.warn(rows);
       opened.showProblems(rows);
-      if (seen()) render();
-      else if (changed) behind = true;
+      if (!seen()) {
+        if (changed) behind = true;
+        return;
+      }
+      // The list shows the rows only as each rule's warnings; „Przebieg” reads them whole.
+      if (warned || behind) render();
+      else flowWindow.update();
     },
     select(id, line) {
       const rule = RuleId.safeParse(id);
