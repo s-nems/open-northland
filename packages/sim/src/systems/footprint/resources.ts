@@ -34,13 +34,17 @@ export function resourceFootprintForGood(
   const stage = pipeline?.harvest ?? pipeline?.pickup;
   if (stage === undefined) return null;
   const byIndex = contentIndex(content).landscapeGfxByIndex;
-  const keyed = (gfx: number): ResourceFootprintRecordKey => (level === undefined ? { gfx } : { gfx, level });
   if (gfxIndex !== undefined) {
     if (!stage.gfxIndices.includes(gfxIndex) || !byIndex.has(gfxIndex)) return null;
-    return keyed(gfxIndex);
+    return footprintKey(gfxIndex, level);
   }
-  for (const index of stage.gfxIndices) if (byIndex.has(index)) return keyed(index);
+  for (const index of stage.gfxIndices) if (byIndex.has(index)) return footprintKey(index, level);
   return null;
+}
+
+/** A fresh key of record `gfx`, at `level` or full-grown. */
+function footprintKey(gfx: number, level: number | undefined): ResourceFootprintRecordKey {
+  return level === undefined ? { gfx } : { gfx, level };
 }
 
 /** Stamp a resource node with `footprint`, keeping the incremental blocked-cell cache coherent. A keyed
@@ -114,8 +118,11 @@ export interface ResourceNodeSpec extends ResourceSpec {
  * commands were issued.
  */
 export function createResourceNode(world: World, content: ContentSet, spec: ResourceNodeSpec): Entity | null {
-  // The stamp below re-resolves this same memoized record, so it cannot fail after the create.
-  if (resourceFootprintForGood(content, spec.good) === null) return null;
+  // A map placement blocks as its own record at its own level; without one, as the good's first record,
+  // which exists whenever its own does. The stamp re-resolves that memoized record, so it cannot fail
+  // after the create.
+  const own = resourceFootprintForGood(content, spec.good, spec.gfxIndex, spec.blockLevel);
+  if (own === null && resourceFootprintForGood(content, spec.good) === null) return null;
   const e = world.create();
   if (spec.landscapeId !== undefined) world.add(e, LandscapeResource, { id: spec.landscapeId });
   world.add(e, Position, positionOfNode(spec.x, spec.y));
@@ -125,8 +132,6 @@ export function createResourceNode(world: World, content: ContentSet, spec: Reso
     harvestAtomic: spec.harvestAtomic,
     ...(spec.gfxIndex !== undefined ? { gfxIndex: spec.gfxIndex } : {}),
   });
-  // A map placement blocks as its own record at its own level; without one, as the good's first record.
-  const own = resourceFootprintForGood(content, spec.good, spec.gfxIndex, spec.blockLevel);
   if (own === null) stampResourceFootprint(world, content, e, spec.good);
   else stampResourceFootprintData(world, e, own, content);
   if (spec.felling === true) world.add(e, Felling, { chops: 0 });

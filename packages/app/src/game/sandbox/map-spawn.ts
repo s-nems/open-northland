@@ -80,6 +80,21 @@ export function withDepositYield(spec: ResourceNodeSpec, factor: number): Resour
   };
 }
 
+/** `spec` as a map's placed object: its own record, the level it blocks at and the placement it stands
+ *  for, where known. */
+function placedSpec(
+  spec: ResourceNodeSpec,
+  gfxIndex: number,
+  blockLevel: number | undefined,
+  landscapeId: number | undefined,
+): ResourceNodeSpec {
+  if (blockLevel === undefined)
+    return landscapeId === undefined ? { ...spec, gfxIndex } : { ...spec, gfxIndex, landscapeId };
+  return landscapeId === undefined
+    ? { ...spec, gfxIndex, blockLevel }
+    : { ...spec, gfxIndex, blockLevel, landscapeId };
+}
+
 /** `placementByEntity` holds each spawned entity's ordinal in `objects.placements`, the join back to the
  *  static layer's drawn sprite for the same placement. */
 export interface MapResourceSpawnResult {
@@ -130,17 +145,21 @@ export function spawnMapResources(
   let spawned = 0;
   let unspawnable = 0;
   const placementByEntity = new Map<Entity, number>();
-  for (const spawn of mapResourceSpawns(objects, ir, SPAWNABLE_GOOD_IDS)) {
+  const landscaped = sim.terrain?.landscapes !== undefined;
+  const spawns = mapResourceSpawns(objects, ir, SPAWNABLE_GOOD_IDS);
+  // Indexed: a world's start walks every spawn before this loop is optimized.
+  for (let at = 0; at < spawns.length; at++) {
+    const spawn = spawns[at] as MapResourceSpawn;
     const { goodId, gfxIndex, hx, hy, placement } = spawn;
     const g = GATHERER_BY_GOOD_ID.get(goodId);
     if (g === undefined) continue;
     const blockLevel = objects.levels?.[placement];
-    const spec = {
-      ...withDepositYield(withRecordDeposit(resourceSpecFor(g, hx, hy), spawn), depositYield[goodId] ?? 1),
+    const spec = placedSpec(
+      withDepositYield(withRecordDeposit(resourceSpecFor(g, hx, hy), spawn), depositYield[goodId] ?? 1),
       gfxIndex,
-      ...(blockLevel !== undefined ? { blockLevel } : {}),
-      ...(sim.terrain?.landscapes !== undefined ? { landscapeId: placement } : {}),
-    };
+      blockLevel,
+      landscaped ? placement : undefined,
+    );
     const e = systems.createResourceNode(sim.world, sim.content, spec);
     if (e !== null) {
       if (spec.felling === true && blockLevel !== undefined) {
