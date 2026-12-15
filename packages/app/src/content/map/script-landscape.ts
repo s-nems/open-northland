@@ -151,8 +151,17 @@ function attachRun(dx: number, dy: number, run: number): FootprintCell[] {
 /** Scripted objects own their mutable collision; the base grid contains only ground classes and the
  *  bridge decks that add walkability over water. */
 export function buildScriptLandscapeTerrain(map: TerrainMapFile, ir: ContentIr): TerrainMap {
-  const { objects } = map;
-  const terrain = buildCollisionTerrain(map, ir, { objectBlocks: 'bridgeDecks' });
+  return {
+    ...buildCollisionTerrain(map, ir, { objectBlocks: 'bridgeDecks' }),
+    landscapes: scriptLandscapesOf(map.objects, ir),
+  };
+}
+
+/** The map's landscape placements with their types, which own the objects' collision. */
+function scriptLandscapesOf(
+  objects: TerrainMapFile['objects'],
+  ir: ContentIr,
+): NonNullable<TerrainMap['landscapes']> {
   const types = scriptLandscapeTypes(ir);
   const typeById = new Map(types.map((type) => [type.typeId, type]));
   const idByName = new Map(
@@ -174,20 +183,22 @@ export function buildScriptLandscapeTerrain(map: TerrainMapFile, ir: ContentIr):
       type?.wall !== undefined;
     placements.push(id, typeId, hx, hy, objects.levels?.[id] ?? 1, resourceBacked);
   });
-  return { ...terrain, landscapes: { types, placements } };
+  return { types, placements };
 }
 
 /**
- * `previous`, the terrain {@link buildScriptLandscapeTerrain} made of a map with the same objects whose
- * ground, lattice and roughness differ from `map`'s only on the nodes of `changed`, made again for
- * `map`: equal to that function's, its objects' placements taken over.
+ * `previous`, the terrain {@link buildScriptLandscapeTerrain} made of a map whose ground, lattice and
+ * roughness differ from `map`'s only on the nodes of `changed`, made again for `map`: equal to that
+ * function's, its objects' placements taken over unless `objectsChanged`.
  */
 export function patchedScriptLandscapeTerrain(
   previous: TerrainMap,
   map: TerrainMapFile,
   ir: ContentIr,
   changed: NodeBox | null,
+  objectsChanged: boolean,
 ): TerrainMap {
   const terrain = patchedCollisionTerrain(previous, map, ir, changed);
+  if (objectsChanged) return { ...terrain, landscapes: scriptLandscapesOf(map.objects, ir) };
   return previous.landscapes === undefined ? terrain : { ...terrain, landscapes: previous.landscapes };
 }

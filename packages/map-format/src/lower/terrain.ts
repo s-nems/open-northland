@@ -37,7 +37,7 @@ export function lowerTerrain(
       a2: Array.from(transitions.layers[1].a),
       b2: Array.from(transitions.layers[1].b),
     },
-    objects: lowerObjects(terrain),
+    objects: lowerObjects(width, terrain.objects),
     elevation: Array.from(terrain.elevation),
     brightness: Array.from(shade),
     ...(terrain.tints === undefined ? {} : { tints: Array.from(terrain.tints) }),
@@ -66,10 +66,10 @@ export function lowerRoads({
   };
 }
 
-/** The object list as `[hx, hy, typeIndex]` triples in node order, a level per object, a chest's the
- *  number of its contents type, an owner per object, null when it has none, and a tint per object
- *  when any is tinted. */
-function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
+/** The object list of a terrain `width` cells wide as `[hx, hy, typeIndex]` triples in node order, a level
+ *  per object, a chest's the number of its contents type, an owner per object, null when it has none,
+ *  and a tint per object when any is tinted. */
+export function lowerObjects(width: number, objects: DecodedTerrain['objects']): TerrainObjects {
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const count = objects.nodes.length;
   const placements = new Array<number>(count * PLACEMENT_STRIDE);

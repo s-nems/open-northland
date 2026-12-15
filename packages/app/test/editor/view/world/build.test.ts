@@ -4,6 +4,7 @@ import {
   editorTerrainOf,
   IN_SET,
   type LanePatch,
+  NO_OBJECT,
   type TerrainLane,
 } from '@open-northland/editor/model';
 import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode, TerrainGraph } from '@open-northland/sim';
@@ -186,7 +187,20 @@ describe('the builder of one opened map on content of its own', () => {
       TrianglePatternType.parse({ type: WATER_TYPE, isWater: true }),
       TrianglePatternType.parse({ type: ROCK_TYPE, humanCanWalkOn: true }),
     ],
+    // A tree no gatherer fells, which blocks the node it stands on.
+    landscapeGfx: [
+      {
+        index: 10,
+        editName: 'tree',
+        logicType: TREE_TYPE,
+        walkBlockAreas: [[1, 0, 0, 1]],
+        buildBlockAreas: [[1, 0, 0, 1]],
+      },
+    ],
   };
+  /** The tree's index in the terrain's object names, and a level it blocks its node at. */
+  const TREE = 0;
+  const TREE_LEVEL = 1;
   const WIDTH = 8;
   const HEIGHT = 6;
   const NODES_WIDE = WIDTH * 2;
@@ -198,7 +212,18 @@ describe('the builder of one opened map on content of its own', () => {
   const opened = (): EditorTerrain => {
     const a = new Uint16Array(WIDTH * HEIGHT);
     a[2 * WIDTH + 3] = WATER;
-    return editorTerrainOf(decodedTerrain(WIDTH, HEIGHT, { ground: { names: NAMES, a, b: a.slice() } }));
+    const none = new Uint32Array(0);
+    const objects = {
+      names: ['tree'],
+      nodes: none,
+      types: new Uint16Array(0),
+      levels: new Uint8Array(0),
+      owners: { nodes: none, seats: new Uint8Array(0) },
+      chests: [],
+    };
+    return editorTerrainOf(
+      decodedTerrain(WIDTH, HEIGHT, { ground: { names: NAMES, a, b: a.slice() }, objects }),
+    );
   };
   /** `terrain` with lanes of its own, which a builder may write into. */
   const copyOf = (terrain: EditorTerrain): EditorTerrain => ({
@@ -247,6 +272,10 @@ describe('the builder of one opened map on content of its own', () => {
       ['elevation', WIDTH, [0, WIDTH - 1, 0, 0], 0],
       ['roads', NODES_WIDE, [4, 9, 6, 6], IN_SET],
       ['roads', NODES_WIDE, [0, 0, 0, 3], IN_SET],
+      // Trees planted, grown and one of them felled.
+      ['objectType', NODES_WIDE, [2, 5, 8, 8], TREE],
+      ['objectLevel', NODES_WIDE, [2, 5, 8, 8], TREE_LEVEL],
+      ['objectType', NODES_WIDE, [3, 3, 8, 8], NO_OBJECT],
     ];
     for (const [lane, stride, box, value] of edits) {
       const patch = edit(terrain, lane, stride, box, value);

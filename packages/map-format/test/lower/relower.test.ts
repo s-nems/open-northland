@@ -239,4 +239,56 @@ describe('terrain lowered again after a change', () => {
     const relowered = relowerTerrain(previous, { ...terrain, elevation }, TABLE, { cells: box, nodes: null });
     expect(relowered?.map.continents).toBe(previous.continents);
   });
+
+  it('lowers changed landscape objects alone, as the whole lowering does', () => {
+    for (let round = 0; round < OBJECT_ROUNDS; round++) {
+      const roll = rolls(round + 1);
+      const terrain = { ...randomTerrain(roll), objects: randomObjects(roll) };
+      const previous = lowerTerrain(terrain, TABLE);
+      const after = { ...terrain, objects: randomObjects(roll) };
+      const relowered = relowerTerrain(previous, after, TABLE, {
+        cells: null,
+        nodes: null,
+        objects: after.objects,
+      });
+      expect(relowered?.map, `round ${round}`).toEqual(lowerTerrain(after, TABLE));
+      expect(relowered?.nodes, `round ${round}`).toBeNull();
+    }
+  });
+
+  it('refuses objects of a name an alias renames', () => {
+    const roll = rolls(5);
+    const terrain = randomTerrain(roll);
+    const objects = { ...terrain.objects, names: ['tree pine', 'tree pine'] };
+    const previous = lowerTerrain(terrain, TABLE);
+    expect(relowerTerrain(previous, terrain, TABLE, { cells: null, nodes: null, objects })).toBeNull();
+  });
 });
+
+const OBJECT_ROUNDS = 40;
+const OBJECT_NAMES = ['tree pine', 'stone', 'chest'];
+const MAX_LEVEL = 9;
+const SEATS = 4;
+const TINT = 0x336699;
+
+/** Objects on about one node in twenty, some owned, tinted, endless or holding a chest. */
+function randomObjects(roll: (below: number) => number): DecodedTerrain['objects'] {
+  const nodes = someOf(roll, NODE_WIDTH * NODE_HEIGHT, 5);
+  const owned = nodes.filter(() => roll(4) === 0);
+  const tinted = nodes.filter(() => roll(6) === 0);
+  const chestNodes = nodes.filter(() => roll(10) === 0);
+  return {
+    names: OBJECT_NAMES,
+    nodes,
+    types: Uint16Array.from(nodes, () => roll(OBJECT_NAMES.length)),
+    levels: Uint8Array.from(nodes, () => roll(MAX_LEVEL + 1)),
+    owners: { nodes: owned, seats: Uint8Array.from(owned, () => roll(SEATS)) },
+    tints: { nodes: tinted, values: Uint32Array.from(tinted, () => TINT) },
+    infinite: nodes.filter(() => roll(8) === 0),
+    chests: Array.from(chestNodes, (node) => ({
+      hx: node % NODE_WIDTH,
+      hy: Math.floor(node / NODE_WIDTH),
+      contents: 'goods' as const,
+    })),
+  };
+}

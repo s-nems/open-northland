@@ -127,17 +127,19 @@ export interface WorldTerrain {
 }
 
 /**
- * `previous`, the terrain of a world of a map with the same objects whose lowering differs from `map`'s
- * only on the nodes of `changed` and in its continents, made again for `map` of the same IR and
- * content: what a world built of `map` makes, at a cost that follows `changed` but for copying lanes.
+ * `previous`, the terrain of a world of a map whose lowering differs from `map`'s only on the nodes of
+ * `changed`, in its continents and, where `objectsChanged`, in its objects, made again for `map` of the
+ * same IR and content: what a world built of `map` makes, at a cost that follows `changed` but for
+ * copying lanes and listing the objects.
  */
 export function patchedWorldTerrain(
   previous: WorldTerrain,
   map: TerrainMapFile,
   ir: ContentIr,
   changed: NodeBox | null,
+  objectsChanged: boolean,
 ): WorldTerrain {
-  const collision = patchedScriptLandscapeTerrain(previous.collision, map, ir, changed);
+  const collision = patchedScriptLandscapeTerrain(previous.collision, map, ir, changed, objectsChanged);
   return { collision, graph: previous.graph.patched(collision, changed) };
 }
 

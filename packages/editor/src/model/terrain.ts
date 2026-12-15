@@ -277,10 +277,6 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
  */
 export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
   const { lanes, names } = terrain;
-  const objectNodes = gather(lanes.objectType, NO_OBJECT);
-  const ownedNodes = ownedOf(objectNodes, lanes.objectOwner);
-  const tintedNodes = tintedOf(objectNodes, lanes.objectTint);
-  const infiniteNodes = infiniteOf(objectNodes, lanes.objectInfinite);
   const ground = decodedGroundOf(terrain);
   return {
     header: terrain.header,
@@ -294,26 +290,36 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
     shade: ground.shade,
     roughness: ground.roughness,
     roads: ground.roads,
-    objects: {
-      names: names.objects,
-      nodes: objectNodes,
-      types: valuesAt(lanes.objectType, objectNodes, new Uint16Array(objectNodes.length)),
-      levels: valuesAt(lanes.objectLevel, objectNodes, new Uint8Array(objectNodes.length)),
-      owners: {
-        nodes: ownedNodes,
-        seats: valuesAt(lanes.objectOwner, ownedNodes, new Uint8Array(ownedNodes.length)),
-      },
-      ...(tintedNodes.length > 0 && {
-        tints: {
-          nodes: tintedNodes,
-          values: valuesAt(lanes.objectTint, tintedNodes, new Uint32Array(tintedNodes.length)),
-        },
-      }),
-      ...(infiniteNodes.length > 0 && { infinite: infiniteNodes }),
-      chests: chestsOf(objectNodes, lanes.objectChest, terrain.width * HALF_CELLS_PER_CELL),
-    },
+    objects: decodedObjectsOf(terrain),
     fish: ground.fish,
     picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
+  };
+}
+
+/** The landscape objects of {@link decodedTerrainOf}, which a lowering of changed objects reads. */
+export function decodedObjectsOf(terrain: EditorTerrain): DecodedTerrain['objects'] {
+  const { lanes, names } = terrain;
+  const objectNodes = gather(lanes.objectType, NO_OBJECT);
+  const ownedNodes = ownedOf(objectNodes, lanes.objectOwner);
+  const tintedNodes = tintedOf(objectNodes, lanes.objectTint);
+  const infiniteNodes = infiniteOf(objectNodes, lanes.objectInfinite);
+  return {
+    names: names.objects,
+    nodes: objectNodes,
+    types: valuesAt(lanes.objectType, objectNodes, new Uint16Array(objectNodes.length)),
+    levels: valuesAt(lanes.objectLevel, objectNodes, new Uint8Array(objectNodes.length)),
+    owners: {
+      nodes: ownedNodes,
+      seats: valuesAt(lanes.objectOwner, ownedNodes, new Uint8Array(ownedNodes.length)),
+    },
+    ...(tintedNodes.length > 0 && {
+      tints: {
+        nodes: tintedNodes,
+        values: valuesAt(lanes.objectTint, tintedNodes, new Uint32Array(tintedNodes.length)),
+      },
+    }),
+    ...(infiniteNodes.length > 0 && { infinite: infiniteNodes }),
+    chests: chestsOf(objectNodes, lanes.objectChest, terrain.width * HALF_CELLS_PER_CELL),
   };
 }
 

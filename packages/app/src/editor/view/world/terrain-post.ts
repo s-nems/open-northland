@@ -1,5 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import {
   type Bounds,
   cellBoxOf,
@@ -20,7 +20,7 @@ import {
   type TerrainNames,
   writeLanePatch,
 } from '@open-northland/editor/model';
-import type { TerrainChange } from '@open-northland/map-format';
+import type { TerrainCellBox } from '@open-northland/map-format';
 
 /**
  * The terrain of the main map or a sub-map as it crosses to the world's worker: whole when the map opens, then what
@@ -118,22 +118,27 @@ export function patchedTerrain(
   return { ...terrain, names: { ...terrain.names, ...post.names }, fish: post.fish ?? terrain.fish };
 }
 
-/** Where a patch changed the terrain's cell lanes and its node lanes, for lowering it again; null when
- *  it changed the landscape objects, which only a whole lowering takes in. */
-export function loweredChangeOf(
-  post: Extract<TerrainPost, { readonly kind: 'patch' }>,
-): TerrainChange | null {
+/** Where a patch changed the terrain, for lowering it again: its cell lanes and its node lanes but the
+ *  objects', and whether it changed the landscape objects. */
+export interface LoweredChange {
+  readonly cells: TerrainCellBox | null;
+  readonly nodes: NodeBox | null;
+  readonly objects: boolean;
+}
+
+export function loweredChangeOf(post: Extract<TerrainPost, { readonly kind: 'patch' }>): LoweredChange {
   const names = Object.keys(post.names) as TerrainDictionary[];
-  if (names.some((dictionary) => DICTIONARY_PARTS[dictionary] === 'objects')) return null;
+  let objects = names.some((dictionary) => DICTIONARY_PARTS[dictionary] === 'objects');
   const cells = emptyBounds();
   const nodes = emptyBounds();
   for (const { lane, minX, maxX, minY, maxY } of post.lanes) {
     const { grid, part } = TERRAIN_LANES[lane];
-    if (part === 'objects') return null;
-    include(grid === 'cells' ? cells : nodes, minX, maxX, minY, maxY);
+    if (part === 'objects') objects = true;
+    else include(grid === 'cells' ? cells : nodes, minX, maxX, minY, maxY);
   }
   return {
     cells: isEmpty(cells) ? null : cellBoxOf(cells),
     nodes: isEmpty(nodes) ? null : nodeBoxOf(nodes),
+    objects,
   };
 }

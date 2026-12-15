@@ -105,6 +105,7 @@ export {
   type CellLane,
   DICTIONARY_PARTS,
   decodedGroundOf,
+  decodedObjectsOf,
   decodedTerrainOf,
   type EditorTerrain,
   editorTerrainOf,

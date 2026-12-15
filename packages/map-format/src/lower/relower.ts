@@ -18,7 +18,7 @@ import { type GroundTable, patternGrounds } from '../derive/ground.js';
 import { roughnessOfBox } from '../derive/roughness.js';
 import { shadeRule } from '../derive/shade.js';
 import type { DecodedTerrain } from '../terrain/decoded.js';
-import { lowerRoads } from './terrain.js';
+import { lowerObjects, lowerRoads } from './terrain.js';
 
 /** An inclusive box of map cells. */
 export interface TerrainCellBox {
@@ -29,10 +29,12 @@ export interface TerrainCellBox {
 }
 
 /** Where a terrain changed since it was lowered: its cell lanes inside `cells` and its node lanes inside
- *  `nodes`, each null where none changed. Its landscape objects stay as they were. */
+ *  `nodes`, each null where none changed, and its landscape objects as they now stand where they
+ *  changed; omitted, they stand as lowered before. */
 export interface TerrainChange {
   readonly cells: TerrainCellBox | null;
   readonly nodes: NodeBox | null;
+  readonly objects?: DecodedTerrain['objects'];
 }
 
 /** What lowering a terrain again reads of it: all but its landscape objects, whose lowering it keeps,
@@ -55,7 +57,8 @@ const SHADE_REACH = { west: 1, east: 2, north: 2, south: 1 } as const;
  * `terrain`, which differs from the terrain `previous` was lowered of by `change`, lowered again through
  * `grounds` with what `change` cannot reach taken from `previous`: equal to {@link lowerTerrain} of the
  * whole terrain. Null where that cannot be shown: a terrain of another size, or with a lowered name an
- * alias renames or a dictionary that holds a name twice.
+ * alias renames or a dictionary that holds a name twice. No lane but the objects reads them, so their
+ * change lowers them alone.
  */
 export function relowerTerrain(
   previous: TerrainMapFile,
@@ -72,7 +75,8 @@ export function relowerTerrain(
   if (
     !spelledNow('patterns', terrain.ground.names) ||
     !spelledNow('transitions', terrain.transitions.names) ||
-    !spelledNow('patterns', terrain.roads.kinds?.names ?? [])
+    !spelledNow('patterns', terrain.roads.kinds?.names ?? []) ||
+    (change.objects !== undefined && !spelledNow('landscape', change.objects.names))
   )
     return null;
   const nodeWidth = width * HALF_CELLS_PER_CELL;
@@ -154,7 +158,7 @@ export function relowerTerrain(
       a2: patched(previous.transitions.a2, terrain.transitions.layers[1].a, cells, width),
       b2: patched(previous.transitions.b2, terrain.transitions.layers[1].b, cells, width),
     },
-    objects: previous.objects,
+    objects: change.objects === undefined ? previous.objects : lowerObjects(width, change.objects),
     elevation: patched(previous.elevation, terrain.elevation, cells, width),
     brightness: cells === null ? previous.brightness : shaded(previous.brightness, terrain, grounds, cells),
     ...(terrain.tints !== undefined &&
