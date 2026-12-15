@@ -7,7 +7,9 @@ export function samePlain(a: unknown, b: unknown): boolean {
   if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
   if (Array.isArray(a)) {
     const other = b as readonly unknown[];
-    return a.length === other.length && a.every((item, at) => samePlain(item, other[at]));
+    if (a.length !== other.length) return false;
+    for (let at = 0; at < a.length; at++) if (!samePlain(a[at], other[at])) return false;
+    return true;
   }
   if (ArrayBuffer.isView(a)) return sameBytes(a, b as ArrayBufferView);
   if (a instanceof Map) {
@@ -22,12 +24,20 @@ export function samePlain(a: unknown, b: unknown): boolean {
     for (const item of a) if (!other.has(item)) return false;
     return true;
   }
-  const left = Object.keys(a);
-  const record = b as Record<string, unknown>;
-  if (left.length !== Object.keys(record).length) return false;
-  return left.every(
-    (key) => Object.hasOwn(record, key) && samePlain((a as Record<string, unknown>)[key], record[key]),
-  );
+  return sameRecords(a as Record<string, unknown>, b as Record<string, unknown>);
+}
+
+/** Two plain objects key by key, walked without listing their keys: an editor world compares thousands
+ *  of records per request. */
+function sameRecords(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  let keys = 0;
+  for (const key in a) {
+    if (!Object.hasOwn(a, key)) continue;
+    if (!Object.hasOwn(b, key) || !samePlain(a[key], b[key])) return false;
+    keys++;
+  }
+  for (const key in b) if (Object.hasOwn(b, key)) keys--;
+  return keys === 0;
 }
 
 /** Bytes compared a word at a time, where both views start on a word. */
