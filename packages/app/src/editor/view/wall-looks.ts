@@ -1,7 +1,7 @@
 import type { ContentIr } from '../../content/ir/rows.js';
 import { playerWallRows, wallLevelHitpoints, wallStrengthScales } from '../../content/map/palisade-rows.js';
 import { forEachPlacement } from '../../content/map/placements.js';
-import type { MapObjectLoader } from '../../content/object-gfx/objects.js';
+import type { MapObjectsData } from '../../content/object-gfx/objects.js';
 
 const PERCENT = 100;
 
@@ -30,7 +30,10 @@ export function wallStateLevel(look: WallLook, level: number): number {
  * world has not taken over yet, and the one „Postaw” holds under the pointer, stands as sunk as the
  * game shows it. Every other object keeps its level.
  */
-export function withWallLooks(loader: MapObjectLoader, ir: ContentIr): MapObjectLoader {
+export function withWallLooks<Loaded>(
+  loader: (objects: MapObjectsData) => Promise<Loaded>,
+  ir: ContentIr,
+): (objects: MapObjectsData) => Promise<Loaded> {
   const walls = playerWallRows(ir);
   const scales = wallStrengthScales(ir);
   const looks = new Map<string, WallLook>();

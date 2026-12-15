@@ -69,9 +69,13 @@ import {
   writeMapDocument,
 } from '@open-northland/map-format';
 import {
+  type DecorHandle,
+  type DecorRow,
+  isDecorRow,
   type MapObjectSprite,
   makeBrightnessField,
   makeElevationField,
+  spriteOfRow,
   terrainMapToScene,
 } from '@open-northland/render';
 import { nodeOfPosition } from '@open-northland/sim';
@@ -83,7 +87,7 @@ import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { mapFetch } from '../../../src/content/map-source/index.js';
 import {
   type MapObjectsData,
-  mapObjectLoader,
+  mapObjectLoaders,
   walkFootprintReach,
 } from '../../../src/content/object-gfx/objects.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
@@ -270,15 +274,42 @@ function drawnLanes(scene: ReturnType<typeof terrainMapToScene>) {
   };
 }
 
-/** A layer that holds the sprites the landscape put on it. */
-function layerOf(sprites: Set<MapObjectSprite>): LandscapeSurface {
-  return {
-    changeMapObjects: (removed, moves, added) => {
+/** A layer that holds what the landscape put on it: its sprites, and its rows by handle. */
+function layerOf(): { readonly surface: LandscapeSurface; readonly drawn: () => Set<MapObjectSprite> } {
+  const sprites = new Set<MapObjectSprite>();
+  const rows = new Map<DecorHandle, DecorRow>();
+  let next = 0;
+  const rowAt = (handle: DecorHandle): DecorRow => {
+    const row = rows.get(handle);
+    if (row === undefined) throw new Error(`no row ${handle}`);
+    return row;
+  };
+  const surface: LandscapeSurface = {
+    changeMapObjects: (removed, moves, added, _build, change) => {
       for (const object of removed) sprites.delete(object);
+      for (const handle of change?.removed ?? []) rows.delete(handle);
       for (const [from, to] of moves) if (sprites.delete(from)) sprites.add(to);
-      for (const object of added) sprites.add(object);
+      for (const [handle, row] of change?.moved ?? []) rows.set(handle, row);
+      const handles: DecorHandle[] = [];
+      for (const entry of added) {
+        if (!isDecorRow(entry)) sprites.add(entry);
+        else {
+          handles.push(next);
+          rows.set(next++, entry);
+        }
+      }
+      return handles;
+    },
+    mapObjectRowSprite: (handle) => spriteOfRow(rowAt(handle)),
+    mapObjectRow: rowAt,
+    compareMapObjectRow: (handle, row) => {
+      const held = rowAt(handle);
+      if (held.lift === row.lift && held.brightness === row.brightness && held.tint === row.tint)
+        return 'same';
+      return held.look === row.look ? 'moved' : 'other';
     },
   };
+  return { surface, drawn: () => new Set([...sprites, ...[...rows.values()].map(spriteOfRow)]) };
 }
 
 /** Where each sprite stands and how the ground lifts and shades it and what it rests as, in map order. */
@@ -357,8 +388,8 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       const landscape = createDrawnLandscape(
         terrain,
-        { changeMapObjects: () => {} },
-        async () => ({ sprites: [], byPlacement: new Map() }),
+        layerOf().surface,
+        async () => ({ entries: [] }),
         0,
         new Uint8Array(terrain.width * terrain.height),
       );
@@ -440,11 +471,11 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         makeElevationField(ground.drawn.elevation, width, height),
         makeBrightnessField(ground.drawn.brightness, width, height),
       ] as const;
-      const drawn = new Set<MapObjectSprite>();
+      const drawn = layerOf();
       const landscape = createDrawnLandscape(
         terrain,
-        layerOf(drawn),
-        mapObjectLoader(ir, ...fields),
+        drawn.surface,
+        mapObjectLoaders(ir, ...fields).landscape,
         walkFootprintReach(ir),
         ground.moved,
       );
@@ -477,16 +508,16 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         await bridge.idle();
         const whole = terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir));
         expect(drawnLanes(ground.drawn)).toEqual(drawnLanes(whole));
-        const loaded = new Set<MapObjectSprite>();
+        const loaded = layerOf();
         const unmoved = new Uint8Array(width * height);
         await createDrawnLandscape(
           terrain,
-          layerOf(loaded),
-          mapObjectLoader(ir, ...fields),
+          loaded.surface,
+          mapObjectLoaders(ir, ...fields).landscape,
           0,
           unmoved,
         ).load();
-        expect(placed(drawn)).toEqual(placed(loaded));
+        expect(placed(drawn.drawn())).toEqual(placed(loaded.drawn()));
       };
 
       const column0 = Math.floor((width - STROKE_CELLS) / 2);

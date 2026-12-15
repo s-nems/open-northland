@@ -7,8 +7,11 @@ import {
 import {
   type AtlasFrame,
   type BrightnessField,
+  type DecorLook,
+  type DecorRow,
   type ElevationField,
   halfCellToScreen,
+  isDecorRow,
   type MapObjectSprite,
   type SpriteLayer,
 } from '@open-northland/render';
@@ -176,6 +179,8 @@ interface ResolvedType {
   /** A built wall whose foot sets into the ground ({@link isGroundedWall}). */
   readonly grounded: boolean;
   readonly burns: boolean;
+  /** What a decor row of the type draws; null for a type no row holds (tall, or a fire). */
+  readonly look: DecorLook | null;
 }
 
 /** An object type's states and the states it rests as once its clip has played, each indexed by state;
@@ -204,21 +209,38 @@ export function walkFootprintReach(ir: ContentIr): number {
   return reach;
 }
 
-/** The loader of one map's placement lists; see {@link mapObjectLoader}. */
+/** The loader of one map's placement lists; see {@link mapObjectLoaders}. */
 export type MapObjectLoader = (objects: MapObjectsData) => Promise<LoadedMapObjects>;
 
+/** Each placement of a list drawn, by its ordinal: a decor row, a sprite, or undefined where its type
+ *  draws nothing. */
+export interface LoadedLandscape {
+  readonly entries: readonly (MapObjectSprite | DecorRow | undefined)[];
+}
+
+/** A loader of placement lists into {@link LoadedLandscape}s. */
+export type LandscapeLoader = (objects: MapObjectsData) => Promise<LoadedLandscape>;
+
+/** The entries of a sprite loader's list of `count` placements. */
+export function landscapeOf(loaded: LoadedMapObjects, count: number): LoadedLandscape {
+  const entries: (MapObjectSprite | undefined)[] = new Array(count);
+  for (const [placement, sprite] of loaded.byPlacement) entries[placement] = sprite;
+  return { entries };
+}
+
 /**
- * A loader of landscape object placement lists over one content set and one ground. It resolves each
- * object type once and keeps it, so a type placed by a later list draws from the same frames and
- * shadow as before, which is what lets the renderer redraw an object in place when it is placed again
- * on moved ground. A list that first brings a cast shadow to an atlas loaded without one resolves that
- * atlas's types anew.
+ * Loaders of landscape object placement lists over one content set and one ground: `sprites` draws
+ * each placement as a sprite, `landscape` the plain decor as rows the renderer keeps as numbers. They
+ * resolve each object type once and keep it, so a type placed by a later list draws from the same
+ * frames and shadow as before, which is what lets the renderer redraw an object in place when it is
+ * placed again on moved ground. A list that first brings a cast shadow to an atlas loaded without one
+ * resolves that atlas's types anew.
  */
-export function mapObjectLoader(
+export function mapObjectLoaders(
   ir: ContentIr,
   elevation?: ElevationField,
   brightness?: BrightnessField,
-): MapObjectLoader {
+): { readonly sprites: MapObjectLoader; readonly landscape: LandscapeLoader } {
   const recordByName = landscapeRecordsByName(ir);
   const recordByIndex = new Map((ir.landscapeGfx ?? []).map((row) => [row.index, row]));
   const unshadedLogicTypes = unshadedLogicTypeIds(ir.landscape);
@@ -253,7 +275,7 @@ export function mapObjectLoader(
       const shadowSource = layer.shadow?.source;
       const hasShadow =
         shadowSource !== undefined && shadowFrames.slice(0, count).some((s) => s !== undefined);
-      return {
+      const type: Omit<ResolvedType, 'look'> = {
         source: layer.source,
         frames: frames.slice(0, count),
         shadow: hasShadow ? { source: shadowSource, frames: shadowFrames.slice(0, count) } : undefined,
@@ -266,6 +288,7 @@ export function mapObjectLoader(
         grounded: isGroundedWall(record),
         burns: drawsFlames(record),
       };
+      return { ...type, look: type.decor && !type.burns ? lookOf(type) : null };
     });
   };
 
@@ -325,16 +348,26 @@ export function mapObjectLoader(
     }
   };
 
+  /** The lift of an object on node `(hx, hy)`: a draw offset only, as `y` (the feet anchor and depth
+   *  key) stays pre-lift so objects occlude by map row. */
+  const liftAt = (hx: number, hy: number): number => elevation?.liftAtNode(hx, hy) ?? 0;
+
+  /** The baked `embr` multiplier over the ground an object of `type` on node `(hx, hy)` covers;
+   *  undefined for the types `unshadedLogicTypeIds` exempts. Named approximation: the engine's alpha blit
+   *  folds the shade into each Double8Bit bob's baked per-pixel alpha (a = alphaByte·(256−shade)/256),
+   *  while shading here is a colour multiplier over unchanged alpha. Identical at neutral shade,
+   *  divergent on embr-shaded cells. */
+  const shadeAt = (type: ResolvedType, hx: number, hy: number): number | undefined =>
+    brightness?.shaded && type.shaded
+      ? footprintBrightness(brightness, hx, hy, type.walkFootprint)
+      : undefined;
+
   /** The sprite of `type` placed at node `(hx, hy)`, tinted `tint` (`0xRRGGBB`, absent for none).
    *  Its optional fields are assigned, not spread: a large map's load builds hundreds of thousands. */
   const placeAt = (type: ResolvedType, hx: number, hy: number, tint: number | undefined): MapObjectSprite => {
     const screen = halfCellToScreen(hx, hy);
-    // The lift is a draw offset only; `y` (the feet anchor and depth key) stays pre-lift so objects
-    // occlude by map row.
-    const lift = elevation?.liftAtNode(hx, hy) ?? 0;
-    // The baked `embr` multiplier over the ground this object covers, skipped for the types
-    // `unshadedLogicTypeIds` exempts.
-    const shade = brightness?.shaded && type.shaded ? brightness : undefined;
+    const lift = liftAt(hx, hy);
+    const shade = shadeAt(type, hx, hy);
     const sprite: { -readonly [K in keyof MapObjectSprite]: MapObjectSprite[K] } = {
       x: screen.x,
       y: screen.y,
@@ -353,13 +386,28 @@ export function mapObjectLoader(
     if (type.grounded) sprite.grounded = true;
     if (type.burns) sprite.light = 'fire';
     if (lift !== 0) sprite.lift = lift;
-    // Named approximation: the engine's alpha blit folds the shade into each Double8Bit bob's baked
-    // per-pixel alpha (a = alphaByte·(256−shade)/256), while shading here is a colour multiplier over
-    // unchanged alpha. Identical at neutral shade, divergent on embr-shaded cells.
-    if (shade !== undefined) sprite.brightness = footprintBrightness(shade, hx, hy, type.walkFootprint);
+    if (shade !== undefined) sprite.brightness = shade;
     if (tint !== undefined) sprite.tint = tint;
     return sprite;
   };
+
+  /** The decor row of `type`, which a row holds ({@link ResolvedType.look}), at node `(hx, hy)`: the
+   *  numbers of the sprite {@link placeAt} makes of it, in one shape for every row. */
+  const rowAt = (
+    look: DecorLook,
+    type: ResolvedType,
+    hx: number,
+    hy: number,
+    tint: number | undefined,
+  ): DecorRow => ({
+    look,
+    hx,
+    hy,
+    phase: hx + hy,
+    lift: liftAt(hx, hy),
+    brightness: shadeAt(type, hx, hy),
+    tint,
+  });
 
   /** The colour of a placement's tint, undefined where it has none. */
   const tintOf = (objects: MapObjectsData, placement: number): number | undefined => {
@@ -367,11 +415,15 @@ export function mapObjectLoader(
     return colour === NEUTRAL_TINT ? undefined : colour;
   };
 
-  return async (objects) => {
+  /** Each placement of `objects` drawn: a row where `rows` asks for one and the type has a look, else
+   *  a sprite; undefined where its type draws nothing. */
+  const place = async (
+    objects: MapObjectsData,
+    rows: boolean,
+  ): Promise<(MapObjectSprite | DecorRow | undefined)[]> => {
     await resolve(objects.types);
     const types = objects.types.map((type) => resolved.get(type));
-    const out: MapObjectSprite[] = [];
-    const byPlacement = new Map<number, MapObjectSprite>();
+    const entries: (MapObjectSprite | DecorRow | undefined)[] = new Array(objects.placements.length / 3);
     let skipped = 0;
     forEachPlacement(objects.placements, (hx, hy, typeIndex, placement) => {
       const resolvedType = types[typeIndex];
@@ -387,13 +439,15 @@ export function mapObjectLoader(
       const rests = resolvedType?.rests ?? [];
       const rest = rests[stateIndexForLevel(level ?? rests.length, rests.length)] ?? rests[0];
       const tint = tintOf(objects, placement);
+      const still = rest === null || rest === undefined;
+      if (rows && still && type.look !== null) {
+        entries[placement] = rowAt(type.look, type, hx, hy, tint);
+        return;
+      }
       const placed = placeAt(type, hx, hy, tint);
-      const sprite: MapObjectSprite =
-        rest === null || rest === undefined
-          ? placed
-          : { ...placed, once: { from: MAP_START_TICK, rest: placeAt(rest, hx, hy, tint) } };
-      out.push(sprite);
-      byPlacement.set(placement, sprite);
+      entries[placement] = still
+        ? placed
+        : { ...placed, once: { from: MAP_START_TICK, rest: placeAt(rest, hx, hy, tint) } };
     });
     if (skipped > 0) {
       diag.warn(
@@ -401,8 +455,45 @@ export function mapObjectLoader(
         `loadMapObjects: ${skipped} of ${objects.placements.length / 3} placements name no record or an atlas that failed to load`,
       );
     }
-    return { sprites: out, byPlacement };
+    return entries;
   };
+
+  return {
+    sprites: async (objects) => {
+      const entries = await place(objects, false);
+      const out: MapObjectSprite[] = [];
+      const byPlacement = new Map<number, MapObjectSprite>();
+      entries.forEach((entry, placement) => {
+        if (entry === undefined || isDecorRow(entry)) return;
+        out.push(entry);
+        byPlacement.set(placement, entry);
+      });
+      return { sprites: out, byPlacement };
+    },
+    landscape: async (objects) => ({ entries: await place(objects, true) }),
+  };
+}
+
+/** What a decor row of `type` draws: the fields of its sprite every row of it shares. */
+function lookOf(type: Omit<ResolvedType, 'look'>): DecorLook {
+  return {
+    source: type.source,
+    frames: type.frames,
+    ...(type.shadow === undefined ? {} : { shadow: type.shadow }),
+    ...(type.environmentSway === undefined ? {} : { environmentSway: type.environmentSway }),
+    ...(type.seeThrough ? { seeThrough: true } : {}),
+    ...(type.groundPass ? { groundPass: true } : {}),
+    ...(type.grounded ? { grounded: true } : {}),
+  };
+}
+
+/** The sprites of one map's placement lists: {@link mapObjectLoaders}' sprite loader. */
+export function mapObjectLoader(
+  ir: ContentIr,
+  elevation?: ElevationField,
+  brightness?: BrightnessField,
+): MapObjectLoader {
+  return mapObjectLoaders(ir, elevation, brightness).sprites;
 }
 
 /** The sprites of one placement list, its types resolved for this list alone. */

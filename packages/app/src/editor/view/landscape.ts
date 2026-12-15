@@ -3,32 +3,56 @@ import { type EditorTerrain, NO_CHEST, NO_OBJECT } from '@open-northland/editor/
 import {
   type CellBox,
   type DecorBuild,
+  type DecorHandle,
+  type DecorRow,
+  type DecorRowChange,
+  isDecorRow,
   type MapObjectSprite,
   mapObjectBounds,
   mapObjectPixelHit,
+  type RowLikeness,
+  spriteOfRow,
   TILE_HALF_H,
   TILE_HALF_W,
 } from '@open-northland/render';
-import type { LoadedMapObjects, MapObjectLoader, MapObjectsData } from '../../content/object-gfx/objects.js';
+import type { LandscapeLoader, LoadedLandscape, MapObjectsData } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 import { type MovedCells, takeMovedCells } from './moved-cells.js';
 
 /** The renderer's layer of landscape objects, as the editor writes it: each change takes out
- *  `removed`, draws `moves` and puts in `added`, in that order (`WorldRenderer.changeMapObjects`). */
+ *  `removed` and `rows.removed`, draws `moves` and `rows.moved` and puts in `added`, in that order,
+ *  answering the handles of the rows it put in (`WorldRenderer.changeMapObjects`). */
 export interface LandscapeSurface {
   changeMapObjects(
     removed: readonly MapObjectSprite[],
     moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>,
-    added: readonly MapObjectSprite[],
+    added: readonly (MapObjectSprite | DecorRow)[],
     build?: DecorBuild,
-  ): void;
+    rows?: DecorRowChange,
+  ): readonly DecorHandle[];
+  mapObjectRowSprite(handle: DecorHandle): MapObjectSprite;
+  mapObjectRow(handle: DecorHandle): DecorRow;
+  compareMapObjectRow(handle: DecorHandle, row: DecorRow): RowLikeness;
 }
 
-/** A node's object as it was last placed: what it is, and the sprite that draws it. */
+/** A node's object as it was last placed, unless it is a decor row on the layer: what it is, and the
+ *  sprite, or the row off the layer, that draws it. */
 interface Placed {
-  readonly type: string;
+  /** Its type's index into the map's object names. */
+  readonly type: number;
   readonly level: number;
-  readonly sprite: MapObjectSprite;
+  readonly drawn: MapObjectSprite | DecorRow;
+}
+
+/** A node with no decor row on the layer. */
+const NO_HANDLE = -1;
+/** Numbers noted per row a change adds: its node, type and level. */
+const ROW_NOTE = 3;
+
+/** What a change takes off the layer: sprites, and rows by their handles. */
+interface Removed {
+  readonly sprites: MapObjectSprite[];
+  readonly rows: DecorHandle[];
 }
 
 /** Which nodes are to be placed again: the node `(hx, hy)`, and whether any of the nodes `minHx` to
@@ -43,7 +67,8 @@ interface NodeTest {
 interface Listed {
   readonly objects: MapObjectsData;
   readonly nodes: readonly number[];
-  readonly typeOf: readonly string[];
+  /** Per placement, its type's index into the map's object names. */
+  readonly typeOf: readonly number[];
   /** The last row listed. */
   readonly maxHy: number;
 }
@@ -59,6 +84,7 @@ const STILL_TICK = 0;
  *  the blocks on screen. */
 const DECOR_BUILD: DecorBuild = 'whenShown';
 const NO_MOVES: ReadonlyMap<MapObjectSprite, MapObjectSprite> = new Map();
+const NO_ROW_MOVES: ReadonlyMap<DecorHandle, DecorRow> = new Map();
 /** The placements a change places in one task: about a tenth of a second's work on a desktop. */
 export const SLICE_PLACEMENTS = 50_000;
 
@@ -122,26 +148,62 @@ const KEPT_RUN_NODES = 32;
 export function createDrawnLandscape(
   terrain: EditorTerrain,
   surface: LandscapeSurface,
-  loader: MapObjectLoader,
+  loader: LandscapeLoader,
   footprintReach: number,
   moved: Uint8Array,
 ): DrawnLandscape {
   const { lanes, names } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
+  /** The decor row on the layer for each node, row-major; {@link NO_HANDLE} where none is. */
+  const handles = new Int32Array(nodeWidth * nodeHeight).fill(NO_HANDLE);
+  /** What each row handle on the layer is: its type's name index and its level. */
+  const rows = { type: new Uint32Array(0), level: new Int32Array(0) };
+  /** Every other object placed, by node: a sprite, or a decor row while its node is bare. */
   const placed = new Map<number, Placed>();
-  /** 1 for each node `placed` holds, row-major: a box's walk reads it before the map. */
+  /** 1 for each node `handles` or `placed` holds, row-major: a box's walk reads it before the map. */
   const held = new Uint8Array(nodeWidth * nodeHeight);
+  /** Whether any object was placed yet: before, a walk for objects gone finds none. */
+  let anyPlaced = false;
   /** How far the pictures drawn so far reach from their nodes, in world px: up, down and to a side,
    *  which bounds the nodes a pick looks at. */
   const reach = { up: 0, down: 0, side: 0 };
-  const stretchReach = (sprite: MapObjectSprite): void => {
+  /** The frame lists whose reach is in `reach`: a row's picture reaches as far whatever its lift. */
+  const reached = new WeakSet<object>();
+  const stretchReach = (drawn: MapObjectSprite | DecorRow): void => {
+    const frames = isDecorRow(drawn) ? drawn.look.frames : drawn.frames;
+    if (isDecorRow(drawn) && reached.has(frames)) return;
+    const sprite = isDecorRow(drawn) ? spriteOfRow(drawn) : drawn;
     const bounds = mapObjectBounds(sprite, STILL_TICK);
     if (bounds === undefined) return;
     const feet = sprite.y - (sprite.lift ?? 0);
     reach.up = Math.max(reach.up, feet - bounds.minY);
     reach.down = Math.max(reach.down, bounds.maxY - feet);
     reach.side = Math.max(reach.side, sprite.x - bounds.minX, bounds.maxX - sprite.x);
+    if (isDecorRow(drawn)) reached.add(frames);
+  };
+  /** Note `handle` on the layer as a row of type `type` at `level`. */
+  const holdRow = (node: number, handle: DecorHandle, type: number, level: number): void => {
+    handles[node] = handle;
+    if (handle >= rows.type.length) {
+      const length = Math.max(handle + 1, rows.type.length * 2);
+      const type = new Uint32Array(length);
+      type.set(rows.type);
+      const levels = new Int32Array(length);
+      levels.set(rows.level);
+      rows.type = type;
+      rows.level = levels;
+    }
+    rows.type[handle] = type;
+    rows.level[handle] = level;
+  };
+  /** The sprite drawing the object on `node`, where one is drawn. */
+  const spriteAt = (node: number): MapObjectSprite | undefined => {
+    if (bare.has(node)) return undefined;
+    const handle = handles[node] ?? NO_HANDLE;
+    if (handle !== NO_HANDLE) return surface.mapObjectRowSprite(handle);
+    const drawn = placed.get(node)?.drawn;
+    return drawn === undefined || isDecorRow(drawn) ? undefined : drawn;
   };
   let bare: ReadonlySet<number> = new Set();
   let queue: Promise<void> = Promise.resolve();
@@ -187,7 +249,7 @@ export function createDrawnLandscape(
     const tints: number[] = [];
     let tinted = false;
     const nodes: number[] = [];
-    const typeOf: string[] = [];
+    const typeOf: number[] = [];
     const visit = (node: number, hx: number, hy: number): void => {
       const object = lanes.objectType[node] ?? NO_OBJECT;
       // The empty value lies past an array's indexes, where a read is a slow property lookup.
@@ -208,7 +270,7 @@ export function createDrawnLandscape(
       tints.push(tint);
       tinted ||= tint !== NEUTRAL_TINT;
       nodes.push(node);
-      typeOf.push(type);
+      typeOf.push(object);
     };
     let hy = minHy;
     for (; hy <= box.maxHy && nodes.length < SLICE_PLACEMENTS; hy++)
@@ -244,7 +306,7 @@ export function createDrawnLandscape(
       const { objects, nodes, typeOf, maxHy } = listed(box, minHy, keep);
       const loaded = nodes.length === 0 ? null : await loader(objects);
       if (disposed) return;
-      const removed: MapObjectSprite[] = [];
+      const removed: Removed = { sprites: [], rows: [] };
       removeGone({ ...box, minHy, maxHy }, nodes, keep, removed);
       place(objects, nodes, typeOf, loaded, removed);
       heard?.(objects);
@@ -253,14 +315,14 @@ export function createDrawnLandscape(
   };
 
   /** Take the objects of `box` placed before whose node, of those `keep` keeps, holds none of `nodes`
-   *  now, adding the sprites drawn of them to `removed`. */
+   *  now, adding what drew them on the layer to `removed`. */
   const removeGone = (
     box: NodeBox,
     nodes: readonly number[],
     keep: NodeTest | undefined,
-    removed: MapObjectSprite[],
+    removed: Removed,
   ): void => {
-    if (placed.size === 0) return;
+    if (!anyPlaced) return;
     // `nodes` ascend as the box is walked, so one cursor tells which node still holds an object.
     let next = 0;
     const visit = (node: number): void => {
@@ -269,13 +331,24 @@ export function createDrawnLandscape(
         return;
       }
       if (held[node] === 0) return;
-      const before = placed.get(node);
-      if (before === undefined) return;
-      placed.delete(node);
-      held[node] = 0;
-      if (!bare.has(node)) removed.push(before.sprite);
+      takeOff(node, removed);
     };
     for (let hy = box.minHy; hy <= box.maxHy; hy++) forEachKept(box.minHx, box.maxHx, hy, keep, visit);
+  };
+
+  /** Forget the object on `node`, adding what drew it on the layer to `removed`. */
+  const takeOff = (node: number, removed: Removed): void => {
+    held[node] = 0;
+    const handle = handles[node] ?? NO_HANDLE;
+    if (handle !== NO_HANDLE) {
+      handles[node] = NO_HANDLE;
+      removed.rows.push(handle);
+      return;
+    }
+    const before = placed.get(node);
+    if (before === undefined) return;
+    placed.delete(node);
+    if (!bare.has(node) && !isDecorRow(before.drawn)) removed.sprites.push(before.drawn);
   };
 
   /** Bring the layer to the placements of `objects`, as `loaded` drew them, taking `removed` off it
@@ -283,38 +356,72 @@ export function createDrawnLandscape(
   const place = (
     objects: MapObjectsData,
     nodes: readonly number[],
-    typeOf: readonly string[],
-    loaded: LoadedMapObjects | null,
-    removed: MapObjectSprite[],
+    typeOf: readonly number[],
+    loaded: LoadedLandscape | null,
+    removed: Removed,
   ): void => {
     const moves = new Map<MapObjectSprite, MapObjectSprite>();
-    const added: MapObjectSprite[] = [];
+    const movedRows = new Map<DecorHandle, DecorRow>();
+    const added: (MapObjectSprite | DecorRow)[] = [];
+    /** The node, type and level of each row of `added`, in order, which its handle is noted for. */
+    const addedRows: number[] = [];
+    const add = (node: number, type: number, level: number, entry: MapObjectSprite | DecorRow): void => {
+      added.push(entry);
+      if (isDecorRow(entry)) addedRows.push(node, type, level);
+    };
     for (let ordinal = 0; ordinal < nodes.length; ordinal++) {
       const node = nodes[ordinal] ?? 0;
-      const type = typeOf[ordinal] ?? '';
+      const type = typeOf[ordinal] ?? 0;
+      const name = names.objects[type];
       const level = objects.levels?.[ordinal] ?? 0;
-      const sprite = loaded?.byPlacement.get(ordinal);
-      const before = placed.get(node);
+      const entry = loaded?.entries[ordinal];
       const shown = !bare.has(node);
-      const same = before !== undefined && before.type === type && before.level === level;
-      if (sprite !== undefined && same && standsAlike(before.sprite, sprite)) continue;
-      if (sprite !== undefined && same && shown) moves.set(before.sprite, sprite);
+      const handle = handles[node] ?? NO_HANDLE;
+      if (handle !== NO_HANDLE) {
+        // A row on the layer, so its node is shown.
+        const same = names.objects[rows.type[handle] ?? 0] === name && rows.level[handle] === level;
+        const likeness =
+          same && entry !== undefined && isDecorRow(entry)
+            ? surface.compareMapObjectRow(handle, entry)
+            : 'other';
+        if (likeness === 'same') continue;
+        if (likeness === 'moved' && entry !== undefined && isDecorRow(entry)) {
+          movedRows.set(handle, entry);
+          rows.type[handle] = type;
+          stretchReach(entry);
+          continue;
+        }
+        takeOff(node, removed);
+      }
+      const before = placed.get(node);
+      const same = before !== undefined && names.objects[before.type] === name && before.level === level;
+      if (entry !== undefined && same && standsAlike(before.drawn, entry)) continue;
+      if (entry !== undefined && same && shown && !isDecorRow(before.drawn) && !isDecorRow(entry))
+        moves.set(before.drawn, entry);
       else {
-        if (before !== undefined && shown) removed.push(before.sprite);
-        if (sprite !== undefined && shown) added.push(sprite);
+        if (before !== undefined && shown && !isDecorRow(before.drawn)) removed.sprites.push(before.drawn);
+        if (entry !== undefined && shown) add(node, type, level, entry);
       }
-      // A type that draws nothing leaves no sprite.
-      if (sprite === undefined) {
-        placed.delete(node);
-        held[node] = 0;
-      } else {
-        placed.set(node, { type, level, sprite });
-        held[node] = 1;
-        stretchReach(sprite);
-      }
+      // A type that draws nothing leaves nothing; a row on a shown node is noted by its handle.
+      placed.delete(node);
+      held[node] = entry === undefined ? 0 : 1;
+      if (entry === undefined) continue;
+      anyPlaced = true;
+      if (!shown || !isDecorRow(entry)) placed.set(node, { type, level, drawn: entry });
+      stretchReach(entry);
     }
-    if (removed.length > 0 || moves.size > 0 || added.length > 0)
-      surface.changeMapObjects(removed, moves, added, DECOR_BUILD);
+    const changes = removed.sprites.length + removed.rows.length + moves.size + movedRows.size + added.length;
+    if (changes === 0) return;
+    const given = surface.changeMapObjects(removed.sprites, moves, added, DECOR_BUILD, {
+      removed: removed.rows,
+      moved: movedRows,
+    });
+    for (let at = 0; at < given.length; at++) {
+      const handle = given[at] ?? NO_HANDLE;
+      const node = addedRows[at * ROW_NOTE] ?? 0;
+      if (handle !== NO_HANDLE)
+        holdRow(node, handle, addedRows[at * ROW_NOTE + 1] ?? 0, addedRows[at * ROW_NOTE + 2] ?? 0);
+    }
   };
 
   return {
@@ -347,26 +454,54 @@ export function createDrawnLandscape(
     setBare: (next) =>
       enqueue(() => {
         if (disposed) return;
-        const back: MapObjectSprite[] = [];
+        const back: (MapObjectSprite | DecorRow)[] = [];
+        /** The node, type and level of each row of `back`, in order. */
+        const backRows: number[] = [];
         for (const node of bare) {
-          const sprite = next.has(node) ? undefined : placed.get(node)?.sprite;
-          if (sprite !== undefined) back.push(sprite);
+          const before = next.has(node) ? undefined : placed.get(node);
+          if (before === undefined) continue;
+          back.push(before.drawn);
+          if (!isDecorRow(before.drawn)) continue;
+          placed.delete(node);
+          backRows.push(node, before.type, before.level);
         }
         const covered: MapObjectSprite[] = [];
+        const coveredRows: DecorHandle[] = [];
         for (const node of next) {
-          const sprite = bare.has(node) ? undefined : placed.get(node)?.sprite;
-          if (sprite !== undefined) covered.push(sprite);
+          if (bare.has(node)) continue;
+          const handle = handles[node] ?? NO_HANDLE;
+          if (handle !== NO_HANDLE) {
+            const drawn = surface.mapObjectRow(handle);
+            placed.set(node, { type: rows.type[handle] ?? 0, level: rows.level[handle] ?? 0, drawn });
+            handles[node] = NO_HANDLE;
+            coveredRows.push(handle);
+            continue;
+          }
+          const drawn = placed.get(node)?.drawn;
+          if (drawn !== undefined && !isDecorRow(drawn)) covered.push(drawn);
         }
         bare = next;
-        if (covered.length > 0 || back.length > 0)
-          surface.changeMapObjects(covered, NO_MOVES, back, DECOR_BUILD);
+        if (covered.length === 0 && coveredRows.length === 0 && back.length === 0) return;
+        const given = surface.changeMapObjects(covered, NO_MOVES, back, DECOR_BUILD, {
+          removed: coveredRows,
+          moved: NO_ROW_MOVES,
+        });
+        for (let at = 0; at < given.length; at++) {
+          const handle = given[at] ?? NO_HANDLE;
+          const node = backRows[at * ROW_NOTE] ?? 0;
+          if (handle !== NO_HANDLE)
+            holdRow(node, handle, backRows[at * ROW_NOTE + 1] ?? 0, backRows[at * ROW_NOTE + 2] ?? 0);
+        }
       }),
     settled: () => queue,
     dispose: () => {
       disposed = true;
     },
-    sprite: async (type, level) =>
-      (await loader({ types: [type], placements: [0, 0, 0], levels: [level] })).byPlacement.get(0) ?? null,
+    sprite: async (type, level) => {
+      const [entry] = (await loader({ types: [type], placements: [0, 0, 0], levels: [level] })).entries;
+      if (entry === undefined) return null;
+      return isDecorRow(entry) ? spriteOfRow(entry) : entry;
+    },
     objectAt(wx, wy, maxLift, least = 0) {
       const box = clip({
         minHx: Math.floor((wx - reach.side) / NODE_STEP_X),
@@ -378,7 +513,8 @@ export function createDrawnLandscape(
       for (let hy = box.minHy; hy <= box.maxHy; hy++) {
         for (let hx = box.minHx; hx <= box.maxHx; hx++) {
           const node = hy * nodeWidth + hx;
-          const sprite = bare.has(node) ? undefined : placed.get(node)?.sprite;
+          if (held[node] === 0) continue;
+          const sprite = spriteAt(node);
           if (sprite === undefined || !covers(sprite, wx, wy) || !drawnAtLeast(sprite, least)) continue;
           if (best === null || inFront(sprite, best.sprite)) best = { node, sprite };
         }
@@ -386,7 +522,7 @@ export function createDrawnLandscape(
       return best?.node ?? null;
     },
     boundsAt(node) {
-      const sprite = bare.has(node) ? undefined : placed.get(node)?.sprite;
+      const sprite = spriteAt(node);
       return sprite === undefined ? undefined : mapObjectBounds(sprite, STILL_TICK);
     },
   };
@@ -413,9 +549,17 @@ function inFront(a: MapObjectSprite, b: MapObjectSprite): boolean {
   return a.decor !== b.decor ? !a.decor : a.y > b.y;
 }
 
-/** Whether two sprites of one object type and level stand on ground of one lift and shade and are
+/** Whether two drawings of one object type and level stand on ground of one lift and shade and are
  *  tinted alike, so the first draws what the second would. */
-function standsAlike(a: MapObjectSprite, b: MapObjectSprite): boolean {
+function standsAlike(a: MapObjectSprite | DecorRow, b: MapObjectSprite | DecorRow): boolean {
+  if (isDecorRow(a) || isDecorRow(b))
+    return (
+      isDecorRow(a) &&
+      isDecorRow(b) &&
+      a.lift === b.lift &&
+      a.brightness === b.brightness &&
+      a.tint === b.tint
+    );
   return (
     a.lift === b.lift &&
     a.brightness === b.brightness &&

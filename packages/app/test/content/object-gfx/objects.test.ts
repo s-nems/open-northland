@@ -104,11 +104,40 @@ const one = (type: string, hx: number) => ({ types: [type], placements: [hx, 4, 
 
 describe('mapObjectLoader over stub atlases', () => {
   let mapObjectLoader: typeof import('../../../src/content/object-gfx/objects.js').mapObjectLoader;
+  let mapObjectLoaders: typeof import('../../../src/content/object-gfx/objects.js').mapObjectLoaders;
+  let render: typeof import('@open-northland/render');
   // Modules are shared across a worker's files, so another file's `objects.js` may already be bound to
   // its own `load.js` stub; a fresh import binds this file's.
   beforeAll(async () => {
     vi.resetModules();
-    ({ mapObjectLoader } = await import('../../../src/content/object-gfx/objects.js'));
+    ({ mapObjectLoader, mapObjectLoaders } = await import('../../../src/content/object-gfx/objects.js'));
+    render = await import('@open-northland/render');
+  });
+
+  it('gives plain decor as rows that draw as the sprites the sprite loader places, the rest as those', async () => {
+    const elevation = { maxLift: 1, liftAt: () => 0, liftAtNode: (hx: number, hy: number) => hx / 3 + hy };
+    const brightness = { shaded: true, brightnessAt: (col: number, row: number) => 0.8 + col / 7 + row / 11 };
+    const standing = row(5, 'pine', 1, { walkBlockAreas: [[1, 0, 0, 1]] });
+    const falling = { ...row(3, 'falling', 1), frames: [{ state: 1, bobIds: [1, 2] }], stageEndTarget: 4 };
+    const ir: ContentIr = {
+      landscapeGfx: [...(IR.landscapeGfx ?? []), standing, falling, row(4, 'trunk', 2)],
+    };
+    const objects = {
+      types: ['fir', 'oak', 'pine', 'falling', 'unknown'],
+      placements: [2, 4, 0, 3, 5, 1, 6, 4, 2, 9, 7, 3, 10, 8, 4, 0, 0, 0],
+      tints: [BROWN, NEUTRAL_TINT, NEUTRAL_TINT, NEUTRAL_TINT, NEUTRAL_TINT, NEUTRAL_TINT],
+    };
+    const loaders = mapObjectLoaders(ir, elevation, brightness);
+    const { entries } = await loaders.landscape(objects);
+    const { byPlacement } = await loaders.sprites(objects);
+    const kinds = Array.from(entries, (entry) =>
+      entry === undefined ? 'none' : render.isDecorRow(entry) ? 'row' : 'sprite',
+    );
+    expect(kinds).toEqual(['row', 'row', 'sprite', 'sprite', 'none', 'row']);
+    const drawn = Array.from(entries, (entry) =>
+      entry === undefined || !render.isDecorRow(entry) ? entry : render.spriteOfRow(entry),
+    );
+    expect(drawn).toEqual(Array.from(entries, (_, at) => byPlacement.get(at)));
   });
 
   it('draws a type a later list places from the frames it resolved for the first', async () => {

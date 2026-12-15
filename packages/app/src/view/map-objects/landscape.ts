@@ -5,10 +5,13 @@ import { loadAmbientCreatures } from '../../content/animal-gfx/index.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { loadGroundWaves } from '../../content/map/ground-waves.js';
 import {
+  type LandscapeLoader,
   type LoadedMapObjects,
+  landscapeOf,
   type MapObjectLoader,
   type MapObjectsData,
   mapObjectLoader,
+  mapObjectLoaders,
 } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
@@ -37,6 +40,20 @@ export function landscapeObjectLoader(
 ): MapObjectLoader {
   if (pack !== null) return (objects) => pack.mapObjects(app.renderer, objects, ir, elevation);
   return mapObjectLoader(ir, elevation, renderer.brightnessField());
+}
+
+/** {@link landscapeObjectLoader} into entries: the original art's plain decor as rows the renderer keeps
+ *  as numbers, a presentation pack's objects as its sprites. */
+export function landscapeEntryLoader(
+  app: Application,
+  renderer: WorldRenderer,
+  ir: ContentIr,
+  elevation: ElevationField,
+  pack: PresentationPack | null,
+): LandscapeLoader {
+  if (pack === null) return mapObjectLoaders(ir, elevation, renderer.brightnessField()).landscape;
+  return async (objects) =>
+    landscapeOf(await pack.mapObjects(app.renderer, objects, ir, elevation), objects.placements.length / 3);
 }
 
 /** The ambient swarms of a map's authored `entities`. They are original art, so a presentation pack's
