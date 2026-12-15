@@ -1,6 +1,12 @@
 import type { DropPlace, RuleCategory } from '@open-northland/editor/rules';
 import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/map-format';
-import { element, setChildren, setStyleVar } from '../../../../hud/dom/parts/dom.js';
+import {
+  element,
+  removeAttribute,
+  setAttribute,
+  setChildren,
+  setStyleVar,
+} from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { revealRange } from '../../../controls/scroll.js';
@@ -192,6 +198,9 @@ export function createRuleList(
     const key = keyOf(item);
     let said: string;
     let make: () => HTMLElement[];
+    /** The open rule's and the bulk selection's marks, which a kept row takes in place: a row rebuilt
+     *  under the click that opened it would take the keyboard with it. */
+    let marks: Pick<RuleRowView, 'selected' | 'picked'> | null = null;
     if (item.kind === 'folder') {
       const view = source.folder(item);
       const named = renaming === item.folder;
@@ -199,7 +208,9 @@ export function createRuleList(
       make = () => (named ? nameField(item, view) : folderLine(item, view));
     } else {
       const view = source.rule(item.rule);
-      said = JSON.stringify(view);
+      const { selected, picked, ...shown } = view;
+      marks = { selected, picked };
+      said = JSON.stringify(shown);
       make = () => [ruleRow(item.rule, view), rowTool(item.rule)];
     }
     const held = before.get(key);
@@ -212,12 +223,17 @@ export function createRuleList(
     }
     line.style.top = `${top}px`;
     markDrag(line, item);
-    line.setAttribute('aria-posinset', String(index + 1));
-    line.setAttribute('aria-setsize', String(layout.items.length));
+    setAttribute(line, 'aria-posinset', String(index + 1));
+    setAttribute(line, 'aria-setsize', String(layout.items.length));
     const control = line.firstElementChild;
     if (control instanceof HTMLButtonElement) {
       control.tabIndex = -1;
       controls.set(key, control);
+      if (marks !== null) {
+        if (marks.selected) setAttribute(control, 'aria-current', 'true');
+        else removeAttribute(control, 'aria-current');
+        control.toggleAttribute('data-picked', marks.picked);
+      }
     }
     drawnLines.set(key, { line, said });
     return line;

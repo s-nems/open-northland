@@ -62,6 +62,23 @@ describe('the Rules stage', () => {
     expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:0:line');
   });
 
+  it('opens a clicked rule in the row clicked, which keeps the keyboard', async () => {
+    await open();
+    const clicked = row(3);
+    clicked.focus();
+    click(clicked);
+    expect([row(3), document.activeElement, clicked.getAttribute('aria-current')]).toEqual([
+      clicked,
+      clicked,
+      'true',
+    ]);
+    click(row(4));
+    expect([clicked.getAttribute('aria-current'), row(4).getAttribute('aria-current')]).toEqual([
+      null,
+      'true',
+    ]);
+  });
+
   it('shows the Reguły tab for a rule another stage names while another tab was open', async () => {
     const { stage } = await open();
     const tabNamed = (name: string) =>
