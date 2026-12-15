@@ -128,6 +128,24 @@ export function splitScriptTints(
 
 const UNCHANGED: LightGrade = [1, 1, 1];
 
+/** Whether `a` and `b` hold the same colour in every cell. */
+function sameTints(a: Uint32Array, b: Uint32Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let cell = 0; cell < a.length; cell++) if (a[cell] !== b[cell]) return false;
+  return true;
+}
+
+/** Whether `a` and `b` give every colour of `colours` the same multipliers, so both paint its cells
+ *  alike. */
+function paintsAlike(a: TintTable, b: TintTable, colours: Iterable<number>): boolean {
+  for (const colour of colours) {
+    const [ar, ag, ab] = a.multipliers(colour);
+    const [br, bg, bb] = b.multipliers(colour);
+    if (ar !== br || ag !== bg || ab !== bb) return false;
+  }
+  return true;
+}
+
 /** The table {@link splitScriptTints} paints the cells by, for the map's dominant colour `dominant`. */
 function tintTable(
   dominant: number | null,
@@ -196,6 +214,8 @@ export interface ScriptTints {
   /** The cells of `box` of the map's tints, `tints` as the host now answers them, changed: a change
    *  that keeps the scene's tint redraws the box alone, any other the map. */
   readonly cellsChanged: (tints: Uint32Array, box: CellBox) => void;
+  /** The host's map scripts were replaced by `host`'s, which light the scene from now on. */
+  readonly relight: (host: Pick<SessionHost, 'missions'>) => void;
   readonly dispose: () => void;
 }
 
@@ -332,9 +352,9 @@ export async function mountScriptTints(
     tick = 0,
   }: ScriptTintOptions = {},
 ): Promise<ScriptTints> {
-  const tintOps = scriptTintOps(host);
-  const scripted = tintOps.length > 0;
-  const light = scriptLightOf(tintOps, scriptsSetWeather(host));
+  let tintOps = scriptTintOps(host);
+  let scripted = tintOps.length > 0;
+  let light = scriptLightOf(tintOps, scriptsSetWeather(host));
   let cycleShown = dayNightShown;
   let weatherOn = weatherShown;
   let step = cycleStepAtTick(tick);
@@ -375,6 +395,7 @@ export async function mountScriptTints(
       if (request !== asked || disposed) return;
       answered = request;
       if (untinted) return;
+      if (keptAlike(edits.tints, edits.tintColumns)) return;
       const split = splitScriptTints(edits.tints, cellColors, sceneColourOf, cycleOf());
       const { table, counts } = split;
       cellColors = split.colors;
@@ -383,6 +404,19 @@ export async function mountScriptTints(
       snapped = true;
       surface.applyTerrainVertexColors(cellColors);
     });
+  };
+  /** Whether the colours on the surface are those `tints` take under the light as it now stands, which
+   *  then lights the scene with no cell drawn again: a script change that moves no colour's multipliers
+   *  costs no pass over the map. */
+  const keptAlike = (tints: Uint32Array, columns: number): boolean => {
+    const shown = applied;
+    if (shown === null || shown.columns !== columns || !sameTints(shown.seen, tints)) return false;
+    const table = tintTable(dominantOf(shown.counts, tints.length), sceneColourOf, cycleOf());
+    if (!paintsAlike(shown.table, table, shown.counts.keys())) return false;
+    applied = { ...shown, table };
+    surface.setSceneLight(table.scene, !snapped);
+    snapped = true;
+    return true;
   };
   /** Redraws the cells of `box` by the table the colours were made with, or the map when the change
    *  moved the scene's tint; nothing while a whole answer is on its way, which reads them too. */
@@ -441,6 +475,15 @@ export async function mountScriptTints(
       sync();
     },
     cellsChanged,
+    relight: (next) => {
+      tintOps = scriptTintOps(next);
+      scripted = tintOps.length > 0;
+      light = scriptLightOf(tintOps, scriptsSetWeather(next));
+      // Lit as a mount of the new scripts would be: its first light snaps.
+      untinted = false;
+      snapped = false;
+      sync();
+    },
     dispose: () => {
       disposed = true;
     },

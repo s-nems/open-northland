@@ -194,6 +194,12 @@ export function createDrawnWorld(
     if (litBy === tintsLitBy) return;
     tintsLitBy = litBy;
     const at = ++tintsLaid;
+    // The tints laid take the new script's light, drawing again only what it changed.
+    const laid = tints;
+    if (laid !== null) {
+      laid.relight(light);
+      return;
+    }
     try {
       const mounted = await mountScriptTints(light, renderer, {
         ...lightOptions,

@@ -384,6 +384,52 @@ describe('mountScriptTints', () => {
     });
   });
 
+  describe('relit by new scripts', () => {
+    const WHOLE_MAP = 900;
+    const lit = (amounts: readonly number[]) =>
+      ({
+        missions: {
+          missions: [
+            { results: amounts.map((amount) => ({ opcode: 'SetVertexColor', range: WHOLE_MAP, amount })) },
+          ],
+        },
+        landscapeEdits: () => Promise.resolve(edits(tints)),
+      }) as unknown as Parameters<typeof mountScriptTints>[0];
+
+    it('draws no cell again for scripts that light every colour as before', async () => {
+      const drawn = surface();
+      const scriptTints = await mountScriptTints(lit([DARK]), drawn);
+      await landed();
+      scriptTints.relight(lit([DARK, DIM]));
+      await landed();
+      expect(drawn.colors).toHaveLength(1);
+      expect(drawn.lights).toEqual([
+        [0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+      ]);
+      expect(drawn.snaps).toEqual([true, true]);
+      scriptTints.dispose();
+    });
+
+    it('draws the map as a mount of the new scripts would when their light moves a colour', async () => {
+      const drawn = surface();
+      const scriptTints = await mountScriptTints(lit([DARK]), drawn, { dayNight: 'off' });
+      await landed();
+      // Two whole-map writes are a cycle of the map's own, which the rule holds at daylight.
+      scriptTints.relight(lit([DARK, WARM]));
+      await landed();
+      const fresh = surface();
+      const mounted = await mountScriptTints(lit([DARK, WARM]), fresh, { dayNight: 'off' });
+      await landed();
+      expect(drawn.lights.at(-1)).toEqual(fresh.lights.at(-1));
+      expect(drawn.colors).toHaveLength(2);
+      expect(drawn.colors.at(-1)).toEqual(fresh.colors.at(-1));
+      expect(drawn.colors.at(-1)).not.toEqual(drawn.colors[0]);
+      scriptTints.dispose();
+      mounted.dispose();
+    });
+  });
+
   it('draws nothing for a map that neither its author nor its script tints', async () => {
     const drawn = surface();
     const landscapeEdits = vi.fn(() => Promise.resolve(edits(untinted())));
