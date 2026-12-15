@@ -11,7 +11,8 @@ import {
   Settler,
 } from '../../components/index.js';
 import { type ContentIndex, contentIndex } from '../../core/content-index.js';
-import { EMPTY_BLOCK, PAGE_BITS, PAGE_MASK, PAGE_SIZE, PagedBlocks } from '../../ecs/paged-blocks.js';
+import { FeedHeldCells, FeedHeldTables, grown, type HeldColumns } from '../../ecs/feed-held-cells.js';
+import { PAGE_BITS, PAGE_SIZE } from '../../ecs/paged-blocks.js';
 import type { ChangeFeed, Component, Entity, World } from '../../ecs/world.js';
 import { carriedStepTicksSaved } from '../equipment/index.js';
 import type { AgeClass } from '../lifecycle/ageclass.js';
@@ -54,22 +55,22 @@ const WALKS_FAST = 8;
  * names the walker. Read at every leg start, while a settlement rewrites them a few times a tick. Boots,
  * load, fatigue and pace change with the steps themselves and are read fresh by the caller.
  */
-class WalkTraitsTable {
-  private readonly blocks = new PagedBlocks((capacity) => this.grow(capacity));
-  private pages = this.blocks.pages;
+class WalkTraitsTable implements HeldColumns {
+  private readonly cells: FeedHeldCells;
   private saved = new Int32Array(PAGE_SIZE).fill(UNDERIVED);
   private weights = new Int32Array(PAGE_SIZE);
   private flags = new Uint8Array(PAGE_SIZE);
 
   constructor(
     private readonly world: World,
-    readonly content: ContentSet,
+    private readonly content: ContentSet,
     readonly feed: ChangeFeed,
-  ) {}
+  ) {
+    this.cells = new FeedHeldCells(feed, this);
+  }
 
   read(e: Entity, out: WalkTraits): void {
-    if (this.feed.pending) this.forgetWritten();
-    let cell = ((this.pages[e >>> PAGE_BITS] as number) << PAGE_BITS) | (e & PAGE_MASK);
+    let cell = this.cells.cellOf(e);
     if (this.saved[cell] === UNDERIVED) cell = this.derive(e);
     const flags = this.flags[cell] as number;
     out.stepTicksSaved = this.saved[cell] as number;
@@ -80,11 +81,7 @@ class WalkTraitsTable {
   }
 
   private derive(e: Entity): number {
-    const page = e >>> PAGE_BITS;
-    const block = this.blocks.acquire(page);
-    this.pages = this.blocks.pages;
-    this.blocks.retain(block);
-    const cell = (block << PAGE_BITS) | (e & PAGE_MASK);
+    const cell = this.cells.hold(e);
     const traits = deriveTraits(this.world, this.content, e);
     this.saved[cell] = traits.stepTicksSaved;
     this.weights[cell] = traits.equipmentWeight;
@@ -92,39 +89,19 @@ class WalkTraitsTable {
     return cell;
   }
 
-  /** Forget the traits of every entity a write named since the last read; an overflowed feed forgets all. */
-  private forgetWritten(): void {
-    if (this.feed.drain(this.forget)) {
-      const held: Entity[] = [];
-      this.forEachHeld((e) => held.push(e));
-      for (const e of held) this.forget(e);
-    }
+  isHeld(cell: number): boolean {
+    return this.saved[cell] !== UNDERIVED;
   }
 
-  private readonly forget = (e: Entity): void => {
-    const page = e >>> PAGE_BITS;
-    const block = this.blocks.blockOf(page);
-    if (block === EMPTY_BLOCK) return;
-    const cell = (block << PAGE_BITS) | (e & PAGE_MASK);
-    if (this.saved[cell] === UNDERIVED) return;
+  clear(cell: number): void {
     this.saved[cell] = UNDERIVED;
-    this.blocks.release(page, block);
-  };
-
-  private forEachHeld(visit: (e: Entity, cell: number) => void): void {
-    this.blocks.forEachPage((page, block) => {
-      for (let offset = 0; offset < PAGE_SIZE; offset++) {
-        const cell = (block << PAGE_BITS) | offset;
-        if (this.saved[cell] !== UNDERIVED) visit(((page << PAGE_BITS) | offset) as Entity, cell);
-      }
-    });
   }
 
   /** A message per held walker whose traits differ from a fresh derivation, apart from those a logged
    *  write will forget. */
   verify(): string[] {
     const out: string[] = [];
-    this.forEachHeld((e, cell) => {
+    this.cells.forEachHeld((e, cell) => {
       if (this.feed.has(e)) return;
       const traits = deriveTraits(this.world, this.content, e);
       if (
@@ -137,17 +114,12 @@ class WalkTraitsTable {
     return out;
   }
 
-  private grow(capacity: number): void {
+  grow(capacity: number): void {
     const cells = capacity << PAGE_BITS;
     this.saved = grown(this.saved, new Int32Array(cells).fill(UNDERIVED));
     this.weights = grown(this.weights, new Int32Array(cells));
     this.flags = grown(this.flags, new Uint8Array(cells));
   }
-}
-
-function grown<A extends Int32Array | Uint8Array>(column: A, next: A): A {
-  next.set(column);
-  return next;
 }
 
 function packedFlags(traits: WalkTraits): number {
@@ -200,33 +172,13 @@ function equipmentWeight(
   return (weapon?.weight ?? 0) + (armor?.weight ?? 0);
 }
 
-const worldTraits = new WeakMap<World, WalkTraitsTable>();
-/** The table read last, so one world's reads skip the weak-map lookup. The strong reference keeps that
- *  world alive until another is read. */
-let lastTable: WalkTraitsTable | undefined;
-let lastWorld: World | undefined;
-
-function tableOf(world: World, content: ContentSet): WalkTraitsTable {
-  if (world === lastWorld && lastTable !== undefined && lastTable.content === content) return lastTable;
-  let table = worldTraits.get(world);
-  if (table === undefined) {
-    world.registerCacheVerifier('walkTraits', () => worldTraits.get(world)?.verify() ?? []);
-  }
-  if (table === undefined || table.content !== content) {
-    // Another content answers anew: its table starts empty over the world's one feed.
-    const feed = table?.feed ?? world.watchChanges(INPUTS, INPUTS);
-    feed.drain(ignore);
-    table = new WalkTraitsTable(world, content, feed);
-    worldTraits.set(world, table);
-  }
-  lastWorld = world;
-  lastTable = table;
-  return table;
-}
-
-function ignore(): void {}
+const tables = new FeedHeldTables(
+  'walkTraits',
+  INPUTS,
+  (world: World, content: ContentSet, feed) => new WalkTraitsTable(world, content, feed),
+);
 
 /** Write `e`'s held {@link WalkTraits} into `out`. */
 export function heldWalkTraits(world: World, content: ContentSet, e: Entity, out: WalkTraits): void {
-  tableOf(world, content).read(e, out);
+  tables.of(world, content).read(e, out);
 }

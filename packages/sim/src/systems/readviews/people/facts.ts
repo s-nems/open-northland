@@ -10,7 +10,8 @@ import {
   type SettlerView,
 } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
-import { EMPTY_BLOCK, PAGE_BITS, PAGE_MASK, PAGE_SIZE, PagedBlocks } from '../../../ecs/paged-blocks.js';
+import { FeedHeldCells, FeedHeldTables, grown, type HeldColumns } from '../../../ecs/feed-held-cells.js';
+import { PAGE_BITS, PAGE_SIZE } from '../../../ecs/paged-blocks.js';
 import type { ChangeFeed, Component, Entity, World } from '../../../ecs/world.js';
 import { isFighterJob, isSoldierJob } from '../jobs.js';
 import { foldSettler } from './fold.js';
@@ -33,16 +34,14 @@ const UNDERIVED_ROLES = 0xff;
 const NO_SETTLER = -1;
 
 /**
- * Per world and content, what each asked-about entity is played as and is: the folds of its person
+ * Per world and content, what each asked-about settler is played as and is: the folds of its person
  * (`foldSettler`), the good in its weapon slot and its combat role, held until a write to one of the
  * {@link INPUTS} names the entity. Every system asks what a settler is many times a tick, while a whole
  * settlement changes it a few times a tick, so a held answer replaces a chain of component reads and
- * content lookups. The cells share 64-id pages as the component stores do, so the memory follows the
- * pages of the entities asked about rather than every id ever allocated.
+ * content lookups.
  */
-class PersonFacts {
-  private readonly blocks = new PagedBlocks((capacity) => this.grow(capacity));
-  private pages = this.blocks.pages;
+class PersonFacts implements HeldColumns {
+  private readonly cells: FeedHeldCells;
   /** Per cell, the played identity. */
   private identities: Array<SettlerIdentity | undefined> = new Array(PAGE_SIZE).fill(undefined);
   /** Per cell, the job the person holds (`foldSettler` unarmed), or {@link NO_JOB}. */
@@ -53,21 +52,23 @@ class PersonFacts {
 
   constructor(
     private readonly world: World,
-    readonly content: ContentSet,
+    private readonly content: ContentSet,
     readonly feed: ChangeFeed,
-  ) {}
+  ) {
+    this.cells = new FeedHeldCells(feed, this);
+  }
 
   // Each answer derives before it reads the column again: a derivation that takes a new block replaces
   // the columns.
   identity(e: Entity): SettlerIdentity | null {
-    const identity = this.identities[this.cellOf(e)];
+    const identity = this.identities[this.cells.cellOf(e)];
     if (identity !== undefined) return identity;
     const cell = this.derive(e);
     return cell === NO_SETTLER ? null : (this.identities[cell] ?? null);
   }
 
   personJob(e: Entity): number | null {
-    let job = this.personJobs[this.cellOf(e)] as number;
+    let job = this.personJobs[this.cells.cellOf(e)] as number;
     if (job === UNDERIVED) {
       const cell = this.derive(e);
       if (cell === NO_SETTLER) return null;
@@ -77,7 +78,7 @@ class PersonFacts {
   }
 
   weaponGood(e: Entity): number | undefined {
-    let good = this.weaponGoods[this.cellOf(e)] as number;
+    let good = this.weaponGoods[this.cells.cellOf(e)] as number;
     if (good === UNDERIVED) {
       const cell = this.derive(e);
       if (cell === NO_SETTLER) return undefined;
@@ -87,26 +88,16 @@ class PersonFacts {
   }
 
   roleBits(e: Entity): number {
-    const roles = this.roles[this.cellOf(e)] as number;
+    const roles = this.roles[this.cells.cellOf(e)] as number;
     if (roles !== UNDERIVED_ROLES) return roles;
     const cell = this.derive(e);
     return cell === NO_SETTLER ? 0 : (this.roles[cell] as number);
   }
 
-  /** The cell of `e`'s facts, once the writes logged since the last call forgot theirs. */
-  private cellOf(e: Entity): number {
-    if (this.feed.pending) this.forgetWritten();
-    return ((this.pages[e >>> PAGE_BITS] as number) << PAGE_BITS) | (e & PAGE_MASK);
-  }
-
   private derive(e: Entity): number {
     const settler = this.world.tryGet(e, Settler);
     if (settler === undefined) return NO_SETTLER;
-    const page = e >>> PAGE_BITS;
-    const block = this.blocks.acquire(page);
-    this.pages = this.blocks.pages;
-    this.blocks.retain(block);
-    const cell = (block << PAGE_BITS) | (e & PAGE_MASK);
+    const cell = this.cells.hold(e);
     const played = foldSettler(this.world, this.content, e, settler, true);
     this.identities[cell] = identityOf(this.content, settler, played);
     this.personJobs[cell] = foldSettler(this.world, this.content, e, settler, false) ?? NO_JOB;
@@ -115,42 +106,22 @@ class PersonFacts {
     return cell;
   }
 
-  /** Forget the facts of every entity a write named since the last call; an overflowed feed forgets all. */
-  private forgetWritten(): void {
-    if (this.feed.drain(this.forget)) {
-      const held: Entity[] = [];
-      this.forEachHeld((e) => held.push(e));
-      for (const e of held) this.forget(e);
-    }
+  isHeld(cell: number): boolean {
+    return this.identities[cell] !== undefined;
   }
 
-  private readonly forget = (e: Entity): void => {
-    const page = e >>> PAGE_BITS;
-    const block = this.blocks.blockOf(page);
-    if (block === EMPTY_BLOCK) return;
-    const cell = (block << PAGE_BITS) | (e & PAGE_MASK);
-    if (this.identities[cell] === undefined) return;
+  clear(cell: number): void {
     this.identities[cell] = undefined;
     this.personJobs[cell] = UNDERIVED;
     this.weaponGoods[cell] = UNDERIVED;
     this.roles[cell] = UNDERIVED_ROLES;
-    this.blocks.release(page, block);
-  };
-
-  private forEachHeld(visit: (e: Entity, cell: number) => void): void {
-    this.blocks.forEachPage((page, block) => {
-      for (let offset = 0; offset < PAGE_SIZE; offset++) {
-        const cell = (block << PAGE_BITS) | offset;
-        if (this.identities[cell] !== undefined) visit(((page << PAGE_BITS) | offset) as Entity, cell);
-      }
-    });
   }
 
   /** A message per held entity whose facts differ from a fresh derivation, apart from those a logged
    *  write will forget. */
   verify(): string[] {
     const out: string[] = [];
-    this.forEachHeld((e, cell) => {
+    this.cells.forEachHeld((e, cell) => {
       if (this.feed.has(e)) return;
       const settler = this.world.tryGet(e, Settler);
       const same =
@@ -165,7 +136,7 @@ class PersonFacts {
     return out;
   }
 
-  private grow(capacity: number): void {
+  grow(capacity: number): void {
     const cells = capacity << PAGE_BITS;
     const identities = this.identities;
     for (let i = identities.length; i < cells; i++) identities.push(undefined);
@@ -197,54 +168,29 @@ function monsterFights(world: World, content: ContentSet, e: Entity): boolean {
   return species !== undefined && contentIndex(content).species.get(species)?.fights === true;
 }
 
-function grown<A extends Int32Array | Uint8Array>(column: A, next: A): A {
-  next.set(column);
-  return next;
-}
-
-const worldFacts = new WeakMap<World, PersonFacts>();
-/** The facts asked last, so one world's reads skip the weak-map lookup. The strong reference keeps that
- *  world alive until another is asked. */
-let lastFacts: PersonFacts | undefined;
-let lastWorld: World | undefined;
-
-function factsOf(world: World, content: ContentSet): PersonFacts {
-  if (world === lastWorld && lastFacts !== undefined && lastFacts.content === content) return lastFacts;
-  let facts = worldFacts.get(world);
-  if (facts === undefined) {
-    world.registerCacheVerifier('personFacts', () => worldFacts.get(world)?.verify() ?? []);
-  }
-  if (facts === undefined || facts.content !== content) {
-    // Another content answers anew: its facts start empty over the world's one feed.
-    const feed = facts?.feed ?? world.watchChanges(INPUTS, INPUTS);
-    feed.drain(ignore);
-    facts = new PersonFacts(world, content, feed);
-    worldFacts.set(world, facts);
-  }
-  lastWorld = world;
-  lastFacts = facts;
-  return facts;
-}
-
-function ignore(): void {}
+const personFacts = new FeedHeldTables(
+  'personFacts',
+  INPUTS,
+  (world: World, content: ContentSet, feed) => new PersonFacts(world, content, feed),
+);
 
 /** The identity `e` is played as (`settlerIdentity`), or null when `e` holds no {@link Settler}. */
 export function heldIdentity(world: World, content: ContentSet, e: Entity): SettlerIdentity | null {
-  return factsOf(world, content).identity(e);
+  return personFacts.of(world, content).identity(e);
 }
 
 /** The job `e` holds (`personJobOf`), null for an entity without a {@link Settler}. */
 export function heldPersonJob(world: World, content: ContentSet, e: Entity): number | null {
-  return factsOf(world, content).personJob(e);
+  return personFacts.of(world, content).personJob(e);
 }
 
 /** The good in `e`'s weapon slot, read off its {@link Equipment}. */
 export function heldWeaponGood(world: World, content: ContentSet, e: Entity): number | undefined {
-  return factsOf(world, content).weaponGood(e);
+  return personFacts.of(world, content).weaponGood(e);
 }
 
 /** `e`'s {@link FIGHTER_ROLE} and {@link SOLDIER_ROLE} bits; none for an entity without a
  *  {@link Settler}. */
 export function heldRoles(world: World, content: ContentSet, e: Entity): number {
-  return factsOf(world, content).roleBits(e);
+  return personFacts.of(world, content).roleBits(e);
 }
