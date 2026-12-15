@@ -1,10 +1,9 @@
-import { type BufferImageSource, Container, Mesh } from 'pixi.js';
+import { type BufferImageSource, Container } from 'pixi.js';
 import type { LightSiteList } from '../../data/lighting/light-sites.js';
 import { aabbIntersects, TILE_HALF_W, type Viewport } from '../../data/projection/index.js';
 import { FULL_DETAIL, type ViewDetail } from '../../data/view-detail.js';
 import type { WindSway } from '../../data/weather/climate.js';
 import { WEATHER_SECTOR_NODES } from '../../data/weather/field.js';
-import { destroyMeshChildren } from '../mesh-teardown.js';
 import { worldShadowStyle } from '../pixel-art/registry.js';
 import type { GhostOccluder } from '../sprite-pool/occlusion.js';
 import { TERRAIN_CHUNK_TILES } from '../terrain/index.js';
@@ -18,6 +17,7 @@ import {
   type DecorBounds,
   type DecorChunk,
   type DecorObjectQuads,
+  destroyDecorChunk,
   emptyDecorBounds,
   fadeDecorChunk,
   includeDecorAt,
@@ -743,7 +743,7 @@ export class MapObjectLayer {
       chunk.shadowContainer.visible = visible && this.detail.landscapeShadows;
       if (!visible) continue;
       fadeDecorChunk(chunk, this.decorFade);
-      animateDecorChunk(chunk, vp, tick, fogStateOfCell, fogEpoch);
+      animateDecorChunk(chunk, vp, fogStateOfCell, fogEpoch);
     }
     this.tall.update(
       vp,
@@ -807,10 +807,8 @@ export class MapObjectLayer {
     const texture = makeGroundCoverTexture(sectorsX, sectorsY);
     this.decorStyle = { ...this.decorStyle, cover: { ...this.decorStyle.cover, texture } };
     for (const chunk of this.decorChunks.values()) {
-      for (const child of chunk.container.children) {
-        if (child instanceof Mesh && child.shader?.resources.uCoverTex !== undefined) {
-          child.shader.resources.uCoverTex = texture;
-        }
+      for (const { mesh } of chunk.meshes) {
+        if (mesh.shader?.resources.uCoverTex !== undefined) mesh.shader.resources.uCoverTex = texture;
       }
     }
     previous.destroy();
@@ -862,15 +860,4 @@ function batchesAlike(from: MapObjectSprite, to: MapObjectSprite): boolean {
     to.once?.from === from.once?.from &&
     litObject(to) === litObject(from)
   );
-}
-
-function destroyDecorChunk(chunk: DecorChunk): void {
-  for (const container of [chunk.container, chunk.shadowContainer]) {
-    // A plain batch owns the texture view it draws through; the page source outlives it.
-    for (const child of container.children) {
-      if (child instanceof Mesh && child.shader === null) child.texture.destroy();
-    }
-    destroyMeshChildren(container);
-    container.destroy({ children: true });
-  }
 }

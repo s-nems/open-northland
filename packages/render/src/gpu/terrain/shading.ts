@@ -313,15 +313,11 @@ function recolouredCoverage(glsl: string): string {
 }
 
 const VERTEX_VERTEX = `#version 300 es
-  in vec2 aPosition;
-  in vec2 aUV;
-  in float aBrightness;
-  // The object's tint, 0xRRGGBB held exactly in a float; each channel over its neutral multiplies.
-  in float aTint;
+  // A quad's brightness, its tint, its LUT row and its page. The tint is 0xRRGGBB held exactly in a
+  // float; each channel over its neutral multiplies.
+  in vec4 aShade;
   flat out vec3 vTint;
-  in float aPage;
   flat out float vPage;
-  in float aLutRow;
   flat out float vLutRow;
 
   out vec2 vUV;
@@ -330,22 +326,22 @@ const VERTEX_VERTEX = `#version 300 es
   ${DECOR_COVER_VERTEX_DECLARATIONS}
   ${DECOR_CLIP_VERTEX_DECLARATIONS}
   void main(void) {
-    vec2 decorPosition = aPosition;
-    vec2 uv = aUV;
+    vec2 decorPosition;
+    vec2 uv;
     vec4 bounds;
-    if (aClip.y != 0.0 && !decorClipVertex(aClip, aAnchor, decorPosition, uv, bounds)) {
+    if (!decorClipVertex(aClip, aAnchor, decorPosition, uv, bounds)) {
       gl_Position = ${DECOR_CLIP_HIDDEN_POSITION};
       return;
     }
     mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
     gl_Position = vec4((mvp * vec3(decorPosition, 1.0)).xy, 0.0, 1.0);
     vUV = uv;
-    vBrightness = aBrightness;
+    vBrightness = aShade.x;
     // The attribute holds the 24-bit integer exactly; a rounding add would round half to even past 2^23.
-    float tint = floor(aTint);
+    float tint = floor(aShade.y);
     vTint = vec3(floor(tint / 65536.0), mod(floor(tint / 256.0), 256.0), mod(tint, 256.0)) / ${TINT_NEUTRAL_CHANNEL.toFixed(1)};
-    vPage = aPage;
-    vLutRow = aLutRow;
+    vLutRow = aShade.z;
+    vPage = aShade.w;
     ${DECOR_COVER_VERTEX_BODY}
   }
 `;
@@ -387,7 +383,7 @@ ${pageSamplerDeclarations()}
     vec3 above;
     float sides;
 ${pageChain('texel = decorPage(uPage$, uvDx, uvDy, pageSize, above, sides);')}
-    // aLutRow is -1 on a quad of a coloured page.
+    // The LUT row is -1 on a quad of a coloured page.
     if (vLutRow >= 0.0) texel = recolouredTexel(texel, int(vLutRow));
     // A quad of a mesh's own (no brightness of its own) draws its texel as a plain mesh would.
     if (vBrightness < 0.0) {
@@ -409,7 +405,7 @@ export const SHADED_TERRAIN_SOURCE: GlslProgramSource = {
   vertex: FIELD_VERTEX,
   fragment: FIELD_FRAGMENT,
 };
-/** The shaded decor quad program; one brightness per quad. */
+/** The shaded decor quad program; one brightness per instanced quad. */
 export const SHADED_DECOR_SOURCE: GlslProgramSource = {
   name: 'shaded-decor',
   vertex: VERTEX_VERTEX,
@@ -439,8 +435,8 @@ export interface TerrainCoverBinding {
 }
 
 /**
- * A {@link Shader} for a shaded decor quad batch: one constant `aBrightness` multiplier per quad, its
- * anchor cell's value, and the quad's `aTint`. A flat decal has no cell-space UV lattice to interpolate, so the anchor constant
+ * A {@link Shader} for a batch of instanced decor quads: one constant brightness multiplier per quad, its
+ * anchor cell's value, and the quad's tint. A flat decal has no cell-space UV lattice to interpolate, so the anchor constant
  * is the recorded approximation.
  */
 export function makeShadedDecorShader(

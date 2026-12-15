@@ -8,7 +8,7 @@ describe('shaded decor program, recoloured quads', () => {
   const { vertex, fragment } = SHADED_DECOR_SOURCE;
 
   it('colours a quad with a LUT row and leaves a quad of row -1 as its page holds it', () => {
-    expect(vertex).toContain('in float aLutRow;');
+    expect(vertex).toContain('vLutRow = aShade.z;');
     expect(fragment).toContain('if (vLutRow >= 0.0) texel = recolouredTexel(texel, int(vLutRow));');
     expect(fragment).toContain('(c * a + ROUNDING_BIAS) / BYTE_MAX_INT');
   });

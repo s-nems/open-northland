@@ -7,7 +7,7 @@ import { SHADOW_BLUR_PADDING as PAD } from '../../../src/gpu/textures/soft-shado
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { DEFAULT_SHADOW_STYLE } from '../../../src/gpu/world-batch/shadow-style.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
-import { decorPositions, drawnDecorQuad, FRAME_0, FRAME_1, WIDE } from './support.js';
+import { decorPositions, drawnDecorQuad, FRAME_0, FRAME_1, quadField, WIDE } from './support.js';
 
 /**
  * Flat decor draws its silhouette twin as a quad of its own, in a container the renderer mounts under the
@@ -16,8 +16,6 @@ import { decorPositions, drawnDecorQuad, FRAME_0, FRAME_1, WIDE } from './suppor
 
 const SHADOW_0: AtlasFrame = { x: 16, y: 0, width: 8, height: 4, offsetX: -2, offsetY: -4 };
 const SHADOW_1: AtlasFrame = { x: 32, y: 8, width: 6, height: 2, offsetX: -1, offsetY: -2 };
-const VERTICES_PER_QUAD = 4;
-const FRAME_BOUND_FLOATS = 4;
 /** A silhouette page of its own, sized unlike the body page so a lane mix-up shows in the UVs. */
 const SHADOW_PAGE = new TextureSource({ width: 64, height: 32 });
 const FLOATS_PER_QUAD = 8;
@@ -54,16 +52,13 @@ function onlyShadowMesh(layer: MapObjectLayer): Mesh {
   return mesh;
 }
 
+/** The corners each quad of the only shadow mesh draws now, a collapsed one's as zeros. */
 function shadowPositions(layer: MapObjectLayer): number[] {
-  return [...(onlyShadowMesh(layer).geometry as unknown as { positions: Float32Array }).positions];
-}
-
-/** The texel bounds each vertex of the first shadow quad carries. */
-function shadowFrameBounds(layer: MapObjectLayer): number[][] {
-  const data = onlyShadowMesh(layer).geometry.getBuffer('aFrame').data;
-  return Array.from({ length: VERTICES_PER_QUAD }, (_, v) => [
-    ...data.slice(v * FRAME_BOUND_FLOATS, (v + 1) * FRAME_BOUND_FLOATS),
-  ]);
+  const mesh = onlyShadowMesh(layer);
+  return Array.from(
+    { length: mesh.geometry.instanceCount },
+    (_, quad) => drawnDecorQuad(mesh, quad)?.positions ?? COLLAPSED,
+  ).flat();
 }
 
 useHeadlessShaderContext();
@@ -78,10 +73,10 @@ describe('MapObjectLayer cast shadows (flat decor)', () => {
     expect(shadowPositions(layer)).toEqual([left, top, right, top, right, bottom, left, bottom]);
     const mesh = onlyShadowMesh(layer);
     expect((mesh.shader?.resources as { uPage0?: unknown } | undefined)?.uPage0).toBe(SHADOW_PAGE);
-    const uvs = (mesh.geometry as unknown as { uvs: Float32Array }).uvs;
-    const [u0, v0, u1, v1] = [(16 - PAD) / 64, -PAD / 32, (24 + PAD) / 64, (4 + PAD) / 32];
-    expect([...uvs.slice(0, 6)]).toEqual([u0, v0, u1, v0, u1, v1]);
-    expect(shadowFrameBounds(layer)).toEqual(new Array(VERTICES_PER_QUAD).fill([16, 0, 24, 4]));
+    const drawn = drawnDecorQuad(mesh, 0);
+    const [u0, v0, u1, v1] = [(16 - PAD) / 64, -PAD / 32, (24 + PAD) / 64, (4 + PAD) / 32].map(Math.fround);
+    expect(drawn?.uvs.slice(0, 6)).toEqual([u0, v0, u1, v0, u1, v1]);
+    expect(drawn?.bounds).toEqual([16, 0, 24, 4]);
     expect([...decorPositions(layer).slice(0, 2)]).toEqual([10, 0]);
     expect(layer.decorContainer.children[0]?.children).toHaveLength(1);
   });
@@ -109,9 +104,7 @@ describe('MapObjectLayer cast shadows (flat decor)', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());
     layer.set([decor(10, [SHADOW_0, SHADOW_1])]);
     const mesh = onlyShadowMesh(layer);
-    const uploads = ['aFrame', 'aPosition', 'aUV', 'aClip'].map((name) =>
-      vi.spyOn(mesh.geometry.getBuffer(name), 'update'),
-    );
+    const uploads = [vi.spyOn(mesh.geometry.getBuffer('aClip'), 'update')];
 
     layer.update(WIDE, 1);
     expect(clipClock(mesh)).toBe(1);
@@ -208,13 +201,13 @@ describe('decor pages share a mesh', () => {
     layer.set([still, moving, elsewhere]);
     const mesh = onlyShadowMesh(layer);
     // SHADOW_PAGE's still quad, its animated quad, then the other page's quad.
-    expect(Array.from(mesh.geometry.getBuffer('aPage').data)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
+    expect([0, 1, 2].flatMap((quad) => quadField(mesh, 'aPage', quad, 1))).toEqual([0, 0, 1]);
     expect((mesh.shader?.resources as { uPage1?: unknown } | undefined)?.uPage1).toBe(otherPage);
-    const upload = vi.spyOn(mesh.geometry.getBuffer('aPosition'), 'update');
+    const upload = vi.spyOn(mesh.geometry.getBuffer('aClip'), 'update');
     layer.update(WIDE, 1); // the animated object's second pose
     expect(drawnDecorQuad(mesh, 1, 1)?.positions).not.toEqual(drawnDecorQuad(mesh, 1, 0)?.positions);
     expect(drawnDecorQuad(mesh, 1, 1)?.bounds).toEqual([32, 8, 38, 10]);
-    // The neighbours' quads draw as written, and nothing uploads.
+    // The neighbours' quads stay where they stand, and nothing uploads.
     expect(drawnDecorQuad(mesh, 2, 1)?.positions[0]).toBe(30 - 1 - PAD);
     expect(drawnDecorQuad(mesh, 0, 1)?.positions[0]).toBe(10 - 2 - PAD);
     expect(upload).not.toHaveBeenCalled();

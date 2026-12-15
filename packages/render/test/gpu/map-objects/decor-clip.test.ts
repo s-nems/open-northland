@@ -7,7 +7,7 @@ import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objec
 import { objectFrameIndexAt } from '../../../src/gpu/map-objects/map-object-sprite.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
-import { decorUVs as decorUVsOf, drawnDecorQuad, FRAME_0, FRAME_1, WIDE } from './support.js';
+import { drawnDecorQuad, FRAME_0, FRAME_1, WIDE } from './support.js';
 
 /**
  * Animated decor of a paged mesh picks its frame on the GPU: the quads carry their clip, a table lists
@@ -22,12 +22,12 @@ const PAGE = Texture.WHITE.source;
 /** Entries one table row holds, at three texels each. */
 const ROW_ENTRIES = CLIP_TABLE_WIDTH / 3;
 
-/** A decor loop; without brightness its body draws through a plain mesh, written on the CPU. */
+/** A decor loop; without brightness its body draws as a plain mesh would. */
 function loop(x: number, overrides: Partial<MapObjectSprite> = {}): MapObjectSprite {
   return { x, y: 0, source: PAGE, frames: LOOP, scale: 1, decor: true, phase: PHASE, ...overrides };
 }
 
-/** A shaded decor loop, so it draws through a paged mesh. */
+/** A shaded decor loop. */
 function shadedLoop(x: number, overrides: Partial<MapObjectSprite> = {}): MapObjectSprite {
   return loop(x, { brightness: 1, ...overrides });
 }
@@ -98,9 +98,7 @@ describe('GPU-played decor', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());
     layer.set([shadedLoop(0)]);
     const mesh = bodyMesh(layer);
-    const uploads = ['aPosition', 'aUV', 'aClip'].map((name) =>
-      vi.spyOn(mesh.geometry.getBuffer(name), 'update'),
-    );
+    const uploads = [vi.spyOn(mesh.geometry.getBuffer('aClip'), 'update')];
     for (let tick = 0; tick < 2 * LOOP.length; tick++) {
       layer.update(WIDE, tick);
       expect(shownFrame(mesh, 0, tick)).toBe((tick + PHASE) % LOOP.length);
@@ -156,19 +154,15 @@ describe('GPU-played decor', () => {
     }
   });
 
-  it('refreezes CPU-written bodies and GPU-played shadows together when the fog changes while paused', () => {
+  it('refreezes plain bodies and their shadows together when the fog changes while paused', () => {
     const shadowPage = new TextureSource({ width: 64, height: 32 });
-    // The body is written on the CPU; its shadow plays on the GPU.
     const plain = loop(0, { shadow: { source: shadowPage, frames: LOOP } });
     const layer = new MapObjectLayer(new Container(), new TextureCache());
     layer.set([plain]);
     const shadow = layer.decorShadowContainer.children[0]?.children[0];
     if (!(shadow instanceof Mesh)) throw new Error('expected a decor shadow mesh');
     const tick = 4;
-    const bodyFrame = (): number => {
-      const u0 = decorUVsOf(layer)[0] ?? Number.NaN;
-      return LOOP.findIndex((frame) => frame.x === u0 * PAGE.width);
-    };
+    const bodyFrame = (): number => shownFrame(bodyMesh(layer), 0, tick, true);
     const shadowFrame = (): number => {
       const bounds = drawnDecorQuad(shadow, 0, tick, true)?.bounds[0];
       return LOOP.findIndex((frame) => frame.x === bounds);

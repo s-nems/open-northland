@@ -1,8 +1,8 @@
-import type { Container, Mesh, Texture } from 'pixi.js';
+import { type Container, Mesh, type Texture } from 'pixi.js';
 import type { Viewport } from '../../../src/data/projection/index.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import type { DecorChunk } from '../../../src/gpu/map-objects/decor-batch.js';
-import { CLIP_FLOATS, NO_CLIP } from '../../../src/gpu/map-objects/decor-clip.js';
+import { CLIP_FLOATS, HIDDEN_CLIP } from '../../../src/gpu/map-objects/decor-clip.js';
 import type { MapObjectLayer } from '../../../src/gpu/map-objects/index.js';
 
 /**
@@ -17,14 +17,11 @@ export const FRAME_1: AtlasFrame = { x: 8, y: 0, width: 8, height: 8, offsetX: 0
 /** Frames everything the tests place; their world coords are single-digit px. */
 export const WIDE: Viewport = { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 };
 
-/** The decor container's single batch mesh: one source, one still/moving split. */
-function decorBatchGeometry(layer: MapObjectLayer): { positions: Float32Array; uvs: Float32Array } {
-  const mesh = layer.decorContainer.children[0]?.children[0] as {
-    geometry?: { positions: Float32Array; uvs: Float32Array };
-  };
-  const geometry = mesh?.geometry;
-  if (geometry === undefined) throw new Error('expected one decor batch mesh');
-  return geometry;
+/** The decor container's first batch mesh. */
+export function decorBodyMesh(layer: MapObjectLayer): Mesh {
+  const mesh = layer.decorContainer.children[0]?.children[0];
+  if (!(mesh instanceof Mesh)) throw new Error('expected a decor batch mesh');
+  return mesh;
 }
 
 /** The layer's decor chunks by key, which hold its records' slots and the chunks' bounds. */
@@ -32,14 +29,43 @@ export function decorChunksOf(layer: MapObjectLayer): ReadonlyMap<string, DecorC
   return (layer as unknown as { decorChunks: ReadonlyMap<string, DecorChunk> }).decorChunks;
 }
 
-/** A quad's placement is observable as its written vertices. */
-export function decorPositions(layer: MapObjectLayer): Float32Array {
-  return decorBatchGeometry(layer).positions;
+/** A collapsed quad's corners. */
+const COLLAPSED = [0, 0, 0, 0, 0, 0, 0, 0];
+
+/** The corners every quad of the first decor mesh draws now, a collapsed one's as zeros. */
+export function decorPositions(layer: MapObjectLayer): number[] {
+  const mesh = decorBodyMesh(layer);
+  return Array.from(
+    { length: mesh.geometry.instanceCount },
+    (_, quad) => drawnDecorQuad(mesh, quad)?.positions ?? COLLAPSED,
+  ).flat();
 }
 
-/** A quad's frame pick is observable as its atlas UVs. */
-export function decorUVs(layer: MapObjectLayer): Float32Array {
-  return decorBatchGeometry(layer).uvs;
+/** The UVs every quad of the first decor mesh draws now, a collapsed one's as zeros: its frame pick. */
+export function decorUVs(layer: MapObjectLayer): number[] {
+  const mesh = decorBodyMesh(layer);
+  return Array.from(
+    { length: mesh.geometry.instanceCount },
+    (_, quad) => drawnDecorQuad(mesh, quad)?.uvs ?? COLLAPSED,
+  ).flat();
+}
+
+/** `floats` floats of instanced attribute `name` of quad `quad`. */
+export function quadField(mesh: Mesh, name: string, quad: number, floats: number): number[] {
+  const attribute = mesh.geometry.getAttribute(name);
+  if (attribute === undefined) throw new Error(`expected attribute ${name}`);
+  const data = attribute.buffer.data as Float32Array;
+  const at = (quad * (attribute.stride ?? 0) + (attribute.offset ?? 0)) / Float32Array.BYTES_PER_ELEMENT;
+  return [...data.slice(at, at + floats)];
+}
+
+/** A body quad's shade: its brightness, tint, LUT row and page. */
+export function decorShade(
+  mesh: Mesh,
+  quad: number,
+): { brightness: number; tint: number; lutRow: number; page: number } {
+  const [brightness = 0, tint = 0, lutRow = 0, page = 0] = quadField(mesh, 'aShade', quad, 4);
+  return { brightness, tint, lutRow, page };
 }
 
 export interface TallSprite {
@@ -84,9 +110,9 @@ function clipTick(scale: number, tick: number, fogOn: boolean): number {
   return scale > 0 || !fogOn ? tick : 0;
 }
 
-/** What the GPU draws of one quad of a paged decor mesh at `tick`: its corners, UVs and frame bounds
- *  as the vertex shader places them, null for a collapsed quad. Mirrors `decorClipVertex`, which a
- *  browser test runs against the CPU's frame pick and placement. */
+/** What the GPU draws of one quad of a decor mesh at `tick`: its corners, UVs and frame bounds as the
+ *  vertex shader places them, null for a collapsed quad. Mirrors `decorClipVertex`, which a browser test
+ *  holds to the placement of a sprite of the frame. */
 export interface DrawnDecorQuad {
   readonly positions: number[];
   readonly uvs: number[];
@@ -102,17 +128,23 @@ const QUAD_CORNERS = [
 const CLIP_ENTRY_TEXELS = 3;
 const RGBA = 4;
 
-export function drawnDecorQuad(mesh: Mesh, quad: number, tick: number, fogOn = false): DrawnDecorQuad | null {
-  const geometry = mesh.geometry;
-  const clipData = geometry.getBuffer('aClip').data as Float32Array;
-  const at = quad * QUAD_CORNERS.length * CLIP_FLOATS;
-  const [entry = 0, count = 0, start = 0, scale = 0] = clipData.slice(at, at + CLIP_FLOATS);
-  const positions = [...(geometry.getBuffer('aPosition').data as Float32Array).slice(quad * 8, quad * 8 + 8)];
-  const uvs = [...(geometry.getBuffer('aUV').data as Float32Array).slice(quad * 8, quad * 8 + 8)];
-  const frames =
-    geometry.attributes.aFrame === undefined ? null : (geometry.getBuffer('aFrame').data as Float32Array);
-  const bounds = frames === null ? [] : [...frames.slice(quad * 16, quad * 16 + 4)];
-  if (count === NO_CLIP) return positions.every((value) => value === 0) ? null : { positions, uvs, bounds };
+/** The clock and fog switch a decor mesh's clips play by now. */
+function clipClock(mesh: Mesh): { tick: number; fogOn: boolean } {
+  const uniforms = (
+    mesh.shader?.resources as { decorClipVars?: { uniforms: { uDecorTick: number; uDecorFog: number } } }
+  )?.decorClipVars?.uniforms;
+  return { tick: uniforms?.uDecorTick ?? 0, fogOn: (uniforms?.uDecorFog ?? 0) > 0 };
+}
+
+/** Quad `quad` of `mesh` as drawn at `tick` with the fog on or off, by default the mesh's own clock. */
+export function drawnDecorQuad(
+  mesh: Mesh,
+  quad: number,
+  tick = clipClock(mesh).tick,
+  fogOn = clipClock(mesh).fogOn,
+): DrawnDecorQuad | null {
+  const [entry = 0, count = 0, start = 0, scale = 0] = quadField(mesh, 'aClip', quad, CLIP_FLOATS);
+  if (count === HIDDEN_CLIP) return null;
   const table = (mesh.shader?.resources as { uDecorFrames?: { resource: Float32Array } } | undefined)
     ?.uDecorFrames?.resource;
   if (table === undefined) throw new Error('expected a clip table');
@@ -121,8 +153,7 @@ export function drawnDecorQuad(mesh: Mesh, quad: number, tick: number, fogOn = f
   const [x, y, w, h] = [...table.slice(texel, texel + RGBA)] as [number, number, number, number];
   if (w <= 0) return null;
   const uvRect = [...table.slice(texel + RGBA, texel + 2 * RGBA)] as [number, number, number, number];
-  const anchors = geometry.getBuffer('aAnchor').data as Float32Array;
-  const [ax = 0, ay = 0] = anchors.slice(quad * 8, quad * 8 + 2);
+  const [ax = 0, ay = 0] = quadField(mesh, 'aAnchor', quad, 2);
   const size = Math.abs(scale);
   const toF32 = Math.fround;
   return {

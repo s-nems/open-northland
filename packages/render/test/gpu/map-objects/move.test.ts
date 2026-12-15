@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
 import { halfCellToScreenX, halfCellToScreenY, type Viewport } from '../../../src/data/projection/index.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
+import { CLIP_FLOATS } from '../../../src/gpu/map-objects/decor-clip.js';
 import type { DecorHandle, DecorLook, DecorRow } from '../../../src/gpu/map-objects/decor-slots.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { DECOR_REBATCH_OBJECTS } from '../../../src/gpu/map-objects/map-object-layer.js';
@@ -14,7 +15,17 @@ import {
 } from '../../../src/gpu/textures/recoloured-pages.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
-import { decorChunksOf, FRAME_0, FRAME_1, tallSprites, WIDE } from './support.js';
+import {
+  decorBodyMesh,
+  decorChunksOf,
+  decorShade,
+  drawnDecorQuad,
+  FRAME_0,
+  FRAME_1,
+  quadField,
+  tallSprites,
+  WIDE,
+} from './support.js';
 
 /**
  * A terrain edit moves the objects standing on it where they lie: the layer must then hold exactly
@@ -100,19 +111,19 @@ function raised(): Map<MapObjectSprite, MapObjectSprite> {
   return moves;
 }
 
-/** Every attribute of a mesh, and how it samples its page. */
-function meshState(mesh: Mesh, pages: readonly TextureSource[]) {
-  const geometry = mesh.geometry;
+/** What each quad of a mesh draws and how: where, its clip's play but for its table entry (the table
+ *  lists clips in the order a layer first meets them), its feet and its shade or page. */
+function meshState(mesh: Mesh) {
+  const { geometry } = mesh;
+  const shaded = geometry.attributes.aShade !== undefined;
   return {
-    attributes: Object.fromEntries(
-      Object.entries(geometry.attributes).map(([name, attribute]) => [
-        name,
-        [...(attribute.buffer.data as Float32Array)],
-      ]),
-    ),
-    indices: [...geometry.indexBuffer.data],
     alpha: mesh.alpha,
-    page: mesh.shader === null ? pages.indexOf(mesh.texture.source) : 'paged',
+    quads: Array.from({ length: geometry.instanceCount }, (_, quad) => ({
+      drawn: drawnDecorQuad(mesh, quad),
+      play: quadField(mesh, 'aClip', quad, CLIP_FLOATS).slice(1),
+      anchor: quadField(mesh, 'aAnchor', quad, 2),
+      shade: shaded ? quadField(mesh, 'aShade', quad, 4) : quadField(mesh, 'aPage', quad, 1),
+    })),
   };
 }
 
@@ -121,10 +132,9 @@ function meshState(mesh: Mesh, pages: readonly TextureSource[]) {
  * each chunk's bounds, quads and animated and clipped slots, the tall sprites and the fires.
  */
 function layerState(layer: MapObjectLayer, spriteLayer: Container, records: readonly MapObjectSprite[]) {
-  const pages = [PAGE_A, PAGE_B, SHADOW_PAGE];
   const id = (obj: MapObjectSprite | null): number | null => (obj === null ? null : records.indexOf(obj));
   const meshes = (lane: Container) =>
-    lane.children.map((chunk) => chunk.children.map((mesh) => meshState(mesh as Mesh, pages)));
+    lane.children.map((chunk) => chunk.children.map((mesh) => meshState(mesh as Mesh)));
   const lights = new LightSiteList();
   layer.collectLights(WIDE, lights);
   return {
@@ -137,21 +147,9 @@ function layerState(layer: MapObjectLayer, spriteLayer: Container, records: read
         key,
         bounds: [chunk.minX, chunk.minY, chunk.maxX, chunk.maxY],
         quads: [...chunk.quads.keys()].map(id),
-        animated: chunk.animated.map((batch) => ({
-          lane: batch.lane,
-          objects: batch.objects.map(id),
-          written: batch.written.map((frame) => (frame === undefined ? null : LOOP.indexOf(frame))),
-          firstQuad: batch.firstQuad,
-        })),
-        clipped: chunk.clipped.map((batch) => ({
-          objects: batch.objects.map(id),
-          firstQuad: batch.firstQuad,
-          watched: [...batch.watched],
-        })),
         bins: chunk.animatedBins.map((bin) => ({
           bounds: [bin.minX, bin.minY, bin.maxX, bin.maxY],
-          runs: bin.runs.map((run) => ({ quads: run.quads, cells: [...run.cells] })),
-          clipRuns: bin.clipRuns.map((run) => ({ quads: run.quads, cells: [...run.cells] })),
+          quads: [...bin.quads],
         })),
       })),
     // The sorted layer paints by depth, so attach order is no part of the picture.
@@ -234,14 +232,12 @@ describe('MapObjectLayer.move', () => {
     const from = decor(0, { source: PAGE_B, brightness: 1 });
     const to = { ...from, tint: AUTHOR_TINT };
     const moved = loaded([from]);
-    const before = buffersOf(moved.layer);
+    const mesh = decorBodyMesh(moved.layer);
+    const records = mesh.geometry.getBuffer('aShade');
+    const uploads = records._updateID;
     moved.layer.move(new Map([[from, to]]));
-    const tints = [...before].filter(([, held]) => held.name === 'aTint');
-    expect(tints).toHaveLength(1);
-    for (const [buffer, held] of tints) {
-      expect(new Set(buffer.data as Float32Array)).toEqual(new Set([AUTHOR_TINT]));
-      expect(buffer._updateID).toBeGreaterThan(held.updates);
-    }
+    expect(decorShade(mesh, 0).tint).toBe(AUTHOR_TINT);
+    expect(records._updateID).toBeGreaterThan(uploads);
     const fresh = loaded([to]);
     expect(layerState(moved.layer, moved.spriteLayer, [to])).toEqual(
       layerState(fresh.layer, fresh.spriteLayer, [to]),

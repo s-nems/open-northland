@@ -19,14 +19,12 @@ import {
  * This applies the same gain, ceiling and colour to the silhouette page's coverage and softens it with
  * the bake's own kernel, and reproduces the page as authored while the shadow enhancement is off.
  *
- * A quad is wider than its frame by the blur's reach, so `aFrame` (the frame's texel bounds, min then
- * max) keeps every read inside the frame: atlas neighbours sit closer than the blur reaches.
+ * A quad is wider than its frame by the blur's reach, so the frame's texel bounds, min then max, which
+ * its clip's table entry gives, keep every read inside the frame: atlas neighbours sit closer than the
+ * blur reaches.
  */
 
 const SHADOW_VERTEX = `#version 300 es
-  in vec2 aPosition;
-  in vec2 aUV;
-  in vec4 aFrame;
   in float aPage;
   in vec2 aAnchor;
   out vec2 vUV;
@@ -37,10 +35,10 @@ const SHADOW_VERTEX = `#version 300 es
   uniform mat3 uTransformMatrix;
   ${DECOR_CLIP_VERTEX_DECLARATIONS}
   void main(void) {
-    vec2 position = aPosition;
-    vec2 uv = aUV;
-    vec4 bounds = aFrame;
-    if (aClip.y != 0.0 && !decorClipVertex(aClip, aAnchor, position, uv, bounds)) {
+    vec2 position;
+    vec2 uv;
+    vec4 bounds;
+    if (!decorClipVertex(aClip, aAnchor, position, uv, bounds)) {
       gl_Position = ${DECOR_CLIP_HIDDEN_POSITION};
       return;
     }

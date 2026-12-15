@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
+import { useHeadlessShaderContext } from '../../support/shader-context.js';
 import { decorPositions, FRAME_0, FRAME_1, WIDE } from './support.js';
 
 function decorObject(x: number, frames: readonly AtlasFrame[]): MapObjectSprite {
@@ -21,6 +22,7 @@ function tallObject(x: number): MapObjectSprite {
   };
 }
 
+useHeadlessShaderContext();
 describe('MapObjectLayer.remove (the handover seam)', () => {
   it('zeroes a STILL decor quad in place and leaves its batch siblings intact', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());

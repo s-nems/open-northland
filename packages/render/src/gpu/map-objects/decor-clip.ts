@@ -2,18 +2,18 @@ import { BufferImageSource, type TextureSource, UniformGroup } from 'pixi.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 
 /**
- * Animated flat decor picks its clip frame in the vertex shader. Each such quad carries its clip in
- * `aClip` and its feet in `aAnchor`; a table texture lists every clip's frames, each as the quad's
- * rectangle around the feet, its UV rectangle and its texel bounds; a tick uniform drives them all. A
- * frame of play therefore writes and uploads nothing per quad: only a fog change that flips whether a
- * quad's cell is watched rewrites that quad's clip.
+ * Every flat decor quad picks its frame in the vertex shader. Each quad carries its clip in `aClip` and
+ * its feet in `aAnchor`; a table texture lists every clip's frames, each as the quad's rectangle around
+ * the feet, its UV rectangle and its texel bounds; a tick uniform drives them all. A still object plays a
+ * clip of one frame. A frame of play therefore writes and uploads nothing per quad: only a fog change
+ * that flips whether a quad's cell is watched rewrites that quad's clip.
  *
  * `aClip` is `(entry, count, start, scale)`: the clip's first table entry; its frame count, negative for
- * a clip that plays once and 0 for a quad drawn as written; a loop's phase or a one-shot's first tick;
- * and the object's scale, negative while the viewer does not watch its cell, which shows the frame of
- * tick 0, as the layer freezes animation on ground the viewer does not watch. A mirrored object's
- * negative scale would read as the opposite flag; no producer writes one. `uDecorTick` is a float,
- * exact to 2^24 ticks, about 16 days of play.
+ * a clip that plays once and {@link HIDDEN_CLIP} for a quad that draws nothing; a loop's phase or a
+ * one-shot's first tick; and the object's scale, negative while the viewer does not watch its cell,
+ * which shows the frame of tick 0, as the layer freezes animation on ground the viewer does not watch. A
+ * mirrored object's negative scale would read as the opposite flag; no producer writes one.
+ * `uDecorTick` is a float, exact to 2^24 ticks, about 16 days of play.
  */
 
 /** Texels one table entry takes: the quad's rectangle, its UV rectangle, its frame's texel bounds. */
@@ -24,11 +24,14 @@ const BOUNDS_TEXEL = 2;
 /** Texels in a table row; the shader splits an index into its row and column by it. */
 export const CLIP_TABLE_WIDTH = 1024;
 const RGBA = 4;
-/** Floats `aClip` takes per vertex, and where its scale sits among them. */
+/** Floats `aClip` takes, and where each of its fields sits among them. */
 export const CLIP_FLOATS = 4;
+export const CLIP_ENTRY = 0;
+export const CLIP_COUNT = 1;
+export const CLIP_START = 2;
 export const CLIP_SCALE = 3;
-/** A quad drawn as written: no clip. */
-export const NO_CLIP = 0;
+/** The frame count of a quad that draws nothing. */
+export const HIDDEN_CLIP = 0;
 
 /** The vertex declarations every decor program that animates its quads includes. */
 export const DECOR_CLIP_VERTEX_DECLARATIONS = /* glsl */ `
@@ -50,9 +53,10 @@ export const DECOR_CLIP_VERTEX_DECLARATIONS = /* glsl */ `
     return texelFetch(uDecorFrames, ivec2(texel % ${CLIP_TABLE_WIDTH}, texel / ${CLIP_TABLE_WIDTH}), 0);
   }
 
-  // This vertex of a clip quad at the frame in play; false for a pose without a frame, which collapses
-  // the quad. Corners run (min, min), (max, min), (max, max), (min, max), as the quads are written.
+  // This vertex of a decor quad at the frame in play; false for a hidden quad or a pose without a frame,
+  // which collapses the quad. Corners run (min, min), (max, min), (max, max), (min, max).
   bool decorClipVertex(vec4 clip, vec2 anchor, out vec2 position, out vec2 uv, out vec4 bounds) {
+    if (clip.y == ${HIDDEN_CLIP}.0) return false;
     int texel = (int(clip.x) + decorClipFrame(clip)) * ${ENTRY_TEXELS};
     vec4 rect = decorFrameTexel(texel + ${RECT_TEXEL});
     if (rect.z <= 0.0) return false;
@@ -62,7 +66,8 @@ export const DECOR_CLIP_VERTEX_DECLARATIONS = /* glsl */ `
     vec2 origin = anchor + rect.xy * scale;
     position = origin + far * (rect.zw * scale);
     vec4 uvRect = decorFrameTexel(texel + ${UV_TEXEL});
-    uv = mix(uvRect.xy, uvRect.zw, far);
+    // Picked, not mixed: a corner's UV is the table's value exactly.
+    uv = vec2(far.x > 0.0 ? uvRect.z : uvRect.x, far.y > 0.0 ? uvRect.w : uvRect.y);
     bounds = decorFrameTexel(texel + ${BOUNDS_TEXEL});
     return true;
   }
@@ -114,6 +119,8 @@ export class DecorClipTable {
   readonly source: BufferImageSource;
   private data = new Float32Array(CLIP_TABLE_WIDTH * RGBA);
   private entries = 0;
+  /** Whether entries were listed since the last {@link upload}. */
+  private listedSinceUpload = false;
   /** The first entry of each listed clip, by margin, then frames, then page. */
   private readonly listed = new Map<number, Map<object, Map<TextureSource, number>>>();
 
@@ -154,8 +161,15 @@ export class DecorClipTable {
     for (let k = 0; k < count; k++) this.write(first + k, clip.frames[k], clip.page, clip.margin);
     this.entries += count;
     byPage.set(clip.page, first);
-    this.source.update();
+    this.listedSinceUpload = true;
     return first;
+  }
+
+  /** Upload the entries listed since the last upload, once for a whole batch of listings. */
+  upload(): void {
+    if (!this.listedSinceUpload) return;
+    this.listedSinceUpload = false;
+    this.source.update();
   }
 
   /** The texels of entry `entry`, `[rect, uv, bounds]` as RGBA quadruples; for tests. */

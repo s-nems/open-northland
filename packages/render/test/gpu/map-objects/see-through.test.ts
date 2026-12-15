@@ -2,6 +2,7 @@ import { Container, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
+import { useHeadlessShaderContext } from '../../support/shader-context.js';
 import { FRAME_0 } from './support.js';
 
 const FADE = 0.5;
@@ -21,6 +22,7 @@ const decor = (x: number, seeThrough: boolean): MapObjectSprite => ({
 const alphas = (layer: MapObjectLayer, chunk = 0): number[] =>
   (layer.decorContainer.children[chunk]?.children ?? []).map((mesh) => mesh.alpha);
 
+useHeadlessShaderContext();
 describe('see-through decor', () => {
   it('fades the flagged decor alone, over the rest of its chunk, and draws it solid again', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());

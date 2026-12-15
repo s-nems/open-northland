@@ -3,11 +3,11 @@ import { Texture, TextureSource } from 'pixi.js';
 import { type Browser, chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
-import { type QuadBuffers, writeObjectQuad } from '../../../src/gpu/map-objects/decor-batch.js';
 import {
   CLIP_TABLE_WIDTH,
   DECOR_CLIP_VERTEX_DECLARATIONS,
   DecorClipTable,
+  HIDDEN_CLIP,
 } from '../../../src/gpu/map-objects/decor-clip.js';
 import { type MapObjectSprite, objectFrameIndexAt } from '../../../src/gpu/map-objects/map-object-sprite.js';
 import { FRAME_0 } from './support.js';
@@ -248,35 +248,28 @@ function gpuPlacements(input: {
   return error === gl.NO_ERROR ? placed : `GL error ${error}`;
 }
 
-/** The corners the production quad writer puts down for `frame` at the placement anchor and scale:
- *  position, UV, bounds and drawn per corner, (min, min), (max, min), (max, max), (min, max); a pose
- *  without a frame draws none. */
-function cpuPlacement(frame: AtlasFrame | undefined): number[] {
+/** The corners a sprite of `frame` covers at the placement anchor and scale, its quad the margin wider
+ *  on every side: position, UV, bounds and drawn per corner, (min, min), (max, min), (max, max),
+ *  (min, max), each as a float attribute holds it; a pose without a frame draws none. */
+function spritePlacement(frame: AtlasFrame | undefined): number[] {
   if (frame === undefined) return Array.from({ length: CORNERS }, () => [0, 0, 0, 0, 0, 0, 0, 0, 0]).flat();
-  const frameBounds = new Float32Array(CORNERS * 4);
-  const buffers: QuadBuffers = {
-    positions: new Float32Array(CORNERS * 2),
-    uvs: new Float32Array(CORNERS * 2),
-    frameBounds,
-    pageW: PLACE_PAGE.width,
-    pageH: PLACE_PAGE.height,
-  };
-  const placed: MapObjectSprite = {
-    x: PLACE_ANCHOR[0],
-    y: PLACE_ANCHOR[1],
-    source: PLACE_PAGE,
-    frames: [frame],
-    scale: PLACE_SCALE,
-    decor: true,
-    phase: 0,
-  };
-  writeObjectQuad(buffers, 0, placed, frame, PLACE_MARGIN);
-  return Array.from({ length: CORNERS }, (_, corner) => [
-    ...buffers.positions.subarray(corner * 2, corner * 2 + 2),
-    ...buffers.uvs.subarray(corner * 2, corner * 2 + 2),
-    ...frameBounds.subarray(corner * 4, corner * 4 + 4),
-    1,
-  ]).flat();
+  const [anchorX, anchorY] = PLACE_ANCHOR;
+  const x0 = anchorX + (frame.offsetX - PLACE_MARGIN) * PLACE_SCALE;
+  const y0 = anchorY + (frame.offsetY - PLACE_MARGIN) * PLACE_SCALE;
+  const x1 = x0 + (frame.width + PLACE_MARGIN * 2) * PLACE_SCALE;
+  const y1 = y0 + (frame.height + PLACE_MARGIN * 2) * PLACE_SCALE;
+  const u0 = (frame.x - PLACE_MARGIN) / PLACE_PAGE.width;
+  const v0 = (frame.y - PLACE_MARGIN) / PLACE_PAGE.height;
+  const u1 = (frame.x + frame.width + PLACE_MARGIN) / PLACE_PAGE.width;
+  const v1 = (frame.y + frame.height + PLACE_MARGIN) / PLACE_PAGE.height;
+  const bounds = [frame.x, frame.y, frame.x + frame.width, frame.y + frame.height];
+  const corners = [
+    [x0, y0, u0, v0],
+    [x1, y0, u1, v0],
+    [x1, y1, u1, v1],
+    [x0, y1, u0, v1],
+  ];
+  return corners.flatMap((corner) => [...corner, ...bounds, 1].map(Math.fround));
 }
 
 describe.skipIf(!existsSync(chromium.executablePath()))('decor clip frame pick on the GPU', () => {
@@ -304,7 +297,7 @@ describe.skipIf(!existsSync(chromium.executablePath()))('decor clip frame pick o
     expect(picks).toEqual(expected);
   });
 
-  it('places a clip quad as the CPU writes it, from an entry past the first table row', async () => {
+  it('places a quad as a sprite of its frame stands, from an entry past the first table row', async () => {
     const table = new DecorClipTable();
     const filler = { ...STEP_A, x: 0 };
     for (let i = 0; i < ROW_ENTRIES + 1; i++)
@@ -314,11 +307,15 @@ describe.skipIf(!existsSync(chromium.executablePath()))('decor clip frame pick o
     const phase = 1;
     // Ticks that show the clip's three poses in turn: (tick + phase) % 3.
     const ticks = [2, 0, 1];
-    const cases = ticks.map((tick) => ({
-      clip: [entry, PLACE_FRAMES.length, phase, PLACE_SCALE],
-      anchor: [...PLACE_ANCHOR],
-      tick,
-    }));
+    const cases = [
+      ...ticks.map((tick) => ({
+        clip: [entry, PLACE_FRAMES.length, phase, PLACE_SCALE],
+        anchor: [...PLACE_ANCHOR],
+        tick,
+      })),
+      // A hidden quad draws nothing whatever its clip.
+      { clip: [entry, HIDDEN_CLIP, phase, PLACE_SCALE], anchor: [...PLACE_ANCHOR], tick: ticks[0] ?? 0 },
+    ];
     const data = table.source.resource;
     if (!(data instanceof Float32Array)) throw new Error('expected the table as floats');
     const page = await browser.newPage();
@@ -335,8 +332,9 @@ describe.skipIf(!existsSync(chromium.executablePath()))('decor clip frame pick o
     const quads = cases.map((_, c) =>
       placed.slice(c * CORNERS * PLACED_FLOATS, (c + 1) * CORNERS * PLACED_FLOATS),
     );
-    expect(quads[0]).toEqual(cpuPlacement(PLACE_FRAMES[0]));
+    expect(quads[0]).toEqual(spritePlacement(PLACE_FRAMES[0]));
     expect(drawnOf(quads[1] ?? [])).toEqual([0, 0, 0, 0]);
-    expect(quads[2]).toEqual(cpuPlacement(PLACE_FRAMES[2]));
+    expect(quads[2]).toEqual(spritePlacement(PLACE_FRAMES[2]));
+    expect(drawnOf(quads[3] ?? [])).toEqual([0, 0, 0, 0]);
   });
 });

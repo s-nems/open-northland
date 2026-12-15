@@ -4,14 +4,13 @@ import { WEATHER_SECTOR_NODES } from '../../../src/data/weather/field.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
-import { FRAME_0 } from './support.js';
+import { FRAME_0, quadField } from './support.js';
 
 /**
  * Shaded flat decor takes the snow cover of the ground it stands on: the quad carries its anchor once at
  * build, and one shared switch turns the dusting on for every batch without touching a quad again.
  */
 
-const VERTICES_PER_QUAD = 4;
 const ANCHOR_FLOATS = 2;
 const LIFT = 6;
 
@@ -38,17 +37,12 @@ function onlyBodyMesh(layer: MapObjectLayer): Mesh {
 useHeadlessShaderContext();
 
 describe('decor weather cover', () => {
-  it('writes each quad its drawn feet anchor, constant over its four vertices', () => {
+  it('writes each quad its drawn feet anchor', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());
     layer.set([shadedDecor(10, 20), shadedDecor(30, 40)]);
-    const anchors = onlyBodyMesh(layer).geometry.getBuffer('aAnchor').data;
-    expect(anchors).toHaveLength(2 * VERTICES_PER_QUAD * ANCHOR_FLOATS);
-    expect([...anchors.slice(0, ANCHOR_FLOATS)]).toEqual([10, 20 - LIFT]);
-    const secondQuad = VERTICES_PER_QUAD * ANCHOR_FLOATS;
-    expect([...anchors.slice(secondQuad + ANCHOR_FLOATS, secondQuad + 2 * ANCHOR_FLOATS)]).toEqual([
-      30,
-      40 - LIFT,
-    ]);
+    const mesh = onlyBodyMesh(layer);
+    expect(quadField(mesh, 'aAnchor', 0, ANCHOR_FLOATS)).toEqual([10, 20 - LIFT]);
+    expect(quadField(mesh, 'aAnchor', 1, ANCHOR_FLOATS)).toEqual([30, 40 - LIFT]);
     layer.destroy();
   });
 

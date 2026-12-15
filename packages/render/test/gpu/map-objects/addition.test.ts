@@ -1,8 +1,9 @@
-import { Container, Texture } from 'pixi.js';
+import { Container, Mesh, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import { FRAME_0, WIDE } from './support.js';
+import { useHeadlessShaderContext } from '../../support/shader-context.js';
+import { drawnDecorQuad, FRAME_0, WIDE } from './support.js';
 
 const object = (x: number, decor: boolean): MapObjectSprite => ({
   x,
@@ -14,6 +15,7 @@ const object = (x: number, decor: boolean): MapObjectSprite => ({
   phase: 0,
 });
 
+useHeadlessShaderContext();
 describe('incremental map objects', () => {
   it('rebuilds only the changed decor block and never resurrects removed objects', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());
@@ -29,10 +31,9 @@ describe('incremental map objects', () => {
     layer.add([object(30, true)]);
     const updated = layer.decorContainer.children.find((chunk) => chunk !== untouched);
     const mesh = updated?.children[0];
-    expect(mesh).toBeDefined();
-    const positions = (mesh as unknown as { geometry: { positions: Float32Array } }).geometry.positions;
-    expect(positions.length).toBe(16);
-    expect(positions[0]).toBe(20);
+    if (!(mesh instanceof Mesh)) throw new Error('expected a decor mesh');
+    expect(mesh.geometry.instanceCount).toBe(2);
+    expect(drawnDecorQuad(mesh, 0)?.positions[0]).toBe(20);
     layer.destroy();
   });
 

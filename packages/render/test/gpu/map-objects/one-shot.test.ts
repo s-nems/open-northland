@@ -4,6 +4,7 @@ import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { objectFrameIndexAt } from '../../../src/gpu/map-objects/map-object-sprite.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
+import { useHeadlessShaderContext } from '../../support/shader-context.js';
 import { decorUVs, FRAME_0, FRAME_1, tallSprites, WIDE } from './support.js';
 
 /** The third clip frame and the resting still, told apart from the clip's by their atlas `x`. */
@@ -31,6 +32,7 @@ function clip(decor: boolean, rest: MapObjectSprite | null): MapObjectSprite {
   };
 }
 
+useHeadlessShaderContext();
 describe('one-shot map-object clips', () => {
   it('play each frame for one tick from their start and hold the ends, ignoring the loop phase', () => {
     const obj = clip(false, null);
