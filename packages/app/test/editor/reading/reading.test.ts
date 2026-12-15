@@ -75,7 +75,7 @@ describe('a row read again after an edit', () => {
       model.setDocument(
         null,
         'script',
-        { ...model.main.script, folders: [{ id: 'f1', label: 'Start', rules }] },
+        { ...model.main.script, folders: [{ id: 'f1', label: 'Start', rules: [...rules] }] },
         ['rules'],
       );
       expect(rows(reading)).toEqual(rows(readingOf()));
