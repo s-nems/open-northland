@@ -110,6 +110,8 @@ export class BindStamp {
   private drawRotation = Number.NaN;
   /** `null` for the placeholder marker. */
   private layers: ResolvedLayer[] | null = [];
+  /** Each bound layer's `dx` and `dy`: a moved copy keeps its identity while they change in place. */
+  private readonly offsets: number[] = [];
   /** The item fields the bind and the depth key read besides the layers: a new draw item of an
    *  unchanged entity, which every scene build brings, binds nothing new while they hold. */
   private kind: DrawItem['kind'] | undefined;
@@ -210,7 +212,13 @@ export class BindStamp {
     const bound = this.layers;
     if (layers === null || bound === null) return layers === bound;
     if (layers.length !== bound.length) return false;
-    for (let i = 0; i < layers.length; i++) if (layers[i] !== bound[i]) return false;
+    const offsets = this.offsets;
+    for (let i = 0; i < layers.length; i++) {
+      const layer = layers[i];
+      if (layer !== bound[i]) return false;
+      if (layer?.movedFrom !== undefined && (layer.dx !== offsets[2 * i] || layer.dy !== offsets[2 * i + 1]))
+        return false;
+    }
     return true;
   }
 
@@ -248,10 +256,13 @@ export class BindStamp {
     const bound = this.layers ?? [];
     // A length write is a runtime call even when it changes nothing.
     if (bound.length !== layers.length) bound.length = layers.length;
+    const offsets = this.offsets;
     for (let i = 0; i < layers.length; i++) {
       const layer = layers[i];
       if (layer === undefined) continue;
       bound[i] = layer;
+      offsets[2 * i] = layer.dx ?? 0;
+      offsets[2 * i + 1] = layer.dy ?? 0;
       if (layer.shear !== undefined) this.sheared = true;
       if (layer.clocked === true) this.looped = true;
     }

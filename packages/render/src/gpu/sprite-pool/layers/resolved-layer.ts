@@ -90,6 +90,9 @@ export interface ResolvedLayer {
 
 const NO_LAYERS: readonly ResolvedLayer[] = [];
 
+/** A {@link ResolvedLayer.movedFrom} copy, rewritten in place by each resolve that draws it. */
+type MovedLayer = { -readonly [K in keyof ResolvedLayer]: ResolvedLayer[K] };
+
 /**
  * A resolve's output list, refilled every frame without reallocating: emptying a JS array by
  * `length = 0` releases its backing store, so this overwrites the last resolve's entries by index and
@@ -98,6 +101,8 @@ const NO_LAYERS: readonly ResolvedLayer[] = [];
 export class LayerBuffer {
   private readonly layers: ResolvedLayer[] = [];
   private count = 0;
+  /** Per base record, its moved copies by their order among that base's copies in one resolve. */
+  private readonly moved = new Map<ResolvedLayer, MovedLayer[]>();
 
   get length(): number {
     return this.count;
@@ -109,6 +114,28 @@ export class LayerBuffer {
 
   push(layer: ResolvedLayer): void {
     this.layers[this.count++] = layer;
+  }
+
+  /**
+   * Push `base` drawn at its own offset `(dx, dy)` as the `nth` copy of it this resolve. The copy is this
+   * buffer's for good and is rewritten in place, so it keeps its identity while its base holds and
+   * changes it with the base; a sprite that bound it reads the change through `movedFrom`.
+   */
+  pushMoved(base: ResolvedLayer, nth: number, dx: number, dy: number): void {
+    let copies = this.moved.get(base);
+    if (copies === undefined) {
+      copies = [];
+      this.moved.set(base, copies);
+    }
+    let copy = copies[nth];
+    if (copy === undefined) {
+      copy = { ...base, dx, dy, movedFrom: base };
+      copies[nth] = copy;
+    } else {
+      copy.dx = dx;
+      copy.dy = dy;
+    }
+    this.push(copy);
   }
 
   /** The layers pushed since {@link reset}, valid until the next one. An empty resolve returns a shared
