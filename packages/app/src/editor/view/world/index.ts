@@ -166,6 +166,8 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
   let behind = false;
   let idle: (() => void)[] = [];
   let disposed = false;
+  /** Whether the worker failed or faulted, after which no later host takes it over. */
+  let failed = false;
   let asked = 0;
   const builds = new WeakMap<EditorWorld, number>();
   /** The world the worker posted last with its build's number, which the next one's post changes; null
@@ -212,6 +214,7 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
     // A worker that failed answers nothing it was asked.
     for (const { reject } of unanswered.values()) reject(error);
     unanswered.clear();
+    failed = true;
     resync();
     fail(error);
   });
@@ -227,6 +230,7 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
       return;
     }
     if (message.kind === 'fault') {
+      failed = true;
       resync();
       fail(errorFromWire(message.fault.error));
       return;
@@ -301,8 +305,9 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
     park() {
       if (disposed) return null;
       disposed = true;
-      // A worker still building or answering would tell its answer to the host that takes it over.
-      if (building !== null || waiting || unanswered.size > 0) {
+      // A worker still building or answering would tell its answer to the host that takes it over, and
+      // one that failed may answer none.
+      if (failed || building !== null || waiting || unanswered.size > 0) {
         port.close();
         return null;
       }

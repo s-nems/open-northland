@@ -271,6 +271,18 @@ describe("the editor world's host", () => {
     expect(after).toEqual([WORLD]);
   });
 
+  it('ends a worker parked after it failed, which the next host does not take over', () => {
+    for (const fail of [
+      (worker: FakeWorker) => worker.failToLoad(),
+      (worker: FakeWorker) => worker.failToRead(),
+    ]) {
+      const failed = hostOf([]);
+      fail(failed.worker);
+      expect(failed.host.park()).toBeNull();
+      expect(failed.worker.terminated).toBe(true);
+    }
+  });
+
   it('ends a worker parked while it builds, and one parked for other content', () => {
     const building = hostOf([{ terrain: null, script: SCRIPT, entities: null }]);
     building.host.request();
