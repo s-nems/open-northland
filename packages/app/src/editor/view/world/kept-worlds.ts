@@ -4,7 +4,8 @@ import type { EditorWorld } from './build.js';
 import { samePlain } from './same-plain.js';
 
 /** Editor design value: how many worlds of the documents of late requests the builder keeps, which an
- *  undo or a redo back to them gets without a build. Each holds about 13 MB on a 650 x 650 map. */
+ *  undo or a redo back to them gets without a build. Sharing their equal parts, each holds what it
+ *  changed, about 8 MB for a unit moved on a 650 x 650 map. */
 export const KEPT_WORLDS = 3;
 
 /** What a world is built of: the terrain's lanes by their key, and the rest whole. */
@@ -23,6 +24,8 @@ export interface KeptWorlds {
   find(documents: WorldDocuments): EditorWorld | null;
   /** Keeps `world` of `documents` as the newest, letting the oldest go past {@link KEPT_WORLDS}. */
   keep(documents: WorldDocuments, world: EditorWorld): void;
+  /** The newest world kept; null for none. */
+  newest(): EditorWorld | null;
   clear(): void;
 }
 
@@ -47,6 +50,7 @@ export function createKeptWorlds(): KeptWorlds {
       kept.push({ documents, world });
       if (kept.length > KEPT_WORLDS) kept.shift();
     },
+    newest: () => kept.at(-1)?.world ?? null,
     clear() {
       kept.length = 0;
     },

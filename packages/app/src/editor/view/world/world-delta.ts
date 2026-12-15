@@ -125,6 +125,37 @@ function appliedEntities(before: WorldSnapshot | undefined, delta: EntitiesDelta
   return { tick: delta.tick, events: delta.events, entities };
 }
 
+/**
+ * `world` with every part, node facts' lane and entity equal to the one of `before` taken from it, so
+ * worlds kept side by side hold what they share once and a later delta finds it by identity.
+ */
+export function sharedWith(before: EditorWorld | null, world: EditorWorld): EditorWorld {
+  if (before === null) return world;
+  const shared = <Value>(held: Value, made: Value): Value => (samePlain(held, made) ? held : made);
+  const held = new Map(before.snapshot.entities.map((entity) => [entity.id, entity]));
+  const entities = world.snapshot.entities.map((entity) => shared(held.get(entity.id) ?? entity, entity));
+  const { hexes } = world;
+  return {
+    snapshot: { ...world.snapshot, entities },
+    pooledNodes: shared(before.pooledNodes, world.pooledNodes),
+    sandboxLooks: shared(before.sandboxLooks, world.sandboxLooks),
+    missions: shared(before.missions, world.missions),
+    landscapeEdits: shared(before.landscapeEdits, world.landscapeEdits),
+    hexes: {
+      ...hexes,
+      facts: shared(before.hexes.facts, hexes.facts),
+      ground: shared(before.hexes.ground, hexes.ground),
+      taken: shared(before.hexes.taken, hexes.taken),
+      takerEntities: shared(before.hexes.takerEntities, hexes.takerEntities),
+      takerLandscapes: shared(before.hexes.takerLandscapes, hexes.takerLandscapes),
+    },
+    groundEdges: shared(before.groundEdges, world.groundEdges),
+    resourceGoods: shared(before.resourceGoods, world.resourceGoods),
+    resourceGraphics: shared(before.resourceGraphics, world.resourceGraphics),
+    minimapObjects: shared(before.minimapObjects, world.minimapObjects),
+  };
+}
+
 /** `world` as it crosses after `before`, the world posted last, or whole after none. */
 export function worldDelta(before: EditorWorld | null, world: EditorWorld): EditorWorldDelta {
   const parts: Partial<Record<WholeParts, unknown>> = {};

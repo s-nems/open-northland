@@ -20,6 +20,7 @@ import { buildEditorWorld, type EditorWorld } from './build.js';
 import { createKeptWorlds, type WorldDocuments } from './kept-worlds.js';
 import { createTerrainKey, type TerrainKey } from './terrain-key.js';
 import { type LoweredChange, loweredChangeOf, patchedTerrain, type TerrainPost } from './terrain-post.js';
+import { sharedWith } from './world-delta.js';
 
 /** What every world of one opened map is built on. */
 export interface EditorWorldContent {
@@ -139,10 +140,11 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
       return held;
     }
     const made = buildOf(documents, terrain);
-    worlds.keep(documents, made.world);
+    const world = sharedWith(worlds.newest(), made.world);
+    worlds.keep(documents, world);
     newest = { documents, sim: made.sim };
     holdsNewest = true;
-    return made.world;
+    return world;
   };
 
   return Object.assign(build, {
