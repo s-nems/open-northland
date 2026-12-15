@@ -10,7 +10,7 @@ import {
   settlerTradeLog,
 } from '../../../components/index.js';
 import { insertSortedById, removeSortedById } from '../../../core/sorted-id.js';
-import { stepCache } from '../../../ecs/step-caches.js';
+import { stepCache, stepFeeds } from '../../../ecs/step-caches.js';
 import type { ChangeFeed, Entity, World } from '../../../ecs/world.js';
 import type { BlockLanes, BlockOverlay } from '../../../nav/block-overlay.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
@@ -92,6 +92,10 @@ interface PostIndex extends UnitWalkBlocks, StandingPostGrid {
 }
 
 const indexes = stepCache<World, PostIndex>();
+const postFeeds = stepFeeds((world: World) => ({
+  feed: world.watchChanges([Owner, Settler, Position, PathFollow, PathRequest], [PathRequest, Owner]),
+  moves: watchNodeMoves(world),
+}));
 const postId = (post: Post): number => post.entity;
 
 /** The node, player and post count of every standing collider, brought up to date. */
@@ -112,10 +116,7 @@ function postIndex(world: World, content: ContentSet, terrain: TerrainGraph): Po
 
 function rebuild(world: World, content: ContentSet, terrain: TerrainGraph): PostIndex {
   const held = indexes.get(world);
-  const feed =
-    held?.feed ??
-    world.watchChanges([Owner, Settler, Position, PathFollow, PathRequest], [PathRequest, Owner]);
-  const moves = held?.moves ?? watchNodeMoves(world);
+  const { feed, moves } = postFeeds(world);
   feed.drain(() => {});
   moves.drain(() => {});
   settlerTradeLog(world, 'standingPosts').clear();

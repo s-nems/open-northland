@@ -18,7 +18,7 @@ import {
   StayPoint,
 } from '../../components/index.js';
 import { includesSortedId, insertSortedById } from '../../core/sorted-id.js';
-import { stepCache } from '../../ecs/step-caches.js';
+import { stepCache, stepFeeds } from '../../ecs/step-caches.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { territoryRangeIn } from '../livestock/assignment.js';
@@ -418,6 +418,11 @@ export class GrazingFields {
 }
 
 const indexes = stepCache<World, GrazingFields>();
+const fieldFeeds = stepFeeds<World, FieldFeeds>((world) => ({
+  animals: world.watchChanges(ANIMAL_MEMBERSHIP, []),
+  roles: world.watchChanges(ROLE_MEMBERSHIP, ROLE_VALUES),
+  moves: watchNodeMoves(world),
+}));
 
 /** `world`'s grazing fields, brought up to date. Valid until the next call; never mutate it. */
 export function grazingFields(world: World, content: ContentSet, terrain: TerrainGraph): GrazingFields {
@@ -426,16 +431,7 @@ export function grazingFields(world: World, content: ContentSet, terrain: Terrai
     held.update();
     return held;
   }
-  const fields = new GrazingFields(
-    world,
-    content,
-    terrain,
-    held?.feeds ?? {
-      animals: world.watchChanges(ANIMAL_MEMBERSHIP, []),
-      roles: world.watchChanges(ROLE_MEMBERSHIP, ROLE_VALUES),
-      moves: watchNodeMoves(world),
-    },
-  );
+  const fields = new GrazingFields(world, content, terrain, fieldFeeds(world));
   if (held === undefined)
     world.registerCacheVerifier('grazingFields', () => indexes.get(world)?.verify() ?? []);
   indexes.set(world, fields);
