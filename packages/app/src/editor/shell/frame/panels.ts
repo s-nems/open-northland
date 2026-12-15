@@ -1,5 +1,6 @@
 import { STAGES, type StageId } from '@open-northland/editor/model';
 import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
+import { closeListsWithin } from '../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 
 export interface StagePanels {
@@ -68,7 +69,11 @@ export function createStagePanels(
   return {
     element: panel,
     show(stage) {
-      for (const { stage: own, section } of sections) setHidden(section, own !== stage);
+      for (const { stage: own, section } of sections) {
+        // A hidden stage keeps its layout, so its open lists would stay open out of sight.
+        if (own !== stage && !section.hidden) closeListsWithin(section);
+        setHidden(section, own !== stage);
+      }
     },
     stretches: (stage) => contents[stage].stretches === true,
     focusFirst(stage) {

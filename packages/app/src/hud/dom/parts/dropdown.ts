@@ -59,6 +59,15 @@ const TYPE_AHEAD_RESET_MS = 700;
 
 const isGroup = <T extends string>(entry: DropdownEntry<T>): entry is DropdownGroup<T> => 'group' in entry;
 
+/** Each open list by its field, with what closes it. */
+const openLists = new Map<HTMLElement, () => void>();
+
+/** Closes every open list whose field stands inside `container`, as one a hidden part takes out of
+ *  sight: a part hidden without `display: none` keeps the field's size, so no resize closes the list. */
+export function closeListsWithin(container: Element): void {
+  for (const [field, close] of openLists) if (container.contains(field)) close();
+}
+
 /** How a face shows goods: the painter, and whether a choice without a good keeps an empty icon slot so
  *  the list's labels line up under the pictured ones. */
 interface FaceIcons {
@@ -301,6 +310,7 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
   };
   let watchField: ResizeObserver | null = null;
   const stopWatching = (): void => {
+    openLists.delete(root);
     button.setAttribute('aria-expanded', 'false');
     watchField?.disconnect();
     window.removeEventListener('scroll', onScroll, true);
@@ -332,6 +342,7 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
       return;
     }
     button.setAttribute('aria-expanded', 'true');
+    openLists.set(root, close);
     watchField ??= new ResizeObserver(onFieldResize);
     watchField.observe(root);
     window.addEventListener('scroll', onScroll, true);
