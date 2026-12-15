@@ -1,15 +1,16 @@
-import { GROUND_VOID, HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
+import {
+  GROUND_VOID,
+  HEX_EDGE,
+  HEX_EDGE_COUNT,
+  hexEdgeNeighbourX,
+  hexEdgeNeighbourY,
+} from '@open-northland/data';
 
 const EVEN_ROW = 0;
 const ODD_ROW = 1;
-/** Each edge's column step from an even and from an odd row, and its row step. */
-const EDGE_DX_EVEN = Int8Array.from({ length: HEX_EDGE_COUNT }, (_, edge) =>
-  hexEdgeNeighbourX(0, EVEN_ROW, edge),
-);
-const EDGE_DX_ODD = Int8Array.from({ length: HEX_EDGE_COUNT }, (_, edge) =>
-  hexEdgeNeighbourX(0, ODD_ROW, edge),
-);
-const EDGE_DY = Int8Array.from({ length: HEX_EDGE_COUNT }, (_, edge) => hexEdgeNeighbourY(0, edge));
+/** How far west and east of a node its neighbours in the row above lie, on an even and an odd row. */
+const NORTH_WEST_REACH = [EVEN_ROW, ODD_ROW].map((row) => -hexEdgeNeighbourX(0, row, HEX_EDGE.NORTH_WEST));
+const NORTH_EAST_REACH = [EVEN_ROW, ODD_ROW].map((row) => hexEdgeNeighbourX(0, row, HEX_EDGE.NORTH_EAST));
 
 /** The continent of a void node and of a region too small to be one. */
 export const NO_CONTINENT = 0;
@@ -25,62 +26,95 @@ export const MIN_CONTINENT_NODES = 20;
  * (`groundLattice`): nodes of one kind joined across the six lattice neighbours, without the edge
  * rule and without the map frame. Void and regions under {@link MIN_CONTINENT_NODES} nodes are
  * {@link NO_CONTINENT}; the others are numbered from 1 in row-major order of their first node.
+ *
+ * The regions are joined over runs, the nodes of one kind side by side in a row, so the cost follows
+ * the runs, not each node's six neighbours.
  */
 export function continentLabels(
   kinds: ArrayLike<number>,
   nodeWidth: number,
   nodeHeight: number,
 ): Uint32Array {
-  const count = nodeWidth * nodeHeight;
-  const offsetsOf = (dxs: Int8Array) =>
-    Int32Array.from(dxs, (dx, edge) => (EDGE_DY[edge] ?? 0) * nodeWidth + dx);
-  const evenOffsets = offsetsOf(EDGE_DX_EVEN);
-  const oddOffsets = offsetsOf(EDGE_DX_ODD);
-  // Each node's region, 1-based, renumbered into continents once every region's size is known.
-  const labels = new Uint32Array(count);
-  const stack = new Uint32Array(count);
-  const continentOfRegion: number[] = [NO_CONTINENT];
-  let continents = 0;
-  for (let first = 0; first < count; first++) {
-    if (labels[first] !== 0) continue;
-    const kind = kinds[first];
-    const region = continentOfRegion.length;
-    labels[first] = region;
-    stack[0] = first;
-    let top = 1;
-    let size = 0;
-    while (top > 0) {
-      top--;
-      const node = stack[top] ?? 0;
-      size++;
-      const hx = node % nodeWidth;
-      const hy = (node - hx) / nodeWidth;
-      const even = (hy & 1) === 0;
-      // Off the border every neighbour lies on the map, a fixed offset away.
-      const inner = hx > 0 && hy > 0 && hx < nodeWidth - 1 && hy < nodeHeight - 1;
-      const dxs = even ? EDGE_DX_EVEN : EDGE_DX_ODD;
-      const offsets = even ? evenOffsets : oddOffsets;
-      for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
-        let next = node + (offsets[edge] ?? 0);
-        if (!inner) {
-          const x = hx + (dxs[edge] ?? 0);
-          const y = hy + (EDGE_DY[edge] ?? 0);
-          if (x < 0 || y < 0 || x >= nodeWidth || y >= nodeHeight) continue;
-          next = y * nodeWidth + x;
-        }
-        if (labels[next] !== 0 || kinds[next] !== kind) continue;
-        labels[next] = region;
-        stack[top] = next;
-        top++;
-      }
+  const runs = countRuns(kinds, nodeWidth, nodeHeight);
+  // Each run's first and last node, and its union-find parent: a region's root is its first run.
+  const runFirst = new Int32Array(runs);
+  const runLast = new Int32Array(runs);
+  const parent = new Int32Array(runs);
+  const rootOf = (run: number): number => {
+    let at = run;
+    while ((parent[at] ?? at) !== at) {
+      const up = parent[at] ?? at;
+      parent[at] = parent[up] ?? up;
+      at = up;
     }
-    const isContinent = kind !== GROUND_VOID && size >= MIN_CONTINENT_NODES;
-    if (isContinent) continents++;
-    continentOfRegion.push(isContinent ? continents : NO_CONTINENT);
+    return at;
+  };
+  let run = 0;
+  let aboveFirst = 0;
+  let aboveEnd = 0;
+  for (let hy = 0; hy < nodeHeight; hy++) {
+    const rowStart = hy * nodeWidth;
+    const rowFirst = run;
+    const westReach = NORTH_WEST_REACH[hy & 1] ?? 0;
+    const eastReach = NORTH_EAST_REACH[hy & 1] ?? 0;
+    let probe = aboveFirst;
+    for (let hx = 0; hx < nodeWidth; ) {
+      const kind = kinds[rowStart + hx];
+      let last = hx;
+      while (last + 1 < nodeWidth && kinds[rowStart + last + 1] === kind) last++;
+      runFirst[run] = rowStart + hx;
+      runLast[run] = rowStart + last;
+      parent[run] = run;
+      if (hy > 0) {
+        const from = rowStart - nodeWidth + hx - westReach;
+        const to = rowStart - nodeWidth + last + eastReach;
+        while (probe < aboveEnd && (runLast[probe] ?? 0) < from) probe++;
+        for (let above = probe; above < aboveEnd && (runFirst[above] ?? 0) <= to; above++) {
+          if (kinds[runFirst[above] ?? 0] !== kind) continue;
+          const a = rootOf(above);
+          const b = rootOf(run);
+          if (a < b) parent[b] = a;
+          else if (b < a) parent[a] = b;
+        }
+      }
+      run++;
+      hx = last + 1;
+    }
+    aboveFirst = rowFirst;
+    aboveEnd = run;
   }
-  for (let node = 0; node < count; node++)
-    labels[node] = continentOfRegion[labels[node] ?? 0] ?? NO_CONTINENT;
+  const size = new Int32Array(runs);
+  for (let at = 0; at < runs; at++) {
+    const root = rootOf(at);
+    parent[at] = root;
+    size[root] = (size[root] ?? 0) + (runLast[at] ?? 0) - (runFirst[at] ?? 0) + 1;
+  }
+  // Roots come in the row-major order of their regions' first nodes, each before its region's runs.
+  const continentOfRoot = new Uint32Array(runs);
+  const labels = new Uint32Array(nodeWidth * nodeHeight);
+  let continents = 0;
+  for (let at = 0; at < runs; at++) {
+    const root = parent[at] ?? at;
+    if (root === at) {
+      const isContinent = kinds[runFirst[at] ?? 0] !== GROUND_VOID && (size[at] ?? 0) >= MIN_CONTINENT_NODES;
+      if (isContinent) continentOfRoot[at] = ++continents;
+    }
+    const continent = continentOfRoot[root] ?? NO_CONTINENT;
+    if (continent !== NO_CONTINENT) labels.fill(continent, runFirst[at], (runLast[at] ?? 0) + 1);
+  }
   return labels;
+}
+
+/** How many runs of one kind the rows of the lattice hold. */
+function countRuns(kinds: ArrayLike<number>, nodeWidth: number, nodeHeight: number): number {
+  let runs = 0;
+  for (let hy = 0; hy < nodeHeight; hy++) {
+    const rowStart = hy * nodeWidth;
+    if (nodeWidth > 0) runs++;
+    for (let node = rowStart + 1; node < rowStart + nodeWidth; node++)
+      if (kinds[node] !== kinds[node - 1]) runs++;
+  }
+  return runs;
 }
 
 /** No search side has visited a node. */

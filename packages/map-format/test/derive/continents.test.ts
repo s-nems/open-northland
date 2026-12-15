@@ -1,6 +1,18 @@
-import { GROUND_LAND, GROUND_VOID, GROUND_WATER } from '@open-northland/data';
+import {
+  GROUND_LAND,
+  GROUND_VOID,
+  GROUND_WATER,
+  HEX_EDGE_COUNT,
+  hexEdgeNeighbourX,
+  hexEdgeNeighbourY,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { continentLabels, NO_CONTINENT, nodeContinents } from '../../src/derive/continents.js';
+import {
+  continentLabels,
+  MIN_CONTINENT_NODES,
+  NO_CONTINENT,
+  nodeContinents,
+} from '../../src/derive/continents.js';
 
 const KIND_OF: Readonly<Record<string, number>> = { L: GROUND_LAND, W: GROUND_WATER, V: GROUND_VOID };
 
@@ -28,6 +40,25 @@ describe('continent labels', () => {
       '00000000000000000000',
       '00000000000000000000',
     ]);
+  });
+
+  it('numbers the regions as a flood from each first node does, over random lattices', () => {
+    let state = SEED;
+    const draw = (n: number): number => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return state % n;
+    };
+    for (let lattice = 0; lattice < LATTICES; lattice++) {
+      const width = 1 + draw(40);
+      const height = 1 + draw(40);
+      // Each node copies the kind west or north of it, or draws one: blobs, strips and single nodes.
+      const kinds: number[] = [];
+      for (let node = 0; node < width * height; node++) {
+        const copied = draw(2) === 0 ? kinds[node - 1] : kinds[node - width];
+        kinds.push(draw(BLOB_ODDS) === 0 || copied === undefined ? draw(3) : copied);
+      }
+      expect([...continentLabels(kinds, width, height)]).toEqual(floodLabels(kinds, width, height));
+    }
   });
 
   it('tells nodes apart as the labels do, over random lattices', () => {
@@ -74,3 +105,37 @@ const LATTICES = 300;
 const BLOB_ODDS = 3;
 const BLOBS = 12;
 const MAX_NODES = 12;
+
+/** The definition of the continents, one flood per region from its first node. */
+function floodLabels(kinds: readonly number[], width: number, height: number): number[] {
+  const region = kinds.map(() => 0);
+  const sizes = [0];
+  for (let first = 0; first < kinds.length; first++) {
+    if (region[first] !== 0) continue;
+    const id = sizes.length;
+    const stack = [first];
+    region[first] = id;
+    let size = 0;
+    for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+      size++;
+      const hx = node % width;
+      const hy = (node - hx) / width;
+      for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+        const x = hexEdgeNeighbourX(hx, hy, edge);
+        const y = hexEdgeNeighbourY(hy, edge);
+        const next = y * width + x;
+        if (x < 0 || y < 0 || x >= width || y >= height || region[next] !== 0) continue;
+        if (kinds[next] !== kinds[node]) continue;
+        region[next] = id;
+        stack.push(next);
+      }
+    }
+    sizes.push(kinds[first] === GROUND_VOID ? 0 : size);
+  }
+  const numbers = sizes.map(() => NO_CONTINENT);
+  let continents = 0;
+  sizes.forEach((size, id) => {
+    if (size >= MIN_CONTINENT_NODES) numbers[id] = ++continents;
+  });
+  return region.map((id) => numbers[id] ?? NO_CONTINENT);
+}
