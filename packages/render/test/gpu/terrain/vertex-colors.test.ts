@@ -8,7 +8,7 @@ import { useHeadlessShaderContext } from '../../support/shader-context.js';
 useHeadlessShaderContext();
 
 function meshes(layer: TerrainLayer): Mesh[] {
-  return layer.container.children.flatMap((chunk) =>
+  return layer.blocks.children.flatMap((chunk) =>
     chunk.children.filter((child): child is Mesh => child instanceof Mesh),
   );
 }

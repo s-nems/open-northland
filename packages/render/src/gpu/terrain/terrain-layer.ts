@@ -13,6 +13,7 @@ import {
   type WaterField,
   WaterGrid,
 } from '../../data/terrain/index.js';
+import { BlockDraw } from './block-draw.js';
 import { BlockWriter } from './block-writer.js';
 import { flatMesher } from './build-flat.js';
 import { texturedMesher } from './build-ground.js';
@@ -71,12 +72,18 @@ interface MapGround {
 }
 
 export class TerrainLayer {
-  /** Its own Pixi render group: a block shown or hidden by {@link cull}, on a pan or for each portrait
-   *  inset's re-cull, rebuilds this short list of block meshes instead of the whole world's. */
+  /** The map's ground blocks and its road blocks, each a container of meshes, in the order they draw.
+   *  They stay out of the scene graph: a block shown or hidden by {@link cull}, on a pan or for each
+   *  portrait inset's re-cull, changes no instructions. */
+  readonly blocks = new Container();
+  readonly roadBlocks = new Container();
+  /** The render groups that draw the shown blocks, each in one custom draw. */
   readonly container = new Container({ isRenderGroup: true });
   readonly roadContainer = new Container({ isRenderGroup: true });
   /** The ground and the roads as the world mounts them, each in its row-depth pass. */
   readonly depthPasses = new RowDepthPasses(this.container, this.roadContainer);
+  private readonly groundDraw = new BlockDraw(this.blocks);
+  private readonly roadDraw = new BlockDraw(this.roadBlocks);
   private map: MapGround | null = null;
   private readonly vertexColors = new TerrainVertexColors();
   /** The grass default until a map is loaded. */
@@ -95,6 +102,11 @@ export class TerrainLayer {
   /** The map's weather cover, off until {@link setWeatherCover} hands it a grid. */
   private readonly cover = new TerrainCover((binding) => this.rebindCover(binding));
   private culled: Viewport | null = null;
+
+  constructor() {
+    this.container.addChild(this.groundDraw);
+    this.roadContainer.addChild(this.roadDraw);
+  }
 
   setEnhancedSampling(enabled: boolean): void {
     this.enhancedSampling = enabled;
@@ -146,7 +158,7 @@ export class TerrainLayer {
       textures !== undefined
         ? texturedMesher(terrain, textures, elevation, brightness, lane, writer)
         : flatMesher(terrain, elevation, brightness, lane, writer);
-    const blocks = new GroundBlocks(this.container, terrain, elevation, mesher, meshing);
+    const blocks = new GroundBlocks(this.blocks, terrain, elevation, mesher, meshing);
     this.map = { terrain, elevation, shading, lane, materials, blocks, water };
     this.vertexColors.reset(2 * terrain.width, 2 * terrain.height);
     for (const chunk of blocks.chunks()) this.bindColours(chunk);
@@ -159,7 +171,7 @@ export class TerrainLayer {
         materials,
         [...blocks.chunks()],
         this.roadNodes,
-        this.roadContainer,
+        this.roadBlocks,
       );
     }
   }

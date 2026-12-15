@@ -20,6 +20,7 @@ import {
   setWorldShadowStyle,
   worldShadowStyle,
 } from '../../../src/gpu/pixel-art/registry.js';
+import { BlockDraw } from '../../../src/gpu/terrain/block-draw.js';
 import { buildGroundMask } from '../../../src/gpu/weather/ground-mask.js';
 import { BASELINE_ENHANCEMENTS, WorldRenderer } from '../../../src/gpu/world-renderer/index.js';
 import { mountPainterOrder, type WorldSceneLayers } from '../../../src/gpu/world-renderer/painter-order.js';
@@ -114,13 +115,15 @@ function spritesUnder(root: Container): Sprite[] {
   return found;
 }
 
-/** The shared water uniform group of the first shaded terrain mesh under `root`. */
+/** The shared water uniform group of the first shaded terrain mesh under `root`, the blocks a terrain
+ *  draw holds out of the graph included. */
 function waveUniformsUnder(root: Container): UniformGroup {
   const pending: Container[] = [root];
   for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
     const group = node instanceof Mesh ? node.shader?.resources.waveVars : undefined;
     if (group instanceof UniformGroup) return group;
     pending.push(...node.children);
+    if (node instanceof BlockDraw) pending.push(...node.blocks.children);
   }
   throw new Error('no shaded terrain mesh');
 }

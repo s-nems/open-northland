@@ -11,7 +11,7 @@ import { useHeadlessShaderContext } from '../../support/shader-context.js';
 useHeadlessShaderContext();
 
 function meshOf(layer: TerrainLayer): Mesh {
-  const mesh = layer.container.children[0]?.children[0];
+  const mesh = layer.blocks.children[0]?.children[0];
   if (!(mesh instanceof Mesh)) throw new Error('Missing terrain mesh');
   return mesh;
 }
@@ -134,7 +134,7 @@ describe('terrain footprint sampling', () => {
       expect(group.uniforms.uEnhancedSampling).toBe(0);
       expect(group.uniforms.uEnhancedWater).toBe(1);
       expect(meshOf(layer)).toBe(mesh);
-      expect(layer.container.children[0]?.children).toHaveLength(1);
+      expect(layer.blocks.children[0]?.children).toHaveLength(1);
       layer.setEnhancedSampling(true);
       layer.set(terrain, textures);
       expect(meshOf(layer).shader?.resources.waveVars.uniforms.uEnhancedSampling).toBe(1);
@@ -246,7 +246,7 @@ describe('terrain page merging', () => {
         cellFor: (typeId: number) => ({ pageKey: `ground${typeId}`, rect: { x: 0, y: 0, w: 63, h: 63 } }),
       },
     );
-    expect(layer.container.children[0]?.children).toHaveLength(1);
+    expect(layer.blocks.children[0]?.children).toHaveLength(1);
     const mesh = meshOf(layer);
     // Batches keep first-seen order: page 1's cells (0 and 2), then page 0's, six vertices a cell, each
     // naming its page's layer, numbered as the map first saw them.

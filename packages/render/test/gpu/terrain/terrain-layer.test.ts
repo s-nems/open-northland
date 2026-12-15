@@ -191,7 +191,7 @@ function showAll(layer: TerrainLayer): void {
  *  page is digested by name. */
 function blockGeometry(layer: TerrainLayer): string[][] {
   showAll(layer);
-  return layer.container.children.map((block) =>
+  return layer.blocks.children.map((block) =>
     meshesOf(block).map((mesh) => {
       const { geometry } = mesh;
       const array = mesh.shader?.resources.uPages;
@@ -211,7 +211,7 @@ function blockGeometry(layer: TerrainLayer): string[][] {
 
 /** Each lane the region path keeps beside the meshes: the shading texture and field, and the water field. */
 function laneState(layer: TerrainLayer): unknown {
-  const lane = layer.container.children
+  const lane = layer.blocks.children
     .flatMap(meshesOf)
     .map((mesh) => mesh.shader?.resources.uBrightnessTex as BufferImageSource | undefined)
     .find((source) => source !== undefined);
@@ -235,7 +235,7 @@ function cullSweep(layer: TerrainLayer): boolean[] {
   const right = (2 * WIDTH + 2) * TILE_HALF_W;
   for (let y = -2 * HILL.peak * TILE_HALF_H; y < (HEIGHT + 1) * TILE_HALF_H; y += TILE_HALF_H / 4) {
     layer.cull({ minX: 0, maxX: right, minY: y, maxY: y + 1 });
-    for (const block of layer.container.children) shown.push(block.visible);
+    for (const block of layer.blocks.children) shown.push(block.visible);
   }
   return shown;
 }
@@ -243,7 +243,7 @@ function cullSweep(layer: TerrainLayer): boolean[] {
 /** The road meshes of every block, in no particular order: a block's roads mesh when a cull shows it. */
 function roadGeometry(layer: TerrainLayer): string[] {
   showAll(layer);
-  return layer.roadContainer.children
+  return layer.roadBlocks.children
     .map((block) =>
       meshesOf(block)
         .map((mesh) => digest(mesh.geometry.getBuffer('aPosition').data))
@@ -291,7 +291,7 @@ describe('TerrainLayer meshed as a cull shows its blocks', () => {
     return layer;
   };
   const meshedBlocks = (layer: TerrainLayer): number =>
-    layer.container.children.filter((block) => meshesOf(block).length > 0).length;
+    layer.blocks.children.filter((block) => meshesOf(block).length > 0).length;
 
   it('meshes a block only once a cull shows it, and then as a set that meshes every block at once', () => {
     const lanes = lanesOf({ lake: true, lost: false });
@@ -400,11 +400,11 @@ describe('TerrainLayer.updateRegion', () => {
     region.applyVertexColors(tints);
     // A view over the first block row: every lower block hidden.
     region.cull({ minX: 0, maxX: 2 * TILE_HALF_W, minY: 0, maxY: 1 });
-    const shown = region.container.children.map((block) => block.visible);
+    const shown = region.blocks.children.map((block) => block.visible);
     const box = { minCol: 30, maxCol: 34, minRow: 30, maxRow: 34 };
     paint(lanes, box, MEADOW_DARK);
     region.updateRegion(box, 'ground');
-    expect(region.container.children.map((block) => block.visible)).toEqual(shown);
+    expect(region.blocks.children.map((block) => block.visible)).toEqual(shown);
     const full = fullSet(lanes);
     full.applyVertexColors(tints);
     expect(blockGeometry(region)).toEqual(blockGeometry(full));
@@ -416,17 +416,17 @@ describe('TerrainLayer.updateRegion', () => {
     // A view over the first block only.
     const first = { minX: 0, maxX: 1, minY: 0, maxY: 1 };
     region.cull(first);
-    const blocks = [...region.container.children];
+    const blocks = [...region.blocks.children];
     const box = { minCol: 40, maxCol: 44, minRow: 40, maxRow: 44 };
     for (const pattern of [MEADOW_DARK, DEEP]) {
       paint(lanes, box, pattern);
       region.updateRegion(box, 'ground');
     }
     region.cull(first);
-    expect(region.container.children).toEqual(blocks);
+    expect(region.blocks.children).toEqual(blocks);
     const full = fullSet(lanes);
     expect(blockGeometry(region)).toEqual(blockGeometry(full));
-    const meshed = region.container.children.filter((block, at) => block !== blocks[at]).length;
+    const meshed = region.blocks.children.filter((block, at) => block !== blocks[at]).length;
     // The box and the water around it lie in one block.
     expect(meshed).toBe(1);
   });
@@ -441,7 +441,7 @@ describe('TerrainLayer.updateRegion', () => {
     region.updateRegion(box, 'ground');
     showAll(region);
     const covers = new Set(
-      region.container.children.flatMap(meshesOf).flatMap((mesh) => mesh.shader?.resources.uCoverTex ?? []),
+      region.blocks.children.flatMap(meshesOf).flatMap((mesh) => mesh.shader?.resources.uCoverTex ?? []),
     );
     expect([...covers].map((cover: TextureSource) => cover.width)).toEqual([sectors]);
   });
@@ -449,7 +449,7 @@ describe('TerrainLayer.updateRegion', () => {
   it('uploads the shading rows and the vertex span a height edit rewrote, not the whole map', () => {
     const lanes = lanesOf({ lake: false, lost: false });
     const region = fullSet(lanes);
-    const meshes = region.container.children.flatMap(meshesOf);
+    const meshes = region.blocks.children.flatMap(meshesOf);
     const lane = meshes[0]?.shader?.resources.uBrightnessTex as BufferImageSource | undefined;
     const before = new Map(
       meshes.map((mesh) => [mesh, Float32Array.from(mesh.geometry.getBuffer('aPosition').data)]),

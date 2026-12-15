@@ -199,7 +199,7 @@ describe('terrain weather cover hook', () => {
         cellFor: () => ({ pageKey: 'ground', rect: { x: 0, y: 0, w: 63, h: 63 } }),
       },
     );
-    const mesh = layer.container.children[0]?.children[0];
+    const mesh = layer.blocks.children[0]?.children[0];
     if (!(mesh instanceof Mesh)) throw new Error('Missing terrain mesh');
     const group = mesh.shader?.resources.coverVars;
     if (!(group instanceof UniformGroup)) throw new Error('Missing cover uniforms');

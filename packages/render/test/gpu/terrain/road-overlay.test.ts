@@ -186,7 +186,7 @@ function roadPages(layer: TerrainLayer): string[] {
     [Texture.EMPTY.source, EARTH_PAGE],
   ]);
   const pages = new Set<string>();
-  for (const chunk of layer.roadContainer.children)
+  for (const chunk of layer.roadBlocks.children)
     for (const child of chunk.children)
       if (child instanceof Mesh) pages.add(sources.get(child.texture.source) ?? 'unknown');
   return [...pages].sort();
@@ -194,7 +194,7 @@ function roadPages(layer: TerrainLayer): string[] {
 
 /** Triangle counts of the road overlay's populated chunks. */
 function roadTriangles(layer: TerrainLayer): number[] {
-  return layer.roadContainer.children.map((chunk) =>
+  return layer.roadBlocks.children.map((chunk) =>
     chunk.children
       .filter((child): child is Mesh => child instanceof Mesh)
       .reduce((sum, mesh) => sum + mesh.geometry.indices.length / 3, 0),
@@ -232,9 +232,9 @@ describe('TerrainLayer roads', () => {
     const layer = new TerrainLayer();
     layer.set(grid, roadTextures);
     change(layer, [4 * NODE_WIDTH + 4]);
-    const before = layer.roadContainer.children[0];
+    const before = layer.roadBlocks.children[0];
     change(layer, [4 * NODE_WIDTH + 100]);
-    expect(layer.roadContainer.children[0]).toBe(before);
+    expect(layer.roadBlocks.children[0]).toBe(before);
     expect(roadTriangles(layer)).toEqual([6, 6]);
     layer.destroy();
   });
@@ -246,9 +246,9 @@ describe('TerrainLayer roads', () => {
     expect(roadTriangles(layer)).toEqual([]);
     layer.cull(EVERYWHERE);
     expect(roadTriangles(layer)).toEqual([6]);
-    expect(layer.roadContainer.children[0]?.visible).toBe(true);
+    expect(layer.roadBlocks.children[0]?.visible).toBe(true);
     layer.cull(FIRST_BLOCK);
-    expect(layer.roadContainer.children[0]?.visible).toBe(false);
+    expect(layer.roadBlocks.children[0]?.visible).toBe(false);
     layer.destroy();
   });
 
@@ -256,8 +256,8 @@ describe('TerrainLayer roads', () => {
     const layer = new TerrainLayer();
     layer.set({ ...grid, brightness: grid.typeIds.map(() => 127) }, roadTextures);
     change(layer, [4 * NODE_WIDTH + 4]);
-    const ground = layer.container.children[0]?.children.find((child) => child instanceof Mesh);
-    const road = layer.roadContainer.children[0]?.children.find((child) => child instanceof Mesh);
+    const ground = layer.blocks.children[0]?.children.find((child) => child instanceof Mesh);
+    const road = layer.roadBlocks.children[0]?.children.find((child) => child instanceof Mesh);
     if (ground === undefined || road === undefined) throw new Error('Missing ground or road mesh');
     expect(road.geometry.getAttribute('aBrightnessUV')).toBeDefined();
     expect(road.shader?.glProgram).toBe(ground.shader?.glProgram);
@@ -268,7 +268,7 @@ describe('TerrainLayer roads', () => {
     const layer = new TerrainLayer();
     layer.set({ ...grid, brightness: grid.typeIds.map(() => 127) }, roadTextures);
     change(layer, [4 * NODE_WIDTH + 4]);
-    const road = layer.roadContainer.children[0]?.children.find((child) => child instanceof Mesh);
+    const road = layer.roadBlocks.children[0]?.children.find((child) => child instanceof Mesh);
     if (road === undefined) throw new Error('Missing road mesh');
     const sectorsX = 3;
     const sectorsY = 2;
