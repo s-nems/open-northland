@@ -41,7 +41,7 @@ import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { Component, Entity, World } from '../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
 import type { BattleFront } from '../../conflict/battle-alert.js';
-import { isManningPost } from '../../conflict/tower-post.js';
+import { mannedPostsOf } from '../../conflict/manned-posts.js';
 import { pruneUnreachableTargets } from '../../conflict/unreachable-targets.js';
 import type { SystemContext } from '../../context.js';
 import type { ShelterSites } from '../../defence/index.js';
@@ -391,8 +391,10 @@ export function releaseStaleIntent(
   pruneUnreachableTargets(world, ctx, e);
   // A garrison that no longer mans its tower gives the post up above the busy and travel early-outs:
   // the marker hides it from the render, so waiting for it to fall idle would march an invisible
-  // settler across the map.
-  if (world.has(e, Garrison) && !isManningPost(world, ctx, e)) stepOut(world, e);
+  // settler across the map. Read off the held posts: a garrison is visited every tick.
+  if (world.has(e, Garrison) && mannedPostsOf(world, ctx.content).mannedPost(ctx, e) === null) {
+    stepOut(world, e);
+  }
   if (atomicHoldsSettler(world, e)) return false;
   const seekShelter = shelters.size > 0 && seeksShelterEnRoute(world, ctx, e, shelters, front);
   // An alarm outranks an autonomous economy route. Let the shelter rung select a real door this pass;
