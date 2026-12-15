@@ -108,7 +108,7 @@ it('leaves the resource nodes to the static layer and draws the walls as entitie
 });
 
 it('reads no heights, so an edit of them alone leaves the world as it is', () => {
-  const hilly = { ...MAP, elevation: MAP.elevation.map((_, cell) => (cell * HILL_STEP) % MAX_HEIGHT) };
+  const hilly = { ...MAP, elevation: Array.from(MAP.elevation, (_, cell) => (cell * HILL_STEP) % MAX_HEIGHT) };
   expect(hilly.elevation).not.toEqual(MAP.elevation);
   expect(buildEditorWorld({ ...INPUTS, map: hilly }).world).toEqual(buildEditorWorld(INPUTS).world);
 });

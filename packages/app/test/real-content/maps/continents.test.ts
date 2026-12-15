@@ -147,7 +147,7 @@ function fishOutcome(
   width: number,
   height: number,
   lattice: GroundLattice,
-  continents: readonly number[],
+  continents: ArrayLike<number>,
 ): FishOutcome {
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const nodeHeight = height * HALF_CELLS_PER_CELL;

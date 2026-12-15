@@ -227,7 +227,7 @@ describe('script landscape state and blockers', () => {
   it('paints only land with an OnLand write, not void ground, and keeps the 24 bits of the colour', () => {
     const kinds = map().groundKinds;
     if (kinds === undefined) throw new Error('fixture carries ground kinds');
-    const groundKinds = kinds.map((kind) => (kind === GROUND_WATER ? GROUND_VOID : kind));
+    const groundKinds = Array.from(kinds, (kind) => (kind === GROUND_WATER ? GROUND_VOID : kind));
     const sim = new Simulation({ seed: 1, content: houseContent(), map: { ...map(), groundKinds } });
     const terrain = terrainOf(sim);
     setVertexColors(sim.world, terrain, POINT, 1_000_000_000, TINT_COLOUR_MAX + 1 + DARK, true);
