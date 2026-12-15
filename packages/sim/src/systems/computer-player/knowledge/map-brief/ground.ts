@@ -159,16 +159,14 @@ export function scanGround(
   const plantable = new Array<number>(zones).fill(0);
   const placement = placementBlockerGrid(world, content, terrain);
   const resourceCounts = resourceBlockedLayer(world, terrain).counts;
-  const landscape = landscapeBlocks(world, terrain);
+  const { walkCounts, buildCounts } = landscapeBlocks(world, terrain);
   const forbidden = landscapeEditState(world).forbidden;
   const useOf = (node: NodeId): GroundUse => {
     const obstacle = placement.obstacle[node] ?? 0;
     const exclusion = placement.exclusion[node] ?? 0;
     const structure = (placement.buildingZone[node] ?? 0) + (placement.palisadeBody[node] ?? 0);
     if (obstacle + exclusion + structure === 0) return 'free';
-    if ((landscape.walkCounts[node] ?? 0) > 0 || landscape.build.has(node) || forbidden.has(node)) {
-      return 'blocked';
-    }
+    if ((walkCounts[node] ?? 0) > 0 || (buildCounts[node] ?? 0) > 0 || forbidden.has(node)) return 'blocked';
     // Without a landscape build cell on the node, its exclusion count is resource build margins alone.
     return structure === 0 && obstacle === (resourceCounts[node] ?? 0) ? 'clearable' : 'occupied';
   };

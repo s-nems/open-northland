@@ -413,6 +413,8 @@ export interface LandscapeBlocks {
   /** The placements walk-blocking each node, row-major and live like {@link walk}: positive exactly on
    *  its cells, for the dynamic overlay's array read. */
   readonly walkCounts: Uint16Array;
+  /** The placements build-blocking each node, positive exactly on {@link build}'s cells. */
+  readonly buildCounts: Uint16Array;
   /** The cells that entered or left the sets since the previous view. */
   readonly changes: readonly LandscapeBlockChange[];
   /** The view minted after this one, so a holder replays every change since rather than re-reading
@@ -566,7 +568,7 @@ function countsFrom(terrain: TerrainGraph, start: AuthoredCounts): BlockCounts {
     withdrawn: new Set(),
     stamped: new Map(),
     revision: -1,
-    view: { terrain, walk: walkCells, build: buildCells, walkCounts: walk, changes: [] },
+    view: { terrain, walk: walkCells, build: buildCells, walkCounts: walk, buildCounts: build, changes: [] },
     retained: [],
   };
 }
@@ -717,6 +719,7 @@ function catchUpCounts(world: World, counts: BlockCounts): void {
     walk: counts.walkCells,
     build: counts.buildCells,
     walkCounts: counts.walk,
+    buildCounts: counts.build,
     changes,
   };
   counts.view.next = view;
