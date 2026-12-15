@@ -30,6 +30,8 @@ export interface KeptWorlds {
 }
 
 const sameDocuments = (a: WorldDocuments, b: WorldDocuments): boolean =>
+  // By their 64-bit key alone: an exact check would keep every world's lanes, megabytes each, against
+  // a collision near 2^-64 a comparison.
   a.lanes === b.lanes &&
   samePlain(a.names, b.names) &&
   samePlain(a.fish, b.fish) &&
