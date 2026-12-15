@@ -323,8 +323,7 @@ function settlementSide(
   if (owner === undefined) return flagNode;
   const flagCell = terrain.nodeAtClamped(flagNode.hx, flagNode.hy);
   const component = terrain.componentOf(flagCell);
-  let walked: HalfCellNode | null = null;
-  let walkedCost: Fixed | null = null;
+  const doors: SettlementDoor[] = [];
   let nearest = flagNode;
   let nearestDistance = Number.POSITIVE_INFINITY;
   for (const b of ownedBuildings(world, owner)) {
@@ -337,15 +336,34 @@ function settlementSide(
       nearest = at;
       nearestDistance = distance;
     }
-    // The walk never undercuts the open ground's, so a building that far off cannot win.
     const open = walkLowerBound(flagNode.hx, flagNode.hy, terrain.xOf(door), terrain.yOf(door));
-    if (walkedCost !== null && open >= walkedCost) continue;
-    const cost = ground.walkFrom(flagNode, at, 0).costTo(door);
-    if (cost === undefined || (walkedCost !== null && cost >= walkedCost)) continue;
-    walked = at;
+    doors.push({ building: b, at, door, open });
+  }
+  // Cheapest open ground first: the walk never undercuts it, so once it reaches the best walk found no
+  // later door can win, and the flood stops at the winner's door instead of the farthest one asked.
+  doors.sort((a, b) => a.open - b.open || a.building - b.building);
+  let walked: SettlementDoor | null = null;
+  let walkedCost = Number.POSITIVE_INFINITY;
+  for (const door of doors) {
+    if (door.open > walkedCost) break;
+    // An open walk equal to the best can only tie it, which the lower id wins.
+    if (walked !== null && door.open === walkedCost && door.building > walked.building) continue;
+    const cost = ground.walkFrom(flagNode, door.at, 0).costTo(door.door);
+    if (cost === undefined || cost > walkedCost) continue;
+    if (walked !== null && cost === walkedCost && door.building > walked.building) continue;
+    walked = door;
     walkedCost = cost;
   }
-  return walked ?? nearest;
+  return walked?.at ?? nearest;
+}
+
+/** One building {@link settlementSide} weighs: its anchor, its door seen from the flag, and the open-ground
+ *  walk there, which no walk undercuts. */
+interface SettlementDoor {
+  readonly building: Entity;
+  readonly at: HalfCellNode;
+  readonly door: NodeId;
+  readonly open: Fixed;
 }
 
 /** The goods his flag follows: those his counters leave open, his post stocks and his experience lets him
