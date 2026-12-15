@@ -279,12 +279,14 @@ export function densestBattle(page) {
       const { ONE } = await import(modules.fixed);
       const { positionOfNode } = await import(modules.halfcell);
       const { tileToScreen } = await import(modules.projection);
+      const { positionAt } = await import(modules.legs);
       const fighters = [];
       const bones = [];
-      for (const entity of window.__opennorthland.host.snapshot().entities) {
+      const snapshot = window.__opennorthland.host.snapshot();
+      for (const entity of snapshot.entities) {
         const { Engagement, Position, BonePile } = entity.components;
-        if (Engagement?.target !== undefined && Position)
-          fighters.push(tileToScreen(Position.x / ONE, Position.y / ONE));
+        const at = positionAt(Position, snapshot.tick);
+        if (Engagement?.target !== undefined && at) fighters.push(tileToScreen(at.x / ONE, at.y / ONE));
         if (BonePile) {
           const at = positionOfNode(BonePile.hx, BonePile.hy);
           bones.push(tileToScreen(at.x / ONE, at.y / ONE));
@@ -306,6 +308,7 @@ export function densestBattle(page) {
       modules: {
         fixed: `/@fs${resolve(repoRoot, 'packages/sim/src/core/fixed.ts')}`,
         halfcell: `/@fs${resolve(repoRoot, 'packages/sim/src/nav/halfcell.ts')}`,
+        legs: `/@fs${resolve(repoRoot, 'packages/sim/src/inspect/walk-legs.ts')}`,
         projection: `/@fs${resolve(repoRoot, 'packages/render/src/data/projection/iso.ts')}`,
       },
       reach: BATTLE_REACH,
@@ -361,15 +364,18 @@ export function ownTradeRoutes(page, point, limit) {
     async ({ modules, point, limit }) => {
       const { ONE } = await import(modules.fixed);
       const { tileToScreen } = await import(modules.projection);
+      const { positionAt } = await import(modules.legs);
       const host = window.__opennorthland.host;
-      const entities = host.snapshot().entities;
+      const snapshot = host.snapshot();
+      const entities = snapshot.entities;
       const ownerOf = new Map(entities.map((e) => [e.id, e.components.Owner?.player]));
       const routes = [];
       for (const e of entities) {
         const { TradeRoute, Position, Owner } = e.components;
-        if (TradeRoute?.stops?.length !== 2 || !Position || Owner === undefined) continue;
+        const placed = positionAt(Position, snapshot.tick);
+        if (TradeRoute?.stops?.length !== 2 || !placed || Owner === undefined) continue;
         if (!TradeRoute.stops.every((stop) => ownerOf.get(stop.house) === Owner.player)) continue;
-        const at = tileToScreen(Position.x / ONE, Position.y / ONE);
+        const at = tileToScreen(placed.x / ONE, placed.y / ONE);
         routes.push({
           id: e.id,
           point: { x: at.x, y: at.y },
@@ -384,6 +390,7 @@ export function ownTradeRoutes(page, point, limit) {
     {
       modules: {
         fixed: `/@fs${resolve(repoRoot, 'packages/sim/src/core/fixed.ts')}`,
+        legs: `/@fs${resolve(repoRoot, 'packages/sim/src/inspect/walk-legs.ts')}`,
         projection: `/@fs${resolve(repoRoot, 'packages/render/src/data/projection/iso.ts')}`,
       },
       point,

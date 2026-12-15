@@ -217,6 +217,7 @@ export async function clearScreen(player) {
 
 const sourceModules = {
   fixed: `/@fs${resolve(repoRoot, 'packages/sim/src/core/fixed.ts')}`,
+  legs: `/@fs${resolve(repoRoot, 'packages/sim/src/inspect/walk-legs.ts')}`,
   projection: `/@fs${resolve(repoRoot, 'packages/render/src/data/projection/iso.ts')}`,
 };
 
@@ -236,13 +237,18 @@ export async function findSeat(player) {
     async ({ id, modules, viewport }) => {
       const { ONE } = await import(modules.fixed);
       const { tileToScreen } = await import(modules.projection);
+      const { positionAt } = await import(modules.legs);
       const debug = window.__opennorthland;
-      const entities = debug.host.snapshot().entities;
+      const snapshot = debug.host.snapshot();
+      const entities = snapshot.entities;
       const seat = entities.find((entity) => entity.id === id)?.components.Owner?.player ?? null;
       if (seat === null) return null;
-      const points = entities
-        .filter((e) => e.components.Settler && e.components.Position && e.components.Owner?.player === seat)
-        .map((e) => tileToScreen(e.components.Position.x / ONE, e.components.Position.y / ONE));
+      const points = [];
+      for (const e of entities) {
+        const at = positionAt(e.components.Position, snapshot.tick);
+        if (e.components.Settler && at && e.components.Owner?.player === seat)
+          points.push(tileToScreen(at.x / ONE, at.y / ONE));
+      }
       const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
       const centre = { x: median(points.map((p) => p.x)), y: median(points.map((p) => p.y)) };
       const camera = debug.cameraCtl.camera();
