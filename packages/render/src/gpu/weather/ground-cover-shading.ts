@@ -325,9 +325,9 @@ export const COVER_VERTEX_DECLARATIONS = `
   flat out float vCoverZoom;
 `;
 
-/** Vertex body; needs `aBrightnessUV`, `aPosition` and the transform matrices. */
+/** Vertex body; needs the vertex's `brightnessUV`, `aPosition` and the transform matrices. */
 export const COVER_VERTEX_BODY = `
-    vCoverUV = aBrightnessUV * uCoverMap.xy + uCoverMap.zw;
+    vCoverUV = brightnessUV * uCoverMap.xy + uCoverMap.zw;
     vGroundPos = aPosition;
     // Screen px per world px: the camera zoom and any view scale above it.
     vCoverZoom = length((uWorldTransformMatrix * uTransformMatrix)[0].xy);

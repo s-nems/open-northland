@@ -140,6 +140,7 @@ export class TerrainLayer {
     this.nodeWidth = 2 * terrain.width;
     const lane: LaneShading = {
       brightnessTex: shading?.texture,
+      laneCoordinates: shading?.coordinates,
       laneTexWidth: shading?.texWidth ?? 0,
       water: water?.field ?? NO_WATER,
       waveUniforms: this.waveGroup,

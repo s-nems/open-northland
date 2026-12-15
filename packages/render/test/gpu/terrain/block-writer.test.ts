@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { NO_WATER } from '../../../src/data/terrain/index.js';
 import {
   BlockWriter,
+  CELL_FIELDS,
   type TerrainChild,
   type TerrainLayerKind,
+  UNTINTED_CELL,
 } from '../../../src/gpu/terrain/block-writer.js';
 import { TERRAIN_CHUNK_TILES } from '../../../src/gpu/terrain/geometry.js';
 import { TerrainMaterials } from '../../../src/gpu/terrain/materials.js';
@@ -38,6 +40,7 @@ function materialsFor(shaded: boolean): TerrainMaterials {
   return new TerrainMaterials(
     {
       brightnessTex: shaded ? lane : undefined,
+      laneCoordinates: shaded ? lane : undefined,
       laneTexWidth: 4,
       water: NO_WATER,
       waveUniforms: makeWaveUniforms(),
@@ -61,7 +64,7 @@ function tagged(
   writer.textured(layer, writer.page(key, source));
   for (let corner = 0; corner < 3; corner++) {
     writer.vertex(tag + corner, 0, corner, 0, 0, 0);
-    if (shaded) writer.shade(0, 0, 0, 0, 0, 0);
+    if (shaded) writer.water(0);
   }
 }
 
@@ -72,6 +75,11 @@ function flatTriangle(writer: BlockWriter, colour: number, brightness: number, t
 
 const attribute = (mesh: TerrainChild | undefined, name: string): number[] =>
   Array.from(mesh?.geometry.getBuffer(name).data ?? []);
+
+/** The field of a vertex's `aCell` that names its page's layer. */
+const CELL_LAYER = 2;
+const layers = (mesh: TerrainChild | undefined): number[] =>
+  attribute(mesh, 'aCell').filter((_, i) => i % CELL_FIELDS === CELL_LAYER);
 
 /** The first x of each of a mesh's triangles. */
 const tags = (mesh: TerrainChild | undefined): number[] =>
@@ -118,13 +126,13 @@ describe('BlockWriter', () => {
     tagged(writer, 'overlay1', 'mipmapped', mipmapped, 1000, true);
     const [shared, own, ...rest] = writer.meshes();
     expect(rest).toEqual([]);
-    expect(attribute(shared, 'aPage')).toEqual(pages.flatMap((_, layer) => [layer, layer, layer]));
+    expect(layers(shared)).toEqual(pages.flatMap((_, layer) => [layer, layer, layer]));
     const array = shared?.shader?.resources.uPages;
     expect(array instanceof GroundPageArray ? array.pages : []).toEqual(pages);
     // A page that samples otherwise takes an array, and a mesh, of its own.
     const ownArray = own?.shader?.resources.uPages;
     expect(ownArray instanceof GroundPageArray ? ownArray.pages : []).toEqual([mipmapped]);
-    expect(attribute(own, 'aPage')).toEqual([0, 0, 0]);
+    expect(layers(own)).toEqual([0, 0, 0]);
   });
 
   it('gives every mesh of one array the same shader, freed with the materials', () => {
@@ -142,33 +150,49 @@ describe('BlockWriter', () => {
     expect(page.listenerCount('change')).toBe(before);
   });
 
-  it("writes each corner as given, with its triangle's UV box, and the lane inputs only on a shaded mesh", () => {
+  it("writes each corner as given, with its triangle's UV box, its cell, page layer and water code", () => {
     const writer = writerFor(true);
     writer.textured('base', writer.page('ground', pageSource()));
     const corners = [
-      { xy: [10, 20], cell: [1, 2], uv: [0.25, 0.5], lane: [0.125, 0.375], water: [0.5, 1, 0.25, 0.75] },
-      { xy: [30, 40], cell: [-1, 4], uv: [0.75, 0.125], lane: [0.25, 0.625], water: [0, 0, 0, 0.5] },
-      { xy: [50, 60], cell: [5, 6], uv: [0.5, 1], lane: [0.375, 0.875], water: [1, 1, 1, 1] },
+      { xy: [10, 20], cell: [1, 2], uv: [0.25, 0.5], water: 5 },
+      { xy: [30, 40], cell: [-1, 4], uv: [0.75, 0.125], water: 0 },
+      { xy: [50, 60], cell: [5, 6], uv: [0.5, 1], water: 1194 },
     ];
-    for (const { xy, cell, uv, lane, water } of corners) {
+    for (const { xy, cell, uv, water } of corners) {
       writer.vertex(xy[0] ?? 0, xy[1] ?? 0, cell[0] ?? 0, cell[1] ?? 0, uv[0] ?? 0, uv[1] ?? 0);
-      writer.shade(lane[0] ?? 0, lane[1] ?? 0, water[0] ?? 0, water[1] ?? 0, water[2] ?? 0, water[3] ?? 0);
+      writer.water(water);
     }
     flatTriangle(writer, 0x808080, 1, 0);
     const [flat, shaded] = writer.meshes();
-    expect(Object.keys(flat?.geometry.attributes ?? {})).not.toContain('aBrightnessUV');
     expect(attribute(flat, 'aUV')).toEqual(new Array(6).fill(0));
     expect(attribute(shaded, 'aPosition')).toEqual(corners.flatMap((c) => c.xy));
-    expect(attribute(shaded, 'aCell')).toEqual(corners.flatMap((c) => c.cell));
+    expect(attribute(shaded, 'aCell')).toEqual(corners.flatMap((c) => [...c.cell, 0, c.water]));
     expect(attribute(shaded, 'aUV')).toEqual(corners.flatMap((c) => c.uv));
     // The box over u 0.25..0.75 and v 0.125..1, on every corner.
     expect(attribute(shaded, 'aSampleBounds')).toEqual(new Array(3).fill([0.25, 0.125, 0.75, 1]).flat());
-    expect(attribute(shaded, 'aBrightnessUV')).toEqual(corners.flatMap((c) => c.lane));
-    expect(attribute(shaded, 'aWave')).toEqual(corners.map((c) => c.water[0]));
-    expect(attribute(shaded, 'aWater')).toEqual(corners.flatMap((c) => c.water.slice(1)));
+    // A ground vertex reads its lane UV off its cell.
+    expect(Object.keys(shaded?.geometry.attributes ?? {})).not.toContain('aBrightnessUV');
     // The triangle's own three vertices, drawn in order with no index.
     expect(shaded?.geometry.indexBuffer).toBeUndefined();
     expect(shaded?.geometry.vertexCount).toBe(3);
+  });
+
+  it('gives a shaded road vertex the lane UV it is given, on the road program', () => {
+    const materials = materialsFor(true);
+    const ground = new BlockWriter(materials);
+    const road = new BlockWriter(materials, 'road');
+    const page = pageSource();
+    tagged(ground, 'base', 'ground', page, 1, true);
+    road.textured('overlay2', road.page('ground', page));
+    const lanes = [0.125, 0.375, 0.25, 0.625, 0.375, 0.875];
+    for (let corner = 0; corner < 3; corner++) {
+      road.vertex(corner, 0, UNTINTED_CELL, UNTINTED_CELL, 0, 0);
+      road.lane(lanes[2 * corner] ?? 0, lanes[2 * corner + 1] ?? 0);
+    }
+    const [groundMesh] = ground.meshes();
+    const [roadMesh] = road.meshes();
+    expect(attribute(roadMesh, 'aBrightnessUV')).toEqual(lanes);
+    expect(roadMesh?.shader?.glProgram).not.toBe(groundMesh?.shader?.glProgram);
   });
 
   it('keeps every triangle of a full block', () => {

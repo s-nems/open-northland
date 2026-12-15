@@ -140,7 +140,7 @@ export class RoadLayer {
     private readonly container: Container,
   ) {
     this.nodeWidth = 2 * terrain.width;
-    this.writer = new BlockWriter(materials);
+    this.writer = new BlockWriter(materials, 'road');
     for (const chunk of chunks) this.chunkByKey.set(this.chunkKeyOf(chunk.c0, chunk.r0), chunk);
     for (const id of roads) this.move(id, true);
   }
@@ -377,6 +377,6 @@ function writeHalf(
     writer.vertex(x, y, UNTINTED_CELL, UNTINTED_CELL, uvs[2 * i] ?? 0, uvs[2 * i + 1] ?? 0);
     // The road is land paint: no wave and no water shading.
     if (cornerLaneUVs.length > 0)
-      writer.shade(weighted(cornerLaneUVs, 2, w, 0), weighted(cornerLaneUVs, 2, w, 1), 0, 0, 0, 0);
+      writer.lane(weighted(cornerLaneUVs, 2, w, 0), weighted(cornerLaneUVs, 2, w, 1));
   }
 }

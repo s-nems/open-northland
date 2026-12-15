@@ -15,7 +15,7 @@ export function flatMesher(
   lane: LaneShading,
   writer: BlockWriter,
 ): BlockMesher {
-  const cells = new CellTriangles(terrain, liftFn(terrain, elevation), lane, writer);
+  const cells = new CellTriangles(liftFn(terrain, elevation), lane, writer);
   return (c0, r0, c1, r1) => {
     cells.begin(c0, r0, c1, r1);
     for (let row = r0; row <= r1; row++) {

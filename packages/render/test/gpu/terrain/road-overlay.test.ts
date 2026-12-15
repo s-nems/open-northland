@@ -17,6 +17,7 @@ import {
   triangleRoadNodes,
 } from '../../../src/data/terrain/index.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
+import { SHADED_ROAD_SOURCE, SHADED_TERRAIN_SOURCE } from '../../../src/gpu/terrain/shading.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
@@ -260,7 +261,9 @@ describe('TerrainLayer roads', () => {
     const road = layer.roadBlocks.children[0]?.children.find((child) => child instanceof Mesh);
     if (ground === undefined || road === undefined) throw new Error('Missing ground or road mesh');
     expect(road.geometry.getAttribute('aBrightnessUV')).toBeDefined();
-    expect(road.shader?.glProgram).toBe(ground.shader?.glProgram);
+    // The road program shades as the ground's: its own vertex stage, the ground's fragment stage.
+    expect(SHADED_ROAD_SOURCE.fragment).toBe(SHADED_TERRAIN_SOURCE.fragment);
+    expect(road.shader?.resources.uBrightnessTex).toBe(ground.shader?.resources.uBrightnessTex);
     layer.destroy();
   });
 

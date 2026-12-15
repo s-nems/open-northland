@@ -19,6 +19,7 @@ import {
 } from '../weather/ground-cover-shading.js';
 import { pageChain, pageSamplerDeclarations, pageSamplerResources } from './page-samplers.js';
 import { FAR_DEPTH_GLSL, ROW_DEPTH_GLSL } from './row-depth.js';
+import { LANE_UV_GLSL } from './shading-lane.js';
 import { CELL_TINT_GLSL } from './vertex-colors.js';
 import {
   SWASH_FOAM_COLOUR,
@@ -26,6 +27,7 @@ import {
   SWASH_SHORE_MAX,
   SWASH_SHORE_MIN,
   SWASH_WET_TINT,
+  WATER_CODE_GLSL,
   WATER_FRAGMENT_GLSL,
   WATER_SHIMMER_GAIN,
   WATER_VERTEX_GLSL,
@@ -168,18 +170,20 @@ function withPageParameter(glsl: string): string {
   );
 }
 
-const FIELD_VERTEX = `#version 300 es
+/** Which shaded mesh a program draws: the ground, each vertex on its cell's centre, or a road, whose
+ *  vertices lie between them with lane UVs of their own. */
+export type ShadedKind = 'ground' | 'road';
+
+function fieldVertex(kind: ShadedKind): string {
+  return `#version 300 es
   in vec2 aPosition;
   in vec4 aSampleBounds;
   flat out vec4 vSampleBounds;
-  in float aPage;
   flat out float vPage;
   in vec2 aUV;
-  in vec2 aBrightnessUV;
-  // The vertex's cell, whose script tint it takes.
-  in ivec2 aCell;
-  in float aWave;
-  in vec3 aWater;
+  // The cell whose script tint the vertex takes, its page's layer and its water code.
+  in ivec4 aCell;
+  ${kind === 'road' ? 'in vec2 aBrightnessUV;' : LANE_UV_GLSL}
 
   out vec2 vUV;
   out vec2 vBrightnessUV;
@@ -191,28 +195,33 @@ const FIELD_VERTEX = `#version 300 es
   uniform float uEnhancedWater;
   uniform sampler2D uBrightnessTex;
   ${ROW_DEPTH_GLSL}
+  ${WATER_CODE_GLSL}
   ${WATER_VERTEX_GLSL}
   ${COVER_VERTEX_DECLARATIONS}
   ${CELL_TINT_GLSL}
   ${matrixBlock}
   void main(void) {
+    vec2 brightnessUV = ${kind === 'road' ? 'aBrightnessUV' : 'cellLaneUV(aCell.xy)'};
     vSampleBounds = aSampleBounds;
-    vPage = aPage;
+    vPage = float(aCell.z);
     ${COVER_VERTEX_BODY}
+    vec3 water;
+    float amplitude = unpackWater(aCell.w, water);
     float wave;
     vec2 pos = aPosition;
-    pos.y -= waterLift(aPosition, aWave, wave);
+    pos.y -= waterLift(aPosition, amplitude, wave);
     mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
-    float depth = rowDepth(aBrightnessUV.y, textureSize(uBrightnessTex, 0).y);
+    float depth = rowDepth(brightnessUV.y, textureSize(uBrightnessTex, 0).y);
     gl_Position = vec4((mvp * vec3(pos, 1.0)).xy, depth, 1.0);
     vUV = aUV;
-    vBrightnessUV = aBrightnessUV;
-    vVertexColor = cellTint(aCell);
+    vBrightnessUV = brightnessUV;
+    vVertexColor = cellTint(aCell.xy);
     vWave = wave;
     vWorld = aPosition;
-    vWater = aWater;
+    vWater = water;
   }
 `;
+}
 
 // texel.r is the raw lane byte / 255 while the measured curve is byte / BRIGHTNESS_NEUTRAL, hence the
 // constant rescale. uColor is the mesh-pipe group colour (premultiplied tint·alpha).
@@ -405,7 +414,13 @@ ${pageChain('texel = decorPage(uPage$, uvDx, uvDy, pageSize, above, sides);')}
 /** The shaded ground mesh program; the lane multiplier is sampled per fragment. */
 export const SHADED_TERRAIN_SOURCE: GlslProgramSource = {
   name: 'shaded-terrain',
-  vertex: FIELD_VERTEX,
+  vertex: fieldVertex('ground'),
+  fragment: FIELD_FRAGMENT,
+};
+/** The shaded road mesh program: the ground's, with each vertex's lane UV its own. */
+export const SHADED_ROAD_SOURCE: GlslProgramSource = {
+  name: 'shaded-road',
+  vertex: fieldVertex('road'),
   fragment: FIELD_FRAGMENT,
 };
 /** The shaded decor quad program; one brightness per instanced quad. */
@@ -475,7 +490,7 @@ const COLOR_VERTEX = `#version 300 es
   in vec4 aSampleBounds;
   flat out vec4 vSampleBounds;
   in vec2 aUV;
-  in ivec2 aCell;
+  in ivec4 aCell;
   out vec2 vUV;
   out vec3 vVertexColor;
   ${CELL_TINT_GLSL}
@@ -486,7 +501,7 @@ const COLOR_VERTEX = `#version 300 es
     // Without a lane there is no row depth: the flat ground keeps its paint order.
     gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, ${FAR_DEPTH_GLSL}, 1.0);
     vUV = aUV;
-    vVertexColor = cellTint(aCell);
+    vVertexColor = cellTint(aCell.xy);
   }
 `;
 const COLOR_FRAGMENT = `#version 300 es

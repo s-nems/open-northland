@@ -3,7 +3,13 @@ import { type GlslProgramSource, glProgramFor } from '../shaders/program-source.
 import { coverNoiseSource } from '../weather/cover-noise.js';
 import type { LaneShading } from './geometry.js';
 import { GroundPageArray } from './page-arrays.js';
-import { SHADED_TERRAIN_SOURCE, TINTED_TERRAIN_SOURCE, terrainSamplingUniforms } from './shading.js';
+import {
+  SHADED_ROAD_SOURCE,
+  SHADED_TERRAIN_SOURCE,
+  type ShadedKind,
+  TINTED_TERRAIN_SOURCE,
+  terrainSamplingUniforms,
+} from './shading.js';
 
 /** A terrain shader's bind group slots: the sources every mesh of its map binds, and its own. Pixi
  *  binds a program's resources by the layout of the first shader drawn with it, so every shader of the
@@ -57,7 +63,10 @@ export class TerrainMaterials {
   private readonly views = new Map<TextureSource, Texture>();
   private readonly arrays: GroundPageArray[] = [];
   private readonly arrayOfPage = new Map<TextureSource, GroundPageArray>();
-  private readonly shadedShaders = new Map<GroundPageArray, Shader>();
+  private readonly shadedShaders: Record<ShadedKind, Map<GroundPageArray, Shader>> = {
+    ground: new Map(),
+    road: new Map(),
+  };
   private readonly tintedShaders = new Map<TextureSource, Shader>();
 
   /** `tints` is the script tint texture the shaders read until {@link rebindTints} replaces it. */
@@ -67,10 +76,11 @@ export class TerrainMaterials {
   ) {
     this.tintedBindings = new NamedBindings({ waveVars: lane.waveUniforms, uTints: tints });
     this.shadedBindings =
-      lane.brightnessTex === undefined
+      lane.brightnessTex === undefined || lane.laneCoordinates === undefined
         ? undefined
         : new NamedBindings({
             uBrightnessTex: lane.brightnessTex,
+            uLaneCoords: lane.laneCoordinates,
             waveVars: lane.waveUniforms,
             coverVars: lane.cover.uniforms,
             uCoverTex: lane.cover.texture,
@@ -99,21 +109,26 @@ export class TerrainMaterials {
   }
 
   /**
-   * The shaded ground shader over `pages`, each vertex naming its page's layer in `aPage`. The lane
+   * The shaded `kind` shader over `pages`, each vertex naming its page's layer in its `aCell`. The lane
    * multiplier is sampled per fragment from the map's `embr` bytes as an R8 texture, linear-filtered
    * and edge-clamped, so the texture's own bilinear reproduces the original's smooth per-pixel banding
    * instead of a per-vertex zigzag along triangle edges.
    */
-  shaded(pages: GroundPageArray): Shader {
-    let shader = this.shadedShaders.get(pages);
+  shaded(pages: GroundPageArray, kind: ShadedKind): Shader {
+    const shaders = this.shadedShaders[kind];
+    let shader = shaders.get(pages);
     if (shader === undefined) {
       if (this.shadedBindings === undefined) throw new Error('A shaded ground mesh needs the shading lane');
-      shader = terrainShader(SHADED_TERRAIN_SOURCE, this.shadedBindings, {
-        uPages: pages,
-        uSampler: pages.style,
-        sampling: terrainSamplingUniforms(pages),
-      });
-      this.shadedShaders.set(pages, shader);
+      shader = terrainShader(
+        kind === 'road' ? SHADED_ROAD_SOURCE : SHADED_TERRAIN_SOURCE,
+        this.shadedBindings,
+        {
+          uPages: pages,
+          uSampler: pages.style,
+          sampling: terrainSamplingUniforms(pages),
+        },
+      );
+      shaders.set(pages, shader);
     }
     return shader;
   }
@@ -156,11 +171,13 @@ export class TerrainMaterials {
   /** Free the map's shaders, bindings, arrays and views once its meshes are freed; the pages and the
    *  lane's sources stay. */
   destroy(): void {
-    for (const shader of [...this.shadedShaders.values(), ...this.tintedShaders.values()]) {
+    const { ground, road } = this.shadedShaders;
+    for (const shader of [...ground.values(), ...road.values(), ...this.tintedShaders.values()]) {
       shader.groups[MESH_GROUP]?.destroy();
       shader.destroy();
     }
-    this.shadedShaders.clear();
+    ground.clear();
+    road.clear();
     this.tintedShaders.clear();
     this.shadedBindings?.group.destroy();
     this.tintedBindings.group.destroy();

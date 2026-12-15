@@ -40,6 +40,46 @@ const STILL: WaterNodeFn = () => 0;
 /** Cells in a node's 3×3 neighbourhood. */
 const NEIGHBOURHOOD_CELLS = 9;
 
+/** A cell's water fraction is a whole number of halves: one of its two triangles, or both. */
+const HALVES = 2;
+/** The shore, a neighbourhood's mean of halves, is a whole number of these steps. */
+const SHORE_STEPS = HALVES * NEIGHBOURHOOD_CELLS;
+
+/**
+ * How {@link waterCode} packs a node's water into one integer: wave, surface and deep in halves at their
+ * shifts, two bits each, and the shore's step count from `shoreShift`.
+ */
+export const WATER_CODE = {
+  halves: HALVES,
+  halfMask: 0b11,
+  surfaceShift: 2,
+  deepShift: 4,
+  shoreShift: 6,
+} as const;
+
+/** The shore value of each step count, as a {@link WaterGrid} stores it: the f32 of the mean. */
+export const SHORE_VALUES: readonly number[] = Array.from({ length: SHORE_STEPS + 1 }, (_, steps) =>
+  Math.fround(steps / HALVES / NEIGHBOURHOOD_CELLS),
+);
+
+/** Node (`hx`, `hy`)'s water in `field` as one integer; {@link SHORE_VALUES} and the halves unpack it to
+ *  the exact values the field gives. */
+export function waterCode(field: WaterField, hx: number, hy: number): number {
+  const halves = (value: number): number => Math.round(value * HALVES);
+  return (
+    halves(field.wave(hx, hy)) |
+    (halves(field.surface(hx, hy)) << WATER_CODE.surfaceShift) |
+    (halves(field.deep(hx, hy)) << WATER_CODE.deepShift) |
+    (Math.round(field.shore(hx, hy) * SHORE_STEPS) << WATER_CODE.shoreShift)
+  );
+}
+
+/** `code` as land paint takes it: the wave and the shore's swash, no water surface or depth. */
+export function landWaterCode(code: number): number {
+  const { halfMask, surfaceShift, deepShift } = WATER_CODE;
+  return code & ~((halfMask << surfaceShift) | (halfMask << deepShift));
+}
+
 /** Shared so land maps allocate nothing. */
 export const NO_WATER: WaterField = {
   wave: STILL,

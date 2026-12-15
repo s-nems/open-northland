@@ -13,6 +13,7 @@ import {
   ROAD_GROUND_PATTERN,
   ROAD_TRANSITIONS,
 } from '../../../src/data/terrain/index.js';
+import { CELL_FIELDS } from '../../../src/gpu/terrain/block-writer.js';
 import { TERRAIN_CHUNK_TILES, type TerrainEdit, TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
@@ -66,6 +67,8 @@ const pages = new Map<string, TextureSource>(
 );
 const pageName = new Map([...pages].map(([key, source]) => [source, key]));
 /** A page's place in {@link pages}, -1 for none. */
+/** The field of a vertex's `aCell` that names its page's layer. */
+const CELL_LAYER = 2;
 const pageNumber = (page: TextureSource | undefined): number =>
   page === undefined ? -1 : [...pages.values()].indexOf(page);
 /** Each typeId's flat colour is its own. */
@@ -200,7 +203,10 @@ function blockGeometry(layer: TerrainLayer): string[][] {
         .sort()
         .map((name) => {
           const data = geometry.getBuffer(name).data;
-          const values = name === 'aPage' ? Array.from(data, (at) => pageNumber(layers[at])) : data;
+          const values =
+            name === 'aCell'
+              ? Array.from(data, (at, i) => (i % CELL_FIELDS === CELL_LAYER ? pageNumber(layers[at]) : at))
+              : data;
           return `${name}=${digest(values)}`;
         });
       return [mesh.tint, pageName.get(mesh.texture.source) ?? 'white', ...attributes].join(' ');
@@ -328,7 +334,7 @@ describe('TerrainLayer page uploads', () => {
       const [first] = layer.blocks.children;
       const drawn = new Set(
         (first === undefined ? [] : meshesOf(first)).flatMap((mesh) =>
-          Array.from(mesh.geometry.getBuffer('aPage').data),
+          Array.from(mesh.geometry.getBuffer('aCell').data).filter((_, i) => i % CELL_FIELDS === CELL_LAYER),
         ),
       );
       expect(new Set(wanted)).toEqual(drawn);

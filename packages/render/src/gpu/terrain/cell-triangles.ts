@@ -1,24 +1,24 @@
 import { halfCellToScreenX, halfCellToScreenY } from '../../data/projection/index.js';
-import type { SceneTerrain } from '../../data/scene/index.js';
-import { cellNode, nodeLaneUV, TRIANGLE_A_CORNERS, TRIANGLE_B_CORNERS } from '../../data/terrain/index.js';
+import {
+  cellNode,
+  landWaterCode,
+  TRIANGLE_A_CORNERS,
+  TRIANGLE_B_CORNERS,
+  waterCode,
+} from '../../data/terrain/index.js';
 import type { BlockWriter, GroundPage, TerrainLayerKind } from './block-writer.js';
 import type { LaneShading, NodeLiftFn } from './geometry.js';
 
-/** A node's values, in their place in {@link CellTriangles}' table. */
+/** A node's values, in their place in {@link CellTriangles}' table: its lift and its water code. */
 const LIFT = 0;
-const LANE_U = 1;
-const LANE_V = 2;
-const WAVE = 3;
-const SURFACE = 4;
-const DEEP = 5;
-const SHORE = 6;
-const NODE_VALUES = 7;
+const WATER = 1;
+const NODE_VALUES = 2;
 
 /**
  * Writes a block's cell triangles into its writer, each corner on its lattice node and lifted there, a
- * textured corner on a shaded map with its node's lane UV and water. A node is a corner of several
- * triangles, so the block takes its values once, when a corner first reaches it. Made once per map, it
- * reads the lane's water at each block, since an edit replaces it.
+ * textured corner on a shaded map with its node's water. A node is a corner of several triangles, so
+ * the block takes its values once, when a corner first reaches it. Made once per map, it reads the
+ * lane's water at each block, since an edit replaces it.
  */
 export class CellTriangles {
   private readonly shaded: boolean;
@@ -32,7 +32,6 @@ export class CellTriangles {
   private values = new Float64Array(0);
 
   constructor(
-    private readonly terrain: SceneTerrain,
     private readonly lift: NodeLiftFn,
     private readonly lane: LaneShading,
     private readonly writer: BlockWriter,
@@ -89,16 +88,9 @@ export class CellTriangles {
   private texturedCorner(hx: number, hy: number, u: number, v: number, shadesWater: boolean): void {
     const at = this.corner(hx, hy, u, v);
     if (!this.shaded) return;
-    const values = this.values;
-    this.writer.shade(
-      values[at + LANE_U] ?? 0,
-      values[at + LANE_V] ?? 0,
-      values[at + WAVE] ?? 0,
-      shadesWater ? (values[at + SURFACE] ?? 0) : 0,
-      shadesWater ? (values[at + DEEP] ?? 0) : 0,
-      // The shore reaches land paint too: the swash washes over the beach beside the water.
-      values[at + SHORE] ?? 0,
-    );
+    const code = this.values[at + WATER] ?? 0;
+    // Land paint keeps the wave and the shore, whose swash washes over the beach beside the water.
+    this.writer.water(shadesWater ? code : landWaterCode(code));
   }
 
   /** Write the corner on node (`hx`, `hy`), a cell's centre; returns where the node's values start in
@@ -119,15 +111,7 @@ export class CellTriangles {
     this.taken[index] = this.block;
     const values = this.values;
     values[at + LIFT] = this.lift(hx, hy);
-    if (!this.shaded) return at;
-    const { water, laneTexWidth } = this.lane;
-    const [laneU, laneV] = nodeLaneUV(hx, hy, this.terrain.width, this.terrain.height, laneTexWidth);
-    values[at + LANE_U] = laneU;
-    values[at + LANE_V] = laneV;
-    values[at + WAVE] = water.wave(hx, hy);
-    values[at + SURFACE] = water.surface(hx, hy);
-    values[at + DEEP] = water.deep(hx, hy);
-    values[at + SHORE] = water.shore(hx, hy);
+    if (this.shaded) values[at + WATER] = waterCode(this.lane.water, hx, hy);
     return at;
   }
 }

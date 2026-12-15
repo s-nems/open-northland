@@ -52,14 +52,18 @@ export {
   triangleUVs,
 } from './uv.js';
 export {
+  landWaterCode,
   NO_WATER,
   paintsWater,
+  SHORE_VALUES,
+  WATER_CODE,
   type WaterCellFn,
   type WaterCellFractions,
   type WaterField,
   WaterGrid,
   type WaterNodeFn,
   waterCellFractions,
+  waterCode,
   waterSurfaceAt,
 } from './water.js';
 export { WaterClock } from './water-clock.js';

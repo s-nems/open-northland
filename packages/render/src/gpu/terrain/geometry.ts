@@ -80,6 +80,8 @@ export type NodeLiftFn = (hx: number, hy: number) => number;
  *  width, the brightness-lane `u` denominator. */
 export interface LaneShading {
   readonly brightnessTex: BufferImageSource | undefined;
+  /** Present with `brightnessTex`: the lane UV of each column and row a ground vertex names. */
+  readonly laneCoordinates: BufferImageSource | undefined;
   readonly laneTexWidth: number;
   /** Replaced when a region edit paints a land map's first water. */
   water: WaterField;

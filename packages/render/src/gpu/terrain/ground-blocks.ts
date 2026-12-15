@@ -9,7 +9,13 @@ import {
 import type { SceneTerrain } from '../../data/scene/index.js';
 import { type CellBox, cellNode, type ElevationField, growBox } from '../../data/terrain/index.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
-import { destroyTerrainMeshes, POSITION_BYTES, uploadDrawnPages } from './block-writer.js';
+import {
+  CELL_FIELDS,
+  destroyTerrainMeshes,
+  POSITION_BYTES,
+  shadesFromLane,
+  uploadDrawnPages,
+} from './block-writer.js';
 import {
   type BlockMesher,
   blockKeyOf,
@@ -186,9 +192,7 @@ export class GroundBlocks {
 /** Whether a block draws flat triangles, whose tint holds their cell's shade instead of sampling the
  *  shading lane. */
 function bakesShade(block: TerrainChunk): boolean {
-  return block.container.children.some(
-    (child) => child instanceof Mesh && child.geometry.attributes.aBrightnessUV === undefined,
-  );
+  return block.container.children.some((child) => child instanceof Mesh && !shadesFromLane(child));
 }
 
 /** Each ground vertex sits on the centre node of the cell its `aCell` names. */
@@ -199,9 +203,9 @@ function liftVertices(geometry: Geometry, edited: CellBox, lift: NodeLiftFn): vo
   const positions = buffer.data;
   let first = -1;
   let last = -1;
-  for (let v = 0; 2 * v < cells.length; v++) {
-    const col = cells[2 * v] ?? 0;
-    const row = cells[2 * v + 1] ?? 0;
+  for (let v = 0; CELL_FIELDS * v < cells.length; v++) {
+    const col = cells[CELL_FIELDS * v] ?? 0;
+    const row = cells[CELL_FIELDS * v + 1] ?? 0;
     if (row < edited.minRow || row > edited.maxRow || col < edited.minCol || col > edited.maxCol) continue;
     const [hx, hy] = cellNode(col, row);
     positions[2 * v + 1] = halfCellToScreenY(hy) - lift(hx, hy);

@@ -83,7 +83,7 @@ export function texturedMesher(
   lane: LaneShading,
   writer: BlockWriter,
 ): BlockMesher {
-  const cells = new CellTriangles(terrain, liftFn(terrain, elevation), lane, writer);
+  const cells = new CellTriangles(liftFn(terrain, elevation), lane, writer);
   if (terrain.ground !== undefined && textures.groundFor !== undefined) {
     return groundMesher(terrain, terrain.ground, textures, brightness, lane, writer, cells);
   }

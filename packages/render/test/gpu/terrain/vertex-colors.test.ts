@@ -2,6 +2,7 @@ import { type BufferImageSource, Mesh, Texture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { halfCellToScreen } from '../../../src/data/projection/index.js';
 import { nodeCell } from '../../../src/data/terrain/index.js';
+import { CELL_FIELDS } from '../../../src/gpu/terrain/block-writer.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
@@ -61,7 +62,7 @@ for (const [name, textures, brightness] of [
         const positions = mesh.geometry.getBuffer('aPosition').data;
         const cells = mesh.geometry.getBuffer('aCell').data;
         for (let v = 0; 2 * v < positions.length; v++) {
-          const [col = 0, row = 0] = [cells[2 * v], cells[2 * v + 1]];
+          const [col = 0, row = 0] = [cells[CELL_FIELDS * v], cells[CELL_FIELDS * v + 1]];
           const hx = 2 * col + (row & 1);
           expect(positions[2 * v]).toBe(halfCellToScreen(hx, 2 * row).x);
         }
@@ -122,7 +123,8 @@ it("names the cell whose centre each vertex sits on, off the map for a border ce
   const seen = new Set<string>();
   for (const mesh of meshes(layer)) {
     const cells = mesh.geometry.getBuffer('aCell').data;
-    for (let v = 0; 2 * v < cells.length; v++) seen.add(`${cells[2 * v]},${cells[2 * v + 1]}`);
+    for (let v = 0; CELL_FIELDS * v < cells.length; v++)
+      seen.add(`${cells[CELL_FIELDS * v]},${cells[CELL_FIELDS * v + 1]}`);
   }
   // Odd row 1's cell 1 sits on node (3, 2), half a cell east of even row 0's cell 1 on node (2, 0).
   expect(nodeCell(3, 2)).toEqual([1, 1]);

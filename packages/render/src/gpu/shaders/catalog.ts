@@ -17,7 +17,12 @@ import {
   type WorldMagnification,
   worldMagnifyModeNumber,
 } from '../pixel-art/registry.js';
-import { SHADED_DECOR_SOURCE, SHADED_TERRAIN_SOURCE, TINTED_TERRAIN_SOURCE } from '../terrain/shading.js';
+import {
+  SHADED_DECOR_SOURCE,
+  SHADED_ROAD_SOURCE,
+  SHADED_TERRAIN_SOURCE,
+  TINTED_TERRAIN_SOURCE,
+} from '../terrain/shading.js';
 import { WEATHER_AIR_SOURCE, WEATHER_GRADE_SOURCE, WEATHER_VEIL_SOURCE } from '../weather/atmosphere.js';
 import { ATMOSPHERE_NOISE_BAKE_SOURCE } from '../weather/atmosphere-noise.js';
 import { GROUND_REACTIONS_SOURCE } from '../weather/ground-reactions.js';
@@ -46,6 +51,7 @@ function unconditionalPrograms(): readonly GlslProgramSource[] {
     DISMANTLE_SOURCE,
     DECOR_SHADOW_SOURCE,
     SHADED_TERRAIN_SOURCE,
+    SHADED_ROAD_SOURCE,
     SHADED_DECOR_SOURCE,
     TINTED_TERRAIN_SOURCE,
     OFFSCREEN_WORLD_SOURCE,

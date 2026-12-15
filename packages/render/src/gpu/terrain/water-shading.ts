@@ -1,3 +1,5 @@
+import { SHORE_VALUES, WATER_CODE } from '../../data/terrain/index.js';
+
 // Water-surface animation for the shaded ground program, an artistic approximation tuned by eye.
 // Time is the water clock's seconds (data/terrain/water-clock.ts): real time while the game runs, so the
 // sea keeps one pace at every game speed. Every motion repeats a whole number of times per loop, so the
@@ -129,6 +131,22 @@ function noiseCoords(layer: NoiseLayer, pos: string, time: string): string {
   const perSecond = layer.periodCells / WAVE_LOOP_SECONDS;
   return `(${pos} * ${f(1 / layer.cellPx)} + ${time} * vec2(${f(layer.driftX * perSecond)}, ${f(layer.driftY * perSecond)}))`;
 }
+
+/** A float literal that parses to exactly `value`, an f32: 17 digits name its double. */
+const exact = (value: number): string => value.toPrecision(17);
+
+/** The GLSL that unpacks a ground vertex's water code (`waterCode`) to the floats the field gives. */
+export const WATER_CODE_GLSL = `
+  const float SHORE_VALUES[${SHORE_VALUES.length}] = float[](${SHORE_VALUES.map(exact).join(', ')});
+  // Returns the wave amplitude; writes the water and deep fractions and the shore.
+  float unpackWater(int code, out vec3 water) {
+    float perHalf = ${f(1 / WATER_CODE.halves)};
+    water = vec3(float((code >> ${WATER_CODE.surfaceShift}) & ${WATER_CODE.halfMask}) * perHalf,
+      float((code >> ${WATER_CODE.deepShift}) & ${WATER_CODE.halfMask}) * perHalf,
+      SHORE_VALUES[code >> ${WATER_CODE.shoreShift}]);
+    return float(code & ${WATER_CODE.halfMask}) * perHalf;
+  }
+`;
 
 /** Needs the `uWave` and `uEnhancedWater` uniforms. */
 export const WATER_VERTEX_GLSL = `

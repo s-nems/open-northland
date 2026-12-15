@@ -3,12 +3,17 @@ import { documentTransition, NO_OVERLAY } from '@open-northland/map-format';
 import { BufferImageSource, Mesh, UniformGroup } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';
+import { WATER_CODE } from '../../../src/data/terrain/index.js';
 import { WEATHER_SECTOR_NODES } from '../../../src/data/weather/field.js';
+import { CELL_FIELDS } from '../../../src/gpu/terrain/block-writer.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
+
+/** The field of a vertex's `aCell` that names its page's layer. */
+const CELL_LAYER = 2;
 
 function meshOf(layer: TerrainLayer): Mesh {
   const mesh = layer.blocks.children[0]?.children[0];
@@ -17,9 +22,15 @@ function meshOf(layer: TerrainLayer): Mesh {
 }
 
 /** The (water fraction, deep fraction) pair of each vertex, without its trailing shore value. */
-function waterShading(water: ArrayLike<number>): number[] {
+/** Per vertex of `mesh`, the water and deep fractions its water code carries. */
+function waterShading(mesh: Mesh): number[] {
+  const cells = mesh.geometry.getBuffer('aCell').data;
   const pairs: number[] = [];
-  for (let i = 0; i < water.length; i += 3) pairs.push(water[i] ?? 0, water[i + 1] ?? 0);
+  for (let i = CELL_FIELDS - 1; i < cells.length; i += CELL_FIELDS) {
+    const code = cells[i] ?? 0;
+    const half = (shift: number): number => ((code >> shift) & WATER_CODE.halfMask) / WATER_CODE.halves;
+    pairs.push(half(WATER_CODE.surfaceShift), half(WATER_CODE.deepShift));
+  }
   return pairs;
 }
 
@@ -164,12 +175,8 @@ describe('terrain footprint sampling', () => {
     };
     const layer = new TerrainLayer();
     layer.set(terrain, textures);
-    const geometry = meshOf(layer).geometry;
-    const waves = geometry.getBuffer('aWave').data;
-    const water = geometry.getBuffer('aWater').data;
-    expect(waves).toHaveLength(12);
-    expect(water).toHaveLength(36);
-    const shading = waterShading(water);
+    const shading = waterShading(meshOf(layer));
+    expect(shading).toHaveLength(24);
     expect(shading.slice(0, 12)).toEqual(new Array(12).fill(0));
     expect(shading.slice(12, 14)).toEqual([1, 1]);
     layer.destroy();
@@ -205,8 +212,7 @@ describe('terrain footprint sampling', () => {
     const layer = new TerrainLayer();
     layer.set(terrain, textures);
     // The base and the overlay share one mesh: the overlay's two triangles follow the base's.
-    const water = meshOf(layer).geometry.getBuffer('aWater').data;
-    expect(waterShading(water).slice(-12)).toEqual([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]);
+    expect(waterShading(meshOf(layer)).slice(-12)).toEqual([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]);
     layer.destroy();
     source.destroy();
   });
@@ -250,7 +256,8 @@ describe('terrain page merging', () => {
     const mesh = meshOf(layer);
     // Batches keep first-seen order: page 1's cells (0 and 2), then page 0's, six vertices a cell, each
     // naming its page's layer, numbered as the map first saw them.
-    expect(Array.from(mesh.geometry.getBuffer('aPage').data)).toEqual([
+    const cells = mesh.geometry.getBuffer('aCell').data;
+    expect(Array.from(cells).filter((_, i) => i % CELL_FIELDS === CELL_LAYER)).toEqual([
       ...Array<number>(12).fill(0),
       ...Array<number>(6).fill(1),
     ]);
