@@ -28,6 +28,7 @@ import { TICKS_PER_SECOND } from '../../core/loop.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
+import { POPULATION_PHASE } from '../ai-shared/cadence.js';
 import { mapAiSoldierClaims } from '../ai-shared/military/ownership.js';
 import { ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import { towerPostFor } from '../conflict/tower-post.js';
@@ -64,12 +65,17 @@ import { foundFamilies } from './families.js';
  *  the per-tick path. Approximation: nothing decodable to match. */
 export const ASSISTANT_DECISION_PERIOD_TICKS = TICKS_PER_SECOND;
 
+/** The tick within each period the assistant decides on (authored, a performance trade): the computer
+ *  seats' decision slots put an even seat's workforce allocator, its dearest module, on the period's first
+ *  tick, and on this one only its population module, the lightest. */
+export const ASSISTANT_DECISION_TICK = POPULATION_PHASE;
+
 /** Drill orders and arming bookings issued per player per beat, the trickle brake: an infinite counter
  *  empties the village into the barracks over minutes, not in one tick. Authored balance. */
 const TRAIN_DISPATCHES_PER_DECISION = 2;
 
 export const assistantSystem: System = (world, ctx) => {
-  if (ctx.tick % ASSISTANT_DECISION_PERIOD_TICKS !== 0) return;
+  if (ctx.tick % ASSISTANT_DECISION_PERIOD_TICKS !== ASSISTANT_DECISION_TICK) return;
   // The sweep runs even with every counter back at default: bookings outlive the last carrier (a
   // reset with orders in flight), and a stale one would sit in hashed state until the next write.
   sweepStaleBookings(world, ctx);
