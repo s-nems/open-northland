@@ -28,6 +28,9 @@ export const SOLDIER_ROLE = 2;
  *  its own column alone. */
 const UNDERIVED = -2;
 const UNDERIVED_ROLES = 0xff;
+/** What {@link PersonFacts.derive} returns for an entity without a {@link Settler}. Its answers are
+ *  constant, and a cell held for it would outlive it: destroying it writes none of the {@link INPUTS}. */
+const NO_SETTLER = -1;
 
 /**
  * Per world and content, what each asked-about entity is played as and is: the folds of its person
@@ -40,8 +43,8 @@ const UNDERIVED_ROLES = 0xff;
 class PersonFacts {
   private readonly blocks = new PagedBlocks((capacity) => this.grow(capacity));
   private pages = this.blocks.pages;
-  /** Per cell, the played identity, or null for an entity without a {@link Settler}. */
-  private identities: Array<SettlerIdentity | null | undefined> = new Array(PAGE_SIZE).fill(undefined);
+  /** Per cell, the played identity. */
+  private identities: Array<SettlerIdentity | undefined> = new Array(PAGE_SIZE).fill(undefined);
   /** Per cell, the job the person holds (`foldSettler` unarmed), or {@link NO_JOB}. */
   private personJobs = new Int32Array(PAGE_SIZE).fill(UNDERIVED);
   /** Per cell, the good in the weapon slot, or {@link NO_GOOD}. */
@@ -60,13 +63,14 @@ class PersonFacts {
     const identity = this.identities[this.cellOf(e)];
     if (identity !== undefined) return identity;
     const cell = this.derive(e);
-    return this.identities[cell] ?? null;
+    return cell === NO_SETTLER ? null : (this.identities[cell] ?? null);
   }
 
   personJob(e: Entity): number | null {
     let job = this.personJobs[this.cellOf(e)] as number;
     if (job === UNDERIVED) {
       const cell = this.derive(e);
+      if (cell === NO_SETTLER) return null;
       job = this.personJobs[cell] as number;
     }
     return job === NO_JOB ? null : job;
@@ -76,6 +80,7 @@ class PersonFacts {
     let good = this.weaponGoods[this.cellOf(e)] as number;
     if (good === UNDERIVED) {
       const cell = this.derive(e);
+      if (cell === NO_SETTLER) return undefined;
       good = this.weaponGoods[cell] as number;
     }
     return good === NO_GOOD ? undefined : good;
@@ -85,7 +90,7 @@ class PersonFacts {
     const roles = this.roles[this.cellOf(e)] as number;
     if (roles !== UNDERIVED_ROLES) return roles;
     const cell = this.derive(e);
-    return this.roles[cell] as number;
+    return cell === NO_SETTLER ? 0 : (this.roles[cell] as number);
   }
 
   /** The cell of `e`'s facts, once the writes logged since the last call forgot theirs. */
@@ -95,19 +100,13 @@ class PersonFacts {
   }
 
   private derive(e: Entity): number {
+    const settler = this.world.tryGet(e, Settler);
+    if (settler === undefined) return NO_SETTLER;
     const page = e >>> PAGE_BITS;
     const block = this.blocks.acquire(page);
     this.pages = this.blocks.pages;
     this.blocks.retain(block);
     const cell = (block << PAGE_BITS) | (e & PAGE_MASK);
-    const settler = this.world.tryGet(e, Settler);
-    if (settler === undefined) {
-      this.identities[cell] = null;
-      this.personJobs[cell] = NO_JOB;
-      this.weaponGoods[cell] = NO_GOOD;
-      this.roles[cell] = 0;
-      return cell;
-    }
     const played = foldSettler(this.world, this.content, e, settler, true);
     this.identities[cell] = identityOf(this.content, settler, played);
     this.personJobs[cell] = foldSettler(this.world, this.content, e, settler, false) ?? NO_JOB;
@@ -153,18 +152,14 @@ class PersonFacts {
     const out: string[] = [];
     this.forEachHeld((e, cell) => {
       if (this.feed.has(e)) return;
-      const held = this.identities[cell] ?? null;
       const settler = this.world.tryGet(e, Settler);
-      let same = settler === undefined ? held === null : held !== null;
-      if (settler !== undefined && held !== null) {
-        const played = foldSettler(this.world, this.content, e, settler, true);
-        const job = foldSettler(this.world, this.content, e, settler, false) ?? NO_JOB;
-        same =
-          held === identityOf(this.content, settler, played) &&
-          this.personJobs[cell] === job &&
-          this.weaponGoods[cell] === (this.world.tryGet(e, Equipment)?.weapon?.goodType ?? NO_GOOD) &&
-          this.roles[cell] === rolesOf(this.world, this.content, e, settler);
-      }
+      const same =
+        settler !== undefined &&
+        this.identities[cell] ===
+          identityOf(this.content, settler, foldSettler(this.world, this.content, e, settler, true)) &&
+        this.personJobs[cell] === (foldSettler(this.world, this.content, e, settler, false) ?? NO_JOB) &&
+        this.weaponGoods[cell] === (this.world.tryGet(e, Equipment)?.weapon?.goodType ?? NO_GOOD) &&
+        this.roles[cell] === rolesOf(this.world, this.content, e, settler);
       if (!same) out.push(`person facts of entity ${e} are stale: a write the change feed missed`);
     });
     return out;
