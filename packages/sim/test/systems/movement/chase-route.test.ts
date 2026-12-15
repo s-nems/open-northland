@@ -301,4 +301,30 @@ describe("a chase's stand-in for a taken goal", () => {
     expect([goal, ...taken]).not.toContainEqual(end);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
+  it("is never a standing asker's node or a friend's chase end for a player past the sixteenth", () => {
+    // Friends of the last player stand on the goal and every node beside it but two: the node of a friend
+    // who stands while he asks in the same drain, and the end of a friend's chase route.
+    const LAST = 19;
+    const { sim, terrain } = routing(grassNodeMap(24, 16));
+    const goal = { hx: 10, hy: 6 };
+    const [walkedTo, stoodOn, ...taken] = hexNeighboursOf(goal.hx, goal.hy);
+    if (walkedTo === undefined || stoodOn === undefined)
+      throw new Error('fixture: the goal needs neighbours');
+    for (const at of [goal, ...taken]) soldier(sim, at, LAST);
+    const walker = soldier(sim, { hx: 10, hy: 14 }, LAST);
+    ask(sim, terrain, walker, walkedTo);
+    drain(sim, terrain);
+    sim.world.add(walker, MoveGoal, { cell: terrain.nodeAt(walkedTo.hx, walkedTo.hy) });
+    expect(route(sim, terrain, walker).at(-1)).toEqual(walkedTo);
+
+    const asker = soldier(sim, { hx: 4, hy: 6 }, LAST);
+    const stander = soldier(sim, stoodOn, LAST);
+    ask(sim, terrain, asker, goal);
+    ask(sim, terrain, stander, goal);
+    drain(sim, terrain);
+
+    const at = sim.world.get(asker, StandIn).at;
+    expect([walkedTo, stoodOn].some((n) => nodeIs(terrain, at, n))).toBe(false);
+    expect(hexDistanceBetween(terrain.xOf(at), terrain.yOf(at), goal.hx, goal.hy)).toBe(2);
+  });
 });
