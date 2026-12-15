@@ -1,7 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { landscapeEditState } from '../../../../components/landscape.js';
 import type { World } from '../../../../ecs/world.js';
-import { NO_COMPONENT, type NodeId, type TerrainGraph } from '../../../../nav/terrain/index.js';
+import { NO_COMPONENT, type NodeId, TERRAIN_FLAG, type TerrainGraph } from '../../../../nav/terrain/index.js';
 import { placementBlockerGrid } from '../../../footprint/placement/blocker-grid.js';
 import { resourceBlockedLayer } from '../../../footprint/resource-blocked-cache.js';
 import { landscapeBlocks } from '../../../landscape/view.js';
@@ -75,6 +75,9 @@ function staticGroundOf(terrain: TerrainGraph, grid: ZoneGrid): StaticGround {
   const zoneStarts = new Int32Array(zones + 1);
   const componentNodes = new Map<number, number>();
   const zoneTally = new Map<number, number>();
+  const flags = terrain.flagLane();
+  const waters = terrain.waterNodeLane();
+  const components = terrain.componentLane();
   for (let zy = 0; zy < grid.zonesHigh; zy++) {
     for (let zx = 0; zx < grid.zonesWide; zx++) {
       const zone = zy * grid.zonesWide + zx;
@@ -82,18 +85,34 @@ function staticGroundOf(terrain: TerrainGraph, grid: ZoneGrid): StaticGround {
       zoneStarts[zone] = buildable.length;
       const maxY = Math.min(grid.height, (zy + 1) * grid.zoneNodes);
       const maxX = Math.min(grid.width, (zx + 1) * grid.zoneNodes);
+      let zoneLand = 0;
+      let zoneWater = 0;
+      // A run of land nodes of one component is tallied once: neighbours mostly share a component.
+      let runComponent = NO_COMPONENT;
+      let run = 0;
       for (let y = zy * grid.zoneNodes; y < maxY; y++) {
-        for (let x = zx * grid.zoneNodes; x < maxX; x++) {
-          const node = terrain.nodeAt(x, y);
-          if (terrain.isWater(node)) water[zone] = (water[zone] ?? 0) + 1;
-          else if (terrain.isWalkable(node)) {
-            land[zone] = (land[zone] ?? 0) + 1;
-            const component = terrain.componentOf(node);
-            if (component !== NO_COMPONENT) zoneTally.set(component, (zoneTally.get(component) ?? 0) + 1);
+        const end = y * grid.width + maxX;
+        for (let node = y * grid.width + zx * grid.zoneNodes; node < end; node++) {
+          const nodeFlags = flags[node] ?? 0;
+          if ((waters[node] ?? 0) !== 0) zoneWater++;
+          else if ((nodeFlags & TERRAIN_FLAG.walkable) !== 0) {
+            zoneLand++;
+            const component = components[node] ?? NO_COMPONENT;
+            if (component !== runComponent) {
+              if (run > 0) zoneTally.set(runComponent, (zoneTally.get(runComponent) ?? 0) + run);
+              runComponent = component;
+              run = 0;
+              // Entered at its first node, so the tally keeps first-seen order.
+              if (component !== NO_COMPONENT && !zoneTally.has(component)) zoneTally.set(component, 0);
+            }
+            if (component !== NO_COMPONENT) run++;
           }
-          if (terrain.isBuildable(node)) buildable.push(node);
+          if ((nodeFlags & TERRAIN_FLAG.buildable) !== 0) buildable.push(node);
         }
       }
+      if (run > 0) zoneTally.set(runComponent, (zoneTally.get(runComponent) ?? 0) + run);
+      land[zone] = zoneLand;
+      water[zone] = zoneWater;
       let dominant = NO_COMPONENT;
       let most = 0;
       for (const [component, count] of zoneTally) {

@@ -320,29 +320,34 @@ export function coastsOf(terrain: TerrainGraph): ReadonlyMap<number, ReadonlySet
   const held = coastsByTerrain.get(terrain);
   if (held !== undefined) return held;
   const coasts = new Map<number, Set<number>>();
-  const touch = (water: number, x: number, y: number): void => {
-    if (!terrain.inBounds(x, y)) return;
-    const node = terrain.nodeAt(x, y);
-    if (terrain.isWater(node)) return;
-    const land = terrain.componentOf(node);
-    if (land === NO_COMPONENT) return;
-    let waters = coasts.get(land);
-    if (waters === undefined) {
-      waters = new Set();
-      coasts.set(land, waters);
+  const { width, height } = terrain;
+  const waters = terrain.waterNodeLane();
+  const components = terrain.componentLane();
+  /** The pair the last touch added, which its neighbours mostly add again. */
+  let lastLand = NO_COMPONENT;
+  let lastWater = NO_COMPONENT;
+  const touch = (water: number, node: number): void => {
+    if ((waters[node] ?? 0) !== 0) return;
+    const land = components[node] ?? NO_COMPONENT;
+    if (land === NO_COMPONENT || (land === lastLand && water === lastWater)) return;
+    lastLand = land;
+    lastWater = water;
+    let bordering = coasts.get(land);
+    if (bordering === undefined) {
+      bordering = new Set();
+      coasts.set(land, bordering);
     }
-    waters.add(water);
+    bordering.add(water);
   };
-  for (let y = 0; y < terrain.height; y++) {
-    for (let x = 0; x < terrain.width; x++) {
-      const node = terrain.nodeAt(x, y);
-      if (!terrain.isWater(node)) continue;
-      const water = terrain.componentOf(node);
+  for (let y = 0, node = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, node++) {
+      if ((waters[node] ?? 0) === 0) continue;
+      const water = components[node] ?? NO_COMPONENT;
       if (water === NO_COMPONENT) continue;
-      touch(water, x - 1, y);
-      touch(water, x + 1, y);
-      touch(water, x, y - 1);
-      touch(water, x, y + 1);
+      if (x > 0) touch(water, node - 1);
+      if (x < width - 1) touch(water, node + 1);
+      if (y > 0) touch(water, node - width);
+      if (y < height - 1) touch(water, node + width);
     }
   }
   coastsByTerrain.set(terrain, coasts);
