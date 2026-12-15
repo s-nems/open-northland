@@ -167,7 +167,9 @@ describe('BlockWriter', () => {
     expect(attribute(shaded, 'aWave')).toEqual(corners.map((c) => c.water[0]));
     expect(attribute(shaded, 'aWater')).toEqual(corners.flatMap((c) => c.water.slice(1)));
     expect(attribute(shaded, 'aVertexColor')).toEqual(new Array(9).fill(1));
-    expect(Array.from(shaded?.geometry.indexBuffer.data ?? [])).toEqual([0, 1, 2]);
+    // The triangle's own three vertices, drawn in order with no index.
+    expect(shaded?.geometry.indexBuffer).toBeUndefined();
+    expect(shaded?.geometry.vertexCount).toBe(3);
   });
 
   it('keeps every triangle of a full block', () => {

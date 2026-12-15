@@ -1,9 +1,9 @@
-import { type Container, Mesh, type MeshGeometry } from 'pixi.js';
+import { type Container, type Geometry, Mesh } from 'pixi.js';
 import { halfCellToScreenY } from '../../data/projection/index.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import { type CellBox, type ElevationField, growBox, nodeCell } from '../../data/terrain/index.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
-import { destroyTerrainMeshes } from './block-writer.js';
+import { destroyTerrainMeshes, POSITION_BYTES } from './block-writer.js';
 import {
   type BlockMesher,
   blockKeyOf,
@@ -17,9 +17,6 @@ import {
   type TerrainChunk,
 } from './geometry.js';
 import { terrainNodesOf } from './vertex-colors.js';
-
-/** Bytes of one vertex's `aPosition`, x and y as f32. */
-const POSITION_BYTES = 2 * Float32Array.BYTES_PER_ELEMENT;
 
 /** When a map's ground blocks are first meshed: all at once, or each as a cull first shows it, so a
  *  load pays for the blocks on screen. */
@@ -137,7 +134,7 @@ function bakesShade(block: TerrainChunk): boolean {
   );
 }
 
-function liftVertices(geometry: MeshGeometry, edited: CellBox, lift: NodeLiftFn): void {
+function liftVertices(geometry: Geometry, edited: CellBox, lift: NodeLiftFn): void {
   const nodes = terrainNodesOf(geometry);
   if (nodes === undefined) return;
   const buffer = geometry.getBuffer('aPosition');

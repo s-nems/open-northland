@@ -197,7 +197,7 @@ function roadTriangles(layer: TerrainLayer): number[] {
   return layer.roadBlocks.children.map((chunk) =>
     chunk.children
       .filter((child): child is Mesh => child instanceof Mesh)
-      .reduce((sum, mesh) => sum + mesh.geometry.indices.length / 3, 0),
+      .reduce((sum, mesh) => sum + mesh.geometry.vertexCount / 3, 0),
   );
 }
 

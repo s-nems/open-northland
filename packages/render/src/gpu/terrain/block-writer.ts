@@ -1,10 +1,10 @@
-import { type Container, Mesh, MeshGeometry, type Shader, Texture, type TextureSource } from 'pixi.js';
+import { type Container, Geometry, Mesh, type Shader, Texture, type TextureSource } from 'pixi.js';
 import { scaleColour } from '../../data/terrain/index.js';
 import type { TerrainMaterials } from './materials.js';
 import type { GroundPageArray } from './page-arrays.js';
 import { registerTerrainNodes } from './vertex-colors.js';
 
-export type TerrainChild = Mesh<MeshGeometry, Shader>;
+export type TerrainChild = Mesh<Geometry, Shader>;
 
 /**
  * A terrain draw layer, in paint order: `base` is the opaque ground triangle, `overlay2` the
@@ -31,6 +31,8 @@ const quantizeShade = (brightness: number): number =>
 /** Triangles a writer holds room for before it first grows. */
 const INITIAL_TRIANGLES = 1024;
 const CORNERS = 3;
+/** Bytes of one vertex's `aPosition`, x and y as f32. */
+export const POSITION_BYTES = 2 * Float32Array.BYTES_PER_ELEMENT;
 
 /** A ground page, numbered by its writer so a triangle finds its batch without a string key; on a
  *  shaded map, with the array and layer its shaded meshes sample it from. */
@@ -321,10 +323,14 @@ export class BlockWriter {
     if (batch === undefined || out === undefined || out === null)
       throw new Error('A terrain mesh needs a batch');
     const vertices = out.nodes.length / 2;
-    // Each triangle owns its three vertices, including repeated corners at seams.
-    const indices = new Uint32Array(vertices);
-    for (let i = 0; i < vertices; i++) indices[i] = i;
-    const geometry = new MeshGeometry({ positions: out.positions, uvs: out.uvs, indices });
+    // Each triangle owns its three vertices, including repeated corners at seams, so the mesh draws its
+    // vertices in order and needs no index. The position comes first: it counts the vertices.
+    const geometry = new Geometry({
+      attributes: {
+        aPosition: { buffer: out.positions, format: 'float32x2', stride: POSITION_BYTES, offset: 0 },
+        aUV: { buffer: out.uvs, format: 'float32x2' },
+      },
+    });
     geometry.addAttribute('aVertexColor', { buffer: new Float32Array(3 * vertices).fill(1) });
     geometry.addAttribute('aSampleBounds', { buffer: out.bounds, format: 'float32x4' });
     registerTerrainNodes(geometry, out.nodes);

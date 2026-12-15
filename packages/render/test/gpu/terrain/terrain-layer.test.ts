@@ -187,8 +187,8 @@ function showAll(layer: TerrainLayer): void {
 }
 
 /** Every block's meshes in paint order, each block shown: tint, page, and a digest of each vertex
- *  attribute and index. A layer is numbered by the map's first sight of its page, so each vertex's
- *  page is digested by name. */
+ *  attribute. A layer is numbered by the map's first sight of its page, so each vertex's page is
+ *  digested by name. */
 function blockGeometry(layer: TerrainLayer): string[][] {
   showAll(layer);
   return layer.blocks.children.map((block) =>
@@ -203,8 +203,7 @@ function blockGeometry(layer: TerrainLayer): string[][] {
           const values = name === 'aPage' ? Array.from(data, (at) => pageNumber(layers[at])) : data;
           return `${name}=${digest(values)}`;
         });
-      const indices = digest(geometry.indexBuffer.data);
-      return [mesh.tint, pageName.get(mesh.texture.source) ?? 'white', ...attributes, indices].join(' ');
+      return [mesh.tint, pageName.get(mesh.texture.source) ?? 'white', ...attributes].join(' ');
     }),
   );
 }

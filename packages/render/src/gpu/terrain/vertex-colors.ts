@@ -1,19 +1,19 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { Buffer, MeshGeometry } from 'pixi.js';
+import type { Buffer, Geometry } from 'pixi.js';
 import type { CellBox } from '../../data/terrain/cell-box.js';
 
 const RGB = 3;
 const NEUTRAL = 1;
 /** The lattice coordinates each registered mesh vertex sits on, `(hx, hy)` pairs. */
-const nodeCoordinates = new WeakMap<MeshGeometry, Int32Array>();
+const nodeCoordinates = new WeakMap<Geometry, Int32Array>();
 
 /** Record `nodes`, held by reference, as the lattice coordinates of `geometry`'s vertices. */
-export function registerTerrainNodes(geometry: MeshGeometry, nodes: Int32Array): void {
+export function registerTerrainNodes(geometry: Geometry, nodes: Int32Array): void {
   nodeCoordinates.set(geometry, nodes);
 }
 
 /** The `(hx, hy)` pairs a terrain mesh's vertices sit on, in vertex order. */
-export function terrainNodesOf(geometry: MeshGeometry): Int32Array | undefined {
+export function terrainNodesOf(geometry: Geometry): Int32Array | undefined {
   return nodeCoordinates.get(geometry);
 }
 
@@ -182,7 +182,7 @@ export class TerrainVertexColors {
   }
 
   /** Take block `key`'s meshes in place of any bound before; their vertices take the tints applied. */
-  bind(key: number, geometries: readonly MeshGeometry[]): void {
+  bind(key: number, geometries: readonly Geometry[]): void {
     const meshes: ColorMesh[] = [];
     const span = emptySpan();
     for (const geometry of geometries) {
