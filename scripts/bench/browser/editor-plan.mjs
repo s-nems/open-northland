@@ -475,6 +475,16 @@ export function parseOpenTimeout(text) {
   return seconds * MS_PER_S;
 }
 
+/** `ON_BENCH_EDITOR_LOAD_WAIT`: the seconds a part or window may wait for the load gate to pass before
+ *  it runs anyway, in ms; 0, no wait, when unset. */
+export function parseLoadWait(text) {
+  if (text === undefined || text === '') return 0;
+  const seconds = Number(text);
+  if (!Number.isInteger(seconds) || seconds < 0)
+    throw new Error(`ON_BENCH_EDITOR_LOAD_WAIT must be whole seconds, not '${text}'`);
+  return seconds * MS_PER_S;
+}
+
 /** Reflect `x` into `[0, size)` with period `2 * size`, so a seam joins equal values. */
 function reflect(x, size) {
   const m = x % (2 * size);

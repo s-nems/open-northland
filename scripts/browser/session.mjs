@@ -121,6 +121,24 @@ export function overloaded(...loads) {
   return loads.some((load) => load.available && load.loadPerCpu > MAX_LOAD_PER_CPU);
 }
 
+/** How often a wait for a calm machine reads the load again. */
+const LOAD_POLL_MS = 5000;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Waits up to `maxMs` until the machine passes the load gate: the ms waited, whether it passed, and the
+ * last reading. `read`, `wait` and `now` stand in for the clock and the load in a test.
+ */
+export async function waitForCalm(maxMs, { read = machineLoad, wait = sleep, now = Date.now } = {}) {
+  const start = now();
+  let load = read();
+  while (overloaded(load) && now() - start < maxMs) {
+    await wait(Math.min(LOAD_POLL_MS, maxMs - (now() - start)));
+    load = read();
+  }
+  return { waitedMs: now() - start, calm: !overloaded(load), loadPerCpu: load.loadPerCpu };
+}
+
 /**
  * The session search that replays a `bench:map` checkpoint, the one its stamp names watched by the
  * observer, with the header fields a restore checks and the view the browser benchmarks measure. Throws

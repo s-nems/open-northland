@@ -8,6 +8,7 @@ import {
   mirrorUnits,
   momentSummary,
   PARTS,
+  parseLoadWait,
   parseMapSize,
   parseMoveGroups,
   parseOpenTimeout,
@@ -88,6 +89,12 @@ test('an open gives up after three minutes unless the knob names whole seconds',
   assert.equal(parseOpenTimeout(undefined), 180000);
   assert.equal(parseOpenTimeout('600'), 600000);
   assert.throws(() => parseOpenTimeout('1.5'), /whole seconds/);
+});
+
+test('a load wait is whole seconds, none when unset', () => {
+  assert.equal(parseLoadWait(undefined), 0);
+  assert.equal(parseLoadWait('600'), 600000);
+  for (const text of ['-1', '2.5', 'soon']) assert.throws(() => parseLoadWait(text), /whole seconds/);
 });
 
 test('a mirrored map reflects its cell lanes, node sets and objects at each seam', () => {

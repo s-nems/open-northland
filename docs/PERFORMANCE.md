@@ -500,6 +500,7 @@ ON_BENCH_EDITOR_PARTS=open npm run bench:editor -- wielka_kolonizacja_iii_1_0 ht
 | `ON_BENCH_EDITOR_WINDOWS` | All windows. Comma-separated subset of the table below. |
 | `ON_BENCH_EDITOR_PROFILE` | None. Comma-separated parts whose page thread a CPU profile records beside the report, the part's last page as `<part>.cpuprofile` and the pages it navigated away from as `<part>.page-<n>.cpuprofile`, and each worker the page starts, from its first module, as `<part>.worker-<n>-<script>.cpuprofile`; a worker that a worker starts is not recorded. A profiled run is marked not comparable. |
 | `ON_BENCH_EDITOR_OPEN_TIMEOUT` | `180`. Seconds an open may take before the run fails; raise it for a 1500x1500 map. |
+| `ON_BENCH_EDITOR_LOAD_WAIT` | `0`. Seconds each part, window, stroke row and `moves` group may wait, before it measures, for the load gate (one-minute load per CPU at most 1.5) to pass, reading it every 5 s; it runs anyway after that and stays invalid if still loaded. `report.json` keeps every wait in `loadWait`, `report.md` their total. |
 
 Mirroring reflects the source map with a period of twice its size. Seams join equal values. Node lanes,
 objects, chests and fish mirror at node resolution. The script's units and families repeat in every

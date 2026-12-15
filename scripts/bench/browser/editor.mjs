@@ -12,6 +12,7 @@ import {
   overloaded,
   VIEWPORT,
   verifyBenchServer,
+  waitForCalm,
 } from '../../browser/session.mjs';
 import { repoRoot } from '../../content/dir.mjs';
 import {
@@ -43,6 +44,7 @@ import {
   PAN_KEYS,
   PAN_LEG_MS,
   PLACING,
+  parseLoadWait,
   parseMapSize,
   parseMoveGroups,
   parseParts,
@@ -70,6 +72,7 @@ const profiled = parseProfileParts(process.env.ON_BENCH_EDITOR_PROFILE).filter((
 );
 const windows = parseWindows(process.env.ON_BENCH_EDITOR_WINDOWS);
 const moveGroups = parseMoveGroups(process.env.ON_BENCH_EDITOR_MOVES);
+const loadWaitMs = parseLoadWait(process.env.ON_BENCH_EDITOR_LOAD_WAIT);
 const url = new URL(origin);
 if (!['http:', 'https:'].includes(url.protocol))
   throw new Error('Origin must be an HTTP dev server or build preview');
@@ -107,9 +110,33 @@ const metadata = {
   ],
   reports: [],
   errors: [],
+  loadWait: { maxMs: loadWaitMs, waits: [] },
 };
 const progress = (message) => console.log(`bench:editor ${message}`);
 const fixed = (value, digits) => (typeof value === 'number' ? value.toFixed(digits) : '-');
+
+/** With `ON_BENCH_EDITOR_LOAD_WAIT`, waits until the machine passes the load gate before `what` is
+ *  measured, at most that long; the report keeps every wait. */
+async function calm(what) {
+  if (loadWaitMs === 0) return;
+  const wait = await waitForCalm(loadWaitMs);
+  metadata.loadWait.waits.push({ before: what, ...wait });
+  if (wait.waitedMs > 0)
+    progress(
+      `waited ${fixed(wait.waitedMs / MS_PER_SECOND, 0)} s for the load before ${what}: ${wait.calm ? 'calm' : 'still loaded'} at ${fixed(wait.loadPerCpu, 2)} a CPU`,
+    );
+}
+
+/** `report.md`'s line on the waits for a calm machine; none when the run did not wait. */
+function loadWaitLine() {
+  const { maxMs, waits } = metadata.loadWait;
+  if (maxMs === 0) return [];
+  const waitedS = waits.reduce((sum, wait) => sum + wait.waitedMs, 0) / MS_PER_SECOND;
+  const loaded = waits.filter((wait) => !wait.calm).length;
+  return [
+    `Load wait: up to ${fixed(maxMs / MS_PER_SECOND, 0)} s before each part, window, stroke and moves group; ${fixed(waitedS, 0)} s waited in all, ${loaded} of ${waits.length} still over the gate.`,
+  ];
+}
 /** How `report.md` names the kind of server measured. */
 const SERVERS = {
   dev: 'Vite dev server: every open loads the unbundled modules',
@@ -125,6 +152,7 @@ async function writeReport() {
     `Server: ${SERVERS[metadata.server] ?? 'unverified'}. Adapter: ${metadata.hardware?.renderer ?? 'unknown'}. Browser: ${metadata.browser?.version ?? 'not started'}.`,
     `${VIEWPORT.width}x${VIEWPORT.height} at device scale ${DEVICE_SCALE}; ${seconds} s per window; RAF intervals in ms.${metadata.failure ? ` Failed: ${metadata.failure.message}` : ''}`,
     ...(metadata.comparable ? [] : [`Profiled (${profiled.join(', ')}): not comparable.`]),
+    ...loadWaitLine(),
     '',
     ...(metadata.reports.length > 0
       ? [
@@ -201,6 +229,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
   // The pointer rests over the middle of the view, away from the edges that scroll it.
   await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
   await page.waitForTimeout(WARM_MS);
+  await calm(`window ${name}`);
   progress(`measuring ${name} for ${seconds} s`);
   const loadAtStart = machineLoad();
   const busyAtStart = await taskSeconds(cdp);
@@ -367,6 +396,7 @@ async function measureStrokes(page) {
       ? diagonalPath(corners.from, corners.to, STROKE.stamps - 1)
       : strokePath(view, spacing, STROKE.zoom, STROKE.stamps - 1, STROKE.spanPx);
     await page.mouse.move(start.x, start.y);
+    await calm(`stroke ${row.name}`);
     await page.waitForTimeout(MS_PER_SECOND);
     const loadAtStart = machineLoad();
     await page.evaluate(() => {
@@ -635,7 +665,7 @@ try {
       renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null,
     };
   });
-  const context = { page, cdp, origin: url, mapId, output, progress };
+  const context = { page, cdp, origin: url, mapId, output, progress, calm };
   /** Each part by its name: what it measures, and where its numbers go in the report. */
   const runs = {
     open: async () => {
@@ -679,6 +709,8 @@ try {
     },
   };
   for (const part of parts) {
+    // The windows and strokes wait before each of theirs, the moves before each group.
+    if (!['windows', 'strokes', 'moves'].includes(part)) await calm(`part ${part}`);
     if (!profiled.includes(part)) await runs[part]();
     else {
       const profiles = await startProfiles(cdp);

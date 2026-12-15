@@ -899,6 +899,7 @@ export async function measureMoves(context, groups) {
   const rows = [];
   for (const name of groups) {
     let groupRows;
+    await context.calm(`moves ${name}`);
     try {
       groupRows = await GROUPS[name](context);
     } catch (error) {

@@ -8,6 +8,7 @@ import {
   overloaded,
   parseDeviceScale,
   parseViewport,
+  waitForCalm,
 } from '../browser/session.mjs';
 
 const SEARCH =
@@ -61,6 +62,25 @@ test('the load gate trips above the limit and ignores an unavailable reading', (
   assert.equal(overloaded(load(MAX_LOAD_PER_CPU), load(1)), false);
   assert.equal(overloaded(load(1), load(MAX_LOAD_PER_CPU + 0.1)), true);
   assert.equal(overloaded(load(null, false)), false);
+});
+
+test('a wait for a calm machine ends once the gate passes, or at its limit still loaded', async () => {
+  const run = async (readings, maxMs) => {
+    let clock = 0;
+    const read = () => {
+      const loadPerCpu = readings.shift() ?? MAX_LOAD_PER_CPU + 1;
+      return { available: true, loadPerCpu };
+    };
+    const wait = async (ms) => {
+      clock += ms;
+    };
+    return waitForCalm(maxMs, { read, wait, now: () => clock });
+  };
+  assert.deepEqual(await run([1], 60000), { waitedMs: 0, calm: true, loadPerCpu: 1 });
+  assert.deepEqual(await run([3, 3, 1], 60000), { waitedMs: 10000, calm: true, loadPerCpu: 1 });
+  const loaded = await run([], 12000);
+  assert.equal(loaded.calm, false);
+  assert.equal(loaded.waitedMs, 12000);
 });
 
 test('a bench viewport is WxH, the default window when unset', () => {
