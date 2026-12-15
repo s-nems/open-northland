@@ -62,7 +62,6 @@ import { GroupReachability } from './group-reachability.js';
 import { GroupRoutes, type LiveBand, SHARED_ROUTE_MIN_NODES } from './group-routes.js';
 import { liveBandKey, liveBandRoutes } from './live-band-routes.js';
 import { dropPath, liveStepEnd, restartLeg } from './nav-state.js';
-import { routeBoundsOf } from './route-bounds.js';
 import { grindStartCell, routeStartCell } from './route-start.js';
 import { settlerTraversal } from './traversal.js';
 import { beginWalkTurn } from './turning.js';
@@ -665,7 +664,6 @@ export function drainPathRequests(
     if (req.retainRoute && previous !== undefined && previousStops?.at(-1) === req.start) {
       const spliced = previousStops.concat(nodes.slice(1));
       world.mut(e, PathRoute).nodes = spliced;
-      routeBoundsOf(terrain, spliced);
       endGrindHold(world, e);
       settleRoute(world, e, req.goal);
       continue;
@@ -715,7 +713,6 @@ export function drainPathRequests(
     }
     const route: RouteStops = { width, nodes };
     world.add(e, PathRoute, route);
-    routeBoundsOf(terrain, nodes);
     endGrindHold(world, e);
     const firstTarget = nodes[index];
     const turns = world.has(e, WalkFacing);

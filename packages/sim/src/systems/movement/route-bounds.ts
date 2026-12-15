@@ -10,9 +10,8 @@ export interface NodeBounds {
 
 /** Each route's node bounds, a column step's two skipped-row nodes included, for the closing test that
  *  stops walkers short of a new wall (`landscape/routes.ts`). Keyed on the stop array, which a delivery or
- *  a cut replaces rather than edits. Routing reads a route's bounds as it installs it, while its stops are
- *  fresh in memory, so a closing tests the routes in view without walking each again. Derived, never
- *  hashed. */
+ *  a cut replaces rather than edits, and found by the first closing that tests the route: most routes end
+ *  before any closing. Derived, never hashed. */
 const routeBounds = new WeakMap<readonly NodeId[], NodeBounds>();
 
 export function routeBoundsOf(terrain: TerrainGraph, nodes: readonly NodeId[]): NodeBounds {
