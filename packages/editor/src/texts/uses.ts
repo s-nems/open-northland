@@ -4,6 +4,7 @@ import {
   LINE_TARGETS,
   type PageBlock,
   type PageId,
+  type Rule,
   type RuleId,
   storedIn,
   type TextId,
@@ -43,6 +44,33 @@ export function showsText(use: TextUse): boolean {
   return !('skipped' in use && use.skipped);
 }
 
+/** Each rule's text uses, kept while the rule is the same object: an edit replaces only the rules it
+ *  changes, so reading the uses again reads the lines of those alone. */
+const usesOfRule = new WeakMap<Rule, readonly (readonly [TextId, TextUse])[]>();
+
+/** The texts rule `rule` names, its lines in order, then its goal text. */
+function ruleTextUses(rule: Rule): readonly (readonly [TextId, TextUse])[] {
+  const known = usesOfRule.get(rule);
+  if (known !== undefined) return known;
+  const uses: (readonly [TextId, TextUse])[] = [];
+  const skipped = rule.skip === true;
+  forEachTypedLine(rule, ({ list, index, line, fields }) => {
+    for (const field of fields) {
+      const value = referentIn(field, storedIn(line, field));
+      if (LINE_TARGETS[field.value] !== 'text' || typeof value !== 'string') continue;
+      // A text field holds a text id, none where it may show no text, or null while unfilled.
+      uses.push([
+        value as TextId,
+        { kind: 'line', rule: rule.id, skipped, list, index, lineKind: line.kind },
+      ]);
+    }
+  });
+  if (rule.objective !== undefined)
+    uses.push([rule.objective, { kind: 'objective', rule: rule.id, skipped }]);
+  usesOfRule.set(rule, uses);
+  return uses;
+}
+
 /**
  * Every text the scope's script and briefing name, each with its uses in the order the documents hold
  * them: the seats, the rules in run order (a rule's lines, then its goal text), the groups, then the
@@ -60,20 +88,8 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
     add(name, { kind: 'seatName', seat });
     add(shortName, { kind: 'seatShortName', seat });
   }
-  for (const folder of script.folders) {
-    for (const rule of folder.rules) {
-      const skipped = rule.skip === true;
-      forEachTypedLine(rule, ({ list, index, line, fields }) => {
-        for (const field of fields) {
-          const value = referentIn(field, storedIn(line, field));
-          if (LINE_TARGETS[field.value] !== 'text' || typeof value !== 'string') continue;
-          // A text field holds a text id, none where it may show no text, or null while unfilled.
-          add(value as TextId, { kind: 'line', rule: rule.id, skipped, list, index, lineKind: line.kind });
-        }
-      });
-      add(rule.objective, { kind: 'objective', rule: rule.id, skipped });
-    }
-  }
+  for (const folder of script.folders)
+    for (const rule of folder.rules) for (const [id, use] of ruleTextUses(rule)) add(id, use);
   for (const group of script.groups) {
     if (group.kind === 'people') add(group.name, { kind: 'groupName', group: group.id });
   }
