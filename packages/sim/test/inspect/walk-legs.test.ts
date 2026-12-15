@@ -126,6 +126,22 @@ describe('walk legs', () => {
     for (let i = 0; i < 12; i++) run.step();
   });
 
+  it('send a walker held at a stop where it stands, for a reader of the carried value', () => {
+    const { run, walker } = walkingSim();
+    midLeg(run, walker, 0);
+    const stop = { ...run.sim.world.get(walker, Position) };
+    expect(stop).toEqual({ x: fx.fromFloat(EAST_RUN[1]?.x ?? 0), y: 0 });
+    addCurrentAtomic(run.sim.world, walker, {
+      atomicId: 0,
+      duration: 60,
+      effect: { kind: 'stunned' },
+      targetEntity: null,
+      targetTile: null,
+    });
+    run.step();
+    expect(entityById(run.mirror.snapshot(), walker)?.components.Position).toEqual(stop);
+  });
+
   it('send a walker whose route is dropped mid-leg where it stands', () => {
     const { run, walker } = walkingSim();
     midLeg(run, walker, 2);

@@ -102,11 +102,11 @@ export class WalkLegs {
     entry.moving = moving;
   }
 
-  /** End `e`'s turn in the pass: a view that still walks though `e` took no step this tick (held, turning
-   *  or its walk dropped) is sent afresh. */
+  /** End `e`'s turn in the pass: a view `e` took no step by this tick (held, turning, its walk dropped, or
+   *  standing at the leg's stop) is sent afresh, so a reader of the carried `{ x, y }` meets where it stands. */
   settle(e: Entity): void {
     const entry = this.entries[e];
-    if (entry === undefined || !entry.moving || entry.confirmedAt === this.tick) return;
+    if (entry === undefined || entry.confirmedAt === this.tick) return;
     if (entry.revision === this.world.revisionOf(e, Position)) this.world.resendReadView(e, Position);
     this.entries[e] = undefined;
   }

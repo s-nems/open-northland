@@ -103,7 +103,8 @@ function mooringOf(c: Components): HalfCellNode | null {
   return typeof mooring?.hx === 'number' && typeof mooring.hy === 'number' ? (mooring as HalfCellNode) : null;
 }
 
-/** The node a source at `position` counts from: its mooring's, or the one it stands on. */
+/** The node a source at `position` counts from: its mooring's, or the one it stands on. Approximation: a
+ *  walker counts at the start of the leg its view carries, up to half a leg late at a region's edge. */
 function nodeHx(mooring: HalfCellNode | null, position: { readonly x: number; readonly y: number }): number {
   return mooring === null ? nodeHxOfPosition(position.x as Fixed, position.y as Fixed) : mooring.hx;
 }
@@ -256,8 +257,8 @@ function replaceIfChanged(state: Inventory, next: EntitySnapshot): void {
 
 const INVENTORY: SnapshotIndexSpec<Inventory> = {
   name: 'HUD inventory',
-  // A step rewrites only `Position`, which the replacements read as present or not: `swapAll` meets every
-  // touched entity and moves the sources among them, so a walker's step costs one lookup.
+  // A walker's new leg rewrites only `Position`, which the replacements read as present or not: `swapAll`
+  // meets every touched entity and moves the sources among them, so a leg costs one lookup.
   reads: { values: STOCK_READS, presence: ['Position'] },
   empty: () => ({ sources: new Map(), dependents: new Map(), owned: new Map(), region: null, empire: null }),
   add: (state, entity) => replaceSource(state, entity.id, sourceOf(entity.components)),
