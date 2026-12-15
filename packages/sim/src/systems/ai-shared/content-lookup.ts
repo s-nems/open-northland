@@ -74,15 +74,9 @@ export function countedTiers(
   return counted;
 }
 
-/** Whether `from` sits strictly below `target` on the `upgradeTarget` chain. The visited guard bounds
- *  a malformed cyclic chain. */
+/** Whether `from` sits strictly below `target` on the `upgradeTarget` chain: `target` is among the tiers
+ *  at or above `from` ({@link tiersAtOrAbove}, whose walk bounds a malformed cyclic chain) and is not
+ *  `from` itself. */
 export function upgradesInto(index: ContentIndex, from: BuildingType, target: BuildingType): boolean {
-  const visited = new Set<number>();
-  let step: BuildingType | undefined = from;
-  while (step !== undefined && !visited.has(step.typeId)) {
-    visited.add(step.typeId);
-    if (step.typeId === target.typeId) return step !== from;
-    step = step.upgradeTarget === undefined ? undefined : index.buildings.get(step.upgradeTarget);
-  }
-  return false;
+  return from.typeId !== target.typeId && tiersAtOrAbove(index, from).has(target.typeId);
 }
