@@ -13,10 +13,10 @@ import {
   ROAD_GROUND_PATTERN,
   ROAD_TRANSITIONS,
 } from '../../../src/data/terrain/index.js';
-import { CELL_FIELDS } from '../../../src/gpu/terrain/block-writer.js';
 import { TERRAIN_CHUNK_TILES, type TerrainEdit, TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
+import { attributeValues, CELL_LAYER, cellField } from '../../support/ground-vertices.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -67,8 +67,8 @@ const pages = new Map<string, TextureSource>(
 );
 const pageName = new Map([...pages].map(([key, source]) => [source, key]));
 /** A page's place in {@link pages}, -1 for none. */
-/** The field of a vertex's `aCell` that names its page's layer. */
-const CELL_LAYER = 2;
+/** Fields of a vertex's `aCell`. */
+const CELL_FIELDS = 4;
 const pageNumber = (page: TextureSource | undefined): number =>
   page === undefined ? -1 : [...pages.values()].indexOf(page);
 /** Each typeId's flat colour is its own. */
@@ -202,10 +202,10 @@ function blockGeometry(layer: TerrainLayer): string[][] {
       const attributes = Object.keys(geometry.attributes)
         .sort()
         .map((name) => {
-          const data = geometry.getBuffer(name).data;
+          const data = attributeValues(geometry, name);
           const values =
             name === 'aCell'
-              ? Array.from(data, (at, i) => (i % CELL_FIELDS === CELL_LAYER ? pageNumber(layers[at]) : at))
+              ? data.map((at, i) => (i % CELL_FIELDS === CELL_LAYER ? pageNumber(layers[at]) : at))
               : data;
           return `${name}=${digest(values)}`;
         });
@@ -333,9 +333,7 @@ describe('TerrainLayer page uploads', () => {
       layer.cull({ minX: 0, maxX: 1, minY: 0, maxY: 1 });
       const [first] = layer.blocks.children;
       const drawn = new Set(
-        (first === undefined ? [] : meshesOf(first)).flatMap((mesh) =>
-          Array.from(mesh.geometry.getBuffer('aCell').data).filter((_, i) => i % CELL_FIELDS === CELL_LAYER),
-        ),
+        (first === undefined ? [] : meshesOf(first)).flatMap((mesh) => cellField(mesh.geometry, CELL_LAYER)),
       );
       expect(new Set(wanted)).toEqual(drawn);
     } finally {

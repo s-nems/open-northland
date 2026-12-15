@@ -2,9 +2,9 @@ import { type BufferImageSource, Mesh, Texture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { halfCellToScreen } from '../../../src/data/projection/index.js';
 import { nodeCell } from '../../../src/data/terrain/index.js';
-import { CELL_FIELDS } from '../../../src/gpu/terrain/block-writer.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
+import { attributeValues } from '../../support/ground-vertices.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -18,6 +18,8 @@ function meshes(layer: TerrainLayer): Mesh[] {
 const terrain = { width: 65, height: 2, typeIds: Array.from({ length: 130 }, () => 0) };
 const CELL_COUNT = terrain.width * terrain.height;
 const RGBA = 4;
+/** Fields of a vertex's `aCell`. */
+const CELL_FIELDS = 4;
 const TINT = [0.5, 1, 0.25] as const;
 
 /** Neutral multipliers on every cell but the `tinted` columns and rows, which take {@link TINT}. */
@@ -59,8 +61,8 @@ for (const [name, textures, brightness] of [
       const layer = new TerrainLayer();
       layer.set({ ...terrain, ...(brightness === undefined ? {} : { brightness }) }, textures);
       for (const mesh of meshes(layer)) {
-        const positions = mesh.geometry.getBuffer('aPosition').data;
-        const cells = mesh.geometry.getBuffer('aCell').data;
+        const positions = attributeValues(mesh.geometry, 'aPosition');
+        const cells = attributeValues(mesh.geometry, 'aCell');
         for (let v = 0; 2 * v < positions.length; v++) {
           const [col = 0, row = 0] = [cells[CELL_FIELDS * v], cells[CELL_FIELDS * v + 1]];
           const hx = 2 * col + (row & 1);
@@ -122,7 +124,7 @@ it("names the cell whose centre each vertex sits on, off the map for a border ce
   layer.set(terrain);
   const seen = new Set<string>();
   for (const mesh of meshes(layer)) {
-    const cells = mesh.geometry.getBuffer('aCell').data;
+    const cells = attributeValues(mesh.geometry, 'aCell');
     for (let v = 0; CELL_FIELDS * v < cells.length; v++)
       seen.add(`${cells[CELL_FIELDS * v]},${cells[CELL_FIELDS * v + 1]}`);
   }

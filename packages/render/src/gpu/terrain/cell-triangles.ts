@@ -8,6 +8,7 @@ import {
 } from '../../data/terrain/index.js';
 import type { BlockWriter, GroundPage, TerrainLayerKind } from './block-writer.js';
 import type { LaneShading, NodeLiftFn } from './geometry.js';
+import type { TriangleUVs } from './ground-vertex.js';
 
 /** A node's values, in their place in {@link CellTriangles}' table: its lift and its water code. */
 const LIFT = 0;
@@ -64,15 +65,15 @@ export class CellTriangles {
     col: number,
     row: number,
     which: 'a' | 'b',
-    uvs: readonly number[],
+    uvs: TriangleUVs,
     shadesWater: boolean,
   ): void {
-    this.writer.textured(layer, page);
+    this.writer.textured(layer, page, uvs);
     const [hx, hy] = cellNode(col, row);
     const [x0, y0, x1, y1, x2, y2] = which === 'a' ? TRIANGLE_A_CORNERS : TRIANGLE_B_CORNERS;
-    this.texturedCorner(hx + x0, hy + y0, uvs[0] ?? 0, uvs[1] ?? 0, shadesWater);
-    this.texturedCorner(hx + x1, hy + y1, uvs[2] ?? 0, uvs[3] ?? 0, shadesWater);
-    this.texturedCorner(hx + x2, hy + y2, uvs[4] ?? 0, uvs[5] ?? 0, shadesWater);
+    this.texturedCorner(hx + x0, hy + y0, shadesWater);
+    this.texturedCorner(hx + x1, hy + y1, shadesWater);
+    this.texturedCorner(hx + x2, hy + y2, shadesWater);
   }
 
   /** Triangle `which` of cell (`col`, `row`) in flat `colour`, scaled by `brightness`. */
@@ -80,13 +81,13 @@ export class CellTriangles {
     this.writer.flat(colour, brightness);
     const [hx, hy] = cellNode(col, row);
     const [x0, y0, x1, y1, x2, y2] = which === 'a' ? TRIANGLE_A_CORNERS : TRIANGLE_B_CORNERS;
-    this.corner(hx + x0, hy + y0, 0, 0);
-    this.corner(hx + x1, hy + y1, 0, 0);
-    this.corner(hx + x2, hy + y2, 0, 0);
+    this.corner(hx + x0, hy + y0);
+    this.corner(hx + x1, hy + y1);
+    this.corner(hx + x2, hy + y2);
   }
 
-  private texturedCorner(hx: number, hy: number, u: number, v: number, shadesWater: boolean): void {
-    const at = this.corner(hx, hy, u, v);
+  private texturedCorner(hx: number, hy: number, shadesWater: boolean): void {
+    const at = this.corner(hx, hy);
     if (!this.shaded) return;
     const code = this.values[at + WATER] ?? 0;
     // Land paint keeps the wave and the shore, whose swash washes over the beach beside the water.
@@ -95,11 +96,11 @@ export class CellTriangles {
 
   /** Write the corner on node (`hx`, `hy`), a cell's centre; returns where the node's values start in
    *  the table. */
-  private corner(hx: number, hy: number, u: number, v: number): number {
+  private corner(hx: number, hy: number): number {
     const at = this.node(hx, hy);
     const y = halfCellToScreenY(hy) - (this.values[at + LIFT] ?? 0);
     const row = hy >> 1;
-    this.writer.vertex(halfCellToScreenX(hx, hy), y, (hx - (row & 1)) >> 1, row, u, v);
+    this.writer.vertex(halfCellToScreenX(hx, hy), y, (hx - (row & 1)) >> 1, row);
     return at;
   }
 

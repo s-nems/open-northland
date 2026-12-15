@@ -23,7 +23,6 @@ import {
   BlockWriter,
   destroyTerrainMeshes,
   type TerrainLayerKind,
-  UNTINTED_CELL,
   uploadDrawnPages,
 } from './block-writer.js';
 import {
@@ -34,6 +33,7 @@ import {
   positions,
   type TerrainChunk,
 } from './geometry.js';
+import { triangleUVsOf, UNTINTED_CELL } from './ground-vertex.js';
 import type { TerrainMaterials } from './materials.js';
 import type { TerrainTextureSet } from './textures.js';
 
@@ -332,14 +332,9 @@ export class RoadLayer {
   ): void {
     const coords = (half.which === 'a' ? texture.coordsA : texture.coordsB)[pair];
     if (coords === undefined) return;
-    this.writer.textured(layer, this.writer.page(texture.pageKey, texture.source));
-    writeHalf(
-      this.writer,
-      half,
-      cornerPositions,
-      cornerLaneUVs,
-      triangleUVs(coords, texture.source.width, texture.source.height),
-    );
+    const uvs = triangleUVsOf(triangleUVs(coords, texture.source.width, texture.source.height));
+    this.writer.textured(layer, this.writer.page(texture.pageKey, texture.source), uvs);
+    writeHalf(this.writer, half, cornerPositions, cornerLaneUVs);
   }
 
   /** The edge of each road kind but `kind` at `half`'s road corners, opaque at the corners it holds,
@@ -369,12 +364,11 @@ function writeHalf(
   half: HalfTriangle,
   cornerPositions: readonly number[],
   cornerLaneUVs: readonly number[],
-  uvs: readonly number[],
 ): void {
-  for (const [i, w] of half.weights.entries()) {
+  for (const w of half.weights) {
     const x = weighted(cornerPositions, 2, w, 0);
     const y = weighted(cornerPositions, 2, w, 1);
-    writer.vertex(x, y, UNTINTED_CELL, UNTINTED_CELL, uvs[2 * i] ?? 0, uvs[2 * i + 1] ?? 0);
+    writer.vertex(x, y, UNTINTED_CELL, UNTINTED_CELL);
     // The road is land paint: no wave and no water shading.
     if (cornerLaneUVs.length > 0)
       writer.lane(weighted(cornerLaneUVs, 2, w, 0), weighted(cornerLaneUVs, 2, w, 1));

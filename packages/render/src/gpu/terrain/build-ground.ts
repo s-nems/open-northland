@@ -17,6 +17,7 @@ import {
   type LaneShading,
   liftFn,
 } from './geometry.js';
+import { type TriangleUVs, triangleUVsOf } from './ground-vertex.js';
 import type { TerrainTextureSet } from './textures.js';
 
 /**
@@ -24,19 +25,19 @@ import type { TerrainTextureSet } from './textures.js';
  * is an approximation kept for synthetic grids.
  */
 
-/** A ground pattern's page and the page UVs of its two triangles' corners. */
+/** A ground pattern's page and the page UVs of its two triangles. */
 interface ResolvedPattern {
   readonly page: GroundPage;
-  readonly uvsA: readonly number[];
-  readonly uvsB: readonly number[];
+  readonly uvsA: TriangleUVs;
+  readonly uvsB: TriangleUVs;
   readonly paintsWater: boolean;
 }
 
-/** A transition's page and, per pair variant, the page UVs of each triangle's corners. */
+/** A transition's page and, per pair variant, the page UVs of each triangle. */
 interface ResolvedTransition {
   readonly page: GroundPage;
-  readonly uvsA: readonly (readonly number[])[];
-  readonly uvsB: readonly (readonly number[])[];
+  readonly uvsA: readonly TriangleUVs[];
+  readonly uvsB: readonly TriangleUVs[];
   readonly paintsWater: boolean;
 }
 
@@ -51,8 +52,8 @@ function resolvePattern(
   if (source === undefined) return null;
   return {
     page: writer.page(pattern.pageKey, source),
-    uvsA: triangleUVs(pattern.coordsA, source.width, source.height),
-    uvsB: triangleUVs(pattern.coordsB, source.width, source.height),
+    uvsA: triangleUVsOf(triangleUVs(pattern.coordsA, source.width, source.height)),
+    uvsB: triangleUVsOf(triangleUVs(pattern.coordsB, source.width, source.height)),
     paintsWater: paintsWater(name),
   };
 }
@@ -68,8 +69,8 @@ function resolveTransition(
   if (source === undefined) return null;
   return {
     page: writer.page(t.pageKey, source),
-    uvsA: t.coordsA.map((coords) => triangleUVs(coords, source.width, source.height)),
-    uvsB: t.coordsB.map((coords) => triangleUVs(coords, source.width, source.height)),
+    uvsA: t.coordsA.map((coords) => triangleUVsOf(triangleUVs(coords, source.width, source.height))),
+    uvsB: t.coordsB.map((coords) => triangleUVsOf(triangleUVs(coords, source.width, source.height))),
     paintsWater: paintsWater(name),
   };
 }
@@ -106,7 +107,7 @@ export function texturedMesher(
         }
         const page = writer.page(cellTex.pageKey, source);
         for (const which of ['a', 'b'] as const) {
-          const uvs = rectTriangleUVs(cellTex.rect, which, source.width, source.height);
+          const uvs = triangleUVsOf(rectTriangleUVs(cellTex.rect, which, source.width, source.height));
           // No pattern names on this path, so nothing here can mark a triangle as water.
           cells.textured('base', page, col, row, which, uvs, false);
         }

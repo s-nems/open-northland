@@ -3,12 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { NO_WATER } from '../../../src/data/terrain/index.js';
 import {
   BlockWriter,
-  CELL_FIELDS,
   type TerrainChild,
   type TerrainLayerKind,
-  UNTINTED_CELL,
 } from '../../../src/gpu/terrain/block-writer.js';
 import { TERRAIN_CHUNK_TILES } from '../../../src/gpu/terrain/geometry.js';
+import { NO_UVS, triangleUVsOf, UNTINTED_CELL } from '../../../src/gpu/terrain/ground-vertex.js';
 import { TerrainMaterials } from '../../../src/gpu/terrain/materials.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import { makeWaveUniforms } from '../../../src/gpu/terrain/shading.js';
@@ -16,6 +15,7 @@ import {
   makeGroundCoverTexture,
   makeGroundCoverUniforms,
 } from '../../../src/gpu/weather/ground-cover-shading.js';
+import { attributeValues, CELL_LAYER, cellField } from '../../support/ground-vertices.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -61,25 +61,22 @@ function tagged(
   tag: number,
   shaded = false,
 ): void {
-  writer.textured(layer, writer.page(key, source));
+  writer.textured(layer, writer.page(key, source), NO_UVS);
   for (let corner = 0; corner < 3; corner++) {
-    writer.vertex(tag + corner, 0, corner, 0, 0, 0);
+    writer.vertex(tag + corner, 0, corner, 0);
     if (shaded) writer.water(0);
   }
 }
 
 function flatTriangle(writer: BlockWriter, colour: number, brightness: number, tag: number): void {
   writer.flat(colour, brightness);
-  for (let corner = 0; corner < 3; corner++) writer.vertex(tag + corner, 0, corner, 0, 0, 0);
+  for (let corner = 0; corner < 3; corner++) writer.vertex(tag + corner, 0, corner, 0);
 }
 
 const attribute = (mesh: TerrainChild | undefined, name: string): number[] =>
-  Array.from(mesh?.geometry.getBuffer(name).data ?? []);
+  attributeValues(mesh?.geometry, name);
 
-/** The field of a vertex's `aCell` that names its page's layer. */
-const CELL_LAYER = 2;
-const layers = (mesh: TerrainChild | undefined): number[] =>
-  attribute(mesh, 'aCell').filter((_, i) => i % CELL_FIELDS === CELL_LAYER);
+const layers = (mesh: TerrainChild | undefined): number[] => cellField(mesh?.geometry, CELL_LAYER);
 
 /** The first x of each of a mesh's triangles. */
 const tags = (mesh: TerrainChild | undefined): number[] =>
@@ -152,14 +149,15 @@ describe('BlockWriter', () => {
 
   it("writes each corner as given, with its triangle's UV box, its cell, page layer and water code", () => {
     const writer = writerFor(true);
-    writer.textured('base', writer.page('ground', pageSource()));
+    const uvs = [0.25, 0.5, 0.75, 0.125, 0.5, 1];
+    writer.textured('base', writer.page('ground', pageSource()), triangleUVsOf(uvs));
     const corners = [
-      { xy: [10, 20], cell: [1, 2], uv: [0.25, 0.5], water: 5 },
-      { xy: [30, 40], cell: [-1, 4], uv: [0.75, 0.125], water: 0 },
-      { xy: [50, 60], cell: [5, 6], uv: [0.5, 1], water: 1194 },
+      { xy: [10, 20], cell: [1, 2], water: 5 },
+      { xy: [30, 40], cell: [-1, 4], water: 0 },
+      { xy: [50, 60], cell: [5, 6], water: 1194 },
     ];
-    for (const { xy, cell, uv, water } of corners) {
-      writer.vertex(xy[0] ?? 0, xy[1] ?? 0, cell[0] ?? 0, cell[1] ?? 0, uv[0] ?? 0, uv[1] ?? 0);
+    for (const { xy, cell, water } of corners) {
+      writer.vertex(xy[0] ?? 0, xy[1] ?? 0, cell[0] ?? 0, cell[1] ?? 0);
       writer.water(water);
     }
     flatTriangle(writer, 0x808080, 1, 0);
@@ -167,14 +165,29 @@ describe('BlockWriter', () => {
     expect(attribute(flat, 'aUV')).toEqual(new Array(6).fill(0));
     expect(attribute(shaded, 'aPosition')).toEqual(corners.flatMap((c) => c.xy));
     expect(attribute(shaded, 'aCell')).toEqual(corners.flatMap((c) => [...c.cell, 0, c.water]));
-    expect(attribute(shaded, 'aUV')).toEqual(corners.flatMap((c) => c.uv));
+    expect(attribute(shaded, 'aUV')).toEqual(uvs);
     // The box over u 0.25..0.75 and v 0.125..1, on every corner.
     expect(attribute(shaded, 'aSampleBounds')).toEqual(new Array(3).fill([0.25, 0.125, 0.75, 1]).flat());
-    // A ground vertex reads its lane UV off its cell.
+    // Each UV is a half float exactly, and is held as one; a ground vertex reads its lane UV off its cell.
+    expect(shaded?.geometry.attributes.aUV?.format).toBe('float16x2');
     expect(Object.keys(shaded?.geometry.attributes ?? {})).not.toContain('aBrightnessUV');
-    // The triangle's own three vertices, drawn in order with no index.
+    // One buffer of the triangle's own three vertices, drawn in order with no index.
+    expect(shaded?.geometry.buffers).toHaveLength(1);
     expect(shaded?.geometry.indexBuffer).toBeUndefined();
     expect(shaded?.geometry.vertexCount).toBe(3);
+  });
+
+  it('holds the UVs of a mesh as floats when a half float misses one', () => {
+    const writer = writerFor(true);
+    const page = writer.page('ground', pageSource());
+    const third = [1 / 3, 0, 1, 0, 1, 1];
+    writer.textured('base', page, triangleUVsOf([0, 0, 0.5, 0, 0.5, 0.5]));
+    for (let corner = 0; corner < 3; corner++) writer.vertex(corner, 0, 0, 0);
+    writer.textured('base', page, triangleUVsOf(third));
+    for (let corner = 0; corner < 3; corner++) writer.vertex(corner, 0, 0, 0);
+    const [mesh] = writer.meshes();
+    expect(mesh?.geometry.attributes.aUV?.format).toBe('float32x2');
+    expect(attribute(mesh, 'aUV').slice(6)).toEqual(third.map(Math.fround));
   });
 
   it('gives a shaded road vertex the lane UV it is given, on the road program', () => {
@@ -183,10 +196,10 @@ describe('BlockWriter', () => {
     const road = new BlockWriter(materials, 'road');
     const page = pageSource();
     tagged(ground, 'base', 'ground', page, 1, true);
-    road.textured('overlay2', road.page('ground', page));
+    road.textured('overlay2', road.page('ground', page), NO_UVS);
     const lanes = [0.125, 0.375, 0.25, 0.625, 0.375, 0.875];
     for (let corner = 0; corner < 3; corner++) {
-      road.vertex(corner, 0, UNTINTED_CELL, UNTINTED_CELL, 0, 0);
+      road.vertex(corner, 0, UNTINTED_CELL, UNTINTED_CELL);
       road.lane(lanes[2 * corner] ?? 0, lanes[2 * corner + 1] ?? 0);
     }
     const [groundMesh] = ground.meshes();

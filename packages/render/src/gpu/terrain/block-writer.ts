@@ -1,5 +1,6 @@
-import { type Container, Geometry, Mesh, type Shader, Texture, type TextureSource } from 'pixi.js';
+import { type Container, type Geometry, Mesh, type Shader, Texture, type TextureSource } from 'pixi.js';
 import { scaleColour } from '../../data/terrain/index.js';
+import { GroundVertices, groundVertexLayout, NO_UVS, type TriangleUVs } from './ground-vertex.js';
 import type { TerrainMaterials } from './materials.js';
 import type { GroundPageArray } from './page-arrays.js';
 import type { ShadedKind } from './shading.js';
@@ -31,14 +32,9 @@ const quantizeShade = (brightness: number): number =>
 /** Triangles a writer holds room for before it first grows. */
 const INITIAL_TRIANGLES = 1024;
 const CORNERS = 3;
-/** Bytes of one vertex's `aPosition`, x and y as f32. */
-export const POSITION_BYTES = 2 * Float32Array.BYTES_PER_ELEMENT;
-/** The cell a vertex that takes no script tint names: none of the map's. */
-export const UNTINTED_CELL = -1;
-/** A vertex's `aCell`: its cell's column and row, its page's layer and its water code. */
-export const CELL_FIELDS = 4;
-const LAYER_FIELD = 2;
-const WATER_FIELD = 3;
+/** A written vertex's cell column and row and its water code. */
+const CELL_FIELDS = 3;
+const WATER_FIELD = 2;
 
 /** A ground page, numbered by its writer so a triangle finds its batch without a string key; on a
  *  shaded map, with the array and layer its shaded meshes sample it from. */
@@ -46,16 +42,6 @@ export interface GroundPage {
   readonly id: number;
   readonly source: TextureSource;
   readonly layered: { readonly array: GroundPageArray; readonly layer: number } | null;
-}
-
-/** One mesh's final vertex arrays, three vertices a triangle. */
-interface MeshArrays {
-  readonly positions: Float32Array;
-  readonly uvs: Float32Array;
-  readonly bounds: Float32Array;
-  readonly cells: Int16Array;
-  /** A shaded road mesh's lane UVs; a ground vertex reads its cell's. */
-  readonly laneUVs: Float32Array | null;
 }
 
 /** The triangles of one draw: a page in a layer, or a flat tint. */
@@ -66,8 +52,10 @@ interface Batch {
   /** Samples the shading lane from its page's layer, so it joins the mesh of its array's other pages. */
   readonly layered: GroundPage['layered'];
   triangles: number;
-  /** Its mesh's arrays and the next vertex to write there, once the meshes are laid out. */
-  out: MeshArrays | null;
+  /** Whether a half float holds each of its triangles' UVs exactly. */
+  halves: boolean;
+  /** Its mesh's vertices and the next one to write there, once the meshes are laid out. */
+  out: GroundVertices | null;
   cursor: number;
 }
 
@@ -87,8 +75,8 @@ interface MeshPlan {
  * Writes a block's triangles straight into typed arrays, in two passes. While the mesher walks the
  * block, each triangle's corners go into scratch arrays the writer keeps between blocks, tagged with
  * their batch: one per page per {@link TerrainLayerKind}, and one per flat tint. {@link meshes} then
- * lays the batches out in paint order, sizes each mesh's arrays once and copies every triangle to its
- * batch's place.
+ * lays the batches out in paint order, sizes each mesh's vertices once and writes every triangle to its
+ * batch's place, in the layout `ground-vertex.ts` describes.
  */
 export class BlockWriter {
   private readonly pagesByKey = new Map<string, GroundPage>();
@@ -99,9 +87,10 @@ export class BlockWriter {
   private triangles = 0;
   private vertices = 0;
   private batchOf = new Int32Array(INITIAL_TRIANGLES);
+  /** Per triangle, its page UVs. */
+  private readonly uvsOf: TriangleUVs[] = [];
   private positions = new Float32Array(INITIAL_TRIANGLES * CORNERS * 2);
   private cells = new Int16Array(INITIAL_TRIANGLES * CORNERS * CELL_FIELDS);
-  private uvs = new Float32Array(INITIAL_TRIANGLES * CORNERS * 2);
   private laneUVs = new Float32Array(INITIAL_TRIANGLES * CORNERS * 2);
 
   /** `kind` is what the shaded meshes draw: the ground, or the roads over it. */
@@ -134,16 +123,17 @@ export class BlockWriter {
     return page;
   }
 
-  /** Open a triangle of `page` in `layer`; its corners follow through {@link vertex}, on a map with a
-   *  shading lane each followed by its {@link water} on the ground, or its {@link lane} UV on a road. */
-  textured(layer: TerrainLayerKind, page: GroundPage): void {
+  /** Open a triangle of `page` in `layer`, its corners sampling `uvs` in the order they follow through
+   *  {@link vertex}; on a map with a shading lane each is followed by its {@link water} on the ground, or
+   *  its {@link lane} UV on a road. */
+  textured(layer: TerrainLayerKind, page: GroundPage, uvs: TriangleUVs): void {
     const slot = page.id * LAYER_COUNT + LAYER_ORDER[layer];
     let batch = this.slots[slot] ?? -1;
     if (batch < 0) {
       batch = this.addBatch(LAYER_ORDER[layer], page.source, NO_TINT, page.layered);
       this.slots[slot] = batch;
     }
-    this.open(batch);
+    this.open(batch, uvs);
   }
 
   /** Open a flat triangle of `colour` scaled by `brightness`, the owning cell's shade, banded to
@@ -155,12 +145,12 @@ export class BlockWriter {
       batch = this.addBatch(FLAT_ORDER, Texture.WHITE.source, tint, null);
       this.flatBatches.set(tint, batch);
     }
-    this.open(batch);
+    this.open(batch, NO_UVS);
   }
 
-  /** One corner of the open triangle: its lifted world position, the cell whose script tint it takes
-   *  ({@link UNTINTED_CELL} for none), and its page UV. */
-  vertex(x: number, y: number, col: number, row: number, u: number, v: number): void {
+  /** One corner of the open triangle: its lifted world position, and the cell whose script tint it
+   *  takes (`UNTINTED_CELL` for none). */
+  vertex(x: number, y: number, col: number, row: number): void {
     const at = 2 * this.vertices;
     const cell = CELL_FIELDS * this.vertices++;
     this.positions[at] = x;
@@ -168,8 +158,6 @@ export class BlockWriter {
     this.cells[cell] = col;
     this.cells[cell + 1] = row;
     this.cells[cell + WATER_FIELD] = 0;
-    this.uvs[at] = u;
-    this.uvs[at + 1] = v;
   }
 
   /** The water code (`waterCode`) of the ground corner written last, as its paint takes it. */
@@ -208,22 +196,24 @@ export class BlockWriter {
   }
 
   private addBatch(order: number, source: TextureSource, tint: number, layered: Batch['layered']): number {
-    this.batches.push({ order, source, tint, layered, triangles: 0, out: null, cursor: 0 });
+    this.batches.push({ order, source, tint, layered, triangles: 0, halves: true, out: null, cursor: 0 });
     return this.batches.length - 1;
   }
 
-  private open(batch: number): void {
+  private open(batch: number, uvs: TriangleUVs): void {
     if (this.triangles === this.batchOf.length) this.grow();
+    this.uvsOf[this.triangles] = uvs;
     this.batchOf[this.triangles++] = batch;
     const owner = this.batches[batch];
-    if (owner !== undefined) owner.triangles++;
+    if (owner === undefined) return;
+    owner.triangles++;
+    if (uvs.halves === null) owner.halves = false;
   }
 
   private grow(): void {
     this.batchOf = doubledInts(this.batchOf);
     this.positions = doubledFloats(this.positions);
     this.cells = doubledShorts(this.cells);
-    this.uvs = doubledFloats(this.uvs);
     this.laneUVs = doubledFloats(this.laneUVs);
   }
 
@@ -250,17 +240,16 @@ export class BlockWriter {
     return plans;
   }
 
-  /** Size `plan`'s arrays and give each of its batches its first vertex there. */
+  /** Size `plan`'s vertices and give each of its batches its first vertex there. */
   private allocate(plan: MeshPlan): void {
     let vertices = 0;
-    for (const batch of plan.batches) vertices += CORNERS * batch.triangles;
-    const out: MeshArrays = {
-      positions: new Float32Array(2 * vertices),
-      uvs: new Float32Array(2 * vertices),
-      bounds: new Float32Array(4 * vertices),
-      cells: new Int16Array(CELL_FIELDS * vertices),
-      laneUVs: plan.array !== null && this.kind === 'road' ? new Float32Array(2 * vertices) : null,
-    };
+    let halves = true;
+    for (const batch of plan.batches) {
+      vertices += CORNERS * batch.triangles;
+      halves &&= batch.halves;
+    }
+    const lane = plan.array !== null && this.kind === 'road';
+    const out = new GroundVertices(groundVertexLayout(halves, lane), vertices);
     let cursor = 0;
     for (const batch of plan.batches) {
       batch.out = out;
@@ -269,49 +258,34 @@ export class BlockWriter {
     }
   }
 
-  /** Copy every triangle to its batch's next place, with the UV box it samples within. */
+  /** Write every triangle to its batch's next place. */
   private scatter(): void {
-    const { positions, cells, uvs, laneUVs } = this;
+    const { positions, cells, laneUVs, uvsOf } = this;
     for (let t = 0; t < this.triangles; t++) {
       const batch = this.batches[this.batchOf[t] ?? 0];
       const out = batch?.out;
       if (batch === undefined || out === undefined || out === null) continue;
       const to = batch.cursor;
       batch.cursor += CORNERS;
-      const from = CORNERS * t;
-      for (let i = 0; i < 2 * CORNERS; i++) {
-        out.positions[2 * to + i] = positions[2 * from + i] ?? 0;
-        out.uvs[2 * to + i] = uvs[2 * from + i] ?? 0;
-      }
       const layer = batch.layered?.layer ?? 0;
-      for (let c = 0; c < CORNERS; c++) {
-        const src = CELL_FIELDS * (from + c);
-        const dst = CELL_FIELDS * (to + c);
-        out.cells[dst] = cells[src] ?? 0;
-        out.cells[dst + 1] = cells[src + 1] ?? 0;
-        out.cells[dst + LAYER_FIELD] = layer;
-        out.cells[dst + WATER_FIELD] = cells[src + WATER_FIELD] ?? 0;
+      const uvs = uvsOf[t] ?? NO_UVS;
+      for (let corner = 0; corner < CORNERS; corner++) {
+        const from = CORNERS * t + corner;
+        const cell = CELL_FIELDS * from;
+        out.write(
+          to + corner,
+          positions[2 * from] ?? 0,
+          positions[2 * from + 1] ?? 0,
+          cells[cell] ?? 0,
+          cells[cell + 1] ?? 0,
+          layer,
+          cells[cell + WATER_FIELD] ?? 0,
+          uvs,
+          corner,
+          laneUVs[2 * from] ?? 0,
+          laneUVs[2 * from + 1] ?? 0,
+        );
       }
-      const u0 = uvs[2 * from] ?? 0;
-      const v0 = uvs[2 * from + 1] ?? 0;
-      const u1 = uvs[2 * from + 2] ?? 0;
-      const v1 = uvs[2 * from + 3] ?? 0;
-      const u2 = uvs[2 * from + 4] ?? 0;
-      const v2 = uvs[2 * from + 5] ?? 0;
-      const minU = Math.min(u0, u1, u2);
-      const minV = Math.min(v0, v1, v2);
-      const maxU = Math.max(u0, u1, u2);
-      const maxV = Math.max(v0, v1, v2);
-      for (let c = 0; c < CORNERS; c++) {
-        const at = 4 * (to + c);
-        out.bounds[at] = minU;
-        out.bounds[at + 1] = minV;
-        out.bounds[at + 2] = maxU;
-        out.bounds[at + 3] = maxV;
-      }
-      const lane = out.laneUVs;
-      if (lane === null) continue;
-      for (let i = 0; i < 2 * CORNERS; i++) lane[2 * to + i] = laneUVs[2 * from + i] ?? 0;
     }
   }
 
@@ -321,17 +295,8 @@ export class BlockWriter {
     if (batch === undefined || out === undefined || out === null)
       throw new Error('A terrain mesh needs a batch');
     // Each triangle owns its three vertices, including repeated corners at seams, so the mesh draws its
-    // vertices in order and needs no index. The position comes first: it counts the vertices.
-    const geometry = new Geometry({
-      attributes: {
-        aPosition: { buffer: out.positions, format: 'float32x2', stride: POSITION_BYTES, offset: 0 },
-        aUV: { buffer: out.uvs, format: 'float32x2' },
-      },
-    });
-    geometry.addAttribute('aCell', { buffer: out.cells, format: 'sint16x4' });
-    geometry.addAttribute('aSampleBounds', { buffer: out.bounds, format: 'float32x4' });
-    if (out.laneUVs !== null)
-      geometry.addAttribute('aBrightnessUV', { buffer: out.laneUVs, format: 'float32x2' });
+    // vertices in order and needs no index.
+    const geometry: Geometry = out.geometry();
     const texture = this.materials.view(batch.source);
     const { array } = plan;
     if (array === null) {

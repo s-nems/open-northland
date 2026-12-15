@@ -5,15 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';
 import { WATER_CODE } from '../../../src/data/terrain/index.js';
 import { WEATHER_SECTOR_NODES } from '../../../src/data/weather/field.js';
-import { CELL_FIELDS } from '../../../src/gpu/terrain/block-writer.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
+import { attributeValues, CELL_LAYER, CELL_WATER, cellField } from '../../support/ground-vertices.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
-
-/** The field of a vertex's `aCell` that names its page's layer. */
-const CELL_LAYER = 2;
 
 function meshOf(layer: TerrainLayer): Mesh {
   const mesh = layer.blocks.children[0]?.children[0];
@@ -24,14 +21,10 @@ function meshOf(layer: TerrainLayer): Mesh {
 /** The (water fraction, deep fraction) pair of each vertex, without its trailing shore value. */
 /** Per vertex of `mesh`, the water and deep fractions its water code carries. */
 function waterShading(mesh: Mesh): number[] {
-  const cells = mesh.geometry.getBuffer('aCell').data;
-  const pairs: number[] = [];
-  for (let i = CELL_FIELDS - 1; i < cells.length; i += CELL_FIELDS) {
-    const code = cells[i] ?? 0;
+  return cellField(mesh.geometry, CELL_WATER).flatMap((code) => {
     const half = (shift: number): number => ((code >> shift) & WATER_CODE.halfMask) / WATER_CODE.halves;
-    pairs.push(half(WATER_CODE.surfaceShift), half(WATER_CODE.deepShift));
-  }
-  return pairs;
+    return [half(WATER_CODE.surfaceShift), half(WATER_CODE.deepShift)];
+  });
 }
 
 describe('terrain shader gating', () => {
@@ -131,8 +124,7 @@ describe('terrain footprint sampling', () => {
       layer.setEnhancedSampling(true);
       layer.set(terrain, textures);
       const mesh = meshOf(layer);
-      const bounds = mesh.geometry.getBuffer('aSampleBounds').data;
-      expect(Array.from(bounds)).toEqual([
+      expect(attributeValues(mesh.geometry, 'aSampleBounds')).toEqual([
         ...Array.from({ length: 6 }, () => [0, 0, 63 / 128, 63 / 64]).flat(),
         ...Array.from({ length: 6 }, () => [0.5, 0, 127 / 128, 63 / 64]).flat(),
       ]);
@@ -256,8 +248,7 @@ describe('terrain page merging', () => {
     const mesh = meshOf(layer);
     // Batches keep first-seen order: page 1's cells (0 and 2), then page 0's, six vertices a cell, each
     // naming its page's layer, numbered as the map first saw them.
-    const cells = mesh.geometry.getBuffer('aCell').data;
-    expect(Array.from(cells).filter((_, i) => i % CELL_FIELDS === CELL_LAYER)).toEqual([
+    expect(cellField(mesh.geometry, CELL_LAYER)).toEqual([
       ...Array<number>(12).fill(0),
       ...Array<number>(6).fill(1),
     ]);

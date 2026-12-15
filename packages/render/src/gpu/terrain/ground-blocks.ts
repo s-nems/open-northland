@@ -9,13 +9,7 @@ import {
 import type { SceneTerrain } from '../../data/scene/index.js';
 import { type CellBox, cellNode, type ElevationField, growBox } from '../../data/terrain/index.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
-import {
-  CELL_FIELDS,
-  destroyTerrainMeshes,
-  POSITION_BYTES,
-  shadesFromLane,
-  uploadDrawnPages,
-} from './block-writer.js';
+import { destroyTerrainMeshes, shadesFromLane, uploadDrawnPages } from './block-writer.js';
 import {
   type BlockMesher,
   blockKeyOf,
@@ -28,6 +22,7 @@ import {
   TERRAIN_CHUNK_TILES,
   type TerrainChunk,
 } from './geometry.js';
+import { CELL_COLUMN, movableVertices } from './ground-vertex.js';
 
 /** When a map's ground blocks are first meshed: all at once, or each as a cull first shows it, so a
  *  load pays for the blocks on screen. */
@@ -197,20 +192,21 @@ function bakesShade(block: TerrainChunk): boolean {
 
 /** Each ground vertex sits on the centre node of the cell its `aCell` names. */
 function liftVertices(geometry: Geometry, edited: CellBox, lift: NodeLiftFn): void {
-  const cells = geometry.getAttribute('aCell')?.buffer.data;
-  if (cells === undefined) return;
-  const buffer = geometry.getBuffer('aPosition');
-  const positions = buffer.data;
+  const vertices = movableVertices(geometry);
+  if (vertices === null) return;
+  const { buffer, floats, shorts, stride, count } = vertices;
+  const floatStride = stride / Float32Array.BYTES_PER_ELEMENT;
+  const shortStride = stride / Int16Array.BYTES_PER_ELEMENT;
   let first = -1;
   let last = -1;
-  for (let v = 0; CELL_FIELDS * v < cells.length; v++) {
-    const col = cells[CELL_FIELDS * v] ?? 0;
-    const row = cells[CELL_FIELDS * v + 1] ?? 0;
+  for (let v = 0; v < count; v++) {
+    const col = shorts[v * shortStride + CELL_COLUMN] ?? 0;
+    const row = shorts[v * shortStride + CELL_COLUMN + 1] ?? 0;
     if (row < edited.minRow || row > edited.maxRow || col < edited.minCol || col > edited.maxCol) continue;
     const [hx, hy] = cellNode(col, row);
-    positions[2 * v + 1] = halfCellToScreenY(hy) - lift(hx, hy);
+    floats[v * floatStride + 1] = halfCellToScreenY(hy) - lift(hx, hy);
     if (first < 0) first = v;
     last = v;
   }
-  if (first >= 0) updateByteRange(buffer, first * POSITION_BYTES, (last - first + 1) * POSITION_BYTES);
+  if (first >= 0) updateByteRange(buffer, first * stride, (last - first + 1) * stride);
 }
