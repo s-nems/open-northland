@@ -102,6 +102,9 @@ export interface WorldRendererOptions {
   readonly siteEarth?: Texture | undefined;
   /** The rally banner's art page: pole, cloth trim and tintable cloth; absent draws a flat stand-in. */
   readonly rallyBanner?: Texture | undefined;
+  /** Whether the adapter draws on the CPU, as SwiftShader or WARP do: such a renderer runs each
+   *  instance of an instanced draw as a draw of its own, so the decor draws without instancing. */
+  readonly softwareRenderer?: boolean | undefined;
 }
 
 /** `scale` defaults to the native landscape-object scale of 1. */

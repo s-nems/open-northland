@@ -16,6 +16,7 @@ import {
   type DecorBatchStyle,
   type DecorBounds,
   type DecorChunk,
+  type DecorQuadDraw,
   DecorShaders,
   destroyDecorChunk,
   emptyDecorBounds,
@@ -127,6 +128,7 @@ export class MapObjectLayer {
       rowOf: (source, frame) => this.textures.recolourRow(source, frame),
     },
     shaders: new DecorShaders(),
+    quadDraw: 'instanced',
   };
   /** The style the decor shadow uniforms hold; it starts as the authored silhouette, which is `null`. */
   private writtenShadowStyle: ShadowStyle | null = null;
@@ -166,11 +168,15 @@ export class MapObjectLayer {
   private readonly restOf = new Map<MapObjectSprite, MapObjectSprite>();
   private readonly lights = new ObjectLightIndex(DECOR_CHUNK_PX);
 
+  /** `quadDraw`: how the decor quads reach the GPU, one instance a quad unless a software renderer
+   *  draws. */
   constructor(
     spriteLayer: Container,
     private readonly textures: TextureCache,
+    quadDraw: DecorQuadDraw = 'instanced',
   ) {
     this.tall = new TallObjectLayer(spriteLayer, textures);
+    this.decorStyle = { ...this.decorStyle, quadDraw };
   }
 
   setEnvironmentMotion(enabled: boolean): void {

@@ -236,7 +236,11 @@ export class WorldRenderer {
     for (const art of [opts?.berthPost, opts?.mapPingPin, opts?.rallyBanner]) {
       if (art !== undefined) this.textureCache.adopt(art);
     }
-    this.mapObjects = new MapObjectLayer(this.spriteLayer, this.textureCache);
+    this.mapObjects = new MapObjectLayer(
+      this.spriteLayer,
+      this.textureCache,
+      opts?.softwareRenderer === true ? 'corners' : 'instanced',
+    );
     this.weatherGround = new WeatherGround([this.terrain, this.mapObjects]);
     this.groundWaves = new GroundWaveLayer(app.renderer, this.terrain.depthPasses.overGround);
     this.pool = new SpritePool(

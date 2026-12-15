@@ -22,9 +22,9 @@ import { NO_QUAD, NO_SLOT, type SlotList } from './decor-slots.js';
 import type { MapObjectSprite, OneShotClip } from './map-object-sprite.js';
 
 /**
- * Flat ground decor batched into per-block meshes of instanced quads, a block's pages sharing its draw
- * calls. A quad is one record: the feet it stands on, the clip it plays (`decor-clip.ts`) and, on the
- * body lane, its shade; the vertex shader places its corners. Translucency rides in the atlas texture's
+ * Flat ground decor batched into per-block meshes of quads, a block's pages sharing its draw calls. A
+ * quad is one record: the feet it stands on, the clip it plays (`decor-clip.ts`) and, on the body lane,
+ * its shade; the vertex shader places its corners ({@link DecorQuadDraw}). Translucency rides in the atlas texture's
  * own alpha channel; there is no per-object opacity, so the objects the see-through view fades batch into
  * meshes of their own, which fade whole. An object's cast shadow batches the same way from its silhouette
  * page, into a container the layer draws under every decor body, in quads the soft edge's reach wider
@@ -98,20 +98,50 @@ const NO_LUT_ROW = -1;
  *  plain mesh would. */
 const PLAIN_QUAD = -1;
 
-/** The two triangles every quad instance draws, its corners as `decorClipVertex` numbers them. */
+/** The two triangles every quad draws, its corners as `decorClipVertex` numbers them. */
+const QUAD_TRIANGLES = [0, 1, 2, 0, 2, 3] as const;
+const QUAD_CORNERS = 4;
+
 const QUAD_INDICES = new Buffer({
-  data: new Uint16Array([0, 1, 2, 0, 2, 3]),
+  data: Uint16Array.from(QUAD_TRIANGLES),
   usage: BufferUsage.INDEX | BufferUsage.COPY_DST,
 });
 
+/**
+ * How a layer's decor quads reach the GPU: each quad one instance of a shared quad, or each quad's record
+ * repeated on its four corners and drawn through an index, one draw a mesh. A software renderer such as
+ * SwiftShader draws each instance as a draw of its own, so it takes the corners.
+ */
+export type DecorQuadDraw = 'instanced' | 'corners';
+
+/** The quads of every `corners` mesh, numbered as their corners are: one index buffer, grown to the
+ *  largest mesh built. */
+let cornerIndices: Buffer | null = null;
+
+function cornerIndicesFor(quads: number): Buffer {
+  const held = cornerIndices === null ? 0 : cornerIndices.data.length / QUAD_TRIANGLES.length;
+  if (cornerIndices !== null && held >= quads) return cornerIndices;
+  const room = Math.min(QUAD_STRIDE, Math.max(quads, 2 * held));
+  const data = new Uint32Array(room * QUAD_TRIANGLES.length);
+  for (let quad = 0; quad < room; quad++)
+    for (const [at, corner] of QUAD_TRIANGLES.entries())
+      data[quad * QUAD_TRIANGLES.length + at] = quad * QUAD_CORNERS + corner;
+  // One buffer for every mesh: a grown copy keeps the numbers a smaller mesh draws.
+  if (cornerIndices === null)
+    cornerIndices = new Buffer({ data, usage: BufferUsage.INDEX | BufferUsage.COPY_DST });
+  else cornerIndices.data = data;
+  return cornerIndices;
+}
+
 /** What every decor batch of a layer shares: its cast-shadow style, its weather cover, its clip table
- *  and clock, its recolouring and its shaders. */
+ *  and clock, its recolouring, its shaders and how its quads reach the GPU. */
 export interface DecorBatchStyle {
   readonly shadow: DecorShadowUniforms;
   readonly cover: DecorCoverBinding;
   readonly clips: DecorClipBinding;
   readonly recolour: DecorRecolour;
   readonly shaders: DecorShaders;
+  readonly quadDraw: DecorQuadDraw;
 }
 
 /**
@@ -188,10 +218,12 @@ const QUAD_STRIDE = 0x10000;
 const quadAt = (mesh: number, quad: number): number => mesh * QUAD_STRIDE + quad;
 
 /** One mesh of a chunk: its quads' records, kept on the CPU for the moves, fog flags and re-uploads,
- *  and the GPU buffer they upload to. */
+ *  and the GPU buffer they upload to: the records themselves, or with {@link DecorQuadDraw} `corners`
+ *  each record four times in `corners`. */
 export interface DecorMesh {
   readonly mesh: Mesh<Geometry, Shader>;
   readonly records: Float32Array;
+  readonly corners: Float32Array | null;
   readonly buffer: Buffer;
   readonly layout: RecordLayout;
   /** The quads a fog flag change left ahead of the GPU copy, an empty range when none. */
@@ -208,34 +240,59 @@ interface ChunkBuild {
   readonly drawn: number[];
 }
 
-/** The geometry of `quads` instanced quads whose records `buffer` holds. */
-function decorGeometry(buffer: Buffer, layout: RecordLayout, quads: number): Geometry {
+/** The geometry of `quads` quads whose records `buffer` holds, one a quad or one a corner. */
+function decorGeometry(buffer: Buffer, layout: RecordLayout, quads: number, draw: DecorQuadDraw): Geometry {
   const stride = layout.floats * F32_BYTES;
+  const instance = draw === 'instanced';
   const field = (at: number, format: 'float32' | 'float32x2' | 'float32x4') =>
-    ({ buffer, format, offset: at * F32_BYTES, stride, instance: true }) as const;
-  return new Geometry({
-    attributes:
-      layout === BODY_RECORD
-        ? {
-            aAnchor: field(ANCHOR_X, 'float32x2'),
-            aClip: field(CLIP_AT, 'float32x4'),
-            aShade: field(SHADE_AT, 'float32x4'),
-          }
-        : {
-            aAnchor: field(ANCHOR_X, 'float32x2'),
-            aClip: field(CLIP_AT, 'float32x4'),
-            aPage: field(layout.page, 'float32'),
-          },
-    indexBuffer: QUAD_INDICES,
-    instanceCount: quads,
-  });
+    ({ buffer, format, offset: at * F32_BYTES, stride, instance }) as const;
+  const attributes =
+    layout === BODY_RECORD
+      ? {
+          aAnchor: field(ANCHOR_X, 'float32x2'),
+          aClip: field(CLIP_AT, 'float32x4'),
+          aShade: field(SHADE_AT, 'float32x4'),
+        }
+      : {
+          aAnchor: field(ANCHOR_X, 'float32x2'),
+          aClip: field(CLIP_AT, 'float32x4'),
+          aPage: field(layout.page, 'float32'),
+        };
+  return instance
+    ? new Geometry({ attributes, indexBuffer: QUAD_INDICES, instanceCount: quads })
+    : new Geometry({
+        attributes,
+        indexBuffer: cornerIndicesFor(quads),
+        indexCount: quads * QUAD_TRIANGLES.length,
+      });
+}
+
+/** Copy records `[first, end]` onto each of their quads' corners in `corners`. */
+function copyCorners(
+  records: Float32Array,
+  corners: Float32Array,
+  floats: number,
+  first: number,
+  end: number,
+): void {
+  for (let quad = first; quad <= end; quad++) {
+    const record = records.subarray(quad * floats, (quad + 1) * floats);
+    for (let corner = 0; corner < QUAD_CORNERS; corner++)
+      corners.set(record, (quad * QUAD_CORNERS + corner) * floats);
+  }
 }
 
 /** Write the feet of `slot`'s object into record `quad`: where it stands, lifted as it draws. */
-function writeAnchor(mesh: DecorMesh, quad: number, entries: DecorEntries, slot: number): void {
-  const r = quad * mesh.layout.floats;
-  mesh.records[r + ANCHOR_X] = entries.x(slot);
-  mesh.records[r + ANCHOR_Y] = entries.y(slot) - entries.lift(slot);
+function writeAnchor(
+  records: Float32Array,
+  layout: RecordLayout,
+  quad: number,
+  entries: DecorEntries,
+  slot: number,
+): void {
+  const r = quad * layout.floats;
+  records[r + ANCHOR_X] = entries.x(slot);
+  records[r + ANCHOR_Y] = entries.y(slot) - entries.lift(slot);
 }
 
 /**
@@ -257,21 +314,7 @@ function buildRun(
   for (const spec of run) quads += spec.slots.length;
   if (quads > QUAD_STRIDE) throw new Error(`a decor chunk of ${quads} objects`);
   const records = new Float32Array(quads * layout.floats);
-  const buffer = new Buffer({
-    data: records,
-    usage: BufferUsage.VERTEX | BufferUsage.COPY_DST | BufferUsage.STATIC,
-  });
-  const geometry = decorGeometry(buffer, layout, quads);
-  const mesh: DecorMesh = {
-    mesh: new Mesh({ geometry, shader: style.shaders.shaderFor(lane, pages, style) }),
-    records,
-    buffer,
-    layout,
-    flaggedFrom: Number.POSITIVE_INFINITY,
-    flaggedTo: Number.NEGATIVE_INFINITY,
-  };
   const meshIndex = chunk.meshes.length;
-  chunk.meshes.push(mesh);
   const margin = laneMargin(lane);
   const { table } = style.clips;
   let quad = 0;
@@ -284,7 +327,7 @@ function buildRun(
       const frames = lane === 'body' ? entries.frames(slot) : (entries.shadow(slot)?.frames ?? []);
       const once = entries.once(slot);
       const r = quad * layout.floats;
-      writeAnchor(mesh, quad, entries, slot);
+      writeAnchor(records, layout, quad, entries, slot);
       records[r + CLIP_AT + CLIP_ENTRY] = table.entryOf({ frames, page: spec.source, margin }, count);
       records[r + CLIP_AT + CLIP_COUNT] = once === undefined ? count : -count;
       records[r + CLIP_AT + CLIP_START] = once === undefined ? entries.phase(slot) : once.from;
@@ -303,12 +346,32 @@ function buildRun(
       quad++;
     }
   }
+  const corners =
+    style.quadDraw === 'corners' ? new Float32Array(quads * QUAD_CORNERS * layout.floats) : null;
+  if (corners !== null && quads > 0) copyCorners(records, corners, layout.floats, 0, quads - 1);
+  const buffer = new Buffer({
+    data: corners ?? records,
+    usage: BufferUsage.VERTEX | BufferUsage.COPY_DST | BufferUsage.STATIC,
+  });
+  const geometry = decorGeometry(buffer, layout, quads, style.quadDraw);
+  const mesh: DecorMesh = {
+    mesh: new Mesh({ geometry, shader: style.shaders.shaderFor(lane, pages, style) }),
+    records,
+    corners,
+    buffer,
+    layout,
+    flaggedFrom: Number.POSITIVE_INFINITY,
+    flaggedTo: Number.NEGATIVE_INFINITY,
+  };
+  chunk.meshes.push(mesh);
   container.addChild(mesh.mesh);
 }
 
-/** Upload quads `[first, end]` of `mesh`'s records. */
+/** Upload quads `[first, end]` of `mesh`'s records, onto their corners where the mesh draws those. */
 function uploadQuads(mesh: DecorMesh, first: number, end: number): void {
-  const bytes = mesh.layout.floats * F32_BYTES;
+  const { records, corners, layout } = mesh;
+  const bytes = layout.floats * F32_BYTES * (corners === null ? 1 : QUAD_CORNERS);
+  if (corners !== null) copyCorners(records, corners, layout.floats, first, end);
   updateByteRange(mesh.buffer, first * bytes, (end - first + 1) * bytes);
 }
 
@@ -376,7 +439,7 @@ function moveQuad(
 ): void {
   const mesh = meshOf(chunk, at);
   const quad = at % QUAD_STRIDE;
-  writeAnchor(mesh, quad, entries, slot);
+  writeAnchor(mesh.records, mesh.layout, quad, entries, slot);
   if (mesh.layout === BODY_RECORD) {
     const r = quad * mesh.layout.floats;
     // The object is lit as it was when its batch was built, so the batch stays plain or lit.

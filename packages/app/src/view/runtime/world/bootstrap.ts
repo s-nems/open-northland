@@ -1,6 +1,6 @@
 import { StaleContentError } from '@open-northland/data';
 import type { SpriteSheet, TerrainTextureSet } from '@open-northland/render';
-import { WorldRenderer } from '@open-northland/render';
+import { gpuAdapterName, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadBerthPostArt } from '../../../content/gui/berth-post-art.js';
 import { loadGuiStrings } from '../../../content/gui/gfx.js';
@@ -22,6 +22,7 @@ import { localeParam, messages } from '../../../i18n/index.js';
 import { postFxParam } from '../../address/params.js';
 import { dismissBootProgress } from '../../boot/progress.js';
 import { enhancementsOf } from '../../graphics/enhancements.js';
+import { isSoftwareRenderer } from '../../graphics/hardware.js';
 import { mountMessage, navButton } from '../../overlay.js';
 import { releaseDocument } from '../../platform/navigation-guard.js';
 import { readStoredSettings } from '../../settings/store.js';
@@ -101,6 +102,7 @@ export async function createWorldRenderer(
     mapPingPin,
     siteEarth,
     rallyBanner,
+    softwareRenderer: isSoftwareRenderer(gpuAdapterName(app)),
   });
 }
 
