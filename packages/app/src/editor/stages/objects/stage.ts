@@ -302,8 +302,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let tool: ToolId = 'pointer';
   let mode: PlaceMode = 'single';
   let open = false;
-  /** How far the catalogue's tiles were scrolled as the author left the stage. */
-  let catalogueScroll = 0;
   /** How many things the pointer holds selected. */
   let selectedCount = 0;
   let chosen: PlaceChoice = first;
@@ -1066,8 +1064,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   return {
     element: root,
     opened() {
-      // The tab pressed again while the stage shows leaves the catalogue where it is.
-      if (!open) picker.scrollTo(catalogueScroll);
       open = true;
       followOwner();
       foot.shown(true);
@@ -1084,8 +1080,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       // Another stage opening while this one was not open leaves that stage's mouse line alone.
       if (!open) return;
       open = false;
-      // Read while the stage still shows: a hidden list scrolls nowhere.
-      if (!picker.element.hidden) catalogueScroll = picker.scrolled();
       foot.shown(false);
       showShoals();
       placeTool.release();

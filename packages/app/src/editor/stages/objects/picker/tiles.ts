@@ -37,8 +37,6 @@ export interface CatalogueTiles<Entry> {
   focusFirst(): boolean;
   /** Scroll `entry`'s tile into view. */
   reveal(entry: Entry): void;
-  /** How far the list is scrolled, in px from its top. */
-  scrolled(): number;
   /** Scroll the list to `top` px from its top. */
   scrollTo(top: number): void;
   dispose(): void;
@@ -220,7 +218,6 @@ export function createCatalogueTiles<Entry>(
     reveal(entry) {
       tiles.get(entry)?.scrollIntoView({ block: 'nearest' });
     },
-    scrolled: () => root.scrollTop,
     scrollTo(top) {
       root.scrollTop = top;
       markMore();

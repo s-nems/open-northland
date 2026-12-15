@@ -145,7 +145,6 @@
 /* The parts that hide set a display of their own, which the hidden attribute must win over. */
 .on-hud
   :is(
-    .editor-stage,
     .editor-trail,
     .editor-legend,
     .editor-legend__rows,
@@ -454,6 +453,8 @@
 .on-hud .editor-panel {
   container: editor-panel / inline-size;
   grid-area: panel;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   border-radius: 0;
@@ -464,11 +465,18 @@
 .on-hud .editor-panel:has(.editor-popover:not([hidden])) {
   z-index: 5;
 }
+/* Every stage stands in the panel's one cell. A hidden one keeps its layout and its scroll out of
+   sight, so showing it again lays out only what changed meanwhile. */
 .on-hud .editor-stage {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+.on-hud .editor-stage[hidden] {
+  content-visibility: hidden;
+  visibility: hidden;
 }
 .on-hud .editor-stage__head {
   display: flex;

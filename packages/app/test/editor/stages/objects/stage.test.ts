@@ -1491,7 +1491,7 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('comes back to the tool, the armed kind, the section, the people, the search and the scroll the author left', async () => {
+  it('comes back to the tool, the armed kind, the section, the people and the search the author left', async () => {
     const { stage, seen } = await openedStage();
     const catalogue = stage.element.querySelector<HTMLElement>('.editor-objects__catalogue');
     const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
@@ -1502,8 +1502,6 @@ describe('the Objects stage', () => {
     chooseTile(stage.element, 'Kobieta');
     search.value = 'kob';
     search.dispatchEvent(new Event('input'));
-    const scrolled = 40;
-    catalogue.scrollTop = scrolled;
     const shown = () => ({
       tool: stage.element.querySelector('.editor-objects__tool[aria-pressed="true"] > span:last-child')
         ?.textContent,
@@ -1513,7 +1511,6 @@ describe('the Objects stage', () => {
         .querySelector('.editor-objects__nation[aria-pressed="true"]')
         ?.getAttribute('aria-label'),
       search: search.value,
-      scroll: catalogue.scrollTop,
     });
     const left = shown();
     expect(left).toEqual({
@@ -1522,11 +1519,8 @@ describe('the Objects stage', () => {
       kind: 'Kobieta',
       nation: 'Frank',
       search: 'kob',
-      scroll: scrolled,
     });
     stage.left();
-    // A hidden list keeps no scroll.
-    catalogue.scrollTop = 0;
     stage.opened();
     expect(shown()).toEqual(left);
     search.value = '';

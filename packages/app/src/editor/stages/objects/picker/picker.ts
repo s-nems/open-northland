@@ -78,9 +78,6 @@ export interface Picker<Entry> {
   firstOf(filter: ObjectFilter): Entry | undefined;
   /** What a narrowing bar offers changed: the tiles follow. */
   refresh(): void;
-  /** How far the tiles are scrolled, in px, which `scrollTo` gives back. */
-  scrolled(): number;
-  scrollTo(top: number): void;
   dispose(): void;
 }
 
@@ -337,8 +334,6 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
       return shown.find(kinds.leads) ?? shown[0];
     },
     refresh: () => draw(),
-    scrolled: () => tiles.scrolled(),
-    scrollTo: (top) => tiles.scrollTo(top),
     dispose() {
       lifetime.abort();
       tiles.dispose();
