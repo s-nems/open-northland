@@ -184,18 +184,32 @@ async function buildDrawnScope(
   // Before the renderer starts, so the programs compile through the loading steps.
   const shaders = graphicsShaderWarmup();
   const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
+  let built: (scene: MapScene | null) => void = () => undefined;
+  const sceneBuilt = new Promise<MapScene | null>((resolve) => {
+    built = resolve;
+  });
+  // The renderer links its programs a task at a time while the scene loads, mostly waiting on decodes;
+  // the night's wait for the scene's world.
+  const linking = linkWorldPrograms(
+    app.renderer,
+    shaders,
+    async () => (await sceneBuilt)?.world.canShowNight() ?? false,
+    () => boot.begin('nightShaders'),
+  );
+  // A scene that does not stand destroys the renderer under the links.
+  linking.catch(() => undefined);
   let drawn: DrawnScope | null = null;
   try {
     const { model } = setup.session.opened;
     const scene = await buildMapScene(app, setup.params, model, subMap, setup.ir, boot);
+    built(scene);
     if (scene === null) return null;
     await boot.begin('shaders');
-    await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
-      boot.begin('nightShaders'),
-    );
+    await linking;
     drawn = drawScope(model, subMap, canvas, app, scene);
     return drawn;
   } finally {
+    built(null);
     if (drawn === null) app.destroy(false, { children: true });
   }
 }
