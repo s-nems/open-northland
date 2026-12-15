@@ -3,14 +3,20 @@ import { Building, Position } from '../../../src/components/index.js';
 import { ONE, positionOfNode } from '../../../src/index.js';
 import { buildingBlockedLayer } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { resourceBlockedLayer } from '../../../src/systems/footprint/resource-blocked-cache.js';
+import type { NodeId } from '../../../src/nav/terrain/index.js';
+import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
 import { dynamicBlockOverlay, unstampResourceFootprint } from '../../../src/systems/index.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { TEST_HUT, VIKING, WOOD, WOOD_ATOMIC } from './resource-footprint/content.js';
-import { ctxOf, mappedSim, placeResource, terrainOf } from './resource-footprint/support.js';
+import { ctxOf, grassMap, mappedSim, placeResource, terrainOf } from './resource-footprint/support.js';
 
 /** The hut's anchor, its one blocked cell, with the door one row below. */
 const HUT_AT = { x: 6, y: 2 };
 const TREE_AT = { x: 3, y: 1 };
+/** Map cells per side of a map whose every other node holds a tree, past the resource flip log. */
+const OVERFLOW_CELLS = 100;
+/** Flips the resource layer logs before it marks them per node instead. */
+const RESOURCE_FLIP_LOG = 8192;
 
 /** The dynamic walk-block overlay reads the three layers' per-node counts, so it must track every
  *  stamp its layers take, and `verifyCaches` must catch a count that drifts from its layer's cells. */
@@ -66,5 +72,26 @@ describe('the dynamic walk-block overlay', () => {
       'resourceBlockedCells counts disagree with its cells - a node count missed a stamp',
       'buildingBlockedCells counts disagree with its cells - a rebuild missed a restamp',
     ]);
+  });
+
+  it('re-reads once, past a resource log a mass spawn overflowed, to the nodes the spawn flipped', () => {
+    // A tree on every other node of every other row: more flips than the resource layer logs.
+    const sim = mappedSim(grassMap(OVERFLOW_CELLS, OVERFLOW_CELLS));
+    const terrain = terrainOf(sim);
+    const ctx = ctxOf(sim);
+    const mask = walkBlockMask(sim.world, ctx, terrain);
+    const before = mask.version;
+    const trees: NodeId[] = [];
+    for (let y = 0; y < terrain.height; y += 2) {
+      for (let x = 0; x < terrain.width; x += 2) {
+        placeResource(sim, WOOD, WOOD_ATOMIC, x, y);
+        trees.push(terrain.nodeAt(x, y));
+      }
+    }
+    expect(trees.length).toBeGreaterThan(RESOURCE_FLIP_LOG);
+    expect(mask.version).toBe(before + 1);
+    expect(trees.every((node) => mask.has(node))).toBe(true);
+    expect(mask.size).toBe(resourceBlockedLayer(sim.world, terrain).cells.size);
+    expect(sim.world.verifyCaches()).toEqual([]);
   });
 });
