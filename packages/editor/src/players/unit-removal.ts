@@ -122,6 +122,8 @@ export function tradedGroupsLeft(script: ScriptDocument, ids: ReadonlySet<string
  * only at a building. The groups stay, since rules may name them.
  */
 export function withoutUnitsAndTrades(script: ScriptDocument, ids: ReadonlySet<string>): ScriptDocument {
+  // No unit to take off, as a placement over bare ground has: no pass over the map's units.
+  if (ids.size === 0) return script;
   const traded = tradedGroupsLeft(script, ids);
   const kept = withoutUnits(script, ids);
   if (traded.size === 0) return kept;
