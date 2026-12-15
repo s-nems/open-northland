@@ -9,7 +9,9 @@ import {
   Owner,
   PlayerOrder,
   Position,
+  Resting,
   Settler,
+  Sheltering,
   Stance,
   Stranded,
   setDiplomacyStance,
@@ -62,6 +64,12 @@ function mixedScene(): Simulation {
   sim.world.add(walker, MoveGoal, { cell: cell(sim, 30, 20) });
   const stranded = combatantAtNode(sim, 38, 104, P0, MILITARY_MODE.DEFEND);
   sim.world.add(stranded, Stranded, { retryAt: 0 });
+  // A villager manning a shelter inside the enemy line, under a stance that would otherwise fight.
+  const shelter = sim.world.create();
+  sim.world.add(shelter, Position, positionOfNode(24, 22));
+  const sheltered = combatantAtNode(sim, 24, 22, P1, MILITARY_MODE.DEFEND);
+  sim.world.add(sheltered, Sheltering, { shelter });
+  sim.world.add(sheltered, Resting, { at: shelter });
   combatantAtNode(sim, 100, 100, P1, MILITARY_MODE.IGNORE, { jobType: HUNTER });
   fighterAtNode(sim, 106, 100, DEER, null);
   fighterAtNode(sim, 100, 40, BEAR, null);

@@ -27,6 +27,7 @@ import {
 import type { Component, Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
+import { isManningShelter } from '../defence/index.js';
 import { isTravelling } from '../movement/nav-state.js';
 import {
   isAggressiveAnimal,
@@ -68,6 +69,8 @@ export function mayEngage(
   nearStranger = true,
 ): boolean {
   if (holdsLadderState(world, e)) return true;
+  // Every rung a settler manning a shelter reaches stands it down, dropping state it does not hold.
+  if (isManningShelter(world, e)) return false;
   // A sleeper in the open reads the battle front; any other clip holds its settler out of the pass.
   if (asleepOnDuty(world, e)) return true;
   if (atomicHoldsSettler(world, e)) return false;
@@ -85,6 +88,9 @@ export function mayEngage(
   // An attack-move march acts under ATTACK whatever its stance, as the ladder's own acting mode does.
   const mode =
     owner === undefined ? null : marching ? MILITARY_MODE.ATTACK : stanceMode(world, ctx.content, e);
+  // The ladder stands down an owned civilian under IGNORE off a post, dropping state it does not hold.
+  if (mode === MILITARY_MODE.IGNORE && !garrisoned && !isFighterJob(ctx.content, settler.jobType))
+    return false;
   // Only a march runs ahead of the rung that leaves a walker to the drive that sent it.
   if (!marching && isTravelling(world, e)) return false;
   const here = entityNode(world, terrain, e);
