@@ -49,7 +49,15 @@ import type { WeatherConditions } from '../../data/weather/types.js';
 import { GroundTone } from '../ground-foot/index.js';
 import { type GroundWave, GroundWaveLayer } from '../ground-waves/index.js';
 import { SceneLight } from '../lighting/scene-light.js';
-import { type DecorBuild, MapObjectLayer, type MapObjectSprite } from '../map-objects/index.js';
+import {
+  type DecorBuild,
+  type DecorHandle,
+  type DecorRow,
+  type DecorRowChange,
+  MapObjectLayer,
+  type MapObjectSprite,
+  type RowLikeness,
+} from '../map-objects/index.js';
 import {
   type BuildingSignGfx,
   type ExperienceStarGfx,
@@ -553,14 +561,31 @@ export class WorldRenderer {
   }
 
   /** One change of many landscape objects, cheaper than its removals, moves and additions one by one:
-   *  `removed` taken out, `moves` drawn, then `added` put in (`MapObjectLayer.change`). */
+   *  `removed` and `rows.removed` taken out, `moves` and `rows.moved` drawn, then `added` put in
+   *  (`MapObjectLayer.change`). Returns the handles of the rows of `added`, in order. */
   changeMapObjects(
     removed: readonly MapObjectSprite[],
     moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>,
-    added: readonly MapObjectSprite[],
+    added: readonly (MapObjectSprite | DecorRow)[],
     build?: DecorBuild,
-  ): void {
-    this.mapObjects.change(removed, moves, added, build);
+    rows?: DecorRowChange,
+  ): DecorHandle[] {
+    return this.mapObjects.change(removed, moves, added, build, rows);
+  }
+
+  /** The sprite decor row `handle` draws as. */
+  mapObjectRowSprite(handle: DecorHandle): MapObjectSprite {
+    return this.mapObjects.rowSprite(handle);
+  }
+
+  /** The decor row `handle` holds. */
+  mapObjectRow(handle: DecorHandle): DecorRow {
+    return this.mapObjects.rowAt(handle);
+  }
+
+  /** How decor row `handle` stands to `row`. */
+  compareMapObjectRow(handle: DecorHandle, row: DecorRow): RowLikeness {
+    return this.mapObjects.compareRow(handle, row);
   }
 
   /** Feed this frame's sim events (accumulated across every fixed-timestep sub-step) to the marks that

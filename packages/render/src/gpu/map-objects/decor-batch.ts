@@ -736,26 +736,29 @@ interface FrameReach extends DecorBounds {
 /** The reach last worked out for each body frame list, which the objects of one type share. */
 const frameReaches = new WeakMap<readonly AtlasFrame[], FrameReach>();
 
-function frameReachOf(obj: MapObjectSprite): FrameReach {
-  const shadow = obj.shadow?.frames;
-  const known = frameReaches.get(obj.frames);
-  if (known !== undefined && known.shadow === shadow && known.scale === obj.scale) return known;
-  const reach: FrameReach = { ...emptyDecorBounds(), shadow, scale: obj.scale };
+function frameReachOf(
+  frames: readonly AtlasFrame[],
+  shadow: readonly (AtlasFrame | undefined)[] | undefined,
+  scale: number,
+): FrameReach {
+  const known = frameReaches.get(frames);
+  if (known !== undefined && known.shadow === shadow && known.scale === scale) return known;
+  const reach: FrameReach = { ...emptyDecorBounds(), shadow, scale };
   const lanes: readonly [DecorLane, readonly (AtlasFrame | undefined)[]][] = [
-    ['body', obj.frames],
+    ['body', frames],
     ['shadow', shadow ?? []],
   ];
-  for (const [lane, frames] of lanes) {
+  for (const [lane, laneFrames] of lanes) {
     const margin = laneMargin(lane);
-    for (const frame of frames) {
+    for (const frame of laneFrames) {
       if (frame === undefined) continue;
-      reach.minX = Math.min(reach.minX, (frame.offsetX - margin) * obj.scale);
-      reach.minY = Math.min(reach.minY, (frame.offsetY - margin) * obj.scale);
-      reach.maxX = Math.max(reach.maxX, (frame.offsetX + frame.width + margin) * obj.scale);
-      reach.maxY = Math.max(reach.maxY, (frame.offsetY + frame.height + margin) * obj.scale);
+      reach.minX = Math.min(reach.minX, (frame.offsetX - margin) * scale);
+      reach.minY = Math.min(reach.minY, (frame.offsetY - margin) * scale);
+      reach.maxX = Math.max(reach.maxX, (frame.offsetX + frame.width + margin) * scale);
+      reach.maxY = Math.max(reach.maxY, (frame.offsetY + frame.height + margin) * scale);
     }
   }
-  frameReaches.set(obj.frames, reach);
+  frameReaches.set(frames, reach);
   return reach;
 }
 
@@ -763,11 +766,24 @@ function frameReachOf(obj: MapObjectSprite): FrameReach {
  *  silhouettes included. Adding the feet to the reach bounds what adding them to each frame bounds, as
  *  a float sum keeps the order of its terms. */
 export function includeDecorObject(bounds: DecorBounds, obj: MapObjectSprite): void {
-  const reach = frameReachOf(obj);
-  bounds.minX = Math.min(bounds.minX, obj.x + reach.minX);
-  bounds.minY = Math.min(bounds.minY, obj.y + reach.minY);
-  bounds.maxX = Math.max(bounds.maxX, obj.x + reach.maxX);
-  bounds.maxY = Math.max(bounds.maxY, obj.y + reach.maxY);
+  includeDecorAt(bounds, obj.x, obj.y, obj.frames, obj.shadow?.frames, obj.scale);
+}
+
+/** {@link includeDecorObject} for an object of `frames` and `shadow` frames at `scale` standing at
+ *  `(x, y)`. */
+export function includeDecorAt(
+  bounds: DecorBounds,
+  x: number,
+  y: number,
+  frames: readonly AtlasFrame[],
+  shadow: readonly (AtlasFrame | undefined)[] | undefined,
+  scale: number,
+): void {
+  const reach = frameReachOf(frames, shadow, scale);
+  bounds.minX = Math.min(bounds.minX, x + reach.minX);
+  bounds.minY = Math.min(bounds.minY, y + reach.minY);
+  bounds.maxX = Math.max(bounds.maxX, x + reach.maxX);
+  bounds.maxY = Math.max(bounds.maxY, y + reach.maxY);
 }
 
 /** The numeric key of animated bin `(column, row)`: unique while a row stays within half the stride. */

@@ -3,8 +3,9 @@ import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { type Buffer, Container, type Mesh, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
-import type { Viewport } from '../../../src/data/projection/index.js';
+import { halfCellToScreenX, halfCellToScreenY, type Viewport } from '../../../src/data/projection/index.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
+import type { DecorHandle, DecorLook, DecorRow } from '../../../src/gpu/map-objects/decor-slots.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { DECOR_REBATCH_OBJECTS } from '../../../src/gpu/map-objects/map-object-layer.js';
 import {
@@ -387,5 +388,108 @@ describe('MapObjectLayer decor that waits for a cull', () => {
     expect(sizes()).toEqual([1, share + 1]);
     grown.layer.update(EVERYWHERE, 0);
     expect(sizes()).toEqual([share + 1, share + 1]);
+  });
+});
+
+/** The sprite a loader places for what `row` holds, its shade in the single precision the layer keeps
+ *  it in, as the batch attribute that draws it does. */
+function rowSprite(row: DecorRow): MapObjectSprite {
+  const { look } = row;
+  return {
+    x: halfCellToScreenX(row.hx, row.hy),
+    y: halfCellToScreenY(row.hy),
+    source: look.source,
+    frames: look.frames,
+    scale: 1,
+    decor: true,
+    phase: row.phase,
+    ...(look.shadow !== undefined ? { shadow: look.shadow } : {}),
+    ...(look.seeThrough !== undefined ? { seeThrough: look.seeThrough } : {}),
+    ...(row.lift !== 0 ? { lift: row.lift } : {}),
+    ...(row.brightness !== undefined ? { brightness: Math.fround(row.brightness) } : {}),
+    ...(row.tint !== undefined ? { tint: row.tint } : {}),
+  };
+}
+
+describe('MapObjectLayer decor rows', () => {
+  const still: DecorLook = { source: PAGE_A, frames: [FRAME_0] };
+  const looped: DecorLook = {
+    source: PAGE_B,
+    frames: LOOP,
+    shadow: { source: SHADOW_PAGE, frames: [FRAME_0, FRAME_1, undefined] },
+  };
+  const stem: DecorLook = { source: STEM_PAGE, frames: [STEM_FRAME] };
+  const faded: DecorLook = { source: PAGE_A, frames: [FRAME_0], seeThrough: true };
+  /** Past the first decor chunk along x. */
+  const FAR_HX = 90;
+  const row = (fields: Omit<DecorRow, 'brightness' | 'tint'> & Partial<DecorRow>): DecorRow => ({
+    brightness: undefined,
+    tint: undefined,
+    ...fields,
+  });
+  const rows: readonly DecorRow[] = [
+    row({ look: still, hx: 0, hy: 4, phase: 4, lift: 10 }),
+    row({ look: looped, hx: 2, hy: 4, phase: 6, lift: 0, brightness: 0.9 }),
+    row({ look: stem, hx: 4, hy: 5, phase: 9, lift: 4 }),
+    row({ look: faded, hx: 6, hy: 4, phase: 10, lift: 2, brightness: 1 }),
+    row({ look: still, hx: 8, hy: 4, phase: 12, lift: 2, tint: AUTHOR_TINT }),
+    row({ look: still, hx: FAR_HX, hy: 4, phase: 94, lift: 1, brightness: 1.2 }),
+    row({ look: looped, hx: FAR_HX + 2, hy: 5, phase: 97, lift: 3 }),
+  ];
+  /** The first chunk's rows alone. */
+  const NEAR: Viewport = { minX: 0, minY: 0, maxX: 1, maxY: 100 };
+  const drawnBy = (layer: MapObjectLayer, handles: readonly DecorHandle[]) =>
+    handles.map((handle) => layer.rowSprite(handle));
+  const waitingRows = (entries: readonly DecorRow[]) => {
+    const spriteLayer = new Container();
+    const layer = new MapObjectLayer(spriteLayer, new TextureCache());
+    return { layer, spriteLayer, handles: layer.add(entries, 'whenShown') };
+  };
+
+  it('batches rows once a cull shows them, as a load of the sprites they stand for builds', () => {
+    const lazy = waitingRows(rows);
+    expect(decorChunksOf(lazy.layer).size).toBe(0);
+    lazy.layer.update(EVERYWHERE, 2);
+    const sprites = rows.map(rowSprite);
+    const eager = loaded(sprites);
+    eager.layer.update(EVERYWHERE, 2);
+    expect(drawnBy(lazy.layer, lazy.handles)).toEqual(sprites);
+    expect(layerState(lazy.layer, lazy.spriteLayer, drawnBy(lazy.layer, lazy.handles))).toEqual(
+      layerState(eager.layer, eager.spriteLayer, sprites),
+    );
+  });
+
+  it('moves rows batched and waiting, and removes waiting ones, as a load of what stands then builds', () => {
+    const lazy = waitingRows(rows);
+    lazy.layer.update(NEAR, 2);
+    const moved = new Map<DecorHandle, DecorRow>();
+    rows.forEach((row, i) => {
+      const brightness = row.brightness === undefined ? {} : { brightness: row.brightness * SHADE_SCALE };
+      moved.set(lazy.handles[i] ?? -1, { ...row, lift: row.lift + RAISE_PX * (i + 1), ...brightness });
+    });
+    const gone = lazy.handles.at(-1) ?? -1;
+    moved.delete(gone);
+    lazy.layer.change([], new Map(), [], 'whenShown', { removed: [gone], moved });
+    lazy.layer.update(EVERYWHERE, 2);
+    const edited = rows.slice(0, -1).map((row, i) => rowSprite(moved.get(lazy.handles[i] ?? -1) ?? row));
+    const eager = loaded(edited);
+    eager.layer.update(EVERYWHERE, 2);
+    const handles = lazy.handles.slice(0, -1);
+    expect(layerState(lazy.layer, lazy.spriteLayer, drawnBy(lazy.layer, handles))).toEqual(
+      layerState(eager.layer, eager.spriteLayer, edited),
+    );
+  });
+
+  it('takes a batched row out of its chunk and a waiting one out of its block', () => {
+    const lazy = waitingRows(rows);
+    lazy.layer.update(NEAR, 2);
+    const [near = -1] = lazy.handles;
+    const far = lazy.handles.at(-1) ?? -1;
+    const batched = lazy.layer.rowSprite(near);
+    lazy.layer.change([], new Map(), [], 'whenShown', { removed: [near, far], moved: new Map() });
+    const quads = () => [...decorChunksOf(lazy.layer).values()].flatMap((chunk) => [...chunk.quads.keys()]);
+    expect(quads()).not.toContain(batched);
+    lazy.layer.update(EVERYWHERE, 2);
+    expect(quads()).toHaveLength(rows.length - 2);
   });
 });

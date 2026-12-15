@@ -20,6 +20,7 @@ import {
   type DecorObjectQuads,
   emptyDecorBounds,
   fadeDecorChunk,
+  includeDecorAt,
   includeDecorObject,
   litObject,
   moveDecorQuads,
@@ -28,6 +29,16 @@ import {
 } from './decor-batch.js';
 import { DecorClipTable, makeDecorClipUniforms, writeDecorClipUniforms } from './decor-clip.js';
 import { makeDecorShadowUniforms, writeDecorShadowStyle } from './decor-shadow-shader.js';
+import {
+  type DecorHandle,
+  type DecorRow,
+  DecorSlots,
+  emptySlotList,
+  isDecorRow,
+  NO_SLOT,
+  type RowLikeness,
+  type SlotList,
+} from './decor-slots.js';
 import { type MapObjectSprite, type OneShotClip, oneShotEndTick } from './map-object-sprite.js';
 import { ObjectLightIndex } from './object-lights.js';
 import { TallObjectLayer } from './tall-blocks.js';
@@ -67,11 +78,20 @@ export type DecorBuild = 'now' | 'whenShown';
  *  value, sized so a paste's grown blocks cost a bounded share of a frame. */
 export const DECOR_REBATCH_OBJECTS = 2000;
 
-/** A decor block waiting for a cull to show it: its objects in the order a chunk batches them, and the
+/** A decor block waiting for a cull to show it: its slots in the order a chunk batches them, and the
  *  box they can draw in, the bounds its chunk will have or wider. */
-interface PendingDecor extends DecorBounds {
-  objects: Set<MapObjectSprite>;
+interface PendingDecor extends DecorBounds, SlotList {}
+
+/** The rows one {@link MapObjectLayer.change} takes out and draws anew. */
+export interface DecorRowChange {
+  readonly removed: readonly DecorHandle[];
+  /** Each row drawn with its new lift, shade and tint; its look, node and phase stay. */
+  readonly moved: ReadonlyMap<DecorHandle, DecorRow>;
 }
+
+const NO_ROW_CHANGE: DecorRowChange = { removed: [], moved: new Map() };
+/** A row draws at its look's own size. */
+const ROW_SCALE = 1;
 
 /** The quads of a removed decor object, with the block and chunk they were batched in. */
 interface RetiringQuads {
@@ -126,6 +146,10 @@ export class MapObjectLayer {
   /** Each decor block's key by its number, made once rather than once per object. */
   private readonly blockKeys = new Map<number, string>();
   private readonly objects = new Set<MapObjectSprite>();
+  /** The decor rows, and the slots of the waiting decor in each block's paint order. */
+  private readonly slots = new DecorSlots();
+  /** The slot of each sprite waiting in a block's list. */
+  private readonly waitingSprites = new Map<MapObjectSprite, number>();
   private readonly tall: TallObjectLayer;
   private decorFade: number | undefined;
   /** The last frame's inputs; an identical frame skips the walk since the retained scene already
@@ -203,13 +227,20 @@ export class MapObjectLayer {
     this.add(objects);
   }
 
-  /** Add script placements, rebuilding only affected decor blocks. Existing object references are ignored.
-   *  `build` says when a decor block without a chunk is batched; one that waits for a cull takes later
-   *  additions too, whatever they ask. */
-  add(objects: readonly MapObjectSprite[], build: DecorBuild = 'now'): void {
+  /** Add script placements and decor rows, rebuilding only affected decor blocks. Existing object
+   *  references are ignored. `build` says when a decor block without a chunk is batched; one that waits
+   *  for a cull takes later additions too, whatever they ask. Returns the handles of the rows of
+   *  `entries`, in order. */
+  add(entries: readonly (MapObjectSprite | DecorRow)[], build: DecorBuild = 'now'): DecorHandle[] {
+    const handles: DecorHandle[] = [];
     const byBlock = new Map<string, MapObjectSprite[]>();
     const tallByBlock = new Map<string, MapObjectSprite[]>();
-    for (const obj of objects) {
+    for (const entry of entries) {
+      if (isDecorRow(entry)) {
+        handles.push(this.addRow(entry, build, byBlock));
+        continue;
+      }
+      const obj = entry;
       if (obj.frames.length === 0 || this.objects.has(obj)) continue;
       this.objects.add(obj);
       this.lights.add(obj);
@@ -220,13 +251,7 @@ export class MapObjectLayer {
       }
       const key = this.blockKeyAt(obj.x, obj.y);
       if (obj.decor && this.holdDecor(key, obj, build, byBlock)) continue;
-      const buckets = obj.decor ? byBlock : tallByBlock;
-      let block = buckets.get(key);
-      if (block === undefined) {
-        block = obj.decor ? [...(this.decorChunks.get(key)?.quads.keys() ?? [])] : [];
-        buckets.set(key, block);
-      }
-      block.push(obj);
+      this.bucket(obj.decor ? byBlock : tallByBlock, key, obj);
     }
     for (const [key, block] of byBlock) {
       const previous = this.decorChunks.get(key);
@@ -235,6 +260,42 @@ export class MapObjectLayer {
     }
     this.tall.build(tallByBlock);
     this.lastInputs = null;
+    return handles;
+  }
+
+  /** Put `obj` in block `key`'s list of `buckets`, a decor block's starting with what its chunk holds. */
+  private bucket(buckets: Map<string, MapObjectSprite[]>, key: string, obj: MapObjectSprite): void {
+    let block = buckets.get(key);
+    if (block === undefined) {
+      block = obj.decor ? [...(this.decorChunks.get(key)?.quads.keys() ?? [])] : [];
+      buckets.set(key, block);
+    }
+    block.push(obj);
+  }
+
+  /** Place `row` in a slot: waiting in its block's list, or batched in this add as its sprite. */
+  private addRow(row: DecorRow, build: DecorBuild, batching: Map<string, MapObjectSprite[]>): DecorHandle {
+    if (row.look.frames.length === 0) return NO_SLOT;
+    const slot = this.slots.addRow(row);
+    const x = this.slots.x(slot);
+    const y = this.slots.y(slot);
+    const key = this.blockKeyAt(x, y);
+    const waiting = this.waitingListFor(key, build, batching);
+    if (waiting === undefined) {
+      this.bucket(batching, key, this.batchRow(slot));
+      return slot;
+    }
+    this.slots.append(waiting, slot);
+    includeDecorAt(waiting, x, y, row.look.frames, row.look.shadow?.frames, ROW_SCALE);
+    return slot;
+  }
+
+  /** The sprite row `slot` batches as, which the layer draws from now on. */
+  private batchRow(slot: number): MapObjectSprite {
+    const obj = this.slots.rowSprite(slot);
+    this.slots.setSprite(slot, obj);
+    this.objects.add(obj);
+    return obj;
   }
 
   /** The key of the decor block a drawn decor object stands in; undefined for a tall one. */
@@ -263,25 +324,65 @@ export class MapObjectLayer {
     build: DecorBuild,
     batching: ReadonlyMap<string, readonly MapObjectSprite[]>,
   ): boolean {
+    const waiting = this.waitingListFor(key, build, batching);
+    if (waiting === undefined) return false;
+    const slot = this.slots.addSprite(obj);
+    this.slots.append(waiting, slot);
+    this.waitingSprites.set(obj, slot);
+    includeDecorObject(waiting, obj);
+    return true;
+  }
+
+  /** The waiting list block `key`'s next decor joins: its own, or a new one when `build` asks to wait
+   *  and the block is not batching in this add; undefined when the decor batches now. */
+  private waitingListFor(
+    key: string,
+    build: DecorBuild,
+    batching: ReadonlyMap<string, readonly MapObjectSprite[]>,
+  ): PendingDecor | undefined {
     const built = this.decorChunks.has(key);
     const waiting = built ? this.growingDecor : this.pendingDecor;
     let pending = waiting.get(key);
     if (pending === undefined) {
-      if (build === 'now' || batching.has(key)) return false;
-      pending = { ...emptyDecorBounds(), objects: new Set() };
+      if (build === 'now' || batching.has(key)) return undefined;
+      pending = { ...emptyDecorBounds(), ...emptySlotList() };
       waiting.set(key, pending);
       if (!built) this.decorOrder.set(key, this.nextDecorOrder++);
     }
-    pending.objects.add(obj);
-    includeDecorObject(pending, obj);
     this.batchedFor = null;
-    return true;
+    return pending;
   }
 
-  /** The waiting list of block `key` that holds `obj`, if one does. */
-  private waitingWith(key: string, obj: MapObjectSprite): PendingDecor | undefined {
+  /** Take waiting `slot` out of block `key`'s list and free it; a list left empty goes. */
+  private leaveWaiting(key: string, slot: number): void {
     const pending = this.pendingDecor.get(key) ?? this.growingDecor.get(key);
-    return pending?.objects.has(obj) === true ? pending : undefined;
+    if (pending === undefined) return;
+    this.slots.unlink(pending, slot);
+    this.slots.free(slot);
+    if (pending.count > 0) return;
+    if (this.growingDecor.get(key) === pending) {
+      this.growingDecor.delete(key);
+      return;
+    }
+    this.pendingDecor.delete(key);
+    this.decorOrder.delete(key);
+  }
+
+  /** The objects `pending`'s slots stand for, in order: its sprites, and its rows batched. */
+  private takeWaiting(pending: PendingDecor): MapObjectSprite[] {
+    const objects: MapObjectSprite[] = [];
+    for (const slot of this.slots.slotsOf(pending)) {
+      if (this.slots.isRow(slot)) {
+        objects.push(this.batchRow(slot));
+        continue;
+      }
+      const obj = this.slots.spriteOf(slot);
+      this.slots.free(slot);
+      if (obj === undefined) continue;
+      this.waitingSprites.delete(obj);
+      objects.push(obj);
+    }
+    return objects;
   }
 
   /** Attach block `key`'s `chunk` in place of `previous`, which it destroys, or where the block's paint
@@ -331,17 +432,16 @@ export class MapObjectLayer {
     this.pendingDecor.forEach((pending, key) => {
       if (!aabbIntersects(vp, pending)) return;
       this.pendingDecor.delete(key);
-      this.mountDecorChunk(key, buildDecorChunk([...pending.objects], this.decorStyle), undefined);
+      this.mountDecorChunk(key, buildDecorChunk(this.takeWaiting(pending), this.decorStyle), undefined);
     });
     let batched = 0;
     for (const [key, growing] of this.growingDecor) {
       if (!aabbIntersects(vp, growing)) continue;
       const previous = this.decorChunks.get(key);
       if (previous === undefined) continue;
-      if (batched > 0 && batched + previous.quads.size + growing.objects.size > DECOR_REBATCH_OBJECTS)
-        return true;
+      if (batched > 0 && batched + previous.quads.size + growing.count > DECOR_REBATCH_OBJECTS) return true;
       this.growingDecor.delete(key);
-      const objects = [...previous.quads.keys(), ...growing.objects];
+      const objects = [...previous.quads.keys(), ...this.takeWaiting(growing)];
       batched += objects.length;
       this.mountDecorChunk(key, buildDecorChunk(objects, this.decorStyle), previous);
     }
@@ -360,21 +460,25 @@ export class MapObjectLayer {
   }
 
   /**
-   * One change of many objects: each of `removed` taken out as {@link remove} takes it, then `moves` drawn
-   * as {@link move} draws them, then `added` put in as {@link add} puts them, with `build`. A removed decor
-   * quad whose block this change batches anew goes with its old chunk instead of being zeroed, and the
-   * others are zeroed in one upload per buffer.
+   * One change of many objects: each of `removed` and of `rows.removed` taken out as {@link remove}
+   * takes it, then `moves` drawn as {@link move} draws them and `rows.moved` with their new numbers, then
+   * `added` put in as {@link add} puts them, with `build`. A removed decor quad whose block this change
+   * batches anew goes with its old chunk instead of being zeroed, and the others are zeroed in one
+   * upload per buffer. Returns the handles of the rows of `added`, in order.
    */
   change(
     removed: readonly MapObjectSprite[],
     moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>,
-    added: readonly MapObjectSprite[],
+    added: readonly (MapObjectSprite | DecorRow)[],
     build: DecorBuild = 'now',
-  ): void {
+    rows: DecorRowChange = NO_ROW_CHANGE,
+  ): DecorHandle[] {
     const retiring: RetiringQuads[] = [];
     for (const obj of removed) this.removeInto(obj, retiring);
+    for (const handle of rows.removed) this.removeRowInto(handle, retiring);
     if (moves.size > 0) this.move(moves);
-    if (added.length > 0) this.add(added, build);
+    if (rows.moved.size > 0) this.moveRows(rows.moved);
+    const handles = added.length > 0 ? this.add(added, build) : [];
     const uploads = new QuadUploads();
     for (const { key, chunk, quads } of retiring) {
       // A chunk batched anew since holds none of the removed quads.
@@ -384,6 +488,49 @@ export class MapObjectLayer {
     }
     uploads.flush();
     this.lastInputs = null;
+    return handles;
+  }
+
+  /** The sprite row `handle` draws as: the one it batched as, or one made afresh while it waits. */
+  rowSprite(handle: DecorHandle): MapObjectSprite {
+    return this.slots.spriteOf(handle) ?? this.slots.rowSprite(handle);
+  }
+
+  /** The row `handle` holds now. */
+  rowAt(handle: DecorHandle): DecorRow {
+    return this.slots.rowAt(handle);
+  }
+
+  /** How row `handle` stands to `row`. */
+  compareRow(handle: DecorHandle, row: DecorRow): RowLikeness {
+    return this.slots.compare(handle, row);
+  }
+
+  /** Take row `handle` out: a batched one as {@link removeInto} takes its sprite, a waiting one from
+   *  its block's list. */
+  private removeRowInto(handle: DecorHandle, retiring: RetiringQuads[]): void {
+    const obj = this.slots.spriteOf(handle);
+    if (obj === undefined) {
+      this.leaveWaiting(this.blockKeyAt(this.slots.x(handle), this.slots.y(handle)), handle);
+      return;
+    }
+    this.removeInto(obj, retiring);
+    this.slots.free(handle);
+  }
+
+  /** Draw each row of `moved` with its new numbers: a waiting one batches with them, a batched one is
+   *  moved as {@link move} moves its sprite. */
+  private moveRows(moved: ReadonlyMap<DecorHandle, DecorRow>): void {
+    const batched = new Map<MapObjectSprite, MapObjectSprite>();
+    for (const [handle, row] of moved) {
+      this.slots.rewrite(handle, row);
+      const from = this.slots.spriteOf(handle);
+      if (from === undefined) continue;
+      const to = this.slots.rowSprite(handle);
+      this.slots.setSprite(handle, to);
+      batched.set(from, to);
+    }
+    if (batched.size > 0) this.move(batched);
   }
 
   /** {@link remove}, the zeroing of a removed decor object's quads left to the caller in `retiring`
@@ -412,7 +559,6 @@ export class MapObjectLayer {
   move(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void {
     const added: MapObjectSprite[] = [];
     const rekeyed = new Map<DecorChunk, Map<MapObjectSprite, MapObjectSprite>>();
-    const pendingRenames = new Map<PendingDecor, Map<MapObjectSprite, MapObjectSprite>>();
     const uploads = new QuadUploads();
     for (const [from, to] of moves) {
       const drawn = this.objects.has(from);
@@ -433,14 +579,12 @@ export class MapObjectLayer {
       }
       if (this.tall.replace(from, to)) continue;
       const key = this.decorKeyOf(from);
-      const pending = key === undefined ? undefined : this.waitingWith(key, from);
-      if (key !== undefined && pending !== undefined) {
-        let renamed = pendingRenames.get(pending);
-        if (renamed === undefined) {
-          renamed = new Map();
-          pendingRenames.set(pending, renamed);
-        }
-        renamed.set(from, to);
+      // A pair that batches alike draws in the same box, so the waiting block's bounds hold.
+      const slot = this.waitingSprites.get(from);
+      if (slot !== undefined) {
+        this.waitingSprites.delete(from);
+        this.waitingSprites.set(to, slot);
+        this.slots.setSprite(slot, to);
         continue;
       }
       const chunk = key === undefined ? undefined : this.decorChunks.get(key);
@@ -462,10 +606,6 @@ export class MapObjectLayer {
         quads.set(renamed.get(obj) ?? obj, placed);
       });
       chunk.quads = quads;
-    }
-    // A pair that batches alike draws in the same box, so the waiting block's bounds hold.
-    for (const [pending, renamed] of pendingRenames) {
-      pending.objects = new Set([...pending.objects].map((obj) => renamed.get(obj) ?? obj));
     }
     if (added.length > 0) this.add(added);
     this.lastInputs = null;
@@ -500,16 +640,10 @@ export class MapObjectLayer {
     if (this.tall.remove(obj)) return;
     const key = this.decorKeyOf(obj);
     if (key === undefined) return;
-    const pending = this.waitingWith(key, obj);
-    if (pending !== undefined) {
-      pending.objects.delete(obj);
-      if (pending.objects.size > 0) return;
-      if (this.growingDecor.get(key) === pending) {
-        this.growingDecor.delete(key);
-        return;
-      }
-      this.pendingDecor.delete(key);
-      this.decorOrder.delete(key);
+    const slot = this.waitingSprites.get(obj);
+    if (slot !== undefined) {
+      this.waitingSprites.delete(obj);
+      this.leaveWaiting(key, slot);
       return;
     }
     const chunk = this.decorChunks.get(key);
@@ -693,6 +827,8 @@ export class MapObjectLayer {
     this.decorOrder.clear();
     this.decorStyle.clips.table.clear();
     this.objects.clear();
+    this.slots.clear();
+    this.waitingSprites.clear();
     this.lights.clear();
     this.playing.length = 0;
     this.nextClipEnd = Number.POSITIVE_INFINITY;

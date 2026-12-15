@@ -217,11 +217,18 @@ export {
 export type { GroundWave } from './gpu/ground-waves/index.js';
 export {
   type DecorBuild,
+  type DecorHandle,
+  type DecorLook,
+  type DecorRow,
+  type DecorRowChange,
+  isDecorRow,
   type MapObjectSprite,
   mapObjectBounds,
   mapObjectPixelHit,
   type OneShotClip,
   oneShotEndTick,
+  type RowLikeness,
+  spriteOfRow,
 } from './gpu/map-objects/index.js';
 export {
   type BadgeAnchor,
