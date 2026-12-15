@@ -1,9 +1,11 @@
 import { Container, type Sprite, Texture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
+import type { Viewport } from '../../../src/data/projection/index.js';
+import { BloodSurfaceSprite } from '../../../src/gpu/blood/surface-sprite.js';
 import { FOOT_OVERLAY_STRIPS, type GroundFootPart } from '../../../src/gpu/ground-foot/index.js';
-import { MapObjectLayer } from '../../../src/gpu/map-objects/index.js';
+import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import { FRAME_0, WIDE } from './support.js';
+import { FRAME_0, tallSprites, WIDE } from './support.js';
 
 describe('grounded tall objects', () => {
   it('draws each overlay strip the cache bakes, the shade under the body and the cover over it', () => {
@@ -145,6 +147,58 @@ describe('tall objects held past the sides of the view', () => {
     layer.setHoldSlack(0);
     layer.update(sideways(-1), 0);
     expect(sprites.children).toHaveLength(1);
+    layer.destroy();
+  });
+});
+
+describe('tall members off the view', () => {
+  const FAR = 5000;
+  const tree = (x: number, overrides: Partial<MapObjectSprite> = {}): MapObjectSprite => ({
+    x,
+    y: 0,
+    source: Texture.WHITE.source,
+    frames: [FRAME_0],
+    scale: 1,
+    decor: false,
+    phase: 0,
+    shadow: { source: Texture.WHITE.source, frames: [FRAME_0] },
+    ...overrides,
+  });
+  const at = (x: number): Viewport => ({ minX: x - 100, minY: -100, maxX: x + 100, maxY: 100 });
+
+  it('hand their sprites to the members a later view shows, each drawn as its own', () => {
+    const sprites = new Container();
+    const layer = new MapObjectLayer(sprites, new TextureCache());
+    layer.set([tree(0), tree(FAR, { tint: 0x605040, lift: 3 })]);
+    layer.update(at(0), 0);
+    const near = [...sprites.children];
+    layer.update(at(FAR), 0);
+    expect(near).toHaveLength(2);
+    for (const sprite of near) expect(sprites.children).toContain(sprite);
+    const freshSprites = new Container();
+    const fresh = new MapObjectLayer(freshSprites, new TextureCache());
+    fresh.set([tree(FAR, { tint: 0x605040, lift: 3 })]);
+    fresh.update(at(FAR), 0);
+    expect(tallSprites(sprites)).toEqual(tallSprites(freshSprites));
+    layer.destroy();
+  });
+
+  it('keep the stain on a body that leaves the view and carry it again when shown', () => {
+    const sprites = new Container();
+    const layer = new MapObjectLayer(sprites, new TextureCache());
+    layer.set([tree(0), tree(FAR)]);
+    layer.update(at(0), 0);
+    const body = sprites.children.find((child) => child instanceof BloodSurfaceSprite);
+    if (!(body instanceof BloodSurfaceSprite) || body.bloodSurface === undefined)
+      throw new Error('expected a body');
+    const stain = body.bloodSurface;
+    stain.packed[0] = 1;
+    layer.update(at(FAR), 0);
+    // The other tree took the sprite, without the stain.
+    expect(body.bloodSurface).not.toBe(stain);
+    layer.update(at(0), 0);
+    const again = sprites.children.find((child) => child instanceof BloodSurfaceSprite);
+    expect(again instanceof BloodSurfaceSprite ? again.bloodSurface : undefined).toBe(stain);
     layer.destroy();
   });
 });

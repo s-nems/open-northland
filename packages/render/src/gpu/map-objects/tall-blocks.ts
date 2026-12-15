@@ -12,7 +12,12 @@ import { drawPassDepth, SHADOW_DEPTH_EPS } from '../../data/scene/index.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 import { FULL_DETAIL, type ViewDetail } from '../../data/view-detail.js';
 import type { WindSway } from '../../data/weather/climate.js';
-import { BloodSurfaceSprite, bloodSurface } from '../blood/surface-sprite.js';
+import {
+  type BloodSurface,
+  BloodSurfaceSprite,
+  bloodSurface,
+  detachBloodSurface,
+} from '../blood/surface-sprite.js';
 import { FOOT_OVERLAY_STRIPS, type GroundFootPart } from '../ground-foot/index.js';
 import type { GhostOccluder } from '../sprite-pool/occlusion.js';
 import type { EntityBounds } from '../sprite-pool/pooled-entity.js';
@@ -35,12 +40,15 @@ const FOOT_COVER_DEPTH_EPS = SHADOW_DEPTH_EPS;
 /** The overlays' tint on watched and on explored ground: their colours already carry the ground's
  *  brightness, so only the fog dims them. */
 const WATCHED_OVERLAY_TINT = 0xffffff;
+/** The tint a sprite is made with: none. */
+const NEW_SPRITE_TINT = 0xffffff;
 const GHOST_OVERLAY_TINT = fogGhostTint(WATCHED_OVERLAY_TINT);
 
 /**
  * The tall landscape objects - anything that occludes a settler: pooled sprites in the renderer's shared
- * entity layer, depth-sorted against entities by their feet anchor inside their draw pass. A member's
- * sprite is minted on first visibility, since most of a map's tall objects never scroll into view.
+ * entity layer, depth-sorted against entities by their feet anchor inside their draw pass. A member takes
+ * its sprites when a view shows it and hands them back when it leaves the view, so the sprites follow
+ * the screen rather than every object a view ever showed.
  */
 
 interface PooledObject {
@@ -68,7 +76,12 @@ interface PooledObject {
   boundTick: number;
   /** The ghost scan's candidate for this member, minted with the sprite and restamped per update. */
   occluder: TallOccluder | undefined;
+  /** The blood its body carried when it handed its sprites back, to carry again once shown. */
+  blood: BloodSurface | undefined;
 }
+
+/** Whether a blood surface holds a stain. */
+const stained = (surface: BloodSurface): boolean => surface.packed.some((value) => value !== 0);
 
 /**
  * One block of tall map objects, AABB-culled as a whole before its members are point-tested, so the
@@ -127,6 +140,7 @@ function unminted(obj: MapObjectSprite): PooledObject {
     depth: 0,
     boundTick: 0,
     occluder: undefined,
+    blood: undefined,
   };
 }
 
@@ -220,6 +234,10 @@ export class TallObjectLayer {
    *  trimmed to the visible count each update; the scan reads it off the frame. */
   readonly occluders: GhostOccluder[] = [];
   private occluderCount = 0;
+  /** The sprites members handed back on leaving the view, for the next members a view shows: bodies,
+   *  and the plain sprites of cast shadows and grounded overlays. */
+  private readonly spareBodies: BloodSurfaceSprite[] = [];
+  private readonly spareSprites: Sprite[] = [];
 
   /** Tall objects attach to `spriteLayer` so they interleave with entities in one painter order. */
   constructor(
@@ -260,7 +278,7 @@ export class TallObjectLayer {
   }
 
   /**
-   * Take one tall object out of the built blocks, detaching and destroying its pooled sprite. Returns
+   * Take one tall object out of the built blocks, detaching it and handing its sprites back. Returns
    * whether the object was a tall one, so the caller can try the decor half when it was not.
    * O(block members), and only on the first-touch handover.
    */
@@ -298,30 +316,64 @@ export class TallObjectLayer {
     return true;
   }
 
-  /** Detach a member and destroy its sprites. */
+  /** Detach a member that leaves the layer and hand its sprites back; its blood goes with it. */
   private release(block: TallBlock, po: PooledObject): void {
     if (this.detach(po)) block.attachedCount--;
-    po.sprite?.destroy();
-    po.shadowSprite?.destroy();
-    for (const overlay of po.overlaySprites) overlay.destroy();
+    this.spare(po);
+    po.blood = undefined;
   }
 
-  /** Leaves the sprite pooled for re-attach; does not destroy it. */
+  /** Detach a member and hand its sprites back to the spares. */
   private detach(po: PooledObject): boolean {
     if (!po.attached || po.sprite === null) return false;
     this.spriteLayer.removeChild(po.sprite);
     if (po.shadowSprite !== null) this.spriteLayer.removeChild(po.shadowSprite);
     for (const overlay of po.overlaySprites) this.spriteLayer.removeChild(overlay);
     po.attached = false;
+    this.spare(po);
     return true;
+  }
+
+  /** Hand a member's sprites to the spares. A stain on its body stays with the member; an unstained
+   *  surface goes with the sprite, whose next member takes it as its own. */
+  private spare(po: PooledObject): void {
+    const sprite = po.sprite;
+    if (sprite === null) return;
+    const surface = sprite.bloodSurface;
+    if (surface !== undefined && stained(surface)) {
+      po.blood = surface;
+      detachBloodSurface(sprite);
+    }
+    // The ghost scan may have faded the pair; a body's tint and shear are bound again with its pose.
+    sprite.alpha = 1;
+    this.spareBodies.push(sprite);
+    if (po.shadowSprite !== null) this.sparePlain(po.shadowSprite);
+    for (const overlay of po.overlaySprites) this.sparePlain(overlay);
+    po.sprite = null;
+    po.shadowSprite = null;
+    po.overlaySprites.length = 0;
+  }
+
+  /** Hand back a cast shadow or an overlay as a new sprite stands: one may next serve as the other,
+   *  and neither sets all of the other's state. */
+  private sparePlain(sprite: Sprite): void {
+    sprite.alpha = 1;
+    sprite.tint = NEW_SPRITE_TINT;
+    sprite.skew.set(0, 0);
+    this.spareSprites.push(sprite);
+  }
+
+  /** A spare plain sprite, or a new one, for a cast shadow or an overlay. */
+  private plainSprite(): Sprite {
+    return this.spareSprites.pop() ?? worldBatched(new Sprite());
   }
 
   private mint(po: PooledObject): BloodSurfaceSprite {
     const obj = po.obj;
     const depth = depthKey(obj.x, obj.y) + drawPassDepth(obj.groundPass === true ? 'ground' : 'sorted');
     po.depth = depth;
-    po.occluder = new TallOccluder(po);
-    const sprite = worldBatched(new BloodSurfaceSprite());
+    po.occluder ??= new TallOccluder(po);
+    const sprite = this.spareBodies.pop() ?? worldBatched(new BloodSurfaceSprite());
     sprite.scale.set(obj.scale);
     sprite.zIndex = depth;
     po.baseTint = objectSpriteColour(obj);
@@ -329,7 +381,7 @@ export class TallObjectLayer {
     if (obj.shadow !== undefined) {
       // The cast shadow, sorted just under its caster. Its pixels are pre-baked black, which the fog
       // and shading tints multiply to black anyway, so it never re-tints.
-      po.shadowSprite = worldBatched(new Sprite());
+      po.shadowSprite = this.plainSprite();
       po.shadowSprite.scale.set(obj.scale);
       po.shadowSprite.zIndex = depth - SHADOW_DEPTH_EPS;
     }
@@ -337,7 +389,7 @@ export class TallObjectLayer {
       // The strips of one overlay never overlap, so they share its depth.
       for (const zIndex of [depth - GROUND_SHADE_DEPTH_EPS, depth + FOOT_COVER_DEPTH_EPS]) {
         for (let i = 0; i < FOOT_OVERLAY_STRIPS; i++) {
-          const overlay = worldBatched(new Sprite());
+          const overlay = this.plainSprite();
           overlay.scale.set(obj.scale);
           overlay.zIndex = zIndex;
           po.overlaySprites.push(overlay);
@@ -515,8 +567,11 @@ export class TallObjectLayer {
         ) {
           continue;
         }
-        if (rebind)
-          bloodSurface(sprite, obj.y, { enabled: watched && obj.creature !== true, lift: obj.lift ?? 0 });
+        if (rebind) {
+          const lift = obj.lift ?? 0;
+          bloodSurface(sprite, obj.y, { enabled: watched && obj.creature !== true, lift }, po.blood);
+          po.blood = undefined;
+        }
         po.lastWatched = watched;
         if (!po.attached) {
           this.spriteLayer.addChild(sprite);
@@ -590,6 +645,10 @@ export class TallObjectLayer {
         for (const overlay of po.overlaySprites) overlay.destroy();
       }
     }
+    for (const sprite of this.spareBodies) sprite.destroy();
+    for (const sprite of this.spareSprites) sprite.destroy();
+    this.spareBodies.length = 0;
+    this.spareSprites.length = 0;
     this.blocks.clear();
     this.blockByObject.clear();
     this.occluderCount = 0;
