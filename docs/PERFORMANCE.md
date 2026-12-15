@@ -554,8 +554,8 @@ counted, the RAF p95, the longest task, and from the release the time to idle.
 | --- | --- | --- |
 | `view` | 100 % | The wheel a notch every 150 ms out to 20 %, in to 300 % and back to 100 %; four minimap clicks; a minimap drag of 30 moves; 2 s of hover, 120 moves, without and with „Chodzenie i budowa”, „Zajęte hexy” and „Właściciele”. |
 | `objects` | 30 % | On Obiekty under „Zaznacz”, after a minimap jump to the building with the most landscape objects round it: that building selected by a click; a rectangle over the densest 600 x 360 px; a 150 x 90 px rectangle of landscape objects alone dragged four nodes, its Delete and Ctrl+Z; „Gumka” dragged across the dense rectangle and its Ctrl+Z, undone and redone. |
-| `terrain` | 20 % | On Teren, „Zaznacz” dragged over 100 x 100 cells, Ctrl+C, and the paste 40 nodes east and its Ctrl+Z, three times; a paste that asks first is timed from the answer. |
-| `panels` | 100 % | Gracze: a player's detail opened, its „Nigdy nie umiera” switched. Reguły: the list's search typed in, the longest two of the first twelve rules opened by turns, a line added through the picker and removed, three times, and a number slot typed in. Teksty: the map's name typed in, the second language switched. A sub-map added through Reguły, then the main map and the sub-map shown by turns, each until the address names it and the view is idle. |
+| `terrain` | 20 % | On Teren, „Zaznacz” dragged over 60 x 60 cells, the most the view beside the stage panel holds with room to spare, Ctrl+C, and the paste 40 nodes east and its Ctrl+Z, three times; a paste that asks first is timed from the answer. |
+| `panels` | 100 % | Gracze: a player's detail opened, its „Nigdy nie umiera” switched. Reguły: the list's search typed in, the longest two of the first twelve rules opened by turns, a line added through the picker and removed, three times, and a number slot typed in. Teksty: the map's name typed in, the second language switched. A sub-map added through the top bar's map menu, then the main map and the sub-map shown by turns, each until the address names it and the view is idle. |
 
 `report.json` carries `summary`, a flat map of every headline number (ms unless the key names its
 unit, lower is faster). `npm run bench:editor-compare -- <before/report.json> <after/report.json>`
@@ -566,7 +566,8 @@ Stroke rows: „Podłoże” and „Podnieś” at radius 5 (11 cells) and radiu
 radius 12 again with „Rodzaje podłoża” on, „Woda” at radius
 5, „Barwa” at both radii, „Droga” at 3 nodes, an „Obszar pogody” area, and a „Podnieś” radius 5 drag
 corner to corner for the largest stroke box. Each row drags 30 stamps in 2 s. Each row undoes its stroke,
-except the wide „Podłoże” row. A weather area counts only its end.
+except the wide „Podłoże” row. A weather area counts only its end, so its stamp columns stay empty. A
+row whose drag left no undo step is invalid.
 
 `report.md` gives per window the RAF quantiles, page-thread task ms per frame (Chromium's
 `TaskDuration`), script ms per frame (`ScriptDuration`) and the map's open time. Where Chromium

@@ -253,8 +253,9 @@ export const MOVES = {
   nodeStepPx: 34,
   /** Nodes each way round a building the view at `objectsZoom` shows, which the rows jump to. */
   woodsNodes: { x: 60, y: 70 },
-  /** The Terrain stage's region, cells a side, pasted this many nodes east of itself. */
-  regionCells: 100,
+  /** The Terrain stage's region, cells a side, the most that fits the view beside the stage panel at
+   *  the farthest zoom with room to spare, pasted this many nodes east of itself. */
+  regionCells: 60,
   pasteShiftNodes: 40,
   pasteRepeats: 3,
   typingPauseMs: 150,
@@ -266,8 +267,6 @@ export const MOVES = {
   lineRepeats: 3,
   slotTries: 20,
   slotDigits: '123',
-  /** Reguły's tab of sub-maps, by its place. */
-  subMapsTab: 4,
   scopeRepeats: 4,
   /** Where the minimap clicks land, as shares of its width and height. */
   minimapClicks: [

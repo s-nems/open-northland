@@ -439,6 +439,9 @@ async function measureStrokes(page) {
       };
     });
     progress(`dragging ${row.name}`);
+    await page.evaluate(() => {
+      window.__benchStrokeStep = window.__opennorthlandEditor.history.nextUndo;
+    });
     const dragStartedAt = Date.now();
     await page.mouse.down();
     for (const point of path) {
@@ -454,6 +457,10 @@ async function measureStrokes(page) {
       return performance.now() - start;
     });
     const probe = await readStrokeProbe(page);
+    // A drag that left no undo step drew nothing, whatever its timings say.
+    const stepped = await page.evaluate(
+      () => window.__opennorthlandEditor.history.nextUndo !== window.__benchStrokeStep,
+    );
     const loadAtEnd = machineLoad();
     const stamp = strokeSummary(probe.stampMs, dragMs);
     const report = {
@@ -466,13 +473,16 @@ async function measureStrokes(page) {
       endTaskMs: probe.endTaskMs,
       endToIdleMs,
       longTasks: { count: probe.longTasks.length, maxMs: Math.max(0, ...probe.longTasks) },
+      stepped,
       valid:
         !probe.hidden &&
+        stepped &&
         (row.area === true ? probe.endTaskMs !== null : stamp.stamps > 1) &&
         !overloaded(loadAtStart, loadAtEnd),
       loadAtStart,
       loadAtEnd,
     };
+    if (!stepped) progress(`${row.name}: the drag made no undo step`);
     progress(
       `${row.name}: ${stamp.stamps} stamps, median ${fixed(stamp.medianMs, 2)} ms, worst ${fixed(stamp.maxMs, 2)} ms, target ${STROKE.targetStampMs} ms`,
     );

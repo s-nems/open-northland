@@ -741,7 +741,7 @@ const lettersAndBack = (letters) => [...letters].flatMap((letter) => [letter, 'B
  * The panels at 100 %: Gracze, a player's detail opened and its „Nigdy nie umiera” switched; Reguły,
  * the list's search typed in, the longest of its first rules opened, a line added through the picker
  * and removed, and a number typed into one of its slots; Teksty, the map's name typed in and the second
- * language switched; a sub-map added, then the view switched to the main map and back.
+ * language switched; a sub-map added through the map menu, then the view switched to the main map and back.
  */
 async function panelRows(context) {
   const { page } = context;
@@ -839,7 +839,9 @@ async function panelRows(context) {
     await page.keyboard.press('End');
     const slotKeys = await typeKeys(page, lettersAndBack(MOVES.slotDigits));
     rows.push(await measureMoments('rule slot, a key', slotKeys.length, async (at) => slotKeys[at]));
+    // Esc leaves the field first and closes the menu after, which would hold the stage keys.
     await page.keyboard.press('Escape');
+    if ((await input.count()) > 0) await page.keyboard.press('Escape');
     typed = true;
   }
   if (!typed) context.progress('moves: no slot of the opened rule types a value; its row is left out');
@@ -863,11 +865,10 @@ async function panelRows(context) {
     );
   } else context.progress('moves: the map has no second language; its row is left out');
 
-  // A sub-map through Reguły's tab: its add opens the new sub-map; the scope menu then switches.
+  // A sub-map through the top bar's map menu: its add opens the new sub-map; the menu then switches.
   await blur(page);
-  await timeKey(page, '4');
-  await page.locator('.editor-rules .on-tab').nth(MOVES.subMapsTab).click();
-  await page.click('button.editor-submaps__add');
+  await page.click('button.editor-top__scope');
+  await page.click('button.editor-scope__add');
   await page.click('.editor-dialog .on-button--primary');
   await idle(page);
   const scopes = [];
