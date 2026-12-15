@@ -53,8 +53,9 @@ interface JointNode {
 /**
  * Ascending-id query results shared by every caller of `World.canonicalQuery`. A component is tracked from
  * its first canonical query on and a joint from its first query; untracked components pay nothing on
- * add/remove. A membership change only notes the entity; the next query re-checks the noted entities
- * against the stores and merges them in one pass, which also makes the new list readers get. Lists are
+ * add/remove. A membership change only notes the entity, in a joint only while it carries the joint's
+ * other components; the next query re-checks the noted entities against the stores and merges them in one
+ * pass, which also makes the new list readers get. Lists are
  * not frozen: a reader that edits one corrupts it for every later caller until a membership change
  * replaces it. `readonly` types and {@link verify} catch such an edit; verify settles first, so a missed
  * `changed` for an entity that is already pending is repaired silently rather than reported.
@@ -73,7 +74,12 @@ export class CanonicalQueries {
     const m = this.members.get(component);
     if (m === undefined) return;
     note(m, entity);
-    for (let i = 0; i < m.joints.length; i++) note(m.joints[i] as Joint, entity);
+    const store = m.stores[0];
+    // A joint's membership moves with this store only while the entity carries every other required one.
+    for (let i = 0; i < m.joints.length; i++) {
+      const joint = m.joints[i] as Joint;
+      if (carriesAllBut(joint.stores, store, entity)) note(joint, entity);
+    }
   }
 
   query(required: readonly Component<unknown>[]): readonly Entity[] {
@@ -251,6 +257,19 @@ function sortPending(pending: Entity[], count: number): void {
 
 function carriesAll(stores: readonly ComponentStore<unknown>[], entity: Entity): boolean {
   for (let i = 0; i < stores.length; i++) if (stores[i]?.has(entity) !== true) return false;
+  return true;
+}
+
+/** {@link carriesAll} of every store but `except`. */
+function carriesAllBut(
+  stores: readonly ComponentStore<unknown>[],
+  except: ComponentStore<unknown> | undefined,
+  entity: Entity,
+): boolean {
+  for (let i = 0; i < stores.length; i++) {
+    const store = stores[i];
+    if (store !== except && store?.has(entity) !== true) return false;
+  }
   return true;
 }
 

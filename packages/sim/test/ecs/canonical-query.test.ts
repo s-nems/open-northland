@@ -59,7 +59,10 @@ describe('World.canonicalQuery', () => {
       const pendingBefore = joints.map((j) => j.pendingCount);
       const roll = rng.int(10);
       if (roll < 2 || entities.length === 0) {
-        entities.push(w.create());
+        // Born carrying all three, so a later removal or re-add moves the joints too.
+        const e = w.create();
+        for (const c of components) w.add(e, c, { n: step });
+        entities.push(e);
       } else {
         const e = entities[rng.int(entities.length)];
         const c = components[rng.int(components.length)];
