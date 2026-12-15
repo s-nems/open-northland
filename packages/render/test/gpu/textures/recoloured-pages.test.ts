@@ -37,6 +37,13 @@ function syntheticSheet(): Uint8Array {
 const pageOf = (pixels: Uint8Array): RecolouredPageSource =>
   new RecolouredPageSource(sparseIndexedSheet(pixels, WIDTH, HEIGHT));
 
+/** A page that tells the bytes of the options Pixi keeps from its construction. */
+class OptionsPage extends RecolouredPageSource {
+  keptOptionBytes(): number {
+    return this.options.resource?.byteLength ?? 0;
+  }
+}
+
 /** The bytes an upload of `page` hands WebGL. */
 function upload(page: RecolouredPageSource): unknown {
   const gl = { texImage2D: vi.fn(), texSubImage2D: vi.fn(), pixelStorei: vi.fn(), UNPACK_ALIGNMENT: 1 };
@@ -81,12 +88,12 @@ describe('RecolouredPageSource', () => {
     try {
       const pixels = syntheticSheet();
       const sheet = sparseIndexedSheet(pixels, WIDTH, HEIGHT);
-      const soon = new RecolouredPageSource(sheet, pixels);
+      const soon = new OptionsPage(sheet, pixels);
       const late = new RecolouredPageSource(sheet, pixels.slice());
       expect(upload(soon)).toBe(pixels);
       // Neither the page nor the options Pixi keeps hold the texels past the upload.
       expect(soon.resource.byteLength).toBe(0);
-      expect((soon as unknown as { options: { resource: Uint8Array } }).options.resource.byteLength).toBe(0);
+      expect(soon.keptOptionBytes()).toBe(0);
       vi.advanceTimersByTime(RELEASE_UNPACKED_MS);
       expect(late.resource.byteLength).toBe(0);
       expect(upload(late)).toEqual(pixels);
