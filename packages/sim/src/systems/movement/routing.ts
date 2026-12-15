@@ -452,10 +452,24 @@ class PathDrain {
       const regions = new ClusterRegions(terrain, mask);
       corridors = new CorridorRoutes(terrain, regions);
       this.corridors = corridors;
-      this.world.registerCacheVerifier('corridorClusterRegions', () => regions.verify());
+      registerCorridorVerifier(this.world);
     }
     return corridors;
   }
+
+  /** The cluster regions of the corridor search, once one ran. */
+  corridorRegions(): ClusterRegions | undefined {
+    return this.corridors?.regions;
+  }
+}
+
+/** Registers the verifier of `world`'s corridor regions, which reads the drain held then: a closure over
+ *  the regions would keep them after a step cache let the drain go. */
+function registerCorridorVerifier(world: World): void {
+  world.registerCacheVerifier(
+    'corridorClusterRegions',
+    () => drains.get(world)?.corridorRegions()?.verify() ?? [],
+  );
 }
 
 /** The standing bodies `overlay` adds to the structures it is built over, for the corridor's node search. */

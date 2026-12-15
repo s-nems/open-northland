@@ -154,9 +154,15 @@ function rebuild(world: World, content: ContentSet, terrain: TerrainGraph): Post
     },
   };
   for (const e of ownedFighters(world, content)) restowPost(world, index, e);
-  if (held === undefined) world.registerCacheVerifier('standingPosts', () => verifyIndex(world));
+  if (held === undefined) registerIndexVerifier(world);
   indexes.set(world, index);
   return index;
+}
+
+/** Registers the index's verifier from a scope of its own: a closure made in {@link rebuild} would keep
+ *  the index its other closures hold after a step cache let it go. */
+function registerIndexVerifier(world: World): void {
+  world.registerCacheVerifier('standingPosts', () => verifyIndex(world));
 }
 
 /** Re-test `e` and move, add or drop its post to match. */

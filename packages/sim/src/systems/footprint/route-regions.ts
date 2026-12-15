@@ -387,6 +387,15 @@ function dropLabels(cache: RouteRegionCache): void {
   cache.epoch += 1;
 }
 
+/** Registers the verifier of `world`'s labels, which reads the cache held then: a closure over the cache
+ *  itself would keep it after a step cache let it go. */
+function registerLabelsVerifier(world: World): void {
+  world.registerCacheVerifier('routeRegions', () => {
+    const held = cacheByWorld.get(world);
+    return held === undefined ? [] : verifyLabels(held);
+  });
+}
+
 /** Pocket ids the first cache has room for before growing. */
 const INITIAL_POCKET_IDS = 256;
 
@@ -416,7 +425,7 @@ export function routeRegions(world: World, ctx: ContentContext, terrain: Terrain
       flips: [],
     };
     cacheByWorld.set(world, created);
-    world.registerCacheVerifier('routeRegions', () => verifyLabels(created));
+    registerLabelsVerifier(world);
     cache = created;
   }
   return new RouteRegions(cache);
