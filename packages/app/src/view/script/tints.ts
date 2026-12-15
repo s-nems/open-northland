@@ -1,4 +1,4 @@
-import { NEUTRAL_TINT, type NodeBox, TINT_NEUTRAL_CHANNEL } from '@open-northland/data';
+import { NEUTRAL_TINT, TINT_NEUTRAL_CHANNEL } from '@open-northland/data';
 import type { DayNightMode } from '@open-northland/lockstep';
 import {
   type CellBox,
@@ -23,8 +23,6 @@ export const WHOLE_MAP_SHARE = 0.6;
 /** A scene channel this dark or darker divides a local tint as one channel step, not as zero. */
 const MIN_SCENE_CHANNEL = 1 / TINT_NEUTRAL_CHANNEL;
 const RGB = 3;
-/** A cell's corner node is `(2c + (r & 1), 2r)` on the half-cell lattice. */
-const CORNERS_PER_CELL = 2;
 /** Share of a brightening local tint's excess over 1 the ground keeps under a scene tint. Tuned by eye. */
 const LOCAL_GLOW_SHARE = 0.2;
 
@@ -175,41 +173,11 @@ function tintTable(
   };
 }
 
-/**
- * Per-node RGB multipliers from per-cell ones on a map `columns` cells wide: each cell's colour on its
- * corner node `(2c + (r & 1), 2r)`, every other node neutral. The ground mesh's vertices are those
- * corners, so the GPU shades each triangle between its three corner colours as the original does.
- */
-export function cellColorsToCorners(
-  cellColors: Float32Array,
-  columns: number,
-  out?: Float32Array,
-  within?: CellBox,
-): Float32Array {
-  const rows = columns === 0 ? 0 : cellColors.length / RGB / columns;
-  const nodesX = CORNERS_PER_CELL * columns;
-  const size = nodesX * CORNERS_PER_CELL * rows * RGB;
-  const fits = out?.length === size;
-  const colors = fits ? out : new Float32Array(size);
-  // A box rewrites its own corners of colours made before; their other nodes stay neutral.
-  const box = fits && within !== undefined ? within : null;
-  if (box === null) colors.fill(1);
-  for (let cy = box?.minRow ?? 0; cy <= (box?.maxRow ?? rows - 1); cy++) {
-    const hy = CORNERS_PER_CELL * cy;
-    for (let cx = box?.minCol ?? 0; cx <= (box?.maxCol ?? columns - 1); cx++) {
-      const from = (cy * columns + cx) * RGB;
-      const to = (hy * nodesX + CORNERS_PER_CELL * cx + (cy & 1)) * RGB;
-      for (let c = 0; c < RGB; c++) colors[to + c] = cellColors[from + c] ?? 1;
-    }
-  }
-  return colors;
-}
-
 interface ScriptTintSurface {
   /** `snap` takes the grade at once instead of fading: the state the world was loaded in. */
   setSceneLight(target: LightGrade | null, snap?: boolean): void;
-  /** `within`: only its nodes changed since the colours applied before. */
-  applyTerrainVertexColors(colors: Float32Array, within?: NodeBox): void;
+  /** RGB multipliers per map cell; `within`: only its cells changed since the colours applied before. */
+  applyTerrainVertexColors(cellColors: Float32Array, within?: CellBox): void;
 }
 
 /** The map's tints kept on the surface: the author's and the script's, synced on the script's events,
@@ -374,7 +342,6 @@ export async function mountScriptTints(
   const showsTints = (tints: Uint32Array): boolean =>
     scripted || ownCycle || pinnedTint !== null || tints.some((colour) => colour !== NEUTRAL_TINT);
   let cellColors: Float32Array = new Float32Array(0);
-  let nodeColors: Float32Array = new Float32Array(0);
   /** What the colours on the surface were made from, which a change of a few cells redraws by. */
   let applied: {
     readonly table: TintTable;
@@ -409,11 +376,10 @@ export async function mountScriptTints(
       const split = splitScriptTints(edits.tints, cellColors, sceneColourOf, cycleOf());
       const { table, counts } = split;
       cellColors = split.colors;
-      nodeColors = cellColorsToCorners(cellColors, edits.tintColumns, nodeColors);
       applied = { table, seen: edits.tints.slice(), counts, columns: edits.tintColumns };
       surface.setSceneLight(table.scene, !snapped);
       snapped = true;
-      surface.applyTerrainVertexColors(nodeColors);
+      surface.applyTerrainVertexColors(cellColors);
     });
   };
   /** Redraws the cells of `box` by the table the colours were made with, or the map when the change
@@ -448,13 +414,7 @@ export async function mountScriptTints(
       for (let cell = row * columns + box.minCol; cell <= row * columns + box.maxCol; cell++)
         writeCellColor(tints, table, cellColors, cell);
     }
-    cellColorsToCorners(cellColors, columns, nodeColors, box);
-    surface.applyTerrainVertexColors(nodeColors, {
-      minHx: CORNERS_PER_CELL * box.minCol,
-      maxHx: CORNERS_PER_CELL * box.maxCol + 1,
-      minHy: CORNERS_PER_CELL * box.minRow,
-      maxHy: CORNERS_PER_CELL * box.maxRow,
-    });
+    surface.applyTerrainVertexColors(cellColors, box);
   };
   sync();
   return {

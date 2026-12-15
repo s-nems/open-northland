@@ -477,10 +477,10 @@ export class WorldRenderer {
     return this.fog.roads;
   }
 
-  /** The script's local ground tints: RGB multipliers per half-cell node id, 3 per node; with
-   *  `within`, only its nodes changed. */
-  applyTerrainVertexColors(colors: Float32Array, within?: NodeBox): void {
-    this.terrain.applyVertexColors(colors, within);
+  /** The script's local ground tints: RGB multipliers per map cell, 3 per cell, row-major; with
+   *  `within`, only its cells changed. */
+  applyTerrainVertexColors(cellColors: Float32Array, within?: CellBox): void {
+    this.terrain.applyVertexColors(cellColors, within);
   }
 
   /** The script's whole-map tint, faded toward on game time over everything drawn, or taken at once

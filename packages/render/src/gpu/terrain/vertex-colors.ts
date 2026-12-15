@@ -1,7 +1,9 @@
-import type { NodeBox } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { Buffer, MeshGeometry } from 'pixi.js';
+import type { CellBox } from '../../data/terrain/cell-box.js';
 
 const RGB = 3;
+const NEUTRAL = 1;
 /** The lattice coordinates each registered mesh vertex sits on, `(hx, hy)` pairs. */
 const nodeCoordinates = new WeakMap<MeshGeometry, Int32Array>();
 
@@ -59,39 +61,49 @@ class BlockColors {
     private readonly nodesX: number,
   ) {}
 
-  /** Write the tint of every node of `changed` within `box` to its vertices here. */
-  write(box: NodeSpan, changed: Uint8Array, applied: Float32Array, dirty: Set<ColorMesh>): void {
+  /** Write the tint of every cell of `changed` whose corner node lies within `box` to its vertices
+   *  here. */
+  write(box: NodeSpan, cells: CellColors, dirty: Set<ColorMesh>): void {
     const { nodeStart, entries } = this.indexed();
     const { span } = this;
     const spanX = span.maxHx - span.minHx + 1;
+    const minHx = Math.max(box.minHx, span.minHx);
+    const maxHx = Math.min(box.maxHx, span.maxHx);
     for (let hy = Math.max(box.minHy, span.minHy); hy <= Math.min(box.maxHy, span.maxHy); hy++) {
-      for (let hx = Math.max(box.minHx, span.minHx); hx <= Math.min(box.maxHx, span.maxHx); hx++) {
-        const node = hy * this.nodesX + hx;
-        if (changed[node] !== 1) continue;
+      // Only an even row's nodes are corners, every second one from its row's shift.
+      if (hy % HALF_CELLS_PER_CELL !== 0) continue;
+      const row = hy / HALF_CELLS_PER_CELL;
+      const shift = row & 1;
+      const first =
+        minHx + ((((minHx - shift) % HALF_CELLS_PER_CELL) + HALF_CELLS_PER_CELL) % HALF_CELLS_PER_CELL);
+      for (let hx = first; hx <= maxHx; hx += HALF_CELLS_PER_CELL) {
+        const cell = row * cells.columns + (hx - shift) / HALF_CELLS_PER_CELL;
+        if (cells.changed[cell] !== 1) continue;
         const local = (hy - span.minHy) * spanX + (hx - span.minHx);
         const end = nodeStart[local + 1] ?? 0;
         for (let entry = nodeStart[local] ?? 0; entry < end; entry++) {
           const mesh = this.meshes[entries[2 * entry] ?? 0];
           if (mesh === undefined) continue;
           const offset = entries[2 * entry + 1] ?? 0;
-          mesh.colors[offset] = applied[node * RGB] ?? 1;
-          mesh.colors[offset + 1] = applied[node * RGB + 1] ?? 1;
-          mesh.colors[offset + 2] = applied[node * RGB + 2] ?? 1;
+          mesh.colors[offset] = cells.applied[cell * RGB] ?? NEUTRAL;
+          mesh.colors[offset + 1] = cells.applied[cell * RGB + 1] ?? NEUTRAL;
+          mesh.colors[offset + 2] = cells.applied[cell * RGB + 2] ?? NEUTRAL;
           dirty.add(mesh);
         }
       }
     }
   }
 
-  /** Give every vertex its node's tint, for a block meshed after tints were applied. */
-  take(applied: Float32Array): void {
+  /** Give every vertex its corner cell's tint, any other neutral, for a block meshed after tints were
+   *  applied. */
+  take(cells: CellColors): void {
     for (const mesh of this.meshes) {
       for (let v = 0; v < mesh.nodes.length; v++) {
         const node = mesh.nodes[v] ?? -1;
         if (node < 0) continue;
-        mesh.colors[v * RGB] = applied[node * RGB] ?? 1;
-        mesh.colors[v * RGB + 1] = applied[node * RGB + 1] ?? 1;
-        mesh.colors[v * RGB + 2] = applied[node * RGB + 2] ?? 1;
+        const cell = cornerCell(node, this.nodesX, cells.columns);
+        for (let c = 0; c < RGB; c++)
+          mesh.colors[v * RGB + c] = cell < 0 ? NEUTRAL : (cells.applied[cell * RGB + c] ?? NEUTRAL);
       }
     }
   }
@@ -132,8 +144,26 @@ class BlockColors {
   }
 }
 
+/** The cell whose corner node is `node` of a lattice `nodesX` wide, or -1 where it is no cell's. */
+function cornerCell(node: number, nodesX: number, columns: number): number {
+  const hy = Math.floor(node / nodesX);
+  if (hy % HALF_CELLS_PER_CELL !== 0) return -1;
+  const row = hy / HALF_CELLS_PER_CELL;
+  const hx = node - hy * nodesX - (row & 1);
+  return hx < 0 || hx % HALF_CELLS_PER_CELL !== 0 ? -1 : row * columns + hx / HALF_CELLS_PER_CELL;
+}
+
+/** The multipliers last written per cell and the cells an {@link TerrainVertexColors.apply} writes. */
+interface CellColors {
+  readonly columns: number;
+  readonly applied: Float32Array;
+  /** Per cell, 1 while an apply writes it. */
+  readonly changed: Uint8Array;
+}
+
 /**
- * The terrain's per-vertex RGB multipliers, addressed by lattice node id (`hy * nodesX + hx`) and bound
+ * The terrain's per-vertex RGB multipliers: each map cell's on its corner node `(2c + (r & 1), 2r)`,
+ * every other node neutral, so the GPU shades each triangle between its corner colours. They are bound
  * per terrain block, so a block meshed again replaces its own meshes alone. A block's node-to-vertex
  * index is built when a tint first reaches it, so a map without script tints pays nothing.
  */
@@ -141,10 +171,8 @@ export class TerrainVertexColors {
   private readonly blocks = new Map<number, BlockColors>();
   private nodesX = 0;
   private nodesY = 0;
-  /** The multipliers last written per node; null until the first {@link apply}, every vertex neutral 1. */
-  private applied: Float32Array | null = null;
-  /** Per node, 1 while {@link apply} writes it. */
-  private changed = new Uint8Array(0);
+  /** Null until the first {@link apply}, every vertex neutral. */
+  private cells: CellColors | null = null;
 
   /** Start a map of `nodesX` x `nodesY` lattice nodes with no block bound. */
   reset(nodesX: number, nodesY: number): void {
@@ -178,49 +206,58 @@ export class TerrainVertexColors {
       meshes.push({ buffer, colors, nodes });
     }
     const block = new BlockColors(meshes, span, this.nodesX);
-    if (this.applied !== null) block.take(this.applied);
+    if (this.cells !== null) block.take(this.cells);
     this.blocks.set(key, block);
   }
 
   /**
-   * Write `colors` (RGB per node id) to every vertex on a node whose multiplier differs from the last
-   * applied one, and upload only the buffers that changed. With `within`, only its nodes are compared,
-   * so an edit of a box costs the box: the caller vouches that no node outside it changed.
+   * Write `cellColors` (RGB per map cell, row-major) to the vertices of every cell whose multiplier
+   * differs from the last applied one, and upload only the buffers that changed. With `within`, only its
+   * cells are compared, so an edit of a box costs the box: the caller vouches that no cell outside it
+   * changed.
    */
-  apply(colors: Float32Array, within?: NodeBox): void {
-    const applied = this.appliedColors();
-    const nodes = Math.min(this.nodesX * this.nodesY, Math.floor(colors.length / RGB));
-    const box = emptySpan();
-    const firstRow = within === undefined ? 0 : Math.max(0, within.minHy);
-    const lastRow = within === undefined ? this.nodesY - 1 : Math.min(this.nodesY - 1, within.maxHy);
-    const firstColumn = within === undefined ? 0 : Math.max(0, within.minHx);
-    const lastColumn = within === undefined ? this.nodesX - 1 : Math.min(this.nodesX - 1, within.maxHx);
-    for (let hy = firstRow; hy <= lastRow; hy++) {
-      for (let hx = firstColumn; hx <= lastColumn; hx++) {
-        const node = hy * this.nodesX + hx;
-        if (node >= nodes) break;
-        const at = node * RGB;
-        const r = colors[at] ?? 1;
-        const g = colors[at + 1] ?? 1;
-        const b = colors[at + 2] ?? 1;
+  apply(cellColors: Float32Array, within?: CellBox): void {
+    const cells = this.cellColors();
+    const { columns, applied, changed } = cells;
+    const rows = columns === 0 ? 0 : Math.floor(applied.length / RGB / columns);
+    const count = Math.min(columns * rows, Math.floor(cellColors.length / RGB));
+    const nodes = emptySpan();
+    const touched = { minCol: columns, maxCol: -1, minRow: rows, maxRow: -1 };
+    const firstRow = within === undefined ? 0 : Math.max(0, within.minRow);
+    const lastRow = within === undefined ? rows - 1 : Math.min(rows - 1, within.maxRow);
+    const firstColumn = within === undefined ? 0 : Math.max(0, within.minCol);
+    const lastColumn = within === undefined ? columns - 1 : Math.min(columns - 1, within.maxCol);
+    for (let row = firstRow; row <= lastRow; row++) {
+      for (let column = firstColumn; column <= lastColumn; column++) {
+        const cell = row * columns + column;
+        if (cell >= count) break;
+        const at = cell * RGB;
+        const r = cellColors[at] ?? NEUTRAL;
+        const g = cellColors[at + 1] ?? NEUTRAL;
+        const b = cellColors[at + 2] ?? NEUTRAL;
         if (applied[at] === r && applied[at + 1] === g && applied[at + 2] === b) continue;
         applied[at] = r;
         applied[at + 1] = g;
         applied[at + 2] = b;
-        this.changed[node] = 1;
-        box.minHx = Math.min(box.minHx, hx);
-        box.maxHx = Math.max(box.maxHx, hx);
-        box.minHy = Math.min(box.minHy, hy);
-        box.maxHy = Math.max(box.maxHy, hy);
+        changed[cell] = 1;
+        touched.minCol = Math.min(touched.minCol, column);
+        touched.maxCol = Math.max(touched.maxCol, column);
+        touched.minRow = Math.min(touched.minRow, row);
+        touched.maxRow = Math.max(touched.maxRow, row);
+        const hx = HALF_CELLS_PER_CELL * column + (row & 1);
+        nodes.minHx = Math.min(nodes.minHx, hx);
+        nodes.maxHx = Math.max(nodes.maxHx, hx);
+        nodes.minHy = Math.min(nodes.minHy, HALF_CELLS_PER_CELL * row);
+        nodes.maxHy = Math.max(nodes.maxHy, HALF_CELLS_PER_CELL * row);
       }
     }
-    if (box.minHy > box.maxHy) return;
+    if (touched.minRow > touched.maxRow) return;
     const dirty = new Set<ColorMesh>();
     for (const block of this.blocks.values()) {
-      if (overlaps(block.span, box)) block.write(box, this.changed, applied, dirty);
+      if (overlaps(block.span, nodes)) block.write(nodes, cells, dirty);
     }
-    for (let hy = box.minHy; hy <= box.maxHy; hy++)
-      this.changed.fill(0, hy * this.nodesX + box.minHx, hy * this.nodesX + box.maxHx + 1);
+    for (let row = touched.minRow; row <= touched.maxRow; row++)
+      changed.fill(0, row * columns + touched.minCol, row * columns + touched.maxCol + 1);
     for (const mesh of dirty) mesh.buffer.update();
   }
 
@@ -228,16 +265,19 @@ export class TerrainVertexColors {
     this.blocks.clear();
     this.nodesX = 0;
     this.nodesY = 0;
-    this.applied = null;
-    this.changed = new Uint8Array(0);
+    this.cells = null;
   }
 
-  private appliedColors(): Float32Array {
-    if (this.applied === null) {
-      const nodes = this.nodesX * this.nodesY;
-      this.applied = new Float32Array(nodes * RGB).fill(1);
-      this.changed = new Uint8Array(nodes);
+  private cellColors(): CellColors {
+    if (this.cells === null) {
+      const columns = Math.floor(this.nodesX / HALF_CELLS_PER_CELL);
+      const count = columns * Math.floor(this.nodesY / HALF_CELLS_PER_CELL);
+      this.cells = {
+        columns,
+        applied: new Float32Array(count * RGB).fill(NEUTRAL),
+        changed: new Uint8Array(count),
+      };
     }
-    return this.applied;
+    return this.cells;
   }
 }

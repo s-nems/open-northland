@@ -1,10 +1,9 @@
-import { NEUTRAL_TINT, type NodeBox } from '@open-northland/data';
-import { type LightGrade, shownGrade } from '@open-northland/render/data';
+import { NEUTRAL_TINT } from '@open-northland/data';
+import { type CellBox, type LightGrade, shownGrade } from '@open-northland/render/data';
 import { type LandscapeEditView, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { SessionHost } from '../../../src/session/index.js';
 import {
-  cellColorsToCorners,
   mountScriptTints,
   scriptLightKey,
   splitScriptTints,
@@ -100,33 +99,6 @@ describe('splitScriptTints', () => {
   });
 });
 
-describe('cellColorsToCorners', () => {
-  // A 2x3 cell map whose cells carry 1..6 in red. Nodes are 4x6.
-  const cells = Float32Array.from(Array.from({ length: 6 }, (_, cell) => [cell + 1, 1, 1]).flat());
-  const red = (colors: Float32Array, hx: number, hy: number) => colors[(hy * 4 + hx) * 3];
-
-  it("puts each cell's colour on its corner node, odd cell rows half a cell east, and others neutral", () => {
-    const colors = cellColorsToCorners(cells, 2);
-    expect(colors).toHaveLength(4 * 6 * 3);
-    expect([red(colors, 0, 0), red(colors, 2, 0)]).toEqual([1, 2]);
-    expect([red(colors, 1, 2), red(colors, 3, 2)]).toEqual([3, 4]);
-    expect([red(colors, 0, 4), red(colors, 2, 4)]).toEqual([5, 6]);
-    for (const [hx, hy] of [
-      [1, 0],
-      [0, 1],
-      [2, 2],
-      [3, 3],
-    ] as const)
-      expect(red(colors, hx, hy)).toBe(1);
-  });
-
-  it('reuses a fitting buffer', () => {
-    const out = new Float32Array(4 * 6 * 3).fill(9);
-    expect(cellColorsToCorners(cells, 2, out)).toBe(out);
-    expect(out[(1 * 4 + 0) * 3]).toBe(1);
-  });
-});
-
 function tintingHost(answers: LandscapeEditView[]): Pick<SessionHost, 'missions' | 'landscapeEdits'> {
   return {
     missions: {
@@ -156,12 +128,12 @@ function surface() {
     lights: [] as (LightGrade | null)[],
     snaps: [] as boolean[],
     colors: [] as Float32Array[],
-    boxes: [] as (NodeBox | undefined)[],
+    boxes: [] as (CellBox | undefined)[],
     setSceneLight(target: LightGrade | null, snap = false) {
       this.lights.push(target === null ? null : [...target]);
       this.snaps.push(snap);
     },
-    applyTerrainVertexColors(colors: Float32Array, within?: NodeBox) {
+    applyTerrainVertexColors(colors: Float32Array, within?: CellBox) {
       this.colors.push(colors.slice());
       this.boxes.push(within);
     },
@@ -366,7 +338,7 @@ describe('mountScriptTints', () => {
       const { drawn, scriptTints } = await mounted(lane);
       lane[8] = WARM;
       scriptTints.cellsChanged(lane, { minCol: 3, maxCol: 3, minRow: 1, maxRow: 1 });
-      expect(drawn.boxes.at(-1)).toEqual({ minHx: 6, maxHx: 7, minHy: 2, maxHy: 2 });
+      expect(drawn.boxes.at(-1)).toEqual({ minCol: 3, maxCol: 3, minRow: 1, maxRow: 1 });
       expect(drawn.lights).toHaveLength(1);
       const loaded = await mounted(lane.slice());
       expect(drawn.colors.at(-1)).toEqual(loaded.drawn.colors.at(-1));

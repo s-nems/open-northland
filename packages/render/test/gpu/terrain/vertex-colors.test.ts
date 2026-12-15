@@ -14,14 +14,13 @@ function meshes(layer: TerrainLayer): Mesh[] {
 }
 
 const terrain = { width: 65, height: 2, typeIds: Array.from({ length: 130 }, () => 0) };
-const NODES_X = 2 * terrain.width;
-const NODE_COUNT = NODES_X * 2 * terrain.height;
+const CELL_COUNT = terrain.width * terrain.height;
 const TINT = [0.5, 1, 0.25] as const;
 
-/** Neutral multipliers everywhere but `tinted`, which take {@link TINT}. */
+/** Neutral multipliers on every cell but the `tinted` columns and rows, which take {@link TINT}. */
 function colorsWith(...tinted: readonly (readonly [number, number])[]): Float32Array {
-  const colors = new Float32Array(NODE_COUNT * 3).fill(1);
-  for (const [hx, hy] of tinted) colors.set(TINT, (hy * NODES_X + hx) * 3);
+  const colors = new Float32Array(CELL_COUNT * 3).fill(1);
+  for (const [column, row] of tinted) colors.set(TINT, (row * terrain.width + column) * 3);
   return colors;
 }
 
@@ -78,9 +77,9 @@ it('updates all copies of a shared vertex at a chunk boundary', () => {
   const [left, right, far] = meshes(layer);
   if (left === undefined || right === undefined || far === undefined)
     throw new Error('expected three chunk meshes');
-  // Node 64 is the seam between the first two 32-tile chunks: each keeps its own copies of it, and a
-  // copy left behind keeps the old shade as a visible crack down the chunk edge.
-  layer.applyVertexColors(colorsWith([64, 0]));
+  // Cell 32's corner, node 64, is the seam between the first two 32-tile chunks: each keeps its own
+  // copies of it, and a copy left behind keeps the old shade as a visible crack down the chunk edge.
+  layer.applyVertexColors(colorsWith([32, 0]));
   const seamLeft = colorsAtNode(left, 64, 0);
   const seamRight = colorsAtNode(right, 64, 0);
   expect(seamLeft.length).toBeGreaterThan(0);
@@ -99,22 +98,39 @@ it('starts a rebuilt map neutral and ignores border vertices outside the lattice
   layer.set(terrain);
   const colors = meshes(layer)[0]?.geometry.getBuffer('aVertexColor').data;
   expect(Array.from(colors?.slice(0, 3) ?? [])).toEqual([1, 1, 1]);
-  // Every node tinted: the vertices a border cell's triangles push past the lattice keep neutral white.
-  layer.applyVertexColors(new Float32Array(NODE_COUNT * 3).fill(TINT[0]));
+  // Every cell tinted: the vertices a border cell's triangles push past the lattice keep neutral white.
+  layer.applyVertexColors(new Float32Array(CELL_COUNT * 3).fill(TINT[0]));
   const channels = meshes(layer).flatMap((mesh) => [...mesh.geometry.getBuffer('aVertexColor').data]);
   expect(channels.filter((channel) => channel === 1).length).toBeGreaterThan(0);
   expect(channels.every((channel) => channel === 1 || channel === TINT[0])).toBe(true);
   layer.destroy();
 });
 
-it('compares only the nodes of a box it is given', () => {
+it('compares only the cells of a box it is given', () => {
   const layer = new TerrainLayer();
   layer.set(terrain);
-  // Node (64, 0) changed outside the box: the layer takes the box's word and leaves it.
-  layer.applyVertexColors(colorsWith([0, 0], [64, 0]), { minHx: 0, maxHx: 3, minHy: 0, maxHy: 1 });
+  // Cell (32, 0) changed outside the box: the layer takes the box's word and leaves it.
+  layer.applyVertexColors(colorsWith([0, 0], [32, 0]), { minCol: 0, maxCol: 1, minRow: 0, maxRow: 0 });
   const [left, right] = meshes(layer);
   if (left === undefined || right === undefined) throw new Error('expected two chunk meshes');
   for (const copy of colorsAtNode(left, 0, 0)) expect(copy).toEqual(TINT);
   for (const copy of colorsAtNode(right, 64, 0)) expect(copy).toEqual([1, 1, 1]);
+  layer.destroy();
+});
+
+it("puts a cell's colour on its corner node, an odd row's half a cell east, and no other", () => {
+  const layer = new TerrainLayer();
+  layer.set(terrain);
+  layer.applyVertexColors(colorsWith([1, 1]));
+  const [first] = meshes(layer);
+  if (first === undefined) throw new Error('expected a chunk mesh');
+  expect(colorsAtNode(first, 3, 2).length).toBeGreaterThan(0);
+  for (const copy of colorsAtNode(first, 3, 2)) expect(copy).toEqual(TINT);
+  for (const [hx, hy] of [
+    [2, 2],
+    [4, 2],
+    [2, 0],
+  ] as const)
+    for (const copy of colorsAtNode(first, hx, hy)) expect(copy).toEqual([1, 1, 1]);
   layer.destroy();
 });

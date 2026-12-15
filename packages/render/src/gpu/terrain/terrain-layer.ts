@@ -228,10 +228,10 @@ export class TerrainLayer {
     this.cover.setClock(gameSeconds, rainFalling);
   }
 
-  /** RGB multipliers per half-cell node id, 3 per node; only the nodes that changed are rewritten, and
-   *  with `within` only its nodes are compared. */
-  applyVertexColors(colors: Float32Array, within?: NodeBox): void {
-    this.vertexColors.apply(colors, within);
+  /** RGB multipliers per map cell, 3 per cell, row-major, each on its corner node; only the cells that
+   *  changed are rewritten, and with `within` only its cells are compared. */
+  applyVertexColors(cellColors: Float32Array, within?: CellBox): void {
+    this.vertexColors.apply(cellColors, within);
   }
 
   /** The opaque backdrop the details-panel portrait inset clears to: the colour {@link setGroundColour}

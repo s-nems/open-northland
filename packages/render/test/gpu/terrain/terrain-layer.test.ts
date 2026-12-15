@@ -391,8 +391,7 @@ describe('TerrainLayer.updateRegion', () => {
 
   it('keeps the tints applied and the cull state on a re-meshed block', () => {
     const lanes = lanesOf({ lake: true, lost: false });
-    const nodes = 4 * WIDTH * HEIGHT;
-    const tints = new Float32Array(3 * nodes).map((_, i) => 0.5 + (scramble(i) % 5) / 10);
+    const tints = new Float32Array(3 * WIDTH * HEIGHT).map((_, i) => 0.5 + (scramble(i) % 5) / 10);
     const region = fullSet(lanes);
     region.applyVertexColors(tints);
     // A view over the first block row: every lower block hidden.

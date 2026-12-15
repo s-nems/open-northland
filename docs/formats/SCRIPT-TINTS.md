@@ -13,7 +13,7 @@ paints one cell, 6 paints 19 cells and 900 the whole map. The disc is clamped to
 off the map still paints what lies on it (piracka_utopia's chain, copied from a 500x500 map). The
 `OnLand` variant paints only land cells off the map border ([MISSIONS.md](MISSIONS.md#mutable-landscape-and-terrain)).
 A cell's colour sits on its corner node and the ground shades each triangle between its three corners
-(`cellColorsToCorners`, `packages/app/src/view/script/tints.ts`).
+(`TerrainVertexColors`, `packages/render/src/gpu/terrain/vertex-colors.ts`).
 
 ## What the shipped scripts do
 
