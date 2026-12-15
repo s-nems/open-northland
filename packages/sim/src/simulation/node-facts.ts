@@ -225,15 +225,19 @@ interface Claims {
  *  resource has edited them. */
 const authoredClaims = new WeakMap<ReturnType<typeof authoredLandscapes>, Claims>();
 
-/** A fresh copy of the claims the standing landscape placements make: a walk body over the ground a
- *  placement keeps free, the first on a tie. The blocker channels are the ones the placement grid
+/** The claims one answer writes, kept for the next answer on a map of as many nodes: an answer reads
+ *  them only while it is made, and every answer starts them from the landscape's own. */
+let scratch: Claims | null = null;
+
+/** The claims the standing landscape placements make, in the answer's scratch: a walk body over the
+ *  ground a placement keeps free, the first on a tie. The blocker channels are the ones the placement grid
  *  counts, so a claim names what that grid holds there. */
 function landscapeClaims(world: World, terrain: TerrainGraph): Claims {
   const state = landscapeEditState(world);
   const unedited = state.removed.length === 0 && state.added.length === 0;
   const index = authoredLandscapes(terrain);
   const held = unedited ? authoredClaims.get(index) : undefined;
-  if (held !== undefined) return copyOf(held);
+  if (held !== undefined) return copiedInto(scratchOf(terrain.nodeCount), held);
   const { nodeCount } = terrain;
   const claims: Claims = {
     claim: new Uint8Array(nodeCount),
@@ -249,13 +253,23 @@ function landscapeClaims(world: World, terrain: TerrainGraph): Claims {
   });
   if (!unedited) return claims;
   authoredClaims.set(index, claims);
-  return copyOf(claims);
+  return copiedInto(scratchOf(nodeCount), claims);
 }
 
-function copyOf(claims: Claims): Claims {
-  return {
-    claim: claims.claim.slice(),
-    entities: claims.entities.slice(),
-    landscapes: claims.landscapes.slice(),
-  };
+function scratchOf(nodeCount: number): Claims {
+  if (scratch?.claim.length !== nodeCount) {
+    scratch = {
+      claim: new Uint8Array(nodeCount),
+      entities: new Int32Array(nodeCount),
+      landscapes: new Int32Array(nodeCount),
+    };
+  }
+  return scratch;
+}
+
+function copiedInto(into: Claims, claims: Claims): Claims {
+  into.claim.set(claims.claim);
+  into.entities.set(claims.entities);
+  into.landscapes.set(claims.landscapes);
+  return into;
 }
