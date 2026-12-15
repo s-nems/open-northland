@@ -161,7 +161,7 @@ export abstract class TerrainLattice {
     height: number,
     typeIds: Int32Array,
     props: ReadonlyMap<number, LandscapeProps>,
-    groundKinds?: readonly number[],
+    groundKinds?: ArrayLike<number>,
     groundEdges?: ArrayLike<number>,
     noRoadsOrWalls?: ArrayLike<number>,
     basis?: LatticeBasis<TerrainLattice>,

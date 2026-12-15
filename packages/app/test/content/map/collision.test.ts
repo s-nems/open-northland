@@ -391,7 +391,7 @@ describe('buildCollisionTerrain', () => {
     const elevation = [0, 3, 8, 11];
     const grounds = groundTable({ patterns: IR.gfxPatterns, triangleTypes: IR.trianglePatternTypes });
     const raised = lowerTerrain(decodedTerrain(2, 2, { elevation: Uint8Array.from(elevation) }), grounds);
-    expect(buildCollisionTerrain(raised, IR).elevation).toEqual(elevation);
+    expect(buildCollisionTerrain(raised, IR).elevation).toEqual(Uint8Array.from(elevation));
   });
 
   it('patches the collision of an edited box to what the edited map builds', () => {

@@ -27,9 +27,9 @@ export const SHADE_MAX = 255;
 export interface TerrainGround {
   readonly patterns: readonly string[];
   /** Row-major per-cell index into {@link patterns} for triangle A (length = width*height). */
-  readonly a: readonly number[];
+  readonly a: ArrayLike<number>;
   /** Row-major per-cell index into {@link patterns} for triangle B (length = width*height). */
-  readonly b: readonly number[];
+  readonly b: ArrayLike<number>;
 }
 
 /**
@@ -41,13 +41,13 @@ export interface TerrainTransitions {
   /** The map's transition records, by `GfxPatternTransition.editName`. */
   readonly types: readonly string[];
   /** Row-major per-cell layer 1 (topmost), triangle A. */
-  readonly a1: readonly number[];
+  readonly a1: ArrayLike<number>;
   /** Row-major per-cell layer 1 (topmost), triangle B. */
-  readonly b1: readonly number[];
+  readonly b1: ArrayLike<number>;
   /** Row-major per-cell layer 2 (under layer 1), triangle A. */
-  readonly a2: readonly number[];
+  readonly a2: ArrayLike<number>;
   /** Row-major per-cell layer 2 (under layer 1), triangle B. */
-  readonly b2: readonly number[];
+  readonly b2: ArrayLike<number>;
 }
 
 /** The player slots a map's owner lanes may name: the simulation's player seats. */

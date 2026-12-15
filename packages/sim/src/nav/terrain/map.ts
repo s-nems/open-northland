@@ -14,7 +14,7 @@ export interface TerrainMap {
   /** Each half-cell node's `GroundKind` (`@open-northland/data` `groundLattice`: water, void or land),
    *  row-major; an unwalkable water node is the water ships sail. Omitted, every unwalkable node is
    *  water. */
-  readonly groundKinds?: readonly number[];
+  readonly groundKinds?: ArrayLike<number>;
   /** Each half-cell node's open `HEX_EDGE` bits (`@open-northland/data` `groundLattice`), the edges a
    *  step may follow; omitted, every pair of neighbouring standable nodes is joined. */
   readonly groundEdges?: ArrayLike<number>;
@@ -22,15 +22,15 @@ export interface TerrainMap {
    *  walkable node takes them. A bridge deck already carries its own crossing. */
   readonly noRoadsOrWalls?: ArrayLike<number>;
   /** The continent of each half-cell node, 0 none, as the map's loader labels it. */
-  readonly waterContinents?: readonly number[];
+  readonly waterContinents?: ArrayLike<number>;
   /** Original `lmpr` walking roughness at each half-cell node; absent, every node reads
    *  {@link DEFAULT_NODE_ROUGHNESS}. */
-  readonly roughness?: readonly number[];
+  readonly roughness?: ArrayLike<number>;
   /** Original cell-resolution elevation lane (length `(width/2)*(height/2)`). */
-  readonly elevation?: readonly number[];
+  readonly elevation?: ArrayLike<number>;
   /** The author's tint colour per cell, `0xRRGGBB` (length `(width/2)*(height/2)`), `NEUTRAL_TINT`
    *  untinted: the tint state a script's writes start from. */
-  readonly tints?: readonly number[];
+  readonly tints?: ArrayLike<number>;
   /** Authored fish-manager rows, already addressed on this half-cell grid. */
   readonly fishSwarms?: readonly FishSwarmInput[] | undefined;
   /** The map's painted road nodes, row-major ids, which a world build lays with `seedMapRoads`. Left

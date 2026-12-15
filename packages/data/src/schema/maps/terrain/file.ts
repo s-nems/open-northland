@@ -4,7 +4,7 @@ import type { TerrainGround, TerrainObjects, TerrainTransitions } from './layers
 
 /**
  * A map's terrain as the game reads it: the terrain document (`@open-northland/map-format`)
- * lowered by `lowerTerrain`, its lanes as plain arrays, its computed lanes with the document's
+ * lowered by `lowerTerrain`, its lanes as typed or plain arrays, its computed lanes with the document's
  * exceptions written over them. Cell lanes are row-major over `width x height`, node lanes over the
  * `2W x 2H` half-cell lattice. The sim reads the ground, the lattice, `elevation`, `tints`,
  * `continents`, `roughness`, the fish and the roads; render reads the ground, the overlays, `elevation`,
@@ -19,22 +19,22 @@ export interface TerrainMapFile {
   readonly transitions: TerrainTransitions;
   readonly objects: TerrainObjects;
   /** Per-cell terrain height, 0..255. */
-  readonly elevation: readonly number[];
+  readonly elevation: ArrayLike<number>;
   /**
    * Per-cell slope shade, `BRIGHTNESS_NEUTRAL` on flat ground: the engine's baked shading plane, slope
    * light and shadow plus the fade-to-black map border.
    */
-  readonly brightness: readonly number[];
+  readonly brightness: ArrayLike<number>;
   /** The map author's tint of each cell, a colour (`NEUTRAL_TINT` untinted); absent when no cell is
    *  tinted. The sim starts its tint state from it. */
-  readonly tints?: readonly number[];
+  readonly tints?: ArrayLike<number>;
   /** Per node: 0 where no continent is, else the continent's number from 1. */
-  readonly continents: readonly number[];
+  readonly continents: ArrayLike<number>;
   /**
    * Per node walking roughness: what a human's step off the node costs in ticks is linear in it (`sim`
    * `walkStepTicks`), and the same value wears its shoes or, barefoot, its food bar.
    */
-  readonly roughness: readonly number[];
+  readonly roughness: ArrayLike<number>;
   /** The fish swarms, in authored order. */
   readonly fishSwarms: readonly MapFishSwarm[];
   /** The painted road nodes, ascending node ids. */

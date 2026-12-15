@@ -248,7 +248,9 @@ describe('script landscape content', () => {
     const V = GROUND_VOID;
     const W = GROUND_WATER;
     const L = GROUND_LAND;
-    expect(buildScriptLandscapeTerrain(map, ir).groundKinds).toEqual([V, V, V, W, L, L, V, V, V, L, L, L]);
+    expect(buildScriptLandscapeTerrain(map, ir).groundKinds).toEqual(
+      Uint8Array.of(V, V, V, W, L, L, V, V, V, L, L, L),
+    );
     const sea = lowerMapTerrain(
       decodedTerrain(2, 1, {
         ground: { names: ['dry', 'wet'], a: Uint16Array.of(0, 1), b: Uint16Array.of(1, 1) },
@@ -256,7 +258,7 @@ describe('script landscape content', () => {
       ir,
     );
     // The dry triangle claims its apex (0,0) and its west edge's midpoint (0,1); the rest is sea.
-    expect(buildScriptLandscapeTerrain(sea, ir).groundKinds).toEqual([V, W, W, W, V, W, W, W]);
+    expect(buildScriptLandscapeTerrain(sea, ir).groundKinds).toEqual(Uint8Array.of(V, W, W, W, V, W, W, W));
   });
 });
 

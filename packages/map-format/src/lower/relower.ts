@@ -19,7 +19,6 @@ import { type GroundLanes, type GroundTable, patternGrounds } from '../derive/gr
 import { roughnessOfBox } from '../derive/roughness.js';
 import { shadeRule } from '../derive/shade.js';
 import type { DecodedTerrain } from '../terrain/decoded.js';
-import { plainArray } from './plain.js';
 import { lowerObjects, lowerRoads } from './terrain.js';
 
 /** An inclusive box of map cells. */
@@ -96,7 +95,7 @@ export function relowerTerrain(
     if (relaid.kindsChanged) {
       const labels = continentLabels(relaid.lattice.kinds, nodeWidth, nodeHeight);
       roughBox = union(roughBox, reachChanged(previous.continents, labels, nodeWidth));
-      continents = plainArray(labels);
+      continents = labels;
     }
     lattice = relaid.lattice;
     latticeBox = relaid.nodes;
@@ -106,7 +105,8 @@ export function relowerTerrain(
     const box = roughBox;
     const values = roughnessOfBox(terrain, grounds, lattice.kinds, continents, box);
     const columns = box.maxHx - box.minHx + 1;
-    const out = roughness.slice();
+    const out = new Uint8Array(roughness.length);
+    out.set(roughness);
     for (let hy = box.minHy; hy <= box.maxHy; hy++) {
       for (let hx = box.minHx; hx <= box.maxHx; hx++) {
         out[hy * nodeWidth + hx] = values[(hy - box.minHy) * columns + (hx - box.minHx)] ?? 0;
@@ -207,15 +207,17 @@ export function relaidGroundLattice(
   return { lattice, nodes: box, kindsChanged: anyDiffers(previous.kinds, lattice.kinds, box, nodeWidth) };
 }
 
-/** `lane` with the cells of `box` taken from `from`; `lane` itself without a box. */
+/** `lane` with the cells of `box` taken from `from`, in a lane of `from`'s kind; `lane` itself without a
+ *  box. */
 function patched(
-  lane: readonly number[],
-  from: ArrayLike<number>,
+  lane: ArrayLike<number>,
+  from: Uint8Array | Uint16Array | Uint32Array,
   box: TerrainCellBox | null,
   width: number,
-): readonly number[] {
+): ArrayLike<number> {
   if (box === null) return lane;
-  const out = lane.slice();
+  const out = from.slice();
+  out.set(lane);
   for (let row = box.minRow; row <= box.maxRow; row++) {
     for (let cell = row * width + box.minCol; cell <= row * width + box.maxCol; cell++)
       out[cell] = from[cell] ?? 0;
@@ -226,11 +228,11 @@ function patched(
 /** `brightness` with the cells whose shade the cells of `box` reach shaded again, the terrain's shade
  *  exceptions written over them. */
 function shaded(
-  brightness: readonly number[],
+  brightness: ArrayLike<number>,
   terrain: ReloweredSource,
   grounds: GroundTable,
   box: TerrainCellBox,
-): readonly number[] {
+): Uint8Array {
   const { width, height } = terrain;
   const reach = clampCells(
     {
@@ -243,7 +245,8 @@ function shaded(
     height,
   );
   const shadeAt = shadeRule(terrain, grounds);
-  const out = brightness.slice();
+  const out = new Uint8Array(brightness.length);
+  out.set(brightness);
   for (let row = reach.minRow; row <= reach.maxRow; row++) {
     for (let column = reach.minCol; column <= reach.maxCol; column++)
       out[row * width + column] = shadeAt(column, row);

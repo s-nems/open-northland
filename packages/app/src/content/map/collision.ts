@@ -14,7 +14,6 @@ import {
   type TerrainMapFile,
   type TerrainObjects,
 } from '@open-northland/data';
-import { plainArray } from '@open-northland/map-format';
 import type { TerrainMap } from '@open-northland/sim';
 import {
   TERRAIN_BARREN,
@@ -327,7 +326,7 @@ export function buildCollisionTerrain(
       for (const c of gfx.margin) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_MARGIN);
     });
   }
-  return deckedCollision(map, typeIds, plainArray(map.lattice.kinds), bridgeDeckNodes(map, ir));
+  return deckedCollision(map, typeIds, map.lattice.kinds, bridgeDeckNodes(map, ir));
 }
 
 /**
@@ -343,7 +342,7 @@ export function patchedCollisionTerrain(
   changed: NodeBox | null,
 ): TerrainMap {
   const typeIds = previous.typeIds.slice();
-  const kinds = previous.groundKinds?.slice() ?? plainArray(map.lattice.kinds);
+  const kinds = new Uint8Array(previous.groundKinds ?? map.lattice.kinds);
   if (changed !== null) {
     writeGroundClasses(typeIds, map, ir, changed);
     const nodeW = map.width * HALF_CELLS_PER_CELL;
@@ -392,7 +391,7 @@ function bridgeDeckNodes(map: CollisionMap, ir: CollisionIrView): ReadonlySet<nu
 function deckedCollision(
   map: CollisionMap,
   typeIds: number[],
-  groundKinds: number[],
+  groundKinds: ArrayLike<number>,
   deckNodes: ReadonlySet<number>,
 ): TerrainMap {
   if (deckNodes.size === 0) return collisionOf(map, typeIds, groundKinds);
@@ -424,7 +423,7 @@ function deckedCollision(
 function collisionOf(
   map: CollisionMap,
   typeIds: number[],
-  groundKinds: number[],
+  groundKinds: ArrayLike<number>,
   groundEdges: Uint8Array = map.lattice.edges,
   noRoadsOrWalls: Uint8Array | undefined = undefined,
 ): TerrainMap {

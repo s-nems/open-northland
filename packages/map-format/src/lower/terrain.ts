@@ -13,8 +13,8 @@ import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
 import { plainArray } from './plain.js';
 
 /**
- * The game's terrain of a decoded terrain document whose ground reads through `grounds`: the lanes as
- * plain arrays, the objects as placement triples, the continents, shade and roughness computed over
+ * The game's terrain of a decoded terrain document whose ground reads through `grounds`: copies of the
+ * lanes, the objects as placement triples, the continents, shade and roughness computed over
  * one ground lattice with the document's exceptions written over them, the fish swarms and the
  * painted road nodes with their kinds.
  */
@@ -27,23 +27,24 @@ export function lowerTerrain(
   const { width, height, ground, transitions } = terrain;
   const lattice = groundLatticeOf(width, height, ground, grounds);
   const { continents, shade, roughness } = derivedLanes(terrain, grounds, lattice.kinds);
+  // The decoded lanes may be the editor's own, which later edits write: the map keeps copies.
   return {
     width,
     height,
-    ground: { patterns: ground.names, a: plainArray(ground.a), b: plainArray(ground.b) },
+    ground: { patterns: ground.names, a: ground.a.slice(), b: ground.b.slice() },
     transitions: {
       types: transitions.names,
-      a1: plainArray(transitions.layers[0].a),
-      b1: plainArray(transitions.layers[0].b),
-      a2: plainArray(transitions.layers[1].a),
-      b2: plainArray(transitions.layers[1].b),
+      a1: transitions.layers[0].a.slice(),
+      b1: transitions.layers[0].b.slice(),
+      a2: transitions.layers[1].a.slice(),
+      b2: transitions.layers[1].b.slice(),
     },
     objects: lowerObjects(width, terrain.objects),
-    elevation: plainArray(terrain.elevation),
-    brightness: plainArray(shade),
-    ...(terrain.tints === undefined ? {} : { tints: plainArray(terrain.tints) }),
-    continents: plainArray(continents),
-    roughness: plainArray(roughness),
+    elevation: terrain.elevation.slice(),
+    brightness: shade,
+    ...(terrain.tints === undefined ? {} : { tints: terrain.tints.slice() }),
+    continents,
+    roughness,
     fishSwarms: terrain.fish,
     ...lowerRoads(terrain),
     lattice,
