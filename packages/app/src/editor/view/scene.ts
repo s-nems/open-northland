@@ -123,9 +123,24 @@ export async function buildMapScene(
   // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base
   // people's look; the units it placed show as their marks meanwhile. Before the art, no world draws.
   let gate: WorldGate<BuiltWorld> | null = null;
+  /** The peoples and building looks of the lowered script last asked of, which a world of the same
+   *  script, as an edit of the terrain builds, fields again. */
+  let fielded: {
+    readonly script: BuiltWorld['request']['script'];
+    readonly entities: BuiltWorld['request']['entities'];
+    readonly tribes: readonly number[];
+    readonly looks: ReadonlySet<number>;
+  } | null = null;
   const started = startWorld(model, subMap, ir, content, (later) => {
-    const entities = later.request.entities ?? undefined;
-    gate?.arrive(later, worldTribes(later.request.script, entities, ir), authoredLooks(entities, ir));
+    const { script, entities } = later.request;
+    if (fielded?.script !== script || fielded.entities !== entities)
+      fielded = {
+        script,
+        entities,
+        tribes: worldTribes(script, entities ?? undefined, ir),
+        looks: authoredLooks(entities ?? undefined, ir),
+      };
+    gate?.arrive(later, fielded.tribes, fielded.looks);
   });
   const { first } = started;
   const host: EditorWorldHost = {
