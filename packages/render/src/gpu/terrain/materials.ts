@@ -60,8 +60,12 @@ export class TerrainMaterials {
   private readonly shadedShaders = new Map<GroundPageArray, Shader>();
   private readonly tintedShaders = new Map<TextureSource, Shader>();
 
-  constructor(private readonly lane: LaneShading) {
-    this.tintedBindings = new NamedBindings({ waveVars: lane.waveUniforms });
+  /** `tints` is the script tint texture the shaders read until {@link rebindTints} replaces it. */
+  constructor(
+    private readonly lane: LaneShading,
+    tints: TextureSource,
+  ) {
+    this.tintedBindings = new NamedBindings({ waveVars: lane.waveUniforms, uTints: tints });
     this.shadedBindings =
       lane.brightnessTex === undefined
         ? undefined
@@ -71,6 +75,7 @@ export class TerrainMaterials {
             coverVars: lane.cover.uniforms,
             uCoverTex: lane.cover.texture,
             uCoverNoise: coverNoiseSource(),
+            uTints: tints,
           });
   }
 
@@ -140,6 +145,12 @@ export class TerrainMaterials {
   /** Point every shaded shader at the cover texture the lane holds now. */
   rebindCover(): void {
     this.shadedBindings?.rebind('uCoverTex', this.lane.cover.texture);
+  }
+
+  /** Point every ground shader at the script tint texture `tints`. */
+  rebindTints(tints: TextureSource): void {
+    this.tintedBindings.rebind('uTints', tints);
+    this.shadedBindings?.rebind('uTints', tints);
   }
 
   /** Free the map's shaders, bindings, arrays and views once its meshes are freed; the pages and the

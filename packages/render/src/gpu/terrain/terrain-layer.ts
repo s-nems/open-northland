@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
-import { Container, Mesh } from 'pixi.js';
+import { Container } from 'pixi.js';
 import type { Viewport } from '../../data/projection/index.js';
 import type { RoadChanges, SceneTerrain } from '../../data/scene/index.js';
 import {
@@ -17,14 +17,7 @@ import { BlockDraw } from './block-draw.js';
 import { BlockWriter } from './block-writer.js';
 import { flatMesher } from './build-flat.js';
 import { texturedMesher } from './build-ground.js';
-import {
-  blockKeyOf,
-  DEFAULT_TILE_COLOUR,
-  dominantGroundColour,
-  type LaneShading,
-  liftFn,
-  type TerrainChunk,
-} from './geometry.js';
+import { DEFAULT_TILE_COLOUR, dominantGroundColour, type LaneShading, liftFn } from './geometry.js';
 import { GroundBlocks, type GroundMeshing } from './ground-blocks.js';
 import { TerrainMaterials } from './materials.js';
 import { RoadLayer } from './road-layer.js';
@@ -85,7 +78,7 @@ export class TerrainLayer {
   private readonly groundDraw = new BlockDraw(this.blocks);
   private readonly roadDraw = new BlockDraw(this.roadBlocks);
   private map: MapGround | null = null;
-  private readonly vertexColors = new TerrainVertexColors();
+  private readonly vertexColors = new TerrainVertexColors((tints) => this.map?.materials.rebindTints(tints));
   /** The grass default until a map is loaded. */
   private ground = DEFAULT_TILE_COLOUR;
   /** The map's single shared water-animation uniform group, bound into every shaded mesh, so
@@ -152,7 +145,8 @@ export class TerrainLayer {
       waveUniforms: this.waveGroup,
       cover: this.cover.binding(),
     };
-    const materials = new TerrainMaterials(lane);
+    this.vertexColors.reset(terrain.width, terrain.height);
+    const materials = new TerrainMaterials(lane, this.vertexColors.texture);
     const writer = new BlockWriter(materials);
     const mesher =
       textures !== undefined
@@ -160,8 +154,6 @@ export class TerrainLayer {
         : flatMesher(terrain, elevation, brightness, lane, writer);
     const blocks = new GroundBlocks(this.blocks, terrain, elevation, mesher, meshing);
     this.map = { terrain, elevation, shading, lane, materials, blocks, water };
-    this.vertexColors.reset(2 * terrain.width, 2 * terrain.height);
-    for (const chunk of blocks.chunks()) this.bindColours(chunk);
     if (textures !== undefined) {
       this.roads = RoadLayer.create(
         terrain,
@@ -241,7 +233,7 @@ export class TerrainLayer {
   }
 
   /** RGB multipliers per map cell, 3 per cell, row-major, each on its corner node; only the cells that
-   *  changed are rewritten, and with `within` only its cells are compared. */
+   *  changed are uploaded, and with `within` only its cells are compared. */
   applyVertexColors(cellColors: Float32Array, within?: CellBox): void {
     this.vertexColors.apply(cellColors, within);
   }
@@ -279,10 +271,7 @@ export class TerrainLayer {
       return;
     }
     this.map?.blocks.cull(vp, (chunk) => this.roads?.cullChunk(chunk));
-    for (const chunk of this.map?.blocks.meshShown() ?? []) {
-      this.bindColours(chunk);
-      this.roads?.swapChunk(chunk);
-    }
+    for (const chunk of this.map?.blocks.meshShown() ?? []) this.roads?.swapChunk(chunk);
     this.roads?.meshVisible();
     this.culled = vp;
     this.cover.switchFor(vp);
@@ -307,7 +296,7 @@ export class TerrainLayer {
     this.culled = null;
     this.roads?.destroy();
     this.roads = null;
-    this.vertexColors.clear();
+    this.vertexColors.reset(0, 0);
     this.map?.blocks.destroy();
     // The blocks and roads freed their shaders; the map's bind groups and page views go before the lane
     // and cover the groups bind.
@@ -336,14 +325,6 @@ export class TerrainLayer {
     map.water ??= WaterGrid.blank(map.terrain.width, map.terrain.height);
     map.water.update(ground, box);
     map.lane.water = map.water.any ? map.water.field : NO_WATER;
-  }
-
-  private bindColours(chunk: TerrainChunk): void {
-    const width = this.map?.terrain.width ?? 0;
-    this.vertexColors.bind(
-      blockKeyOf(chunk.c0, chunk.r0, width),
-      chunk.container.children.flatMap((child) => (child instanceof Mesh ? [child.geometry] : [])),
-    );
   }
 
   /** Point the shaded ground and roads at a resized cover texture. */

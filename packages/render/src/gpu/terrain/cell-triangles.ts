@@ -101,11 +101,13 @@ export class CellTriangles {
     );
   }
 
-  /** Write the corner on node (`hx`, `hy`); returns where the node's values start in the table. */
+  /** Write the corner on node (`hx`, `hy`), a cell's centre; returns where the node's values start in
+   *  the table. */
   private corner(hx: number, hy: number, u: number, v: number): number {
     const at = this.node(hx, hy);
     const y = halfCellToScreenY(hy) - (this.values[at + LIFT] ?? 0);
-    this.writer.vertex(halfCellToScreenX(hx, hy), y, hx, hy, u, v);
+    const row = hy >> 1;
+    this.writer.vertex(halfCellToScreenX(hx, hy), y, (hx - (row & 1)) >> 1, row, u, v);
     return at;
   }
 

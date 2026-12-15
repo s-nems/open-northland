@@ -19,6 +19,7 @@ import {
 } from '../weather/ground-cover-shading.js';
 import { pageChain, pageSamplerDeclarations, pageSamplerResources } from './page-samplers.js';
 import { FAR_DEPTH_GLSL, ROW_DEPTH_GLSL } from './row-depth.js';
+import { CELL_TINT_GLSL } from './vertex-colors.js';
 import {
   SWASH_FOAM_COLOUR,
   SWASH_FOAM_STRENGTH,
@@ -175,7 +176,8 @@ const FIELD_VERTEX = `#version 300 es
   flat out float vPage;
   in vec2 aUV;
   in vec2 aBrightnessUV;
-  in vec3 aVertexColor;
+  // The vertex's cell, whose script tint it takes.
+  in ivec2 aCell;
   in float aWave;
   in vec3 aWater;
 
@@ -191,6 +193,7 @@ const FIELD_VERTEX = `#version 300 es
   ${ROW_DEPTH_GLSL}
   ${WATER_VERTEX_GLSL}
   ${COVER_VERTEX_DECLARATIONS}
+  ${CELL_TINT_GLSL}
   ${matrixBlock}
   void main(void) {
     vSampleBounds = aSampleBounds;
@@ -204,7 +207,7 @@ const FIELD_VERTEX = `#version 300 es
     gl_Position = vec4((mvp * vec3(pos, 1.0)).xy, depth, 1.0);
     vUV = aUV;
     vBrightnessUV = aBrightnessUV;
-    vVertexColor = aVertexColor;
+    vVertexColor = cellTint(aCell);
     vWave = wave;
     vWorld = aPosition;
     vWater = aWater;
@@ -472,9 +475,10 @@ const COLOR_VERTEX = `#version 300 es
   in vec4 aSampleBounds;
   flat out vec4 vSampleBounds;
   in vec2 aUV;
-  in vec3 aVertexColor;
+  in ivec2 aCell;
   out vec2 vUV;
   out vec3 vVertexColor;
+  ${CELL_TINT_GLSL}
   ${matrixBlock}
   void main(void) {
     vSampleBounds = aSampleBounds;
@@ -482,7 +486,7 @@ const COLOR_VERTEX = `#version 300 es
     // Without a lane there is no row depth: the flat ground keeps its paint order.
     gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, ${FAR_DEPTH_GLSL}, 1.0);
     vUV = aUV;
-    vVertexColor = aVertexColor;
+    vVertexColor = cellTint(aCell);
   }
 `;
 const COLOR_FRAGMENT = `#version 300 es

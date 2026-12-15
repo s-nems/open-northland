@@ -7,7 +7,7 @@ import {
   type Viewport,
 } from '../../data/projection/index.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
-import { type CellBox, type ElevationField, growBox, nodeCell } from '../../data/terrain/index.js';
+import { type CellBox, cellNode, type ElevationField, growBox } from '../../data/terrain/index.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
 import { destroyTerrainMeshes, POSITION_BYTES, uploadDrawnPages } from './block-writer.js';
 import {
@@ -22,7 +22,6 @@ import {
   TERRAIN_CHUNK_TILES,
   type TerrainChunk,
 } from './geometry.js';
-import { terrainNodesOf } from './vertex-colors.js';
 
 /** When a map's ground blocks are first meshed: all at once, or each as a cull first shows it, so a
  *  load pays for the blocks on screen. */
@@ -192,18 +191,19 @@ function bakesShade(block: TerrainChunk): boolean {
   );
 }
 
+/** Each ground vertex sits on the centre node of the cell its `aCell` names. */
 function liftVertices(geometry: Geometry, edited: CellBox, lift: NodeLiftFn): void {
-  const nodes = terrainNodesOf(geometry);
-  if (nodes === undefined) return;
+  const cells = geometry.getAttribute('aCell')?.buffer.data;
+  if (cells === undefined) return;
   const buffer = geometry.getBuffer('aPosition');
   const positions = buffer.data;
   let first = -1;
   let last = -1;
-  for (let v = 0; 2 * v < nodes.length; v++) {
-    const hx = nodes[2 * v] ?? 0;
-    const hy = nodes[2 * v + 1] ?? 0;
-    const [col, row] = nodeCell(hx, hy);
+  for (let v = 0; 2 * v < cells.length; v++) {
+    const col = cells[2 * v] ?? 0;
+    const row = cells[2 * v + 1] ?? 0;
     if (row < edited.minRow || row > edited.maxRow || col < edited.minCol || col > edited.maxCol) continue;
+    const [hx, hy] = cellNode(col, row);
     positions[2 * v + 1] = halfCellToScreenY(hy) - lift(hx, hy);
     if (first < 0) first = v;
     last = v;

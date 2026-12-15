@@ -1,4 +1,4 @@
-import { BufferImageSource, type TextureSource } from 'pixi.js';
+import { BufferImageSource, Texture, type TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { NO_WATER } from '../../../src/data/terrain/index.js';
 import {
@@ -10,7 +10,6 @@ import { TERRAIN_CHUNK_TILES } from '../../../src/gpu/terrain/geometry.js';
 import { TerrainMaterials } from '../../../src/gpu/terrain/materials.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import { makeWaveUniforms } from '../../../src/gpu/terrain/shading.js';
-import { terrainNodesOf } from '../../../src/gpu/terrain/vertex-colors.js';
 import {
   makeGroundCoverTexture,
   makeGroundCoverUniforms,
@@ -36,13 +35,16 @@ const pageSource = (mipmapped = false): TextureSource =>
 /** The materials of a map with a shading lane or without one. */
 function materialsFor(shaded: boolean): TerrainMaterials {
   const lane = new BufferImageSource({ resource: new Uint8Array(4), width: 4, height: 1, format: 'r8unorm' });
-  return new TerrainMaterials({
-    brightnessTex: shaded ? lane : undefined,
-    laneTexWidth: 4,
-    water: NO_WATER,
-    waveUniforms: makeWaveUniforms(),
-    cover: { texture: makeGroundCoverTexture(1, 1), uniforms: makeGroundCoverUniforms() },
-  });
+  return new TerrainMaterials(
+    {
+      brightnessTex: shaded ? lane : undefined,
+      laneTexWidth: 4,
+      water: NO_WATER,
+      waveUniforms: makeWaveUniforms(),
+      cover: { texture: makeGroundCoverTexture(1, 1), uniforms: makeGroundCoverUniforms() },
+    },
+    Texture.WHITE.source,
+  );
 }
 
 const writerFor = (shaded: boolean): BlockWriter => new BlockWriter(materialsFor(shaded));
@@ -144,12 +146,12 @@ describe('BlockWriter', () => {
     const writer = writerFor(true);
     writer.textured('base', writer.page('ground', pageSource()));
     const corners = [
-      { xy: [10, 20], node: [1, 2], uv: [0.25, 0.5], lane: [0.125, 0.375], water: [0.5, 1, 0.25, 0.75] },
-      { xy: [30, 40], node: [3, 4], uv: [0.75, 0.125], lane: [0.25, 0.625], water: [0, 0, 0, 0.5] },
-      { xy: [50, 60], node: [5, 6], uv: [0.5, 1], lane: [0.375, 0.875], water: [1, 1, 1, 1] },
+      { xy: [10, 20], cell: [1, 2], uv: [0.25, 0.5], lane: [0.125, 0.375], water: [0.5, 1, 0.25, 0.75] },
+      { xy: [30, 40], cell: [-1, 4], uv: [0.75, 0.125], lane: [0.25, 0.625], water: [0, 0, 0, 0.5] },
+      { xy: [50, 60], cell: [5, 6], uv: [0.5, 1], lane: [0.375, 0.875], water: [1, 1, 1, 1] },
     ];
-    for (const { xy, node, uv, lane, water } of corners) {
-      writer.vertex(xy[0] ?? 0, xy[1] ?? 0, node[0] ?? 0, node[1] ?? 0, uv[0] ?? 0, uv[1] ?? 0);
+    for (const { xy, cell, uv, lane, water } of corners) {
+      writer.vertex(xy[0] ?? 0, xy[1] ?? 0, cell[0] ?? 0, cell[1] ?? 0, uv[0] ?? 0, uv[1] ?? 0);
       writer.shade(lane[0] ?? 0, lane[1] ?? 0, water[0] ?? 0, water[1] ?? 0, water[2] ?? 0, water[3] ?? 0);
     }
     flatTriangle(writer, 0x808080, 1, 0);
@@ -157,16 +159,13 @@ describe('BlockWriter', () => {
     expect(Object.keys(flat?.geometry.attributes ?? {})).not.toContain('aBrightnessUV');
     expect(attribute(flat, 'aUV')).toEqual(new Array(6).fill(0));
     expect(attribute(shaded, 'aPosition')).toEqual(corners.flatMap((c) => c.xy));
-    expect(Array.from(shaded === undefined ? [] : (terrainNodesOf(shaded.geometry) ?? []))).toEqual(
-      corners.flatMap((c) => c.node),
-    );
+    expect(attribute(shaded, 'aCell')).toEqual(corners.flatMap((c) => c.cell));
     expect(attribute(shaded, 'aUV')).toEqual(corners.flatMap((c) => c.uv));
     // The box over u 0.25..0.75 and v 0.125..1, on every corner.
     expect(attribute(shaded, 'aSampleBounds')).toEqual(new Array(3).fill([0.25, 0.125, 0.75, 1]).flat());
     expect(attribute(shaded, 'aBrightnessUV')).toEqual(corners.flatMap((c) => c.lane));
     expect(attribute(shaded, 'aWave')).toEqual(corners.map((c) => c.water[0]));
     expect(attribute(shaded, 'aWater')).toEqual(corners.flatMap((c) => c.water.slice(1)));
-    expect(attribute(shaded, 'aVertexColor')).toEqual(new Array(9).fill(1));
     // The triangle's own three vertices, drawn in order with no index.
     expect(shaded?.geometry.indexBuffer).toBeUndefined();
     expect(shaded?.geometry.vertexCount).toBe(3);

@@ -2,7 +2,6 @@ import { type Container, Geometry, Mesh, type Shader, Texture, type TextureSourc
 import { scaleColour } from '../../data/terrain/index.js';
 import type { TerrainMaterials } from './materials.js';
 import type { GroundPageArray } from './page-arrays.js';
-import { registerTerrainNodes } from './vertex-colors.js';
 
 export type TerrainChild = Mesh<Geometry, Shader>;
 
@@ -33,6 +32,8 @@ const INITIAL_TRIANGLES = 1024;
 const CORNERS = 3;
 /** Bytes of one vertex's `aPosition`, x and y as f32. */
 export const POSITION_BYTES = 2 * Float32Array.BYTES_PER_ELEMENT;
+/** The cell a vertex that takes no script tint names: none of the map's. */
+export const UNTINTED_CELL = -1;
 
 /** A ground page, numbered by its writer so a triangle finds its batch without a string key; on a
  *  shaded map, with the array and layer its shaded meshes sample it from. */
@@ -56,7 +57,8 @@ interface MeshArrays {
   readonly positions: Float32Array;
   readonly uvs: Float32Array;
   readonly bounds: Float32Array;
-  readonly nodes: Int32Array;
+  /** The column and row of the cell whose script tint each vertex takes. */
+  readonly cells: Int16Array;
   readonly lane: LaneArrays | null;
 }
 
@@ -102,7 +104,7 @@ export class BlockWriter {
   private vertices = 0;
   private batchOf = new Int32Array(INITIAL_TRIANGLES);
   private positions = new Float32Array(INITIAL_TRIANGLES * CORNERS * 2);
-  private nodes = new Int32Array(INITIAL_TRIANGLES * CORNERS * 2);
+  private cells = new Int16Array(INITIAL_TRIANGLES * CORNERS * 2);
   private uvs = new Float32Array(INITIAL_TRIANGLES * CORNERS * 2);
   private laneUVs = new Float32Array(INITIAL_TRIANGLES * CORNERS * 2);
   /** Wave, water fraction, deep fraction and shore per vertex. */
@@ -158,13 +160,14 @@ export class BlockWriter {
     this.open(batch);
   }
 
-  /** One corner of the open triangle: its lifted world position, lattice node and page UV. */
-  vertex(x: number, y: number, hx: number, hy: number, u: number, v: number): void {
+  /** One corner of the open triangle: its lifted world position, the cell whose script tint it takes
+   *  ({@link UNTINTED_CELL} for none), and its page UV. */
+  vertex(x: number, y: number, col: number, row: number, u: number, v: number): void {
     const at = 2 * this.vertices++;
     this.positions[at] = x;
     this.positions[at + 1] = y;
-    this.nodes[at] = hx;
-    this.nodes[at + 1] = hy;
+    this.cells[at] = col;
+    this.cells[at + 1] = row;
     this.uvs[at] = u;
     this.uvs[at + 1] = v;
   }
@@ -219,7 +222,7 @@ export class BlockWriter {
   private grow(): void {
     this.batchOf = doubledInts(this.batchOf);
     this.positions = doubledFloats(this.positions);
-    this.nodes = doubledInts(this.nodes);
+    this.cells = doubledShorts(this.cells);
     this.uvs = doubledFloats(this.uvs);
     this.laneUVs = doubledFloats(this.laneUVs);
     this.water = doubledFloats(this.water);
@@ -256,7 +259,7 @@ export class BlockWriter {
       positions: new Float32Array(2 * vertices),
       uvs: new Float32Array(2 * vertices),
       bounds: new Float32Array(4 * vertices),
-      nodes: new Int32Array(2 * vertices),
+      cells: new Int16Array(2 * vertices),
       lane:
         plan.array !== null
           ? {
@@ -277,7 +280,7 @@ export class BlockWriter {
 
   /** Copy every triangle to its batch's next place, with the UV box it samples within. */
   private scatter(): void {
-    const { positions, nodes, uvs, laneUVs, water } = this;
+    const { positions, cells, uvs, laneUVs, water } = this;
     for (let t = 0; t < this.triangles; t++) {
       const batch = this.batches[this.batchOf[t] ?? 0];
       const out = batch?.out;
@@ -287,7 +290,7 @@ export class BlockWriter {
       const from = CORNERS * t;
       for (let i = 0; i < 2 * CORNERS; i++) {
         out.positions[2 * to + i] = positions[2 * from + i] ?? 0;
-        out.nodes[2 * to + i] = nodes[2 * from + i] ?? 0;
+        out.cells[2 * to + i] = cells[2 * from + i] ?? 0;
         out.uvs[2 * to + i] = uvs[2 * from + i] ?? 0;
       }
       const u0 = uvs[2 * from] ?? 0;
@@ -328,7 +331,6 @@ export class BlockWriter {
     const out = batch?.out;
     if (batch === undefined || out === undefined || out === null)
       throw new Error('A terrain mesh needs a batch');
-    const vertices = out.nodes.length / 2;
     // Each triangle owns its three vertices, including repeated corners at seams, so the mesh draws its
     // vertices in order and needs no index. The position comes first: it counts the vertices.
     const geometry = new Geometry({
@@ -337,9 +339,8 @@ export class BlockWriter {
         aUV: { buffer: out.uvs, format: 'float32x2' },
       },
     });
-    geometry.addAttribute('aVertexColor', { buffer: new Float32Array(3 * vertices).fill(1) });
+    geometry.addAttribute('aCell', { buffer: out.cells, format: 'sint16x2' });
     geometry.addAttribute('aSampleBounds', { buffer: out.bounds, format: 'float32x4' });
-    registerTerrainNodes(geometry, out.nodes);
     if (out.lane !== null) {
       geometry.addAttribute('aBrightnessUV', { buffer: out.lane.uvs });
       geometry.addAttribute('aWave', { buffer: out.lane.waves });
@@ -367,6 +368,12 @@ function doubledFloats(array: Float32Array<ArrayBuffer>): Float32Array<ArrayBuff
 
 function doubledInts(array: Int32Array<ArrayBuffer>): Int32Array<ArrayBuffer> {
   const doubled = new Int32Array(2 * array.length);
+  doubled.set(array);
+  return doubled;
+}
+
+function doubledShorts(array: Int16Array<ArrayBuffer>): Int16Array<ArrayBuffer> {
+  const doubled = new Int16Array(2 * array.length);
   doubled.set(array);
   return doubled;
 }

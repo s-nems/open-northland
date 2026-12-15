@@ -23,6 +23,7 @@ import {
   BlockWriter,
   destroyTerrainMeshes,
   type TerrainLayerKind,
+  UNTINTED_CELL,
   uploadDrawnPages,
 } from './block-writer.js';
 import {
@@ -371,10 +372,9 @@ function writeHalf(
   uvs: readonly number[],
 ): void {
   for (const [i, w] of half.weights.entries()) {
-    const [hx, hy] = half.nodes[i] ?? [0, 0];
     const x = weighted(cornerPositions, 2, w, 0);
     const y = weighted(cornerPositions, 2, w, 1);
-    writer.vertex(x, y, hx, hy, uvs[2 * i] ?? 0, uvs[2 * i + 1] ?? 0);
+    writer.vertex(x, y, UNTINTED_CELL, UNTINTED_CELL, uvs[2 * i] ?? 0, uvs[2 * i + 1] ?? 0);
     // The road is land paint: no wave and no water shading.
     if (cornerLaneUVs.length > 0)
       writer.shade(weighted(cornerLaneUVs, 2, w, 0), weighted(cornerLaneUVs, 2, w, 1), 0, 0, 0, 0);
