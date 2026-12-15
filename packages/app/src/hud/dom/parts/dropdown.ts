@@ -215,7 +215,8 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
     );
     rowIcons = options.icons === undefined ? undefined : { paint: options.icons, slot: pictured };
     const focused = [...rows].find(([, option]) => option === document.activeElement)?.[0];
-    const scrolled = list.scrollTop;
+    // A closed list shows nothing to keep, and reading its scroll would lay the page out first.
+    const scrolled = isOpen() ? list.scrollTop : 0;
     rows.clear();
     list.replaceChildren(
       ...next.map((entry) => {
