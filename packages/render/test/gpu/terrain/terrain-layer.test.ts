@@ -417,6 +417,7 @@ describe('TerrainLayer.updateRegion', () => {
     const first = { minX: 0, maxX: 1, minY: 0, maxY: 1 };
     region.cull(first);
     const blocks = [...region.blocks.children];
+    const buffers = blocks.map((block) => meshesOf(block).flatMap((mesh) => mesh.geometry.buffers));
     const box = { minCol: 40, maxCol: 44, minRow: 40, maxRow: 44 };
     for (const pattern of [MEADOW_DARK, DEEP]) {
       paint(lanes, box, pattern);
@@ -426,9 +427,12 @@ describe('TerrainLayer.updateRegion', () => {
     expect(region.blocks.children).toEqual(blocks);
     const full = fullSet(lanes);
     expect(blockGeometry(region)).toEqual(blockGeometry(full));
-    const meshed = region.blocks.children.filter((block, at) => block !== blocks[at]).length;
-    // The box and the water around it lie in one block.
-    expect(meshed).toBe(1);
+    const replaced = blocks.flatMap((block, at) => (region.blocks.children[at] === block ? [] : [at]));
+    // The box and the water around it lie in one block, whose old meshes go with their buffers.
+    expect(replaced).toHaveLength(1);
+    const freed = replaced.flatMap((at) => buffers[at] ?? []);
+    expect(freed.length).toBeGreaterThan(0);
+    expect(freed.filter((buffer) => !buffer.destroyed)).toEqual([]);
   });
 
   it('binds a re-meshed block to the weather cover the others read after the cover grid grew', () => {

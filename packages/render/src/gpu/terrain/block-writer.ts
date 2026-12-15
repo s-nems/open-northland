@@ -188,7 +188,7 @@ export class BlockWriter {
       for (const plan of plans) meshes.push(this.mesh(plan));
     } catch (error) {
       for (const mesh of meshes) {
-        mesh.geometry.destroy();
+        mesh.geometry.destroy(true);
         mesh.destroy();
       }
       throw error;
@@ -358,9 +358,10 @@ function doubledInts(array: Int32Array<ArrayBuffer>): Int32Array<ArrayBuffer> {
   return doubled;
 }
 
-/** Free a block's meshes, their geometry and their container; the shaders and page views stay with
- *  the map's materials. */
+/** Free a block's meshes, their geometry with its buffers and their container; the shaders and page
+ *  views stay with the map's materials. A buffer left alive would hold its arrays and GPU copy until
+ *  Pixi's idle collection, a minute after an edit re-meshed the block. */
 export function destroyTerrainMeshes(container: Container): void {
-  for (const child of container.children) if (child instanceof Mesh) child.geometry.destroy();
+  for (const child of container.children) if (child instanceof Mesh) child.geometry.destroy(true);
   container.destroy({ children: true });
 }
