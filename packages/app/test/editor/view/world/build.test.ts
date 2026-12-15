@@ -341,6 +341,18 @@ describe('the builder of one opened map on content of its own', () => {
     expect(build.simulation().snapshot()).toEqual(freshBuilder.simulation().snapshot());
     lowerings.mockRestore();
   });
+
+  it('keeps its worlds for a whole terrain equal to the one it holds, and builds anew for another', () => {
+    const terrain = opened();
+    const build = createEditorWorldBuilder(content);
+    const whole = (): TerrainPost => ({ kind: 'whole', terrain: copyOf(terrain) });
+    const first = build({ ...request, terrain: whole() });
+    expect(build({ ...request, terrain: whole() })).toBe(first);
+    edit(terrain, 'groundA', WIDTH, [5, 6, 1, 2], WATER);
+    const flooded = build({ ...request, terrain: whole() });
+    expect(flooded).not.toEqual(first);
+    expect(flooded).toEqual(createEditorWorldBuilder(content)({ ...request, terrain: whole() }));
+  });
 });
 
 it('names the resource nodes it leaves out by their good and graphic, and the builder by the hex he holds', () => {

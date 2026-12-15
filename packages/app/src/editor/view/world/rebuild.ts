@@ -18,6 +18,7 @@ import { mapGroundTable } from '../../../content/map/ground.js';
 import { patchedWorldTerrain, type WorldTerrain } from '../../../entries/map/world.js';
 import { buildEditorWorld, type EditorWorld } from './build.js';
 import { createKeptWorlds, type WorldDocuments } from './kept-worlds.js';
+import { samePlain } from './same-plain.js';
 import { createTerrainKey, type TerrainKey } from './terrain-key.js';
 import { type LoweredChange, loweredChangeOf, patchedTerrain, type TerrainPost } from './terrain-post.js';
 import { sharedWith } from './world-delta.js';
@@ -110,7 +111,9 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
 
   const build = ({ terrain: post, script, entities }: EditorWorldRequest): EditorWorld => {
     holdsNewest = false;
-    if (post?.kind === 'whole') {
+    // A whole terrain equal to the one held, as a view built anew in place posts, keeps every world and
+    // lowering made of it.
+    if (post?.kind === 'whole' && (terrain === null || !samePlain(terrain, post.terrain))) {
       terrain = post.terrain;
       key = createTerrainKey(terrain);
       map = null;
