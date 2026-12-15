@@ -107,6 +107,14 @@ const FRAME_PERIOD = FRAME_LEFT_COLUMNS.length;
 /** A kind no triangle gave: an edge outside every triangle, which never opens. */
 const NO_KIND = -1;
 
+/** The bit of each {@link HEX_EDGE} in a node's edge lane. */
+const EAST_BIT = 1 << HEX_EDGE.EAST;
+const SOUTH_EAST_BIT = 1 << HEX_EDGE.SOUTH_EAST;
+const SOUTH_WEST_BIT = 1 << HEX_EDGE.SOUTH_WEST;
+const WEST_BIT = 1 << HEX_EDGE.WEST;
+const NORTH_WEST_BIT = 1 << HEX_EDGE.NORTH_WEST;
+const NORTH_EAST_BIT = 1 << HEX_EDGE.NORTH_EAST;
+
 export interface GroundLattice {
   /** Each node's {@link GroundKind}, row-major over `2W x 2H`; a node no triangle touches is void. */
   readonly kinds: Uint8Array;
@@ -202,33 +210,51 @@ export function groundLattice(
   const nodeH = height * 2;
   const nodeKinds = new Int8Array(nodeW * nodeH).fill(NO_KIND);
   const edgeKinds = new Int8Array(nodeW * nodeH * FORWARD_EDGES).fill(NO_KIND);
+  // A cell whose triangles' nodes all lie on the map paints through flat offsets, without bounds.
+  const nodeOffsets = (nodes: Int8Array) =>
+    Int32Array.from({ length: nodes.length / NODE_STRIDE }, (_, k) => {
+      const at = k * NODE_STRIDE;
+      return (nodes[at + 1] ?? 0) * nodeW + (nodes[at] ?? 0);
+    });
+  const edgeOffsets = (edges: Int8Array) =>
+    Int32Array.from({ length: edges.length / EDGE_STRIDE }, (_, k) => {
+      const at = k * EDGE_STRIDE;
+      return ((edges[at + 1] ?? 0) * nodeW + (edges[at] ?? 0)) * FORWARD_EDGES + (edges[at + 2] ?? 0);
+    });
+  const aNodes = nodeOffsets(A_NODE_OFFSETS);
+  const bNodes = nodeOffsets(B_NODE_OFFSETS);
+  const aEdges = edgeOffsets(A_EDGE_OFFSETS);
+  const bEdges = edgeOffsets(B_EDGE_OFFSETS);
+  const paintInner = (base: number, kind: GroundKind, nodes: Int32Array, edges: Int32Array) => {
+    for (let n = 0; n < nodes.length; n++) {
+      const i = base + (nodes[n] ?? 0);
+      if (kind > (nodeKinds[i] ?? NO_KIND)) nodeKinds[i] = kind;
+    }
+    const edgeBase = base * FORWARD_EDGES;
+    for (let n = 0; n < edges.length; n++) {
+      const e = edgeBase + (edges[n] ?? 0);
+      if (kind > (edgeKinds[e] ?? NO_KIND)) edgeKinds[e] = kind;
+    }
+  };
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
       const cell = row * width + col;
       const hx = 2 * col + (row & 1);
       const hy = 2 * row;
-      paintTriangle(
-        nodeKinds,
-        edgeKinds,
-        nodeW,
-        nodeH,
-        hx,
-        hy,
-        a[cell] ?? GROUND_VOID,
-        A_NODE_OFFSETS,
-        A_EDGE_OFFSETS,
-      );
-      paintTriangle(
-        nodeKinds,
-        edgeKinds,
-        nodeW,
-        nodeH,
-        hx,
-        hy,
-        b[cell] ?? GROUND_VOID,
-        B_NODE_OFFSETS,
-        B_EDGE_OFFSETS,
-      );
+      const kindA = a[cell] ?? GROUND_VOID;
+      const kindB = b[cell] ?? GROUND_VOID;
+      if (
+        hx >= TRIANGLE_NODE_SPAN.west &&
+        hx + TRIANGLE_NODE_SPAN.east < nodeW &&
+        hy + TRIANGLE_NODE_SPAN.south < nodeH
+      ) {
+        const base = hy * nodeW + hx;
+        paintInner(base, kindA, aNodes, aEdges);
+        paintInner(base, kindB, bNodes, bEdges);
+        continue;
+      }
+      paintTriangle(nodeKinds, edgeKinds, nodeW, nodeH, hx, hy, kindA, A_NODE_OFFSETS, A_EDGE_OFFSETS);
+      paintTriangle(nodeKinds, edgeKinds, nodeW, nodeH, hx, hy, kindB, B_NODE_OFFSETS, B_EDGE_OFFSETS);
     }
   }
   const kinds = new Uint8Array(nodeKinds.length);
@@ -237,23 +263,44 @@ export function groundLattice(
     kinds[i] = kind === NO_KIND ? GROUND_VOID : kind;
   }
   const edges = new Uint8Array(nodeW * nodeH);
-  // Every node of the frame's rows is in the frame; a row's own frame columns are skipped whole.
+  // Each row's nodes off the frame, `[openFrom, openTo)`, empty on the frame's rows: where an edge may end.
+  const openFrom = new Int32Array(nodeH);
+  const openTo = new Int32Array(nodeH);
   for (let hy = FRAME_ROWS; hy < nodeH - FRAME_ROWS; hy++) {
     const phase = hy % FRAME_PERIOD;
-    const end = nodeW - (FRAME_RIGHT_COLUMNS[phase] ?? 0);
-    for (let hx = FRAME_LEFT_COLUMNS[phase] ?? 0; hx < end; hx++) {
+    openFrom[hy] = FRAME_LEFT_COLUMNS[phase] ?? 0;
+    openTo[hy] = nodeW - (FRAME_RIGHT_COLUMNS[phase] ?? 0);
+  }
+  for (let hy = FRAME_ROWS; hy < nodeH - FRAME_ROWS; hy++) {
+    const odd = (hy & 1) !== 0;
+    const rowTo = openTo[hy] ?? 0;
+    const belowFrom = openFrom[hy + 1] ?? 0;
+    const belowTo = openTo[hy + 1] ?? 0;
+    for (let hx = openFrom[hy] ?? 0; hx < rowTo; hx++) {
       const i = hy * nodeW + hx;
       const kind = kinds[i];
       if (kind === GROUND_VOID) continue;
-      for (let edge = 0; edge < FORWARD_EDGES; edge++) {
-        if (edgeKinds[i * FORWARD_EDGES + edge] !== kind) continue;
-        const x = hexEdgeNeighbourX(hx, hy, edge);
-        const y = hexEdgeNeighbourY(hy, edge);
-        if (x < 0 || x >= nodeW || y >= nodeH || inFrame(x, y, nodeW, nodeH)) continue;
-        const j = y * nodeW + x;
-        if (kinds[j] !== kind) continue;
-        edges[i] = (edges[i] ?? 0) | (1 << edge);
-        edges[j] = (edges[j] ?? 0) | (1 << oppositeHexEdge(edge));
+      const base = i * FORWARD_EDGES;
+      // The forward edges inline, as hexEdgeNeighbourX and hexEdgeNeighbourY step them.
+      if (edgeKinds[base + HEX_EDGE.EAST] === kind && hx + 1 < rowTo && kinds[i + 1] === kind) {
+        edges[i] = (edges[i] ?? 0) | EAST_BIT;
+        edges[i + 1] = (edges[i + 1] ?? 0) | WEST_BIT;
+      }
+      const southEast = odd ? hx + 1 : hx;
+      if (edgeKinds[base + HEX_EDGE.SOUTH_EAST] === kind && southEast >= belowFrom && southEast < belowTo) {
+        const j = i + nodeW + (southEast - hx);
+        if (kinds[j] === kind) {
+          edges[i] = (edges[i] ?? 0) | SOUTH_EAST_BIT;
+          edges[j] = (edges[j] ?? 0) | NORTH_WEST_BIT;
+        }
+      }
+      const southWest = odd ? hx : hx - 1;
+      if (edgeKinds[base + HEX_EDGE.SOUTH_WEST] === kind && southWest >= belowFrom && southWest < belowTo) {
+        const j = i + nodeW + (southWest - hx);
+        if (kinds[j] === kind) {
+          edges[i] = (edges[i] ?? 0) | SOUTH_WEST_BIT;
+          edges[j] = (edges[j] ?? 0) | NORTH_EAST_BIT;
+        }
       }
     }
   }
