@@ -76,6 +76,9 @@ export async function loadGroundSwatches(
   return swatches;
 }
 
+/** The picture each chip shows, as last set. */
+const chipPictures = new WeakMap<HTMLElement, string>();
+
 /** Shows `tile`'s ground as `swatches` give it, pressed when it is `chosen`. */
 export function paintSwatch(
   tile: HTMLButtonElement,
@@ -87,7 +90,11 @@ export function paintSwatch(
   const chip = tile.firstElementChild;
   if (swatch !== undefined && chip instanceof HTMLElement) {
     if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
-    if (swatch.picture !== undefined) chip.style.backgroundImage = `url("${swatch.picture}")`;
+    // A data URL restyles its chip each time it is set, though it names the same picture.
+    if (swatch.picture !== undefined && chipPictures.get(chip) !== swatch.picture) {
+      chip.style.backgroundImage = `url("${swatch.picture}")`;
+      chipPictures.set(chip, swatch.picture);
+    }
   }
   setAttribute(tile, 'aria-pressed', String(material === chosen));
 }
