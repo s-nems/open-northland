@@ -71,7 +71,11 @@ const PLACE_JUDGED = 1;
 const PLACEABLE = 2;
 const GRASS_JUDGED = 4;
 const ON_GRASS = 8;
-const VERDICT_BITS = 4;
+/** The node, as a cell of some anchor's zone, holds a deposit the seat keeps: one answer for the many
+ *  anchors whose zones cover it. */
+const DEPOSIT_JUDGED = 16;
+const ON_DEPOSIT = 32;
+const VERDICT_BITS = 6;
 const BITS_PER_BYTE = 8;
 const VERDICT_MASK = (1 << VERDICT_BITS) - 1;
 /** The last acceptor number a `Uint32` cell holds above its verdict bits. */
@@ -139,11 +143,26 @@ export function spotAcceptor(
   const roadSites = roadSitesByNode(world, terrain);
   let zones: Uint16Array | null = null;
   // A failed search walks its fan once per ground rule, land bound and centre; the acceptor lives within
-  // one decision, so each node's placement and grass answers are judged once.
+  // one decision, so each node's placement, grass and deposit answers are judged once.
   const { cells, acceptor: stamp } = nextVerdicts(terrain);
-  const refusedCell = stamp * (1 << VERDICT_BITS) + PLACE_JUDGED;
+  const verdictAt = (slot: number): number => {
+    const held = cells[slot] ?? 0;
+    return held >>> VERDICT_BITS === stamp ? held & VERDICT_MASK : UNJUDGED;
+  };
+  const judge = (slot: number, bits: number): void => {
+    cells[slot] = stamp * (1 << VERDICT_BITS) + (verdictAt(slot) | bits);
+  };
+  const keptDepositAt = (cx: number, cy: number): boolean => {
+    if (!terrain.inBounds(cx, cy)) return holdsKeptDeposit(world, deposits, depositKept, cx, cy);
+    const slot = cy * terrain.width + cx;
+    const verdict = verdictAt(slot);
+    if ((verdict & DEPOSIT_JUDGED) !== 0) return (verdict & ON_DEPOSIT) !== 0;
+    const kept = holdsKeptDeposit(world, deposits, depositKept, cx, cy);
+    judge(slot, kept ? DEPOSIT_JUDGED | ON_DEPOSIT : DEPOSIT_JUDGED);
+    return kept;
+  };
   return {
-    refused: (x, y) => cells[y * terrain.width + x] === refusedCell,
+    refused: (x, y) => (verdictAt(y * terrain.width + x) & (PLACE_JUDGED | PLACEABLE)) === PLACE_JUDGED,
     grassBeside(x, y) {
       if (!terrain.inBounds(x, y)) return false;
       zones ??= placementBlockerGrid(world, ctx.content, terrain).buildingZone;
@@ -166,24 +185,23 @@ export function spotAcceptor(
       return (x, y) => {
         if (!terrain.inBounds(x, y)) return false;
         const slot = y * terrain.width + x;
-        const held = cells[slot] ?? 0;
-        let verdict = held >>> VERDICT_BITS === stamp ? held & VERDICT_MASK : UNJUDGED;
+        let verdict = verdictAt(slot);
         if ((verdict & PLACE_JUDGED) === 0) {
           const node = terrain.nodeAt(x, y);
           const placeable =
             terrain.isBuildable(node) &&
             !occupied.has(node) &&
             probe.canPlace(x, y) &&
-            !coversLiveDeposit(world, deposits, depositKept, zone, x, y) &&
+            !coversKeptDeposit(deposits, zone, x, y, keptDepositAt) &&
             !coversRoad(terrain, roadSites, body, x, y);
           verdict |= placeable ? PLACE_JUDGED | PLACEABLE : PLACE_JUDGED;
-          cells[slot] = stamp * (1 << VERDICT_BITS) + verdict;
+          judge(slot, verdict);
         }
         if ((verdict & PLACEABLE) === 0 || fire.reaches(x, y, span)) return false;
         if (!spareGrass) return true;
         if ((verdict & GRASS_JUDGED) === 0) {
           verdict |= coversGrass(terrain, zone, x, y) ? GRASS_JUDGED | ON_GRASS : GRASS_JUDGED;
-          cells[slot] = stamp * (1 << VERDICT_BITS) + verdict;
+          judge(slot, verdict);
         }
         return (verdict & ON_GRASS) === 0;
       };
@@ -212,22 +230,30 @@ function coversRoad(
   return false;
 }
 
-/** Whether the zone `cells` anchored at `(x, y)` covers the node of a `deposits` resource with goods left
- *  that `kept` keeps. */
-function coversLiveDeposit(
-  world: World,
+/** Whether the zone `cells` anchored at `(x, y)` covers a node `keptAt` finds a kept deposit on. */
+function coversKeptDeposit(
   deposits: ReadonlySet<number>,
-  kept: DepositKept,
   cells: readonly { dx: number; dy: number }[],
   x: number,
   y: number,
+  keptAt: (cx: number, cy: number) => boolean,
 ): boolean {
   if (deposits.size === 0) return false;
-  for (const c of cells) {
-    for (const e of resourcesAtNode(world, x + footprintCellDx(y, c), y + c.dy)) {
-      const r = world.get(e, Resource);
-      if (r.remaining > 0 && deposits.has(r.goodType) && kept(r.goodType, r.remaining)) return true;
-    }
+  for (const c of cells) if (keptAt(x + footprintCellDx(y, c), y + c.dy)) return true;
+  return false;
+}
+
+/** Whether the node `(cx, cy)` holds a `deposits` resource with goods left that `kept` keeps. */
+function holdsKeptDeposit(
+  world: World,
+  deposits: ReadonlySet<number>,
+  kept: DepositKept,
+  cx: number,
+  cy: number,
+): boolean {
+  for (const e of resourcesAtNode(world, cx, cy)) {
+    const r = world.get(e, Resource);
+    if (r.remaining > 0 && deposits.has(r.goodType) && kept(r.goodType, r.remaining)) return true;
   }
   return false;
 }
