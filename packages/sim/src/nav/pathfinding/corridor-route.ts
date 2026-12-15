@@ -85,6 +85,11 @@ class CorridorBlocks implements BlockOverlay {
   }
 }
 
+/** Whether a walk is long enough for the corridor to pay for itself from its first settle. */
+export function isLongCorridorWalk(terrain: TerrainGraph, start: NodeId, goal: NodeId): boolean {
+  return nodeLatticeDistance(terrain, start, goal) >= LONG_WALK_MIN_DISTANCE;
+}
+
 /**
  * A walk's route in two steps: a search over the cluster regions picks the clusters the walk crosses,
  * then the node search of {@link findPathWithin} runs inside those clusters and their margin only. The
@@ -121,9 +126,8 @@ export class CorridorRoutes {
     this.blocks = new CorridorBlocks(terrain.nodeCount);
   }
 
-  /** Whether a walk is long enough for the corridor to pay for itself from its first settle. */
   isLongWalk(start: NodeId, goal: NodeId): boolean {
-    return nodeLatticeDistance(this.terrain, start, goal) >= LONG_WALK_MIN_DISTANCE;
+    return isLongCorridorWalk(this.terrain, start, goal);
   }
 
   /** {@link find} for a long walk; null hands a shorter one back too. */

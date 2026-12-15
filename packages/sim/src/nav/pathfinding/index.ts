@@ -6,7 +6,7 @@ export {
   followCorridor,
   joinCorridor,
 } from './corridor.js';
-export { type CorridorBodies, CorridorRoutes } from './corridor-route.js';
+export { type CorridorBodies, CorridorRoutes, isLongCorridorWalk } from './corridor-route.js';
 export {
   FLOOD_GUARD_MAX_EXPLORED,
   findPath,

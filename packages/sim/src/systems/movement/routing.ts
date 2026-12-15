@@ -36,6 +36,7 @@ import {
   CorridorRoutes,
   findPath,
   findPathUntil,
+  isLongCorridorWalk,
   type NodeStops,
   POCKET_PROBE_MAX_EXPLORED,
   RACE_SLICE_EXPLORED,
@@ -402,16 +403,15 @@ class PathDrain {
     goalOpen: boolean,
   ): NodeId[] | null {
     const { spent, goalSlice } = this;
-    const corridors = this.corridorsUnder(overlay, start, goal, traversal);
-    if (corridors === null)
+    const mask = this.corridorMaskUnder(overlay, start, goal, traversal);
+    if (mask === null)
       return resolvePath(pockets, start, goal, overlay, spent, traversal, goalSlice, goalOpen);
+    const long = isLongCorridorWalk(this.terrain, start, goal);
     const bodies = corridorBodiesOf(overlay);
-    if (bodies === undefined) {
-      const long = corridors.route(start, goal, spent);
-      if (long !== null) return long === 'unreachable' ? null : long;
-      if (corridors.isLongWalk(start, goal)) {
-        return resolvePath(pockets, start, goal, overlay, spent, traversal, goalSlice, goalOpen);
-      }
+    if (bodies === undefined && long) {
+      const routed = this.corridorsOver(mask).find(start, goal, spent);
+      if (routed !== null) return routed === 'unreachable' ? null : routed;
+      return resolvePath(pockets, start, goal, overlay, spent, traversal, goalSlice, goalOpen);
     }
     // Not through the remembered pockets: what a client remembers must not move what a request charges.
     const near = findPathUntil(
@@ -423,34 +423,40 @@ class PathDrain {
       traversal,
       goalSlice,
       goalOpen,
-      corridors.isLongWalk(start, goal) ? LONG_WALK_HANDOVER_SETTLES : CORRIDOR_HANDOVER_SETTLES,
+      long ? LONG_WALK_HANDOVER_SETTLES : CORRIDOR_HANDOVER_SETTLES,
     );
     if (near !== 'aborted') return near;
-    const handed = corridors.find(start, goal, spent, bodies);
+    const handed = this.corridorsOver(mask).find(start, goal, spent, bodies);
     if (handed !== null) return handed === 'unreachable' ? null : handed;
     return resolvePath(pockets, start, goal, overlay, spent, traversal, goalSlice, goalOpen);
   }
 
   /**
-   * The corridor search for a land walk between two lattice nodes under `overlay`, when that is the
-   * structure mask alone or with standing bodies beside it; null for any other walk. A collider's bodies
-   * move without the cluster regions following, so the regions stay the mask's and only the node search
-   * inside the corridor keeps off the bodies.
+   * The structure mask a land walk between two lattice nodes under `overlay` takes the corridor search
+   * under, when `overlay` is that mask alone or with standing bodies beside it; null for any other walk.
+   * A collider's bodies move without the cluster regions following, so the regions stay the mask's and
+   * only the node search inside the corridor keeps off the bodies.
    */
-  private corridorsUnder(
+  private corridorMaskUnder(
     overlay: BlockOverlay,
     start: NodeId,
     goal: NodeId,
     traversal: Traversal,
-  ): CorridorRoutes | null {
+  ): WalkBlockMask | null {
     const { mask, terrain, dynamic } = this;
     if (mask === undefined || dynamic === undefined || traversal !== 'land') return null;
     if (overlay !== dynamic && !(overlay instanceof ColliderWalkBlocks && overlay.over(dynamic))) return null;
     if (!isValidNodeId(terrain, start) || !isValidNodeId(terrain, goal)) return null;
+    return mask;
+  }
+
+  /** The corridor search under `mask`, made on the first search that runs it: its node-sized lanes cost a
+   *  world whose walks all stay short nothing, and a route is a pure function of the terrain, the mask and
+   *  the endpoints. */
+  private corridorsOver(mask: WalkBlockMask): CorridorRoutes {
     let corridors = this.corridors;
     if (corridors === undefined || corridors.regions.mask !== mask) {
-      const regions = new ClusterRegions(terrain, mask);
-      corridors = new CorridorRoutes(terrain, regions);
+      corridors = new CorridorRoutes(this.terrain, new ClusterRegions(this.terrain, mask));
       this.corridors = corridors;
       registerCorridorVerifier(this.world);
     }
