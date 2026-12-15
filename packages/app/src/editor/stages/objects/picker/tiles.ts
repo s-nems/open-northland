@@ -180,12 +180,18 @@ export function createCatalogueTiles<Entry>(
       const focused = document.activeElement;
       const nodes: HTMLElement[] = [];
       groupsShown = [];
-      for (const [at, { heading, entries }] of groups.entries()) {
+      /** How often each heading came so far in this show. */
+      const seen = new Map<string, number>();
+      for (const { heading, entries } of groups) {
         if (entries.length === 0) continue;
         if (heading !== null) nodes.push(headingOf(heading));
-        // A grid kept, so tiles that stay are not moved: moving the clicked one out would lay the list
-        // out half empty, which scrolls it.
-        const grid = gridOf(`${at} ${heading ?? ''}`);
+        // A grid kept by its heading, so tiles that stay are not moved, also as the groups above it come
+        // and go: moving the clicked one out would lay the list out half empty, which scrolls it, and a
+        // moved tile is laid out anew.
+        const named = heading ?? '';
+        const repeat = seen.get(named) ?? 0;
+        seen.set(named, repeat + 1);
+        const grid = gridOf(`${repeat} ${named}`);
         const shown = entries.map(tileOf);
         groupsShown.push(shown);
         setChildren(grid, shown);
