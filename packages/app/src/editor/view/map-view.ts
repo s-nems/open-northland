@@ -554,15 +554,17 @@ function mountMapView(
     seesThrough: () => shell.seesThrough(),
     covered: () => shell.mapCovered(),
     afterFrame: () => {
+      // Under a window over the whole map the pointer is never on it; reading so costs a hit test. The
+      // hit test goes before the shell's writes, which it would otherwise lay out a second time a frame.
+      const mapCovered = shell.mapCovered();
+      const moved = mapCovered ? undefined : pointer.moved();
       shell.afterFrame();
-      // Under a window over the whole map the pointer is never on it; reading so costs a hit test.
-      if (shell.mapCovered()) {
+      if (mapCovered) {
         if (!covered) shell.showPosition(null, null);
         covered = true;
         return;
       }
       covered = false;
-      const moved = pointer.moved();
       if (moved !== undefined) shell.showPosition(moved.position, moved.beyond);
     },
   });
