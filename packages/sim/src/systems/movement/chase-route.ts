@@ -101,7 +101,7 @@ export class ChaseStands {
    *  {@link SHARED}, and the slot bits of the players it is held from. Valid where {@link heldStamp} holds
    *  {@link stamp}. */
   private readonly heldBy: Int32Array;
-  private readonly heldFrom: Uint16Array;
+  private readonly heldFrom: Uint32Array;
   private readonly heldStamp: Int32Array;
   private stamp = 0;
   private heldFilled = false;
@@ -110,7 +110,7 @@ export class ChaseStands {
   constructor(readonly terrain: TerrainGraph) {
     this.flood = new StepFlood(terrain);
     this.heldBy = new Int32Array(terrain.nodeCount);
-    this.heldFrom = new Uint16Array(terrain.nodeCount);
+    this.heldFrom = new Uint32Array(terrain.nodeCount);
     this.heldStamp = new Int32Array(terrain.nodeCount);
   }
 
