@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Building, Position } from '../../../src/components/index.js';
 import { ONE, positionOfNode } from '../../../src/index.js';
+import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { buildingBlockedLayer } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { resourceBlockedLayer } from '../../../src/systems/footprint/resource-blocked-cache.js';
-import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
 import { dynamicBlockOverlay, unstampResourceFootprint } from '../../../src/systems/index.js';
 import { standingHouse } from '../../fixtures/buildings.js';
