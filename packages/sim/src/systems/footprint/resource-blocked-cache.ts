@@ -1,5 +1,6 @@
 import { footprintCellDx } from '@open-northland/data';
 import { Position, ResourceFootprint } from '../../components/index.js';
+import { BIT_MASK, WORD_SHIFT } from '../../core/bit-words.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { CountedCells } from '../../nav/block-overlay.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
@@ -77,9 +78,6 @@ interface ResourceBlockedCache extends CountedCells {
 }
 
 const FLIP_LOG_CAP = 8192;
-const WORD_BITS = 32;
-const WORD_SHIFT = 5;
-const BIT_MASK = WORD_BITS - 1;
 
 function logFlip(cache: ResourceBlockedCache, node: NodeId): void {
   if (!cache.overflowed && cache.flips.length < FLIP_LOG_CAP) {
@@ -244,7 +242,11 @@ export type ResourceBlockFlips = 'flipped' | 'mayHaveFlipped' | 'unknown';
  * or past an overflow every node whose cell entered or left them in between, in node order. One reader
  * per world: the walk-block mask's levelling.
  */
-export function takeResourceBlockFlips(world: World, terrain: TerrainGraph, into: NodeId[]): ResourceBlockFlips {
+export function takeResourceBlockFlips(
+  world: World,
+  terrain: TerrainGraph,
+  into: NodeId[],
+): ResourceBlockFlips {
   const cache = resourceBlockedCache.get(world);
   if (cache === undefined || cache.terrain !== terrain) return 'unknown';
   const { flips, overflow } = cache;
