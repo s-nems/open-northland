@@ -14,7 +14,7 @@ import type { ErasedRegion } from '../../../src/gpu/textures/erased-frame-cache.
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { DEFAULT_SHADOW_STYLE } from '../../../src/gpu/world-batch/shadow-style.js';
 import type { DrawItem, SpriteAtlas, SpriteSheet } from '../../../src/index.js';
-import { drawItem, entity, snapshotOf } from '../../support/fixtures.js';
+import { drawItem, entity, shotAt, snapshotOf } from '../../support/fixtures.js';
 
 /**
  * A still frame (paused, or a still camera over a quiet town) must not present and bind every drawn
@@ -95,8 +95,8 @@ describe('SpritePool - an entity whose inputs held still keeps its bind', () => 
   it('binds again when the alpha moves an entity between its tick anchors', () => {
     const pool = new SpritePool(new Container(), new TextureCache(), undefined);
     const bind = vi.spyOn(LayerBinder.prototype, 'bind');
-    pool.reconcile(frameOf(snapshotOf([entity(SETTLER, 0, 0, { Projectile: {} })]), { tick: 0 }));
-    const inFlight = snapshotOf([entity(SETTLER, 0, 1, { Projectile: {} })]);
+    pool.reconcile(frameOf(snapshotOf([shotAt(SETTLER, 0, 0)]), { tick: 0 }));
+    const inFlight = snapshotOf([shotAt(SETTLER, 0, 1)]);
     pool.reconcile(frameOf(inFlight, { tick: 1, alpha: 0.25 }));
     pool.reconcile(frameOf(inFlight, { tick: 1, alpha: 0.75 }));
     expect(bind).toHaveBeenCalledTimes(3);

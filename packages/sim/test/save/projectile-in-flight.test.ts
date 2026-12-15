@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Health, Position, Projectile } from '../../src/components/index.js';
+import { Health, Projectile } from '../../src/components/index.js';
 import {
   exportSaveGame,
   parseSaveGame,
@@ -36,7 +36,6 @@ describe('save a projectile in flight', () => {
     const deer = fighterAtNode(original, 20, 10, DEER, null);
     const aim = positionOfNode(15, 10); // bare ground short of the deer
     const shot = original.world.create();
-    original.world.add(shot, Position, positionOfNode(10, 10));
     original.world.add(shot, Projectile, {
       source: shooter,
       target: deer,

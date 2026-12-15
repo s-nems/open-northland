@@ -123,7 +123,6 @@ function landShot(
   const origin = positionOfNode(from.hx, from.hy);
   const aim = positionOfNode(VICTIM.hx, VICTIM.hy);
   const shot = sim.world.create();
-  sim.world.add(shot, Position, { x: aim.x, y: aim.y });
   sim.world.add(shot, Projectile, {
     source: shooter,
     target: victim,

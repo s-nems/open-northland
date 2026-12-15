@@ -3,9 +3,9 @@ import { ONE, tileToScreen } from '../../projection/index.js';
 import { type ElevationField, elevationLiftPerUnit, terrainLiftAt } from '../../terrain/index.js';
 
 /**
- * A siege shot's drawn flight. The sim moves the stone along its release chord in equal steps, reaching
- * the aim the tick before its land tick; the render draws the same chord at the frame's own time and lifts
- * it by a parabola from the ground height at the catapult to the ground height at the landing point.
+ * A siege shot's drawn flight. The stone covers its release chord in equal steps, reaching the aim the
+ * tick before its land tick; the render draws that chord at the frame's own time and lifts it by a
+ * parabola from the ground height at the catapult to the ground height at the landing point.
  *
  * Original behavior: the lift rises `terrain at the start + 0.1 of the full height scale` above the
  * chord at mid-flight, raised wherever the path would dip under the ground, so on low ground a stone

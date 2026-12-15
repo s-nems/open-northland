@@ -97,6 +97,45 @@ export function entity(
   return { id, components: { Position: { x: tileX * ONE, y: tileY * ONE }, ...marker } };
 }
 
+/** Ticks a {@link shotAt} fixture flies its chord over, fine enough for any fraction a spec places it at. */
+const SHOT_FIXTURE_FLIGHT_TICKS = 1000;
+
+/**
+ * A shot in flight drawn at `(tileX, tileY)` in a snapshot of tick 1, {@link snapshotOf}'s default. A shot
+ * has no Position: it stands on its chord from `Projectile.originX/Y` to `aimX/Y` by its launch and land
+ * ticks, which this sets to put it at the point. The point lies on the chord; a missing origin or aim is
+ * the point itself.
+ */
+export function shotAt(
+  id: number,
+  tileX: number,
+  tileY: number,
+  projectile: Record<string, unknown> = {},
+): { id: number; components: Readonly<Record<string, unknown>> } {
+  const tile = (field: unknown, fallback: number) => (typeof field === 'number' ? field / ONE : fallback);
+  const ox = tile(projectile.originX, tileX);
+  const oy = tile(projectile.originY, tileY);
+  const ax = tile(projectile.aimX, tileX);
+  const ay = tile(projectile.aimY, tileY);
+  const chord = Math.hypot(ax - ox, ay - oy);
+  const flown = chord === 0 ? 0 : Math.hypot(tileX - ox, tileY - oy) / chord;
+  const launchTick = 1 - Math.round(flown * SHOT_FIXTURE_FLIGHT_TICKS);
+  return {
+    id,
+    components: {
+      Projectile: {
+        ...projectile,
+        originX: ox * ONE,
+        originY: oy * ONE,
+        aimX: ax * ONE,
+        aimY: ay * ONE,
+        launchTick,
+        landTick: launchTick + SHOT_FIXTURE_FLIGHT_TICKS + 1,
+      },
+    },
+  };
+}
+
 /** Canonicalized to the ascending-id order `takeSnapshot` guarantees, so a fixture cannot hand a reader
  *  a shape the sim never produces. */
 export function snapshotOf(entities: WorldSnapshot['entities'], tick = 1): WorldSnapshot {

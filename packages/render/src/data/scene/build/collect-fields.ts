@@ -5,7 +5,7 @@ import { type ElevationField, terrainLiftAt } from '../../terrain/index.js';
 import { drawPassOf, spriteDepth } from '../depth.js';
 import { type MutableDrawItem, type MutableSpriteDrawItem, newDrawItem } from '../draw-item.js';
 import type { InHouseOverlay } from '../in-house.js';
-import { BOW_LAUNCH, projectileArc } from '../projectiles/arc.js';
+import { projectileArc } from '../projectiles/arc.js';
 import { type LaunchContext, shotLookOf } from '../projectiles/launch.js';
 import { SIGNPOST_BOARD_FRAMES, signpostBoardSteps, signpostBoards } from '../signpost-boards.js';
 import {
@@ -234,12 +234,12 @@ export function assignProjectileArc(
   launch: LaunchContext,
 ): number {
   const to = readProjectileAim(components);
-  if (to === null) return 0;
-  const raw = readProjectileOrigin(components);
+  const from = readProjectileOrigin(components);
+  if (to === null || from === null) return 0;
   const aim = { x: to.x / ONE, y: to.y / ONE };
-  const origin = raw === null ? null : { x: raw.x / ONE, y: raw.y / ONE };
-  const look = origin === null ? undefined : shotLookOf(launch, ref, components, origin, aim);
-  const arc = projectileArc(current, aim, origin, look?.launch ?? BOW_LAUNCH);
+  const origin = { x: from.x / ONE, y: from.y / ONE };
+  const look = shotLookOf(launch, ref, components, origin, aim);
+  const arc = projectileArc(current, aim, origin, look.launch);
   item.x = arc.x;
   item.y = arc.y;
   item.rotation = arc.rotation;

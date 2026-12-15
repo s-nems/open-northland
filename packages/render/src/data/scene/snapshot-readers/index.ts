@@ -6,6 +6,7 @@ export {
   readProjectileCover,
   readProjectileMunition,
   readProjectileOrigin,
+  readProjectilePositionAt,
   readProjectileSiege,
 } from './projectile-readers.js';
 export {

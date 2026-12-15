@@ -25,15 +25,7 @@ import {
   setPeaceTime,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import {
-  type Fixed,
-  fx,
-  nodeOfPosition,
-  ONE,
-  positionOfNode,
-  Simulation,
-  TICKS_PER_SECOND,
-} from '../../../src/index.js';
+import { fx, nodeOfPosition, ONE, positionOfNode, Simulation, TICKS_PER_SECOND } from '../../../src/index.js';
 import { hexNeighboursOf } from '../../../src/nav/halfcell.js';
 import { combatSystem } from '../../../src/systems/conflict/combat.js';
 import { projectileSystem } from '../../../src/systems/conflict/projectile.js';
@@ -114,9 +106,6 @@ const BOW_MAIN_TYPE = 6;
  *  release tick counting toward them, strikes 15 ticks after it. */
 const SHOT_TILES = 8;
 const SHOT_LAND_TICKS = 15;
-/** The chord's first step: the shot reaches its aim the tick before it lands, so the chord is split in
- *  one tick fewer than the wait for the strike. */
-const FIRST_STEP: Fixed = fx.mulDiv(fx.fromInt(SHOT_TILES), fx.fromInt(1), fx.fromInt(SHOT_LAND_TICKS - 1));
 
 function content(): ContentSet {
   return parseContentSet(
@@ -304,19 +293,6 @@ describe('projectiles - launch at the release frame, no instant hit', () => {
     expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP);
   });
 
-  it('rests at the bow for its launch tick, then advances one step per tick after it', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
-    marksmanAt(sim, 0, 0);
-    fighterAt(sim, 8, 0, FRANK, IDLE); // 16 nodes - in band
-
-    stepToLaunch(sim);
-    const shot = shotInFlight(sim);
-    expect(sim.world.get(shot, Position).x).toBe(fx.fromInt(0)); // the archer's own cell
-
-    sim.step();
-    expect(sim.world.get(shot, Position).x).toBe(FIRST_STEP); // and only now it flies
-  });
-
   it('flies the map points times 8 over its speed, and strikes one tick short of it', () => {
     const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
     marksmanAt(sim, 0, 0);
@@ -327,7 +303,6 @@ describe('projectiles - launch at the release frame, no instant hit', () => {
     const { launchTick, landTick } = sim.world.get(shot, Projectile);
     expect(landTick - launchTick).toBe(SHOT_LAND_TICKS);
     while (sim.tick < landTick - 1) sim.step();
-    expect(sim.world.get(shot, Position).x).toBe(fx.fromInt(SHOT_TILES)); // held at the aim for one snapshot
     expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP);
     sim.step();
     expect(sim.world.isAlive(shot)).toBe(false);
@@ -336,31 +311,22 @@ describe('projectiles - launch at the release frame, no instant hit', () => {
 });
 
 describe('projectiles - frozen flight chord + on-contact damage', () => {
-  it('travels straight toward the target at the mapped speed (fixed-point, exact on a same-row shot)', () => {
+  it('freezes its chord at release, from the archer to the target, and has no place of its own', () => {
     const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
     marksmanAt(sim, 0, 0);
     const target = fighterAt(sim, 8, 0, FRANK, IDLE); // 16 nodes - in band
 
     stepToLaunch(sim);
     const shot = shotInFlight(sim);
-    const before = sim.world.get(shot, Position);
-    const x0 = before.x;
-    const y0 = before.y;
-    // The launch point is frozen on the payload (the render's ballistic-arc chord start) - the ARCHER's
-    // cell (0,0), where the shot also still rests on its launch tick.
-    expect(sim.world.get(shot, Projectile).originX).toBe(fx.fromInt(0));
-    expect(sim.world.get(shot, Projectile).originY).toBe(fx.fromInt(0));
-    expect(sim.world.get(shot, Projectile).aimX).toBe(fx.fromInt(8));
-    expect(sim.world.get(shot, Projectile).aimY).toBe(fx.fromInt(0));
-    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP); // in flight, not yet landed
-
     sim.step();
-    const after = sim.world.get(shot, Position);
-    // A due-east shot advances along x and never drifts off the target's row.
-    expect(after.x).toBe(fx.add(x0, FIRST_STEP));
-    expect(after.y).toBe(y0);
-    expect(after.y).toBe(sim.world.get(target, Position).y);
-    expect(sim.world.get(shot, Projectile).originX).toBe(fx.fromInt(0)); // origin stays frozen mid-flight
+    expect(sim.world.get(shot, Projectile)).toMatchObject({
+      originX: fx.fromInt(0),
+      originY: fx.fromInt(0),
+      aimX: fx.fromInt(8),
+      aimY: fx.fromInt(0),
+    });
+    expect(sim.world.has(shot, Position)).toBe(false);
+    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP); // in flight, not yet landed
   });
 
   it('comes down where the target stood and misses a target that stepped away', () => {
@@ -618,7 +584,6 @@ describe('projectiles - frozen flight chord + on-contact damage', () => {
     const victim = fighterAt(sim, 8, 0, VIKING, IDLE);
     const aim = sim.world.get(victim, Position);
     const shot = sim.world.create();
-    sim.world.add(shot, Position, { x: aim.x, y: aim.y });
     sim.world.add(shot, Projectile, {
       source: tower,
       target: victim,
@@ -645,24 +610,6 @@ describe('projectiles - frozen flight chord + on-contact damage', () => {
     const units = sim.world.get(victim, SettlerProgress).experience.get(FIGHT_EXPERIENCE_TYPE.PERSONAL) ?? 0;
     const cadence = SHELTER_SHOT_PERIOD_TICKS / TICKS_PER_SECOND;
     expect(units / FIGHT_EXPERIENCE_UNITS_PER_POINT).toBe(cadence * TAKEN_POINTS_PER_SECOND);
-  });
-
-  it('snapshots the arrow at its aim before resolving contact', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
-    marksmanAt(sim, 0, 0);
-    const target = fighterAt(sim, 8, 0, FRANK, IDLE);
-
-    stepToLaunch(sim);
-    const shot = shotInFlight(sim);
-    for (let i = 0; i < 20 && sim.world.get(shot, Position).x !== fx.fromInt(8); i++) sim.step();
-
-    expect(sim.world.isAlive(shot)).toBe(true);
-    expect(sim.world.get(shot, Position)).toEqual({ x: fx.fromInt(8), y: fx.fromInt(0) });
-    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP);
-
-    sim.step();
-    expect(sim.world.isAlive(shot)).toBe(false);
-    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP - BOW_DAMAGE);
   });
 });
 
@@ -780,7 +727,6 @@ describe('projectiles - area shots', () => {
     const from = sim.world.get(shooter, Position);
     const aim = positionOfNode(AIM.hx, AIM.hy);
     const p = sim.world.create();
-    sim.world.add(p, Position, { x: aim.x, y: aim.y });
     sim.world.add(p, Projectile, {
       source: shooter,
       target,
@@ -947,7 +893,6 @@ describe('projectiles - a lobby peace', () => {
     setPeaceTime(sim.world, sim.tick, PEACE_UNTIL, [OWN, PARTNER]);
     const aim = sim.world.get(enemy, Position);
     const p = sim.world.create();
-    sim.world.add(p, Position, { x: aim.x, y: aim.y });
     sim.world.add(p, Projectile, {
       source: shooter,
       target: enemy,
@@ -986,7 +931,6 @@ describe('projectiles - the damage rules', () => {
     const enemy = fighterAt(sim, 8, 2, FRANK, IDLE);
     const aim = sim.world.get(enemy, Position);
     const p = sim.world.create();
-    sim.world.add(p, Position, { x: aim.x, y: aim.y });
     sim.world.add(p, Projectile, {
       source: shooter,
       target: enemy,
@@ -1022,7 +966,6 @@ describe('projectiles - the first thing on the landing point', () => {
     const second = fighterAt(sim, 8, 2, FRANK, IDLE);
     const aim = sim.world.get(first, Position);
     const shot = sim.world.create();
-    sim.world.add(shot, Position, { x: aim.x, y: aim.y });
     sim.world.add(shot, Projectile, {
       source: shooter,
       target: second,

@@ -9,50 +9,38 @@ import {
 import { projectileArc } from '../../../../src/data/scene/projectiles/arc.js';
 import { headingValency } from '../../../../src/data/sprites/index.js';
 import { buildScene, ONE, tileToScreen } from '../../../../src/index.js';
-import { entity, FLAT_3x2, snapshotOf } from '../../../support/fixtures.js';
+import { entity, FLAT_3x2, shotAt, snapshotOf } from '../../../support/fixtures.js';
 
 describe('buildScene - projectile arc & aim', () => {
-  it('classifies an in-flight Projectile and aims its rotation at the target', () => {
-    // A target one column east makes the screen heading (+x, 0), which is 0 rad.
-    const shot = entity(1, 1, 1, {
-      Projectile: {
-        target: 2,
-        source: 3,
-        damage: 34,
-        speed: 8,
-        munitionType: 1,
-        aimX: 2 * ONE,
-        aimY: ONE,
-      },
-    });
-    const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
-    const scene = buildScene(snapshotOf([shot, target]), FLAT_3x2);
-    const arrow = scene.find((d) => d.kind === 'projectile');
-    expect(arrow?.ref).toBe(1);
-    expect(arrow?.rotation).toBeCloseTo(0);
+  it('draws a shot on its chord by the snapshot tick, reaching the aim the tick before it lands', () => {
+    const chord = { originX: 0, originY: ONE, aimX: 2 * ONE, aimY: ONE, launchTick: 10, landTick: 15 };
+    const drawnAt = (tick: number) =>
+      buildScene(snapshotOf([{ id: 1, components: { Projectile: chord } }], tick), FLAT_3x2).find(
+        (d) => d.kind === 'projectile',
+      );
+    const from = tileToScreen(0, 1);
+    const to = tileToScreen(2, 1);
+    expect(drawnAt(10)?.x).toBeCloseTo(from.x);
+    expect(drawnAt(12)?.x).toBeCloseTo((from.x + to.x) / 2);
+    expect(drawnAt(14)?.x).toBeCloseTo(to.x);
   });
 
-  it('a projectile with no readable frozen aim draws with no rotation (never a throw)', () => {
-    const shot = entity(1, 1, 1, {
-      Projectile: { target: 99, source: 3, damage: 34, speed: 8, munitionType: 1 },
-    });
-    const scene = buildScene(snapshotOf([shot]), FLAT_3x2);
-    expect(scene.find((d) => d.kind === 'projectile')?.rotation).toBeUndefined();
+  it('draws nothing for a shot whose chord is unreadable (never a throw)', () => {
+    const shot = { id: 1, components: { Projectile: { target: 99, source: 3, munitionType: 1 } } };
+    expect(buildScene(snapshotOf([shot]), FLAT_3x2).some((d) => d.kind === 'projectile')).toBe(false);
   });
 
   function projectileFrom(target: number, ox: number, oy: number, ax = 2, ay = 1): Record<string, unknown> {
     return {
-      Projectile: {
-        target,
-        source: 3,
-        damage: 34,
-        speed: 8,
-        munitionType: 1,
-        originX: ox * ONE,
-        originY: oy * ONE,
-        aimX: ax * ONE,
-        aimY: ay * ONE,
-      },
+      target,
+      source: 3,
+      damage: 34,
+      speed: 8,
+      munitionType: 1,
+      originX: ox * ONE,
+      originY: oy * ONE,
+      aimX: ax * ONE,
+      aimY: ay * ONE,
     };
   }
 
@@ -62,13 +50,11 @@ describe('buildScene - projectile arc & aim', () => {
   it('lobs a projectile with a readable origin: peak lift at mid-chord, depth untouched', () => {
     // Origin (0,1) to target (2,1) is a 2-cell chord of 136 px, and the shot sits exactly halfway, so
     // p = 0.5: the lob stands at its peak and the tangent only follows the bow-to-torso drop.
-    const shot = entity(1, 1, 1, projectileFrom(2, 0, 1));
+    const shot = shotAt(1, 1, 1, projectileFrom(2, 0, 1));
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
-    // A control shot with no readable origin, and so no arc, on the same cell: the arc must ride the
-    // lift channel only, or mid-lob occlusion order reshuffles.
-    const flatShot = entity(4, 1, 1, {
-      Projectile: { target: 2, source: 3, damage: 34, speed: 8, munitionType: 1 },
-    });
+    // A control shot with no chord, and so no arc, on the same cell: the arc must ride the lift channel
+    // only, or mid-lob occlusion order reshuffles.
+    const flatShot = shotAt(4, 1, 1);
     const scene = buildScene(snapshotOf([shot, target, flatShot]), FLAT_3x2);
     const arrow = scene.find((d) => d.kind === 'projectile' && d.ref === 1);
     const chord = tileToScreen(2, 1).x - tileToScreen(0, 1).x;
@@ -81,7 +67,7 @@ describe('buildScene - projectile arc & aim', () => {
   it('caps the lob peak on a long chord (a max-range shot must not leave the screen)', () => {
     // A 12-cell chord of 816 px has a fractional peak of ~98 px, over the cap, and the shot sits at
     // mid-flight.
-    const shot = entity(1, 6, 1, projectileFrom(2, 0, 1, 12, 1));
+    const shot = shotAt(1, 6, 1, projectileFrom(2, 0, 1, 12, 1));
     const target = entity(2, 12, 1, { Settler: { tribe: 0 } });
     const scene = buildScene(snapshotOf([shot, target]), FLAT_3x2);
     const chord = tileToScreen(12, 1).x - tileToScreen(0, 1).x;
@@ -94,7 +80,7 @@ describe('buildScene - projectile arc & aim', () => {
   it('leaves the bow at hand height and comes down at the torso, never at the feet', () => {
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
     const liftAt = (x: number) =>
-      buildScene(snapshotOf([entity(1, x, 1, projectileFrom(2, 0, 1)), target]), FLAT_3x2).find(
+      buildScene(snapshotOf([shotAt(1, x, 1, projectileFrom(2, 0, 1)), target]), FLAT_3x2).find(
         (d) => d.kind === 'projectile',
       )?.lift;
     expect(liftAt(0)).toBeCloseTo(BOW_LAUNCH_HEIGHT_PX);
@@ -108,8 +94,7 @@ describe('buildScene - projectile arc & aim', () => {
     oy: number,
     cover: number,
   ): Record<string, unknown> {
-    const payload = projectileFrom(target, ox, oy);
-    return { Projectile: { ...(payload.Projectile as Record<string, unknown>), cover } };
+    return { ...projectileFrom(target, ox, oy), cover };
   }
 
   it('leaves from its launch spot off the release point and still comes down on the aim', () => {
@@ -136,13 +121,13 @@ describe('buildScene - projectile arc & aim', () => {
     // height s.
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
     const bowScene = buildScene(
-      snapshotOf([entity(1, 0, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
+      snapshotOf([shotAt(1, 0, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
       FLAT_3x2,
     );
     expect(bowScene.find((d) => d.kind === 'projectile')?.lift).toBeCloseTo(COVER_LAUNCH_HEIGHT_PX);
 
     const nearScene = buildScene(
-      snapshotOf([entity(1, 1.8, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
+      snapshotOf([shotAt(1, 1.8, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
       FLAT_3x2,
     );
     const spent = SHOT_STRIKE_HEIGHT_PX + (COVER_LAUNCH_HEIGHT_PX - SHOT_STRIKE_HEIGHT_PX) * (1 - 0.9 ** 2);
@@ -152,11 +137,11 @@ describe('buildScene - projectile arc & aim', () => {
   it('never tilts a garrison shot nose-UP: it leaves the gallery level and only steepens downward', () => {
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
     const near = buildScene(
-      snapshotOf([entity(1, 0.5, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
+      snapshotOf([shotAt(1, 0.5, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
       FLAT_3x2,
     );
     const far = buildScene(
-      snapshotOf([entity(1, 1.5, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
+      snapshotOf([shotAt(1, 1.5, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
       FLAT_3x2,
     );
     // Eastbound, so screen-down is a positive rotation: nose already dipping, and dipping harder later.
@@ -169,7 +154,7 @@ describe('buildScene - projectile arc & aim', () => {
   it('tilts a descending projectile nose-DOWN along the arc tangent past mid-flight', () => {
     // Three quarters of the way along the chord the parabola is falling, so an eastbound shot's heading
     // tilts screen-down into a positive rotation instead of the flat 0.
-    const shot = entity(1, 1.5, 1, projectileFrom(2, 0, 1));
+    const shot = shotAt(1, 1.5, 1, projectileFrom(2, 0, 1));
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
     const scene = buildScene(snapshotOf([shot, target]), FLAT_3x2);
     const arrow = scene.find((d) => d.kind === 'projectile');
@@ -181,26 +166,22 @@ describe('buildScene - projectile arc & aim', () => {
    *  readers see the exact shape a snapshot carries. */
   function bowShot(ox: number, oy: number, ax: number, ay: number): Record<string, unknown> {
     return {
-      Projectile: {
-        source: 3,
-        target: 2,
-        player: 0,
-        hitSelf: false,
-        area: false,
-        damage: { '1': 34 },
-        hitSounds: {},
-        weaponMainType: 6,
-        missSounds: {},
-        munitionType: 1,
-        originX: ox * ONE,
-        originY: oy * ONE,
-        aimX: ax * ONE,
-        aimY: ay * ONE,
-        cover: null,
-        launchTick: 10,
-        landTick: 20,
-        impact: null,
-      },
+      source: 3,
+      target: 2,
+      player: 0,
+      hitSelf: false,
+      area: false,
+      damage: { '1': 34 },
+      hitSounds: {},
+      weaponMainType: 6,
+      missSounds: {},
+      munitionType: 1,
+      originX: ox * ONE,
+      originY: oy * ONE,
+      aimX: ax * ONE,
+      aimY: ay * ONE,
+      cover: null,
+      impact: null,
     };
   }
 
@@ -209,7 +190,7 @@ describe('buildScene - projectile arc & aim', () => {
     // is valency 8, its neighbours above and below 10 and 6.
     const target = entity(2, 6, 1, { Settler: { tribe: 0 } });
     const drawAt = (x: number) =>
-      buildScene(snapshotOf([entity(1, x, 1, bowShot(0, 1, 6, 1)), target]), FLAT_3x2).find(
+      buildScene(snapshotOf([shotAt(1, x, 1, bowShot(0, 1, 6, 1)), target]), FLAT_3x2).find(
         (d) => d.kind === 'projectile',
       );
     const rising = drawAt(0.6);
@@ -228,7 +209,7 @@ describe('buildScene - projectile arc & aim', () => {
   it('keeps a multi-row diagonal on one projected chord instead of following the stagger wave', () => {
     const aim = entity(2, 4, 4, { Settler: { tribe: 0 } });
     const drawAt = (x: number, y: number) => {
-      const shot = entity(1, x, y, projectileFrom(2, 0, 0, 4, 4));
+      const shot = shotAt(1, x, y, projectileFrom(2, 0, 0, 4, 4));
       return buildScene(snapshotOf([shot, aim]), FLAT_3x2).find((d) => d.kind === 'projectile');
     };
     const quarter = drawAt(1, 1);

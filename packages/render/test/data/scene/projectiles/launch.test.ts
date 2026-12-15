@@ -9,7 +9,7 @@ import {
   ShotLaunches,
 } from '../../../../src/data/scene/projectiles/launch.js';
 import { ONE } from '../../../../src/index.js';
-import { entity, snapshotOf } from '../../../support/fixtures.js';
+import { entity, shotAt, snapshotOf } from '../../../support/fixtures.js';
 
 /** Render facings in the `CR_Hum_Body` order: 4 is east, 7 north. */
 const EAST = 4;
@@ -35,19 +35,16 @@ describe('shot launch', () => {
 
   it("leaves a garrison shot from its building's measured post, else from the default height", () => {
     const tower = entity(20, 1, 1, { Building: { buildingType: 40, look: TOWER_LOOK } });
-    const shot = entity(21, 1, 1, {
-      Projectile: {
-        source: 20,
-        target: null,
-        munitionType: 1,
-        originX: ONE,
-        originY: ONE,
-        aimX: 5 * ONE,
-        aimY: ONE,
-        cover: 20,
-        launchTick: 5,
-        impact: null,
-      },
+    const shot = shotAt(21, 1, 1, {
+      source: 20,
+      target: null,
+      munitionType: 1,
+      originX: ONE,
+      originY: ONE,
+      aimX: 5 * ONE,
+      aimY: ONE,
+      cover: 20,
+      impact: null,
     });
     const post: FiringPost = { x: 0, y: -210, halfWidth: 40 };
     const liftWith = (found: FiringPost | undefined) =>
@@ -76,19 +73,16 @@ describe('shot launch', () => {
   it('keeps a deck shot leaving from its first spot when the ship turns and the bowman dies', () => {
     const ship = (gfxFacing: number) => entity(10, 1, 1, { Vehicle: { facing: gfxFacing } });
     const bowman = { id: 11, components: { Rider: { vehicle: 10, boarding: false, leaving: null } } };
-    const shot = entity(12, 1, 1, {
-      Projectile: {
-        source: 11,
-        target: null,
-        munitionType: 1,
-        originX: ONE,
-        originY: ONE,
-        aimX: 9 * ONE,
-        aimY: ONE,
-        cover: null,
-        launchTick: 5,
-        impact: null,
-      },
+    const shot = shotAt(12, 1, 1, {
+      source: 11,
+      target: null,
+      munitionType: 1,
+      originX: ONE,
+      originY: ONE,
+      aimX: 9 * ONE,
+      aimY: ONE,
+      cover: null,
+      impact: null,
     });
     const arrowAt = (snapshot: ReturnType<typeof snapshotOf>, incremental?: IncrementalScene) => {
       const arrow = collectSpriteScene(snapshot, {}, undefined, undefined, incremental).items.find(
@@ -115,19 +109,16 @@ describe('shot launch', () => {
       Settler: { tribe: TRIBE, jobType: SOLDIER },
       Equipment: { weapon: { goodType: LONG_BOW_GOOD, degreeOfUse: 0 } },
     });
-    const shot = entity(31, 1, 1, {
-      Projectile: {
-        source: 30,
-        target: null,
-        munitionType: 1,
-        originX: ONE,
-        originY: ONE,
-        aimX: 9 * ONE,
-        aimY: ONE,
-        cover: null,
-        launchTick: 5,
-        impact: null,
-      },
+    const shot = shotAt(31, 1, 1, {
+      source: 30,
+      target: null,
+      munitionType: 1,
+      originX: ONE,
+      originY: ONE,
+      aimX: 9 * ONE,
+      aimY: ONE,
+      cover: null,
+      impact: null,
     });
     const shapeIn = (snapshot: ReturnType<typeof snapshotOf>, incremental?: IncrementalScene) =>
       collectSpriteScene(

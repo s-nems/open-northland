@@ -1,6 +1,7 @@
 import {
   collectPositioned,
   type EntitySnapshot,
+  entitiesWith,
   entityById,
   isPositioned,
   type TileBox,
@@ -43,6 +44,7 @@ export function emitEntities(
       const entity = candidates[i];
       if (entity !== undefined) emit(entity, true);
     }
+    emitShotsInFlight(snapshot, (shot) => emit(shot, false));
     // The portrait subjects may sit outside the queried box.
     const force = (ref: number | undefined): void => {
       if (ref === undefined || collected.has(ref)) return;
@@ -69,6 +71,15 @@ export function emitEntities(
   }
   for (const entity of snapshot.entities) emit(entity, false);
   return collected;
+}
+
+/**
+ * Hand `emit` every shot in flight. A shot has no Position for a box query to find, so a build passes
+ * over all of them and the emitter culls each where its chord puts it; a shot is live while it flies.
+ */
+export function emitShotsInFlight(snapshot: WorldSnapshot, emit: (shot: EntitySnapshot) => void): void {
+  const shots = entitiesWith(snapshot, 'Projectile');
+  for (let i = 0; i < shots.length; i++) emit(shots[i] as EntitySnapshot);
 }
 
 /**

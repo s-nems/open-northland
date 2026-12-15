@@ -1561,7 +1561,6 @@ describe('the scatter roll', () => {
 
 describe('the ground burst', () => {
   it('flies distance * 8 / speed ticks along its chord, then bursts once with the weapon smoke', () => {
-    // The stone follows the arrow's rule: it sits on the aim the tick before its land tick.
     const s = sim(grass(40, 10));
     const catapult = catapultAt(s, 6, 8, P1);
     const house = houseAt(s, 22, 8, P2, TOUGH_HOUSE); // 16 map points east
@@ -1575,16 +1574,13 @@ describe('the ground burst', () => {
     const { launchTick, landTick } = s.world.get(stone, Projectile);
     // The release tick counts toward the flight, so the stone strikes one tick short of it.
     expect(landTick - launchTick).toBe(SIXTEEN_POINT_FLIGHT_TICKS - 1);
-    const origin = positionOfNode(6, 8);
-    const aim = positionOfNode(22, 8);
-    while (s.tick < landTick - 1) {
-      s.step();
-      const at = s.world.get(stone, Position);
-      expect(at.y).toBe(origin.y);
-      expect(at.x).toBeGreaterThan(origin.x);
-      expect(at.x).toBeLessThanOrEqual(aim.x);
-    }
-    expect(s.world.get(stone, Position)).toEqual(aim); // on the aim, held for the drawn last segment
+    expect(s.world.get(stone, Projectile)).toMatchObject({
+      originX: positionOfNode(6, 8).x,
+      aimX: positionOfNode(22, 8).x,
+      aimY: positionOfNode(22, 8).y,
+    });
+    while (s.tick < landTick - 1) s.step();
+    expect(s.world.has(stone, Projectile)).toBe(true);
     s.step();
     expect(s.world.has(stone, Projectile)).toBe(false);
     expect(s.events.current().filter((ev) => ev.kind === 'groundBurst')).toEqual([
@@ -1649,7 +1645,6 @@ describe('the ground burst', () => {
     s.world.add(inside, Resting, { at: house });
     const aim = positionOfNode(22, 8);
     const stone = s.world.create();
-    s.world.add(stone, Position, { x: aim.x, y: aim.y });
     s.world.add(stone, Projectile, {
       source: shooter,
       target: null,

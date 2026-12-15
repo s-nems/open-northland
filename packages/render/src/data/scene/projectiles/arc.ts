@@ -74,24 +74,16 @@ interface ArcSample {
  * The drawn chord starts at `launch`'s offset from the projected origin, so a shot leaves from its own spot
  * on a firing level or a deck and still lands on the aim.
  *
- * Without a readable `origin`, or on a degenerate chord, the arrow points straight at the aim and flies
- * flat at the strike height from its ordinarily projected current point.
+ * On a degenerate chord the arrow flies flat at the strike height from its projected current point.
  */
 export function projectileArc(
   current: { x: number; y: number },
   aim: { x: number; y: number },
-  origin: { x: number; y: number } | null,
+  origin: { x: number; y: number },
   launch: ShotLaunch,
 ): ProjectileArc {
   const currentScreen = tileToScreen(current.x, current.y);
   const aimScreen = tileToScreen(aim.x, aim.y);
-  if (origin === null) {
-    return {
-      ...currentScreen,
-      lift: SHOT_STRIKE_HEIGHT_PX,
-      rotation: Math.atan2(aimScreen.y - currentScreen.y, aimScreen.x - currentScreen.x),
-    };
-  }
 
   const mapDx = aim.x - origin.x;
   const mapDy = aim.y - origin.y;

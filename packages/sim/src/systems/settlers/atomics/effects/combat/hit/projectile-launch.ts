@@ -151,7 +151,6 @@ export function looseProjectile(world: World, ctx: SystemContext, shot: LooseSho
   const from = shot.from ?? world.tryGet(shot.source, Position);
   if (from === undefined) return;
   const p = world.create();
-  world.add(p, Position, { x: from.x, y: from.y });
   world.add(p, Projectile, {
     source: shot.source,
     target: shot.target,
@@ -167,10 +166,10 @@ export function looseProjectile(world: World, ctx: SystemContext, shot: LooseSho
     ...(shot.frostOnHitPct !== undefined ? { frostOnHitPct: shot.frostOnHitPct } : {}),
     missSounds: { ...shot.weapon.missSounds },
     munitionType: shot.weapon.munitionType,
-    // Frozen at release: the render's ballistic-arc origin and the landing blow's direction.
+    // Frozen at release: the flight's start and the landing blow's direction.
     originX: from.x,
     originY: from.y,
-    // Both the sim and render follow this release-time chord; a runner cannot bend an arrow in flight.
+    // The release-time chord the drawn flight follows; a runner cannot bend an arrow in flight.
     aimX: shot.aim.x,
     aimY: shot.aim.y,
     cover: shot.cover,

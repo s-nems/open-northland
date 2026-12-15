@@ -36,12 +36,18 @@ import {
 } from '../settler-pose.js';
 import { signpostLinkIds } from '../signpost-boards.js';
 import { isIndoorSettler, targetPositionsOf } from '../snapshot-index.js';
-import { classify, type PlayedJobOf, readPosition, vehicleDrawTile } from '../snapshot-readers/index.js';
+import {
+  classify,
+  type PlayedJobOf,
+  readPosition,
+  readProjectilePositionAt,
+  vehicleDrawTile,
+} from '../snapshot-readers/index.js';
 import { pushEffectItems, pushGhostItems } from './collect-fields.js';
 import { CullAnchors } from './cull-anchors.js';
 import type { SpriteDepthOrder } from './depth-order.js';
 import { DrawList } from './draw-list.js';
-import { anchorTileBox, emitEntities } from './entity-source.js';
+import { anchorTileBox, emitEntities, emitShotsInFlight } from './entity-source.js';
 import { assembleItem, type SceneBuild } from './item-assembly.js';
 import { isSelfContainedKind, type OwnItems, ownsItsItem, type SceneItemMemo } from './item-memo.js';
 import { collectRebuiltPositioned, type TouchedIds, touchedIdsOf } from './scene-feeds.js';
@@ -463,7 +469,11 @@ function collectScene(
     if (kind === null) return;
     const aboard =
       kind === 'settler' && keepAboardRiders === true ? aboardVehicleOf(snapshot, components) : null;
-    const pos = readPosition(components) ?? (aboard === null ? null : readPosition(aboard.components));
+    // A shot in flight has no Position: it draws where its chord puts it at this snapshot's tick.
+    const pos =
+      kind === 'projectile'
+        ? readProjectilePositionAt(components, snapshot.tick)
+        : (readPosition(components) ?? (aboard === null ? null : readPosition(aboard.components)));
     if (pos === null) return;
     if (collects) collected.add(entity.id);
     // An indoor settler stays live and pooled but draws nothing, unless kept or forced here - or unless
@@ -635,6 +645,7 @@ function collectScene(
           emit(entity, true, previous);
         }
       }
+      emitShotsInFlight(snapshot, (shot) => emit(shot, false, previous));
     } else {
       incremental.anchors.reset();
       // The kinds rebuilt every build, then the self-contained entities the deltas touched since.
@@ -643,6 +654,7 @@ function collectScene(
         const entity = rebuiltCandidates[i];
         if (entity !== undefined) emit(entity, true);
       }
+      emitShotsInFlight(snapshot, (shot) => emit(shot, false));
     }
     const emitTouched = (id: number): void => {
       const entity = entityById(snapshot, id);

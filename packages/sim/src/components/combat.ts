@@ -151,10 +151,10 @@ export interface AttackLeash {
 }
 
 /**
- * A projectile in flight - a first-class entity carrying a `Position` advanced each tick toward the point
- * frozen at release. Original behavior: a shot is aimed at a point, not at a victim, and on landing it
- * strikes whatever stands there, its damage resolved then against that victim's armor. A shooter that died
- * meanwhile still lands its arrow.
+ * A projectile in flight, an entity without a `Position`: no rule reads where it is before it lands, so
+ * only the presentation places it on its chord, by its launch and land ticks. Original behavior: a shot is
+ * aimed at a point, not at a victim, and on landing it strikes whatever stands there, its damage resolved
+ * then against that victim's armor. A shooter that died meanwhile still lands its arrow.
  */
 export const Projectile = defineComponent<{
   source: Entity;
@@ -193,14 +193,13 @@ export const Projectile = defineComponent<{
    *  comes from. */
   originX: Fixed;
   originY: Fixed;
-  /** Where the shot comes down, frozen at release. Sim flight and render presentation share this one
-   *  chord. */
+  /** Where the shot comes down, frozen at release. */
   aimX: Fixed;
   aimY: Fixed;
   /** The defence-mode building that fired the shot itself, read only by the render. */
   cover: Entity | null;
-  /** The tick the string was loosed on; the flight rests at the bow through it, so a shot is observable at
-   *  its launch point. */
+  /** The tick the string was loosed on. The drawn flight rests at the bow through it and reaches the aim
+   *  the tick before {@link landTick}. */
   launchTick: number;
   /** The tick the shot comes down and strikes: {@link launchTick} plus its flight time. */
   landTick: number;

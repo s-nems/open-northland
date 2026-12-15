@@ -527,7 +527,6 @@ function fire(
   const impactAt = scatter(ctx, terrain, here, aim, skill, weapon.maxRange);
   const impact = positionOfNode(impactAt.hx, impactAt.hy);
   const shot = world.create();
-  world.add(shot, Position, { x: from.x, y: from.y });
   world.add(shot, Projectile, {
     source: commander,
     target: attack.target.kind === 'entity' ? attack.target.entity : null,

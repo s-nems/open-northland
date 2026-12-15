@@ -11,7 +11,7 @@ import { SNAP_DISTANCE } from '../../../src/gpu/sprite-pool/presentation/motion.
 import type { SettlerCharacter, SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { LookArt } from '../../../src/index.js';
-import { entity, lookBinding, snapshotOf } from '../../support/fixtures.js';
+import { entity, lookBinding, shotAt, snapshotOf } from '../../support/fixtures.js';
 
 /**
  * The detach and paletted-placement passes iterate the pool's `attached` set, so the layer's child count
@@ -165,9 +165,9 @@ function settler(
   return entity(id, col, row, { Settler: { tribe: 0 }, ...extra });
 }
 
-/** `Projectile` + `Position` is all the scene collector needs to classify a projectile. */
+/** A shot in flight resting on `(col, row)`. */
 function projectile(id: number, col: number, row: number): ReturnType<typeof entity> {
-  return entity(id, col, row, { Projectile: {} });
+  return shotAt(id, col, row);
 }
 
 function anchorAt(pool: SpritePool, ref: number): { x: number; y: number } {
@@ -401,18 +401,16 @@ describe('SpritePool - a projectile glides across a catch-up frame', () => {
 
 describe('SpritePool - a projectile turns between tick anchors', () => {
   function arcingProjectile(id: number, col: number): ReturnType<typeof entity> {
-    return entity(id, col, 0, {
-      Projectile: {
-        target: 99,
-        source: 3,
-        damage: 34,
-        speed: 8,
-        munitionType: 1,
-        originX: 0,
-        originY: 0,
-        aimX: 2 * ONE,
-        aimY: 0,
-      },
+    return shotAt(id, col, 0, {
+      target: 99,
+      source: 3,
+      damage: 34,
+      speed: 8,
+      munitionType: 1,
+      originX: 0,
+      originY: 0,
+      aimX: 2 * ONE,
+      aimY: 0,
     });
   }
 
@@ -453,17 +451,22 @@ describe('SpritePool - a walker steps where an arrow glides', () => {
 
     pool.reconcile({ ...poolFrame(snapshotOf(start), FRAMES_EVERYTHING), tick: 0 });
     const from = anchorAt(pool, 1);
+    const shotFrom = anchorAt(pool, 2);
 
-    // Settler 3 is first sighted at the destination, so its anchor marks where the tick ends.
+    // Settler 3 and shot 4 are first sighted at the destination, so their anchors mark where the tick ends.
     pool.reconcile({
-      ...poolFrame(snapshotOf([settler(1, 0, 1), projectile(2, 0, 1), settler(3, 0, 1)]), FRAMES_EVERYTHING),
+      ...poolFrame(
+        snapshotOf([settler(1, 0, 1), projectile(2, 0, 1), settler(3, 0, 1), projectile(4, 0, 1)]),
+        FRAMES_EVERYTHING,
+      ),
       tick: 1,
       alpha: 0.5,
     });
     const to = anchorAt(pool, 3);
+    const shotTo = anchorAt(pool, 4);
     expect(to).not.toEqual(from); // a still tick would draw both at one place and prove nothing
     expect(anchorAt(pool, 1)).toEqual(to);
-    expect(anchorAt(pool, 2)).toEqual({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 });
+    expect(anchorAt(pool, 2)).toEqual({ x: (shotFrom.x + shotTo.x) / 2, y: (shotFrom.y + shotTo.y) / 2 });
   });
 });
 

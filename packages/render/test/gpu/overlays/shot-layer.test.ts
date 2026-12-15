@@ -7,7 +7,7 @@ import { ShotLayer } from '../../../src/gpu/overlays/shot-layer.js';
 import { resolveLayers } from '../../../src/gpu/sprite-pool/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
-import { drawItem, drawnGeometry, entity, snapshotOf } from '../../support/fixtures.js';
+import { drawItem, drawnGeometry, snapshotOf } from '../../support/fixtures.js';
 
 /**
  * A siege shot's presentation: the stone on the pool's one-tick lag, its trail outliving the landing,
@@ -63,18 +63,21 @@ const sheet: SpriteSheet = {
   },
 };
 
-const stone = entity(SHOT, 2, 4, {
-  Projectile: {
-    originX: 2 * ONE,
-    originY: 4 * ONE,
-    aimX: 10 * ONE,
-    aimY: 4 * ONE,
-    launchTick: LAUNCH,
-    landTick: LAUNCH + FLIGHT + 1,
-    munitionType: ROCK,
-    impact: { smokeTicks: SMOKE_TICKS },
+const stone = {
+  id: SHOT,
+  components: {
+    Projectile: {
+      originX: 2 * ONE,
+      originY: 4 * ONE,
+      aimX: 10 * ONE,
+      aimY: 4 * ONE,
+      launchTick: LAUNCH,
+      landTick: LAUNCH + FLIGHT + 1,
+      munitionType: ROCK,
+      impact: { smokeTicks: SMOKE_TICKS },
+    },
   },
-});
+};
 const inFlight = snapshotOf([stone], LAUNCH);
 const landed = snapshotOf([], LAUNCH + FLIGHT + 1);
 const drawnShot = drawnGeometry({ anchorOf: (ref) => (ref === SHOT ? { x: 0, y: 0 } : undefined) });

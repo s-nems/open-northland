@@ -13,7 +13,6 @@ import {
   Settler,
 } from '../../components/index.js';
 import { eventAt } from '../../core/events.js';
-import { fx } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { hexNeighboursOf, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
@@ -41,8 +40,8 @@ type Flight = NonNullable<(typeof Projectile)['__value']>;
 const STRUCK_LIST_CAPACITY = 100;
 
 /**
- * ProjectileSystem - carry every in-flight {@link Projectile} along its release-time chord and, on its land
- * tick, strike what stands where it comes down. The launch is the AtomicSystem's `attack` effect at the
+ * ProjectileSystem - on each in-flight {@link Projectile}'s land tick, strike what stands where it comes
+ * down. The launch is the AtomicSystem's `attack` effect at the
  * shooter's release frame, or a defence-mode building's own shot; each hit runs the same
  * {@link resolveCombatHit} a melee swing does.
  *
@@ -55,31 +54,16 @@ export const projectileSystem: System = (world, ctx) => {
   // Deferred reactions from any survivor struck this tick, so a flinch added mid-loop cannot perturb a
   // later projectile's hit decision.
   const pendingReactions: PendingHitReaction[] = [];
-  const shots = world.canonicalQuery(Projectile, Position);
+  const shots = world.canonicalQuery(Projectile);
   for (let i = 0; i < shots.length; i++) {
     const p = shots[i] as Entity;
     const proj = world.get(p, Projectile);
-    // Loosed this tick: it does not move, so a shot is observable at its launch point (approximated - the
-    // sub-tick release instant is unreadable).
-    if (proj.launchTick === ctx.tick) continue;
-    if (ctx.tick >= proj.landTick) land(world, ctx, p, proj, pendingReactions);
-    else fly(world, p, proj, ctx.tick);
+    // A shot loosed this tick rests at its launch point through it, whatever its flight time.
+    if (proj.launchTick === ctx.tick || ctx.tick < proj.landTick) continue;
+    land(world, ctx, p, proj, pendingReactions);
   }
   applyPendingHitReactions(world, ctx, pendingReactions);
 };
-
-/**
- * Place shot `p` on its chord for `tick`. It reaches the aim the tick before it lands and is held there
- * for that one snapshot, so presentation interpolates the final segment instead of removing the arrow
- * short of it.
- */
-function fly(world: World, p: Entity, proj: Flight, tick: number): void {
-  const span = fx.fromInt(Math.max(1, proj.landTick - proj.launchTick - 1));
-  const flown = fx.fromInt(Math.min(tick - proj.launchTick, fx.toInt(span)));
-  const pos = world.mut(p, Position);
-  pos.x = fx.add(proj.originX, fx.mulDiv(fx.sub(proj.aimX, proj.originX), flown, span));
-  pos.y = fx.add(proj.originY, fx.mulDiv(fx.sub(proj.aimY, proj.originY), flown, span));
-}
 
 /**
  * Bring shot `p` down at its aim: the blow lands on what it strikes there, or the shot thuds into the dirt.
