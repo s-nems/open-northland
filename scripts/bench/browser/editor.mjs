@@ -15,6 +15,7 @@ import {
   waitForCalm,
 } from '../../browser/session.mjs';
 import { repoRoot } from '../../content/dir.mjs';
+import { startGcTrace } from './editor-gc.mjs';
 import {
   measureCheck,
   measureFill,
@@ -85,6 +86,7 @@ if (!['http:', 'https:'].includes(url.protocol))
 /** Unmeasured settling once the view shows: first draws, texture binds, the weather's first fall. */
 const WARM_MS = 5000;
 const MS_PER_SECOND = 1000;
+const BYTES_PER_KB = 1024;
 /** A diagonal stroke keeps this far from the view's edges, clear of the bars over them and of the
  *  band that scrolls the view. */
 const VIEW_MARGIN_PX = 140;
@@ -168,11 +170,11 @@ async function writeReport() {
     '',
     ...(metadata.reports.length > 0
       ? [
-          '| window | layers | valid | frames | RAF p50 | p95 | p99 | max | over target | target p95 | meets | main-thread ms/frame | script ms/frame | open ms |',
-          '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+          '| window | layers | valid | frames | RAF p50 | p95 | p99 | max | over target | target p95 | meets | main-thread ms/frame | script ms/frame | alloc KB/frame | GCs | GC ms/s | open ms |',
+          '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
           ...metadata.reports.map(
             (r) =>
-              `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${fixed(r.scriptMsPerFrame, 2)} | ${r.openMs} |`,
+              `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${fixed(r.scriptMsPerFrame, 2)} | ${fixed(r.allocatedKbPerFrame, 1)} | ${r.gc?.collections ?? '-'} | ${fixed(r.gcMsPerSecond, 2)} | ${r.openMs} |`,
           ),
           '',
         ]
@@ -245,6 +247,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
   await calm(`window ${name}`);
   progress(`measuring ${name} for ${seconds} s`);
   const loadAtStart = machineLoad();
+  const gcTrace = await startGcTrace(cdp);
   const busyAtStart = await taskSeconds(cdp);
   const scriptAtStart = await scriptSeconds(cdp);
   await page.evaluate(() => {
@@ -270,6 +273,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
   });
   const busyMs = ((await taskSeconds(cdp)) - busyAtStart) * MS_PER_SECOND;
   const scriptMs = ((await scriptSeconds(cdp)) - scriptAtStart) * MS_PER_SECOND;
+  const gc = await gcTrace.stop();
   const loadAtEnd = machineLoad();
   const raf = intervalQuantiles(probe.intervals, spec.targetP95Ms);
   const invalidSystemLoad = overloaded(loadAtStart, loadAtEnd);
@@ -283,6 +287,9 @@ async function measureWindow(page, cdp, name, spec, zooms) {
     raf,
     mainThreadMsPerFrame: raf.frames > 0 ? busyMs / raf.frames : null,
     scriptMsPerFrame: raf.frames > 0 ? scriptMs / raf.frames : null,
+    gc,
+    allocatedKbPerFrame: raf.frames > 0 ? gc.allocatedBytes / BYTES_PER_KB / raf.frames : null,
+    gcMsPerSecond: gc.gcMs / seconds,
     openMs,
     loadAtStart,
     loadAtEnd,

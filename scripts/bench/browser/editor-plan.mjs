@@ -480,6 +480,8 @@ export function summaryOf(report) {
     put(`windows.${window.name}.rafP95`, window.raf?.p95);
     put(`windows.${window.name}.mainThreadPerFrame`, window.mainThreadMsPerFrame);
     put(`windows.${window.name}.scriptPerFrame`, window.scriptMsPerFrame);
+    put(`windows.${window.name}.allocKbPerFrame`, window.allocatedKbPerFrame);
+    put(`windows.${window.name}.gcPerSecond`, window.gcMsPerSecond);
   }
   put('unitEdit.median', report.unitEdit?.medianMs);
   settled('unitEdit', report.unitEdit?.settle);
@@ -531,6 +533,8 @@ export function summaryOf(report) {
     put(`${key}.perFrame`, row.perFrameMs);
     put(`${key}.rafP95`, row.rafP95Ms);
     put(`${key}.toIdle`, row.toIdleMs);
+    put(`${key}.allocKbPerMove`, row.allocatedKbPerMove);
+    put(`${key}.gc`, row.gc?.gcMs);
     settled(key, row.settle);
   }
   return out;
@@ -774,5 +778,44 @@ export function intervalQuantiles(intervals, budgetMs) {
     p99: quantile(intervals, 0.99),
     max: intervals.length === 0 ? null : Math.max(...intervals),
     overBudget: intervals.filter((ms) => ms > budgetMs).length,
+  };
+}
+
+/** The trace's name of a renderer's page thread. */
+const PAGE_THREAD = 'CrRendererMain';
+/** V8's collections that stop the thread they run on: a scavenge and a mark-compact's atomic pause. */
+const GC_PAUSES = new Set(['MinorGC', 'MajorGC']);
+const MICROSECONDS_PER_MS = 1000;
+
+/**
+ * The page thread's JS allocation and collections over a span, from trace `events` with V8's GC events
+ * and the heap's used size at the span's start and end: the bytes allocated, as the heap's growth
+ * between collections (each collection's size before less the size after the one before, and the end
+ * less the last), the collections and their pauses' ms. A collection that freed more than the heap grew
+ * since the one before counts no growth. Workers, other isolates, are left out.
+ */
+export function gcSpan(events, startBytes, endBytes) {
+  const pageThreads = new Set(
+    events
+      .filter((event) => event.ph === 'M' && event.name === 'thread_name' && event.args?.name === PAGE_THREAD)
+      .map((event) => `${event.pid}:${event.tid}`),
+  );
+  const pauses = events
+    .filter(
+      (event) =>
+        event.ph === 'X' && GC_PAUSES.has(event.name) && pageThreads.has(`${event.pid}:${event.tid}`),
+    )
+    .sort((a, b) => a.ts - b.ts);
+  let allocatedBytes = 0;
+  let after = startBytes;
+  for (const pause of pauses) {
+    allocatedBytes += Math.max(0, pause.args.usedHeapSizeBefore - after);
+    after = pause.args.usedHeapSizeAfter;
+  }
+  allocatedBytes += Math.max(0, endBytes - after);
+  return {
+    allocatedBytes,
+    collections: pauses.length,
+    gcMs: pauses.reduce((total, pause) => total + pause.dur, 0) / MICROSECONDS_PER_MS,
   };
 }

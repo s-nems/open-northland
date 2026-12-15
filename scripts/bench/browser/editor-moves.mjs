@@ -2,6 +2,7 @@
  *  through the real interface. */
 import { resolve } from 'node:path';
 import { machineLoad, overloaded } from '../../browser/session.mjs';
+import { startGcTrace } from './editor-gc.mjs';
 import { appModule, blur, openEditor, taskSeconds, timeInput } from './editor-page.mjs';
 import { dragSummary, MOVES, momentSummary } from './editor-plan.mjs';
 import { quantile } from './gpu-plan.mjs';
@@ -9,6 +10,7 @@ import { quantile } from './gpu-plan.mjs';
 /** Unmeasured settling once a group's map is open and idle. */
 const SETTLE_MS = 1000;
 const MS_PER_SECOND = 1000;
+const BYTES_PER_KB = 1024;
 /** A rectangle that clears beside another keeps this far off its edge, short of its own things. */
 const EDGE_PX = 1;
 /** The gap a rectangle's edge keeps from the nearest object beyond it. */
@@ -136,10 +138,12 @@ function untilIdle(page) {
 async function measureDrag({ page, cdp }, name, types, drive, { idleAfter = false } = {}) {
   const loadAtStart = machineLoad();
   await armDrag(page, types);
+  const gcTrace = await startGcTrace(cdp);
   const busyAtStart = await taskSeconds(cdp);
   await drive();
   const probe = await endDrag(page);
   const busyMs = ((await taskSeconds(cdp)) - busyAtStart) * MS_PER_SECOND;
+  const gc = await gcTrace.stop();
   const toIdleMs = idleAfter ? await untilIdle(page) : null;
   const summary = dragSummary({ ...probe, busyMs, toIdleMs });
   return {
@@ -147,6 +151,9 @@ async function measureDrag({ page, cdp }, name, types, drive, { idleAfter = fals
     kind: 'drag',
     ...summary,
     withFrameP95Ms: quantile(probe.withFrameMs.slice(1), 0.95),
+    gc,
+    allocatedKbPerMove:
+      probe.handlerMs.length > 0 ? gc.allocatedBytes / BYTES_PER_KB / probe.handlerMs.length : null,
     handlerMs: probe.handlerMs,
     valid: !probe.hidden && summary.moves > 1 && !overloaded(loadAtStart, machineLoad()),
   };
@@ -923,13 +930,13 @@ export function moveRows(report) {
   if (!report.moves) return [];
   const yes = (valid) => (valid ? 'yes' : 'no');
   return [
-    `Moves: a click, key or edit row ("moment") is timed from its event to the frame after the editor is idle, the first sample left out. A drag, wheel or hover row ("drag") times each pointer event on the page thread from a capture listener to the end of its handlers (median, p95, slowest), and to the next task after it ("with frame"); "busy" is the page thread's task ms, every task counted, per event (a moment's median over its samples) and per frame; "to idle" runs from the release.`,
+    `Moves: a click, key or edit row ("moment") is timed from its event to the frame after the editor is idle, the first sample left out. A drag, wheel or hover row ("drag") times each pointer event on the page thread from a capture listener to the end of its handlers (median, p95, slowest), and to the next task after it ("with frame"); "busy" is the page thread's task ms, every task counted, per event (a moment's median over its samples) and per frame; "alloc" the page's JS heap allocation per event and "GC" its collections' pauses over the drag, from V8's GC trace events; "to idle" runs from the release.`,
     '',
-    '| move | kind | samples | median ms | p95 | max | with frame p95 | busy ms per event | per frame | RAF p95 | longest task | to idle | valid |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| move | kind | samples | median ms | p95 | max | with frame p95 | busy ms per event | per frame | alloc KB per event | GC ms | RAF p95 | longest task | to idle | valid |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...report.moves.map(
       (row) =>
-        `| ${row.name} | ${row.kind} | ${row.moves} | ${fixed(row.medianMs, 1)} | ${fixed(row.p95Ms, 1)} | ${fixed(row.maxMs, 1)} | ${fixed(row.withFrameP95Ms, 1)} | ${fixed(row.perMoveMs, 2)} | ${fixed(row.perFrameMs, 2)} | ${fixed(row.rafP95Ms, 1)} | ${fixed(row.longestTaskMs, 0)} | ${fixed(row.toIdleMs, 0)} | ${yes(row.valid)} |`,
+        `| ${row.name} | ${row.kind} | ${row.moves} | ${fixed(row.medianMs, 1)} | ${fixed(row.p95Ms, 1)} | ${fixed(row.maxMs, 1)} | ${fixed(row.withFrameP95Ms, 1)} | ${fixed(row.perMoveMs, 2)} | ${fixed(row.perFrameMs, 2)} | ${fixed(row.allocatedKbPerMove, 1)} | ${fixed(row.gc?.gcMs, 1)} | ${fixed(row.rafP95Ms, 1)} | ${fixed(row.longestTaskMs, 0)} | ${fixed(row.toIdleMs, 0)} | ${yes(row.valid)} |`,
     ),
     '',
   ];

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   diagonalPath,
   dragSummary,
+  gcSpan,
   MOVE_GROUPS,
   mirrorTerrain,
   mirrorUnits,
@@ -383,4 +384,28 @@ test('the moves groups are all of them unless some are named, in their order', (
   assert.deepEqual(parseMoveGroups(undefined), MOVE_GROUPS);
   assert.deepEqual(parseMoveGroups('panels, view'), ['view', 'panels']);
   assert.throws(() => parseMoveGroups('zoom'), /ON_BENCH_EDITOR_MOVES/);
+});
+
+test("a span's allocation is the page heap's growth between its collections, workers left out", () => {
+  const thread = (tid, name) => ({ ph: 'M', name: 'thread_name', pid: 1, tid, args: { name } });
+  const gc = (tid, name, ts, before, after) => ({
+    ph: 'X',
+    name,
+    pid: 1,
+    tid,
+    ts,
+    dur: 2000,
+    args: { usedHeapSizeBefore: before, usedHeapSizeAfter: after },
+  });
+  const events = [
+    thread(10, 'CrRendererMain'),
+    thread(20, 'DedicatedWorker thread'),
+    gc(10, 'MajorGC', 300, 9000, 2000),
+    gc(10, 'MinorGC', 100, 5000, 3000),
+    gc(20, 'MinorGC', 200, 90000, 1000),
+    gc(10, 'V8.GCScavenger', 100, 0, 0),
+  ];
+  // 1000 to 5000, then 3000 to 9000, then 2000 to the end's 2500.
+  assert.deepEqual(gcSpan(events, 1000, 2500), { allocatedBytes: 10500, collections: 2, gcMs: 4 });
+  assert.deepEqual(gcSpan([], 1000, 800), { allocatedBytes: 0, collections: 0, gcMs: 0 });
 });

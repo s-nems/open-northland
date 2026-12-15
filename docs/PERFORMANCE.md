@@ -589,6 +589,17 @@ process to finish drawing it: task ms per frame then follows the frame interval,
 frame is the page's own work. The load gate, the hidden-tab check and browser errors
 invalidate a window as in `bench:browser`.
 
+Each window and each `moves` drag row also gives the page thread's JS allocation, per frame or per
+event, and its collections: the count and pause ms per second in a window, the pause ms over a drag.
+They come from V8's `MinorGC` and `MajorGC` trace events (category `v8`, which records little else) on
+the page's `CrRendererMain` thread: allocation is the heap's used size growth between collections, from
+`Runtime.getHeapUsage` at the span's start to its end, so array buffers' backing stores and the
+workers' heaps are not in it, and a pause is a collection's atomic pause, not the concurrent marking
+beside it. The summary keys are `allocKbPerFrame` and `gcPerSecond` of a window, `allocKbPerMove` and
+`gc` of a drag. Allocation repeats within a few percent from run to run; a drag's few collections make
+its pause ms noisy, a window's per second less so. A plain `Runtime.getHeapUsage` or
+`Performance.getMetrics` delta is no allocation count: any collection inside the span shrinks it.
+
 ## Render comparisons
 
 Capture both versions with the same paused checkpoint:
