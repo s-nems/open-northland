@@ -39,6 +39,8 @@ import { TallObjectLayer } from './tall-blocks.js';
 /** Decor chunks partition world space into square blocks of this many px - the same horizontal pitch as
  *  a terrain chunk. */
 const DECOR_CHUNK_PX = TERRAIN_CHUNK_TILES * TILE_HALF_W * 2;
+/** A block's number is `row * BLOCK_ROW_STRIDE + column`; no map is this many blocks wide. */
+const BLOCK_ROW_STRIDE = 1 << 16;
 
 /** The frame inputs the whole layer's output is a function of: attach state and culling follow the
  *  viewport and fog, bound frames follow the tick and fog. */
@@ -121,7 +123,8 @@ export class MapObjectLayer {
   private batchedFor: Viewport | null = null;
   private readonly orderOfChunk = new WeakMap<Container, number>();
   private nextDecorOrder = 0;
-  private readonly decorByObject = new Map<MapObjectSprite, string>();
+  /** Each decor block's key by its number, made once rather than once per object. */
+  private readonly blockKeys = new Map<number, string>();
   private readonly objects = new Set<MapObjectSprite>();
   private readonly tall: TallObjectLayer;
   private decorFade: number | undefined;
@@ -215,11 +218,8 @@ export class MapObjectLayer {
         this.playing.push({ obj, once: obj.once, end });
         this.nextClipEnd = Math.min(this.nextClipEnd, end);
       }
-      const key = `${Math.floor(obj.x / DECOR_CHUNK_PX)},${Math.floor(obj.y / DECOR_CHUNK_PX)}`;
-      if (obj.decor) {
-        this.decorByObject.set(obj, key);
-        if (this.holdDecor(key, obj, build, byBlock)) continue;
-      }
+      const key = this.blockKeyAt(obj.x, obj.y);
+      if (obj.decor && this.holdDecor(key, obj, build, byBlock)) continue;
       const buckets = obj.decor ? byBlock : tallByBlock;
       let block = buckets.get(key);
       if (block === undefined) {
@@ -235,6 +235,24 @@ export class MapObjectLayer {
     }
     this.tall.build(tallByBlock);
     this.lastInputs = null;
+  }
+
+  /** The key of the decor block a drawn decor object stands in; undefined for a tall one. */
+  private decorKeyOf(obj: MapObjectSprite): string | undefined {
+    return obj.decor ? this.blockKeyAt(obj.x, obj.y) : undefined;
+  }
+
+  /** The key of the decor block holding world point `(x, y)`. */
+  private blockKeyAt(x: number, y: number): string {
+    const column = Math.floor(x / DECOR_CHUNK_PX);
+    const row = Math.floor(y / DECOR_CHUNK_PX);
+    const number = row * BLOCK_ROW_STRIDE + column;
+    let key = this.blockKeys.get(number);
+    if (key === undefined) {
+      key = `${column},${row}`;
+      this.blockKeys.set(number, key);
+    }
+    return key;
   }
 
   /** Keep decor `obj` of block `key` back from batching: in the block's waiting list, or in a new one
@@ -414,11 +432,9 @@ export class MapObjectLayer {
         if (playing !== undefined) this.playing[clip] = { obj: to, once: to.once, end: playing.end };
       }
       if (this.tall.replace(from, to)) continue;
-      const key = this.decorByObject.get(from);
+      const key = this.decorKeyOf(from);
       const pending = key === undefined ? undefined : this.waitingWith(key, from);
       if (key !== undefined && pending !== undefined) {
-        this.decorByObject.delete(from);
-        this.decorByObject.set(to, key);
         let renamed = pendingRenames.get(pending);
         if (renamed === undefined) {
           renamed = new Map();
@@ -431,8 +447,6 @@ export class MapObjectLayer {
       const quads = chunk?.quads.get(from);
       if (key === undefined || chunk === undefined || quads === undefined) continue;
       moveDecorQuads(quads, to, uploads);
-      this.decorByObject.delete(from);
-      this.decorByObject.set(to, key);
       let renamed = rekeyed.get(chunk);
       if (renamed === undefined) {
         renamed = new Map();
@@ -484,8 +498,7 @@ export class MapObjectLayer {
     if (!this.objects.delete(obj)) return;
     this.lights.remove(obj);
     if (this.tall.remove(obj)) return;
-    const key = this.decorByObject.get(obj);
-    this.decorByObject.delete(obj);
+    const key = this.decorKeyOf(obj);
     if (key === undefined) return;
     const pending = this.waitingWith(key, obj);
     if (pending !== undefined) {
@@ -672,7 +685,6 @@ export class MapObjectLayer {
     this.batchedFor = null;
     this.decorOrder.clear();
     this.decorStyle.clips.table.clear();
-    this.decorByObject.clear();
     this.objects.clear();
     this.lights.clear();
     this.playing.length = 0;
