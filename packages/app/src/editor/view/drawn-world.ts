@@ -31,6 +31,7 @@ import type { DrawnLandscape } from './landscape.js';
 import type { EditorWorld } from './world/build.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
 import { drawRoadEdits, joinRoads, type RoadJoin } from './world/road-edits.js';
+import { samePlain } from './world/same-plain.js';
 import {
   type DrawnUnits,
   drawUnitEdits,
@@ -138,8 +139,14 @@ export function createDrawnWorld(
   const listeners = new Set<(shown: ShownWorld, rebuilt: boolean) => void>();
   let tints: ScriptTints | null = null;
   let ambient: readonly MapObjectSprite[] = [];
-  /** Counts the worlds shown, so what an earlier one still loads is dropped. */
-  let generation = 0;
+  /** Counts the times the swarms were laid, so what an earlier lay still loads is dropped. */
+  let ambientLays = 0;
+  /** The script's weather areas and the animals of its swarms as last laid, which a world of the same
+   *  keeps; null before the first. */
+  let laid: {
+    readonly weather: NonNullable<LoweredMapScript['weather']>;
+    readonly animals: TerrainEntities['animals'] | undefined;
+  } | null = null;
   let disposed = false;
   /** The world shown, and its entities joined to the units it was built from. */
   let built: {
@@ -206,9 +213,10 @@ export function createDrawnWorld(
     }
   };
 
-  const layAmbient = async (entities: TerrainEntities | null, at: number): Promise<void> => {
+  const layAmbient = async (entities: TerrainEntities | null): Promise<void> => {
+    const at = ++ambientLays;
     const sprites = await ambientCreatureSprites(entities ?? undefined, ir, elevation, pack);
-    if (disposed || at !== generation) return;
+    if (disposed || at !== ambientLays) return;
     for (const sprite of ambient) renderer.removeMapObject(sprite);
     ambient = sprites;
     renderer.addMapObjects(sprites);
@@ -264,10 +272,15 @@ export function createDrawnWorld(
     for (const listener of listeners) listener(current, false);
   };
 
+  /** Lay the swarms of `entities` anew, which stand on the heights as they are. */
+  const relayAmbient = (entities: TerrainEntities | null): void => {
+    layAmbient(entities).catch((error: unknown) => {
+      diag.warn('content', `ambient creatures unavailable: ${String(error)}`);
+    });
+  };
+
   const show = (world: EditorWorld, request: EditorWorldRequest, placed: PlacedUnits): void => {
     const { script, entities } = request;
-    generation++;
-    const at = generation;
     // A world drawn without its script placed none of its units.
     built = {
       world,
@@ -284,18 +297,21 @@ export function createDrawnWorld(
     renderer.worldReplaced();
     showLooks(current);
     landscape.setBare(bareNodes(current));
+    const weather = script?.weather ?? [];
+    const animals = entities?.animals;
     // The map's own weather areas, as the match lays them at load; no script runs to write more. A
     // script that lost its last area lays none, so the areas of the world before go first.
-    renderer.setWeatherField(null);
-    createWeatherFeed(terrain, (field) => renderer.setWeatherField(field), weatherParam(params)).writeAll(
-      script?.weather ?? [],
-    );
+    if (laid === null || !samePlain(laid.weather, weather)) {
+      renderer.setWeatherField(null);
+      createWeatherFeed(terrain, (field) => renderer.setWeatherField(field), weatherParam(params)).writeAll(
+        weather,
+      );
+    }
     layTints(world).catch((error: unknown) => {
       diag.warn('content', `the map's tints were not laid (${String(error)})`);
     });
-    layAmbient(entities, at).catch((error: unknown) => {
-      diag.warn('content', `ambient creatures unavailable: ${String(error)}`);
-    });
+    if (laid === null || !samePlain(laid.animals, animals)) relayAmbient(entities);
+    laid = { weather, animals };
   };
 
   show(firstWorld, firstRequest, firstPlaced);
@@ -310,9 +326,7 @@ export function createDrawnWorld(
     heightsChanged() {
       // The scene of the units is kept while their snapshot is the same, its lifts with it.
       current = { ...current, snapshot: { ...current.snapshot } };
-      layAmbient(built.request.entities, generation).catch((error: unknown) => {
-        diag.warn('content', `ambient creatures unavailable: ${String(error)}`);
-      });
+      relayAmbient(built.request.entities);
     },
     // Only the picture changes: what reads the world's units has nothing new to read.
     roadsChanged(box) {
