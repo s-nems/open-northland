@@ -20,7 +20,11 @@ import {
   FISHER_FLAG_MAX_DISTANCE_NODES,
   fishingPlan,
 } from '../../../../src/systems/computer-player/workforce/fisher.js';
-import { claimFlagNode, flagGround } from '../../../../src/systems/computer-player/workforce/flag-spots.js';
+import {
+  claimFlagNode,
+  flagGround,
+  type TakenFlagNodes,
+} from '../../../../src/systems/computer-player/workforce/flag-spots.js';
 import { addFishSwarms } from '../../../../src/systems/economy/fish.js';
 import { liveWorkFlag } from '../../../../src/systems/economy/work-flag.js';
 import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
@@ -400,7 +404,7 @@ describe('workforce module - the fishers', () => {
       { x: store.hx, y: store.hy },
       { x: shoreOf(sim, TRIP_SWARM).hx, y: shoreOf(sim, TRIP_SWARM).hy },
     ]);
-    const taken = new Set<string>();
+    const taken: TakenFlagNodes = new Set();
     const reach = FISHER_FLAG_MAX_DISTANCE_NODES;
     for (let dx = -reach; dx <= reach; dx++)
       for (let dy = -reach; dy <= reach; dy++) claimFlagNode(taken, { hx: store.hx + dx, hy: store.hy + dy });

@@ -80,10 +80,14 @@ const GATHERER_LEG_WEIGHT = 2;
 /** The spots a decision has already handed out, which its later posts must keep off: two flags on one
  *  node would share a single delivery yard and its per-tile pile cap. A flag that already stands is in
  *  the placement blocker set, but one whose `setWorkFlag` is still in flight is invisible to it. */
-export type TakenFlagNodes = Set<string>;
+export type TakenFlagNodes = Set<number>;
 
-function flagNodeKey(hx: number, hy: number): string {
-  return `${hx},${hy}`;
+/** A row's span in {@link flagNodeKey}, past any lattice width. */
+const NODE_KEY_ROW_SPAN = 1 << 16;
+
+/** A node's key in a decision's sets, for the in-bounds node `(hx, hy)`: no string per probed node. */
+function flagNodeKey(hx: number, hy: number): number {
+  return hy * NODE_KEY_ROW_SPAN + hx;
 }
 
 function nodeDistanceFrom(hx: number, hy: number, to: HalfCellNode): number {
@@ -128,7 +132,7 @@ export function flagGround(
   const blocked = walkBlockMask(world, ctx, terrain);
   const held = heldFloodsOf(world, terrain, blocked);
   const regions = routeRegions(world, ctx, terrain);
-  const seeds = new Map<string, { node: NodeId | null; pocketed: boolean }>();
+  const seeds = new Map<number, { node: NodeId | null; pocketed: boolean }>();
   const seedOf = (origin: HalfCellNode): { node: NodeId | null; pocketed: boolean } => {
     const key = flagNodeKey(origin.hx, origin.hy);
     let seed = seeds.get(key);

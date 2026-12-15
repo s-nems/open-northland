@@ -48,6 +48,7 @@ import {
   claimFlagNode,
   flagGround,
   flagSpotNear,
+  type TakenFlagNodes,
 } from '../../../../src/systems/computer-player/workforce/flag-spots.js';
 import {
   buildingStaffing,
@@ -696,7 +697,7 @@ describe('workforce module - stone gatherers keep the anchor their flag serves',
       .sort((a, b) => a - b);
     if (low === undefined || high === undefined) throw new Error('setup: two gatherers');
     // The lower id works the base's stone, the higher one the hut's: the reverse of their rank order.
-    const taken = new Set<string>();
+    const taken: TakenFlagNodes = new Set();
     const ground = flagGround(sim.world, ctx, terrain, networkLimitAt(sim.world, terrain, SEAT, HQ_X, HQ_Y));
     for (const [man, stone] of [
       [low, BASE_STONE],
