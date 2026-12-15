@@ -62,7 +62,9 @@ import {
   strokeSummary,
   summaryOf,
   UNIT_EDIT,
+  UNIT_ROWS,
   unitEditSummary,
+  unitOffset,
 } from './editor-plan.mjs';
 import { startProfiles, workerProfileName } from './editor-profile.mjs';
 
@@ -194,9 +196,17 @@ async function writeReport() {
       : []),
     ...(metadata.unitEdit
       ? [
-          '| unit edit | moves | median ms | min | max | target median | meets | valid |',
+          '| unit edit, edit to the rebuilt world drawn | moves | median ms | min | max | target median | meets | valid |',
           '| --- | --- | --- | --- | --- | --- | --- | --- |',
-          `| a building moved, edit to the rebuilt world drawn | ${metadata.unitEdit.moves} | ${fixed(metadata.unitEdit.medianMs, 0)} | ${fixed(metadata.unitEdit.minMs, 0)} | ${fixed(metadata.unitEdit.maxMs, 0)} | ${UNIT_EDIT.targetMs} | ${metadata.unitEdit.medianMs < UNIT_EDIT.targetMs ? 'yes' : 'no'} | ${metadata.unitEdit.valid ? 'yes' : 'no'} |`,
+          ...[
+            [UNIT_ROWS.back, metadata.unitEdit],
+            [UNIT_ROWS.newNodes, metadata.unitEditNewNodes],
+          ]
+            .filter(([, row]) => row !== undefined)
+            .map(
+              ([name, row]) =>
+                `| ${name} | ${row.moves} | ${fixed(row.medianMs, 0)} | ${fixed(row.minMs, 0)} | ${fixed(row.maxMs, 0)} | ${UNIT_EDIT.targetMs} | ${row.medianMs < UNIT_EDIT.targetMs ? 'yes' : 'no'} | ${row.valid ? 'yes' : 'no'} |`,
+            ),
           '',
         ]
       : []),
@@ -301,29 +311,44 @@ async function measureWindow(page, cdp, name, spec, zooms) {
 }
 
 /**
- * Move the map's first building back and forth through the editor's model, each move one undo step, and
- * time it from the edit to the frame that draws the world rebuilt from the edited script.
+ * Move the map's first building through the editor's model, each move one undo step, and time it from
+ * the edit to the frame that draws the world rebuilt from the edited script: first the `back` row, then
+ * on the same page the `newNodes` row ({@link unitOffset}).
  */
 async function measureUnitEdit(page) {
   const search = new URLSearchParams({ editor: mapId, zoom: '1', weather: 'clear', fullscreen: 'off' });
-  progress(`opening the unit edit row: ?${search}`);
+  progress(`opening the unit edit rows: ?${search}`);
   await openEditor(page, url, search);
   await page.waitForTimeout(WARM_MS);
+  const rows = {};
+  for (const kind of Object.keys(UNIT_ROWS)) {
+    const offsets = Array.from({ length: UNIT_EDIT.moves }, (_, move) => unitOffset(kind, move));
+    rows[kind] = await measureUnitMoves(page, offsets);
+    progress(
+      `unit edit, ${UNIT_ROWS[kind]}: median ${fixed(rows[kind].medianMs, 0)} ms, target ${UNIT_EDIT.targetMs} ms`,
+    );
+  }
+  return rows;
+}
+
+/** One unit edit row: the building moved to each of `offsets`, nodes east of where the map stood it. */
+async function measureUnitMoves(page, offsets) {
   const loadAtStart = machineLoad();
-  const timed = await page.evaluate(async ({ moves, byNodes }) => {
+  const timed = await page.evaluate(async (offsets) => {
     const { model, history, idle, settleTimings } = window.__opennorthlandEditor;
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
     const index = model.main.script.units.findIndex((unit) => unit.kind === 'building');
     if (index < 0) return null;
+    window.__benchUnitOrigin ??= model.main.script.units[index].hx;
     const set = (script) => model.setDocument(null, 'script', script, ['units']);
     const times = [];
     const spans = [];
-    for (let move = 0; move < moves; move++) {
+    for (const offset of offsets) {
       const before = model.main.script;
-      const by = move % 2 === 0 ? byNodes : -byNodes;
+      const hx = window.__benchUnitOrigin + offset;
       const after = {
         ...before,
-        units: before.units.map((unit, at) => (at === index ? { ...unit, hx: unit.hx + by } : unit)),
+        units: before.units.map((unit, at) => (at === index ? { ...unit, hx } : unit)),
       };
       const start = performance.now();
       set(after);
@@ -341,14 +366,14 @@ async function measureUnitEdit(page) {
       spans.push({ from: start, to: performance.now() });
     }
     return { times, spans, records: settleTimings() };
-  }, UNIT_EDIT);
+  }, offsets);
   if (timed === null) throw new Error(`${mapId} has no building to move`);
   const { times } = timed;
   const settles = timed.spans.map(({ from, to }) => ({
     settle: settleBreakdown(settleWindow(timed.records, from, to)),
   }));
   const loadAtEnd = machineLoad();
-  const report = {
+  return {
     ...unitEditSummary(times),
     times,
     settle: settleSummary(settles.slice(1)),
@@ -356,8 +381,6 @@ async function measureUnitEdit(page) {
     loadAtStart,
     loadAtEnd,
   };
-  progress(`unit edit: median ${fixed(report.medianMs, 0)} ms, target ${UNIT_EDIT.targetMs} ms`);
-  return report;
 }
 
 /** The numbers one drag of a stroke row left in the page. */
@@ -711,7 +734,9 @@ try {
       }
     },
     unitEdit: async () => {
-      metadata.unitEdit = await measureUnitEdit(page);
+      const rows = await measureUnitEdit(page);
+      metadata.unitEdit = rows.back;
+      metadata.unitEditNewNodes = rows.newNodes;
     },
     strokes: async () => {
       metadata.strokes = await measureStrokes(page);
@@ -772,6 +797,7 @@ try {
   const invalid = metadata.reports.filter((report) => !report.valid).map((report) => report.name);
   if (metadata.open?.valid === false) invalid.push('open');
   if (metadata.unitEdit?.valid === false) invalid.push('unit edit');
+  if (metadata.unitEditNewNodes?.valid === false) invalid.push('unit edit to new nodes');
   for (const stroke of metadata.strokes ?? []) if (!stroke.valid) invalid.push(stroke.name);
   if (metadata.placing?.valid === false) invalid.push('placing');
   for (const stage of metadata.stages ?? []) if (!stage.valid) invalid.push(`stage ${stage.stage}`);

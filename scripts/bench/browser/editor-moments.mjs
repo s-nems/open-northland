@@ -5,6 +5,7 @@ import { machineLoad, overloaded } from '../../browser/session.mjs';
 import { armBrush, blur, openEditor, timeInput } from './editor-page.mjs';
 import {
   CHECK_REPEATS,
+  CHECK_ROWS,
   momentSummary,
   OPEN,
   STAGE_ROUNDS,
@@ -13,14 +14,13 @@ import {
   strokePath,
   TYPING,
   UNDO,
+  unitOffset,
 } from './editor-plan.mjs';
 import { quantile } from './gpu-plan.mjs';
 
 /** Unmeasured settling once a part's map is open and idle. */
 const SETTLE_MS = 1000;
 const BYTES_PER_MB = 1024 * 1024;
-/** How far the unit move takes the map's first building, in nodes. */
-const MOVE_NODES = 2;
 const fixed = (value, digits) => (typeof value === 'number' ? value.toFixed(digits) : '-');
 
 /** The search that opens `mapId` in the editor at `zoom` under a clear sky. */
@@ -37,19 +37,19 @@ async function openSettled({ page, origin, mapId, progress }, name, zoom) {
   await page.waitForTimeout(SETTLE_MS);
 }
 
-/** Moves the map's first building `MOVE_NODES` east, or back west on every other call, as one undo
- *  step through the editor's model; false on a map without a building. */
-function moveUnit(page) {
-  return page.evaluate((byNodes) => {
+/** Moves the map's first building to `offset` nodes east of where the map stood it, as one undo step
+ *  through the editor's model; false on a map without a building. */
+export function moveUnit(page, offset) {
+  return page.evaluate((offset) => {
     const { model, history } = window.__opennorthlandEditor;
     const index = model.main.script.units.findIndex((unit) => unit.kind === 'building');
     if (index < 0) return false;
-    window.__benchMoved = !window.__benchMoved;
-    const by = window.__benchMoved ? byNodes : -byNodes;
+    window.__benchUnitOrigin ??= model.main.script.units[index].hx;
+    const hx = window.__benchUnitOrigin + offset;
     const before = model.main.script;
     const after = {
       ...before,
-      units: before.units.map((unit, at) => (at === index ? { ...unit, hx: unit.hx + by } : unit)),
+      units: before.units.map((unit, at) => (at === index ? { ...unit, hx } : unit)),
     };
     const set = (script) => model.setDocument(null, 'script', script, ['units']);
     set(after);
@@ -62,7 +62,7 @@ function moveUnit(page) {
       revert: () => set(before),
     });
     return true;
-  }, MOVE_NODES);
+  }, offset);
 }
 
 /** Times `input` with the keyboard taken from any control first, as {@link timeInput} does. */
@@ -220,7 +220,7 @@ export async function measureStages(context) {
 /** Makes an undo row's edit: a drag of its brush over the view's middle, or a unit move. */
 async function makeEdit(page, row) {
   if (row.unit) {
-    if (!(await moveUnit(page))) throw new Error('the map has no building to move');
+    if (!(await moveUnit(page, unitOffset('back', 0)))) throw new Error('the map has no building to move');
     return;
   }
   const view = await page.evaluate(() => {
@@ -303,25 +303,27 @@ export async function measureFill(context) {
   return report;
 }
 
-/** Open „Sprawdzenie” by its digit until its list stands, `CHECK_REPEATS` times at rest and as many
- *  right after a unit move, whose check the list then waits for; each row's median and slowest. */
+/** Open „Sprawdzenie” by its digit until its list stands, `CHECK_REPEATS` times in each of
+ *  `CHECK_ROWS`, a moving row's list then waiting for the check of its move; median and slowest. */
 export async function measureCheck(context) {
   const { page, progress } = context;
   await openSettled(context, 'the check', 1);
   const rows = [];
-  for (const name of ['at rest', 'after a unit move']) {
+  for (const { name, key, moves } of CHECK_ROWS) {
     const loadAtStart = machineLoad();
     const samples = [];
     for (let repeat = 0; repeat < CHECK_REPEATS; repeat++) {
       await timeKey(page, 'idle', '1');
       await page.waitForTimeout(SETTLE_MS);
-      if (name !== 'at rest' && !(await moveUnit(page))) throw new Error('the map has no building to move');
+      if (moves !== undefined && !(await moveUnit(page, unitOffset(moves, repeat))))
+        throw new Error('the map has no building to move');
       samples.push(await timeKey(page, 'rows', '6'));
     }
     const times = samples.map((sample) => sample.ms);
     const listed = await page.evaluate(() => document.querySelectorAll('.editor-check__row').length);
     rows.push({
       name,
+      key,
       ms: quantile(times, 0.5),
       maxMs: Math.max(...times),
       longTasks: Math.max(...samples.map((sample) => sample.longTasks)),
@@ -371,8 +373,8 @@ export async function measureSave(context) {
   const { page, progress } = context;
   await openSettled(context, 'the saves', 1);
   const saves = [];
-  for (const name of ['install', 'update']) {
-    if (!(await moveUnit(page))) throw new Error('the map has no building to move');
+  for (const [move, name] of ['install', 'update'].entries()) {
+    if (!(await moveUnit(page, unitOffset('back', move)))) throw new Error('the map has no building to move');
     await page.evaluate(() => window.__opennorthlandEditor.idle());
     const loadAtStart = machineLoad();
     const sample = await timeKey(page, 'saved', 'Control+s');
@@ -480,7 +482,9 @@ function settledRows(report) {
     if (settle !== null && settle !== undefined && (settle.worlds > 0 || settle.checks > 0))
       rows.push({ name, totalMs, settle });
   };
-  if (report.unitEdit) add('unit edit', report.unitEdit.medianMs, report.unitEdit.settle);
+  if (report.unitEdit) add('unit edit, back', report.unitEdit.medianMs, report.unitEdit.settle);
+  if (report.unitEditNewNodes)
+    add('unit edit, new nodes', report.unitEditNewNodes.medianMs, report.unitEditNewNodes.settle);
   for (const stroke of report.strokes ?? [])
     add(`stroke end: ${stroke.name}`, stroke.endToIdleMs, settleSummary([stroke]));
   for (const row of report.undo ?? []) {

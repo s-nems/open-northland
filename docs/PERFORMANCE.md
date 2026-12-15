@@ -524,7 +524,7 @@ The other parts run under a clear sky.
 
 | Part | Zoom | `report.md` gives | Design target |
 | --- | --- | --- | --- |
-| `unitEdit` | 100 % | Edit to the frame drawing the rebuilt world, for a building moved two nodes and back over seven moves: median, fastest, slowest. The first move is dropped. | median 300 ms |
+| `unitEdit` | 100 % | Edit to the frame drawing the rebuilt world over seven moves of a building, in two rows: moved two nodes and back, documents whose world the worker keeps after the first move; then to nodes it stood on in no world before, each move a whole build (summary `unitEdit.newNodes`). Median, fastest, slowest. The first move of each is dropped. | median 300 ms |
 | `strokes` | 30 % | Per row: stamps a second; page-thread stamp median, p95 and worst, as "stamp" (to the end of its region redraw) and "with frame" (to the next task); the first stamp apart; the drag's RAF p95; the stroke end's own task, time until the view is idle, and long tasks between. | stamp 8 ms; drag p95 33 ms |
 | `placing` | 100 % | Page-thread time per „Postaw” click on Obiekty, from the press, which places, up to the next task, for 12 objects: the map's object count, median, slowest. The worker's rebuild is not counted. The first click is dropped. | median 8 ms |
 
@@ -539,7 +539,7 @@ API) inside that span and the longest. None has a design target.
 | `stages` | 100 % | Each stage opened by its digit in working order and back to Teren, six times: per stage the cold ms and long tasks, and the median, maximum and longest task of the five warm rounds. |
 | `undo` | 30 % | Ctrl+Z and Ctrl+Y of a radius-12 „Podłoże” stroke, a radius-12 „Podnieś” stroke and a building moved two nodes, six each: median, slowest, the median until the view drew it without the rebuilt world, longest task. The first of each is dropped. |
 | `fill` | 30 % | „Zaznacz”, Ctrl+A and „Wypełnij podłożem…” over the whole map: the dialog opening, the fill from „Wypełnij” until its progress dialog closed, and its Ctrl+Z. |
-| `check` | 100 % | „Sprawdzenie” by its digit until its list stands, three times at rest and three right after a building moved: median, slowest, rows, long tasks. |
+| `check` | 100 % | „Sprawdzenie” by its digit until its list stands, three times at rest, three right after a building moved two nodes and back (summary `check.after-a-unit-move`) and three right after it moved to new nodes: median, slowest, rows, long tasks. |
 | `typing` | 100 % | Twenty letters typed into the Obiekty catalogue search, each followed by Backspace, 150 ms apart; key to the next frame: median, p95, slowest. The first key is dropped. |
 | `save` | 100 % | Ctrl+S after a building moved, until the saver says saved: the copy's first save installs it in the library, the second updates it. Over CDP each run leaves its copy in that browser's library. |
 

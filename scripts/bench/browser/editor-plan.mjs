@@ -39,11 +39,31 @@ export function parseWindows(text) {
 }
 
 /**
- * The unit edit row: the map's first building moved `byNodes` nodes east and back, `moves` times, each
- * timed from the edit to the frame that draws the rebuilt world, against the editor's design target
- * for the median. The first move is not counted: its build makes the worker's code hot.
+ * The unit edit rows: the map's first building moved `moves` times, each timed from the edit to the
+ * frame that draws the rebuilt world, against the editor's design target for the median. The first
+ * move is not counted: its build makes the worker's code hot. `back` moves it `byNodes` east and back,
+ * documents the world worker has kept a world of after the first move; `newNodes` moves it to nodes it
+ * stood on in no world before ({@link unitOffset}), so each move pays a whole build.
  */
 export const UNIT_EDIT = { moves: 7, byNodes: 2, targetMs: 300 };
+
+/** The unit edit rows' names in `report.md`, by the kind of moves. */
+export const UNIT_ROWS = {
+  back: 'a building moved two nodes and back, to worlds the worker kept',
+  newNodes: 'a building moved to new nodes, each a whole build',
+};
+
+/**
+ * Where the `move`th move (0-based) of `kind` puts the building, in nodes east of where the map stood
+ * it. `back` takes it `byNodes` east and back. `newNodes` takes it ever farther west and east by
+ * turns (-2, 4, -4, 6, -6, ...), never back to a node a move of either kind took it to.
+ */
+export function unitOffset(kind, move) {
+  const { byNodes } = UNIT_EDIT;
+  if (kind === 'back') return move % 2 === 0 ? byNodes : 0;
+  const steps = Math.floor((move + 1) / 2) + 1;
+  return (move % 2 === 0 ? -1 : 1) * steps * byNodes;
+}
 
 /** The row's numbers of the moves' times in ms, the first left out. */
 export function unitEditSummary(times) {
@@ -190,8 +210,16 @@ export const UNDO = {
   ],
 };
 
-/** The `check` part opens „Sprawdzenie” this many times at rest and as many after a unit move. */
+/** The `check` part opens „Sprawdzenie” this many times in each row. */
 export const CHECK_REPEATS = 3;
+
+/** The `check` part's rows: at rest, and right after a unit move of {@link unitOffset}'s `moves`.
+ *  A row's `key` names it in the summary where it kept the key of an older name. */
+export const CHECK_ROWS = [
+  { name: 'at rest' },
+  { name: 'after a building moved two nodes and back', key: 'after a unit move', moves: 'back' },
+  { name: 'after a building moved to new nodes', moves: 'newNodes' },
+];
 
 /** The `typing` part: each of `letters` typed into the Objects stage's search and Backspace after it,
  *  so every other key draws the whole catalogue; `pauseMs` between keys, a typist's pace. */
@@ -483,8 +511,11 @@ export function summaryOf(report) {
     put(`windows.${window.name}.allocKbPerFrame`, window.allocatedKbPerFrame);
     put(`windows.${window.name}.gcPerSecond`, window.gcMsPerSecond);
   }
+  // The `back` row keeps the key `unitEdit`, so runs from before the `newNodes` row still compare.
   put('unitEdit.median', report.unitEdit?.medianMs);
   settled('unitEdit', report.unitEdit?.settle);
+  put('unitEdit.newNodes.median', report.unitEditNewNodes?.medianMs);
+  settled('unitEdit.newNodes', report.unitEditNewNodes?.settle);
   for (const stroke of report.strokes ?? []) {
     const key = `strokes.${slug(stroke.name)}`;
     put(`${key}.stampMedian`, stroke.stamp?.medianMs);
@@ -512,8 +543,8 @@ export function summaryOf(report) {
     }
   }
   for (const row of report.check ?? []) {
-    put(`check.${slug(row.name)}`, row.ms);
-    put(`check.${slug(row.name)}LongestTask`, row.longestTaskMs);
+    put(`check.${slug(row.key ?? row.name)}`, row.ms);
+    put(`check.${slug(row.key ?? row.name)}LongestTask`, row.longestTaskMs);
   }
   if (report.typing) {
     put('typing.median', report.typing.medianMs);

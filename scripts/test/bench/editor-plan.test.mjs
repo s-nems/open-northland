@@ -23,7 +23,9 @@ import {
   strokePath,
   strokeSummary,
   summaryOf,
+  UNIT_EDIT,
   unitEditSummary,
+  unitOffset,
   WINDOWS,
 } from '../../bench/browser/editor-plan.mjs';
 
@@ -208,6 +210,14 @@ test('the unit edit row leaves the first move out and takes the median of the re
   assert.deepEqual(unitEditSummary([900]), { moves: 0, medianMs: null, minMs: null, maxMs: null });
 });
 
+test('a unit edit row to new nodes never takes the building where either row took it before', () => {
+  const back = Array.from({ length: UNIT_EDIT.moves }, (_, move) => unitOffset('back', move));
+  const fresh = Array.from({ length: UNIT_EDIT.moves }, (_, move) => unitOffset('newNodes', move));
+  assert.deepEqual(back.slice(0, 2), [UNIT_EDIT.byNodes, 0]);
+  assert.equal(new Set([...back, ...fresh]).size, new Set(back).size + fresh.length);
+  for (const offset of fresh) assert.equal(Math.abs(offset % UNIT_EDIT.byNodes), 0);
+});
+
 test('a stroke path visits one stamp a step, back and forth inside its span', () => {
   // A stamp every 2 vertices at zoom 0.5: 68 px along a row, 38 px down at a turn.
   const path = strokePath({ x: 500, y: 300 }, 2, 0.5, 6, 200);
@@ -318,7 +328,10 @@ test('the summary flattens every part into keys of numbers, leaving out what was
       { name: 'unit move', undo: { medianMs: 10, maxMs: 12, longestTaskMs: 0 }, redo: { medianMs: 11 } },
     ],
     fill: { dialog: sample(30), fill: sample(500), undo: sample(200) },
-    check: [{ name: 'at rest', ...sample(25) }],
+    check: [
+      { name: 'at rest', ...sample(25) },
+      { name: 'after a building moved two nodes and back', key: 'after a unit move', ...sample(40) },
+    ],
     typing: { medianMs: 8, p95Ms: 16, longestTaskMs: 0 },
     save: [{ name: 'install', ...sample(700) }],
     moves: [{ name: 'minimap drag', medianMs: 0.2, perMoveMs: 6, perFrameMs: 3, rafP95Ms: 17, toIdleMs: 40 }],
@@ -334,6 +347,7 @@ test('the summary flattens every part into keys of numbers, leaving out what was
   assert.equal(summary['undo.unit-move.redo.median'], 11);
   assert.equal(summary['fill.fill'], 500);
   assert.equal(summary['check.at-rest'], 25);
+  assert.equal(summary['check.after-a-unit-move'], 40);
   assert.equal(summary['typing.p95'], 16);
   assert.equal(summary['save.install'], 700);
   assert.equal(summary['moves.minimap-drag.perMove'], 6);
