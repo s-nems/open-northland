@@ -85,7 +85,8 @@ interface PendingDecor extends DecorBounds, SlotList {}
 /** The rows one {@link MapObjectLayer.change} takes out and draws anew. */
 export interface DecorRowChange {
   readonly removed: readonly DecorHandle[];
-  /** Each row drawn with its new lift, shade and tint; its look, node and phase stay. */
+  /** Each row drawn with its new lift, shade and tint; its look, node and phase stay, and it is lit or
+   *  not as before: a row {@link MapObjectLayer.compareRow} calls `'moved'`. */
   readonly moved: ReadonlyMap<DecorHandle, DecorRow>;
 }
 

@@ -477,6 +477,85 @@ describe('MapObjectLayer decor rows', () => {
     );
   });
 
+  /** Give row `handle` its new numbers as the editor does, by what {@link MapObjectLayer.compareRow}
+   *  answers: kept, moved, or taken off and added anew. Returns the row's handle after, and whether
+   *  it was added anew. */
+  const place = (
+    layer: MapObjectLayer,
+    handle: DecorHandle,
+    next: DecorRow,
+  ): { handle: DecorHandle; added: boolean } => {
+    const likeness = layer.compareRow(handle, next);
+    if (likeness === 'same') return { handle, added: false };
+    if (likeness === 'moved') {
+      layer.change([], new Map(), [], 'whenShown', { removed: [], moved: new Map([[handle, next]]) });
+      return { handle, added: false };
+    }
+    const [added = -1] = layer.change([], new Map(), [next], 'whenShown', {
+      removed: [handle],
+      moved: new Map(),
+    });
+    return { handle: added, added: true };
+  };
+
+  it('draws a row newly tinted, or no longer, in a batch of no shade as a load of the row builds', () => {
+    const plain = row({ look: still, hx: 0, hy: 4, phase: 4, lift: 0 });
+    const tinted = { ...plain, tint: AUTHOR_TINT };
+    for (const [from, to] of [
+      [plain, tinted],
+      [tinted, plain],
+    ] as const) {
+      const lazy = waitingRows([from]);
+      lazy.layer.update(EVERYWHERE, 2);
+      const [handle = -1] = lazy.handles;
+      const after = place(lazy.layer, handle, to).handle;
+      lazy.layer.update(EVERYWHERE, 2);
+      const sprite = rowSprite(to);
+      const eager = loaded([sprite]);
+      eager.layer.update(EVERYWHERE, 2);
+      expect(lazy.layer.rowSprite(after)).toEqual(sprite);
+      expect(layerState(lazy.layer, lazy.spriteLayer, [sprite])).toEqual(
+        layerState(eager.layer, eager.spriteLayer, [sprite]),
+      );
+    }
+  });
+
+  it('holds what a load of the rows standing then builds after every change of a run', () => {
+    // One batch of rows; the run takes a row at a time from each lift, shade and tint, lit or not, to
+    // each other.
+    const lifts = [0, 3];
+    const shades = [undefined, 0.75, 1.25];
+    const tints = [undefined, AUTHOR_TINT];
+    const states = lifts.flatMap((lift) =>
+      shades.flatMap((brightness) => tints.map((tint) => ({ lift, brightness, tint }))),
+    );
+    const run = states.flatMap((from) => states.flatMap((to) => [from, to]));
+    let current = [0, 2, 4, 6].map((hx, i) => row({ look: still, hx, hy: 4, phase: i, lift: 0 }));
+    const lazy = waitingRows(current);
+    let handles = [...lazy.handles];
+    /** The rows' paint order: a row added anew draws after the block's others. */
+    let order = current.map((_, i) => i);
+    lazy.layer.update(EVERYWHERE, 2);
+    run.forEach((state, step) => {
+      // Each pair of states on one row, the rows in turn.
+      const at = Math.floor(step / 2) % current.length;
+      const old = current[at];
+      if (old === undefined) throw new Error('no row');
+      const next = { ...old, ...state };
+      const after = place(lazy.layer, handles[at] ?? -1, next);
+      if (after.added) order = [...order.filter((i) => i !== at), at];
+      handles = handles.map((handle, i) => (i === at ? after.handle : handle));
+      current = current.map((held, i) => (i === at ? next : held));
+      lazy.layer.update(EVERYWHERE, 2);
+      const sprites = order.map((i) => rowSprite(current[i] ?? next));
+      const eager = loaded(sprites);
+      eager.layer.update(EVERYWHERE, 2);
+      expect(layerState(lazy.layer, lazy.spriteLayer, sprites), `step ${step}`).toEqual(
+        layerState(eager.layer, eager.spriteLayer, sprites),
+      );
+    });
+  });
+
   it('takes a batched row out of its chunk and a waiting one out of its block', () => {
     const lazy = waitingRows(rows);
     lazy.layer.update(NEAR, 2);

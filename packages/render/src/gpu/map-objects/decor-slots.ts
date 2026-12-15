@@ -286,17 +286,21 @@ export class DecorSlots implements DecorEntries {
 
   /** How row `slot` stands to `row`, a row of the same object on the same node: with the same lift,
    *  shade and tint it draws what `row` would, whatever look each holds; with others, `row` takes its
-   *  place by a move only where it has the same look. */
+   *  place by a move only where it has the same look and is lit as the slot is, by a shade or a tint,
+   *  since only a batch's build decides whether the batch is lit. */
   compare(slot: number, row: DecorRow): RowLikeness {
     const brightness = this.shades[slot] ?? Number.NaN;
+    const tint = this.tints[slot] ?? NO_TINT;
     const same =
       this.lifts[slot] === row.lift &&
       (row.brightness === undefined
         ? Number.isNaN(brightness)
         : brightness === Math.fround(row.brightness)) &&
-      this.tints[slot] === (row.tint ?? NO_TINT);
+      tint === (row.tint ?? NO_TINT);
     if (same) return 'same';
-    return this.lookOf(slot) === row.look ? 'moved' : 'other';
+    const lit = !Number.isNaN(brightness) || tint !== NO_TINT;
+    const litRow = row.brightness !== undefined || row.tint !== undefined;
+    return this.lookOf(slot) === row.look && lit === litRow ? 'moved' : 'other';
   }
 
   /** The sprite row `slot` draws as now, made afresh. */

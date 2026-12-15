@@ -170,6 +170,11 @@ export const litObject = (obj: MapObjectSprite): boolean =>
 const litSlot = (entries: DecorEntries, slot: number): boolean =>
   entries.brightness(slot) !== undefined || entries.tint(slot) !== undefined;
 
+/** The brightness a body quad of `slot` holds in a batch, plain or lit: a lit batch draws an object of
+ *  no shade of its own at full light. */
+const quadBrightness = (plain: boolean, entries: DecorEntries, slot: number): number =>
+  plain ? PLAIN_QUAD : (entries.brightness(slot) ?? 1);
+
 /** The objects of one page on one lane that draw together, still or animated. */
 interface BatchSpec {
   readonly source: TextureSource;
@@ -288,7 +293,7 @@ function buildRun(
       records[r + layout.page] = page;
       const at = quadAt(meshIndex, quad);
       if (lane === 'body') {
-        records[r + BRIGHTNESS_AT] = plain ? PLAIN_QUAD : (entries.brightness(slot) ?? 1);
+        records[r + BRIGHTNESS_AT] = quadBrightness(plain, entries, slot);
         records[r + TINT_AT] = entries.tint(slot) ?? NEUTRAL_TINT;
         records[r + LUT_ROW_AT] = bodyRow(entries, slot, style.recolour);
         entries.placed(slot, at, NO_QUAD);
@@ -374,10 +379,9 @@ function moveQuad(
   writeAnchor(mesh, quad, entries, slot);
   if (mesh.layout === BODY_RECORD) {
     const r = quad * mesh.layout.floats;
-    // The object is lit as its old record was: a defined shade means a lit batch; an undefined one
-    // leaves what the build wrote, plain or neutral.
-    const brightness = entries.brightness(slot);
-    if (brightness !== undefined) mesh.records[r + BRIGHTNESS_AT] = brightness;
+    // The object is lit as it was when its batch was built, so the batch stays plain or lit.
+    const plain = mesh.records[r + BRIGHTNESS_AT] === PLAIN_QUAD;
+    mesh.records[r + BRIGHTNESS_AT] = quadBrightness(plain, entries, slot);
     mesh.records[r + TINT_AT] = entries.tint(slot) ?? NEUTRAL_TINT;
   }
   uploads.add(mesh, quad);
