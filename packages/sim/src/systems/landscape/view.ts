@@ -156,8 +156,9 @@ class LiveResources implements ResourceIndex {
   /** Per placement id its one entity, or the entities in store order when several stand for it: nearly
    *  every id has one, so it holds no list. A list is replaced, never edited, so a held one stays valid. */
   readonly byId = new Map<number, Entity | readonly Entity[]>();
-  /** The placement id each indexed entity stands for, to find its bucket once its component is gone. */
-  readonly idOf = new Map<Entity, number>();
+  /** The placement id each indexed entity stands for, to find its bucket once its component is gone:
+   *  read off {@link byId} at the first replay, which a world built only to be read never pays. */
+  private ids: Map<Entity, number> | null = null;
 
   constructor(public generation: number) {}
 
@@ -169,15 +170,26 @@ class LiveResources implements ResourceIndex {
     const held = this.byId.get(id);
     return held === undefined ? NO_ENTITIES : typeof held === 'number' ? [held] : held;
   }
+
+  get idOf(): Map<Entity, number> {
+    if (this.ids === null) {
+      const ids = new Map<Entity, number>();
+      this.byId.forEach((held, id) => {
+        if (typeof held === 'number') ids.set(held, id);
+        else for (let at = 0; at < held.length; at++) ids.set(held[at] as Entity, id);
+      });
+      this.ids = ids;
+    }
+    return this.ids;
+  }
 }
 const liveResources = new WeakMap<World, LiveResources>();
 
 function indexResources(world: World): LiveResources {
   const live = new LiveResources(world.componentGeneration(LandscapeResource));
-  const { byId, idOf } = live;
+  const { byId } = live;
   for (const entity of world.query(LandscapeResource)) {
     const id = world.get(entity, LandscapeResource).id;
-    idOf.set(entity, id);
     const held = byId.get(id);
     if (held === undefined) byId.set(id, entity);
     else byId.set(id, typeof held === 'number' ? [held, entity] : [...held, entity]);
