@@ -5,6 +5,7 @@ import { keepAtlasPageResident, registerAtlasPageUploader } from '../textures/at
 import { registerHumanPaletteUploader } from '../textures/human-palette-lut.js';
 import { registerRecolouredPageUploader } from '../textures/recoloured-pages.js';
 import { registerWrittenPageUploader } from '../textures/written-page-source.js';
+import { holdGcClockToWholeMilliseconds } from './gc-clock.js';
 import { inheritParentGroupUniforms } from './inherited-group-uniforms.js';
 
 /**
@@ -49,6 +50,7 @@ export async function createPixiApp(
   const app = new Application();
   await app.init({ canvas, width, height, ...APP_OPTIONS });
   inheritParentGroupUniforms(app.renderer);
+  holdGcClockToWholeMilliseconds(app.renderer);
   enableShaderExtensions(app.renderer);
   return app;
 }
@@ -226,6 +228,7 @@ export async function createWindowPixiApp(
     autoDensity: true, // CSS-size the canvas to the logical size, so client px stay 1:1 with screen px
   });
   inheritParentGroupUniforms(app.renderer);
+  holdGcClockToWholeMilliseconds(app.renderer);
   enableShaderExtensions(app.renderer);
   const upscale = worldUpscaleFor(density, resolutionScale);
   if (upscale !== null) worldUpscales.set(app, upscale);

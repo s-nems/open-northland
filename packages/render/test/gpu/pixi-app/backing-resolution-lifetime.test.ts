@@ -7,6 +7,7 @@ class FakeApplication {
     resize: mocks.resize,
     runners: { destroy: { add: (hook: { destroy(): void }) => mocks.destroys.push(hook) } },
     renderPipes: { renderGroup: { execute: () => undefined } },
+    gc: { now: 0 },
   };
   async init() {}
 }
