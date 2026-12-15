@@ -34,8 +34,9 @@ const BLOCKS_WORK_FLAG: Record<BlockerChannel, boolean> = {
 };
 
 /** Where the capture in progress writes its nodes, how many it wrote, and the terrain it bounds them by:
- *  read by the one shared {@link captureCell}. */
-let captureInto: NodeId[] = [];
+ *  read by the one shared {@link captureCell}, and let go once it ends so no list or terrain outlives it. */
+const NO_CAPTURE: NodeId[] = [];
+let captureInto: NodeId[] = NO_CAPTURE;
 let captureCount = 0;
 let captureTerrain: TerrainGraph | undefined;
 
@@ -57,7 +58,12 @@ export function blockedCellsOf(
   captureInto = into;
   captureCount = 0;
   captureTerrain = terrain;
-  store.cells(world, content, e, captureCell);
+  try {
+    store.cells(world, content, e, captureCell);
+  } finally {
+    captureInto = NO_CAPTURE;
+    captureTerrain = undefined;
+  }
   return captureCount;
 }
 

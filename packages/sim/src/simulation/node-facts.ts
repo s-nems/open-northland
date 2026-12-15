@@ -234,9 +234,16 @@ interface Claims {
  *  resource has edited them. */
 const authoredClaims = new WeakMap<ReturnType<typeof authoredLandscapes>, Claims>();
 
-/** The claims one answer writes, kept for the next answer on a map of as many nodes: an answer reads
- *  them only while it is made, and every answer starts them from the landscape's own. */
+/** The claims one answer writes, kept for the next answer on a map of as many nodes until
+ *  {@link releaseNodeFactsScratch}: an answer reads them only while it is made, and every answer starts
+ *  them from the landscape's own. */
 let scratch: Claims | null = null;
+
+/** Lets go of the claims the answers share, for a caller that asks no answer for a while; the next
+ *  answer makes them again. */
+export function releaseNodeFactsScratch(): void {
+  scratch = null;
+}
 
 /** The claims the standing landscape placements make, in the answer's scratch: a walk body over the
  *  ground a placement keeps free, the first on a tie. The blocker channels are the ones the placement grid

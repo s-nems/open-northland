@@ -12,6 +12,7 @@ import {
   nodeSetIndexOf,
   ONE,
   positionOfNode,
+  releaseNodeFactsScratch,
   type ScriptLandscapeType,
   Simulation,
   type TerrainGraph,
@@ -236,6 +237,13 @@ describe("a map's node facts", () => {
     expect(factsAt(answerOf(edited.sim), ROCK_AT).taker).toBeNull();
     expect(answerOf(world(terrain, counts).sim)).toEqual(before);
     expect(answerOf(world(terrain).sim)).toEqual(before);
+  });
+
+  it('answer as before once the answers let their shared claims go', () => {
+    const { sim } = world();
+    const before = structuredClone(answerOf(sim));
+    releaseNodeFactsScratch();
+    expect(answerOf(sim)).toEqual(before);
   });
 
   it.each([

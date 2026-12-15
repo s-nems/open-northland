@@ -287,6 +287,7 @@ export {
   NO_TAKER,
   NODE_FACT,
   type NodeFactsAnswer,
+  releaseNodeFactsScratch,
 } from './simulation/node-facts.js';
 export {
   type MooringAnswer,
