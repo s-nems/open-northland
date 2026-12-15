@@ -5,7 +5,7 @@ import {
   type GroundLattice,
   HALF_CELLS_PER_CELL,
 } from '@open-northland/data';
-import { continentLabels, NO_CONTINENT } from '@open-northland/map-format';
+import { NO_CONTINENT, nodeContinents } from '@open-northland/map-format';
 import { cellOfNode, type MapContent, standsOnLand } from '../../model/index.js';
 import type { BuildingHouse } from '../../objects/building-house.js';
 import { offsetNode } from '../../players/placing.js';
@@ -15,10 +15,18 @@ import type { Finding } from '../checker.js';
 import { finding, mainSubject } from './finding.js';
 
 /** The main map's ground as its checks read it: its lattice of node kinds (`groundLatticeOf`) and the
- *  continents of its nodes, each a pass over the whole map that a holder makes once a terrain. */
+ *  continents of some of its nodes, which a holder keeps for the nodes asked last. */
 export interface MapGround {
   readonly lattice: GroundLattice;
-  continents(): Uint32Array;
+  /** The continent of each of `nodes` (lattice indices) as `nodeContinents` numbers them. */
+  continentsOf(nodes: readonly number[]): Uint32Array;
+  /** The nodes asked last and their continents, null before the first. */
+  readonly asked: AskedContinents | null;
+}
+
+export interface AskedContinents {
+  readonly nodes: readonly number[];
+  readonly continents: Uint32Array;
 }
 
 /** What the game's load tests against water of a house record: its anchor and its door, anchor-relative,
@@ -37,21 +45,34 @@ export interface GroundContent {
   readonly houseWater: HouseWaterOf;
 }
 
-/** The ground of a `width x height`-cell terrain of `lattice`, its continents made once asked for, or
- *  taken from `alike`, a ground whose lattice holds the same node kinds. */
+/** The ground of a `width x height`-cell terrain of `lattice`, taking over the continents asked of
+ *  `alike`, a ground whose lattice holds the same node kinds. */
 export function mapGround(
   lattice: GroundLattice,
   width: number,
   height: number,
   alike?: MapGround,
 ): MapGround {
-  let labels: Uint32Array | null = null;
+  let asked = alike?.asked ?? null;
   return {
     lattice,
-    continents: () =>
-      (labels ??=
-        alike?.continents() ??
-        continentLabels(lattice.kinds, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL)),
+    continentsOf(nodes) {
+      const same =
+        asked?.nodes.length === nodes.length && nodes.every((node, at) => asked?.nodes[at] === node);
+      if (!same || asked === null) {
+        const continents = nodeContinents(
+          lattice.kinds,
+          width * HALF_CELLS_PER_CELL,
+          height * HALF_CELLS_PER_CELL,
+          nodes,
+        );
+        asked = { nodes: [...nodes], continents };
+      }
+      return asked.continents;
+    },
+    get asked() {
+      return asked;
+    },
   };
 }
 
@@ -117,18 +138,13 @@ function startsApart(map: MapContent, ground: MapGround, isHeadquarters: Headqua
   });
   if (starts.length < 2) return [];
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  const labels = ground.continents();
-  const landOf = (start: { readonly hx: number; readonly hy: number }) =>
-    labels[start.hy * nodeWidth + start.hx] ?? NO_CONTINENT;
+  const lands = ground.continentsOf(starts.map((start) => start.hy * nodeWidth + start.hx));
   const shared = new Map<number, number>();
-  for (const start of starts) {
-    const land = landOf(start);
-    if (land !== NO_CONTINENT) shared.set(land, (shared.get(land) ?? 0) + 1);
-  }
+  for (const land of lands) if (land !== NO_CONTINENT) shared.set(land, (shared.get(land) ?? 0) + 1);
   const [most, sharedBy] = [...shared].sort(([, a], [, b]) => b - a)[0] ?? [NO_CONTINENT, 0];
   const majority = sharedBy * MAJORITY_OF > starts.length ? most : null;
-  return starts.flatMap(({ seat, hx, hy }): Finding[] => {
-    const land = landOf({ hx, hy });
+  return starts.flatMap(({ seat, hx, hy }, at): Finding[] => {
+    const land = lands[at] ?? NO_CONTINENT;
     if (land === majority || (majority === null && land !== NO_CONTINENT)) return [];
     const key = land === NO_CONTINENT ? 'players.startOnScrap' : 'players.startApart';
     const subject = mainSubject({ kind: 'seat', seat });

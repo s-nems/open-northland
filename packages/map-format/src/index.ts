@@ -47,6 +47,7 @@ export {
   laneExceptions,
   MIN_CONTINENT_NODES,
   NO_CONTINENT,
+  nodeContinents,
   nodeKindsInBox,
   roughnessInBox,
   shadeRule,
