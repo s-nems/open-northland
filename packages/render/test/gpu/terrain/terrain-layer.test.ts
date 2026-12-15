@@ -1,6 +1,6 @@
 import { TRANSITION_PAIRS } from '@open-northland/data';
 import { documentTransition, NO_OVERLAY } from '@open-northland/map-format';
-import { BufferImageSource, type Container, Mesh, type TextureSource } from 'pixi.js';
+import { Buffer, BufferImageSource, type Container, Mesh, type TextureSource } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';
 import type { SceneTerrain } from '../../../src/data/scene/index.js';
@@ -214,12 +214,19 @@ function blockGeometry(layer: TerrainLayer): string[][] {
   );
 }
 
-/** Each lane the region path keeps beside the meshes: the shading texture and field, and the water field. */
-function laneState(layer: TerrainLayer): unknown {
-  const lane = layer.blocks.children
+/** The texture `name` the shaded ground's shaders bind. */
+function groundTexture(layer: TerrainLayer, name: string): BufferImageSource | undefined {
+  return layer.blocks.children
     .flatMap(meshesOf)
-    .map((mesh) => mesh.shader?.resources.uBrightnessTex as BufferImageSource | undefined)
+    .map((mesh) => mesh.shader?.resources[name] as BufferImageSource | undefined)
     .find((source) => source !== undefined);
+}
+
+/** Each lane the region path keeps beside the meshes: the shading texture and field, the lift texture,
+ *  and the water field. */
+function laneState(layer: TerrainLayer): unknown {
+  const lane = groundTexture(layer, 'uBrightnessTex');
+  const lifts = groundTexture(layer, 'uLift');
   const water = layer.waterField();
   const shade: number[] = [];
   const nodes: number[] = [];
@@ -231,7 +238,8 @@ function laneState(layer: TerrainLayer): unknown {
     }
   }
   const texels = (lane?.resource as Uint8Array | undefined) ?? [];
-  return { texture: digest(texels), shade: digest(shade), water: digest(nodes) };
+  const lift = (lifts?.resource as Uint8Array | undefined) ?? [];
+  return { texture: digest(texels), lift: digest(lift), shade: digest(shade), water: digest(nodes) };
 }
 
 /** Which blocks a sweep of thin views across the map shows, so a cull box that differs shows. */
@@ -343,7 +351,7 @@ describe('TerrainLayer page uploads', () => {
 });
 
 describe('TerrainLayer.updateRegion', () => {
-  it('moves the vertices of a height edit in place to the geometry a full set of the edited map builds', () => {
+  it('lifts the ground of a height edit to what a full set of the edited map draws', () => {
     // Centred on a block corner, the edit reaches four blocks, and it lifts the map's highest ground.
     const { region, full } = edited({ lake: true, lost: false }, 'height', (lanes) =>
       raise(lanes, TERRAIN_CHUNK_TILES, TERRAIN_CHUNK_TILES, 5, 2 * HILL.peak),
@@ -476,42 +484,39 @@ describe('TerrainLayer.updateRegion', () => {
     expect([...covers].map((cover: TextureSource) => cover.width)).toEqual([sectors]);
   });
 
-  it('uploads the shading rows and the vertex span a height edit rewrote, not the whole map', () => {
+  it('uploads the shading and lift rows a height edit changed, and no vertex', () => {
     const lanes = lanesOf({ lake: false, lost: false });
     const region = fullSet(lanes);
-    const meshes = region.blocks.children.flatMap(meshesOf);
-    const lane = meshes[0]?.shader?.resources.uBrightnessTex as BufferImageSource | undefined;
-    const before = new Map(
-      meshes.map((mesh) => [mesh, Float32Array.from(mesh.geometry.getBuffer('aPosition').data)]),
+    const lane = groundTexture(region, 'uBrightnessTex');
+    const lifts = groundTexture(region, 'uLift');
+    const buffers = new Set(
+      region.blocks.children.flatMap(meshesOf).flatMap((mesh) => mesh.geometry.buffers),
     );
-    const uploads: [number, number][] = [];
+    const uploads: [string, number, number][] = [];
     const upload = vi.spyOn(BufferImageSource.prototype, 'update').mockImplementation(function (
       this: BufferImageSource,
       start = 0,
       end = Number.POSITIVE_INFINITY,
     ) {
-      if (this === lane) uploads.push([start, end]);
+      if (this === lane) uploads.push(['lane', start, end]);
+      if (this === lifts) uploads.push(['lift', start, end]);
     });
+    const vertexUploads = vi.spyOn(Buffer.prototype, 'update');
     const box = raise(lanes, 40, 40, 3, 20);
     region.updateRegion(box, 'height');
+    showAll(region);
     upload.mockRestore();
-    // The hillshade reaches one row either side of the edit.
+    // The hillshade reaches one row either side of the edit; the lifts change on its own rows.
     const rowTexels = lane?.width ?? 0;
-    expect(uploads).toEqual([[(box.minRow - 1) * rowTexels, (box.maxRow + 2) * rowTexels]]);
-    let moved = 0;
-    for (const [mesh, old] of before) {
-      const buffer = mesh.geometry.getBuffer('aPosition');
-      const now = buffer.data;
-      for (let i = 0; i < old.length; i++) {
-        if (now[i] === old[i]) continue;
-        moved++;
-        const byte = i * Float32Array.BYTES_PER_ELEMENT;
-        expect(byte).toBeGreaterThanOrEqual(buffer._updateOffset);
-        expect(byte).toBeLessThan(buffer._updateOffset + buffer._updateSize);
-        expect(buffer._updateSize).toBeLessThan(now.byteLength);
-      }
-    }
-    expect(moved).toBeGreaterThan(0);
+    const liftRow = lifts?.width ?? 0;
+    expect(uploads).toEqual([
+      ['lift', box.minRow * liftRow, (box.maxRow + 1) * liftRow],
+      ['lane', (box.minRow - 1) * rowTexels, (box.maxRow + 2) * rowTexels],
+    ]);
+    expect(
+      vertexUploads.mock.contexts.filter((buffer) => buffer instanceof Buffer && buffers.has(buffer)),
+    ).toEqual([]);
+    vertexUploads.mockRestore();
   });
 
   it("frees the page views of the blocks it re-meshes, so a page's listeners do not pile up", () => {

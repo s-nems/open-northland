@@ -17,6 +17,7 @@ import {
   type DecorCoverUniforms,
   type GroundCoverUniforms,
 } from '../weather/ground-cover-shading.js';
+import { CELL_POSITION_GLSL } from './lift-lane.js';
 import { pageChain, pageSamplerDeclarations, pageSamplerResources } from './page-samplers.js';
 import { FAR_DEPTH_GLSL, ROW_DEPTH_GLSL } from './row-depth.js';
 import { LANE_UV_GLSL } from './shading-lane.js';
@@ -170,13 +171,14 @@ function withPageParameter(glsl: string): string {
   );
 }
 
-/** Which shaded mesh a program draws: the ground, each vertex on its cell's centre, or a road, whose
- *  vertices lie between them with lane UVs of their own. */
+/** Which shaded mesh a program draws: the ground, each vertex placed on its cell's centre and reading
+ *  the cell's lane UV, or a road, whose vertices lie between cells with positions and lane UVs of their
+ *  own. */
 export type ShadedKind = 'ground' | 'road';
 
 function fieldVertex(kind: ShadedKind): string {
   return `#version 300 es
-  in vec2 aPosition;
+  ${kind === 'road' ? 'in vec2 aPosition;' : CELL_POSITION_GLSL}
   in vec4 aSampleBounds;
   flat out vec4 vSampleBounds;
   flat out float vPage;
@@ -201,6 +203,7 @@ function fieldVertex(kind: ShadedKind): string {
   ${CELL_TINT_GLSL}
   ${matrixBlock}
   void main(void) {
+    vec2 position = ${kind === 'road' ? 'aPosition' : 'cellPosition(aCell.xy)'};
     vec2 brightnessUV = ${kind === 'road' ? 'aBrightnessUV' : 'cellLaneUV(aCell.xy)'};
     vSampleBounds = aSampleBounds;
     vPage = float(aCell.z);
@@ -208,8 +211,8 @@ function fieldVertex(kind: ShadedKind): string {
     vec3 water;
     float amplitude = unpackWater(aCell.w, water);
     float wave;
-    vec2 pos = aPosition;
-    pos.y -= waterLift(aPosition, amplitude, wave);
+    vec2 pos = position;
+    pos.y -= waterLift(position, amplitude, wave);
     mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
     float depth = rowDepth(brightnessUV.y, textureSize(uBrightnessTex, 0).y);
     gl_Position = vec4((mvp * vec3(pos, 1.0)).xy, depth, 1.0);
@@ -217,7 +220,7 @@ function fieldVertex(kind: ShadedKind): string {
     vBrightnessUV = brightnessUV;
     vVertexColor = cellTint(aCell.xy);
     vWave = wave;
-    vWorld = aPosition;
+    vWorld = position;
     vWater = water;
   }
 `;
@@ -417,7 +420,7 @@ export const SHADED_TERRAIN_SOURCE: GlslProgramSource = {
   vertex: fieldVertex('ground'),
   fragment: FIELD_FRAGMENT,
 };
-/** The shaded road mesh program: the ground's, with each vertex's lane UV its own. */
+/** The shaded road mesh program: the ground's, with each vertex's position and lane UV its own. */
 export const SHADED_ROAD_SOURCE: GlslProgramSource = {
   name: 'shaded-road',
   vertex: fieldVertex('road'),

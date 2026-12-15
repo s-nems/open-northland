@@ -1,7 +1,16 @@
 import { existsSync } from 'node:fs';
 import { type Browser, chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cellNode, nodeLaneUV, SHORE_VALUES, WATER_CODE } from '../../../src/data/terrain/index.js';
+import { halfCellToScreenX, halfCellToScreenY } from '../../../src/data/projection/index.js';
+import {
+  cellNode,
+  makeElevationField,
+  nodeLaneUV,
+  SHORE_VALUES,
+  WATER_CODE,
+} from '../../../src/data/terrain/index.js';
+import { liftFn } from '../../../src/gpu/terrain/geometry.js';
+import { LiftLane } from '../../../src/gpu/terrain/lift-lane.js';
 import { SHADED_DECOR_SOURCE, SHADED_TERRAIN_SOURCE } from '../../../src/gpu/terrain/shading.js';
 import { ShadingLane } from '../../../src/gpu/terrain/shading-lane.js';
 
@@ -28,16 +37,22 @@ describe('shaded decor program, recoloured quads', () => {
 });
 
 /**
- * The ground vertex stage against the values its mesh carried as floats: each cell's lane UV, script
- * tint, water fractions and page layer read back exactly, compiled and run in a real WebGL 2 context
- * through transform feedback. It needs Playwright's Chromium, so it skips without one.
+ * The ground vertex stage against the values its mesh carried as floats: each cell's lifted position,
+ * lane UV, script tint, water fractions and page layer read back exactly, on a map of the largest side,
+ * compiled and run in a real WebGL 2 context through transform feedback. It needs Playwright's
+ * Chromium, so it skips without one.
  */
-const GRID = { width: 5, height: 3 } as const;
-/** Captured per vertex: lane UV, tint, wave, water, page. */
-const GROUND_VARYINGS = ['vBrightnessUV', 'vVertexColor', 'vWave', 'vWater', 'vPage'];
-const GROUND_FLOATS = 10;
-const RGBA = 4;
+const SIDE = 1500;
+/** Building and uploading a map's lanes this size takes seconds on a loaded machine. */
+const LARGE_MAP_TIMEOUT_MS = 60_000;
+/** Captured per vertex: world position, lane UV, tint, wave, water, page. */
+const GROUND_VARYINGS = ['vWorld', 'vBrightnessUV', 'vVertexColor', 'vWave', 'vWater', 'vPage'];
+const GROUND_FLOATS = 12;
+const RGB = 3;
 const PAGE_LAYER = 7;
+/** The elevation each raised cell steps up by, wrapping through every byte value. */
+const ELEVATION_STEP = 37;
+const BYTE_VALUES = 256;
 const TRIVIAL_FRAGMENT = `#version 300 es
   precision mediump float;
   out vec4 finalColor;
@@ -46,19 +61,20 @@ const TRIVIAL_FRAGMENT = `#version 300 es
   }
 `;
 
-interface GroundTextures {
-  readonly lane: { readonly data: number[]; readonly width: number; readonly height: number };
-  readonly tints: { readonly data: number[]; readonly width: number; readonly height: number };
-}
+/** A script tint no short float holds, a third past a whole number, by its RGBA texel index. */
+const tintAt = (i: number): number => Math.fround(i / 3 + 1 / 7);
 
-/** Runs in the page: each vertex's captured varyings, flat. */
+/** Runs in the page: each vertex's captured varyings, flat. The tints fill a map `side` square by
+ *  `tintAt`, written out again here since the page has none of this module. */
 function gpuGroundVertices(input: {
   vertex: string;
   fragment: string;
   varyings: string[];
   floats: number;
   cells: number[];
-  textures: GroundTextures;
+  side: number;
+  lane: { readonly data: number[]; readonly width: number; readonly height: number };
+  lifts: { readonly data: number[]; readonly width: number };
 }): number[] | string {
   const gl = document.createElement('canvas').getContext('webgl2');
   if (gl === null) return 'no WebGL 2';
@@ -82,30 +98,49 @@ function gpuGroundVertices(input: {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return gl.getProgramInfoLog(program) ?? 'link';
   gl.useProgram(program);
-  const floatTexture = (
-    unit: number,
-    name: string,
-    texture: { data: number[]; width: number; height: number },
-    internal: number,
-    format: number,
-  ): void => {
+  const texture = (unit: number, name: string): void => {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    const pixels = new Float32Array(texture.data);
-    gl.texImage2D(gl.TEXTURE_2D, 0, internal, texture.width, texture.height, 0, format, gl.FLOAT, pixels);
     gl.uniform1i(gl.getUniformLocation(program, name), unit);
   };
-  floatTexture(1, 'uLaneCoords', input.textures.lane, gl.R32F, gl.RED);
-  floatTexture(2, 'uTints', input.textures.tints, gl.RGBA32F, gl.RGBA);
+  const { lane, lifts, side } = input;
+  texture(1, 'uLaneCoords');
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.R32F,
+    lane.width,
+    lane.height,
+    0,
+    gl.RED,
+    gl.FLOAT,
+    new Float32Array(lane.data),
+  );
+  texture(2, 'uTints');
+  const tints = new Float32Array(side * side * 4);
+  for (let i = 0; i < tints.length; i++) tints[i] = Math.fround(i / 3 + 1 / 7);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, side, side, 0, gl.RGBA, gl.FLOAT, tints);
+  texture(3, 'uLift');
+  const height = lifts.data.length / lifts.width;
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.R8,
+    lifts.width,
+    height,
+    0,
+    gl.RED,
+    gl.UNSIGNED_BYTE,
+    new Uint8Array(lifts.data),
+  );
   const count = input.cells.length / 4;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Int16Array(input.cells), gl.STATIC_DRAW);
   const location = gl.getAttribLocation(program, 'aCell');
   gl.enableVertexAttribArray(location);
   gl.vertexAttribIPointer(location, 4, gl.SHORT, 0, 0);
-  // The attributes the stage reads that these values do not depend on hold their defaults.
   const out = gl.createBuffer();
   gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, out);
   gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, count * input.floats * 4, gl.STREAM_READ);
@@ -130,50 +165,70 @@ describe.skipIf(!existsSync(chromium.executablePath()))('shaded ground vertex on
     await browser.close();
   });
 
-  it("reads each cell's lane UV, tint, water and page as the mesh's floats held them", async () => {
-    const { width, height } = GRID;
-    const shading = ShadingLane.of({ width, height, brightness: new Array(width * height).fill(127) }, true);
-    const lane = shading?.coordinates;
-    if (shading === undefined || lane === undefined) throw new Error('expected a shading lane');
-    // Tints that no short float holds: each a third past a whole number.
-    const tints = Array.from({ length: width * height * RGBA }, (_, i) => Math.fround(i / 3 + 1 / 7));
-    const vertices: { cell: [number, number]; code: number }[] = [];
-    // Every cell a ground vertex can name, past the map's west, east and south edges too.
-    for (let row = 0; row <= height; row++)
-      for (let col = -1; col <= width; col++) vertices.push({ cell: [col, row], code: 0 });
-    // Every water code a field can give.
-    const { halves, surfaceShift, deepShift, shoreShift } = WATER_CODE;
-    for (let wave = 0; wave <= halves; wave++)
-      for (let surface = 0; surface <= halves; surface++)
-        for (let deep = 0; deep <= halves; deep++)
-          for (let shore = 0; shore < SHORE_VALUES.length; shore++) {
-            const code = wave | (surface << surfaceShift) | (deep << deepShift) | (shore << shoreShift);
-            vertices.push({ cell: [1, 1], code });
-          }
-    const page = await browser.newPage();
-    const read = await page.evaluate(gpuGroundVertices, {
-      vertex: SHADED_TERRAIN_SOURCE.vertex,
-      fragment: TRIVIAL_FRAGMENT,
-      varyings: GROUND_VARYINGS,
-      floats: GROUND_FLOATS,
-      cells: vertices.flatMap(({ cell, code }) => [...cell, PAGE_LAYER, code]),
-      textures: {
+  it(
+    "reads each cell's position, lane UV, tint, water and page as the mesh's floats held them",
+    async () => {
+      const width = SIDE;
+      const height = SIDE;
+      const shading = ShadingLane.of({ width, height, brightness: new Uint8Array(width * height) }, true);
+      const lane = shading?.coordinates;
+      if (shading === undefined || lane === undefined) throw new Error('expected a shading lane');
+      // Each column and row a ground vertex names near the map's edges, past them too.
+      const edge = (last: number, past: number): number[] => [-1, 0, 1, 2, last - 2, last - 1, last, past];
+      const columns = edge(width - 1, width).filter((col) => col <= width);
+      const rows = edge(height - 1, height).filter((row) => row >= 0);
+      // Ground raised to every height on those cells, the far corner's included; the border ring stays.
+      const elevation = new Uint8Array(width * height);
+      let units = 0;
+      for (const row of rows)
+        for (const col of columns) {
+          if (col < 0 || col >= width || row >= height) continue;
+          units = (units + ELEVATION_STEP) % BYTE_VALUES;
+          elevation[row * width + col] = units;
+        }
+      const field = makeElevationField(elevation, width, height);
+      const lifts = new LiftLane(elevation, field, width, height);
+      const vertices: { cell: [number, number]; code: number }[] = [];
+      for (const row of rows) for (const col of columns) vertices.push({ cell: [col, row], code: 0 });
+      // Every water code a field can give.
+      const { halves, surfaceShift, deepShift, shoreShift } = WATER_CODE;
+      for (let wave = 0; wave <= halves; wave++)
+        for (let surface = 0; surface <= halves; surface++)
+          for (let deep = 0; deep <= halves; deep++)
+            for (let shore = 0; shore < SHORE_VALUES.length; shore++) {
+              const code = wave | (surface << surfaceShift) | (deep << deepShift) | (shore << shoreShift);
+              vertices.push({ cell: [1, 1], code });
+            }
+      const page = await browser.newPage();
+      const read = await page.evaluate(gpuGroundVertices, {
+        vertex: SHADED_TERRAIN_SOURCE.vertex,
+        fragment: TRIVIAL_FRAGMENT,
+        varyings: GROUND_VARYINGS,
+        floats: GROUND_FLOATS,
+        cells: vertices.flatMap(({ cell, code }) => [...cell, PAGE_LAYER, code]),
+        side: SIDE,
         lane: { data: Array.from(lane.resource as Float32Array), width: lane.width, height: lane.height },
-        tints: { data: tints, width, height },
-      },
-    });
-    if (typeof read === 'string') throw new Error(read);
-    const expected = vertices.flatMap(({ cell: [col, row], code }) => {
-      const [hx, hy] = cellNode(col, row);
-      const laneUV = nodeLaneUV(hx, hy, width, height, shading.texWidth);
-      const onMap = col >= 0 && col < width && row < height;
-      const at = (row * width + col) * RGBA;
-      const tint = onMap ? tints.slice(at, at + 3) : [1, 1, 1];
-      const halvesAt = (shift: number): number => ((code >> shift) & WATER_CODE.halfMask) / halves;
-      const water = [halvesAt(surfaceShift), halvesAt(deepShift), SHORE_VALUES[code >> shoreShift] ?? -1];
-      return [...laneUV, ...tint, halvesAt(0), ...water, PAGE_LAYER].map(Math.fround);
-    });
-    expect(read).toEqual(expected);
-    shading.destroy();
-  });
+        lifts: { data: Array.from(lifts.texture.resource as Uint8Array), width: lifts.texture.width },
+      });
+      if (typeof read === 'string') throw new Error(read);
+      const lift = liftFn({ width, height }, field);
+      const expected = vertices.flatMap(({ cell: [col, row], code }) => {
+        const [hx, hy] = cellNode(col, row);
+        const position = [halfCellToScreenX(hx, hy), halfCellToScreenY(hy) - lift(hx, hy)];
+        const laneUV = nodeLaneUV(hx, hy, width, height, shading.texWidth);
+        const onMap = col >= 0 && col < width && row < height;
+        const at = (row * width + col) * 4;
+        const tint = onMap ? [tintAt(at), tintAt(at + 1), tintAt(at + 2)] : new Array(RGB).fill(1);
+        const halvesAt = (shift: number): number => ((code >> shift) & WATER_CODE.halfMask) / halves;
+        const water = [halvesAt(surfaceShift), halvesAt(deepShift), SHORE_VALUES[code >> shoreShift] ?? -1];
+        return [...position, ...laneUV, ...tint, halvesAt(0), ...water, PAGE_LAYER].map(Math.fround);
+      });
+      // Lifted cells were drawn, and the far corner's positions are past where a float holds whole px.
+      expect(expected.some((value, i) => i % GROUND_FLOATS === 1 && !Number.isInteger(value))).toBe(true);
+      expect(read).toEqual(expected);
+      shading.destroy();
+      lifts.destroy();
+    },
+    LARGE_MAP_TIMEOUT_MS,
+  );
 });

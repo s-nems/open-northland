@@ -148,8 +148,8 @@ export class BlockWriter {
     this.open(batch, NO_UVS);
   }
 
-  /** One corner of the open triangle: its lifted world position, and the cell whose script tint it
-   *  takes (`UNTINTED_CELL` for none). */
+  /** One corner of the open triangle: its lifted world position, unread on a shaded ground mesh whose
+   *  vertices sit on their cells, and the cell whose script tint it takes (`UNTINTED_CELL` for none). */
   vertex(x: number, y: number, col: number, row: number): void {
     const at = 2 * this.vertices;
     const cell = CELL_FIELDS * this.vertices++;
@@ -248,8 +248,12 @@ export class BlockWriter {
       vertices += CORNERS * batch.triangles;
       halves &&= batch.halves;
     }
-    const lane = plan.array !== null && this.kind === 'road';
-    const out = new GroundVertices(groundVertexLayout(halves, lane), vertices);
+    const shaded = plan.array !== null;
+    const placedOnCells = shaded && this.kind === 'ground';
+    const out = new GroundVertices(
+      groundVertexLayout(!placedOnCells, halves, shaded && this.kind === 'road'),
+      vertices,
+    );
     let cursor = 0;
     for (const batch of plan.batches) {
       batch.out = out;

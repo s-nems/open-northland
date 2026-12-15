@@ -19,6 +19,7 @@ import { flatMesher } from './build-flat.js';
 import { texturedMesher } from './build-ground.js';
 import { DEFAULT_TILE_COLOUR, dominantGroundColour, type LaneShading, liftFn } from './geometry.js';
 import { GroundBlocks, type GroundMeshing } from './ground-blocks.js';
+import { LiftLane } from './lift-lane.js';
 import { TerrainMaterials } from './materials.js';
 import { RoadLayer } from './road-layer.js';
 import { RowDepthPasses } from './row-depth.js';
@@ -57,6 +58,8 @@ interface MapGround {
   readonly terrain: SceneTerrain;
   readonly elevation: EditableElevationField;
   readonly shading: ShadingLane | undefined;
+  /** Beside the shading lane, the lifts the shaded ground's vertices read. */
+  readonly lifts: LiftLane | undefined;
   readonly lane: LaneShading;
   readonly materials: TerrainMaterials;
   readonly blocks: GroundBlocks;
@@ -138,9 +141,14 @@ export class TerrainLayer {
     this.cover.start();
     this.terrainHeight = terrain.height;
     this.nodeWidth = 2 * terrain.width;
+    const lifts =
+      shading?.texture === undefined
+        ? undefined
+        : new LiftLane(terrain.elevation, elevation, terrain.width, terrain.height);
     const lane: LaneShading = {
       brightnessTex: shading?.texture,
       laneCoordinates: shading?.coordinates,
+      liftTex: lifts?.texture,
       laneTexWidth: shading?.texWidth ?? 0,
       water: water?.field ?? NO_WATER,
       waveUniforms: this.waveGroup,
@@ -154,7 +162,7 @@ export class TerrainLayer {
         ? texturedMesher(terrain, textures, elevation, brightness, lane, writer)
         : flatMesher(terrain, elevation, brightness, lane, writer);
     const blocks = new GroundBlocks(this.blocks, terrain, elevation, mesher, meshing);
-    this.map = { terrain, elevation, shading, lane, materials, blocks, water };
+    this.map = { terrain, elevation, shading, lifts, lane, materials, blocks, water };
     if (textures !== undefined) {
       this.roads = RoadLayer.create(
         terrain,
@@ -182,6 +190,7 @@ export class TerrainLayer {
     if (terrain.brightness === undefined || shading === undefined)
       throw new Error('A terrain region update needs a map with a brightness lane');
     map.elevation.raiseMaxLift(box);
+    map.lifts?.update(box);
     const reach = (cells: number): CellBox => growBox(box, cells, terrain.width, terrain.height);
     shading.recompose(terrain.brightness, terrain.elevation, reach(SHADE_EDIT_REACH));
     if (edit === 'ground') {
@@ -303,6 +312,7 @@ export class TerrainLayer {
     // and cover the groups bind.
     this.map?.materials.destroy();
     this.map?.shading?.destroy();
+    this.map?.lifts?.destroy();
     this.map = null;
     this.waveGroup = undefined;
     this.cover.destroy();

@@ -1,14 +1,7 @@
-import { type Container, type Geometry, Mesh } from 'pixi.js';
-import {
-  aabbIntersects,
-  halfCellToScreenY,
-  TILE_HALF_H,
-  TILE_HALF_W,
-  type Viewport,
-} from '../../data/projection/index.js';
+import { type Container, Mesh } from 'pixi.js';
+import { aabbIntersects, TILE_HALF_H, TILE_HALF_W, type Viewport } from '../../data/projection/index.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
-import { type CellBox, cellNode, type ElevationField, growBox } from '../../data/terrain/index.js';
-import { updateByteRange } from '../world-batch/attribute-buffer.js';
+import { type CellBox, type ElevationField, growBox } from '../../data/terrain/index.js';
 import { destroyTerrainMeshes, shadesFromLane, uploadDrawnPages } from './block-writer.js';
 import {
   type BlockMesher,
@@ -16,13 +9,10 @@ import {
   blockKeysMeeting,
   blockTop,
   buildChunks,
-  liftFn,
   meshBlock,
-  type NodeLiftFn,
   TERRAIN_CHUNK_TILES,
   type TerrainChunk,
 } from './geometry.js';
-import { CELL_COLUMN, movableVertices } from './ground-vertex.js';
 
 /** When a map's ground blocks are first meshed: all at once, or each as a cull first shows it, so a
  *  load pays for the blocks on screen. */
@@ -122,25 +112,17 @@ export class GroundBlocks {
   }
 
   /**
-   * Rewrite in place the lifted y of every vertex on the node of an `edited` cell, whose elevation
-   * changed, and upload the rewritten range of each mesh. A block whose flat triangles bake their cell's
-   * shade into a tint is marked to be re-meshed instead, since the shade around the edit changed too.
+   * Take a height edit of `edited`. A shaded ground vertex reads its lift off the map's lift lane, so
+   * only a block whose flat triangles bake their cell's shade into a tint, at vertices the CPU placed,
+   * is marked to be re-meshed.
    */
   lift(edited: CellBox): void {
-    const lift = liftFn(this.terrain, this.elevation);
     // A cell's triangles reach one row down and one column across, so the triangles on an edited node,
     // and the cells whose shade the edit changed, lie in the edited box grown by one.
     const reach = growBox(edited, 1, this.terrain.width, this.terrain.height);
     for (const key of blockKeysMeeting(reach, this.terrain.width)) {
       const block = this.byKey.get(key);
-      if (block === undefined || this.stale.has(key)) continue;
-      if (bakesShade(block)) {
-        this.stale.add(key);
-        continue;
-      }
-      for (const child of block.container.children) {
-        if (child instanceof Mesh) liftVertices(child.geometry, edited, lift);
-      }
+      if (block !== undefined && !this.stale.has(key) && bakesShade(block)) this.stale.add(key);
     }
   }
 
@@ -188,25 +170,4 @@ export class GroundBlocks {
  *  shading lane. */
 function bakesShade(block: TerrainChunk): boolean {
   return block.container.children.some((child) => child instanceof Mesh && !shadesFromLane(child));
-}
-
-/** Each ground vertex sits on the centre node of the cell its `aCell` names. */
-function liftVertices(geometry: Geometry, edited: CellBox, lift: NodeLiftFn): void {
-  const vertices = movableVertices(geometry);
-  if (vertices === null) return;
-  const { buffer, floats, shorts, stride, count } = vertices;
-  const floatStride = stride / Float32Array.BYTES_PER_ELEMENT;
-  const shortStride = stride / Int16Array.BYTES_PER_ELEMENT;
-  let first = -1;
-  let last = -1;
-  for (let v = 0; v < count; v++) {
-    const col = shorts[v * shortStride + CELL_COLUMN] ?? 0;
-    const row = shorts[v * shortStride + CELL_COLUMN + 1] ?? 0;
-    if (row < edited.minRow || row > edited.maxRow || col < edited.minCol || col > edited.maxCol) continue;
-    const [hx, hy] = cellNode(col, row);
-    floats[v * floatStride + 1] = halfCellToScreenY(hy) - lift(hx, hy);
-    if (first < 0) first = v;
-    last = v;
-  }
-  if (first >= 0) updateByteRange(buffer, first * stride, (last - first + 1) * stride);
 }

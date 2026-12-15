@@ -2,17 +2,18 @@ import { Buffer, BufferUsage, Geometry } from 'pixi.js';
 import { exactHalfBits } from './half-float.js';
 
 /**
- * A ground or road mesh's vertices, interleaved in one buffer. Each holds its position as two floats;
- * its `aCell` as four 16-bit integers: the column and row of its cell, its page's layer and its water
- * code; its page UV and the UV box its triangle samples within, as half floats where every value of
- * the mesh is exactly one, else as floats; and on a shaded road, its lane UV as two floats.
+ * A ground or road mesh's vertices, interleaved in one buffer. Each holds, in order: its position as
+ * two floats, unless a shaded ground vertex places itself on its cell (`lift-lane.ts`); its `aCell` as
+ * four 16-bit integers: the column and row of its cell, its page's layer and its water code; its page
+ * UV and the UV box its triangle samples within, as half floats where every value of the mesh is
+ * exactly one, else as floats; and on a shaded road, its lane UV as two floats.
  */
 
 const CORNERS = 3;
 const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
 const SHORT_BYTES = Int16Array.BYTES_PER_ELEMENT;
-const CELL_OFFSET = 2 * FLOAT_BYTES;
-const UV_OFFSET = CELL_OFFSET + 4 * SHORT_BYTES;
+const POSITION_BYTES = 2 * FLOAT_BYTES;
+const CELL_BYTES = 4 * SHORT_BYTES;
 /** A triangle's UV values: its corners' page UVs, then its box's low and high corners. */
 const BOX_FIRST = 2 * CORNERS;
 const BOX_VALUES = 4;
@@ -46,23 +47,31 @@ export function triangleUVsOf(uvs: readonly number[]): TriangleUVs {
 /** The UVs of a flat triangle, which samples one white texel. */
 export const NO_UVS = triangleUVsOf(new Array(BOX_FIRST).fill(0));
 
-/** Where a mesh's vertex holds each of its values, in bytes. */
+/** Where a mesh's vertex holds each of its values, in bytes; a value it lacks at -1. */
 export interface GroundVertexLayout {
   readonly stride: number;
-  /** Whether the page UVs are half floats. */
+  readonly positionOffset: number;
+  readonly cellOffset: number;
+  readonly uvOffset: number;
+  /** Whether the page UVs and the box are half floats. */
   readonly halves: boolean;
   readonly boxOffset: number;
-  /** The lane UV's offset on a shaded road, else -1. */
   readonly laneOffset: number;
 }
 
-/** The layout of a mesh whose UVs are `halves` or floats, with a lane UV on a shaded road. */
-export function groundVertexLayout(halves: boolean, lane: boolean): GroundVertexLayout {
+/** The layout of a mesh whose vertices are `positioned` or place themselves on their cells, whose UVs
+ *  are `halves` or floats, and that holds a shaded road's `lane` UV. */
+export function groundVertexLayout(positioned: boolean, halves: boolean, lane: boolean): GroundVertexLayout {
   const valueBytes = halves ? SHORT_BYTES : FLOAT_BYTES;
-  const boxOffset = UV_OFFSET + 2 * valueBytes;
+  const cellOffset = positioned ? POSITION_BYTES : 0;
+  const uvOffset = cellOffset + CELL_BYTES;
+  const boxOffset = uvOffset + 2 * valueBytes;
   const laneOffset = boxOffset + BOX_VALUES * valueBytes;
   return {
     stride: laneOffset + (lane ? 2 * FLOAT_BYTES : 0),
+    positionOffset: positioned ? 0 : -1,
+    cellOffset,
+    uvOffset,
     halves,
     boxOffset,
     laneOffset: lane ? laneOffset : -1,
@@ -86,8 +95,8 @@ export class GroundVertices {
   }
 
   /**
-   * Write vertex `v`: its position, cell, page layer and water code, its corner `corner` of the
-   * triangle's `uvs` with their box, and on a shaded road its lane UV.
+   * Write vertex `v`: its position where the layout holds one, its cell, page layer and water code, its
+   * corner `corner` of the triangle's `uvs` with their box, and on a shaded road its lane UV.
    */
   write(
     v: number,
@@ -102,25 +111,27 @@ export class GroundVertices {
     laneU: number,
     laneV: number,
   ): void {
-    const { stride, halves, boxOffset, laneOffset } = this.layout;
+    const { stride, positionOffset, cellOffset, uvOffset, halves, boxOffset, laneOffset } = this.layout;
     const at = v * stride;
-    const float = at / FLOAT_BYTES;
-    this.floats[float] = x;
-    this.floats[float + 1] = y;
-    const cell = (at + CELL_OFFSET) / SHORT_BYTES;
+    if (positionOffset >= 0) {
+      const position = (at + positionOffset) / FLOAT_BYTES;
+      this.floats[position] = x;
+      this.floats[position + 1] = y;
+    }
+    const cell = (at + cellOffset) / SHORT_BYTES;
     this.shorts[cell] = col;
     this.shorts[cell + 1] = row;
     this.shorts[cell + 2] = layer;
     this.shorts[cell + 3] = water;
     const values = halves ? uvs.halves : null;
     if (values !== null) {
-      const uv = (at + UV_OFFSET) / SHORT_BYTES;
+      const uv = (at + uvOffset) / SHORT_BYTES;
       this.unsigned[uv] = values[2 * corner] ?? 0;
       this.unsigned[uv + 1] = values[2 * corner + 1] ?? 0;
       const box = (at + boxOffset) / SHORT_BYTES;
       for (let i = 0; i < BOX_VALUES; i++) this.unsigned[box + i] = values[BOX_FIRST + i] ?? 0;
     } else {
-      const uv = (at + UV_OFFSET) / FLOAT_BYTES;
+      const uv = (at + uvOffset) / FLOAT_BYTES;
       this.floats[uv] = uvs.floats[2 * corner] ?? 0;
       this.floats[uv + 1] = uvs.floats[2 * corner + 1] ?? 0;
       const box = (at + boxOffset) / FLOAT_BYTES;
@@ -134,42 +145,27 @@ export class GroundVertices {
 
   /** The vertices as a geometry drawn in order, each triangle on its own three. */
   geometry(): Geometry {
-    const { stride, halves, boxOffset, laneOffset } = this.layout;
+    const { stride, positionOffset, cellOffset, uvOffset, halves, boxOffset, laneOffset } = this.layout;
     const buffer = new Buffer({ data: this.floats, label: 'ground vertices', usage: BufferUsage.VERTEX });
-    const geometry = new Geometry({
-      attributes: {
-        // The position comes first: it counts the vertices.
-        aPosition: { buffer, format: 'float32x2', stride, offset: 0 },
-        aCell: { buffer, format: 'sint16x4', stride, offset: CELL_OFFSET },
-        aUV: { buffer, format: halves ? 'float16x2' : 'float32x2', stride, offset: UV_OFFSET },
-        aSampleBounds: { buffer, format: halves ? 'float16x4' : 'float32x4', stride, offset: boxOffset },
-      },
+    // The first attribute counts the vertices: the buffer's floats over the floats a vertex takes.
+    const geometry = new Geometry();
+    if (positionOffset >= 0)
+      geometry.addAttribute('aPosition', { buffer, format: 'float32x2', stride, offset: positionOffset });
+    geometry.addAttribute('aCell', { buffer, format: 'sint16x4', stride, offset: cellOffset });
+    geometry.addAttribute('aUV', {
+      buffer,
+      format: halves ? 'float16x2' : 'float32x2',
+      stride,
+      offset: uvOffset,
+    });
+    geometry.addAttribute('aSampleBounds', {
+      buffer,
+      format: halves ? 'float16x4' : 'float32x4',
+      stride,
+      offset: boxOffset,
     });
     if (laneOffset >= 0)
       geometry.addAttribute('aBrightnessUV', { buffer, format: 'float32x2', stride, offset: laneOffset });
     return geometry;
   }
 }
-
-/** A ground mesh's vertices, for an edit that moves them: their buffer, its views, and the bytes a
- *  vertex takes. A vertex's y is float `v * stride / 4 + 1`; its cell's column and row are 16-bit
- *  integers `(v * stride + 8) / 2` and the one after. */
-export interface MovableVertices {
-  readonly buffer: Buffer;
-  readonly floats: Float32Array;
-  readonly shorts: Int16Array;
-  readonly stride: number;
-  readonly count: number;
-}
-
-export function movableVertices(geometry: Geometry): MovableVertices | null {
-  const position = geometry.getAttribute('aPosition');
-  const { buffer, stride } = position;
-  const floats = buffer.data;
-  if (!(floats instanceof Float32Array) || stride === undefined) return null;
-  const shorts = new Int16Array(floats.buffer, floats.byteOffset, floats.byteLength / SHORT_BYTES);
-  return { buffer, floats, shorts, stride, count: floats.byteLength / stride };
-}
-
-/** The 16-bit integer of `aCell` holding a vertex's column, from its first byte, in 16-bit integers. */
-export const CELL_COLUMN = CELL_OFFSET / SHORT_BYTES;

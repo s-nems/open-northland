@@ -82,6 +82,8 @@ export interface LaneShading {
   readonly brightnessTex: BufferImageSource | undefined;
   /** Present with `brightnessTex`: the lane UV of each column and row a ground vertex names. */
   readonly laneCoordinates: BufferImageSource | undefined;
+  /** Present with `brightnessTex`: each cell's lift in elevation units. */
+  readonly liftTex: BufferImageSource | undefined;
   readonly laneTexWidth: number;
   /** Replaced when a region edit paints a land map's first water. */
   water: WaterField;

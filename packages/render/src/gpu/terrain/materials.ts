@@ -76,11 +76,12 @@ export class TerrainMaterials {
   ) {
     this.tintedBindings = new NamedBindings({ waveVars: lane.waveUniforms, uTints: tints });
     this.shadedBindings =
-      lane.brightnessTex === undefined || lane.laneCoordinates === undefined
+      lane.brightnessTex === undefined || lane.laneCoordinates === undefined || lane.liftTex === undefined
         ? undefined
         : new NamedBindings({
             uBrightnessTex: lane.brightnessTex,
             uLaneCoords: lane.laneCoordinates,
+            uLift: lane.liftTex,
             waveVars: lane.waveUniforms,
             coverVars: lane.cover.uniforms,
             uCoverTex: lane.cover.texture,

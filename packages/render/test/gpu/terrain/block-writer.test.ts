@@ -41,6 +41,7 @@ function materialsFor(shaded: boolean): TerrainMaterials {
     {
       brightnessTex: shaded ? lane : undefined,
       laneCoordinates: shaded ? lane : undefined,
+      liftTex: shaded ? lane : undefined,
       laneTexWidth: 4,
       water: NO_WATER,
       waveUniforms: makeWaveUniforms(),
@@ -152,18 +153,19 @@ describe('BlockWriter', () => {
     const uvs = [0.25, 0.5, 0.75, 0.125, 0.5, 1];
     writer.textured('base', writer.page('ground', pageSource()), triangleUVsOf(uvs));
     const corners = [
-      { xy: [10, 20], cell: [1, 2], water: 5 },
-      { xy: [30, 40], cell: [-1, 4], water: 0 },
-      { xy: [50, 60], cell: [5, 6], water: 1194 },
+      { cell: [1, 2], water: 5 },
+      { cell: [-1, 4], water: 0 },
+      { cell: [5, 6], water: 1194 },
     ];
-    for (const { xy, cell, water } of corners) {
-      writer.vertex(xy[0] ?? 0, xy[1] ?? 0, cell[0] ?? 0, cell[1] ?? 0);
+    for (const { cell, water } of corners) {
+      writer.vertex(0, 0, cell[0] ?? 0, cell[1] ?? 0);
       writer.water(water);
     }
     flatTriangle(writer, 0x808080, 1, 0);
     const [flat, shaded] = writer.meshes();
     expect(attribute(flat, 'aUV')).toEqual(new Array(6).fill(0));
-    expect(attribute(shaded, 'aPosition')).toEqual(corners.flatMap((c) => c.xy));
+    // A shaded ground vertex sits on its cell's centre node, which its vertex stage lifts it to.
+    expect(Object.keys(shaded?.geometry.attributes ?? {})).not.toContain('aPosition');
     expect(attribute(shaded, 'aCell')).toEqual(corners.flatMap((c) => [...c.cell, 0, c.water]));
     expect(attribute(shaded, 'aUV')).toEqual(uvs);
     // The box over u 0.25..0.75 and v 0.125..1, on every corner.
@@ -171,8 +173,9 @@ describe('BlockWriter', () => {
     // Each UV is a half float exactly, and is held as one; a ground vertex reads its lane UV off its cell.
     expect(shaded?.geometry.attributes.aUV?.format).toBe('float16x2');
     expect(Object.keys(shaded?.geometry.attributes ?? {})).not.toContain('aBrightnessUV');
-    // One buffer of the triangle's own three vertices, drawn in order with no index.
+    // One buffer of the triangle's own three vertices, 20 bytes each, drawn in order with no index.
     expect(shaded?.geometry.buffers).toHaveLength(1);
+    expect(shaded?.geometry.buffers[0]?.data.byteLength).toBe(3 * 20);
     expect(shaded?.geometry.indexBuffer).toBeUndefined();
     expect(shaded?.geometry.vertexCount).toBe(3);
   });
@@ -205,6 +208,7 @@ describe('BlockWriter', () => {
     const [groundMesh] = ground.meshes();
     const [roadMesh] = road.meshes();
     expect(attribute(roadMesh, 'aBrightnessUV')).toEqual(lanes);
+    expect(attribute(roadMesh, 'aPosition')).toEqual([0, 0, 1, 0, 2, 0]);
     expect(roadMesh?.shader?.glProgram).not.toBe(groundMesh?.shader?.glProgram);
   });
 
