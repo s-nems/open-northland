@@ -299,5 +299,6 @@ describe("a chase's stand-in for a taken goal", () => {
     expect(end).toBeDefined();
     expect(end).not.toEqual(open);
     expect([goal, ...taken]).not.toContainEqual(end);
+    expect(sim.world.verifyCaches()).toEqual([]);
   });
 });

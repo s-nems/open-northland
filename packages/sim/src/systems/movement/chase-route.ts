@@ -4,11 +4,8 @@ import {
   Building,
   Engagement,
   EVERY_PLAYER,
-  MoveGoal,
-  Owner,
   Palisade,
   PathFollow,
-  PathRoute,
   Position,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -18,6 +15,7 @@ import { hasOpenSide } from '../../nav/nearest.js';
 import { findPathWithin, type SearchStats } from '../../nav/pathfinding/index.js';
 import { StepFlood } from '../../nav/step-flood.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
+import { type ChaseEnds, chaseEndsOf } from './chase-ends.js';
 import { hasBodyCollision, playerSlotBit } from './collision/index.js';
 
 /**
@@ -58,6 +56,8 @@ const STAND_IN_DETOUR_STEPS = 2;
 /** A node two entities hold this drain. */
 const SHARED = -2;
 
+const NO_HOLDERS: readonly Entity[] = [];
+
 /** One chase request as routing serves it. */
 export interface ChaseAsk {
   readonly asker: Entity;
@@ -97,20 +97,19 @@ export class ChaseStands {
   /** The nodes chases were routed to this drain. */
   private readonly ends = new Set<NodeId>();
   private readonly flood: StepFlood;
-  /** Per node, who stands still on it asking this drain or walks a route there: an entity, or
-   *  {@link SHARED}, and the slot bits of the players it is held from. Valid where {@link heldStamp} holds
-   *  {@link stamp}. */
+  /** Per node, who stands still on it asking this drain: an entity, or {@link SHARED}, held from every
+   *  side. Valid where {@link heldStamp} holds {@link stamp}. */
   private readonly heldBy: Int32Array;
-  private readonly heldFrom: Uint32Array;
   private readonly heldStamp: Int32Array;
   private stamp = 0;
   private heldFilled = false;
+  /** The routes chasers walk, as of this drain's first read. */
+  private chaseEnds: ChaseEnds | undefined;
   private view: ChaseDrainView | undefined;
 
   constructor(readonly terrain: TerrainGraph) {
     this.flood = new StepFlood(terrain);
     this.heldBy = new Int32Array(terrain.nodeCount);
-    this.heldFrom = new Uint32Array(terrain.nodeCount);
     this.heldStamp = new Int32Array(terrain.nodeCount);
   }
 
@@ -253,8 +252,20 @@ export class ChaseStands {
     if (view === undefined || ask.occupied.has(node)) return false;
     if (this.ends.has(node) || view.standIns.has(node)) return false;
     if (!this.heldFilled) this.fillHeld();
-    if (this.heldStamp[node] !== this.stamp) return true;
-    return ((this.heldFrom[node] ?? 0) & playerSlotBit(ask.player)) === 0 || this.heldBy[node] === ask.asker;
+    const standing = this.heldStamp[node] === this.stamp;
+    const walking = this.chaseEnds?.holdersOf(node) ?? NO_HOLDERS;
+    if (!standing && walking.length === 0) return true;
+    let from = standing ? EVERY_PLAYER : 0;
+    for (let i = 0; i < walking.length; i++) from |= this.chaseEnds?.bitOfHolder(walking[i] as Entity) ?? 0;
+    if ((from & playerSlotBit(ask.player)) === 0) return true;
+    const sole = standing
+      ? walking.length === 0
+        ? this.heldBy[node]
+        : SHARED
+      : walking.length === 1
+        ? walking[0]
+        : SHARED;
+    return sole === ask.asker;
   }
 
   /** {@link untaken}, outside a doorway, with an open side to step off it by. */
@@ -265,7 +276,7 @@ export class ChaseStands {
   }
 
   /** Mark the nodes standing colliders that ask this drain stand on, which the standing bodies leave out,
-   *  held from every side, and the ends of the routes chasers walk, held from their own side. */
+   *  held from every side, and catch up the ends of the routes chasers walk, held from their own side. */
   private fillHeld(): void {
     this.heldFilled = true;
     const view = this.view;
@@ -279,27 +290,17 @@ export class ChaseStands {
       if (p === undefined) continue;
       const hx = nodeHxOfPosition(p.x, p.y);
       const hy = nodeHyOfPosition(p.x, p.y);
-      if (terrain.inBounds(hx, hy)) this.hold(terrain.nodeAt(hx, hy), e, EVERY_PLAYER);
+      if (terrain.inBounds(hx, hy)) this.hold(terrain.nodeAt(hx, hy), e);
     }
-    const engagements = world.canonicalQuery(Engagement, MoveGoal);
-    for (let i = 0; i < engagements.length; i++) {
-      const e = engagements[i] as Entity;
-      if (!world.has(e, PathFollow)) continue;
-      const goal = world.get(e, MoveGoal).cell;
-      if (world.get(e, PathRoute).waypoints.at(-1)?.node !== goal) continue;
-      const owner = world.tryGet(e, Owner)?.player;
-      if (owner !== undefined) this.hold(goal, e, playerSlotBit(owner));
-    }
+    this.chaseEnds = chaseEndsOf(world);
   }
 
-  private hold(node: NodeId, e: Entity, from: number): void {
+  private hold(node: NodeId, e: Entity): void {
     if (this.heldStamp[node] !== this.stamp) {
       this.heldStamp[node] = this.stamp;
       this.heldBy[node] = e;
-      this.heldFrom[node] = from;
-    } else {
-      if (this.heldBy[node] !== e) this.heldBy[node] = SHARED;
-      this.heldFrom[node] = (this.heldFrom[node] ?? 0) | from;
+    } else if (this.heldBy[node] !== e) {
+      this.heldBy[node] = SHARED;
     }
   }
 }
