@@ -9,10 +9,10 @@ import {
   type SpriteLayer,
 } from '@open-northland/render';
 import { Texture, type TextureSource } from 'pixi.js';
-import { loadAtlasSheet } from '../atlas-sheet/index.js';
+import { loadAtlasSheet, pictureRedChannel } from '../atlas-sheet/index.js';
 import { loadServedBobAtlas } from '../bob-atlases.js';
 import { withAddedHousePalettes } from '../building-gfx/added-palettes.js';
-import { fetchImageData, fetchJsonOrNull } from '../net.js';
+import { fetchJsonOrNull } from '../net.js';
 import { atlasImagePath } from '../url.js';
 import { BODY_IMAGELIB, type BobSeqRow, type ContentIr } from './rows.js';
 
@@ -173,12 +173,8 @@ function loadBuildTimeSheet(url: string): Promise<BuildTimeSheet | undefined> {
   return pending;
 }
 
-async function readBuildTimeSheet(url: string): Promise<BuildTimeSheet | undefined> {
-  const img = await fetchImageData(url);
-  if (img === null) return undefined;
-  const values = new Uint8Array(img.width * img.height);
-  for (let i = 0; i < values.length; i++) values[i] = img.data[i * 4] ?? 0;
-  return { width: img.width, height: img.height, values };
+async function readBuildTimeSheet(path: string): Promise<BuildTimeSheet | undefined> {
+  return (await pictureRedChannel(path)) ?? undefined;
 }
 
 let contentIrPromise: Promise<unknown> | null = null;

@@ -43,7 +43,7 @@ describe('createPalettedSheetClient', () => {
       spawned.push(worker);
       return worker;
     }, 3);
-    for (const palette of ['a', 'b', 'c']) void colour('https://x/bobs/sheet.webp', palette);
+    for (const palette of ['a', 'b', 'c']) void colour('https://x/bobs/sheet.webp', { palette });
     expect(spawned).toHaveLength(1);
     expect(spawned[0]?.requests.map((r) => r.palette)).toEqual(['a', 'b', 'c']);
   });
@@ -51,8 +51,8 @@ describe('createPalettedSheetClient', () => {
   it('settles each request by its id, and rejects an error reply and what a failed worker still owed', async () => {
     const worker = new FakeWorker();
     const colour = createPalettedSheetClient(() => worker, 1);
-    const first = colour('u', 'p');
-    const second = colour('u', 'q');
+    const first = colour('u', { palette: 'p' });
+    const second = colour('u', { palette: 'q' });
     const [, b] = worker.requests;
     worker.reply({ id: b?.id ?? -1, error: 'late' });
     await expect(second).rejects.toThrow(/late/);
@@ -69,7 +69,7 @@ describe('createPalettedSheetClient', () => {
     }, 2);
     // Four URLs spread over both slots.
     const urls = ['https://x/a.png', 'https://x/b.png', 'https://x/c.png', 'https://x/d.png'];
-    const pending = urls.map((url) => colour(url, 'p'));
+    const pending = urls.map((url) => colour(url, { palette: 'p' }));
     expect(spawned).toHaveLength(2);
     const [broken, healthy] = spawned as [FakeWorker, FakeWorker];
     const brokenUrls = broken.requests.map((r) => r.url);
@@ -85,7 +85,7 @@ describe('createPalettedSheetClient', () => {
       if (!brokenUrls.includes(url)) await expect(pending[i]).resolves.toHaveProperty('bitmap', bitmap);
     }
     // The failed slot spawns a fresh worker for its next request.
-    void colour(brokenUrls[0] ?? '', 'q');
+    void colour(brokenUrls[0] ?? '', { palette: 'q' });
     expect(spawned).toHaveLength(3);
     expect(spawned[2]?.requests.map((r) => r.palette)).toEqual(['q']);
   });
@@ -104,7 +104,7 @@ describe('createPalettedSheetClient', () => {
   it('closes a bitmap that arrives after its request was rejected', async () => {
     const worker = new FakeWorker();
     const colour = createPalettedSheetClient(() => worker, 1);
-    const owed = colour('u', 'p');
+    const owed = colour('u', { palette: 'p' });
     worker.fail('boom');
     await expect(owed).rejects.toThrow(/boom/);
     const close = vi.fn();
@@ -126,7 +126,7 @@ describe('createPalettedSheetClient idle workers', () => {
       spawned.push(worker);
       return worker;
     }, 1);
-    const first = colour('u', 'p');
+    const first = colour('u', { palette: 'p' });
     const [worker] = spawned as [FakeWorker];
     vi.advanceTimersByTime(IDLE_WORKER_TERMINATE_MS * 2);
     expect(worker.terminated).toBe(false); // a request is still owed
@@ -136,7 +136,7 @@ describe('createPalettedSheetClient idle workers', () => {
     expect(worker.terminated).toBe(false);
     vi.advanceTimersByTime(1);
     expect(worker.terminated).toBe(true);
-    void colour('u', 'q');
+    void colour('u', { palette: 'q' });
     expect(spawned).toHaveLength(2);
   });
 });

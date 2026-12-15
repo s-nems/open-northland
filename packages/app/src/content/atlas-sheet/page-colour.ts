@@ -3,11 +3,13 @@ import {
   colourIndexedSheet,
   decodeAtlasPalette,
 } from '@open-northland/formats/atlas/paletted-sheet';
-import { readImageData } from '../net.js';
-import type { IndexedSheetPixels } from './protocol.js';
+import { fetchImageData, readImageData } from '../net.js';
+import type { IndexedSheetPixels, PictureChannel } from './protocol.js';
 
 /** Bytes per texel of a sheet's own pixels: palette index, coverage. */
 const INDEX_COVERAGE_BYTES = 2;
+/** Bytes per texel of a canvas read. */
+const RGBA = 4;
 
 /** A decoded sheet is kept this long after its last request, so a boot's recolours of one bob set read
  *  it once. */
@@ -65,4 +67,14 @@ export async function indexedOnPage(url: string): Promise<IndexedSheetPixels> {
     pixels[o + 1] = sheet.data[i + coverage] ?? 0;
   }
   return { pixels, width: sheet.width, height: sheet.height };
+}
+
+/** A picture's red channel read on the page, for a browser whose workers cannot read one back; null
+ *  when it is absent or unreadable. */
+export async function redOnPage(path: string): Promise<PictureChannel | null> {
+  const img = await fetchImageData(path);
+  if (img === null) return null;
+  const values = new Uint8Array(img.width * img.height);
+  for (let i = 0; i < values.length; i++) values[i] = img.data[i * RGBA] ?? 0;
+  return { values, width: img.width, height: img.height };
 }

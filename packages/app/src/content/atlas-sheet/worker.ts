@@ -126,9 +126,33 @@ async function colour(request: PalettedSheetRequest, turns: SheetTurns): Promise
   return { id: request.id, bitmap };
 }
 
+/** Bytes per texel of a canvas read. */
+const RGBA = 4;
+
+/** A picture's red channel, read through a canvas as the page reads one, off the page's thread. */
+async function readRed(request: PalettedSheetRequest): Promise<PalettedSheetReply> {
+  const res = await fetch(request.url);
+  if (!res.ok) throw new Error(`picture: ${request.url} answered HTTP ${res.status}`);
+  const bitmap = await createImageBitmap(await res.blob());
+  try {
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', {
+      willReadFrequently: true,
+    });
+    if (context === null) throw new Error('no 2d context to read a picture back');
+    context.drawImage(bitmap, 0, 0);
+    const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const values = new Uint8Array(width * height);
+    for (let i = 0; i < values.length; i++) values[i] = data[i * RGBA] ?? 0;
+    return { id: request.id, red: { values, width, height } };
+  } finally {
+    bitmap.close();
+  }
+}
+
 function transferablesOf(reply: PalettedSheetReply): Transferable[] {
   if ('bitmap' in reply) return [reply.bitmap];
   if ('indexed' in reply) return [reply.indexed.pixels.buffer];
+  if ('red' in reply) return [reply.red.values.buffer];
   return [];
 }
 
@@ -137,7 +161,7 @@ scope.addEventListener('message', (event: MessageEvent<PalettedSheetRequest>) =>
   idleTimer = setTimeout(releaseIdle, IDLE_RELEASE_MS);
   const request = event.data;
   inFlight++;
-  serve(request)
+  (request.red === true ? readRed(request) : serve(request))
     .finally(() => inFlight--)
     .then(
       (reply) => scope.postMessage(reply, transferablesOf(reply)),

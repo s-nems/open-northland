@@ -7,12 +7,14 @@ import {
 } from '@open-northland/render';
 import { diag } from '../../diag/log.js';
 import { atlasImagePath, contentUrl } from '../url.js';
-import { colourOnPage, indexedOnPage } from './page-colour.js';
+import { colourOnPage, indexedOnPage, redOnPage } from './page-colour.js';
 import type {
   IndexedSheetPixels,
   PalettedSheetPayload,
   PalettedSheetReply,
   PalettedSheetRequest,
+  PictureChannel,
+  SheetAsk,
 } from './protocol.js';
 
 /** The manifest fields that say which sheet a stem draws from and how it is coloured. */
@@ -66,9 +68,12 @@ interface Slot {
   idleTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
+/** A request to the pool: the sheet's URL and what it asks of it. */
+type SheetRequester = (url: string, ask?: SheetAsk) => Promise<PalettedSheetPayload>;
+
 /**
  * A pool of colouring workers, spawned on first use: the coloured page of an indexed sheet through a
- * palette, or without one the sheet's own index and coverage bytes. A worker
+ * palette, without one the sheet's own index and coverage bytes, or a picture's red channel. A worker
  * that fails (its script did not load, a redeploy's 404, a CSP refusal) rejects what it owed and leaves
  * its slot, so the next request spawns a fresh one.
  */
@@ -79,7 +84,7 @@ export function createPalettedSheetClient(
     Math.min(MAX_WORKERS, (globalThis.navigator?.hardwareConcurrency ?? FALLBACK_CORES) - MAIN_THREAD_CORES),
   ),
   idleMs = IDLE_WORKER_TERMINATE_MS,
-): (url: string, palette?: string) => Promise<PalettedSheetPayload> {
+): SheetRequester {
   const slots: (Slot | undefined)[] = [];
   let nextId = 0;
   const retire = (index: number, slot: Slot): void => {
@@ -121,29 +126,29 @@ export function createPalettedSheetClient(
     slots[index] = slot;
     return slot;
   };
-  return (url, palette) =>
+  return (url, ask = {}) =>
     new Promise((resolve, reject) => {
       const id = nextId++;
       const slot = slotFor(url);
       clearTimeout(slot.idleTimer);
       slot.pending.set(id, { resolve, reject });
-      slot.worker.postMessage(palette === undefined ? { id, url } : { id, url, palette });
+      slot.worker.postMessage({ id, url, ...ask });
     });
 }
 
-let workers: ((url: string, palette?: string) => Promise<PalettedSheetPayload>) | undefined;
+let workers: SheetRequester | undefined;
 
 /** Whether the workers can decode a sheet: they need `DecompressionStream`, which reached pages and
  *  workers together (Safari 16.4). Without it the page reads a sheet through a canvas. */
 const workersDecode = (): boolean => typeof DecompressionStream === 'function';
 
-function sheetWorkers(): (url: string, palette?: string) => Promise<PalettedSheetPayload> {
+function sheetWorkers(): SheetRequester {
   workers ??= createPalettedSheetClient();
   return workers;
 }
 
 async function colourInWorkers(url: string, palette: string): Promise<ImageBitmap> {
-  const payload = await sheetWorkers()(url, palette);
+  const payload = await sheetWorkers()(url, { palette });
   if (!('bitmap' in payload)) throw new Error(`paletted sheet ${url}: no coloured page in the reply`);
   return payload.bitmap;
 }
@@ -154,9 +159,28 @@ async function indexedInWorkers(url: string): Promise<IndexedSheetPixels> {
   return payload.indexed;
 }
 
-/** A paletted sheet's absolute URL: a worker resolves a URL against its own script. */
-const sheetUrl = (image: string): string =>
-  new URL(contentUrl(atlasImagePath(image)), globalThis.location.href).href;
+/** A content path's absolute URL: a worker resolves a URL against its own script. */
+const workerUrl = (path: string): string => new URL(contentUrl(path), globalThis.location.href).href;
+
+/** A paletted sheet's absolute URL. */
+const sheetUrl = (image: string): string => workerUrl(atlasImagePath(image));
+
+/** Whether the workers can read a picture back: they need a 2D `OffscreenCanvas`. */
+const workersReadPictures = (): boolean => workersDecode() && typeof OffscreenCanvas === 'function';
+
+/**
+ * The red channel of the picture at content path `path`, read off the page's thread where the workers
+ * can; null when it is absent or unreadable.
+ */
+export async function pictureRedChannel(path: string): Promise<PictureChannel | null> {
+  if (!workersReadPictures()) return redOnPage(path);
+  try {
+    const payload = await sheetWorkers()(workerUrl(path), { red: true });
+    return 'red' in payload ? payload.red : null;
+  } catch {
+    return null;
+  }
+}
 
 /** A stem whose sheet is paletted. */
 export type PalettedSheetRef = AtlasSheetRef & { readonly palette: string };
