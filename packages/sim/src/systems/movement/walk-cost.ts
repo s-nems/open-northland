@@ -1,27 +1,22 @@
-import { type ContentSet, MISSION_BEHAVIOUR } from '@open-northland/data';
+import type { ContentSet } from '@open-northland/data';
 import {
-  Armor,
   actionPacePct,
   bootsDegreeOfUse,
   Carrying,
   Equipment,
   type EquipmentData,
   FULL_PACE_PCT,
-  MissionBehaviour,
   pacedTicks,
   SettlerNeeds,
 } from '../../components/index.js';
-import { type ContentIndex, contentIndex } from '../../core/content-index.js';
 import { ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { carriedStepTicksSaved } from '../equipment/index.js';
 import type { AgeClass } from '../lifecycle/ageclass.js';
 import { needLevel } from '../lifecycle/needs/levels.js';
 import { NEED_DRIVE_THRESHOLD } from '../lifecycle/needs/scale.js';
-import { stageOf, trySettlerIdentity } from '../readviews/index.js';
-import { isHeroJob } from '../readviews/jobs.js';
 import { cartDragTicks } from '../vehicles/drag.js';
 import { haulingCartSpeedLossPercent } from '../vehicles/hauling-cart.js';
+import { heldWalkTraits } from './walk-traits.js';
 
 /**
  * How many ticks a human's step from one lattice node to the next takes, the original's per-step move
@@ -158,50 +153,13 @@ export function walkStepModifiersOf(
   tick: number,
   out: WalkStepModifiersScratch = emptyWalkStepModifiers(),
 ): WalkStepModifiers {
-  const flags = world.tryGet(e, MissionBehaviour)?.flags ?? 0;
-  const settler = trySettlerIdentity(world, content, e);
+  heldWalkTraits(world, content, e, out);
   const needs = world.tryGet(e, SettlerNeeds);
   const equipment = world.tryGet(e, Equipment);
-  const fatigue = needs === undefined ? undefined : needLevel(needs, 'fatigue', tick);
-  const index = contentIndex(content);
-  const job = settler?.jobType ?? null;
   out.shoes = equipment?.boots != null && hasLiveBoots(world, e, equipment);
-  out.stepTicksSaved = equipment === undefined ? 0 : carriedStepTicksSaved(world, content, e, equipment);
   out.carrying = isCarryingGood(world, e);
   out.cartSpeedLossPercent = haulingCartSpeedLossPercent(world, content, e);
-  out.tired = fatigue !== undefined && fatigue >= NEED_DRIVE_THRESHOLD;
-  out.walksSlowly = (flags & MISSION_BEHAVIOUR.WALKS_SLOWLY) !== 0;
-  out.walksFast = (flags & MISSION_BEHAVIOUR.WALKS_FAST) !== 0;
-  out.age = stageOf(world, e) ?? 'adult';
-  out.equipmentWeight =
-    settler === undefined || isHeroJob(content, job)
-      ? 0
-      : equipmentWeight(world, e, index, equipment, settler.tribe, job);
+  out.tired = needs !== undefined && needLevel(needs, 'fatigue', tick) >= NEED_DRIVE_THRESHOLD;
   out.pacePct = actionPacePct(world, e, 'walk');
   return out;
-}
-
-function equipmentWeight(
-  world: World,
-  e: Entity,
-  index: ContentIndex,
-  equipment: Readonly<EquipmentData> | undefined,
-  tribe: number,
-  job: number | null,
-): number {
-  const classWeapon = job === null ? undefined : index.weaponsByTribeAndJob.get(tribe)?.get(job);
-  // The row of the job he is played as weighs while his slot is empty or holds that row's good, since
-  // several rows share a good; any other good weighs as its first row.
-  const weapon =
-    equipment?.weapon == null || equipment.weapon.goodType === classWeapon?.goodType
-      ? classWeapon
-      : index.weaponByTribeAndGoodType.get(tribe)?.get(equipment.weapon.goodType);
-  const armorClass = world.tryGet(e, Armor)?.armorClass;
-  const armor =
-    equipment?.armor != null
-      ? index.armorByGoodType.get(equipment.armor.goodType)
-      : armorClass === undefined
-        ? undefined
-        : index.armor.get(armorClass);
-  return (weapon?.weight ?? 0) + (armor?.weight ?? 0);
 }
