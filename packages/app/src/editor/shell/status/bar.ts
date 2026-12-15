@@ -171,23 +171,28 @@ export function createStatusBar(
   const leave = (leaving: readonly HTMLElement[], count: number): void => {
     for (const [at, part] of leaving.entries()) setHidden(part, at < count);
   };
-  /** How many parts of `leaving` the line sheds to fit, laying it out as it goes. */
+  /** How many parts of `leaving` the line sheds to fit, laying it out as it goes; `before` is the part
+   *  the hints stand after, the line's last once they all left. */
   const measure = (
     line: HTMLElement,
     hints: readonly HTMLElement[],
+    before: HTMLElement,
     leaving: readonly HTMLElement[],
   ): number => {
     leave(leaving, 0);
     if (line.scrollWidth <= line.clientWidth) return 0;
     // The hints are the line's last parts and leave from its end, so the ones staying keep their place:
     // one measure of the line as it stands rules out each count of hints that leaves it more than
-    // FIT_SLACK_PX too long, and only the counts after that lay it out again.
+    // FIT_SLACK_PX too long, and settles one whose last hint ends more than that short of the edge;
+    // only the counts between lay it out again.
     const room = line.getBoundingClientRect();
     const slack = (FIT_SLACK_PX * room.width) / (line.offsetWidth || 1);
-    const ends = hints.map((part) => part.getBoundingClientRect().right);
+    const ends = [...hints, before].map((part) => part.getBoundingClientRect().right);
     let gone = 0;
     while (gone < hints.length && (ends[gone] ?? 0) > room.right + slack) gone++;
     leave(leaving, gone);
+    const lastEnd = ends[gone];
+    if (lastEnd !== undefined && lastEnd < room.right - slack) return gone;
     for (; gone < leaving.length; gone++) {
       if (line.scrollWidth <= line.clientWidth) return gone;
       const part = leaving[gone];
@@ -201,13 +206,13 @@ export function createStatusBar(
     const leaving = [...hints, cells, mouse.left, ...mouse.armed];
     const width = entries?.at(-1)?.contentRect.width;
     if (width === undefined) {
-      measure(line, hints, leaving);
+      measure(line, hints, mouse.left, leaving);
       return;
     }
     // A font still loading lays the text out at other widths once it lands.
     if (document.fonts.status !== 'loaded') {
       fits.clear();
-      measure(line, hints, leaving);
+      measure(line, hints, mouse.left, leaving);
       return;
     }
     const key = [width, cells.textContent, mouse.said()].join('\n');
@@ -217,7 +222,7 @@ export function createStatusBar(
       return;
     }
     if (fits.size >= KEPT_FITS) fits.clear();
-    fits.set(key, measure(line, hints, leaving));
+    fits.set(key, measure(line, hints, mouse.left, leaving));
   };
   const observer = new ResizeObserver(fit);
   observer.observe(mouse.element);

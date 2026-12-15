@@ -105,7 +105,7 @@ describe('the status bar', () => {
     expect(gone()).toEqual([]);
   });
 
-  it('drops at once the hints one measure finds too far out, reading the width only after them', async () => {
+  it('drops at once the hints one measure finds too far out, and keeps the rest without laying it out again', async () => {
     let fit = (): void => {};
     vi.stubGlobal(
       'ResizeObserver',
@@ -141,7 +141,7 @@ describe('the status bar', () => {
       },
     });
     fit();
-    expect([moves.hidden, zooms.hidden, left.hidden, reads]).toEqual([true, true, false, 2]);
+    expect([moves.hidden, zooms.hidden, left.hidden, reads]).toEqual([true, true, false, 1]);
   });
 
   it('drops the way back to the pointer, then the armed tool’s name, only once every other hint has left', async () => {
@@ -292,7 +292,7 @@ describe('the status bar', () => {
         return hints.some((hint) => hint.hidden) ? 100 : 200;
       },
     });
-    const hidden = (): boolean[] => hints.map((hint) => hint.hidden !== false);
+    const hidden = (): boolean[] => hints.map((hint) => hint.hidden === true);
     const at = (width: number) => [{ contentRect: { width } }];
     fit(at(100));
     const fitted = hidden();
