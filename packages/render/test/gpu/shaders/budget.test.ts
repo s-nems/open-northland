@@ -15,13 +15,16 @@ import { expandedSource, fragmentCost, functionDefinitions } from '../../support
 const FRAGMENT_TEXTURE_OP_BUDGET = 1500;
 
 /**
- * Inlined function calls the paged decor program may hold. It picks its page through an eight-way
- * switch; only the page reads run inside it and the shading, weather cover included, runs once
- * after. Shading inside every branch measured 192 calls; the split shape measures 39. The budget is
- * about half again its figure.
+ * Inlined function calls the shaded ground and decor programs may hold. The decor program picks its
+ * page through an eight-way switch and the ground's read one texture array; either shades once, weather
+ * cover included, after its page read. Shading inside every branch of a page chain measured 672 calls
+ * for the ground and 192 for the decor; these shapes measure 83 for each ground program and 28 for
+ * the decor. Each budget is about half again its figure.
  */
-const PAGED_PROGRAM_CALL_BUDGETS: Readonly<Record<string, number>> = {
-  'shaded-decor': 60,
+const SHADED_PROGRAM_CALL_BUDGETS: Readonly<Record<string, number>> = {
+  'shaded-terrain': 125,
+  'shaded-road': 125,
+  'shaded-decor': 42,
 };
 
 /** Sampler slots in the synthetic regression, the count WebGL 2 guarantees. */
@@ -67,8 +70,8 @@ describe('fragment texture-operation budget', () => {
     );
   });
 
-  it('keeps the paged decor program shading once after its page chain', () => {
-    const over = Object.entries(PAGED_PROGRAM_CALL_BUDGETS).flatMap(([name, budget]) => {
+  it('keeps the shaded ground and decor programs shading once after their page read', () => {
+    const over = Object.entries(SHADED_PROGRAM_CALL_BUDGETS).flatMap(([name, budget]) => {
       const entry = catalogue.find((program) => program.name === name);
       if (entry === undefined) return [`${name}: missing from the catalogue`];
       const calls = fragmentCost(entry.fragment).inlinedFunctionCalls;
