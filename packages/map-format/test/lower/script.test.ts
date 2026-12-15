@@ -2,7 +2,7 @@ import { ATTACH_ROLE, CATAPULT_FIGHT_TRACK, PERSONAL_FIGHT_TRACK } from '@open-n
 import { describe, expect, it } from 'vitest';
 import type { LoweringRows } from '../../src/lower/names.js';
 import { ScriptNotLowered } from '../../src/lower/refusal.js';
-import { lowerScript, tradeAgreementCount } from '../../src/lower/script.js';
+import { createScriptLowerer, lowerScript, tradeAgreementCount } from '../../src/lower/script.js';
 import { NO_PEOPLE_NAME } from '../../src/lower/units.js';
 import { ScriptDocument } from '../../src/script/document.js';
 import { rule, script, scriptWithRules } from '../validate/fixture.js';
@@ -960,6 +960,50 @@ describe('lowerScript, units', () => {
         { kind: 'childOfWoman', child: { hx: 12, hy: 13 }, woman: { hx: 11, hy: 13 } },
       ],
     });
+  });
+});
+
+describe('createScriptLowerer', () => {
+  it('lowers each edit of a script as a whole lowering does, keeping the rules it changed nothing of', () => {
+    const base = ScriptDocument.parse(
+      scriptWithRules(
+        [
+          rule('r0', [], [SPAWN_HALL]),
+          rule('r1', [], [{ kind: 'switchOnRule', rule: 'r2' }]),
+          rule('r2', [{ kind: 'timePassed', seconds: 5 }], []),
+        ],
+        { places: PLACES, groups: GROUPS },
+      ),
+    );
+    const folder = base.folders[0];
+    const [first, second, third] = folder?.rules ?? [];
+    if (folder === undefined || first === undefined || second === undefined || third === undefined)
+      throw new Error('one folder of three rules');
+    const movedUnits = { ...base, units: base.units.map((unit) => ({ ...unit, hx: unit.hx + 2 })) };
+    const otherRule = {
+      ...movedUnits,
+      folders: [{ ...folder, rules: [first, second, { ...third, conditions: [] }] }],
+    };
+    // The second rule keeps its index, and the rule it switches on moves.
+    const reordered = { ...otherRule, folders: [{ ...folder, rules: [third, second, first] }] };
+    const movedPlace = {
+      ...reordered,
+      places: reordered.places.map((place) => (place.id === 'p1' ? { ...place, hx: place.hx + 4 } : place)),
+    };
+    const lower = createScriptLowerer();
+    const kept = lower(base, ROWS);
+    expect(kept).toEqual(lowerScript(base, ROWS));
+    const afterUnits = lower(movedUnits, ROWS);
+    expect(afterUnits).toEqual(lowerScript(movedUnits, ROWS));
+    // The rules were lowered beside the same documents: they are the very rules lowered before.
+    expect(afterUnits.script.missions[0]).toBe(kept.script.missions[0]);
+    for (const [document, surroundings] of [
+      [otherRule, {}],
+      [reordered, {}],
+      [movedPlace, {}],
+      [movedPlace, { subMaps: ['s1'] }],
+    ] as const)
+      expect(lower(document, ROWS, surroundings)).toEqual(lowerScript(document, ROWS, surroundings));
   });
 });
 

@@ -234,6 +234,37 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
   };
 }
 
+/** Every rule of `rules` lowered in `scope`, a rule `kept` holds lowered beside the same surroundings
+ *  and at the same index taken as it was. */
+function lowerRules(
+  scope: LineScope,
+  rules: readonly Rule[],
+  document: ScriptDocument,
+  names: LoweringNames,
+  { subMaps = [], recordings = [] }: ScriptSurroundings,
+  kept: KeptLowering | null,
+): LoweredRule[] {
+  const lowered = (rule: Rule, index: number) => lowerRule(scope, rule, index, `rules.${rule.id}`);
+  if (kept === null) return rules.map(lowered);
+  const { places, groups, counters, signals, tributes, seats } = document;
+  const beside: RuleSurroundings = {
+    held: [places, groups, counters, signals, tributes, seats, names],
+    listed: [subMaps, recordings, rules.map((rule) => rule.id)],
+  };
+  if (!sameSurroundings(kept.beside, beside)) kept.rules = new WeakMap();
+  // Set once every rule lowered: a refused lowering keeps nothing of the surroundings it read.
+  kept.beside = null;
+  const missions = rules.map((rule, index) => {
+    const held = kept.rules.get(rule);
+    if (held?.index === index) return held.lowered;
+    const mission = lowered(rule, index);
+    kept.rules.set(rule, { index, lowered: mission });
+    return mission;
+  });
+  kept.beside = beside;
+  return missions;
+}
+
 /**
  * A script document as the world build reads it: the roster, relations, lobby, victory table, start
  * rows and computer programs with names as type ids, every rule as a `[MissionData]` trigger whose
@@ -249,8 +280,60 @@ export function lowerScript(
   surroundings: ScriptSurroundings = {},
   aliases: ContentNameAliases = CONTENT_NAME_ALIASES,
 ): LoweredScript {
+  return lowerKept(stored, content, surroundings, aliases, null);
+}
+
+/** {@link lowerScript} of a script document after another: equal to a whole lowering, of the rules
+ *  only those that changed or moved, while what a rule reads beside it stays. */
+export type ScriptLowerer = (
+  stored: ScriptDocument,
+  content: LoweringRows,
+  surroundings?: ScriptSurroundings,
+) => LoweredScript;
+
+/** What a {@link ScriptLowerer} keeps of the lowering before. */
+interface KeptLowering {
+  names: { readonly content: LoweringRows; readonly names: LoweringNames } | null;
+  /** What the rules were lowered beside, which they are kept for. */
+  beside: RuleSurroundings | null;
+  /** Each rule document lowered beside it, by its index then. */
+  rules: WeakMap<Rule, { readonly index: number; readonly lowered: LoweredRule }>;
+}
+
+/** What a rule's lowering reads besides the rule itself. */
+interface RuleSurroundings {
+  /** Documents and the names, by identity. */
+  readonly held: readonly unknown[];
+  /** The sub-maps, the recordings and the rules' ids in run order, by value. */
+  readonly listed: readonly (readonly string[])[];
+}
+
+function sameSurroundings(a: RuleSurroundings | null, b: RuleSurroundings): boolean {
+  if (a === null) return false;
+  const sameList = (x: readonly string[] | undefined, y: readonly string[]): boolean =>
+    x !== undefined && x.length === y.length && x.every((value, at) => value === y[at]);
+  return (
+    a.held.every((value, at) => value === b.held[at]) &&
+    a.listed.every((list, at) => sameList(list, b.listed[at] ?? []))
+  );
+}
+
+/** A {@link ScriptLowerer}: the script documents it lowers are read as immutable, as the editor's are. */
+export function createScriptLowerer(aliases: ContentNameAliases = CONTENT_NAME_ALIASES): ScriptLowerer {
+  const kept: KeptLowering = { names: null, beside: null, rules: new WeakMap() };
+  return (stored, content, surroundings = {}) => lowerKept(stored, content, surroundings, aliases, kept);
+}
+
+function lowerKept(
+  stored: ScriptDocument,
+  content: LoweringRows,
+  surroundings: ScriptSurroundings,
+  aliases: ContentNameAliases,
+  kept: KeptLowering | null,
+): LoweredScript {
   const document = currentScript(stored, aliases);
-  const names = loweringNames(content);
+  const names = kept?.names?.content === content ? kept.names.names : loweringNames(content);
+  if (kept !== null) kept.names = { content, names };
   const rows = emptyScriptRows();
   const seatTribe = seatTribes(document);
   lowerRoster(document, names, seatTribe, surroundings, rows);
@@ -273,7 +356,7 @@ export function lowerScript(
     professionJob: names.professionJob,
     seatTribe,
   };
-  const missions = rules.map((rule, index) => lowerRule(scope, rule, index, `rules.${rule.id}`));
+  const missions = lowerRules(scope, rules, document, names, surroundings, kept);
 
   for (const [index, seat] of document.computer.entries())
     rows.ai.push(lowerComputerSeat(scope, names, seat, seatTribe(seat.seat), `computer.${index}`));

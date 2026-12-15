@@ -11,6 +11,7 @@ import {
   placedTextDocument,
   recordingIds,
   ScriptDocument,
+  type ScriptLowerer,
   ScriptNotLowered,
   type SubMapDocumentKind,
   subMapDocumentSuffix,
@@ -186,6 +187,8 @@ interface ScriptNeighbours {
   /** A network room plays the map: without a meta document to list it, its main script plays as
    *  multiplayer. A listing present decides alone, so an unlisted map stays single-player. */
   readonly room?: boolean;
+  /** Lowers the script, by default whole: a lowerer of the scripts before it keeps their rules. */
+  readonly lower?: ScriptLowerer;
 }
 
 /**
@@ -196,11 +199,11 @@ interface ScriptNeighbours {
 export function lowerMapScript(
   document: ScriptDocument,
   ir: ContentIr,
-  { texts, meta, room = false }: ScriptNeighbours = {},
+  { texts, meta, room = false, lower = lowerScript }: ScriptNeighbours = {},
 ): LoweredScript {
   const listed = meta != null ? listedForMultiplayer(meta.listing.types) : room;
   try {
-    return lowerScript(document, ir, {
+    return lower(document, ir, {
       ...(texts == null ? {} : { texts: texts.texts }),
       ...(meta == null
         ? {}

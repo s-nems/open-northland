@@ -47,6 +47,7 @@ function fakeStarts(model: MapModel): { start: typeof startWorld; workers: FakeW
     return {
       first,
       newest: () => newest,
+      lowered: () => null,
       host: {
         request: () => undefined,
         idle: async () => undefined,

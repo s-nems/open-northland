@@ -1,7 +1,12 @@
 import type { ContentSet, SubMapId } from '@open-northland/data';
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
-import type { LoweredScript, ScriptDocument } from '@open-northland/map-format';
+import {
+  createScriptLowerer,
+  type LoweredScript,
+  type ScriptDocument,
+  type ScriptLowerer,
+} from '@open-northland/map-format';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { lowerMapScript, MapScriptUnreadable } from '../../../content/map/loader.js';
 import { diag } from '../../../diag/index.js';
@@ -16,12 +21,18 @@ import type { EditorWorldRequest } from './rebuild.js';
 import { createTerrainOutbox, type TerrainOutbox } from './terrain-post.js';
 
 /** The script of the main map or sub-map `subMap` as the world build reads it (`drawnScript`), null for
- *  one the content cannot lower: the loader has warned, and the map draws without its script. */
-export function loweredScript(model: MapModel, subMap: SubMapId | null, ir: ContentIr): LoweredScript | null {
+ *  one the content cannot lower: the loader has warned, and the map draws without its script. `lower`
+ *  keeps the rules of the scripts it lowered before. */
+export function loweredScript(
+  model: MapModel,
+  subMap: SubMapId | null,
+  ir: ContentIr,
+  lower?: ScriptLowerer,
+): LoweredScript | null {
   const scope = scopeOf(model, subMap);
   try {
     const script = drawnScript(scope.script);
-    return lowerMapScript(script, ir, { texts: scope.texts, meta: model.meta });
+    return lowerMapScript(script, ir, { texts: scope.texts, meta: model.meta, ...(lower ? { lower } : {}) });
   } catch (err) {
     if (!(err instanceof MapScriptUnreadable)) throw err;
     return null;
@@ -41,6 +52,8 @@ export interface StartedWorld {
   readonly first: Promise<BuiltWorld>;
   /** The newest world built, null before the first. */
   newest(): BuiltWorld | null;
+  /** The script of the documents as they stand, as {@link loweredScript} lowers it. */
+  lowered(): LoweredScript | null;
 }
 
 /** A world's worker a view built anew in place let go of, which still holds the terrain the outbox
@@ -83,6 +96,8 @@ export function startWorld(
   if (resumed === null) dropParkedWorld();
   parked = null;
   const terrain = resumed?.terrain ?? createTerrainOutbox(model, subMap);
+  /** Lowers a script edit's changed rules alone. */
+  const lower = createScriptLowerer();
   /** The script lowered last, with the documents it was lowered from: a terrain edit lowers none. */
   let lowering: {
     readonly from: readonly [ScriptDocument, MapScopeModel['texts'], MapModel['meta']];
@@ -92,7 +107,7 @@ export function startWorld(
     const scope = scopeOf(model, subMap);
     const from = [scope.script, scope.texts, model.meta] as const;
     if (lowering === null || from.some((document, at) => document !== lowering?.from[at]))
-      lowering = { from, lowered: loweredScript(model, subMap, ir) };
+      lowering = { from, lowered: loweredScript(model, subMap, ir, lower) };
     return lowering.lowered;
   };
   /** The documents each request was read from. */
@@ -157,5 +172,6 @@ export function startWorld(
     },
     first,
     newest: () => newest,
+    lowered: scriptNow,
   };
 }

@@ -147,7 +147,13 @@ export {
   type TerrainCellBox,
   type TerrainChange,
 } from './lower/relower.js';
-export { type LoweredScript, lowerScript, tradeAgreementCount } from './lower/script.js';
+export {
+  createScriptLowerer,
+  type LoweredScript,
+  lowerScript,
+  type ScriptLowerer,
+  tradeAgreementCount,
+} from './lower/script.js';
 export { lowerTerrain } from './lower/terrain.js';
 export { NO_PEOPLE_NAME, ofNoPeople } from './lower/units.js';
 export {

@@ -47,7 +47,7 @@ import { EDITOR_WORLD_SEED } from './world/build.js';
 import type { StampedWorld } from './world/documents.js';
 import type { EditorWorldHost } from './world/index.js';
 import type { EditorWorldContent } from './world/rebuild.js';
-import { type BuiltWorld, loweredScript, startWorld } from './world/start.js';
+import { type BuiltWorld, startWorld } from './world/start.js';
 
 /** The map drawn into a renderer from its model, with what the view's input and the bridge read. */
 export interface MapScene {
@@ -142,7 +142,7 @@ export async function buildMapScene(
   let built = false;
   try {
     await boot.begin('sprites');
-    const opened = loweredScript(model, subMap, ir);
+    const opened = started.lowered();
     const goods = content?.goods ?? sandboxGoods();
     const tribes = worldTribes(opened?.script ?? null, opened?.entities, ir);
     // The art indexes the real content's looks; a sandbox-built world draws its houses as the default.
