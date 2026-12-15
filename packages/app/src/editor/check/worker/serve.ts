@@ -50,7 +50,7 @@ interface Session {
   readonly isHeadquarters: HeadquartersTest;
   readonly houseWater: HouseWaterOf;
   /** Each scope's terrain in the format's form, until a change puts a terrain of another size or
-   *  another sub-map in the scope. */
+   *  another sub-map in the scope, or the sub-map leaves the map. */
   readonly decoded: Map<SubMapId | null, Decoded>;
   /** The main map's ground with the cells its ground lanes changed in since, laid again where they
    *  changed, and the first index of its patterns that may name another pattern since; null until
@@ -96,6 +96,8 @@ export function serveChecks(port: CheckPort): void {
         noteChange(session, change);
         session.map = changed(session.map, change);
       }
+      for (const subMap of session.decoded.keys())
+        if (subMap !== null && !session.map.subMaps.has(subMap)) session.decoded.delete(subMap);
       const { findings, omitted } = findingsOf(session);
       port.postMessage({ kind: 'checked', id: data.id, findings, omitted });
     } catch (error) {
