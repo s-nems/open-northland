@@ -97,10 +97,21 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
   const roving = rovingGrid(row, (): GridLines => [buttons.map(({ control }) => control)]);
   const held = element('p', 'editor-note');
   root.append(filterRow, props, row, held);
+  /** The scrolled parts the author moved off their top since the last rewind: writing a scroll offset
+   *  lays the page out at once, so the parts still at their top are left alone. */
+  const scrolledOff = new Set<Element>();
+  root.addEventListener(
+    'scroll',
+    (event) => {
+      if (event.target instanceof Element && event.target.matches(SCROLLED)) scrolledOff.add(event.target);
+    },
+    { capture: true, passive: true },
+  );
   return {
     element: root,
     rewind() {
-      for (const view of deps.views) for (const part of view.querySelectorAll(SCROLLED)) part.scrollTop = 0;
+      for (const part of scrolledOff) part.scrollTop = 0;
+      scrolledOff.clear();
     },
     show(state) {
       filter.setActive(state.filter);
