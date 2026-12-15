@@ -1,6 +1,7 @@
 import { Application, Assets, ImageSource, type Texture, type TextureSource } from 'pixi.js';
 import { type AtlasSheetLayout, markIndexedSource, markPixelArtSource } from '../pixel-art/registry.js';
 import { enableShaderExtensions } from '../shaders/program-source.js';
+import { registerGroundPageArrayUploader } from '../terrain/page-arrays.js';
 import { keepAtlasPageResident, registerAtlasPageUploader } from '../textures/atlas-residency.js';
 import { registerHumanPaletteUploader } from '../textures/human-palette-lut.js';
 import { registerRecolouredPageUploader } from '../textures/recoloured-pages.js';
@@ -47,6 +48,7 @@ export async function createPixiApp(
   registerWrittenPageUploader();
   registerAtlasPageUploader();
   registerRecolouredPageUploader();
+  registerGroundPageArrayUploader();
   const app = new Application();
   await app.init({ canvas, width, height, ...APP_OPTIONS });
   inheritParentGroupUniforms(app.renderer);
@@ -216,6 +218,7 @@ export async function createWindowPixiApp(
   registerWrittenPageUploader();
   registerAtlasPageUploader();
   registerRecolouredPageUploader();
+  registerGroundPageArrayUploader();
   const app = new Application();
   await app.init({
     canvas,

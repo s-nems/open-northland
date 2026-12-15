@@ -14,6 +14,7 @@ import {
   ROAD_TRANSITIONS,
 } from '../../../src/data/terrain/index.js';
 import { TERRAIN_CHUNK_TILES, type TerrainEdit, TerrainLayer } from '../../../src/gpu/terrain/index.js';
+import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
@@ -64,6 +65,9 @@ const pages = new Map<string, TextureSource>(
   ]),
 );
 const pageName = new Map([...pages].map(([key, source]) => [source, key]));
+/** A page's place in {@link pages}, -1 for none. */
+const pageNumber = (page: TextureSource | undefined): number =>
+  page === undefined ? -1 : [...pages.values()].indexOf(page);
 /** Each typeId's flat colour is its own. */
 const FALLBACK_COLOUR = 0x102030;
 
@@ -182,25 +186,25 @@ function showAll(layer: TerrainLayer): void {
   layer.cull({ minX: -Infinity, maxX: Infinity, minY: -Infinity, maxY: Infinity });
 }
 
-/** Every block's meshes in paint order, each block shown: tint, pages, and a digest of each vertex
- *  attribute and index. */
+/** Every block's meshes in paint order, each block shown: tint, page, and a digest of each vertex
+ *  attribute and index. A layer is numbered by the map's first sight of its page, so each vertex's
+ *  page is digested by name. */
 function blockGeometry(layer: TerrainLayer): string[][] {
   showAll(layer);
   return layer.container.children.map((block) =>
     meshesOf(block).map((mesh) => {
       const { geometry } = mesh;
+      const array = mesh.shader?.resources.uPages;
+      const layers = array instanceof GroundPageArray ? array.pages : [];
       const attributes = Object.keys(geometry.attributes)
         .sort()
-        .map((name) => `${name}=${digest(geometry.getBuffer(name).data)}`);
-      const resources = mesh.shader?.resources ?? {};
-      const bound = Object.keys(resources)
-        .filter((name) => name.startsWith('uPage'))
-        .sort()
-        .map((name) => pageName.get(resources[name] as TextureSource));
+        .map((name) => {
+          const data = geometry.getBuffer(name).data;
+          const values = name === 'aPage' ? Array.from(data, (at) => pageNumber(layers[at])) : data;
+          return `${name}=${digest(values)}`;
+        });
       const indices = digest(geometry.indexBuffer.data);
-      return [mesh.tint, pageName.get(mesh.texture.source) ?? 'white', ...bound, ...attributes, indices].join(
-        ' ',
-      );
+      return [mesh.tint, pageName.get(mesh.texture.source) ?? 'white', ...attributes, indices].join(' ');
     }),
   );
 }

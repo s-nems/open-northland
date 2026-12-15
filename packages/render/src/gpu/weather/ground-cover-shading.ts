@@ -343,17 +343,17 @@ export const COVER_FRAGMENT_DECLARATIONS = `
   ${COVER_NOISE}
 
   // The ground's straight colour averaged over four taps round the fragment, kept inside its tile.
-  // Needs the terrain shader's uTexture, vUV and vSampleBounds.
+  // Needs the terrain shader's page reads, vUV and vSampleBounds.
   vec3 groundNeighbourhood() {
-    vec2 size = vec2(textureSize(uTexture, 0));
+    vec2 size = pageSize();
     vec2 centre = (vSampleBounds.xy + vSampleBounds.zw) * 0.5;
     vec2 low = min(vSampleBounds.xy + 0.5 / size, centre);
     vec2 high = max(vSampleBounds.zw - 0.5 / size, centre);
     vec2 d = ${f(GROUND_TAP_TEXELS)} / size;
-    vec4 sum = textureLod(uTexture, clamp(vUV + d, low, high), 0.0)
-      + textureLod(uTexture, clamp(vUV - d, low, high), 0.0)
-      + textureLod(uTexture, clamp(vUV + vec2(d.x, -d.y), low, high), 0.0)
-      + textureLod(uTexture, clamp(vUV + vec2(-d.x, d.y), low, high), 0.0);
+    vec4 sum = pageLod(clamp(vUV + d, low, high))
+      + pageLod(clamp(vUV - d, low, high))
+      + pageLod(clamp(vUV + vec2(d.x, -d.y), low, high))
+      + pageLod(clamp(vUV + vec2(-d.x, d.y), low, high));
     return sum.rgb / max(sum.a, ${f(MIN_ALPHA)});
   }
 

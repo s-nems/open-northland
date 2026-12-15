@@ -1,8 +1,7 @@
 import { type Container, Mesh, MeshGeometry, type Shader, Texture, type TextureSource } from 'pixi.js';
 import { scaleColour } from '../../data/terrain/index.js';
-import { destroyTerrainShader, type TerrainMaterials } from './materials.js';
-import { PAGE_SAMPLER_SLOTS } from './page-samplers.js';
-import { manualSampling } from './shading.js';
+import type { TerrainMaterials } from './materials.js';
+import type { GroundPageArray } from './page-arrays.js';
 import { registerTerrainNodes } from './vertex-colors.js';
 
 export type TerrainChild = Mesh<MeshGeometry, Shader>;
@@ -33,10 +32,12 @@ const quantizeShade = (brightness: number): number =>
 const INITIAL_TRIANGLES = 1024;
 const CORNERS = 3;
 
-/** A ground page, numbered by its writer so a triangle finds its batch without a string key. */
+/** A ground page, numbered by its writer so a triangle finds its batch without a string key; on a
+ *  shaded map, with the array and layer its shaded meshes sample it from. */
 export interface GroundPage {
   readonly id: number;
   readonly source: TextureSource;
+  readonly layered: { readonly array: GroundPageArray; readonly layer: number } | null;
 }
 
 /** The shading-lane attributes of a shaded mesh. */
@@ -62,21 +63,18 @@ interface Batch {
   readonly order: number;
   readonly source: TextureSource;
   readonly tint: number;
-  /** Samples the shading lane, so it joins a mesh of up to {@link PAGE_SAMPLER_SLOTS} pages. */
-  readonly shaded: boolean;
+  /** Samples the shading lane from its page's layer, so it joins the mesh of its array's other pages. */
+  readonly layered: GroundPage['layered'];
   triangles: number;
   /** Its mesh's arrays and the next vertex to write there, once the meshes are laid out. */
   out: MeshArrays | null;
   cursor: number;
-  /** Its page's index among its mesh's pages. */
-  page: number;
 }
 
-/** One mesh to build: its batches in triangle order, the pages they sample. */
+/** One mesh to build: its batches in triangle order, and the array a shaded mesh samples them from. */
 interface MeshPlan {
   readonly batches: readonly Batch[];
-  readonly pages: readonly TextureSource[];
-  readonly shaded: boolean;
+  readonly array: GroundPageArray | null;
 }
 
 /**
@@ -117,7 +115,9 @@ export class BlockWriter {
   page(key: string, source: TextureSource): GroundPage {
     let page = this.pagesByKey.get(key);
     if (page === undefined) {
-      page = { id: this.pagesByKey.size, source };
+      const array = this.materials.shades ? this.materials.arrayOf(source) : null;
+      const layered = array === null ? null : { array, layer: array.layerOf(source) };
+      page = { id: this.pagesByKey.size, source, layered };
       this.pagesByKey.set(key, page);
       const slots = new Int32Array(this.pagesByKey.size * LAYER_COUNT).fill(-1);
       slots.set(this.slots);
@@ -132,7 +132,7 @@ export class BlockWriter {
     const slot = page.id * LAYER_COUNT + LAYER_ORDER[layer];
     let batch = this.slots[slot] ?? -1;
     if (batch < 0) {
-      batch = this.addBatch(LAYER_ORDER[layer], page.source, NO_TINT, this.materials.shades);
+      batch = this.addBatch(LAYER_ORDER[layer], page.source, NO_TINT, page.layered);
       this.slots[slot] = batch;
     }
     this.open(batch);
@@ -144,7 +144,7 @@ export class BlockWriter {
     const tint = scaleColour(colour, quantizeShade(brightness));
     let batch = this.flatBatches.get(tint);
     if (batch === undefined) {
-      batch = this.addBatch(FLAT_ORDER, Texture.WHITE.source, tint, false);
+      batch = this.addBatch(FLAT_ORDER, Texture.WHITE.source, tint, null);
       this.flatBatches.set(tint, batch);
     }
     this.open(batch);
@@ -175,10 +175,9 @@ export class BlockWriter {
 
   /**
    * The block's meshes in paint order: each flat tint, then base pages before the overlay layers, batches
-   * of one order in the order the block first drew them. Consecutive shaded batches share one mesh of up
-   * to {@link PAGE_SAMPLER_SLOTS} pages that agree on manual sampling, their triangles in batch order, so
-   * the paint order a mesh per batch had is the triangle order within the shared one. A mesh that fails
-   * to build frees the ones built before it.
+   * of one order in the order the block first drew them. Consecutive shaded batches of one page array
+   * share one mesh, their triangles in batch order, so the paint order a mesh per batch had is the
+   * triangle order within the shared one. A mesh that fails to build frees the ones built before it.
    */
   meshes(): TerrainChild[] {
     const plans = this.plan();
@@ -189,7 +188,7 @@ export class BlockWriter {
       for (const plan of plans) meshes.push(this.mesh(plan));
     } catch (error) {
       for (const mesh of meshes) {
-        freeOwned(mesh);
+        mesh.geometry.destroy();
         mesh.destroy();
       }
       throw error;
@@ -197,8 +196,8 @@ export class BlockWriter {
     return meshes;
   }
 
-  private addBatch(order: number, source: TextureSource, tint: number, shaded: boolean): number {
-    this.batches.push({ order, source, tint, shaded, triangles: 0, out: null, cursor: 0, page: 0 });
+  private addBatch(order: number, source: TextureSource, tint: number, layered: Batch['layered']): number {
+    this.batches.push({ order, source, tint, layered, triangles: 0, out: null, cursor: 0 });
     return this.batches.length - 1;
   }
 
@@ -221,28 +220,20 @@ export class BlockWriter {
   private plan(): MeshPlan[] {
     const plans: MeshPlan[] = [];
     let run: Batch[] = [];
-    let pages: TextureSource[] = [];
+    let array: GroundPageArray | null = null;
     const flush = (): void => {
-      if (run.length > 0) plans.push({ batches: run, pages, shaded: true });
+      if (run.length > 0) plans.push({ batches: run, array });
       run = [];
-      pages = [];
+      array = null;
     };
     for (const batch of [...this.batches].sort((a, b) => a.order - b.order)) {
-      if (!batch.shaded) {
+      if (batch.layered === null) {
         flush();
-        plans.push({ batches: [batch], pages: [batch.source], shaded: false });
+        plans.push({ batches: [batch], array: null });
         continue;
       }
-      const first = pages[0];
-      const known = pages.includes(batch.source);
-      if (
-        first !== undefined &&
-        (manualSampling(first) !== manualSampling(batch.source) ||
-          (!known && pages.length === PAGE_SAMPLER_SLOTS))
-      )
-        flush();
-      if (!pages.includes(batch.source)) pages.push(batch.source);
-      batch.page = pages.indexOf(batch.source);
+      if (batch.layered.array !== array) flush();
+      array = batch.layered.array;
       run.push(batch);
     }
     flush();
@@ -258,14 +249,15 @@ export class BlockWriter {
       uvs: new Float32Array(2 * vertices),
       bounds: new Float32Array(4 * vertices),
       nodes: new Int32Array(2 * vertices),
-      lane: plan.shaded
-        ? {
-            uvs: new Float32Array(2 * vertices),
-            waves: new Float32Array(vertices),
-            water: new Float32Array(3 * vertices),
-            pages: new Float32Array(vertices),
-          }
-        : null,
+      lane:
+        plan.array !== null
+          ? {
+              uvs: new Float32Array(2 * vertices),
+              waves: new Float32Array(vertices),
+              water: new Float32Array(3 * vertices),
+              pages: new Float32Array(vertices),
+            }
+          : null,
     };
     let cursor = 0;
     for (const batch of plan.batches) {
@@ -318,16 +310,15 @@ export class BlockWriter {
         lane.water[3 * dst] = water[4 * src + 1] ?? 0;
         lane.water[3 * dst + 1] = water[4 * src + 2] ?? 0;
         lane.water[3 * dst + 2] = water[4 * src + 3] ?? 0;
-        lane.pages[dst] = batch.page;
+        lane.pages[dst] = batch.layered?.layer ?? 0;
       }
     }
   }
 
   private mesh(plan: MeshPlan): TerrainChild {
     const [batch] = plan.batches;
-    const [first] = plan.pages;
     const out = batch?.out;
-    if (batch === undefined || first === undefined || out === undefined || out === null)
+    if (batch === undefined || out === undefined || out === null)
       throw new Error('A terrain mesh needs a batch');
     const vertices = out.nodes.length / 2;
     // Each triangle owns its three vertices, including repeated corners at seams.
@@ -343,11 +334,15 @@ export class BlockWriter {
       geometry.addAttribute('aWater', { buffer: out.lane.water, format: 'float32x3' });
       geometry.addAttribute('aPage', { buffer: out.lane.pages });
     }
-    const texture = this.materials.view(first);
-    const shader = plan.shaded ? this.materials.shaded(plan.pages) : this.materials.tinted(first);
-    const mesh = new Mesh({ geometry, texture, shader });
-    if (!plan.shaded) mesh.tint = batch.tint;
-    return mesh;
+    const texture = this.materials.view(batch.source);
+    const { array } = plan;
+    if (array === null) {
+      const mesh = new Mesh({ geometry, texture, shader: this.materials.tinted(batch.source) });
+      mesh.tint = batch.tint;
+      return mesh;
+    }
+    array.want(plan.batches.map((drawn) => drawn.layered?.layer ?? 0));
+    return new Mesh({ geometry, texture, shader: this.materials.shaded(array) });
   }
 }
 
@@ -363,15 +358,9 @@ function doubledInts(array: Int32Array<ArrayBuffer>): Int32Array<ArrayBuffer> {
   return doubled;
 }
 
-/** Free what a terrain mesh owns: its geometry and shader. The page views stay with the map. */
-function freeOwned(child: Container): void {
-  if (!(child instanceof Mesh)) return;
-  child.geometry.destroy();
-  if (child.shader !== null) destroyTerrainShader(child.shader);
-}
-
-/** Free a block's meshes and their container. */
+/** Free a block's meshes, their geometry and their container; the shaders and page views stay with
+ *  the map's materials. */
 export function destroyTerrainMeshes(container: Container): void {
-  for (const child of container.children) freeOwned(child);
+  for (const child of container.children) if (child instanceof Mesh) child.geometry.destroy();
   container.destroy({ children: true });
 }

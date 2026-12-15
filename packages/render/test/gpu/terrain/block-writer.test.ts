@@ -8,7 +8,7 @@ import {
 } from '../../../src/gpu/terrain/block-writer.js';
 import { TERRAIN_CHUNK_TILES } from '../../../src/gpu/terrain/geometry.js';
 import { TerrainMaterials } from '../../../src/gpu/terrain/materials.js';
-import { PAGE_SAMPLER_SLOTS } from '../../../src/gpu/terrain/page-samplers.js';
+import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import { makeWaveUniforms } from '../../../src/gpu/terrain/shading.js';
 import { terrainNodesOf } from '../../../src/gpu/terrain/vertex-colors.js';
 import {
@@ -20,6 +20,8 @@ import { useHeadlessShaderContext } from '../../support/shader-context.js';
 useHeadlessShaderContext();
 
 const PAGE_SIZE = 64;
+/** More pages than a fragment shader has texture units for. */
+const MANY_PAGES = 20;
 /** A full block's triangles: two a cell and an overlay on each of four layers' lanes. */
 const FULL_BLOCK_TRIANGLES = TERRAIN_CHUNK_TILES * TERRAIN_CHUNK_TILES * 6;
 
@@ -31,19 +33,19 @@ const pageSource = (mipmapped = false): TextureSource =>
     autoGenerateMipmaps: mipmapped,
   });
 
-/** A writer over a map with a shading lane or without one. */
-function writerFor(shaded: boolean): BlockWriter {
+/** The materials of a map with a shading lane or without one. */
+function materialsFor(shaded: boolean): TerrainMaterials {
   const lane = new BufferImageSource({ resource: new Uint8Array(4), width: 4, height: 1, format: 'r8unorm' });
-  return new BlockWriter(
-    new TerrainMaterials({
-      brightnessTex: shaded ? lane : undefined,
-      laneTexWidth: 4,
-      water: NO_WATER,
-      waveUniforms: makeWaveUniforms(),
-      cover: { texture: makeGroundCoverTexture(1, 1), uniforms: makeGroundCoverUniforms() },
-    }),
-  );
+  return new TerrainMaterials({
+    brightnessTex: shaded ? lane : undefined,
+    laneTexWidth: 4,
+    water: NO_WATER,
+    waveUniforms: makeWaveUniforms(),
+    cover: { texture: makeGroundCoverTexture(1, 1), uniforms: makeGroundCoverUniforms() },
+  });
 }
+
+const writerFor = (shaded: boolean): BlockWriter => new BlockWriter(materialsFor(shaded));
 
 /** One textured triangle whose first x coordinate is `tag`. */
 function tagged(
@@ -106,24 +108,36 @@ describe('BlockWriter', () => {
     expect(writer.meshes().map(tags)).toEqual([[2], [1, 3]]);
   });
 
-  it(`shares a shaded mesh among up to ${PAGE_SAMPLER_SLOTS} pages that sample alike, each vertex naming its page`, () => {
+  it("shares a shaded mesh among the pages of one array, each vertex naming its page's layer", () => {
     const writer = writerFor(true);
-    const pages = Array.from({ length: PAGE_SAMPLER_SLOTS + 1 }, () => pageSource());
+    const pages = Array.from({ length: MANY_PAGES }, () => pageSource());
     const mipmapped = pageSource(true);
     for (const [i, source] of pages.entries()) tagged(writer, 'base', `ground ${i}`, source, 10 * i, true);
     tagged(writer, 'overlay1', 'mipmapped', mipmapped, 1000, true);
-    const [shared, ninth, own, ...rest] = writer.meshes();
+    const [shared, own, ...rest] = writer.meshes();
     expect(rest).toEqual([]);
-    expect(attribute(shared, 'aPage')).toEqual(
-      Array.from({ length: PAGE_SAMPLER_SLOTS }, (_, page) => [page, page, page]).flat(),
-    );
-    expect(
-      Array.from({ length: PAGE_SAMPLER_SLOTS }, (_, i) => shared?.shader?.resources[`uPage${i}`]),
-    ).toEqual(pages.slice(0, PAGE_SAMPLER_SLOTS));
-    expect(tags(ninth)).toEqual([10 * PAGE_SAMPLER_SLOTS]);
-    expect(ninth?.shader?.resources.uPage0).toBe(pages[PAGE_SAMPLER_SLOTS]);
-    expect(own?.shader?.resources.uPage0).toBe(mipmapped);
+    expect(attribute(shared, 'aPage')).toEqual(pages.flatMap((_, layer) => [layer, layer, layer]));
+    const array = shared?.shader?.resources.uPages;
+    expect(array instanceof GroundPageArray ? array.pages : []).toEqual(pages);
+    // A page that samples otherwise takes an array, and a mesh, of its own.
+    const ownArray = own?.shader?.resources.uPages;
+    expect(ownArray instanceof GroundPageArray ? ownArray.pages : []).toEqual([mipmapped]);
     expect(attribute(own, 'aPage')).toEqual([0, 0, 0]);
+  });
+
+  it('gives every mesh of one array the same shader, freed with the materials', () => {
+    const materials = materialsFor(true);
+    const writer = new BlockWriter(materials);
+    const page = pageSource();
+    const before = page.listenerCount('change');
+    tagged(writer, 'base', 'ground', page, 1, true);
+    const [first] = writer.meshes();
+    writer.begin();
+    tagged(writer, 'overlay1', 'ground', page, 2, true);
+    const [second] = writer.meshes();
+    expect(second?.shader).toBe(first?.shader);
+    materials.destroy();
+    expect(page.listenerCount('change')).toBe(before);
   });
 
   it("writes each corner as given, with its triangle's UV box, and the lane inputs only on a shaded mesh", () => {
@@ -164,7 +178,7 @@ describe('BlockWriter', () => {
     expect(tags(full)).toEqual(Array.from({ length: FULL_BLOCK_TRIANGLES }, (_, t) => t));
   });
 
-  it('starts a block clean after one whose meshes failed to build, their shaders freed', () => {
+  it('starts a block clean after one whose meshes failed to build', () => {
     const writer = writerFor(false);
     const ground = pageSource();
     const lost = pageSource();
@@ -173,12 +187,10 @@ describe('BlockWriter', () => {
         throw new Error('the page is gone');
       },
     });
-    const before = ground.listenerCount('change');
     writer.begin();
     tagged(writer, 'base', 'ground', ground, 1);
     tagged(writer, 'base', 'lost', lost, 2);
     expect(() => writer.meshes()).toThrow('the page is gone');
-    expect(ground.listenerCount('change')).toBe(before);
     writer.begin();
     tagged(writer, 'base', 'ground', ground, 7);
     expect(writer.meshes().map(tags)).toEqual([[7]]);

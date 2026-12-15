@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';
 import { WEATHER_SECTOR_NODES } from '../../../src/data/weather/field.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
+import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -45,7 +46,8 @@ describe('terrain shader gating', () => {
     expect(fragment).not.toMatch(/[,*+-]\s*uEnhancedWater/);
     expect(fragment).not.toMatch(/uEnhancedWater\s*[*+]/);
     // The sampling gate has to return before the filter's page size, or the baseline pays for it anyway.
-    expect(fragment.indexOf('uEnhancedSampling < 0.5')).toBeLessThan(fragment.indexOf('textureSize('));
+    const sample = fragment.slice(fragment.indexOf('vec4 sampleTerrain('));
+    expect(sample.indexOf('uEnhancedSampling < 0.5')).toBeLessThan(sample.indexOf('pageSize()'));
     layer.destroy();
     source.destroy();
   });
@@ -246,15 +248,14 @@ describe('terrain page merging', () => {
     );
     expect(layer.container.children[0]?.children).toHaveLength(1);
     const mesh = meshOf(layer);
-    // Batches keep first-seen order: page 1's cells (0 and 2), then page 0's, six vertices a cell.
+    // Batches keep first-seen order: page 1's cells (0 and 2), then page 0's, six vertices a cell, each
+    // naming its page's layer, numbered as the map first saw them.
     expect(Array.from(mesh.geometry.getBuffer('aPage').data)).toEqual([
       ...Array<number>(12).fill(0),
       ...Array<number>(6).fill(1),
     ]);
-    expect(mesh.shader?.resources.uPage0).toBe(sources[1]);
-    expect(mesh.shader?.resources.uPage1).toBe(sources[0]);
-    // An unused slot holds the first page, so every declared sampler is bound.
-    expect(mesh.shader?.resources.uPage2).toBe(sources[1]);
+    const array = mesh.shader?.resources.uPages;
+    expect(array instanceof GroundPageArray ? array.pages : []).toEqual([sources[1], sources[0]]);
     layer.destroy();
     for (const source of sources) source.destroy();
   });

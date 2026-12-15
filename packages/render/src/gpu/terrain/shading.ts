@@ -56,18 +56,36 @@ const MINIFY_TAP_RADIUS_PX = 0.25;
 /** Footprint in texels beyond which the taps stop spreading, since four cannot cover more. */
 const MINIFY_MAX_FOOTPRINT = 4;
 
+/** The page reads of {@link TERRAIN_SAMPLE} and the ground cover's neighbourhood, from one 2D page. */
+const PAGE_READS_2D = `
+  uniform sampler2D uTexture;
+  vec2 pageSize() { return vec2(textureSize(uTexture, 0)); }
+  vec4 pageLod(vec2 uv) { return textureLod(uTexture, uv, 0.0); }
+  vec4 pageGrad(vec2 uv, vec2 dx, vec2 dy) { return textureGrad(uTexture, uv, dx, dy); }
+`;
+
+/** The same reads from the fragment's layer of a page array. Low precision, as a 2D page's sampler
+ *  takes by default. */
+const PAGE_READS_ARRAY = `
+  uniform lowp sampler2DArray uPages;
+  flat in float vPage;
+  vec2 pageSize() { return vec2(textureSize(uPages, 0).xy); }
+  vec4 pageLod(vec2 uv) { return textureLod(uPages, vec3(uv, vPage), 0.0); }
+  vec4 pageGrad(vec2 uv, vec2 dx, vec2 dy) { return textureGrad(uPages, vec3(uv, vPage), dx, dy); }
+`;
+
 // Original terrain gets bicubic magnification and four-tap minification, not a full mipmap substitute.
-// Existing mipmapped materials retain their hardware filtering.
+// Existing mipmapped materials retain their hardware filtering. Follows the program's page reads.
 const TERRAIN_SAMPLE = `
   flat in vec4 vSampleBounds;
   uniform float uEnhancedSampling;
   uniform float uManualSampling;
-  // dx and dy are vUV's derivatives, which the caller takes before any page branch (see pageChain).
+  // dx and dy are vUV's derivatives.
   vec4 sampleTerrain(vec2 dx, vec2 dy) {
     // Both gates are uniforms. Returning first keeps the baseline path to a single sampler fetch.
     if (uEnhancedSampling < 0.5 || uManualSampling < 0.5)
-      return textureGrad(uTexture, vUV, dx, dy);
-    vec2 size = vec2(textureSize(uTexture, 0));
+      return pageGrad(vUV, dx, dy);
+    vec2 size = pageSize();
     float footprint = max(length(dx * size), length(dy * size));
     vec2 centre = (vSampleBounds.xy + vSampleBounds.zw) * 0.5;
     vec2 low = min(vSampleBounds.xy + 0.5 / size, centre);
@@ -90,33 +108,33 @@ const TERRAIN_SAMPLE = `
       vec2 t0 = clamp((base - 1.0) / size, low, high);
       vec2 t1 = clamp((base + w2 / inner) / size, low, high);
       vec2 t2 = clamp((base + 2.0) / size, low, high);
-      vec4 sum = w0.y * (w0.x * textureLod(uTexture, vec2(t0.x, t0.y), 0.0)
-                       + inner.x * textureLod(uTexture, vec2(t1.x, t0.y), 0.0)
-                       + w3.x * textureLod(uTexture, vec2(t2.x, t0.y), 0.0))
-               + inner.y * (w0.x * textureLod(uTexture, vec2(t0.x, t1.y), 0.0)
-                       + inner.x * textureLod(uTexture, vec2(t1.x, t1.y), 0.0)
-                       + w3.x * textureLod(uTexture, vec2(t2.x, t1.y), 0.0))
-               + w3.y * (w0.x * textureLod(uTexture, vec2(t0.x, t2.y), 0.0)
-                       + inner.x * textureLod(uTexture, vec2(t1.x, t2.y), 0.0)
-                       + w3.x * textureLod(uTexture, vec2(t2.x, t2.y), 0.0));
+      vec4 sum = w0.y * (w0.x * pageLod(vec2(t0.x, t0.y))
+                       + inner.x * pageLod(vec2(t1.x, t0.y))
+                       + w3.x * pageLod(vec2(t2.x, t0.y)))
+               + inner.y * (w0.x * pageLod(vec2(t0.x, t1.y))
+                       + inner.x * pageLod(vec2(t1.x, t1.y))
+                       + w3.x * pageLod(vec2(t2.x, t1.y)))
+               + w3.y * (w0.x * pageLod(vec2(t0.x, t2.y))
+                       + inner.x * pageLod(vec2(t1.x, t2.y))
+                       + w3.x * pageLod(vec2(t2.x, t2.y)));
       vec4 bicubic = clamp(sum, vec4(0.0), vec4(1.0));
       bicubic.rgb = min(bicubic.rgb, vec3(bicubic.a));
       float blend = smoothstep(${BICUBIC_FULL_FOOTPRINT.toFixed(4)}, 1.0, footprint);
       // The bilinear tap is skipped where it carries no weight; the page has one level, so an explicit
       // level 0 samples what the implicit one did.
-      return blend > 0.0 ? mix(bicubic, textureLod(uTexture, vUV, 0.0), blend) : bicubic;
+      return blend > 0.0 ? mix(bicubic, pageLod(vUV), blend) : bicubic;
     }
     // Bound the footprint at strong minification: the four taps cannot represent arbitrarily many texels.
     float radius = ${MINIFY_TAP_RADIUS_PX.toFixed(4)} * min(1.0, ${MINIFY_MAX_FOOTPRINT.toFixed(4)} / footprint);
     vec2 a = (dx + dy) * radius;
     vec2 b = (dx - dy) * radius;
     vec4 filtered = 0.25 * (
-      textureLod(uTexture, clamp(vUV + a, low, high), 0.0) +
-      textureLod(uTexture, clamp(vUV - a, low, high), 0.0) +
-      textureLod(uTexture, clamp(vUV + b, low, high), 0.0) +
-      textureLod(uTexture, clamp(vUV - b, low, high), 0.0));
+      pageLod(clamp(vUV + a, low, high)) +
+      pageLod(clamp(vUV - a, low, high)) +
+      pageLod(clamp(vUV + b, low, high)) +
+      pageLod(clamp(vUV - b, low, high)));
     if (footprint >= ${MINIFY_FULL_FOOTPRINT.toFixed(4)}) return filtered;
-    return mix(textureLod(uTexture, vUV, 0.0), filtered, smoothstep(1.0, ${MINIFY_FULL_FOOTPRINT.toFixed(4)}, footprint));
+    return mix(pageLod(vUV), filtered, smoothstep(1.0, ${MINIFY_FULL_FOOTPRINT.toFixed(4)}, footprint));
   }
 `;
 
@@ -140,19 +158,13 @@ const LUMA_WEIGHTS = [0.299, 0.587, 0.114] as const;
 const glslVec3 = (rgb: readonly [number, number, number]): string =>
   `vec3(${rgb.map((channel) => channel.toFixed(4)).join(', ')})`;
 
-/** A GLSL block whose functions read a global `uTexture`, with that sampler taken as each function's
+/** The decor cover block, whose snow taps read a global `uTexture`, with that sampler taken as their
  *  parameter instead. */
 function withPageParameter(glsl: string): string {
-  return glsl
-    .replace(
-      'vec4 sampleTerrain(vec2 dx, vec2 dy) {',
-      'vec4 sampleTerrain(sampler2D uTexture, vec2 dx, vec2 dy) {',
-    )
-    .replace('vec3 groundNeighbourhood() {', 'vec3 groundNeighbourhood(sampler2D uTexture) {')
-    .replace(
-      'vec2 decorSnowTaps(vec2 uv, vec2 dx, vec2 dy, out vec3 above, out float sides) {',
-      'vec2 decorSnowTaps(sampler2D uTexture, vec2 uv, vec2 dx, vec2 dy, out vec3 above, out float sides) {',
-    );
+  return glsl.replace(
+    'vec2 decorSnowTaps(vec2 uv, vec2 dx, vec2 dy, out vec3 above, out float sides) {',
+    'vec2 decorSnowTaps(sampler2D uTexture, vec2 uv, vec2 dx, vec2 dy, out vec3 above, out float sides) {',
+  );
 }
 
 const FIELD_VERTEX = `#version 300 es
@@ -202,8 +214,6 @@ const FIELD_VERTEX = `#version 300 es
 // texel.r is the raw lane byte / 255 while the measured curve is byte / BRIGHTNESS_NEUTRAL, hence the
 // constant rescale. uColor is the mesh-pipe group colour (premultiplied tint·alpha).
 const FIELD_FRAGMENT = `#version 300 es
-  // The page this triangle samples, picked once per fragment below: every function reading uTexture
-  // takes it as a parameter of that name.
   precision highp float;
   precision highp int;
   in vec2 vUV;
@@ -213,8 +223,7 @@ const FIELD_FRAGMENT = `#version 300 es
   in vec2 vWorld;
   in vec3 vWater;
 
-${pageSamplerDeclarations()}
-  flat in float vPage;
+  ${PAGE_READS_ARRAY}
   uniform sampler2D uBrightnessTex;
   uniform vec4 uColor;
   uniform vec2 uWave;
@@ -223,15 +232,8 @@ ${pageSamplerDeclarations()}
   out vec4 finalColor;
 
   ${WATER_FRAGMENT_GLSL}
-  ${withPageParameter(TERRAIN_SAMPLE)}
-  ${withPageParameter(COVER_FRAGMENT_DECLARATIONS)}
-
-  // Everything that reads the fragment's page: its texel and, where snow lies, the neighbourhood the
-  // snow classifies the ground by. Only this runs inside the page chain, so the shading compiles once.
-  vec4 pageTexel(sampler2D uTexture, bool snowed, vec2 dx, vec2 dy, out vec3 near) {
-    near = snowed ? groundNeighbourhood(uTexture) : vec3(0.0);
-    return sampleTerrain(uTexture, dx, dy);
-  }
+  ${TERRAIN_SAMPLE}
+  ${COVER_FRAGMENT_DECLARATIONS}
 
   // cover is the weather cover already kept off the water; zero while the cover is off.
   vec4 shadeGround(vec4 texel, vec4 cover, vec3 near) {
@@ -275,12 +277,9 @@ ${pageSamplerDeclarations()}
       cover = texture(uCoverTex, vCoverUV);
       cover.rgb *= 1.0 - clamp(vWater.x, 0.0, 1.0);
     }
-    vec2 uvDx = dFdx(vUV);
-    vec2 uvDy = dFdy(vUV);
-    vec4 texel;
-    vec3 near;
-${pageChain('texel = pageTexel(uPage$, cover.g > 0.0, uvDx, uvDy, near);')}
-    finalColor = shadeGround(texel, cover, near);
+    // Where snow lies, the neighbourhood of the page the snow classifies the ground by.
+    vec3 near = cover.g > 0.0 ? groundNeighbourhood() : vec3(0.0);
+    finalColor = shadeGround(sampleTerrain(dFdx(vUV), dFdy(vUV)), cover, near);
   }
 `;
 
@@ -494,7 +493,7 @@ const COLOR_FRAGMENT = `#version 300 es
   precision highp float;
   in vec2 vUV;
   in vec3 vVertexColor;
-  uniform sampler2D uTexture;
+  ${PAGE_READS_2D}
   uniform vec4 uColor;
   out vec4 finalColor;
   ${TERRAIN_SAMPLE}

@@ -2,7 +2,7 @@ import { BindGroup, type BindResource, Shader, Texture, type TextureSource } fro
 import { type GlslProgramSource, glProgramFor } from '../shaders/program-source.js';
 import { coverNoiseSource } from '../weather/cover-noise.js';
 import type { LaneShading } from './geometry.js';
-import { pageSamplerResources } from './page-samplers.js';
+import { GroundPageArray } from './page-arrays.js';
 import { SHADED_TERRAIN_SOURCE, TINTED_TERRAIN_SOURCE, terrainSamplingUniforms } from './shading.js';
 
 /** A terrain shader's bind group slots: the sources every mesh of its map binds, and its own. Pixi
@@ -44,23 +44,21 @@ function terrainShader(
   });
 }
 
-/** Free a terrain mesh's shader and its own bindings; the map's stay. */
-export function destroyTerrainShader(shader: Shader): void {
-  shader.groups[MESH_GROUP]?.destroy();
-  shader.destroy();
-}
-
 /**
- * The shaders and page views of a map's ground and road meshes. Each mesh owns its shader, but the
- * sources every mesh binds (the shading lane, the water clock and the weather cover) sit in one bind
- * group per map: a source keeps one listener per group bound to it, so freeing a block walks only its
- * pages' listener lists, not lists as long as the map's meshes. A mesh's texture is its first page's
- * view, one per page, freed with the map.
+ * The shaders, page arrays and page views of a map's ground and road meshes, each shared by every mesh
+ * that draws it. The sources every mesh binds (the shading lane, the water clock and the weather cover)
+ * sit in one bind group per map. A shaded mesh binds the one array holding its pages, so the ground's
+ * draws rebind no texture; a mesh's texture is its first page's view, one per page. All of it is freed
+ * with the map.
  */
 export class TerrainMaterials {
   private readonly shadedBindings: NamedBindings | undefined;
   private readonly tintedBindings: NamedBindings;
   private readonly views = new Map<TextureSource, Texture>();
+  private readonly arrays: GroundPageArray[] = [];
+  private readonly arrayOfPage = new Map<TextureSource, GroundPageArray>();
+  private readonly shadedShaders = new Map<GroundPageArray, Shader>();
+  private readonly tintedShaders = new Map<TextureSource, Shader>();
 
   constructor(private readonly lane: LaneShading) {
     this.tintedBindings = new NamedBindings({ waveVars: lane.waveUniforms });
@@ -81,31 +79,52 @@ export class TerrainMaterials {
     return this.shadedBindings !== undefined;
   }
 
-  /**
-   * A shaded ground shader over `pages`, each a vertex's `aPage` in that order. The lane multiplier is
-   * sampled per fragment from the map's `embr` bytes as an R8 texture, linear-filtered and edge-clamped,
-   * so the texture's own bilinear reproduces the original's smooth per-pixel banding instead of a
-   * per-vertex zigzag along triangle edges.
-   */
-  shaded(pages: readonly TextureSource[]): Shader {
-    const [first] = pages;
-    if (this.shadedBindings === undefined || first === undefined)
-      throw new Error('A shaded ground mesh needs the shading lane and a page');
-    const samplers = pageSamplerResources(pages);
-    return terrainShader(SHADED_TERRAIN_SOURCE, this.shadedBindings, {
-      ...samplers,
-      uSampler: first.style,
-      sampling: terrainSamplingUniforms(first),
-    });
+  /** The array holding `page`, which takes it on first sight into an array of its shape. */
+  arrayOf(page: TextureSource): GroundPageArray {
+    let array = this.arrayOfPage.get(page);
+    if (array === undefined) {
+      array = this.arrays.find((candidate) => candidate.accepts(page));
+      if (array === undefined) {
+        array = new GroundPageArray(page);
+        this.arrays.push(array);
+      }
+      this.arrayOfPage.set(page, array);
+    }
+    return array;
   }
 
-  /** A flat-tinted ground shader sampling `page`. */
+  /**
+   * The shaded ground shader over `pages`, each vertex naming its page's layer in `aPage`. The lane
+   * multiplier is sampled per fragment from the map's `embr` bytes as an R8 texture, linear-filtered
+   * and edge-clamped, so the texture's own bilinear reproduces the original's smooth per-pixel banding
+   * instead of a per-vertex zigzag along triangle edges.
+   */
+  shaded(pages: GroundPageArray): Shader {
+    let shader = this.shadedShaders.get(pages);
+    if (shader === undefined) {
+      if (this.shadedBindings === undefined) throw new Error('A shaded ground mesh needs the shading lane');
+      shader = terrainShader(SHADED_TERRAIN_SOURCE, this.shadedBindings, {
+        uPages: pages,
+        uSampler: pages.style,
+        sampling: terrainSamplingUniforms(pages),
+      });
+      this.shadedShaders.set(pages, shader);
+    }
+    return shader;
+  }
+
+  /** The flat-tinted ground shader sampling `page`. */
   tinted(page: TextureSource): Shader {
-    return terrainShader(TINTED_TERRAIN_SOURCE, this.tintedBindings, {
-      uTexture: page,
-      uSampler: page.style,
-      sampling: terrainSamplingUniforms(page),
-    });
+    let shader = this.tintedShaders.get(page);
+    if (shader === undefined) {
+      shader = terrainShader(TINTED_TERRAIN_SOURCE, this.tintedBindings, {
+        uTexture: page,
+        uSampler: page.style,
+        sampling: terrainSamplingUniforms(page),
+      });
+      this.tintedShaders.set(page, shader);
+    }
+    return shader;
   }
 
   /** A mesh's texture over `page`. */
@@ -123,10 +142,20 @@ export class TerrainMaterials {
     this.shadedBindings?.rebind('uCoverTex', this.lane.cover.texture);
   }
 
-  /** Free the map's bindings and views once its meshes are freed; the pages and the lane's sources stay. */
+  /** Free the map's shaders, bindings, arrays and views once its meshes are freed; the pages and the
+   *  lane's sources stay. */
   destroy(): void {
+    for (const shader of [...this.shadedShaders.values(), ...this.tintedShaders.values()]) {
+      shader.groups[MESH_GROUP]?.destroy();
+      shader.destroy();
+    }
+    this.shadedShaders.clear();
+    this.tintedShaders.clear();
     this.shadedBindings?.group.destroy();
     this.tintedBindings.group.destroy();
+    for (const array of this.arrays) array.destroy();
+    this.arrays.length = 0;
+    this.arrayOfPage.clear();
     for (const view of this.views.values()) view.destroy();
     this.views.clear();
   }

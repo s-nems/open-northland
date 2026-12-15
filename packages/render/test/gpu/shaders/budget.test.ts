@@ -15,13 +15,12 @@ import { expandedSource, fragmentCost, functionDefinitions } from '../../support
 const FRAGMENT_TEXTURE_OP_BUDGET = 1500;
 
 /**
- * Inlined function calls the paged ground programs may hold. Each picks its page through an eight-way
+ * Inlined function calls the paged decor program may hold. It picks its page through an eight-way
  * switch; only the page reads run inside it and the shading, weather cover included, runs once
- * after. Shading inside every branch measured 672 calls for `shaded-terrain` and 192 for
- * `shaded-decor`; the split shape measures 106 and 39. Each budget is about half again its figure.
+ * after. Shading inside every branch measured 192 calls; the split shape measures 39. The budget is
+ * about half again its figure.
  */
 const PAGED_PROGRAM_CALL_BUDGETS: Readonly<Record<string, number>> = {
-  'shaded-terrain': 160,
   'shaded-decor': 60,
 };
 
@@ -68,7 +67,7 @@ describe('fragment texture-operation budget', () => {
     );
   });
 
-  it('keeps the paged ground programs shading once after their page chain', () => {
+  it('keeps the paged decor program shading once after its page chain', () => {
     const over = Object.entries(PAGED_PROGRAM_CALL_BUDGETS).flatMap(([name, budget]) => {
       const entry = catalogue.find((program) => program.name === name);
       if (entry === undefined) return [`${name}: missing from the catalogue`];

@@ -111,9 +111,9 @@ export class TerrainLayer {
   }
 
   /**
-   * (Re)build the cached terrain from a grid, once per map. With `textures` the draw-call count is about
-   * one per texture page per draw layer per visible block; without them it draws the flat placeholder
-   * triangles. `meshing` says when each block is first meshed.
+   * (Re)build the cached terrain from a grid, once per map. With `textures` a visible block draws in
+   * one call per page array its pages fill, one for pages of one size; without them it draws the flat
+   * placeholder triangles. `meshing` says when each block is first meshed.
    */
   set(
     terrain: SceneTerrain,
