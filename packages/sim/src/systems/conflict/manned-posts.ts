@@ -4,6 +4,7 @@ import {
   Equipment,
   Garrison,
   JobAssignment,
+  Owner,
   Position,
   Settler,
   UnderConstruction,
@@ -12,9 +13,10 @@ import type { ChangeFeed, Component, Entity, World } from '../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../context.js';
 import { mannedPostOf } from './tower-post.js';
 
-/** The stores {@link mannedPostOf} reads of a garrison and of its post, bar Position: a write to one of
- *  them is rare, so its feed entry may cost a store lookup. A post takes a soldier by the weapon he
- *  holds, so his equipment is one of them. */
+/** The stores {@link mannedPostOf} reads of a garrison and of its post, bar Position, plus the Owner the
+ *  tower fire reads of a manning bowman. A post takes a soldier by the weapon he holds, so his equipment is
+ *  one of them. Owner moves with every owned birth and death; such an entry off a post costs a role read and
+ *  a Garrison lookup. */
 const POST_MEMBERSHIP: readonly Component<unknown>[] = [
   Garrison,
   Settler,
@@ -22,8 +24,16 @@ const POST_MEMBERSHIP: readonly Component<unknown>[] = [
   JobAssignment,
   Building,
   UnderConstruction,
+  Owner,
 ];
-const POST_VALUES: readonly Component<unknown>[] = [Garrison, Settler, Equipment, JobAssignment, Building];
+const POST_VALUES: readonly Component<unknown>[] = [
+  Garrison,
+  Settler,
+  Equipment,
+  JobAssignment,
+  Building,
+  Owner,
+];
 /** Every walker writes its Position each tick, so that feed is read by role flag alone. */
 const PLACE_STORES: readonly Component<unknown>[] = [Position];
 

@@ -164,6 +164,7 @@ function porterScanVersion(world: World, ctx: SystemContext): number {
     world.componentGeneration(CustomRules) + // the production cost sizes every recipe and input shelf
     world.componentValueGeneration(CustomRules) +
     world.componentGeneration(Owner) +
+    world.componentValueGeneration(Owner) + // a store or pile handed to another side
     landscapeTopologyRevision(world) +
     roadRevision(world) + // the goods search reach floods over road resistance
     towerFireRevision(world, ctx) // a pile a manned enemy tower shoots at is passed over

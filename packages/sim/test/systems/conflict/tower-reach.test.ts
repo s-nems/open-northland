@@ -430,6 +430,18 @@ describe('the ground under an enemy tower', () => {
     expect(underFire(sim, pile)).toBe(true);
   });
 
+  it('follows the posted bowman over to the side he shot at', () => {
+    const sim = freshSim();
+    const { bowman } = mannedTowerAt(sim, 0, 0);
+    const pile = pileAt(sim, 1, 0, WOOD);
+    expect(underFire(sim, pile)).toBe(true);
+
+    stampOwner(sim.world, bowman, HUMAN);
+
+    expect(underFire(sim, pile)).toBe(false);
+    expect(sim.world.verifyCaches()).toEqual([]);
+  });
+
   it("follows a posted bowman's promotion to a class with a longer bow", () => {
     const sim = freshSim();
     const { bowman } = mannedTowerAt(sim, 0, 0);

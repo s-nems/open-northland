@@ -3,7 +3,6 @@ import {
   DiplomacyRules,
   fightsPlayer,
   Garrison,
-  Owner,
   ownerOf,
   PeaceRules,
   Position,
@@ -32,15 +31,16 @@ export function pileUnderEnemyTowers(
   e: Entity,
 ): boolean {
   if (player === undefined) return false;
-  const fire = towerFireOf(world, ctx);
-  const shooters = shootersAt(world, fire, player);
-  if (shooters === 0) return false;
+  const cells = shotCellsAt(world, towerFireOf(world, ctx), player);
+  if (cells.size === 0) return false;
   const p = world.tryGet(e, Position);
   if (p === undefined) return false;
   const hx = nodeHxOfPosition(p.x, p.y);
   const hy = nodeHyOfPosition(p.x, p.y);
-  for (const bowman of fire.bowmen) {
-    if ((shooters & (1 << bowman.owner)) === 0) continue;
+  const bowmen = cells.get(shotCellKey(hx >> SHOT_CELL_SHIFT, hy >> SHOT_CELL_SHIFT));
+  if (bowmen === undefined) return false;
+  for (let i = 0; i < bowmen.length; i++) {
+    const bowman = bowmen[i] as PostedBowman;
     if (hx < bowman.minHx || hx > bowman.maxHx || hy < bowman.minHy || hy > bowman.maxHy) continue;
     // The pile test last: most asks end at the boxes.
     if (nearestWallDistance(bowman.walls, hx, hy) <= bowman.reach) return isLoosePile(world, e);
@@ -58,15 +58,13 @@ function nearestWallDistance(walls: readonly number[], hx: number, hy: number): 
 }
 
 /** A number that only rises, and moves whenever a {@link pileUnderEnemyTowers} answer may change for a pile
- *  that stays put: a bowman taking or leaving a post or changing his bow (both move the posts' revision),
- *  his player, or a stance or peace changed. */
+ *  that stays put: a bowman taking or leaving a post, changing his bow or his player (all move the posts'
+ *  revision), or a stance or peace changed. */
 export function towerFireRevision(world: World, ctx: ContentContext): number {
   const posts = mannedPostsOf(world, ctx.content);
   posts.sync(ctx);
   return (
     posts.revision +
-    world.componentGeneration(Owner) +
-    world.componentValueGeneration(Owner) +
     world.componentGeneration(DiplomacyRules) +
     world.componentValueGeneration(DiplomacyRules) +
     world.componentGeneration(PeaceRules) +
@@ -94,8 +92,9 @@ interface TowerFire {
   readonly revision: number;
   readonly ctx: MapContext;
   readonly bowmen: readonly PostedBowman[];
-  /** By player, the players of the bowmen who fight that player, as a slot mask, filled on first ask. */
-  readonly shooters: Map<number, number>;
+  /** By player, the bowmen who shoot at that player by the {@link shotCellKey} cells their boxes cover,
+   *  filled on first ask. */
+  readonly shotCells: Map<number, ShotCells>;
   /** The world mutation version the revision was last read at: no write since, no new revision. */
   confirmedAt: number;
 }
@@ -114,7 +113,7 @@ function towerFireOf(world: World, ctx: MapContext): TowerFire {
   if (held === undefined) world.registerCacheVerifier('towerFire', () => verifyTowerFire(world));
   const bowmen: PostedBowman[] = [];
   mannedPostsOf(world, ctx.content).forEachManning((e, post) => keepBowman(world, ctx, bowmen, e, post));
-  const fire: TowerFire = { revision, ctx, bowmen, shooters: new Map(), confirmedAt: mutation };
+  const fire: TowerFire = { revision, ctx, bowmen, shotCells: new Map(), confirmedAt: mutation };
   towerFires.set(world, fire);
   return fire;
 }
@@ -180,20 +179,46 @@ const wallPairs = new WeakMap<
   { readonly width: number; readonly pairs: readonly number[] }
 >();
 
-/** The players of `fire`'s bowmen who fight `player`, one way: a bowman shoots at whom his player fights, and
- *  never at his own side. */
-function shootersAt(world: World, fire: TowerFire, player: number): number {
-  let mask = fire.shooters.get(player);
-  if (mask === undefined) {
-    mask = 0;
-    for (const { owner } of fire.bowmen) {
+/** Bowmen by the coarse cell their boxes cover, {@link SHOT_CELL_SHIFT} bits of node coordinate per cell. */
+type ShotCells = Map<number, PostedBowman[]>;
+
+/** A shot cell spans 32 nodes a side: a bowman's box covers a few, and most piles' cells hold none. */
+const SHOT_CELL_SHIFT = 5;
+
+/** A cell key: map node coordinates stay far below 2^16. */
+function shotCellKey(cx: number, cy: number): number {
+  return cy * 65_536 + cx;
+}
+
+/** `fire`'s bowmen who shoot at `player`, one way: a bowman shoots at whom his player fights, and never at
+ *  his own side. */
+function shotCellsAt(world: World, fire: TowerFire, player: number): ShotCells {
+  let cells = fire.shotCells.get(player);
+  if (cells === undefined) {
+    cells = new Map();
+    let fights = 0;
+    let weighed = 0;
+    for (const bowman of fire.bowmen) {
+      const { owner } = bowman;
       const bit = 1 << owner;
-      if (owner === player || (mask & bit) !== 0) continue;
-      if (fightsPlayer(world, owner, player)) mask |= bit;
+      if (owner === player) continue;
+      if ((weighed & bit) === 0) {
+        weighed |= bit;
+        if (fightsPlayer(world, owner, player)) fights |= bit;
+      }
+      if ((fights & bit) === 0) continue;
+      for (let cy = bowman.minHy >> SHOT_CELL_SHIFT; cy <= bowman.maxHy >> SHOT_CELL_SHIFT; cy++) {
+        for (let cx = bowman.minHx >> SHOT_CELL_SHIFT; cx <= bowman.maxHx >> SHOT_CELL_SHIFT; cx++) {
+          const key = shotCellKey(cx, cy);
+          const held = cells.get(key);
+          if (held === undefined) cells.set(key, [bowman]);
+          else held.push(bowman);
+        }
+      }
     }
-    fire.shooters.set(player, mask);
+    fire.shotCells.set(player, cells);
   }
-  return mask;
+  return cells;
 }
 
 /** The bowmen the next ask reads against a fresh read of every garrison, past the post index. */
