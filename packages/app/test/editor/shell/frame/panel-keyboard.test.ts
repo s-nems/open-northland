@@ -52,7 +52,9 @@ describe('keepKeyboardOnPanel', () => {
       const panel = document.body.appendChild(document.createElement('div'));
       let showing = true;
       const matches = panel.matches.bind(panel);
-      panel.matches = (selector: string) => (selector === ':focus-visible' ? showing : matches(selector));
+      Object.defineProperty(panel, 'matches', {
+        value: (selector: string) => (selector === ':focus-visible' ? showing : matches(selector)),
+      });
       keepKeyboardOnPanel(canvas, panel, () => true, ring, lifetime.signal);
       const press = (ringAfter: boolean): boolean => {
         const kept = !canvas.dispatchEvent(new MouseEvent('mousedown', { cancelable: true }));

@@ -347,7 +347,7 @@ describe('the status bar', () => {
       for (let report = 0; report < 6 && width() !== reported; report++) {
         reported = width();
         fit([{ contentRect: { width: reported } }]);
-        states.push(size.hidden);
+        states.push(size.hidden === true);
       }
       return states;
     };
