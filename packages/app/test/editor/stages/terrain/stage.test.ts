@@ -524,6 +524,29 @@ describe('the Terrain stage', () => {
     expect(document.activeElement).toBe(view.element);
   });
 
+  it('strokes through a press the panel keeps the keyboard through, and a letter then arms the next tool', async () => {
+    const { view, terrain, pointer, chosenTool, stepName } = await stage();
+    view.element.querySelector<HTMLButtonElement>('.editor-swatch[data-ground="mud 2x2"]')?.click();
+    view.element.focus();
+    /** A drag along row 4; whether the press kept the keyboard, as its mousedown after the pointer's. */
+    const drag = (): boolean => {
+      pointer('pointerdown', 3, 4);
+      const kept = !pointer('mousedown', 3, 4, { cancelable: true });
+      pointer('pointermove', 6, 4);
+      pointer('pointerup', 6, 4, { buttons: 0 });
+      return kept;
+    };
+    expect([drag(), document.activeElement, stepName()]).toEqual([
+      true,
+      view.element,
+      'malowanie podłoża (Błoto)',
+    ]);
+    view.putDown();
+    pressOnFocus(TOOL_LETTERS.height);
+    expect([drag(), chosenTool(), stepName()]).toEqual([true, 'height', 'podniesienie terenu']);
+    expect(terrain.lanes.elevation[4 * WIDTH + 4]).toBeGreaterThan(20);
+  });
+
   it('walks „Koło” and „Kwadrat” as one tab stop with the arrows, and the tool grid to its ends', async () => {
     const { view, seen } = await stage();
     view.hover({ col: 8, row: 6 });
