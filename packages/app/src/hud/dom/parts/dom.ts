@@ -7,6 +7,29 @@
 export const escapeHtml = (text: string): string =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
+/** A glyph's markup parsed once per tag, each element's own copy cloned from it: a list draws the same
+ *  glyphs in every row, and parsing markup costs several times a clone. */
+const parsedGlyphs = new Map<string, Node>();
+/** The most glyphs kept parsed, a bound for markup built at run time. */
+const GLYPHS_KEPT = 256;
+const GLYPH_MARKUP = '<svg';
+
+function fill(node: Element, html: string): void {
+  if (html === '') return;
+  if (!html.startsWith(GLYPH_MARKUP)) {
+    node.innerHTML = html;
+    return;
+  }
+  const key = `${node.tagName} ${html}`;
+  const parsed = parsedGlyphs.get(key);
+  if (parsed !== undefined) {
+    for (const child of parsed.childNodes) node.append(child.cloneNode(true));
+    return;
+  }
+  node.innerHTML = html;
+  if (parsedGlyphs.size < GLYPHS_KEPT) parsedGlyphs.set(key, node.cloneNode(true));
+}
+
 export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string,
@@ -14,7 +37,7 @@ export function element<K extends keyof HTMLElementTagNameMap>(
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   node.className = className;
-  node.innerHTML = html;
+  fill(node, html);
   return node;
 }
 
