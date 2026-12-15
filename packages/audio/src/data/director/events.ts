@@ -224,7 +224,7 @@ function emitterFacts(
   for (const id of needed) {
     const e = entityById(snapshot, id);
     if (e === undefined) continue;
-    const tile = entityTile(e.components);
+    const tile = entityTile(e.components, snapshot.tick);
     if (tile !== null) tiles.set(id, tile);
     const owner = entityOwner(e.components);
     if (owner !== undefined) owners.set(id, owner);

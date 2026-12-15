@@ -25,6 +25,7 @@ import {
   needsRuleEnabled,
   ownedByComputerSeat,
   ownerPlayerOf,
+  placedPositionOf,
   positionOf,
   progressionGatesSettler,
   routeCallersAt,
@@ -139,7 +140,7 @@ function expectReadersMatchWalk(live: WorldSnapshot): void {
         ids(restingBuildingsOf(walked, owner, type)),
       );
     }
-    const at = e.components.RoadSite === undefined ? undefined : positionOf(e);
+    const at = e.components.RoadSite === undefined ? undefined : placedPositionOf(e);
     if (at !== undefined) {
       const { hx, hy } = nodeOfPosition(at.x, at.y);
       for (const seat of SEATS)
@@ -206,7 +207,7 @@ function westernHalf(snapshot: WorldSnapshot): TileBox {
   let minX = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   for (const e of snapshot.entities) {
-    const pos = positionOf(e);
+    const pos = positionOf(e, snapshot.tick);
     if (pos === undefined) continue;
     minX = Math.min(minX, pos.x / ONE);
     maxX = Math.max(maxX, pos.x / ONE);
@@ -220,7 +221,7 @@ const NOBODY: ReadonlySet<number> = new Set();
 function reachedBy(snapshot: WorldSnapshot, box: TileBox): Set<number> {
   const ids = new Set<number>();
   for (const e of snapshot.entities) {
-    const pos = positionOf(e);
+    const pos = positionOf(e, snapshot.tick);
     if (pos !== undefined && bucketsReach(box, pos.x / ONE, pos.y / ONE)) ids.add(e.id);
   }
   return ids;

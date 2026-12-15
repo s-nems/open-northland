@@ -50,6 +50,17 @@ export class TouchedLog {
    *  that added or removed the component rather than changing its value. */
   record(entity: Entity, component?: Component<unknown>, membership = false): number {
     this.mutations++;
+    this.log(entity, component, membership);
+    return this.mutations;
+  }
+
+  /** Log `entity`'s `component` for the next {@link drain} without counting a mutation: its read view
+   *  changed though no value did, so no revision or memo keyed on {@link mutationCount} moves. */
+  resend(entity: Entity, component: Component<unknown>): void {
+    this.log(entity, component, false);
+  }
+
+  private log(entity: Entity, component: Component<unknown> | undefined, membership: boolean): void {
     if (this.count >= TOUCHED_LOG_OVERFLOW_LIMIT) {
       this.forget();
       this.overflowed = true;
@@ -67,11 +78,10 @@ export class TouchedLog {
       this.writtenCounts[slot] = 0;
       this.stamp(entity, logged, slot);
     }
-    if (!this.detailed) return this.mutations;
+    if (!this.detailed) return;
     if (!fresh) slot = this.slotOf(entity);
     if (component !== undefined) this.addWritten(slot, component);
     if (membership) this.stamp(entity, logged | MEMBERSHIP_BIT, slot);
-    return this.mutations;
   }
 
   /** Count a mutation no read view sees and return its revision, logging no entity: a write of only a

@@ -10,7 +10,7 @@ import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';
 import { drawUnitEdits, joinUnits } from '../../../src/editor/view/world/unit-edits.js';
 import { unitEntitiesAt } from '../../../src/editor/view/world-units.js';
-import { positionOf } from '../../../src/game/snapshot/index.js';
+import { placedPositionOf } from '../../../src/game/snapshot/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**
@@ -44,7 +44,7 @@ const walks = (entity: Entity) =>
 
 /** How `entity` is drawn: its look and where it stands, its node alone where either world walks it. */
 function drawnForm(entity: Entity | undefined, walking: boolean) {
-  const at = entity === undefined ? undefined : positionOf(entity);
+  const at = entity === undefined ? undefined : placedPositionOf(entity);
   if (entity === undefined || at === undefined) return undefined;
   return [walking ? nodeOfPosition(at.x, at.y) : at, ...LOOK.map((name) => entity.components[name])];
 }

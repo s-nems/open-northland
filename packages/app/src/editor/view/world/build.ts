@@ -118,8 +118,10 @@ export function buildEditorWorld(
   // The statics, most of a map's entities, are read off the world the build holds and never cloned.
   const { tick, entities: started } = takeSnapshot(sim.world, sim.tick, [], (entity) => !statics.has(entity));
   const tribes = new Map((content?.tribes ?? []).map((row) => [row.id, row.typeId]));
-  const entities = animalsOnStoredNodes(unitsAtRest(started), inputs.entities?.animals ?? [], (species) =>
-    tribes.get(species),
+  const entities = animalsOnStoredNodes(
+    unitsAtRest(started, tick),
+    inputs.entities?.animals ?? [],
+    (species) => tribes.get(species),
   );
   const hexes = sim.nodeFacts();
   if (hexes === null) throw new Error('the editor world is built on a map, so it has nodes');

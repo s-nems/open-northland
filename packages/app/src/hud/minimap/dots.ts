@@ -15,6 +15,7 @@ import {
   entityById,
   type FogView,
   indexOfEntity,
+  positionAt,
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { entityIdsWith } from '../../game/snapshot/id-index.js';
@@ -257,6 +258,8 @@ export class MinimapDotPlot {
    *  the next held marker an emit sends. */
   private stage = 0;
   private resumeAt = 0;
+  /** The tick of the snapshot the step under way reads, where its walkers stand. */
+  private tick = 0;
 
   /** Begin a plot under `ctx`, dropping any plot under way. */
   start(ctx: MinimapDotContext): void {
@@ -295,6 +298,7 @@ export class MinimapDotPlot {
   step(snapshot: WorldSnapshot, sink: MinimapDotSink, deadline = Number.POSITIVE_INFINITY): boolean {
     const ctx = this.ctx;
     if (ctx === null) return true;
+    this.tick = snapshot.tick;
     for (; this.stage < this.stages.length; this.stage++, this.resumeAt = 0) {
       const stage = this.stages[this.stage] as PlotStage;
       if (stage.kind === 'walk') {
@@ -542,9 +546,8 @@ export class MinimapDotPlot {
     colour: number,
     group: HeldMarks,
   ): void {
-    // Read in place rather than through positionOf, which allocates a point per dot.
-    const at = e.components.Position as { x?: unknown; y?: unknown } | undefined;
-    if (typeof at?.x !== 'number' || typeof at.y !== 'number') return;
+    const at = positionAt(e.components.Position, this.tick);
+    if (at === null) return;
     const col = at.x / ONE;
     const row = at.y / ONE;
     if (ctx.fog !== null && !fogTileVisible(ctx.fog, col, row)) return;

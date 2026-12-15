@@ -8,13 +8,13 @@ import {
   roadShardKey,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { positionOf } from '../../game/snapshot/base.js';
+import { placedPositionOf } from '../../game/snapshot/base.js';
 
 /** The road site count on each half-cell node, keyed `hy * NODE_SET_STRIDE + hx`, kept per change. */
 const ROAD_SITE_NODES = countedBy(
   (entity) => {
     if (!Object.hasOwn(entity.components, 'RoadSite')) return undefined;
-    const at = positionOf(entity);
+    const at = placedPositionOf(entity);
     if (at === undefined) return undefined;
     const { hx, hy } = nodeOfPosition(at.x, at.y);
     return hy * NODE_SET_STRIDE + hx;

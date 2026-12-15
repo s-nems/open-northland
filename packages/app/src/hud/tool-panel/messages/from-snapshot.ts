@@ -378,7 +378,7 @@ function raiseIdleNote(
     if (count < IDLE_SWEEPS_BEFORE_MESSAGE - 1) return;
     if (posted && (idleNoteHeldByStall(e, stalls) || idlesBetweenLoads(e))) return;
     const known = streaks.reason(e.id, undefined);
-    if (dismissed(idleNotePending(e, known))) {
+    if (dismissed(idleNotePending(e, known, snapshot.tick))) {
       // The reminder has its own dismissal, so a dismissed idle note does not silence it.
       if (due) reminders?.idleAtFlag(raiser, naming, e, known);
       return;

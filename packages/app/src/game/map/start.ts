@@ -36,7 +36,7 @@ export function mapStartFocus(
     let count = 0;
     for (const e of snapshot.entities) {
       if (!keep(e)) continue;
-      const p = positionOf(e);
+      const p = positionOf(e, snapshot.tick);
       if (p === undefined) continue;
       sumX += fx.toFloat(p.x);
       sumY += fx.toFloat(p.y);

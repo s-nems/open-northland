@@ -60,8 +60,9 @@ export function aboutSilencedSettler(raised: RaisedMessage, snapshot: WorldSnaps
   return e !== undefined && isSilenced(e);
 }
 
-export function nodeOf(e: SnapshotEntity): PendingMessage['at'] {
-  const pos = positionOf(e);
+/** The node `e` stands on at `tick`, the snapshot's tick, where its message points. */
+export function nodeOf(e: SnapshotEntity, tick: number): PendingMessage['at'] {
+  const pos = positionOf(e, tick);
   return pos === undefined ? null : nodeOfPosition(pos.x, pos.y);
 }
 
@@ -71,11 +72,11 @@ function jobTypeOf(e: SnapshotEntity): number | null {
 
 /** The note about an idle worker for `reason`: the reason picks its type ({@link idleNoteType}) but is
  *  otherwise not part of its identity. */
-export function idleNotePending(e: SnapshotEntity, reason: IdleReason | null): PendingMessage {
+export function idleNotePending(e: SnapshotEntity, reason: IdleReason | null, tick: number): PendingMessage {
   return {
     type: idleNoteType(reason),
     subject: { kind: 'settler', entity: e.id },
-    at: nodeOf(e),
+    at: nodeOf(e, tick),
     about: null,
     goodType: reason?.goodTypes[0] ?? null,
     technologies: null,
@@ -94,6 +95,11 @@ export class MessageRaiser {
     private readonly naming: MessageNaming,
   ) {}
 
+  /** The node `e` stands on as this pass's snapshot holds it, where a message about it points. */
+  nodeOf(e: SnapshotEntity): PendingMessage['at'] {
+    return nodeOf(e, this.snapshot.tick);
+  }
+
   settler(type: UserMessageType, e: SnapshotEntity, goodType: number | null = null): void {
     const subject: MessageSubject = { kind: 'settler', entity: e.id };
     this.raise(
@@ -101,7 +107,7 @@ export class MessageRaiser {
       {
         type,
         subject,
-        at: nodeOf(e),
+        at: this.nodeOf(e),
         about: null,
         goodType,
         technologies: null,
@@ -124,7 +130,7 @@ export class MessageRaiser {
     const subject: MessageSubject = { kind: 'settler', entity: e.id };
     this.raise(
       `${type}|settler:${e.id}`,
-      { type, subject, at: nodeOf(e), about: null, goodType: null, technologies: null, jobType },
+      { type, subject, at: this.nodeOf(e), about: null, goodType: null, technologies: null, jobType },
       () => {
         // The note names the trade the course taught, so the name goes without the one it had.
         const named = this.naming.settler(e, this.snapshot);
@@ -156,7 +162,7 @@ export class MessageRaiser {
       {
         type,
         subject: { kind: 'settler', entity: e.id },
-        at: nodeOf(e),
+        at: this.nodeOf(e),
         about: null,
         goodType: null,
         technologies: null,
@@ -186,7 +192,7 @@ export class MessageRaiser {
     const type = idleNoteType(reason);
     this.raise(
       `${type}|settler:${e.id}`,
-      idleNotePending(e, reason),
+      idleNotePending(e, reason, this.snapshot.tick),
       () => {
         const named = this.naming.settler(e, this.snapshot);
         // Every good the reason is about, as the settler panel lists them; a nameless one is left out.
@@ -212,7 +218,7 @@ export class MessageRaiser {
       {
         type,
         subject: { kind: 'settler', entity: e.id },
-        at: nodeOf(e),
+        at: this.nodeOf(e),
         about: null,
         goodType: null,
         technologies: null,
@@ -240,7 +246,7 @@ export class MessageRaiser {
     const subject: MessageSubject = { kind: 'building', entity: e.id };
     this.raise(
       `${type}|building:${e.id}`,
-      { type, subject, at: nodeOf(e), about: null, goodType: null, technologies: null, jobType: null },
+      { type, subject, at: this.nodeOf(e), about: null, goodType: null, technologies: null, jobType: null },
       () =>
         this.naming.text(type, {
           subjectName: this.naming.building(e),
@@ -255,7 +261,7 @@ export class MessageRaiser {
     const subject: MessageSubject = { kind: 'vehicle', entity: e.id };
     this.raise(
       `${type}|vehicle:${e.id}`,
-      { type, subject, at: nodeOf(e), about: null, goodType: null, technologies: null, jobType: null },
+      { type, subject, at: this.nodeOf(e), about: null, goodType: null, technologies: null, jobType: null },
       () =>
         this.naming.text(type, {
           subjectName: this.naming.vehicle(e),

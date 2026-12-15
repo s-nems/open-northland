@@ -153,7 +153,7 @@ function speakerShot(
   key: string,
 ): OneShot | null {
   const e = entityById(input.snapshot, id);
-  const tile = e === undefined ? null : entityTile(e.components);
+  const tile = e === undefined ? null : entityTile(e.components, input.snapshot.tick);
   if (tile === null) return null;
   const { camera, canvasW, canvasH, visibleTile } = input;
   if (visibleTile !== undefined && !visibleTile(tile.col, tile.row)) return null;

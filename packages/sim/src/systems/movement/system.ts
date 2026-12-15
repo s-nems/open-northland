@@ -19,6 +19,7 @@ import {
 } from '../../components/index.js';
 import { type Fixed, fx, ONE, ULP, ZERO } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
+import { type WalkLegs, walkLegsOf } from '../../inspect/walk-legs.js';
 import { DEFAULT_NODE_ROUGHNESS, type NodeId, type TerrainGraph } from '../../nav/terrain/index.js';
 import { HALF_COLUMN, HALF_ROW, ROW_STEP, worldDistance } from '../../nav/world-metric.js';
 import { trafficCounter } from '../computer-player/traffic.js';
@@ -35,7 +36,7 @@ import { locomotionOf } from '../readviews/index.js';
 import { anotherSystemOwns } from '../settlers/action-owner.js';
 import { mutFollowKeepingNode, mutWalkerPosition } from '../spatial/node-moves.js';
 import { clearNavState, dropPath } from './nav-state.js';
-import { emptyLegMeasure, measureLeg, stepAlongLeg, stepTowardPoint } from './stepping.js';
+import { emptyLegMeasure, measureLeg, stepAlongLeg, stepWalkLeg, type WalkLegRule } from './stepping.js';
 import { beginWalkTurn, finishWalkTurn } from './turning.js';
 import {
   emptyWalkStepModifiers,
@@ -71,6 +72,8 @@ export const SLOWEST_PACE_PER_TICK: Fixed = fx.div(HALF_ROW, fx.fromInt(MAX_STEP
 
 /** The current walker's leg, measured once per tick and shared by its distance check and its step. */
 const leg = emptyLegMeasure();
+/** The rule the current walker's step followed, which its read view's leg announces or derives. */
+const rule: WalkLegRule = { toX: ZERO, toY: ZERO, endsAt: undefined, pace: undefined, cap: undefined };
 /** The step modifiers of the leg being laid out or paced, read and consumed before the next walker's. */
 const stepModifiers = emptyWalkStepModifiers();
 
@@ -90,104 +93,146 @@ export const movementSystem: System = (world, ctx) => {
   for (const e of world.query(AnimalRunning)) {
     if (!world.has(e, PathFollow)) world.remove(e, AnimalRunning);
   }
-  const countTraffic = trafficCounter(world, ctx);
-  // Asked only by a walker forbidden to regenerate that stops for its mead, so it costs nothing otherwise.
-  const front = new BattleFront(world, ctx);
-  // Each walker steps this point and writes Position back only when it moved, so a held turn or a
-  // finished route does not log a write.
-  const p = { x: ZERO, y: ZERO };
-  const write: FollowWrite = { follow: undefined };
+  const pass: WalkPass = {
+    countTraffic: trafficCounter(world, ctx),
+    // Asked only by a walker forbidden to regenerate that stops for its mead, so it costs nothing otherwise.
+    front: new BattleFront(world, ctx),
+    legs: walkLegsOf(world),
+    p: { x: ZERO, y: ZERO },
+    write: { follow: undefined },
+  };
+  pass.legs?.beginPass(ctx.tick);
   for (const e of world.query(Position, PathFollow)) {
-    write.follow = undefined;
-    const pf = world.get(e, PathFollow);
-    // A stunned or frozen body keeps its route and stands: its leg stops counting until it is let go.
-    if (isHeldFast(world, e)) {
-      if (pf.legStartedAt !== undefined) {
-        const held = writableFollow(world, e, write);
-        held.legElapsed = pathLegTicks(pf, ctx.tick - 1);
-        held.legStartedAt = undefined;
-      }
-      continue;
-    }
-    const stops = world.get(e, PathRoute).waypoints;
-    const stored = world.get(e, Position);
-    // Read with the other components so its fetch overlaps theirs; a leg start re-reads it after turning.
-    const facing = world.tryGet(e, WalkFacing);
-    p.x = stored.x;
-    p.y = stored.y;
-    // Whether the walker stands on its stop, read this early so the stop's fetch overlaps the reads
-    // below. A human's leg is the one reader and runs once, on the first pass, before anything moves p.
-    const first = stops[pf.index];
-    const onFirstStop = first !== undefined && first.x === p.x && first.y === p.y;
-    const wild = isWildlife(world, e);
-    if (wild) syncAnimalGait(world, ctx, e, pf);
-    // Wildlife with source `movespeed = 0` has no period component, but stays on the animal fallback
-    // rather than inheriting human terrain, fatigue, equipment and hunger rules.
-    const period = world.tryGet(e, MoveStepPeriod)?.ticks;
-    const paced = period === undefined && (wild || world.has(e, MoveSpeed));
-    let budget = paced ? creaturePace(world, e) : ULP;
-    while (true) {
-      const target = stops[pf.index];
-      if (target === undefined) {
-        dropPath(world, e);
-        world.remove(e, AnimalRunning);
-        break;
-      }
-      const distance = paced ? measureLeg(p, target, leg) : ULP;
-      const arrived = paced
-        ? stepAlongLeg(p, target, leg, budget)
-        : period === undefined
-          ? walkHumanLeg(world, ctx, front, e, pf, write, stops, p, target, facing, onFirstStop)
-          : walkPeriodicLeg(world, ctx, e, pf, write, stops, p, target, period);
-      if (p.x !== stored.x || p.y !== stored.y) {
-        const moved = mutWalkerPosition(world, e, stored, p, stops[pf.index - 1], target);
-        moved.x = p.x;
-        moved.y = p.y;
-      }
-      if (!arrived) break;
-      const from = stops[pf.index - 1];
-      if (countTraffic !== null && !paced && period === undefined && from !== undefined) {
-        countTraffic(e, from.node, target.node);
-      }
-      if (pf.index + 1 >= stops.length) {
-        if (!paced && period === undefined) {
-          chargeNode(
-            world,
-            ctx,
-            e,
-            resistanceAt(ctx.terrain, target),
-            hasLiveBoots(world, e),
-            isCarryingGood(world, e),
-          );
-        }
-        dropPath(world, e);
-        world.remove(e, AnimalRunning);
-        break;
-      }
-      // Read views carry the stop a walker without a turn heading faces, so only its advance is logged
-      // for them. It stands on `target`, the stop it advances past.
-      let next: FollowState;
-      if (facing === undefined && !world.has(e, WalkFacing)) {
-        const faced = stops[pf.index + 1];
-        next = mutFollowKeepingNode(world, e, true);
-        write.follow = next;
-        next.towardX = faced?.x;
-        next.towardY = faced?.y;
-      } else next = writableFollow(world, e, write);
-      next.index += 1;
-      next.legElapsed = 0;
-      next.legStartedAt = undefined;
-      next.legCost = 0;
-      next.legPace = undefined;
-      next.departureCharged = undefined;
-      if (!paced) break;
-      // A creature spends the unused portion of this tick's pace on its next leg. Dropping that
-      // remainder at every waypoint made short edges and frequent reroutes slow it down.
-      budget = fx.sub(budget, distance);
-      if (budget <= 0) break;
-    }
+    walk(world, ctx, pass, e);
+    pass.legs?.settle(e);
   }
 };
+
+/** What one movement pass shares across its walkers. */
+interface WalkPass {
+  readonly countTraffic: ReturnType<typeof trafficCounter>;
+  readonly front: BattleFront;
+  /** The read view's legs, or null while nothing takes the world's snapshots. */
+  readonly legs: WalkLegs | null;
+  /** The point each walker steps, written back to its Position only when it moved, so a held turn or a
+   *  finished route does not log a write. */
+  readonly p: { x: Fixed; y: Fixed };
+  readonly write: FollowWrite;
+}
+
+/** One tick of walker `e`. */
+function walk(world: World, ctx: SystemContext, pass: WalkPass, e: Entity): void {
+  const { countTraffic, front, legs, p, write } = pass;
+  write.follow = undefined;
+  // A step no rule of this walker's describes goes to the read view as it stands.
+  rule.endsAt = undefined;
+  rule.pace = undefined;
+  const pf = world.get(e, PathFollow);
+  // A stunned or frozen body keeps its route and stands: its leg stops counting until it is let go.
+  if (isHeldFast(world, e)) {
+    if (pf.legStartedAt !== undefined) {
+      const held = writableFollow(world, e, write);
+      held.legElapsed = pathLegTicks(pf, ctx.tick - 1);
+      held.legStartedAt = undefined;
+    }
+    return;
+  }
+  const stops = world.get(e, PathRoute).waypoints;
+  const stored = world.get(e, Position);
+  // Read with the other components so its fetch overlaps theirs; a leg start re-reads it after turning.
+  const facing = world.tryGet(e, WalkFacing);
+  p.x = stored.x;
+  p.y = stored.y;
+  // Whether the walker stands on its stop, read this early so the stop's fetch overlaps the reads
+  // below. A human's leg is the one reader and runs once, on the first pass, before anything moves p.
+  const first = stops[pf.index];
+  const onFirstStop = first !== undefined && first.x === p.x && first.y === p.y;
+  const wild = isWildlife(world, e);
+  if (wild) syncAnimalGait(world, ctx, e, pf);
+  // Wildlife with source `movespeed = 0` has no period component, but stays on the animal fallback
+  // rather than inheriting human terrain, fatigue, equipment and hunger rules.
+  const period = world.tryGet(e, MoveStepPeriod)?.ticks;
+  const paced = period === undefined && (wild || world.has(e, MoveSpeed));
+  const pace = paced ? creaturePace(world, e) : ULP;
+  let budget = pace;
+  while (true) {
+    const target = stops[pf.index];
+    if (target === undefined) {
+      dropPath(world, e);
+      world.remove(e, AnimalRunning);
+      break;
+    }
+    const distance = paced ? measureLeg(p, target, leg) : ULP;
+    if (paced) setRule(target, undefined, pace, undefined);
+    const arrived = paced
+      ? stepAlongLeg(p, target, leg, budget)
+      : period === undefined
+        ? walkHumanLeg(world, ctx, front, e, pf, write, stops, p, target, facing, onFirstStop)
+        : walkPeriodicLeg(world, ctx, e, pf, write, stops, p, target, period);
+    if (p.x !== stored.x || p.y !== stored.y) {
+      // A creature's pace left over past a stop is no step of the rule from where it stood.
+      const seen = legs === null || legs.seesStep(e, rule, budget === pace);
+      const moved = mutWalkerPosition(world, e, stored, p, stops[pf.index - 1], target, seen);
+      moved.x = p.x;
+      moved.y = p.y;
+      legs?.stepped(e, rule, seen, p);
+    }
+    if (!arrived) break;
+    const from = stops[pf.index - 1];
+    if (countTraffic !== null && !paced && period === undefined && from !== undefined) {
+      countTraffic(e, from.node, target.node);
+    }
+    if (pf.index + 1 >= stops.length) {
+      if (!paced && period === undefined) {
+        chargeNode(
+          world,
+          ctx,
+          e,
+          resistanceAt(ctx.terrain, target),
+          hasLiveBoots(world, e),
+          isCarryingGood(world, e),
+        );
+      }
+      dropPath(world, e);
+      world.remove(e, AnimalRunning);
+      break;
+    }
+    // Read views carry the stop a walker without a turn heading faces, so only its advance is logged
+    // for them. It stands on `target`, the stop it advances past.
+    let next: FollowState;
+    if (facing === undefined && !world.has(e, WalkFacing)) {
+      const faced = stops[pf.index + 1];
+      next = mutFollowKeepingNode(world, e, true);
+      write.follow = next;
+      next.towardX = faced?.x;
+      next.towardY = faced?.y;
+    } else next = writableFollow(world, e, write);
+    next.index += 1;
+    next.legElapsed = 0;
+    next.legStartedAt = undefined;
+    next.legCost = 0;
+    next.legPace = undefined;
+    next.departureCharged = undefined;
+    if (!paced) break;
+    // A creature spends the unused portion of this tick's pace on its next leg. Dropping that
+    // remainder at every waypoint made short edges and frequent reroutes slow it down.
+    budget = fx.sub(budget, distance);
+    if (budget <= 0) break;
+  }
+}
+
+function setRule(
+  target: { readonly x: Fixed; readonly y: Fixed },
+  endsAt: number | undefined,
+  pace: Fixed | undefined,
+  cap: Fixed | undefined,
+): void {
+  rule.toX = target.x;
+  rule.toY = target.y;
+  rule.endsAt = endsAt;
+  rule.pace = pace;
+  rule.cap = cap;
+}
 
 /** Change a wild animal's gait at a waypoint boundary, where no leg's captured cost is in flight.
  *  Approximation: the original changes the step rate as soon as an attack or flee task starts, mid-leg
@@ -383,22 +428,22 @@ function advanceTimedLeg(
   target: { x: Fixed; y: Fixed },
   maxPerTick?: Fixed,
 ): boolean {
-  if (pf.legStartedAt === undefined) {
-    writableFollow(world, e, write).legStartedAt = ctx.tick - 1 - pf.legElapsed;
+  let startedAt = pf.legStartedAt;
+  if (startedAt === undefined) {
+    startedAt = ctx.tick - 1 - pf.legElapsed;
+    writableFollow(world, e, write).legStartedAt = startedAt;
   }
-  if (pf.legPace !== undefined) {
-    return stepTowardPoint(
-      p,
-      target,
-      maxPerTick !== undefined && pf.legPace > maxPerTick ? maxPerTick : pf.legPace,
-    );
-  }
-  const remaining = pf.legCost - pathLegTicks(pf, ctx.tick);
-  const dist = measureLeg(p, target, leg);
   // The equal share of what is left; on the last tick the whole of it, so the walker lands exactly. A
   // push can leave more than the cap to cover, which then delays the arrival but never prevents it.
-  const share = remaining > 0 ? fx.div(dist, fx.fromInt(remaining + 1)) : dist;
-  return stepAlongLeg(p, target, leg, maxPerTick !== undefined && share > maxPerTick ? maxPerTick : share);
+  if (pf.legPace === undefined) setRule(target, startedAt + pf.legCost, undefined, maxPerTick);
+  else
+    setRule(
+      target,
+      undefined,
+      maxPerTick !== undefined && pf.legPace > maxPerTick ? maxPerTick : pf.legPace,
+      undefined,
+    );
+  return stepWalkLeg(p, rule, ctx.tick);
 }
 
 /** How far `e` advances along its route each tick, or null while it stands. A timed walker between legs is

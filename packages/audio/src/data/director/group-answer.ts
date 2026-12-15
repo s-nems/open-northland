@@ -87,7 +87,7 @@ function placeMembers(input: DirectorInput, ids: Iterable<number>): Member[] {
   for (const id of ids) {
     const entity = entityById(input.snapshot, id);
     if (entity === undefined) continue;
-    const tile = entityTile(entity.components);
+    const tile = entityTile(entity.components, input.snapshot.tick);
     const offset =
       tile === null ? null : screenOffset(tile.col, tile.row, input.camera, input.canvasW, input.canvasH);
     members.push({

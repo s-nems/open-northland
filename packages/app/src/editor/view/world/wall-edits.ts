@@ -1,5 +1,5 @@
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { num, positionOf } from '../../../game/snapshot/index.js';
+import { num, placedPositionOf } from '../../../game/snapshot/index.js';
 
 type Entity = WorldSnapshot['entities'][number];
 
@@ -12,7 +12,7 @@ export function joinWalls(snapshot: WorldSnapshot, nodeWidth: number): WallJoin 
   const walls = new Map<number, { readonly entity: Entity; readonly gfxIndex: number }>();
   for (const entity of snapshot.entities) {
     const gfxIndex = num((entity.components.Palisade as { gfxIndex?: unknown } | undefined)?.gfxIndex);
-    const at = positionOf(entity);
+    const at = placedPositionOf(entity);
     if (gfxIndex === undefined || at === undefined) continue;
     const { hx, hy } = nodeOfPosition(at.x, at.y);
     walls.set(hy * nodeWidth + hx, { entity, gfxIndex });

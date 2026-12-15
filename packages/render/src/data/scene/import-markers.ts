@@ -28,7 +28,7 @@ export function importMarkersOf(snapshot: WorldSnapshot, exempt: ImportMarkerExe
     const tribe = readSettlerTribe(e.components);
     const who = readPersonView(e.components);
     if (tribe !== undefined && who !== undefined && exempt(tribe, who)) continue;
-    const pos = readPosition(e.components);
+    const pos = readPosition(e.components, snapshot.tick);
     if (pos === null) continue;
     out.push({ id: e.id, x: pos.x, y: pos.y });
   }

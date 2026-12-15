@@ -4,7 +4,7 @@ import {
   canOpenChest,
   chestKindOf,
   heldJobType,
-  positionOf,
+  placedPositionOf,
   settlerJobType,
   workFlagOf,
 } from '../../../game/snapshot/index.js';
@@ -131,7 +131,7 @@ function wearsGood(
 /** A marker's building is walked to where it stands, not to the ground under its flag. */
 function aimOf(ctx: LadderContext, hit: RightClickHit, onBuilding: number | null): RightClickAim {
   const standing = onBuilding === null ? undefined : entityById(ctx.snapshot, onBuilding);
-  const position = standing === undefined ? undefined : positionOf(standing);
+  const position = standing === undefined ? undefined : placedPositionOf(standing);
   const node = position === undefined ? undefined : nodeOfPosition(position.x, position.y);
   return {
     house: onBuilding ?? hit.building,

@@ -15,7 +15,7 @@ import { raiseGiveSwitchReminder } from './assistant-reminders.js';
 import type { MetSeat } from './from-diplomacy.js';
 import { type BuildingTrades, isPerson, raiseFight, raiseUnlocks } from './from-events.js';
 import { peaceNote, peaceRefusalNote } from './peace.js';
-import { type MessageNaming, MessageRaiser, nodeOf, type RaisedMessage } from './raise.js';
+import { type MessageNaming, MessageRaiser, type RaisedMessage } from './raise.js';
 import { settingsRestartNote } from './settings-restart.js';
 import { raiseShortage } from './site-shortages.js';
 import { raiseStorageFull } from './storage-full.js';
@@ -125,7 +125,15 @@ export function galleryMessages(
     const type = USER_MESSAGE_TYPE.humanDied;
     raiser.raise(
       `${type}|dead:${e.id}`,
-      { type, subject: null, at: nodeOf(e), about: e.id, goodType: null, technologies: null, jobType: null },
+      {
+        type,
+        subject: null,
+        at: raiser.nodeOf(e),
+        about: e.id,
+        goodType: null,
+        technologies: null,
+        jobType: null,
+      },
       () => {
         const named = naming.settler(e, snapshot);
         return naming.text(type, {
@@ -170,7 +178,7 @@ export function galleryMessages(
     const tally = settlement
       ? { buildings: 1, walls: 0, settlers: 2, vehicles: 0, seats: [seat.player], wild: false }
       : { buildings: 0, walls: 0, settlers: 1, vehicles: 0, seats: [], wild: true };
-    raiseFight(raiser, naming, type, at.id, nodeOf(at), { ...tally, lastHitTick: snapshot.tick });
+    raiseFight(raiser, naming, type, at.id, raiser.nodeOf(at), { ...tally, lastHitTick: snapshot.tick });
   };
 
   for (const [name, type] of Object.entries(USER_MESSAGE_TYPE) as [UserMessageTypeName, UserMessageType][]) {

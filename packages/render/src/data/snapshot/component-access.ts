@@ -4,19 +4,33 @@
  * scene must survive any snapshot shape.
  */
 
+import { positionAt } from '@open-northland/sim';
+
 /**
- * The snapshot's `Position` component value as plain data (Fixed = a scaled integer), redeclared here
- * so `render` does not reach into sim internals for a 2-field shape.
+ * A snapshot position as plain data (Fixed = a scaled integer), redeclared here so `render` does not
+ * reach into sim internals for a 2-field shape.
  */
 export interface PositionValue {
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
 }
 
-export function readPosition(components: Readonly<Record<string, unknown>>): PositionValue | null {
-  const p = components.Position as PositionValue | undefined;
+/** Where the entity stands at `tick`, the snapshot's tick: a walker's derived along the leg its
+ *  `Position` announces. What draws, picks or follows an entity reads this. */
+export function readPosition(
+  components: Readonly<Record<string, unknown>>,
+  tick: number,
+): PositionValue | null {
+  return positionAt(components.Position, tick);
+}
+
+/** The snapshot's `Position` as carried: a standing entity's position, a walker's at the start of the leg
+ *  it walks. For things that never walk, and for a reader that places every carrier on the map by node,
+ *  which would otherwise derive every walker each tick. */
+export function readPlacedPosition(components: Readonly<Record<string, unknown>>): PositionValue | null {
+  const p = components.Position as Partial<PositionValue> | undefined;
   if (p === undefined || typeof p.x !== 'number' || typeof p.y !== 'number') return null;
-  return p;
+  return p as PositionValue;
 }
 
 /** Read one numeric field off a possibly absent or malformed component - `undefined` when the component

@@ -13,7 +13,7 @@ import {
   houseFootprintIn,
   houseOf,
   isBuilding,
-  positionOf,
+  placedPositionOf,
   type SnapshotEntity,
 } from '../../game/snapshot/index.js';
 import type { StaticDrawSurface } from './harvestable-handover.js';
@@ -119,7 +119,7 @@ function clearUnder(
   clearAt: (hx: number, hy: number) => void,
 ): void {
   const house = houseOf(building);
-  const pos = positionOf(building);
+  const pos = placedPositionOf(building);
   if (house === undefined || pos === undefined) return;
   const cells = houseFootprintIn(looks, house)?.blocked ?? [];
   const { hx, hy } = nodeOfPosition(pos.x, pos.y);
@@ -128,7 +128,7 @@ function clearUnder(
 
 /** The nodes a road site or a wall stands on: a site's own node, a wall's placement body. */
 function clearUnderLine(entity: SnapshotEntity, clearAt: (hx: number, hy: number) => void): void {
-  const pos = positionOf(entity);
+  const pos = placedPositionOf(entity);
   if (pos === undefined) return;
   const { hx, hy } = nodeOfPosition(pos.x, pos.y);
   if (Object.hasOwn(entity.components, 'RoadSite')) {

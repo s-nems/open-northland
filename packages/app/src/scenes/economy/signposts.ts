@@ -81,7 +81,7 @@ function build(sim: Simulation): void {
 function scoutNode(snapshot: WorldSnapshot): { id: Entity; hx: number; hy: number } | null {
   for (const e of snapshot.entities) {
     if (settlerJobType(e) !== JOB_SCOUT) continue;
-    const p = positionOf(e);
+    const p = positionOf(e, snapshot.tick);
     return p === undefined ? null : { id: e.id as Entity, ...nodeOfPosition(p.x, p.y) };
   }
   return null;

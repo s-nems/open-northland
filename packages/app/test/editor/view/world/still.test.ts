@@ -22,7 +22,7 @@ it('stands a walker back on the node it steps off, with no walk, swing or turn l
       CurrentAtomic: { atomicId: 1 },
     },
   };
-  const [still, rested] = unitsAtRest([standing, walking]);
+  const [still, rested] = unitsAtRest([standing, walking], 0);
   expect(still).toBe(standing);
   expect(rested).toEqual({ id: 2, components: { ...settler, Position: at } });
 });

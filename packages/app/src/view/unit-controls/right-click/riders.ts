@@ -1,5 +1,5 @@
 import { entityById, MAX_UNIT_ORDER_MEMBERS, systems } from '@open-northland/sim';
-import { isVehicle, num, positionOf, vehicleSeatsOf } from '../../../game/snapshot/index.js';
+import { hasPosition, isVehicle, num, vehicleSeatsOf } from '../../../game/snapshot/index.js';
 import { contentLookups, type PendingAnswer, type RightClickHit } from './context.js';
 import { type LadderContext, tradeHouseSplit } from './settler-ladder.js';
 
@@ -36,8 +36,7 @@ export function resolveRiderTrade(
     if (e === undefined) continue;
     if (!isVehicle(e)) {
       const riding = e.components.Rider !== undefined;
-      if (positionOf(e) === undefined && !(queued && riding) && !traders.has(id))
-        traders.set(id, { ref: id });
+      if (!hasPosition(e) && !(queued && riding) && !traders.has(id)) traders.set(id, { ref: id });
       continue;
     }
     if (queued) continue;

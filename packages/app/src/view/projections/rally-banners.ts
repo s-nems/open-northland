@@ -1,6 +1,6 @@
 import type { RallyBanner } from '@open-northland/render';
 import { entityById, nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { ownerPlayerOf, positionOf, rallyFlagOf } from '../../game/snapshot/index.js';
+import { ownerPlayerOf, placedPositionOf, rallyFlagOf } from '../../game/snapshot/index.js';
 
 const NONE: readonly RallyBanner[] = [];
 
@@ -24,7 +24,7 @@ export function rallyBanners(
     const owner = ownerPlayerOf(barracks);
     if (owner === undefined || (seat !== null && owner !== seat)) continue;
     const flag = entityById(snapshot, flagId);
-    const at = flag === undefined ? undefined : positionOf(flag);
+    const at = flag === undefined ? undefined : placedPositionOf(flag);
     if (at === undefined) continue;
     const node = nodeOfPosition(at.x, at.y);
     banners ??= [];

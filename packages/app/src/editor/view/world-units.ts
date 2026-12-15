@@ -6,7 +6,7 @@ import {
   isSignpost,
   isVehicle,
   isWildlife,
-  positionOf,
+  placedPositionOf,
   type SnapshotEntity,
 } from '../../game/snapshot/index.js';
 
@@ -49,7 +49,7 @@ export function unitEntitiesAt(world: WorldSnapshot, hx: number, hy: number): nu
   if (counts === undefined) {
     const counted = new Map<string, number>();
     for (const entity of world.entities) {
-      const position = positionOf(entity);
+      const position = placedPositionOf(entity);
       if (position === undefined || unitKindOfEntity(entity) === null) continue;
       const node = nodeOfPosition(position.x, position.y);
       const key = `${node.hx},${node.hy}`;
@@ -87,7 +87,7 @@ export function createWorldUnits(units: () => readonly Unit[]): WorldUnits {
   };
   const onOwnNode = (entity: SnapshotEntity): Unit | null => {
     const kind = unitKindOfEntity(entity);
-    const position = positionOf(entity);
+    const position = placedPositionOf(entity);
     if (kind === null || position === undefined) return null;
     const node = nodeOfPosition(position.x, position.y);
     return index().get(keyOf(kind, node.hx, node.hy)) ?? null;
@@ -101,7 +101,7 @@ export function createWorldUnits(units: () => readonly Unit[]): WorldUnits {
     const strays: { readonly id: number; readonly hx: number; readonly hy: number }[] = [];
     for (const entity of world.entities) {
       const unit = onOwnNode(entity);
-      const position = positionOf(entity);
+      const position = placedPositionOf(entity);
       if (unit !== null) met.add(unit);
       else if (unitKindOfEntity(entity) === PUSHED_KIND && position !== undefined)
         strays.push({ id: entity.id, ...nodeOfPosition(position.x, position.y) });

@@ -24,7 +24,7 @@ export const selectionCentre = (
     if (e === undefined || !isSettler(e)) continue;
     // A rider aboard its cart stands where the cart does.
     const standing = standingEntity(snapshot, id);
-    const pos = standing === undefined ? undefined : positionOf(standing);
+    const pos = standing === undefined ? undefined : positionOf(standing, snapshot.tick);
     if (pos === undefined) continue;
     const s = tileToScreen(pos.x / ONE, pos.y / ONE); // the drawn feet anchor, in world px
     wx += s.x;

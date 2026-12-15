@@ -473,7 +473,8 @@ function collectScene(
     const pos =
       kind === 'projectile'
         ? readProjectilePositionAt(components, snapshot.tick)
-        : (readPosition(components) ?? (aboard === null ? null : readPosition(aboard.components)));
+        : (readPosition(components, snapshot.tick) ??
+          (aboard === null ? null : readPosition(aboard.components, snapshot.tick)));
     if (pos === null) return;
     if (collects) collected.add(entity.id);
     // An indoor settler stays live and pooled but draws nothing, unless kept or forced here - or unless
@@ -661,7 +662,7 @@ function collectScene(
       if (entity === undefined) return;
       // A self-contained kind draws on its own Position, the anchor its cull reads: the log names the
       // whole map, and one off the view emits nothing.
-      const pos = readPosition(entity.components);
+      const pos = readPosition(entity.components, snapshot.tick);
       if (pos === null) return;
       if (!isVisible(viewport, tileToScreenX(pos.x / ONE, pos.y / ONE), tileToScreenY(pos.y / ONE))) return;
       const kind = classify(entity.components);
@@ -807,7 +808,7 @@ function emitExposedStatics(
       let x = known?.screen.x;
       let y = known?.screen.y;
       if (x === undefined || y === undefined) {
-        const pos = readPosition(entity.components);
+        const pos = readPosition(entity.components, snapshot.tick);
         if (pos === null) continue;
         x = tileToScreenX(pos.x / ONE, pos.y / ONE);
         y = tileToScreenY(pos.y / ONE);

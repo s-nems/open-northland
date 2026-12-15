@@ -162,9 +162,10 @@ async function stoodUnits(model: MapModel, ir: ContentIr): Promise<Set<string>> 
     missions: false,
     save: null,
   });
+  const snapshot = sim.snapshot();
   return new Set(
-    sim.snapshot().entities.flatMap((entity) => {
-      const at = positionOf(entity);
+    snapshot.entities.flatMap((entity) => {
+      const at = positionOf(entity, snapshot.tick);
       if (at === undefined) return [];
       const node = nodeOfPosition(at.x, at.y);
       return [`${kindOf(entity)} ${node.hx},${node.hy}`];

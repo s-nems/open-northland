@@ -143,7 +143,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
    *  shows a human the fog hides. */
   const seenAnchor = (snapshot: WorldSnapshot, entity: number): { x: number; y: number } | null => {
     const standing = standingEntity(snapshot, entity);
-    const position = standing === undefined ? undefined : positionOf(standing);
+    const position = standing === undefined ? undefined : positionOf(standing, snapshot.tick);
     if (position === undefined) return null;
     const node = nodeOfPosition(position.x, position.y);
     if (deps.seesNode?.(node.hx, node.hy) === false) return null;

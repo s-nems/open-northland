@@ -14,6 +14,7 @@ import {
   houseOf,
   isSettler,
   ownerPlayerOf,
+  placedPositionOf,
   positionOf,
   type SnapshotEntity,
   settlerTribeOf,
@@ -56,7 +57,7 @@ export function computeOpenDoors(
     const e = positioned[i] as SnapshotEntity;
     if (!isSettler(e)) continue;
     const player = ownerPlayerOf(e);
-    const at = positionOf(e);
+    const at = positionOf(e, snapshot.tick);
     if (player === undefined || at === undefined) continue;
     const tribe = settlerTribeOf(e);
     if (tribe !== undefined && isLivestockTribe(tribe)) continue;
@@ -68,7 +69,7 @@ export function computeOpenDoors(
   for (const house of houses) {
     if (house.components.UnderConstruction !== undefined) continue;
     const owner = ownerPlayerOf(house);
-    const pos = positionOf(house);
+    const pos = placedPositionOf(house);
     if (owner === undefined || pos === undefined) continue;
     const info = buildingInfoOf(buildingTypeOf(house), houseOf(house), buildingLevelOf(house));
     if (info?.footprint?.door === undefined) continue;

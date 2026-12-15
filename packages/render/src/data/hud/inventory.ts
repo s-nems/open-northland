@@ -16,7 +16,12 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { linkedPosts, signpostOverlayIndex } from '../signposts.js';
-import { readAmountPairs, readNumField, readPosition, readStockpileAmounts } from '../snapshot/index.js';
+import {
+  readAmountPairs,
+  readNumField,
+  readPlacedPosition,
+  readStockpileAmounts,
+} from '../snapshot/index.js';
 
 type Components = EntitySnapshot['components'];
 export type AmountPairs = readonly (readonly [number, number])[];
@@ -110,7 +115,7 @@ function nodeHy(mooring: HalfCellNode | null, position: { readonly x: number; re
 function sourceOf(c: Components): Source | null {
   if (!('Stockpile' in c || 'Upgrading' in c || 'Carrying' in c || 'VehicleStock' in c || 'Vehicle' in c))
     return null;
-  const p = readPosition(c);
+  const p = readPlacedPosition(c);
   const vehicle = 'Vehicle' in c;
   const mooring = vehicle ? mooringOf(c) : null;
   const node = p === null ? null : { hx: nodeHx(mooring, p), hy: nodeHy(mooring, p) };
@@ -177,7 +182,7 @@ function crossRegion(
  */
 function stepped(state: Inventory, source: Source, id: number, is: Components): boolean {
   const from = source.node;
-  const p = readPosition(is);
+  const p = readPlacedPosition(is);
   if (from === null || p === null || state.dependents.has(id)) return false;
   const mooring = source.vehicle ? mooringOf(is) : null;
   const hx = nodeHx(mooring, p);

@@ -9,7 +9,7 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { num, positionOf } from '../../../game/snapshot/index.js';
+import { num, placedPositionOf } from '../../../game/snapshot/index.js';
 import { type PlacedKind, placedKindOf, unitKindOfEntity } from '../world-units.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -112,7 +112,7 @@ export function joinUnits(snapshot: WorldSnapshot, placed: PlacedUnits): UnitJoi
   for (const entity of snapshot.entities) {
     nextId = Math.max(nextId, entity.id + 1);
     const kind = unitKindOfEntity(entity);
-    const position = positionOf(entity);
+    const position = placedPositionOf(entity);
     if (kind === null || position === undefined) continue;
     const { hx, hy } = nodeOfPosition(position.x, position.y);
     listed(standing, placeKey(kind, hx, hy)).push(entity);
@@ -155,7 +155,7 @@ function standingAs(entity: Entity, from: Unit, to: Unit, id: number): Entity {
   const dx = fx.sub(after.x, before.x);
   const dy = fx.sub(after.y, before.y);
   const components: Record<string, unknown> = { ...entity.components };
-  const position = positionOf(entity);
+  const position = placedPositionOf(entity);
   if (position !== undefined) components.Position = { x: fx.add(position.x, dx), y: fx.add(position.y, dy) };
   const path = entity.components.PathFollow as { towardX?: unknown; towardY?: unknown } | undefined;
   if (typeof path?.towardX === 'number' && typeof path.towardY === 'number')

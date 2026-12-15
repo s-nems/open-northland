@@ -120,7 +120,7 @@ function capture(
   components: Readonly<Record<string, unknown>>,
   sites?: LiveSites,
 ): FogGhost | null {
-  const pos = readPosition(components);
+  const pos = readPosition(components, snapshot.tick);
   if (pos === null) return null;
   const ghost: {
     -readonly [K in keyof FogGhost]: FogGhost[K];
@@ -447,7 +447,7 @@ export class FogGhostStore implements GhostSource, RememberedMarkers, Remembered
     if (this.records.size === 0) return;
     for (const vehicle of entitiesWith(snapshot, 'Vehicle')) {
       if (!this.records.has(vehicle.id)) continue;
-      const pos = readPosition(vehicle.components);
+      const pos = readPosition(vehicle.components, snapshot.tick);
       if (pos === null) continue;
       const cell = this.cellOf(pos.x / ONE, pos.y / ONE);
       if (cell !== OFF_MASK && this.states[cell] === FOG_STATE.VISIBLE) this.forget(vehicle.id);
@@ -485,7 +485,7 @@ export class FogGhostStore implements GhostSource, RememberedMarkers, Remembered
     for (const entity of candidates) {
       const layer = staticRefs?.has(entity.id) === true;
       if (layer && !this.recordsStatics) continue;
-      const pos = readPosition(entity.components);
+      const pos = readPosition(entity.components, snapshot.tick);
       if (pos === null || !this.leavingCells.has(this.cellOf(pos.x / ONE, pos.y / ONE))) continue;
       const kind = classify(entity.components);
       if (isGhostKind(kind)) this.remember(snapshot, elevation, entity, kind, layer, sites);

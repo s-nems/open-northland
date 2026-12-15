@@ -1,7 +1,7 @@
 import { type ConstructionSupply, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
 import { isPalisade, isRoadSite, ownerPlayerOf, type SnapshotEntity } from '../../../game/snapshot/index.js';
-import { type MessageNaming, type MessageRaiser, nodeOf } from './raise.js';
+import type { MessageNaming, MessageRaiser } from './raise.js';
 import { USER_MESSAGE_TYPE } from './types.js';
 import type { StatusAsks, StatusRead } from './work-asks.js';
 
@@ -165,7 +165,7 @@ export function raiseShortage(
     {
       type,
       subject: { kind: 'building', entity: site.id },
-      at: nodeOf(site),
+      at: raiser.nodeOf(site),
       about: null,
       goodType,
       technologies: null,

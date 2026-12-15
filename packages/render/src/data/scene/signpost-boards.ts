@@ -1,6 +1,6 @@
 import { entityById, ONE, type WorldSnapshot } from '@open-northland/sim';
 import { tileToScreen } from '../projection/index.js';
-import { readPosition } from './snapshot-readers/index.js';
+import { readPlacedPosition } from './snapshot-readers/index.js';
 
 /**
  * Which angular board frames each signpost shows: one board per linked same-player neighbour, pointing
@@ -24,7 +24,7 @@ export function signpostBoards(
   components: Readonly<Record<string, unknown>>,
 ): number[] {
   const links = signpostLinks(components);
-  const from = readPosition(components);
+  const from = readPlacedPosition(components);
   if (links === null || links.length === 0 || from === null) return [];
   const boards: number[] = [];
   const fromScreen = tileToScreen(from.x / ONE, from.y / ONE);
@@ -32,7 +32,7 @@ export function signpostBoards(
     if (typeof link !== 'number') continue;
     const other = entityById(snapshot, link);
     if (other === undefined || signpostLinks(other.components) === null) continue;
-    const to = readPosition(other.components);
+    const to = readPlacedPosition(other.components);
     if (to === null) continue;
     const bucket = boardBucket(fromScreen, tileToScreen(to.x / ONE, to.y / ONE));
     if (!boards.includes(bucket)) boards.push(bucket);

@@ -1,7 +1,7 @@
 import { fogTileVisible, ONE, type RememberedMarkers } from '@open-northland/render';
 import { entityById, type FogView, type WorldSnapshot } from '@open-northland/sim';
 import { entityIdsWith } from '../../game/snapshot/id-index.js';
-import { isWildlife, ownerPlayerOf, positionOf } from '../../game/snapshot/index.js';
+import { isWildlife, ownerPlayerOf, placedPositionOf, positionOf } from '../../game/snapshot/index.js';
 import type { Rect } from '../geometry.js';
 
 /** Something of `owner`'s the viewer knows the place of, in fractional tile coordinates. */
@@ -54,7 +54,7 @@ export function knownBuildings(
     if (entity === undefined) continue;
     const owner = ownerPlayerOf(entity);
     if (owner === undefined) continue;
-    const at = positionOf(entity);
+    const at = placedPositionOf(entity);
     if (at === undefined) continue;
     const col = at.x / ONE;
     const row = at.y / ONE;
@@ -76,7 +76,7 @@ export function peopleOf(snapshot: WorldSnapshot, owner: number): OwnedSpot[] {
   for (const id of entityIdsWith(snapshot, 'Settler')) {
     const entity = entityById(snapshot, id);
     if (entity === undefined || isWildlife(entity) || ownerPlayerOf(entity) !== owner) continue;
-    const at = positionOf(entity);
+    const at = positionOf(entity, snapshot.tick);
     if (at === undefined) continue;
     people.push({ owner, col: at.x / ONE, row: at.y / ONE });
   }

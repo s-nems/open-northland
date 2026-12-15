@@ -14,7 +14,7 @@ import {
   type SnapshotIndexSpec,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { num, positionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
+import { num, placedPositionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
 import { MINIMAP_OBJECT_TYPES } from './bake.js';
 
 /**
@@ -45,7 +45,7 @@ const NODE_KEY_ROW = 1 << 16;
 function standingNodeOf(entity: SnapshotEntity): { goodType: number; node: number } | undefined {
   const resource = entity.components.Resource as { goodType?: unknown } | undefined;
   const goodType = num(resource?.goodType);
-  const position = positionOf(entity);
+  const position = placedPositionOf(entity);
   if (goodType === undefined || position === undefined) return undefined;
   const { hx, hy } = nodeOfPosition(position.x, position.y);
   return { goodType, node: hy * NODE_KEY_ROW + hx };

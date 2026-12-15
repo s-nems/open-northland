@@ -2,10 +2,10 @@ import type { ContentSet } from '@open-northland/data';
 import { entityById, MAX_UNIT_ORDER_MEMBERS, systems } from '@open-northland/sim';
 import {
   commandedVehicleOf,
+  hasPosition,
   isVehicle,
   num,
   ownerPlayerOf,
-  positionOf,
   type SnapshotEntity,
   settlerJobType,
 } from '../../../game/snapshot/index.js';
@@ -62,7 +62,7 @@ export function selectedVehicle(ctx: VehicleContext, selected: ReadonlySet<numbe
       // A settler standing on the map takes the click itself (the sim hands a commander's walk order
       // to its vehicle); one aboard the vehicle it commands stands for that vehicle, so the click
       // drives it either way. Any other settler aboard is nobody's to order from here.
-      const commanded = positionOf(e) === undefined ? commandedVehicleOf(snapshot, e) : undefined;
+      const commanded = hasPosition(e) ? undefined : commandedVehicleOf(snapshot, e);
       if (commanded === undefined) return null;
       vehicle = commanded;
     }
@@ -247,7 +247,7 @@ export function resolveShipPin(
   const ship = entityById(ctx.snapshot, vehicle);
   const trader = entityById(ctx.snapshot, unit.ref);
   if (ship === undefined || trader === undefined || !isShip(ctx.content, ship)) return null;
-  if (positionOf(trader) === undefined) return null;
+  if (!hasPosition(trader)) return null;
   if (!systems.isTraderJob(ctx.content, settlerJobType(trader) ?? null)) return null;
   return { trader: trader.id, ship: ship.id, unpins: pinnedTo(trader, ship) };
 }

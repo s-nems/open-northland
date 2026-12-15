@@ -25,11 +25,14 @@ interface BucketRecord<T> {
 /**
  * Items keyed by id and bucketed by a fractional tile position, retained across updates: a box query
  * walks only the buckets it overlaps, so its cost follows the box and the items in it, not the map.
- * Query order is arbitrary; a consumer that needs a stable order sorts the result.
+ * Query order is arbitrary; a consumer that needs a stable order sorts the result. An item placed with a
+ * reach may stand that many tiles from its position (a walker along the leg its `Position` read view
+ * announces), so every query widens by the largest reach placed so far.
  */
 export class TileBuckets<T> {
   private readonly records = new Map<number, BucketRecord<T>>();
   private readonly buckets = new Map<number, BucketRecord<T>[]>();
+  private reach = 0;
 
   get size(): number {
     return this.records.size;
@@ -44,7 +47,8 @@ export class TileBuckets<T> {
   }
 
   /** Place `item` under `id` at the tile position, moving it when `id` sits in another bucket. */
-  set(id: number, item: T, tileX: number, tileY: number): void {
+  set(id: number, item: T, tileX: number, tileY: number, reach = 0): void {
+    if (reach > this.reach) this.reach = reach;
     const key = bucketKey(tileX, tileY);
     const held = this.records.get(id);
     if (held === undefined) {
@@ -58,9 +62,11 @@ export class TileBuckets<T> {
 
   /** {@link set} for an id already held, a no-op for any other: a caller walking every touched item
    *  needs no membership test first. */
-  move(id: number, item: T, tileX: number, tileY: number): void {
+  move(id: number, item: T, tileX: number, tileY: number, reach = 0): void {
     const held = this.records.get(id);
-    if (held !== undefined) this.rekey(held, item, bucketKey(tileX, tileY));
+    if (held === undefined) return;
+    if (reach > this.reach) this.reach = reach;
+    this.rekey(held, item, bucketKey(tileX, tileY));
   }
 
   /**
@@ -92,8 +98,8 @@ export class TileBuckets<T> {
     return true;
   }
 
-  /** Every item whose position may fall inside `box`: a superset by up to one bucket on each side, so
-   *  the caller still tests each item. Appends to `out` and returns it. */
+  /** Every item that may stand inside `box`: a superset by up to one bucket and the largest reach on each
+   *  side, so the caller still tests each item. Appends to `out` and returns it. */
   within(box: TileBox, out: T[] = []): T[] {
     this.collect(box, out, out.length);
     return out;
@@ -102,10 +108,11 @@ export class TileBuckets<T> {
   /** {@link within} written over `out` from `start` instead of appended, returning the end: `out` keeps
    *  its capacity from call to call, and its slots past the end hold whatever an earlier call left. */
   collect(box: TileBox, out: T[], start = 0): number {
-    const bx0 = Math.floor(box.minX / TILE_BUCKET_SIZE);
-    const bx1 = Math.floor(box.maxX / TILE_BUCKET_SIZE);
-    const by0 = Math.floor(box.minY / TILE_BUCKET_SIZE);
-    const by1 = Math.floor(box.maxY / TILE_BUCKET_SIZE);
+    const reach = this.reach;
+    const bx0 = Math.floor((box.minX - reach) / TILE_BUCKET_SIZE);
+    const bx1 = Math.floor((box.maxX + reach) / TILE_BUCKET_SIZE);
+    const by0 = Math.floor((box.minY - reach) / TILE_BUCKET_SIZE);
+    const by1 = Math.floor((box.maxY + reach) / TILE_BUCKET_SIZE);
     let end = start;
     // Cost is min(box, population): a see-everything box must not scan its own empty area, so past the
     // populated-bucket count the walk flips to the buckets.

@@ -1,5 +1,5 @@
 import type { VoiceClass } from '@open-northland/data';
-import { ONE } from '@open-northland/sim';
+import { ONE, positionAt } from '@open-northland/sim';
 
 /** A fractional tile coordinate pair (col, row) in map space. */
 export interface TilePoint {
@@ -8,11 +8,18 @@ export interface TilePoint {
 }
 
 /**
- * The tile an entity stands on, read from its plain-snapshot `Position` component (Fixed →
- * fractional tile), or null when the entity carries no well-formed Position. The one shared Position
- * reader for the audio layers (event one-shots, settler chatter).
+ * Where an entity stands at `tick`, the snapshot's tick, read from its plain-snapshot `Position`
+ * component (Fixed → fractional tile; a walker's derived along its leg), or null when the entity carries
+ * no well-formed Position. The audio layers' Position reader (event one-shots, settler chatter) for
+ * anything that may walk.
  */
-export function entityTile(components: Readonly<Record<string, unknown>>): TilePoint | null {
+export function entityTile(components: Readonly<Record<string, unknown>>, tick: number): TilePoint | null {
+  const p = positionAt(components.Position, tick);
+  return p === null ? null : { col: p.x / ONE, row: p.y / ONE };
+}
+
+/** {@link entityTile} for a thing that never walks, whose `Position` stands for every tick. */
+export function placedTile(components: Readonly<Record<string, unknown>>): TilePoint | null {
   const p = components.Position as { x?: unknown; y?: unknown } | undefined;
   if (p === undefined || typeof p.x !== 'number' || typeof p.y !== 'number') return null;
   return { col: p.x / ONE, row: p.y / ONE };

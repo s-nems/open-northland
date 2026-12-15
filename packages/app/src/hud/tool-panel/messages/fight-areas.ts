@@ -10,7 +10,7 @@ import {
   isBuilding,
   isPalisade,
   ownerPlayerOf,
-  positionOf,
+  placedPositionOf,
   type SnapshotEntity,
 } from '../../../game/snapshot/index.js';
 import type { MessageAddOutcome, MessageFeed, MessageFeedState } from './feed.js';
@@ -174,7 +174,7 @@ export function fightPlaceOf(
   });
   const ownBuildingNear = near.some((e: SnapshotEntity) => {
     if (!(isBuilding(e) || isPalisade(e)) || ownerPlayerOf(e) !== player) return false;
-    const pos = positionOf(e);
+    const pos = placedPositionOf(e);
     return pos !== undefined && hexDistance(nodeOfPosition(pos.x, pos.y), at) <= SETTLEMENT_REACH_NODES;
   });
   return ownBuildingNear ? 'settlement' : 'field';

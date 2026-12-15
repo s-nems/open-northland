@@ -55,7 +55,7 @@ export function membersOf(snapshot: WorldSnapshot, owner: number, who: SandboxPe
     const tribe = settlerTribeOf(e);
     if (tribe === undefined || ownerPlayerOf(e) !== owner) continue;
     if (playedJobType(rows, e) !== playedJobAs(rows, tribe, who)) continue;
-    const p = positionOf(e);
+    const p = positionOf(e, snapshot.tick);
     if (p === undefined) continue;
     const node = nodeOfPosition(p.x, p.y);
     out.push({ id: e.id, hx: node.hx, hy: node.hy });

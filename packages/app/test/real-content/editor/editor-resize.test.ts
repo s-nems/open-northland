@@ -131,11 +131,11 @@ async function matchUnits(
     missions: false,
     save: null,
   });
-  return sim
-    .snapshot()
-    .entities.flatMap((entity) => {
+  const snapshot = sim.snapshot();
+  return snapshot.entities
+    .flatMap((entity) => {
       const kind = kindOf(entity);
-      const at = positionOf(entity);
+      const at = positionOf(entity, snapshot.tick);
       if (kind === 'other' || at === undefined) return [];
       return [
         `${kind} ${ownerPlayerOf(entity) ?? '-'} ${fx.toFloat(at.x) + moved.columns} ${fx.toFloat(at.y) + moved.rows}`,

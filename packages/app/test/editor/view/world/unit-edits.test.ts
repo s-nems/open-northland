@@ -90,7 +90,7 @@ const scriptOf = (units: readonly Unit[], seats: PlacedUnits['seats'] = SEATS): 
 const nodes = (snapshot: WorldSnapshot) =>
   Object.fromEntries(
     snapshot.entities.map((entity) => {
-      const at = positionOf(entity);
+      const at = positionOf(entity, snapshot.tick);
       return [entity.id, at === undefined ? null : nodeOfPosition(at.x, at.y)];
     }),
   );

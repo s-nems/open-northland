@@ -1,7 +1,7 @@
 import type { BuildingFootprint } from '@open-northland/data';
 import type { GeometryDebugItem } from '@open-northland/render';
 import { entitiesWith, nodeOfPosition, type systems, type WorldSnapshot } from '@open-northland/sim';
-import { buildingTypeOf, houseOf, positionOf } from '../../game/snapshot/index.js';
+import { buildingTypeOf, houseOf, placedPositionOf } from '../../game/snapshot/index.js';
 import { workerIconNode } from './building-points.js';
 
 /** The per-building footprint diagram behind the `?debug=geometry` flag. */
@@ -23,7 +23,7 @@ export function computeGeometryDebugItems(
 ): GeometryDebugItem[] {
   const items: GeometryDebugItem[] = [];
   for (const e of entitiesWith(snapshot, 'Building')) {
-    const pos = positionOf(e);
+    const pos = placedPositionOf(e);
     if (pos === undefined) continue;
     const anchor = nodeOfPosition(pos.x, pos.y);
     const typeId = buildingTypeOf(e);
@@ -50,7 +50,7 @@ export function computeGeometryDebugItems(
 export function buildingSetFingerprint(snapshot: WorldSnapshot): number {
   let h = 0;
   for (const e of entitiesWith(snapshot, 'Building')) {
-    const pos = positionOf(e);
+    const pos = placedPositionOf(e);
     h = (Math.imul(h, 31) + e.id) | 0;
     h = (Math.imul(h, 31) + (buildingTypeOf(e) ?? -1)) | 0;
     h = (Math.imul(h, 31) + (pos !== undefined ? pos.x + pos.y : -1)) | 0;

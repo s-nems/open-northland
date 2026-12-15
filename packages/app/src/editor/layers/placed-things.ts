@@ -6,7 +6,7 @@ import {
   type TileBox,
   TileBuckets,
 } from '@open-northland/sim';
-import { positionOf } from '../../game/snapshot/index.js';
+import { placedPositionOf } from '../../game/snapshot/index.js';
 import type { NodeRange } from './range.js';
 
 /** A node's tile coordinates: two nodes a cell either way. */
@@ -26,7 +26,7 @@ export function placedThings(
     empty: () => new TileBuckets(),
     differs: (held, fresh) => held.differenceFrom(fresh),
     add: (buckets, thing) => {
-      const at = positionOf(thing);
+      const at = placedPositionOf(thing);
       if (at !== undefined && keeps(thing)) buckets.set(thing.id, thing.id, at.x / ONE, at.y / ONE);
     },
     remove: (buckets, thing) => {

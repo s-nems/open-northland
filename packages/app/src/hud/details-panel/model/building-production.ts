@@ -11,7 +11,7 @@ import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js'
 import {
   customRulesIn,
   num,
-  positionOf,
+  placedPositionOf,
   type SnapshotEntity,
   staffOf,
   workAreaOf,
@@ -109,17 +109,17 @@ const CROPS_BY_FARM = idsGroupedBy(
  *  row stagger shifts it by up to half a tile more. */
 const NODE_REACH_TILES = 1;
 
-type Position = NonNullable<ReturnType<typeof positionOf>>;
+type Position = NonNullable<ReturnType<typeof placedPositionOf>>;
 
 /** Where a farm's plots lie: the farm itself, and the flag of each of its workers who holds one. */
 function workCentresOf(snapshot: WorldSnapshot, farm: SnapshotEntity): Position[] {
   const centres: Position[] = [];
-  const own = positionOf(farm);
+  const own = placedPositionOf(farm);
   if (own !== undefined) centres.push(own);
   for (const worker of staffOf(snapshot, farm.id)) {
     const area = workAreaOf(worker);
     const flag = area === undefined ? undefined : entityById(snapshot, area.flag);
-    const at = flag === undefined ? undefined : positionOf(flag);
+    const at = flag === undefined ? undefined : placedPositionOf(flag);
     if (at !== undefined) centres.push(at);
   }
   return centres;
@@ -160,7 +160,7 @@ export function productionModel(
         };
         for (const field of positionedWithin(snapshot, box, [])) {
           const crop = cropOf(field);
-          const at = positionOf(field);
+          const at = placedPositionOf(field);
           if (crop?.farm !== null || at === undefined || num(crop.goodType) !== fieldGood.typeId) continue;
           if (counted.has(field.id)) continue;
           const node = nodeOfPosition(at.x, at.y);

@@ -230,8 +230,10 @@ async function matchStart(mapId: string, ir: ContentIr) {
     save: null,
   });
   const statics = new Set<number>(extras.harvestablePlacements.map(([entity]) => entity));
+  const snapshot = sim.snapshot();
   return {
-    entities: sim.snapshot().entities.filter((entity) => !statics.has(entity.id)),
+    tick: snapshot.tick,
+    entities: snapshot.entities.filter((entity) => !statics.has(entity.id)),
     facts: sim.nodeFacts()?.facts,
   };
 }
@@ -371,7 +373,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       // Every entity is the match's, standing as it spawned, and an animal on the node its record stores.
       const tribes = new Map(merge.content.tribes.map((row) => [row.id, row.typeId]));
       expect(world.snapshot.entities).toEqual(
-        animalsOnStoredNodes(unitsAtRest(match.entities), entities?.animals ?? [], (species) =>
+        animalsOnStoredNodes(unitsAtRest(match.entities, match.tick), entities?.animals ?? [], (species) =>
           tribes.get(species),
         ),
       );
@@ -821,9 +823,10 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         missions: false,
         save: null,
       });
+      const snapshot = sim.snapshot();
       const stood = new Set(
-        sim.snapshot().entities.flatMap((entity) => {
-          const position = positionOf(entity);
+        snapshot.entities.flatMap((entity) => {
+          const position = positionOf(entity, snapshot.tick);
           if (position === undefined) return [];
           const node = nodeOfPosition(position.x, position.y);
           return [`${ownerPlayerOf(entity)}:${kindOf(entity)}:${node.hx},${node.hy}`];
@@ -924,7 +927,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         });
         const stood = new Set(
           world.snapshot.entities.flatMap((entity) => {
-            const position = positionOf(entity);
+            const position = positionOf(entity, world.snapshot.tick);
             if (position === undefined) return [];
             const node = nodeOfPosition(position.x, position.y);
             return [`${ownerPlayerOf(entity)}:${kindOf(entity)}:${node.hx},${node.hy}`];

@@ -5,7 +5,7 @@ import {
   nodeOfPosition,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ownerPlayerOf, positionOf } from '../../game/snapshot/base.js';
+import { ownerPlayerOf, placedPositionOf } from '../../game/snapshot/base.js';
 import { idsGroupedBy } from '../../game/snapshot/id-index.js';
 
 /** The road sites on each half-cell node, keyed `hy * NODE_SET_STRIDE + hx`, kept per change. A site
@@ -14,7 +14,7 @@ import { idsGroupedBy } from '../../game/snapshot/id-index.js';
 const ROAD_SITES_BY_NODE = idsGroupedBy(
   (entity) => {
     if (!Object.hasOwn(entity.components, 'RoadSite')) return undefined;
-    const at = positionOf(entity);
+    const at = placedPositionOf(entity);
     if (at === undefined) return undefined;
     const { hx, hy } = nodeOfPosition(at.x, at.y);
     return hy * NODE_SET_STRIDE + hx;

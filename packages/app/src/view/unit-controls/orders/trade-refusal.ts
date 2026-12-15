@@ -5,7 +5,7 @@ import {
   nodeOfPosition,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ownerPlayerOf, positionOf } from '../../../game/snapshot/index.js';
+import { ownerPlayerOf, placedPositionOf } from '../../../game/snapshot/index.js';
 
 export interface TradeStances {
   readonly yours: DiplomacyState;
@@ -37,6 +37,6 @@ export function tradeRefusal(
   }
   const { yours, theirs } = stancesToward(owner);
   if (yours === 'friend' && theirs === 'friend') return null;
-  const pos = positionOf(entity);
+  const pos = placedPositionOf(entity);
   return { owner, at: pos === undefined ? null : nodeOfPosition(pos.x, pos.y) };
 }

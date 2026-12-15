@@ -62,7 +62,7 @@ export class GroupNumberLayer {
       if (numbers.length === 0) continue;
       const entity = entityById(frame.snapshot, id);
       if (entity === undefined || !LABELLED_KINDS.has(classify(entity.components))) continue;
-      const pos = readPosition(entity.components);
+      const pos = readPosition(entity.components, frame.snapshot.tick);
       if (pos === null) continue;
       const col = pos.x / ONE;
       const row = pos.y / ONE;

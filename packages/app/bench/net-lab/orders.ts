@@ -15,6 +15,7 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import {
+  hasPosition,
   isJobLocked,
   isPlayerControllable,
   isWildlife,
@@ -62,12 +63,12 @@ function pick<T>(items: readonly T[], random: () => number): T | undefined {
 /** The seat's people who stand on the map and take its orders. */
 function people(context: OrderContext): SnapshotEntity[] {
   return settlersOwnedBy(context.snapshot, context.seat).filter(
-    (entity) => !isWildlife(entity) && isPlayerControllable(entity) && positionOf(entity) !== undefined,
+    (entity) => !isWildlife(entity) && isPlayerControllable(entity) && hasPosition(entity),
   );
 }
 
-function nodeOf(entity: SnapshotEntity): { readonly hx: number; readonly hy: number } | null {
-  const position = positionOf(entity);
+function nodeOf(entity: SnapshotEntity, tick: number): { readonly hx: number; readonly hy: number } | null {
+  const position = positionOf(entity, tick);
   if (position === undefined) return null;
   return { hx: nodeHxOfPosition(position.x, position.y), hy: nodeHyOfPosition(position.x, position.y) };
 }
@@ -89,7 +90,7 @@ function moveOrder(context: OrderContext): PlayerCommand | null {
     crowd.filter((entity) => !ids.has(entity.id)),
     context.random,
   );
-  const target = anchor === undefined ? null : nodeOf(anchor);
+  const target = anchor === undefined ? null : nodeOf(anchor, context.snapshot.tick);
   if (target === null) return null;
   const members = group.map((entity) => entity.id as Entity);
   const slots = context.sim.formationSlots(
@@ -112,7 +113,7 @@ function buildOrder(context: OrderContext): PlayerCommand | null {
   const { sim, seat, random } = context;
   const tribe = sim.buildTribes(seat)[0];
   const anchor = pick(people(context), random);
-  const centre = anchor === undefined ? null : nodeOf(anchor);
+  const centre = anchor === undefined ? null : nodeOf(anchor, context.snapshot.tick);
   if (tribe === undefined || centre === null) return null;
   const types = sim.content.buildings.filter((type) => {
     if (type.construction.length === 0 || type.kind === 'wonder') return false;

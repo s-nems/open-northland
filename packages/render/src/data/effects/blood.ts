@@ -1,4 +1,4 @@
-import { entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
+import { entityById, positionAt, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
 import { halfCellToScreen, halfCellToScreenX, ONE, TILE_HALF_H, tileToScreen } from '../projection/index.js';
 import { type BloodPalette, bloodAppearance, type TribeMarkLookup } from './blood-appearance.js';
 import { type BloodHit, bloodLoss, isBloodHit } from './blood-damage.js';
@@ -69,7 +69,7 @@ export function makeBloodMarks(
       0;
     const origin =
       event.kind === 'combatHit' && snapshot !== undefined
-        ? (entityById(snapshot, event.attacker)?.components.Position as { x: number; y: number } | undefined)
+        ? (positionAt(entityById(snapshot, event.attacker)?.components.Position, snapshot.tick) ?? undefined)
         : undefined;
     const launch = event.kind === 'projectileHit' ? projectileOrigins?.get(event.projectile) : undefined;
     const from =

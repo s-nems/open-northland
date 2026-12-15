@@ -258,7 +258,7 @@ export function isIndoorSettler(
 
 /**
  * The `entity id → live Position` index a mid-swing actor faces by and a projectile aims at. Holds only
- * the ids referenced as a target this tick. Values are the snapshot's own Position objects, not copies,
+ * the ids referenced as a target this tick. Values are where each stands at the snapshot's tick, not copies,
  * still in raw `Fixed` units: the `/ONE` to tile space is deferred to the rare lookups.
  */
 export function targetPositionsOf(snapshot: WorldSnapshot): ReadonlyMap<number, { x: number; y: number }> {
@@ -306,7 +306,7 @@ function positionsOfRefs(
   for (const ref of refs.keys()) {
     const found = entityById(snapshot, ref);
     if (found === undefined) continue;
-    const p = readPosition(found.components);
+    const p = readPosition(found.components, snapshot.tick);
     if (p !== null) byRef.set(ref, p);
   }
   return byRef;

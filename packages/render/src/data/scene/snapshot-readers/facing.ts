@@ -45,14 +45,14 @@ export function facingTowardTile(
  * A human's persisted turn heading, including its last idle heading. Other movers face the stop their
  * `PathFollow` names (Fixed = scaled int); without either source the sprite binding supplies its default.
  */
-export function readFacing(components: Readonly<Record<string, unknown>>): number | undefined {
+export function readFacing(components: Readonly<Record<string, unknown>>, tick: number): number | undefined {
   const facing = components.WalkFacing as { direction?: unknown } | undefined;
   if (typeof facing?.direction === 'number' && Number.isInteger(facing.direction)) {
     const block = GFX_DIR_TO_FACING[facing.direction];
     if (block !== undefined) return block;
   }
   const pf = components.PathFollow as { towardX?: unknown; towardY?: unknown } | undefined;
-  const pos = readPosition(components);
+  const pos = readPosition(components, tick);
   if (pos === null || typeof pf?.towardX !== 'number' || typeof pf.towardY !== 'number') return undefined;
   return facingTowardTile({ x: pos.x / ONE, y: pos.y / ONE }, { x: pf.towardX / ONE, y: pf.towardY / ONE });
 }

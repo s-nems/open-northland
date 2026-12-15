@@ -10,7 +10,7 @@ import {
   templeAuraPhases,
   templeGlowPulse,
 } from '../../data/scene/temple-glow.js';
-import { readPosition } from '../../data/snapshot/index.js';
+import { readPlacedPosition } from '../../data/snapshot/index.js';
 import { glProgramFor } from '../shaders/program-source.js';
 import type { DrawnGeometry } from '../sprite-pool/index.js';
 import { TEMPLE_AURA_SOURCE } from './temple-aura-shader.js';
@@ -131,7 +131,7 @@ export class TempleGlowLayer {
    *  `already` starts whole. */
   private place(frame: TempleGlowFrame, id: number, already: boolean): void {
     const house = entityById(frame.snapshot, id);
-    const at = readPosition(house?.components ?? {});
+    const at = readPlacedPosition(house?.components ?? {});
     if (house === undefined || at === null) return;
     const tileX = at.x / ONE;
     const tileY = at.y / ONE;

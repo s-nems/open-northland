@@ -27,7 +27,7 @@ import {
   isFemale,
   isMakingLove,
   ownerPlayerOf,
-  positionOf,
+  placedPositionOf,
   type SnapshotEntity,
   staffOf,
 } from '../../game/snapshot/index.js';
@@ -167,7 +167,7 @@ function doorBadgeOf(
   // No flag over a foundation: the mast point is the finished tower's, some 239 px up, and the sim
   // refuses an unbuilt post anyway.
   const garrison = e.components.UnderConstruction === undefined ? (counts?.garrison ?? 0) : 0;
-  const pos = positionOf(e);
+  const pos = placedPositionOf(e);
   if (pos === undefined) return null;
   const info = buildingInfoOf(buildingTypeOf(e), houseOf(e), buildingLevelOf(e));
   const player = ownerPlayerOf(e);

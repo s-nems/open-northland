@@ -8,7 +8,7 @@ import {
 } from '../../../game/snapshot/index.js';
 import { ownedBuildingsOfType } from '../../details-panel/model/building.js';
 import { liveAmounts } from '../../details-panel/model/building-materials.js';
-import { type MessageNaming, type MessageRaiser, nodeOf } from './raise.js';
+import type { MessageNaming, MessageRaiser } from './raise.js';
 import { USER_MESSAGE_TYPE } from './types.js';
 
 /**
@@ -178,7 +178,7 @@ export function raiseStorageFull(
     {
       type,
       subject: null,
-      at: nodeOf(named.store),
+      at: raiser.nodeOf(named.store),
       about: good,
       goodType: good,
       technologies: null,

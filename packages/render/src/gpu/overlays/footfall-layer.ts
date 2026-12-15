@@ -182,7 +182,7 @@ export class FootfallLayer {
       const ref = walker.ref;
       const components = entityById(snapshot, ref)?.components;
       if (components === undefined || !('Person' in components)) continue;
-      const position = readPosition(components);
+      const position = readPosition(components, tick);
       if (position === null) continue;
       const x = position.x as Fixed;
       const y = position.y as Fixed;

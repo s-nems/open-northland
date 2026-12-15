@@ -43,6 +43,17 @@ with `simOnly` (sim bookkeeping no snapshot reader needs) stays out of snapshots
 and so do the record fields named in `simOnlyFields`; saves, the state hash and the sync digest keep
 them. A snapshot reader that needs one drops its flag or field.
 
+A walker's `Position` read view is the leg it walks (`WalkLegView`: where it stood at tick `at` and the
+rule of its steps), announced once per leg; the movement pass writes the steps the view derives with
+`mutUnseen` and sends the view afresh (`World.resendReadView`) when the walker leaves it or its route
+ends. Read where an entity stands with `positionAt(Position, snapshot.tick)`, exact to the sim's value;
+the carried `{ x, y }` is a walking leg's start, right for what stands or never walks. A shot in flight
+holds no `Position`: its place follows from its `Projectile` chord at the snapshot's tick. Position
+buckets hold a walker at its leg's start widened by `walkLegReach`, so a box query returns a superset its
+caller narrows with `positionAt`. Comparing or printing two snapshots goes through `componentsAtTick`,
+since two views of one walk may anchor it on different ticks. The legs exist only once a world's
+snapshots are taken; without them every step is written seen.
+
 ## Ordering
 
 World queries use deterministic per-world insertion order. Canonicalize a decision when iteration

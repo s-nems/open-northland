@@ -14,7 +14,7 @@ import {
 } from '@open-northland/editor/objects';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { entityById, GROUND_FACT, nodeOfPosition } from '@open-northland/sim';
-import { positionOf } from '../../../game/snapshot/index.js';
+import { placedPositionOf } from '../../../game/snapshot/index.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { countText } from '../../../i18n/index.js';
 import { hexAt } from '../../layers/hexes.js';
@@ -93,7 +93,7 @@ export function worldThings(deps: WorldThingsDeps): ThingOn {
       const unit = deps.unitOfEntity(taker.id);
       if (unit !== null) return { kind: 'unit', id: unit };
       const entity = entityById(snapshot, taker.id);
-      const position = entity === undefined ? undefined : positionOf(entity);
+      const position = entity === undefined ? undefined : placedPositionOf(entity);
       if (position !== undefined) {
         const node = nodeOfPosition(position.x, position.y);
         return objectOn(node.hx, node.hy);

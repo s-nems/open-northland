@@ -1,6 +1,5 @@
 import type { SimEvent } from '../core/events.js';
 import { isPlainRecord, PROTO_KEY, sortedMapEntries } from '../core/plain-value.js';
-import type { Component } from '../ecs/component.js';
 import type { DeltaDigest } from './entity-digest.js';
 import { addField } from './fast-record.js';
 import { cloneReadView } from './plain-clone.js';
@@ -454,14 +453,6 @@ export class DeltaColumns {
     if (layout === null) this.values.push(cloneReadView(value, simOnlyFields));
     this.wrote(slot, layout);
   };
-
-  /** {@link writeLive} as a `World.forEachComponent` visitor. */
-  readonly writeComponent = (
-    name: string,
-    value: unknown,
-    _revision: number,
-    component: Component<unknown>,
-  ): void => this.writeLive(name, value, component.simOnlyFields);
 
   /** Write a detached value, kept as the delta's own unless it is a record the columns carry. A record
    *  is any non-array object: a structured clone keeps no prototype either. */

@@ -7,7 +7,7 @@ import {
   type SnapshotIndexSpec,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { entityTile, type TilePoint } from '../snapshot.js';
+import { placedTile, type TilePoint } from '../snapshot.js';
 
 /**
  * The landscape objects the object ambience rolls over, bucketed by map sector and `[GfxLandscape]`
@@ -72,7 +72,7 @@ export class LandscapeSectors {
 function standingObject(entity: EntitySnapshot): { record: number; tile: TilePoint } | null {
   const resource = entity.components.Resource as { gfxIndex?: unknown } | undefined;
   if (typeof resource?.gfxIndex !== 'number') return null;
-  const tile = entityTile(entity.components);
+  const tile = placedTile(entity.components);
   return tile === null ? null : { record: resource.gfxIndex, tile };
 }
 

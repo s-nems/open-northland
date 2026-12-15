@@ -25,6 +25,7 @@ import {
   isWildlife,
   num,
   ownerPlayerOf,
+  placedPositionOf,
   positionOf,
   type SnapshotEntity,
   settlerTribeOf,
@@ -454,7 +455,7 @@ export function createUnitTargets(
       if (entity === undefined || entity.components.LandscapeResource === undefined) continue;
       if (scan.resources.has(entity.id)) continue;
       const goodType = (entity.components.Resource as { goodType?: unknown } | undefined)?.goodType;
-      const position = positionOf(entity);
+      const position = placedPositionOf(entity);
       if (typeof goodType !== 'number' || position === undefined) continue;
       const tileX = position.x / ONE;
       const tileY = position.y / ONE;
@@ -669,7 +670,7 @@ export function createUnitTargets(
       for (const entity of entitiesWith(deps.snapshot(), 'LandscapeResource')) {
         if (emitted.has(entity.id)) continue;
         const value = entity.components.Resource as { goodType?: unknown } | undefined;
-        const position = positionOf(entity);
+        const position = placedPositionOf(entity);
         if (typeof value?.goodType !== 'number' || position === undefined) continue;
         const tileX = position.x / ONE;
         const tileY = position.y / ONE;
@@ -689,7 +690,7 @@ export function createUnitTargets(
         if (e === undefined || !isSettler(e) || !pickableOwner(ownerPlayerOf(e))) continue;
         if (isLivestock(e)) continue;
         if (!isPlayerControllable(e)) continue;
-        const pos = positionOf(e) ?? passengerPosition(snapshot, e);
+        const pos = positionOf(e, snapshot.tick) ?? passengerPosition(snapshot, e);
         if (pos === undefined) continue;
         // No elevation lift and no cull: this set pairs units to formation slots against each other
         // rather than against the screen.

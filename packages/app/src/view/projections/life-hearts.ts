@@ -10,12 +10,14 @@ import {
   type TileBox,
   TileBuckets,
   type WorldSnapshot,
+  walkLegReach,
 } from '@open-northland/sim';
 import { PLAYER_SWATCH_COLORS } from '../../catalog/roster.js';
 import {
   healthOf,
   isSettler,
   ownerPlayerOf,
+  placedPositionOf,
   positionOf,
   type SnapshotEntity,
   settlerTribeOf,
@@ -65,8 +67,10 @@ export function computeLifeHearts(
     if (!wearsHeart(e.id, player, tribe, inputs)) continue;
     // The scene draws nobody indoors to hang the heart over.
     if (isIndoorSettler(snapshot, e.components)) continue;
-    const pos = positionOf(e);
+    const pos = positionOf(e, snapshot.tick);
     if (pos === undefined) continue;
+    // The buckets hold a walker by where its leg starts; the box keeps it where it stands now.
+    if (box !== undefined && !bucketsReach(box, pos.x / ONE, pos.y / ONE)) continue;
     const slot = inputs.playerColourOf?.(player) ?? player;
     const swatch = PLAYER_SWATCH_COLORS[slot % PLAYER_SWATCH_COLORS.length];
     const colour = swatch === undefined ? UNKNOWN_PLAYER_HEART_COLOUR : teamColour(swatch);
@@ -83,7 +87,7 @@ function collectCandidates(snapshot: WorldSnapshot, box: TileBox, inputs: LifeHe
   for (const id of inputs.selected ?? []) {
     if (wearers.has(id)) continue;
     const e = entityById(snapshot, id);
-    const pos = e === undefined ? undefined : positionOf(e);
+    const pos = e === undefined ? undefined : positionOf(e, snapshot.tick);
     if (e !== undefined && pos !== undefined && bucketsReach(box, pos.x / ONE, pos.y / ONE))
       boxed[count++] = e;
   }
@@ -91,7 +95,7 @@ function collectCandidates(snapshot: WorldSnapshot, box: TileBox, inputs: LifeHe
 }
 
 /** The owned units that may wear a heart whatever the selection, bucketed by `Position`: every owned
- *  animal (the stock test is content's, so the reader applies it). A walker's step lands in `swapAll`,
+ *  animal (the stock test is content's, so the reader applies it). A walker's new leg lands in `swapAll`,
  *  which re-buckets a held unit with its new object. */
 const UNASKED_WEARERS: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
   name: 'heart wearers',
@@ -106,16 +110,18 @@ const UNASKED_WEARERS: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
   // Most touched entities are ones this index never holds.
   swapAll: (buckets, nexts, current) => {
     buckets.eachHeld(nexts, current, (next) => {
-      const pos = positionOf(next);
-      if (pos !== undefined) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE);
+      const pos = placedPositionOf(next);
+      if (pos !== undefined)
+        buckets.move(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(next.components.Position));
     });
   },
 };
 
 function placeWearer(buckets: TileBuckets<EntitySnapshot>, e: EntitySnapshot): void {
-  const pos = positionOf(e);
-  if (pos !== undefined && mayWearUnasked(e)) buckets.set(e.id, e, pos.x / ONE, pos.y / ONE);
-  else buckets.delete(e.id);
+  const pos = placedPositionOf(e);
+  if (pos !== undefined && mayWearUnasked(e)) {
+    buckets.set(e.id, e, pos.x / ONE, pos.y / ONE, walkLegReach(e.components.Position));
+  } else buckets.delete(e.id);
 }
 
 function mayWearUnasked(e: SnapshotEntity): boolean {

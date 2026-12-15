@@ -45,7 +45,7 @@ export function computeSettlerBubbles(
   for (const id of noted) {
     const e = entityById(snapshot, id);
     if (e === undefined || !isSettler(e) || carriesBubble(e)) continue;
-    const pos = positionOf(e);
+    const pos = positionOf(e, snapshot.tick);
     if (pos === undefined || (box !== undefined && !bucketsReach(box, pos.x / ONE, pos.y / ONE))) continue;
     pushBubble(out, snapshot, e, seat, noted);
   }
@@ -65,7 +65,7 @@ function pushBubble(
     (ownedByComputerSeat(snapshot, e) ? undefined : personalBubbleOf(snapshot, e, noted)) ??
     familyBubbleOf(e);
   if (kind === undefined) return;
-  const pos = positionOf(e);
+  const pos = positionOf(e, snapshot.tick);
   if (pos !== undefined) out.push({ id: e.id, x: pos.x, y: pos.y, kind });
 }
 

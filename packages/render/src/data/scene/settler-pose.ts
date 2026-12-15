@@ -123,7 +123,7 @@ export function shelfAnchorOf(
   const lift = readShelfPerformance(components, tick);
   if (lift === null) return undefined;
   const anchor = performanceAnchor(components, positions, lift, playedJobOf);
-  const at = readPosition(components);
+  const at = readPosition(components, tick);
   if (anchor === undefined || at === null) return undefined;
   if (lookup(anchor.tribe, anchor.job, anchor.action) === undefined) return undefined;
   const col = at.x / ONE;

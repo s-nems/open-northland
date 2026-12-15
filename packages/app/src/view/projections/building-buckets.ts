@@ -7,7 +7,7 @@ import {
   TileBuckets,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { positionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
+import { placedPositionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
 
 /** The buildings bucketed by their `Position`, so a screen query meets buildings only, not the walkers
  *  around them. Only gaining or losing either component replaces an entry; any other write lands in
@@ -18,7 +18,7 @@ const BUILDINGS_BY_POSITION: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
   empty: () => new TileBuckets(),
   differs: (held, fresh) => held.differenceFrom(fresh),
   add: (buckets, entity) => {
-    const pos = positionOf(entity);
+    const pos = placedPositionOf(entity);
     if (pos !== undefined && entity.components.Building !== undefined) {
       buckets.set(entity.id, entity, pos.x / ONE, pos.y / ONE);
     }
@@ -29,7 +29,7 @@ const BUILDINGS_BY_POSITION: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
   // Most touched entities are ones this index never holds.
   swapAll: (buckets, nexts, current) => {
     buckets.eachHeld(nexts, current, (next) => {
-      const pos = positionOf(next);
+      const pos = placedPositionOf(next);
       if (pos !== undefined) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE);
     });
   },

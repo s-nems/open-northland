@@ -18,6 +18,7 @@ import {
   type NeedDrain,
   type NeedLevels,
   ONE,
+  positionAt,
   type SettlerIdentity,
   type SettlerNeedsView,
   systems,
@@ -54,12 +55,28 @@ export function storePriorityGoodsOf(e: SnapshotEntity): readonly number[] {
   return Array.isArray(goods) ? goods.filter((good): good is number => typeof good === 'number') : [];
 }
 
-/** The snapshot serializes `Fixed` as plain numbers; this reader restores the brand. */
-export function positionOf(e: SnapshotEntity): { x: Fixed; y: Fixed } | undefined {
+/** Where `e` stands at `tick`, the snapshot's tick: a walker's derived along the leg its `Position`
+ *  announces. What draws, picks, aims at or follows an entity reads this. */
+export function positionOf(
+  e: SnapshotEntity,
+  tick: number,
+): { readonly x: Fixed; readonly y: Fixed } | undefined {
+  return positionAt(e.components.Position, tick) ?? undefined;
+}
+
+/** The `Position` as carried: a standing entity's position, a walker's at the start of the leg it walks.
+ *  For things that never walk (buildings, flags, sites, resources, an editor's units). The snapshot
+ *  serializes `Fixed` as plain numbers; this reader restores the brand. */
+export function placedPositionOf(e: SnapshotEntity): { x: Fixed; y: Fixed } | undefined {
   const pos = e.components.Position as { x?: unknown; y?: unknown } | undefined;
   const x = num(pos?.x);
   const y = num(pos?.y);
   return x !== undefined && y !== undefined ? { x: x as Fixed, y: y as Fixed } : undefined;
+}
+
+/** Whether `e` stands on the map: it carries a `Position`. */
+export function hasPosition(e: SnapshotEntity): boolean {
+  return placedPositionOf(e) !== undefined;
 }
 
 /** Rider in vehicle, vehicle on ship, or settler resting in a house: the longest chain to a placed entity. A
@@ -76,7 +93,7 @@ export function standingEntity(snapshot: WorldSnapshot, id: number): SnapshotEnt
   for (let depth = 0; depth <= STANDING_CHAIN_DEPTH && typeof next === 'number'; depth++) {
     const entity = entityById(snapshot, next);
     if (entity === undefined) return undefined;
-    if (positionOf(entity) !== undefined) return entity;
+    if (hasPosition(entity)) return entity;
     const c = entity.components;
     const vehicle = c.Vehicle as { carrier?: unknown; hauler?: unknown } | undefined;
     next =
@@ -306,13 +323,10 @@ export function commandedVehicleOf(snapshot: WorldSnapshot, e: SnapshotEntity): 
   const vehicle = num((e.components.Rider as { vehicle?: unknown } | undefined)?.vehicle);
   if (vehicle === undefined) return undefined;
   const self = entityById(snapshot, vehicle);
-  if (self === undefined || vehicleCommanderOf(self) !== e.id || positionOf(self) === undefined)
-    return undefined;
+  if (self === undefined || vehicleCommanderOf(self) !== e.id || !hasPosition(self)) return undefined;
   if (ownerPlayerOf(self) !== ownerPlayerOf(e)) return undefined;
   const state = self.components.Vehicle as { carrier?: unknown; moored?: unknown };
-  return state.carrier === null && (state.moored !== true || positionOf(e) !== undefined)
-    ? vehicle
-    : undefined;
+  return state.carrier === null && (state.moored !== true || hasPosition(e)) ? vehicle : undefined;
 }
 
 /** A settler or a building, the entities {@link actorsOf} lists. */

@@ -1,10 +1,11 @@
 import type { EntitySnapshot, WorldSnapshot } from './snapshot.js';
 import { type ComponentChange, diffComponents } from './snapshot-diff.js';
+import { componentsAtTick } from './walk-legs.js';
 
 export interface EntityDump {
   readonly tick: number;
   readonly id: number;
-  /** componentName -> plain value, in sorted-name order. */
+  /** componentName -> plain value, in sorted-name order; a walker's Position where it stands at `tick`. */
   readonly components: Readonly<Record<string, unknown>>;
 }
 
@@ -43,7 +44,7 @@ function findEntity(snapshot: WorldSnapshot, id: number): EntitySnapshot | null 
 export function dumpEntity(snapshot: WorldSnapshot, id: number): EntityDump | null {
   const entity = findEntity(snapshot, id);
   if (entity === null) return null;
-  return { tick: snapshot.tick, id, components: entity.components };
+  return { tick: snapshot.tick, id, components: componentsAtTick(entity.components, snapshot.tick) };
 }
 
 /**
@@ -53,18 +54,19 @@ export function dumpEntity(snapshot: WorldSnapshot, id: number): EntityDump | nu
 export function traceEntity(snapshots: readonly WorldSnapshot[], id: number): EntityTraceStep[] {
   const steps: EntityTraceStep[] = [];
   // `first` keeps the window's opening step from reporting a life edge against the void before it.
-  let prev: EntitySnapshot | null = null;
+  let prev: Readonly<Record<string, unknown>> | null = null;
   let first = true;
   for (const snapshot of snapshots) {
-    const here = findEntity(snapshot, id);
+    const found = findEntity(snapshot, id);
+    const here = found === null ? null : componentsAtTick(found.components, snapshot.tick);
     if (here !== null) {
-      const components = here.components;
+      const components = here;
       if (prev !== null)
         steps.push({
           tick: snapshot.tick,
           alive: true,
           components,
-          changes: diffComponents(prev.components, components),
+          changes: diffComponents(prev, components),
         });
       else if (first) steps.push({ tick: snapshot.tick, alive: true, components });
       else steps.push({ tick: snapshot.tick, alive: true, components, spawned: true });

@@ -5,6 +5,7 @@ import { givenNameOf, isRenamable, settlerName } from '../../../game/character-n
 import {
   childAgeYearsOf,
   childOrderWaitOf,
+  hasPosition,
   isFemale,
   isPlayerControllable,
   isVehicle,
@@ -13,7 +14,6 @@ import {
   needsRuleEnabled,
   num,
   ownerPlayerOf,
-  positionOf,
   regeneratesInWorld,
   type SnapshotEntity,
   stanceModeOf,
@@ -218,7 +218,7 @@ export interface SettlerAboard {
 
 /** A rider stands nowhere on the map: one with a `Position` still walks to the vehicle's door. */
 function aboardOf(snapshot: WorldSnapshot, ent: SnapshotEntity): SettlerAboard | null {
-  if (positionOf(ent) !== undefined) return null;
+  if (hasPosition(ent)) return null;
   const vehicleId = num((ent.components.Rider as { vehicle?: unknown } | undefined)?.vehicle);
   const vehicle = vehicleId === undefined ? undefined : entityById(snapshot, vehicleId);
   if (vehicle === undefined || !isVehicle(vehicle)) return null;

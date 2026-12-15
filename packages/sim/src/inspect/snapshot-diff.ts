@@ -1,4 +1,5 @@
 import type { EntitySnapshot, WorldSnapshot } from './snapshot.js';
+import { componentsAtTick } from './walk-legs.js';
 
 export interface ComponentChange {
   readonly name: string;
@@ -62,8 +63,9 @@ export function diffComponents(
 }
 
 /**
- * Diff two world snapshots into a per-entity, per-component delta. Both must be canonical (ascending
- * entity ids), so the merge join is O(|a| + |b|) and the output stays ascending-id without a re-sort.
+ * Diff two world snapshots into a per-entity, per-component delta, a walker's Position as it stands at its
+ * snapshot's tick. Both must be canonical (ascending entity ids), so the merge join is O(|a| + |b|) and
+ * the output stays ascending-id without a re-sort.
  */
 export function diffSnapshots(a: WorldSnapshot, b: WorldSnapshot): SnapshotDiff {
   const added: EntitySnapshot[] = [];
@@ -84,7 +86,10 @@ export function diffSnapshots(a: WorldSnapshot, b: WorldSnapshot): SnapshotDiff 
       added.push(be);
       j++;
     } else {
-      const changes = diffComponents(ae.components, be.components);
+      const changes = diffComponents(
+        componentsAtTick(ae.components, a.tick),
+        componentsAtTick(be.components, b.tick),
+      );
       if (changes.length > 0) changed.push({ id: ae.id, changes });
       i++;
       j++;

@@ -6,6 +6,7 @@ import {
   type TileBox,
   TileBuckets,
   type WorldSnapshot,
+  walkLegReach,
 } from '@open-northland/sim';
 import { classify } from '../snapshot-readers/index.js';
 import { isSelfContainedKind } from './item-memo.js';
@@ -54,6 +55,8 @@ export function touchedIdsOf(snapshot: WorldSnapshot): TouchedIds {
   return indexesOf(snapshot).get(TOUCHED);
 }
 
+/** The `Position` record as carried, a walker's at the start of its leg, which {@link walkLegReach}
+ *  widens the buckets by. */
 function positionOf(entity: EntitySnapshot): { readonly x: number; readonly y: number } | null {
   const pos = entity.components.Position as { x?: unknown; y?: unknown } | undefined;
   if (pos === undefined || typeof pos.x !== 'number' || typeof pos.y !== 'number') return null;
@@ -69,8 +72,9 @@ function rebuiltEachBuild(entity: EntitySnapshot): boolean {
 
 function place(buckets: TileBuckets<EntitySnapshot>, entity: EntitySnapshot): void {
   const pos = positionOf(entity);
-  if (pos !== null && rebuiltEachBuild(entity)) buckets.set(entity.id, entity, pos.x / ONE, pos.y / ONE);
-  else buckets.delete(entity.id);
+  if (pos !== null && rebuiltEachBuild(entity)) {
+    buckets.set(entity.id, entity, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
+  } else buckets.delete(entity.id);
 }
 
 /**
@@ -113,7 +117,7 @@ const REBUILT_POSITIONS: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
   swapAll: (buckets, nexts) => {
     for (const next of nexts) {
       const pos = positionOf(next);
-      if (pos !== null) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE);
+      if (pos !== null) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
     }
   },
 };

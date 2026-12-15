@@ -181,7 +181,7 @@ describe('snapshot mirror parity over a settlement run', () => {
         if (carried < Object.keys(held.components).length) partial++;
       }
     }
-    expect(partial).toBeGreaterThan(50);
+    expect(partial).toBeGreaterThan(30);
   });
 
   it('a live snapshot taken between two deltas loses the stream nothing', () => {

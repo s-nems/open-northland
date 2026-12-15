@@ -87,6 +87,32 @@ export function stepAlongLeg(
 }
 
 /**
+ * How a walker closes its leg toward (`toX`, `toY`), one tick at a time: by `pace` a tick, or without one
+ * in equal shares of the distance left over the ticks left until `endsAt`, the whole of it from that tick
+ * on, at most `cap` a tick. A read view replays it to place a walker between two of its announcements.
+ */
+export interface WalkLegRule {
+  toX: Fixed;
+  toY: Fixed;
+  endsAt: number | undefined;
+  pace: Fixed | undefined;
+  cap: Fixed | undefined;
+}
+
+const ruleTarget = { x: ZERO, y: ZERO };
+
+/** Advance `p` by one tick of `rule`, the tick being `tick`; true once it stands on the rule's stop. */
+export function stepWalkLeg(p: { x: Fixed; y: Fixed }, rule: Readonly<WalkLegRule>, tick: number): boolean {
+  ruleTarget.x = rule.toX;
+  ruleTarget.y = rule.toY;
+  if (rule.pace !== undefined) return stepTowardPoint(p, ruleTarget, rule.pace);
+  const remaining = rule.endsAt === undefined ? 0 : rule.endsAt - tick;
+  const dist = measureLeg(p, ruleTarget, ownLeg);
+  const share = remaining > 0 ? fx.div(dist, fx.fromInt(remaining + 1)) : dist;
+  return stepAlongLeg(p, ruleTarget, ownLeg, rule.cap !== undefined && share > rule.cap ? rule.cap : share);
+}
+
+/**
  * Write the unit-length world-metric heading from `p` toward `target` into `out`, zero for a zero-length
  * leg. A component can run a few ulps past ONE where the isqrt-truncated distance under-reads.
  */

@@ -16,7 +16,7 @@ import {
   assignStaticFields,
   readPalisadeClaimed,
   readPalisadeStatePct,
-  readPosition,
+  readPlacedPosition,
 } from '../snapshot-readers/index.js';
 import { columnNodeKeys, palisadeColumnShiftX, type WallNode, wallNodeKey } from './stagger.js';
 
@@ -136,7 +136,7 @@ function buildPalisadeLayout(
       | { gfxIndex?: unknown; gate?: unknown; walk?: unknown }
       | undefined;
     if (component === undefined || typeof component.gfxIndex !== 'number') continue;
-    const position = readPosition(entity.components);
+    const position = readPlacedPosition(entity.components);
     if (position === null) continue;
     const node = nodeOfPosition(position.x as Fixed, position.y as Fixed);
     const key = wallNodeKey(node.hx, node.hy);

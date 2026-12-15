@@ -3,7 +3,7 @@ import { nodeOfPosition, systems } from '@open-northland/sim';
 import {
   chestContentsOf,
   chestKindOf,
-  positionOf,
+  placedPositionOf,
   type SnapshotEntity,
 } from '../../../game/snapshot/index.js';
 import { vehicleLabel } from '../../../game/technology.js';
@@ -27,7 +27,7 @@ export interface ChestContentsNaming extends ChestScriptNaming, ChestRewardNamin
 export function chestContentsLabel(naming: ChestContentsNaming, chest: SnapshotEntity): string | null {
   const kind = chestKindOf(chest);
   const contents = chestContentsOf(chest);
-  const position = positionOf(chest);
+  const position = placedPositionOf(chest);
   if (kind === undefined || contents === undefined || position === undefined) return null;
   const reward = chestRewardLabel(naming, kind, contents);
   const parts = [

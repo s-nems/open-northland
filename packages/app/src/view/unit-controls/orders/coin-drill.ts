@@ -10,6 +10,7 @@ import {
   isPlayerControllable,
   isSettler,
   ownerPlayerOf,
+  placedPositionOf,
   positionOf,
   type SnapshotEntity,
   settlerExperienceOf,
@@ -122,12 +123,12 @@ function nearestToBuildingFirst<T>(
   idOf: (unit: T) => number,
 ): T[] {
   const house = entityById(snapshot, building);
-  const at = house === undefined ? undefined : positionOf(house);
+  const at = house === undefined ? undefined : placedPositionOf(house);
   if (at === undefined) return [...units];
   const target = nodeOfPosition(at.x, at.y);
   const distanceOf = (unit: T): number => {
     const settler = entityById(snapshot, idOf(unit));
-    const pos = settler === undefined ? undefined : positionOf(settler);
+    const pos = settler === undefined ? undefined : positionOf(settler, snapshot.tick);
     if (pos === undefined) return Number.POSITIVE_INFINITY;
     const node = nodeOfPosition(pos.x, pos.y);
     return hexDistanceBetween(node.hx, node.hy, target.hx, target.hy);

@@ -28,7 +28,7 @@ export function sightingOf(
 ): HalfCellNode | null {
   const inSight = (e: SnapshotEntity): HalfCellNode | null => {
     if (ownerPlayerOf(e) !== player) return null;
-    const at = nodeOf(e);
+    const at = nodeOf(e, snapshot.tick);
     if (at === null || fog === null) return at;
     const { cx, cy } = systems.cellOfNode(at.hx, at.hy);
     return fog.stateAt(cx, cy) === FOG_STATE.VISIBLE ? at : null;

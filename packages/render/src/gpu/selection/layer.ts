@@ -88,7 +88,7 @@ export class SelectionLayer {
     for (const range of ranges) {
       const ent = entityById(frame.snapshot, range.entity);
       if (ent === undefined) continue;
-      const pos = readPosition(ent.components);
+      const pos = readPosition(ent.components, frame.snapshot.tick);
       if (pos === null) continue;
       const s = feetAnchor(
         range.kind === 'blessing' ? undefined : frame.drawn,
@@ -127,7 +127,7 @@ export class SelectionLayer {
       if (excluded.has(id)) continue;
       const ent = entityById(frame.snapshot, id);
       if (ent === undefined) continue;
-      const pos = readPosition(ent.components);
+      const pos = readPosition(ent.components, frame.snapshot.tick);
       if (pos === null) continue;
       const s = feetAnchor(frame.drawn, id, pos, frame.elevation);
       const kind = classify(ent.components);

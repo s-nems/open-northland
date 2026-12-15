@@ -169,7 +169,7 @@ describe('snapshot indexes over a mirror', () => {
       settlers = current;
       if (delta.changeOf.length > 0) touchedTicks++;
     }
-    expect(touchedTicks).toBeGreaterThan(100);
+    expect(touchedTicks).toBeGreaterThan(50);
     expect(nonNull(settlers).length).toBe(2);
   });
 

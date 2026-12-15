@@ -1,3 +1,4 @@
+import { Position } from '../components/index.js';
 import type { SimEvent } from '../core/events.js';
 import { TOUCHED_LOG_OVERFLOW_LIMIT } from '../ecs/touched-log.js';
 import type { Component, Entity, World } from '../ecs/world.js';
@@ -7,6 +8,7 @@ import { PendingWrites } from './pending-writes.js';
 import { clonePlain, cloneReadView } from './plain-clone.js';
 import type { EntitySnapshot } from './snapshot.js';
 import { DeltaColumns, DeltaShapes, type SnapshotDelta } from './snapshot-delta.js';
+import { type WalkLegs, walkLegsFor } from './walk-legs.js';
 
 /** Untouched entities and unwritten components retain their detached clone identities. */
 interface CachedEntity {
@@ -36,10 +38,12 @@ interface PendingDelta {
 class SnapshotClones {
   private readonly entries = new Map<Entity, CachedEntity>();
   private readonly streams: PendingDelta[] = [];
+  readonly legs: WalkLegs;
 
   constructor(private readonly world: World) {
     world.trackTouchedComponents();
     world.registerCacheVerifier('snapshotClones', () => this.verify());
+    this.legs = walkLegsFor(world);
   }
 
   /** Drain the touched log: mark the cache dirty and feed every open stream. An overflowed log lost its
@@ -96,21 +100,21 @@ class SnapshotClones {
     let cached = this.entries.get(id);
     if (cached === undefined) {
       cached = {
-        components: cloneComponents(this.world, id),
+        components: cloneComponents(this.world, this.legs, id),
         snap: null,
         written: new Set(),
         membershipChanged: false,
       };
       this.entries.set(id, cached);
     } else if (cached.membershipChanged) {
-      cached.components = cloneComponents(this.world, id, cached);
+      cached.components = cloneComponents(this.world, this.legs, id, cached);
       cached.snap = null;
       cached.written.clear();
       cached.membershipChanged = false;
     } else if (cached.written.size > 0) {
       for (const component of cached.written) {
         cached.components[component.name] = cloneReadView(
-          this.world.get(id, component),
+          readViewValue(this.world, this.legs, id, component),
           component.simOnlyFields,
         );
       }
@@ -142,7 +146,7 @@ class SnapshotClones {
       if (!this.world.isAlive(id)) continue; // evicted lazily on the next drain - absence is not incoherence
       if (this.world.mutationPending(id)) continue; // logged for refresh - scheduled staleness, not a bypass
       if (cached.membershipChanged || cached.written.size > 0) continue; // drained, re-cloned on next read
-      const fresh = cloneComponents(this.world, id);
+      const fresh = cloneComponents(this.world, this.legs, id);
       if (JSON.stringify(fresh) !== JSON.stringify(cached.components)) {
         out.push(`snapshot clone of entity ${id} is stale - an in-place mutation bypassed World.mut`);
       }
@@ -157,19 +161,34 @@ function onlySimOnly(written: readonly Component<unknown>[], count: number): boo
   return true;
 }
 
+/** The value `component`'s read view of `id` is cloned from: the stored one, or a walker's leg. */
+function readViewValue(world: World, legs: WalkLegs, id: Entity, component: Component<unknown>): unknown {
+  const value = world.get(id, component);
+  if (component !== Position) return value;
+  return legs.readView(id, value, world.revisionOf(id, Position) ?? -1);
+}
+
 /** Every read-view component of the entity cloned in registration order; with `previous`, its clones of the
  *  components it did not write since are kept. */
-function cloneComponents(world: World, id: Entity, previous?: CachedEntity): Record<string, unknown> {
+function cloneComponents(
+  world: World,
+  legs: WalkLegs,
+  id: Entity,
+  previous?: CachedEntity,
+): Record<string, unknown> {
   const components: Record<string, unknown> = {};
   const writtenNames = new Set([...(previous?.written ?? [])].map((component) => component.name));
   let fields = 0;
   world.forEachComponent(
     id,
-    (name, value, _revision, component) => {
+    (name, value, revision, component) => {
       const clone =
         previous !== undefined && !writtenNames.has(name) && Object.hasOwn(previous.components, name)
           ? previous.components[name]
-          : cloneReadView(value, component.simOnlyFields);
+          : cloneReadView(
+              component === Position ? legs.readView(id, value, revision) : value,
+              component.simOnlyFields,
+            );
       addField(components, fields++, name, clone);
     },
     true,
@@ -228,6 +247,9 @@ export class SnapshotDeltaStream {
   private sequence = 0;
   private closed = false;
   private readonly digest: EntityDigest | null;
+  /** The entity and columns {@link writeWhole} writes into. */
+  private wholeId = 0 as Entity;
+  private wholeColumns: DeltaColumns | null = null;
 
   constructor(
     private readonly source: SnapshotDeltaSource,
@@ -295,9 +317,22 @@ export class SnapshotDeltaStream {
     this.sent.add(id);
     this.digest?.fold(this.clones.snapOf(id));
     columns.begin(id);
-    this.source.world.forEachComponent(id, columns.writeComponent, true);
+    this.wholeId = id;
+    this.wholeColumns = columns;
+    this.source.world.forEachComponent(id, this.writeWhole, true);
+    this.wholeColumns = null;
     columns.end();
   }
+
+  private readonly writeWhole = (
+    name: string,
+    value: unknown,
+    revision: number,
+    component: Component<unknown>,
+  ): void => {
+    const read = component === Position ? this.clones.legs.readView(this.wholeId, value, revision) : value;
+    this.wholeColumns?.writeLive(name, read, component.simOnlyFields);
+  };
 
   /** Emit only the components written since this stream last drained. */
   private changesOf(columns: DeltaColumns, id: Entity): void {
@@ -327,7 +362,10 @@ export class SnapshotDeltaStream {
       const component = written[i] as Component<unknown>;
       const value = world.tryGet(id, component);
       if (value === undefined) columns.drop(component.name);
-      else columns.writeLive(component.name, value, component.simOnlyFields);
+      else if (component === Position) {
+        const revision = world.revisionOf(id, Position) ?? -1;
+        columns.writeLive(component.name, this.clones.legs.readView(id, value, revision));
+      } else columns.writeLive(component.name, value, component.simOnlyFields);
     }
     columns.end();
   }

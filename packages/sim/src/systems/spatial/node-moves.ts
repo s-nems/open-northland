@@ -94,11 +94,12 @@ class NodeMoves {
     p: { readonly x: Fixed; readonly y: Fixed },
     from: Waypoint | undefined,
     to: Waypoint | undefined,
+    seen: boolean,
   ): PositionState {
     if (!this.writes.has(e) && sameMoverNodeOnLeg(was, p, from, to)) {
-      return this.world.mutUnheardBy(e, Position, this.writes);
+      return this.world.mutUnheardBy(e, Position, this.writes, seen);
     }
-    return this.world.mut(e, Position);
+    return seen ? this.world.mut(e, Position) : this.world.mutUnseen(e, Position);
   }
 
   /** `e`'s PathFollow for a write that leaves its node as it is, unheard by the pass. */
@@ -205,7 +206,8 @@ export function heldMoverNode(world: World, e: Entity): Readonly<HalfCellNode> {
 /**
  * `world.mut(e, Position)` for walker `e` moving from its stored Position `was` to `p` on the leg from stop
  * `from` to stop `to` (its route's stops before and at its follow index): the node-moves pass hears the
- * write only when it may move `e`'s node, so a step inside a node costs the pass nothing.
+ * write only when it may move `e`'s node, so a step inside a node costs the pass nothing. Without `seen`
+ * the touched log does not hear it either, for a step the read view derives (`inspect/walk-legs.ts`).
  */
 export function mutWalkerPosition(
   world: World,
@@ -214,9 +216,11 @@ export function mutWalkerPosition(
   p: { readonly x: Fixed; readonly y: Fixed },
   from: Waypoint | undefined,
   to: Waypoint | undefined,
+  seen = true,
 ): PositionState {
   const moves = byWorld.get(world);
-  return moves === undefined ? world.mut(e, Position) : moves.mutPosition(e, was, p, from, to);
+  if (moves !== undefined) return moves.mutPosition(e, was, p, from, to, seen);
+  return seen ? world.mut(e, Position) : world.mutUnseen(e, Position);
 }
 
 /**

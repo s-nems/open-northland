@@ -3,6 +3,7 @@ import type { EntitySnapshot, WorldSnapshot } from './snapshot.js';
 import { indexOfEntity, indexOfEntityFrom } from './snapshot.js';
 import type { EntityChange } from './snapshot-delta.js';
 import { type TileBox, TileBuckets } from './tile-buckets.js';
+import { walkLegReach } from './walk-legs.js';
 
 /** The components a spec places an entity by. */
 export interface SnapshotIndexReads {
@@ -477,16 +478,18 @@ export function groupedBy(
   };
 }
 
-/** The snapshot's `Position` record, or null for an unpositioned entity; its fields are fixed-point. */
+/** The snapshot's `Position` record, or null for an unpositioned entity; its fields are fixed-point. A
+ *  walker's is the start of the leg it walks, from which {@link walkLegReach} bounds where it stands. */
 function positionOf(entity: EntitySnapshot): { readonly x: number; readonly y: number } | null {
   const pos = entity.components.Position as { x?: unknown; y?: unknown } | undefined;
   if (pos === undefined || typeof pos.x !== 'number' || typeof pos.y !== 'number') return null;
   return pos as { readonly x: number; readonly y: number };
 }
 
-/** Every positioned entity bucketed by its `Position`, in fractional tile units. Only gaining or losing
- *  the component replaces an entry: a step lands in `swapAll`, which meets every touched entity and
- *  re-buckets a held one with its new object, so a move costs one lookup instead of a replace and a swap. */
+/** Every positioned entity bucketed by its `Position`, in fractional tile units, a walker by the start of
+ *  its leg with the leg's reach. Only gaining or losing the component replaces an entry: a step lands in
+ *  `swapAll`, which meets every touched entity and re-buckets a held one with its new object, so a move
+ *  costs one lookup instead of a replace and a swap. */
 const BY_POSITION: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
   name: 'position buckets',
   reads: { presence: ['Position'] },
@@ -494,7 +497,7 @@ const BY_POSITION: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
   differs: (held, fresh) => held.differenceFrom(fresh),
   add: (buckets, entity) => {
     const pos = positionOf(entity);
-    if (pos !== null) buckets.set(entity.id, entity, pos.x / ONE, pos.y / ONE);
+    if (pos !== null) buckets.set(entity.id, entity, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
   },
   remove: (buckets, entity) => {
     buckets.delete(entity.id);
@@ -502,20 +505,20 @@ const BY_POSITION: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
   replace: (buckets, previous, next) => {
     const pos = positionOf(next);
     if (pos === null) buckets.delete(previous.id);
-    else buckets.set(next.id, next, pos.x / ONE, pos.y / ONE);
+    else buckets.set(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
   },
   swapAll: (buckets, nexts) => {
     for (const next of nexts) {
       const pos = positionOf(next);
-      if (pos !== null) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE);
+      if (pos !== null) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
     }
   },
 };
 
 /**
- * The positioned entities whose `Position` may fall inside `box` (tile units, inclusive): a superset by
- * up to one bucket per side, in arbitrary order, appended to `out`. The caller tests each entity's own
- * position and restores the order it needs.
+ * The positioned entities that may stand inside `box` (tile units, inclusive): a superset by up to one
+ * bucket and a walker's leg per side, in arbitrary order, appended to `out`. The caller tests each
+ * entity's own position (`positionAt` at the snapshot's tick) and restores the order it needs.
  */
 export function positionedWithin(
   snapshot: WorldSnapshot,

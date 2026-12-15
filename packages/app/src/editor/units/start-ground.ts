@@ -14,7 +14,7 @@ import {
   nodeOfPosition,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ownerPlayerOf, positionOf } from '../../game/snapshot/index.js';
+import { ownerPlayerOf, placedPositionOf } from '../../game/snapshot/index.js';
 import { type HexTaker, hexAt } from '../layers/hexes.js';
 
 /** The editor world a start is placed on: what every node allows and what stands there. */
@@ -53,7 +53,7 @@ export function takerOn(
 ): { readonly node: MapNode; readonly owner: Seat | null } | null {
   const taker = hexAt(world.hexes, hx, hy)?.taker;
   const thing = taker?.kind === 'entity' ? entityById(world.snapshot, taker.id) : undefined;
-  const position = thing === undefined ? undefined : positionOf(thing);
+  const position = thing === undefined ? undefined : placedPositionOf(thing);
   if (thing === undefined || position === undefined) return null;
   return { node: nodeOfPosition(position.x, position.y), owner: ownerPlayerOf(thing) ?? null };
 }

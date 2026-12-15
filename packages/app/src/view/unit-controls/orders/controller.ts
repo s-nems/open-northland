@@ -184,10 +184,11 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
 
   const occupiedTiles = (exclude: ReadonlySet<number>): ((col: number, row: number) => boolean) => {
     const occupied = new Set<string>();
-    for (const entity of deps.snapshot().entities) {
+    const snapshot = deps.snapshot();
+    for (const entity of snapshot.entities) {
       if (exclude.has(entity.id)) continue;
       if (!isSettler(entity) && !isBuilding(entity)) continue;
-      const position = positionOf(entity);
+      const position = positionOf(entity, snapshot.tick);
       if (position === undefined) continue;
       const node = nodeOfPosition(position.x, position.y);
       occupied.add(`${node.hx},${node.hy}`);

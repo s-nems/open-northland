@@ -12,7 +12,7 @@ export function entityAnchor(
   elevation?: ElevationField,
 ): { x: number; y: number } | null {
   const entity = standingEntity(snapshot, id);
-  const pos = entity === undefined ? undefined : positionOf(entity);
+  const pos = entity === undefined ? undefined : positionOf(entity, snapshot.tick);
   if (entity === undefined || pos === undefined) return null;
   const tile = vehicleDrawTile(entity.components, pos);
   return projectTile(elevation, tile.x, tile.y);

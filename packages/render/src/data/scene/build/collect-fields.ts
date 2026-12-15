@@ -80,7 +80,7 @@ export function assignSettlerFields(
   if ('AnimalRunning' in components) item.running = true;
   // Target facing wins over the walk heading, so a stale path can't leave a mid-swing settler
   // chopping at empty air.
-  const facing = targetFacing ?? readFacing(components);
+  const facing = targetFacing ?? readFacing(components, tick);
   if (facing !== undefined) item.facing = facing;
   const carrying = readCarrying(components);
   if (carrying !== null) {

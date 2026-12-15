@@ -218,6 +218,13 @@ export class World {
     return v;
   }
 
+  /** Log `component` of `entity` on the touched log alone, so the next snapshot or delta clones its read
+   *  view afresh: for a read view derived from more than the stored value, whose other inputs changed.
+   *  No revision, mutation count, value channel or digest hears it, since the value did not change. */
+  resendReadView(entity: Entity, component: Component<unknown>): void {
+    this.touched.resend(entity, component);
+  }
+
   /** The value-write channels {@link tryMut} logs beside the revision and touch. */
   private recordValueWrite(component: Component<unknown>, entity: Entity): void {
     this.componentValueGenerations[component.id] = (this.componentValueGenerations[component.id] ?? 0) + 1;

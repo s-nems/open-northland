@@ -15,7 +15,7 @@ import {
   staffOf,
   supplyRunsTo,
 } from '../../../game/snapshot/index.js';
-import { type MessageNaming, type MessageRaiser, nodeOf } from './raise.js';
+import type { MessageNaming, MessageRaiser } from './raise.js';
 import { StorageFull, type StorageLayout } from './storage-full.js';
 import { type ProductionStall, type ProductionStallReason, USER_MESSAGE_TYPE } from './types.js';
 import type { StatusAsks, WorkStatusRead } from './work-asks.js';
@@ -299,7 +299,7 @@ export function raiseStall(
     {
       type,
       subject: { kind: 'building', entity: workshop.id },
-      at: nodeOf(workshop),
+      at: raiser.nodeOf(workshop),
       about: null,
       goodType: stall.goodType,
       technologies: null,

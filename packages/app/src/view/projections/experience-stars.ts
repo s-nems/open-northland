@@ -12,10 +12,12 @@ import {
   type TileBox,
   TileBuckets,
   type WorldSnapshot,
+  walkLegReach,
 } from '@open-northland/sim';
 import {
   heldJobType,
   ownerPlayerOf,
+  placedPositionOf,
   playedJobType,
   positionOf,
   type SnapshotEntity,
@@ -100,8 +102,10 @@ export function computeExperienceStars(
     if (weaponTier === 0 && jobTier === 0) continue;
     // The scene draws nobody indoors to hang the star over.
     if (isIndoorSettler(snapshot, e.components)) continue;
-    const pos = positionOf(e);
+    const pos = positionOf(e, snapshot.tick);
     if (pos === undefined) continue;
+    // The buckets hold a walker by where its leg starts; the box keeps it where it stands now.
+    if (box !== undefined && !bucketsReach(box, pos.x / ONE, pos.y / ONE)) continue;
     out.push({ id: e.id, x: pos.x, y: pos.y, weaponTier, jobTier });
   }
   return box === undefined ? out : out.sort((a, b) => a.id - b.id);
@@ -137,7 +141,7 @@ function collectCandidates(snapshot: WorldSnapshot, box: TileBox, inputs: Experi
   for (const id of inputs.selected ?? []) {
     if (fighters.has(id)) continue;
     const e = entityById(snapshot, id);
-    const pos = e === undefined ? undefined : positionOf(e);
+    const pos = e === undefined ? undefined : positionOf(e, snapshot.tick);
     if (e !== undefined && pos !== undefined && bucketsReach(box, pos.x / ONE, pos.y / ONE))
       boxed[count++] = e;
   }
@@ -159,16 +163,17 @@ export const SEASONED_FIGHTERS: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> =
   // Most touched entities are ones this index never holds.
   swapAll: (buckets, nexts, current) => {
     buckets.eachHeld(nexts, current, (next) => {
-      const pos = positionOf(next);
-      if (pos !== undefined) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE);
+      const pos = placedPositionOf(next);
+      if (pos !== undefined)
+        buckets.move(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(next.components.Position));
     });
   },
 };
 
 function placeFighter(buckets: TileBuckets<EntitySnapshot>, e: EntitySnapshot): void {
-  const pos = positionOf(e);
+  const pos = placedPositionOf(e);
   if (pos !== undefined && e.components.Person !== undefined && isSeasoned(e)) {
-    buckets.set(e.id, e, pos.x / ONE, pos.y / ONE);
+    buckets.set(e.id, e, pos.x / ONE, pos.y / ONE, walkLegReach(e.components.Position));
   } else buckets.delete(e.id);
 }
 

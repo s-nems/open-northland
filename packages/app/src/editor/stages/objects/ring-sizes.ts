@@ -6,7 +6,7 @@ import {
   type WorldRenderer,
 } from '@open-northland/render';
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { positionOf } from '../../../game/snapshot/index.js';
+import { placedPositionOf } from '../../../game/snapshot/index.js';
 import { unitKindOfEntity } from '../../view/world-units.js';
 
 type UnitKind = NonNullable<ReturnType<typeof unitKindOfEntity>>;
@@ -61,7 +61,7 @@ export function createRingSizes(deps: RingSizeDeps): RingOf {
     const made = new Map<number, { id: number; kind: UnitKind }>();
     for (const entity of snapshot.entities) {
       const kind = unitKindOfEntity(entity);
-      const position = kind === null ? undefined : positionOf(entity);
+      const position = kind === null ? undefined : placedPositionOf(entity);
       if (kind === null || position === undefined) continue;
       const at = nodeOfPosition(position.x, position.y);
       const node = at.hy * width + at.hx;

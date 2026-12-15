@@ -22,7 +22,7 @@ import { hudTotalsOf } from '../../../src/data/hud/totals.js';
 import {
   readAmountPairs,
   readNumField,
-  readPosition,
+  readPlacedPosition,
   readStockpileAmounts,
 } from '../../../src/data/snapshot/index.js';
 
@@ -47,7 +47,7 @@ function walkHud(snapshot: WorldSnapshot, player: number): HudModel {
       stockTotals.set(goodType, (stockTotals.get(goodType) ?? 0) + amount);
   };
   const nodeOf = (c: Readonly<Record<string, unknown>>): HalfCellNode | null => {
-    const p = readPosition(c);
+    const p = readPlacedPosition(c);
     return p === null ? null : nodeOfPosition(p.x as Fixed, p.y as Fixed);
   };
   const anchors: HalfCellNode[] = [];

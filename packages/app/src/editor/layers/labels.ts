@@ -1,7 +1,7 @@
 import { type ElevationField, isIndoorSettler, ONE, projectTile } from '@open-northland/render';
 import { entityById, indexesOf, type WorldSnapshot } from '@open-northland/sim';
 import { BitmapText, Container, Graphics, TextStyle } from 'pixi.js';
-import { positionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
+import { placedPositionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
 import {
   CENTRED,
   DROP_PX,
@@ -84,7 +84,7 @@ export function createLabelsLayer(deps: LabelsDeps): LabelsLayer {
     const things: LabelledThing[] = [];
     for (let i = 0; i < count; i++) {
       const thing = entityById(snapshot, found[i] ?? -1);
-      const at = thing === undefined ? undefined : positionOf(thing);
+      const at = thing === undefined ? undefined : placedPositionOf(thing);
       if (thing === undefined || at === undefined || isIndoorSettler(snapshot, thing.components)) continue;
       const label = labelOf(snapshot, thing);
       if (label === null) continue;

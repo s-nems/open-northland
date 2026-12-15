@@ -1,5 +1,11 @@
 import type { LoweredMapScript, MapDiplomacy } from '@open-northland/data';
-import { components, nodeOfPosition, positionOfNode, type WorldSnapshot } from '@open-northland/sim';
+import {
+  components,
+  nodeOfPosition,
+  positionOfNode,
+  type WorldSnapshot,
+  walkLegReach,
+} from '@open-northland/sim';
 import { positionOf, type SnapshotEntity } from '../../../game/snapshot/index.js';
 
 /** The stance the editor's world gives a pair of seats the map makes or leaves enemies; a map's friends
@@ -38,25 +44,27 @@ export function withoutEnemies(script: LoweredMapScript): LoweredMapScript {
   return { ...script, diplomacy };
 }
 
-/** `entity` drawn as it spawned, or itself where it acts in no drawn way. */
-function atRest(entity: SnapshotEntity): SnapshotEntity {
+/** `entity` drawn as it spawned at `tick`, or itself where it acts in no drawn way and walks no leg. */
+function atRest(entity: SnapshotEntity, tick: number): SnapshotEntity {
   const acting = ACTING.filter((name) => entity.components[name] !== undefined);
-  if (acting.length === 0) return entity;
+  const leg = walkLegReach(entity.components.Position) > 0;
+  if (acting.length === 0 && !leg) return entity;
   const rest: Record<string, unknown> = { ...entity.components };
   for (const name of acting) delete rest[name];
-  const position = positionOf(entity);
+  const position = positionOf(entity, tick);
   if (position !== undefined && acting.some((name) => WALKING.has(name))) {
     const { hx, hy } = nodeOfPosition(position.x, position.y);
     rest[components.Position.name] = positionOfNode(hx, hy);
-  }
+  } else if (position !== undefined && leg) rest[components.Position.name] = { x: position.x, y: position.y };
   return { id: entity.id, components: rest };
 }
 
 /**
  * `entities` with every person and animal standing as it spawned: in a match's first ticks a worker or an
  * animal sets off and a fighter may still meet a wild beast, and the editor's loop, which never steps the
- * world, would play that walk or that swing on the spot for ever.
+ * world, would play that walk or that swing on the spot for ever. A walker's leg is settled where it
+ * stands at `tick`, the snapshot's.
  */
-export function unitsAtRest(entities: WorldSnapshot['entities']): WorldSnapshot['entities'] {
-  return entities.map(atRest);
+export function unitsAtRest(entities: WorldSnapshot['entities'], tick: number): WorldSnapshot['entities'] {
+  return entities.map((entity) => atRest(entity, tick));
 }

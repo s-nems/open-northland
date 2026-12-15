@@ -10,7 +10,7 @@ import {
   TileBuckets,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { readNumField, readPosition } from './snapshot/index.js';
+import { readNumField, readPlacedPosition } from './snapshot/index.js';
 
 export interface OverlayPost {
   readonly id: number;
@@ -28,7 +28,7 @@ interface PostIndex {
 
 function readPost(entity: EntitySnapshot): OverlayPost | null {
   const signpost = entity.components.Signpost as { links?: readonly number[] } | undefined;
-  const position = readPosition(entity.components);
+  const position = readPlacedPosition(entity.components);
   const player = readNumField(entity.components, 'Owner', 'player');
   if (signpost === undefined || position === null || player === undefined) return null;
   return {

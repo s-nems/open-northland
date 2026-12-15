@@ -157,6 +157,6 @@ function targetPoint(
 ): { x: number; y: number } | null {
   if (target.kind === 'node') return projectNode(elevation, target.hx, target.hy);
   const entity = entityById(snapshot, target.ref);
-  const pos = entity === undefined ? null : readPosition(entity.components);
+  const pos = entity === undefined ? null : readPosition(entity.components, snapshot.tick);
   return pos === null ? null : projectTile(elevation, pos.x / ONE, pos.y / ONE);
 }

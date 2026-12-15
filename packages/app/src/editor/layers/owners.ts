@@ -1,7 +1,7 @@
 import { type ElevationField, isIndoorSettler, ONE, projectTile } from '@open-northland/render';
 import { entityById, indexesOf, type WorldSnapshot } from '@open-northland/sim';
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
-import { ownerPlayerOf, positionOf } from '../../game/snapshot/index.js';
+import { ownerPlayerOf, placedPositionOf } from '../../game/snapshot/index.js';
 import { seatInk } from '../shell/seat-ink.js';
 import { LABEL_FONT } from './map-label.js';
 import { placedThings, tilesOf } from './placed-things.js';
@@ -110,7 +110,7 @@ export function createOwnersLayer(
       for (let i = 0; i < count; i++) {
         const id = found[i] ?? -1;
         const thing = entityById(snapshot, id);
-        const at = thing === undefined ? undefined : positionOf(thing);
+        const at = thing === undefined ? undefined : placedPositionOf(thing);
         const player = thing === undefined ? undefined : ownerPlayerOf(thing);
         if (thing === undefined || at === undefined || player === undefined) continue;
         if (isIndoorSettler(snapshot, thing.components)) continue;

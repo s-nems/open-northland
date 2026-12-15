@@ -6,7 +6,7 @@ import {
   houseOf,
   isBuilding,
   ownerPlayerOf,
-  positionOf,
+  placedPositionOf,
 } from '../../game/snapshot/index.js';
 import { doorNode } from './building-points.js';
 import type { BuildingDoorInfoOf } from './door-badges.js';
@@ -23,7 +23,7 @@ export function computeConstructionSigns(
   const out: ConstructionSign[] = [];
   for (const e of entitiesWith(snapshot, 'UnderConstruction')) {
     if (!isBuilding(e)) continue;
-    const pos = positionOf(e);
+    const pos = placedPositionOf(e);
     if (pos === undefined) continue;
     const info = buildingInfoOf(buildingTypeOf(e), houseOf(e), buildingLevelOf(e));
     const player = ownerPlayerOf(e);

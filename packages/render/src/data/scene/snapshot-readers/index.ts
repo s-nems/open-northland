@@ -1,4 +1,4 @@
-export { readPosition } from '../../snapshot/index.js';
+export { readPlacedPosition, readPosition } from '../../snapshot/index.js';
 export { classify } from './classify.js';
 export { facingFromScreenHeading, facingTowardTile, readFacing } from './facing.js';
 export {

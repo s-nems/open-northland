@@ -12,7 +12,7 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { readHero, readSpecies, readStage } from '../scene/snapshot-readers/unit-readers.js';
-import { readNumField, readPosition } from '../snapshot/index.js';
+import { readNumField, readPlacedPosition } from '../snapshot/index.js';
 
 import { adjustInventory, inventoryAmounts, ownedInventoryOf } from './inventory.js';
 
@@ -124,7 +124,7 @@ function jobTypeOf(components: Components): number {
  * nothing but `Fixed` into it.
  */
 function nodeOf(components: Components): HalfCellNode | null {
-  const p = readPosition(components);
+  const p = readPlacedPosition(components);
   return p === null ? null : nodeOfPosition(p.x as Fixed, p.y as Fixed);
 }
 

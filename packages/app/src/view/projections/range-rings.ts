@@ -5,7 +5,7 @@ import {
   buildingTypeOf,
   houseOf,
   isBuilding,
-  positionOf,
+  placedPositionOf,
   type SnapshotEntity,
   settlerJobType,
   staffOf,
@@ -98,7 +98,7 @@ function employedFisherRing(
 ): RangeRing | undefined {
   const building = entityById(snapshot, workplace);
   const house = building === undefined ? undefined : houseOf(building);
-  const pos = building === undefined ? undefined : positionOf(building);
+  const pos = building === undefined ? undefined : placedPositionOf(building);
   if (house === undefined || pos === undefined) return undefined;
   const radiusNodes = systems.workplaceShoreSearchRadius(content, house, nodeOfPosition(pos.x, pos.y).hy);
   return { entity: workplace, radiusNodes, metric: 'manhattan', kind: 'work' };
@@ -106,7 +106,7 @@ function employedFisherRing(
 
 function defenceRing(content: ContentSet, e: SnapshotEntity): RangeRing | undefined {
   const house = houseOf(e);
-  const pos = positionOf(e);
+  const pos = placedPositionOf(e);
   if (house === undefined || pos === undefined) return undefined;
   const { hx, hy } = nodeOfPosition(pos.x, pos.y);
   const radiusNodes = systems.shelterFireRadius(content, house, hx, hy);

@@ -172,7 +172,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     ships.forEach((vehicle, i) => {
       const rule = rules[i];
       const e = entityById(snapshot, vehicle);
-      const position = e === undefined ? undefined : positionOf(e);
+      const position = e === undefined ? undefined : positionOf(e, snapshot.tick);
       const type = e === undefined ? undefined : vehicleTypeOf(e);
       const doorDistance = type?.passengerVector?.distance;
       if (rule === null || rule === undefined || position === undefined || type === undefined) return;
@@ -189,9 +189,10 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     const high = positionOfNode(around.col + radius, around.row + radius);
     const box: TileBox = { minX: low.x / ONE, minY: low.y / ONE, maxX: high.x / ONE, maxY: high.y / ONE };
     const hulls: Hull[] = [];
-    for (const e of positionedWithin(deps.snapshot(), box, [])) {
+    const snapshot = deps.snapshot();
+    for (const e of positionedWithin(snapshot, box, [])) {
       if (!isVehicle(e) || !isShip(e) || fleet.some((ship) => ship.vehicle === e.id)) continue;
-      const position = positionOf(e);
+      const position = positionOf(e, snapshot.tick);
       const type = vehicleTypeOf(e);
       if (position === undefined || type === undefined) continue;
       const { hx, hy } = nodeOfPosition(position.x, position.y);
@@ -303,7 +304,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     const units: FormationUnit[] = [];
     for (const vehicle of vehicles) {
       const e = entityById(snapshot, vehicle);
-      const position = e === undefined ? undefined : positionOf(e);
+      const position = e === undefined ? undefined : positionOf(e, snapshot.tick);
       if (position !== undefined)
         units.push({ ref: vehicle, ...tileToScreen(position.x / ONE, position.y / ONE) });
     }

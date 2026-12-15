@@ -6,7 +6,7 @@ import {
   buildingTypeOf,
   houseOf,
   ownerPlayerOf,
-  positionOf,
+  placedPositionOf,
 } from '../../game/snapshot/index.js';
 import { nodeBounds } from '../picking.js';
 import { buildingsIn } from './building-buckets.js';
@@ -42,7 +42,7 @@ export function computeRoadEntrances(
   const nodes = nodeBounds(mapSize);
   for (const e of buildingsIn(snapshot, box)) {
     if (ownerPlayerOf(e) !== owner) continue;
-    const pos = positionOf(e);
+    const pos = placedPositionOf(e);
     if (pos === undefined) continue;
     const info = buildingInfoOf(buildingTypeOf(e), houseOf(e), buildingLevelOf(e));
     if (info?.entered !== true || info.footprint?.door === undefined) continue;
