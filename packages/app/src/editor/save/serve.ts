@@ -28,6 +28,8 @@ import {
   type MapFileSuffix,
   MetaDocument,
   mayHoldRenamedName,
+  type ShapeCache,
+  shapeCache,
   storedMapOf,
 } from '@open-northland/map-format';
 import type { VersionKind } from '@open-northland/map-import/map-versions';
@@ -110,6 +112,9 @@ interface Session {
   /** The copy's terrains as saves encoded them: `changed` gives a scope a new terrain object on every
    *  change of its terrain, so a script's save encodes none again. */
   readonly encodings: TerrainEncodings;
+  /** The stored documents as the last save's check parsed them, which the next one reads again where
+   *  their text is the same. */
+  readonly shapes: ShapeCache;
 }
 
 /** A revision an export wrote into a file, and the key of the documents it held there. */
@@ -143,6 +148,7 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
         versionLost: false,
         handedOut: null,
         encodings: terrainEncodings(),
+        shapes: shapeCache(),
       };
       return;
     }
@@ -455,6 +461,7 @@ async function write(
   const record = editorRecord(map, save, sizes, order.revision, deps.now(), {
     names: session.names,
     release: order.stamp.release,
+    shapes: session.shapes,
   });
   const { store } = session.save;
   try {

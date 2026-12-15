@@ -9,9 +9,14 @@ import {
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { encodeLane } from '../../src/terrain/lanes.js';
+import { shapeCache } from '../../src/validate/shape.js';
+import { validateMap } from '../../src/validate/validate.js';
 import {
+  type Draft,
   draft,
+  filesOf,
   meta,
+  NAMES,
   originalMeta,
   PERSON,
   refusalsOf,
@@ -116,5 +121,24 @@ describe('shape stage', () => {
     const listed = meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
     const subMaps = { s1: subMap('s1', { terrain: terrain({ height: 0 }, 's1') }) };
     expect(refusalsOf(draft({ meta: listed, subMaps }))).toEqual(['shape.invalid @ s1/terrain height']);
+  });
+});
+
+describe('shape cache', () => {
+  it('reads an unchanged document from the last check, parses a changed one anew and keeps no refusal', () => {
+    const shapes = shapeCache();
+    const check = (map: Draft) => validateMap(filesOf(map), NAMES, undefined, shapes);
+    const first = check(draft());
+    const again = check(draft());
+    expect(again).toEqual(validateMap(filesOf(draft()), NAMES));
+    expect(again.map?.main.terrain).toBe(first.map?.main.terrain);
+    const moved = draft({ script: script({ units: [{ ...PERSON, hx: 2 }] }) });
+    const changed = check(moved);
+    expect(changed).toEqual(validateMap(filesOf(moved), NAMES));
+    expect(changed.map?.main.script).not.toBe(again.map?.main.script);
+    expect(changed.map?.main.terrain).toBe(first.map?.main.terrain);
+    const refused = draft({ script: script({ typeIds: [] }) });
+    for (let round = 0; round < 2; round++)
+      expect(check(refused)).toEqual(validateMap(filesOf(refused), NAMES));
   });
 });

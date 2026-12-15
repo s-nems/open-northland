@@ -354,6 +354,7 @@ export {
 export { unitlessPersonSeats } from './validate/playable.js';
 export { assetReferences, referenceRefusals } from './validate/references.js';
 export { scopesOf as validatedScopes } from './validate/scope.js';
+export { type ShapeCache, shapeCache } from './validate/shape.js';
 export { subMapReach } from './validate/sub-map-loops.js';
 export {
   type MapValidation,

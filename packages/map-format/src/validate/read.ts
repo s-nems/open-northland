@@ -261,6 +261,16 @@ function refuse<Reason extends RefusalReason>(
   return null;
 }
 
+/** The text `files` hold of the document `kind` of the main map or of `subMap`. */
+export function documentText(
+  files: MapFiles,
+  kind: MapDocumentKind,
+  subMap: SubMapId | null,
+): string | undefined {
+  if (subMap === null) return files.documents[kind];
+  return kind === 'meta' ? undefined : suppliedSubMaps(files).get(subMap)?.[kind];
+}
+
 /** The files of the sub-maps a copy holds; a room copy holds none. */
 function suppliedSubMaps(files: MapFiles): ReadonlyMap<string, DocumentTexts<SubMapDocumentKind>> {
   return files.copy === 'whole' ? files.subMaps : NO_SUB_MAPS;

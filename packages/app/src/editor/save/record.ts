@@ -6,6 +6,7 @@ import {
   MAP_FORMAT_VERSION,
   type MapContentNames,
   type MapFileSuffix,
+  type ShapeCache,
 } from '@open-northland/map-format';
 import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
 import {
@@ -18,6 +19,8 @@ import {
 export interface SaveCheckInputs {
   readonly names: MapContentNames;
   readonly release: string;
+  /** What the saves of one session parsed, kept for its next save. */
+  readonly shapes?: ShapeCache;
 }
 
 /** The files a save writes: its documents as UTF-8 and its assets. `keptEditor`, an editor's document
@@ -64,11 +67,16 @@ export function editorRecord(
       height: map.main.terrain.height,
       copyOf: map.meta.origin.copyOf?.map ?? null,
       binnedAt: null,
-      check: savedCheck({ copy: 'whole', ...save.saved.stored, assets: null }, checked.names, {
-        pack: DATA_PACK,
-        release: checked.release,
-        build: CLIENT_BUILD,
-      }),
+      check: savedCheck(
+        { copy: 'whole', ...save.saved.stored, assets: null },
+        checked.names,
+        {
+          pack: DATA_PACK,
+          release: checked.release,
+          build: CLIENT_BUILD,
+        },
+        checked.shapes,
+      ),
     },
   };
 }

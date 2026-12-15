@@ -13,6 +13,7 @@ import {
   mapStageRefusals,
   Release,
   readsMapFormat,
+  type ShapeCache,
   type StageRefusals,
   VALIDATION_STAGES,
   type ValidationStage,
@@ -134,14 +135,16 @@ export function inBin(record: Pick<InstalledMapRecord, 'editor'>): boolean {
 
 /**
  * What a save leaves `files`, an editor map's stored documents, to be: every stage the game's loader
- * refuses them at, as it reads them, assets left out, against the content `names`.
+ * refuses them at, as it reads them, assets left out, against the content `names`. `shapes` keeps
+ * what the check parsed for the next save of the same map.
  */
 export function savedCheck(
   files: Extract<MapFiles, { readonly copy: 'whole' }>,
   names: MapContentNames,
   stamp: CheckStamp,
+  shapes?: ShapeCache,
 ): SavedCheck {
-  return checkOf(validateMap(files, names), names, stamp);
+  return checkOf(validateMap(files, names, undefined, shapes), names, stamp);
 }
 
 /** What a build stamps a check with. */

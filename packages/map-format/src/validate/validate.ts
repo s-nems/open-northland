@@ -9,10 +9,17 @@ import { Findings, type MapRefusal, type MapWarning, type ValidationStage } from
 import { fitRefusals } from './fit.js';
 import { identityRefusals } from './identity.js';
 import { playableRefusals } from './playable.js';
-import { liftedDocuments, newerMapRefusals, parsedTexts, readDocuments, sizeRefusals } from './read.js';
+import {
+  documentText,
+  liftedDocuments,
+  newerMapRefusals,
+  parsedTexts,
+  readDocuments,
+  sizeRefusals,
+} from './read.js';
 import { referenceRefusals } from './references.js';
 import { scopesOf } from './scope.js';
-import { parseShapes } from './shape.js';
+import { parseShapes, type ShapeCache } from './shape.js';
 import { mapWarnings } from './warnings.js';
 
 /** What one stage refuses a map for: its first reasons, and at least how many more it has. The
@@ -50,14 +57,16 @@ const NO_WARNINGS: MapWarnings = { warnings: [], omittedWarnings: 0 };
  * Checks a map's files in the stages of the format, stopping at the first that refuses, against the
  * names of the running data pack; a map of an older format is lifted by `steps` first, and a renamed
  * name is read as the name it has now (`content.aliases`), in the documents it returns too. Never
- * throws on any input, and lists a bounded number of findings.
+ * throws on any input, and lists a bounded number of findings. `shapes` keeps the shape stage's
+ * outputs for the next check of the same map.
  */
 export function validateMap(
   files: MapFiles,
   content: MapContentNames,
   steps: readonly FormatStep[] = FORMAT_STEPS,
+  shapes?: ShapeCache,
 ): MapValidation {
-  const map = readMapDocuments(files, steps);
+  const map = readMapDocuments(files, steps, shapes);
   if ('stage' in map) return { ok: false, ...map, map: null, ...NO_WARNINGS };
 
   const named = currentNames(map, content.aliases);
@@ -71,11 +80,13 @@ export function validateMap(
 /**
  * A map's documents as their schemas parse them, a map of an older format lifted by `steps` first:
  * the stages of {@link validateMap} up to the shape stage, which read no content names, or the
- * refusals of the first that refuses. Never throws.
+ * refusals of the first that refuses. Never throws. `shapes` takes the output of a document whose text
+ * its last check parsed, in a map of the current format, where no step changed what the text says.
  */
 export function readMapDocuments(
   files: MapFiles,
   steps: readonly FormatStep[] = FORMAT_STEPS,
+  shapes?: ShapeCache,
 ): MapDocuments | StageRefusals {
   const unreadable = (stage: ValidationStage, refusals: Findings<MapRefusal>): StageRefusals => ({
     stage,
@@ -86,11 +97,17 @@ export function readMapDocuments(
   if (!newer.empty) return unreadable('version', newer);
   const oversize = sizeRefusals(files);
   if (!oversize.empty) return unreadable('size', oversize);
-  const lifted = liftedDocuments(parsedTexts(files), steps);
+  const parsed = parsedTexts(files);
+  const lifted = liftedDocuments(parsed, steps);
   if (lifted instanceof Findings) return unreadable('version', lifted);
   const read = readDocuments(lifted, files.copy);
   if (read instanceof Findings) return unreadable('parse', read);
-  const map = parseShapes(read);
+  const current = shapes !== undefined && lifted === parsed;
+  const map = parseShapes(
+    read,
+    current ? { cache: shapes, texts: (kind, subMap) => documentText(files, kind, subMap) } : undefined,
+  );
+  if (current) shapes.settle();
   return map instanceof Findings ? unreadable('shape', map) : map;
 }
 
