@@ -38,6 +38,37 @@ class FakeWorker {
   failToLoad(): void {
     for (const listener of this.listeners.get('error') ?? []) listener(new Event('error'));
   }
+  /** A message the worker posted could not be read on the page. */
+  failToRead(): void {
+    for (const listener of this.listeners.get('messageerror') ?? []) listener(new Event('messageerror'));
+  }
+}
+
+/** What a post of the world worker does on its way to the page. */
+type Delivery = 'read' | 'unreadable' | 'lost';
+
+/** Posts worlds as the world worker does: each after the world it posted last, whole after none and
+ *  after the page's `handover`. */
+function worldPoster(worker: FakeWorker) {
+  let posted: { readonly world: EditorWorld; readonly build: number } | null = null;
+  let builds = 0;
+  let read = 0;
+  return (world: EditorWorld, delivery: Delivery = 'read'): void => {
+    for (; read < worker.posted.length; read++)
+      if ((worker.posted[read] as { kind: string }).kind === 'handover') posted = null;
+    builds += 1;
+    const message: FromEditorWorld = {
+      kind: 'built',
+      delta: worldDelta(posted?.world ?? null, world),
+      base: posted?.build ?? null,
+      build: builds,
+      buildMs: 1,
+      log: [],
+    };
+    posted = { world, build: builds };
+    if (delivery === 'read') worker.answer(message);
+    else if (delivery === 'unreadable') worker.failToRead();
+  };
 }
 
 const SCRIPT = { players: [] } as unknown as LoweredMapScript;
@@ -61,9 +92,16 @@ const WORLD: EditorWorld = {
   resourceGraphics: new Int32Array(0),
   minimapObjects: { types: [], placements: new Int32Array(0) },
 };
+/** A world that differs from another in its pooled nodes and its ground's edges. */
+const worldOf = (pooled: number, edges: number): EditorWorld => ({
+  ...WORLD,
+  pooledNodes: Uint32Array.of(pooled),
+  groundEdges: Uint8Array.of(edges),
+});
 const built: FromEditorWorld = {
   kind: 'built',
   delta: worldDelta(null, WORLD),
+  base: null,
   build: 1,
   buildMs: 1,
   log: [],
@@ -142,6 +180,42 @@ describe("the editor world's host", () => {
     worker.answer({ kind: 'answer', id: 1, build: 1, answer: null });
     await expect(reach).resolves.toEqual({ build: 1, answer: null });
     await expect(networks).rejects.toThrow('no map');
+  });
+
+  it("holds the worker's world after a world it posted could not be read", () => {
+    const worlds: EditorWorld[] = [];
+    const { host, worker } = hostOf([{ terrain: null, script: SCRIPT, entities: null }], (world) =>
+      worlds.push(world),
+    );
+    const post = worldPoster(worker);
+    host.request();
+    post(worldOf(1, 1));
+    host.request();
+    post(worldOf(2, 2), 'unreadable');
+    host.request();
+    post(worldOf(3, 2));
+    expect(worlds.at(-1)).toEqual(worldOf(3, 2));
+  });
+
+  it('asks again for the world whole when a world arrives after one the page never got', () => {
+    const worlds: EditorWorld[] = [];
+    const { host, worker } = hostOf([{ terrain: null, script: SCRIPT, entities: null }], (world) =>
+      worlds.push(world),
+    );
+    const post = worldPoster(worker);
+    host.request();
+    post(worldOf(1, 1));
+    host.request();
+    post(worldOf(2, 2), 'lost');
+    post(worldOf(3, 2));
+    // The world built after the lost one is not shown, and the next goes whole.
+    expect(worlds).toEqual([worldOf(1, 1)]);
+    expect(worker.posted.slice(-2).map((message) => (message as { kind: string }).kind)).toEqual([
+      'handover',
+      'build',
+    ]);
+    post(worldOf(3, 2));
+    expect(worlds).toEqual([worldOf(1, 1), worldOf(3, 2)]);
   });
 
   it('tells a host the failure of a worker started ahead of it, which failed before the host listened', async () => {

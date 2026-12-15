@@ -32,7 +32,8 @@ export interface EditorWorldAnswer<A extends About> {
 }
 
 /** What the view posts its world's worker: the content once, then each world's documents, and its
- *  questions, each with its number; a view built anew that takes over a worker says so first. */
+ *  questions, each with its number; a view built anew that takes over a worker, or one that lost the
+ *  world posted last, hands over, which posts the next world whole. */
 export type ToEditorWorld =
   | ({ readonly kind: 'open' } & EditorWorldContent)
   | { readonly kind: 'handover' }
@@ -46,6 +47,9 @@ export type FromEditorWorld =
   | {
       readonly kind: 'built';
       readonly delta: EditorWorldDelta;
+      /** The number of the build whose world `delta` changes, null for a world whole: it applies only
+       *  onto that world. */
+      readonly base: number | null;
       /** The build's number, which the answers about the world name. */
       readonly build: number;
       readonly buildMs: number;
@@ -164,8 +168,9 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
   let disposed = false;
   let asked = 0;
   const builds = new WeakMap<EditorWorld, number>();
-  /** The world the worker posted last, which the next one's post changes. */
-  let received: EditorWorld | null = null;
+  /** The world the worker posted last with its build's number, which the next one's post changes; null
+   *  before the first and once the page lost track of it. */
+  let received: { readonly world: EditorWorld; readonly build: number } | null = null;
   /** The questions not yet answered, by number. */
   const unanswered = new Map<
     number,
@@ -196,11 +201,18 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
     deps.onFailure(error);
     next();
   };
+  /** Forgets the world the worker posted last and has it post the next whole, once a post may have
+   *  been lost. */
+  const resync = (): void => {
+    received = null;
+    post({ kind: 'handover' });
+  };
   port.listenFailure((error) => {
     if (disposed) return;
     // A worker that failed answers nothing it was asked.
     for (const { reject } of unanswered.values()) reject(error);
     unanswered.clear();
+    resync();
     fail(error);
   });
   port.listen((data, receiveMs) => {
@@ -215,6 +227,7 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
       return;
     }
     if (message.kind === 'fault') {
+      resync();
       fail(errorFromWire(message.fault.error));
       return;
     }
@@ -223,8 +236,19 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
       fail(errorFromWire(message.error));
       return;
     }
-    const world = appliedDelta(received, message.delta);
-    received = world;
+    if (message.base !== (received?.build ?? null)) {
+      // A change of a world this page never got: the documents are built again and posted whole.
+      resync();
+      if (building !== null && !waiting) {
+        waiting = true;
+        askedAt = sent.askedAt;
+      }
+      building = null;
+      next();
+      return;
+    }
+    const world = appliedDelta(received?.world ?? null, message.delta);
+    received = { world, build: message.build };
     const request = building;
     if (request === null) return;
     building = null;

@@ -24,8 +24,9 @@ let build: EditorWorldBuilder | null = null;
  *  build leaves the one before. */
 let builds = 0;
 let answering: number | null = null;
-/** The world posted last, which the next post carries its change from. */
-let posted: EditorWorld | null = null;
+/** The world posted last with its build's number, which the next post carries its change from; null
+ *  before the first and after a handover. */
+let posted: { readonly world: EditorWorld; readonly build: number } | null = null;
 /** The rest after the last message, which lets the builder's scratch go when no message came since. */
 let resting: ReturnType<typeof setTimeout> | undefined;
 
@@ -88,7 +89,9 @@ function receive(message: ToEditorWorld): void {
   }
   builds += 1;
   answering = builds;
-  const delta = worldDelta(posted, world);
-  posted = world;
-  post({ kind: 'built', delta, build: builds, buildMs: performance.now() - startMs, log: log() });
+  const delta = worldDelta(posted?.world ?? null, world);
+  const base = posted?.build ?? null;
+  post({ kind: 'built', delta, base, build: builds, buildMs: performance.now() - startMs, log: log() });
+  // Only once posted: a post that throws leaves the page the world before.
+  posted = { world, build: builds };
 }
