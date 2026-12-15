@@ -459,7 +459,7 @@ describe('a terrain graph patched from another', () => {
   it('labels land components first, then water ones, each class in the order of its first node', () => {
     for (let round = 0; round < ROUNDS; round++) {
       const graph = built(mapOf(randomLanes(rolls(round + 1))));
-      expect([...graph.componentLane()], `round ${round}`).toEqual(floodComponents(graph));
+      expect(Array.from(graph.componentLane()), `round ${round}`).toEqual(floodComponents(graph));
     }
   });
 
