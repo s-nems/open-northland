@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { Position } from '../../../src/components/index.js';
-import { type Fixed, fx, ONE } from '../../../src/core/fixed.js';
+import {
+  PathFollow,
+  PathRoute,
+  Position,
+  pathFollowRecord,
+  type Waypoint,
+} from '../../../src/components/index.js';
+import { type Fixed, fx, ONE, ZERO } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { World } from '../../../src/ecs/world.js';
-import { positionOfNode } from '../../../src/nav/halfcell.js';
-import { heldMoverNode, type NodeMoveFeed, watchNodeMoves } from '../../../src/systems/spatial/node-moves.js';
+import { nodeOfPosition, nodeWorldX, positionOfNode, positionXOfWorld } from '../../../src/nav/halfcell.js';
+import type { NodeId } from '../../../src/nav/terrain/index.js';
+import {
+  heldMoverNode,
+  mutFollowKeepingNode,
+  mutWalkerPosition,
+  type NodeMoveFeed,
+  watchNodeMoves,
+} from '../../../src/systems/spatial/node-moves.js';
 
 /** An east step far short of a half-cell node's width, so it never leaves the node's centre column. */
 const SUB_NODE_STEP = fx.div(ONE, fx.fromInt(16));
@@ -76,6 +89,48 @@ describe('watchNodeMoves', () => {
     drained(feed);
     placeAt(world, walker, 4, 2);
     expect(drained(feed)).toEqual([walker]);
+  });
+
+  it("hears a walker's step only when it moves the walker's node, reading a column step by its stops", () => {
+    const world = new World();
+    const walker = world.create();
+    // A column step from (6, 2) to (6, 4), passing the row it skips at half progress.
+    const from: Waypoint = { ...positionOfNode(6, 2), node: 0 as NodeId };
+    const to: Waypoint = { ...positionOfNode(6, 4), node: 1 as NodeId };
+    const beyond: Waypoint = { ...positionOfNode(6, 6), node: 2 as NodeId };
+    world.add(walker, Position, positionOfNode(6, 2));
+    world.add(walker, PathRoute, { waypoints: [from, to, beyond] });
+    world.add(walker, PathFollow, pathFollowRecord({ index: 1, legElapsed: 0, legCost: 0 }));
+    const feed = watchNodeMoves(world);
+    const positions = world.watchChanges([], [Position]);
+    const stepTo = (y: Fixed, push: Fixed): void => {
+      const was = { ...world.get(walker, Position) };
+      const p = { x: positionXOfWorld(fx.add(nodeWorldX(6, 2), push), y), y };
+      const moved = mutWalkerPosition(world, walker, was, p, from, to);
+      moved.x = p.x;
+      moved.y = p.y;
+    };
+    const span = fx.sub(to.y, from.y);
+
+    // Held east off the line short of the skipped row, where the position alone reads that row.
+    const short = fx.add(from.y, fx.div(fx.mul(span, fx.fromInt(15)), fx.fromInt(32)));
+    stepTo(short, fx.div(ONE, fx.fromInt(32)));
+    expect(nodeOfPosition(world.get(walker, Position).x, short).hy).toBe(3);
+    expect(drained(feed)).toEqual([]);
+    expect(positions.pending).toBe(true);
+    expect(world.mutationPending(walker)).toBe(true);
+    expect(world.verifyCaches()).toEqual([]);
+
+    stepTo(fx.add(from.y, fx.div(fx.mul(span, fx.fromInt(17)), fx.fromInt(32))), ZERO);
+    expect(drained(feed)).toEqual([walker]);
+    expect(world.verifyCaches()).toEqual([]);
+
+    // On the stop, advancing onto the next column step leaves the node as it is.
+    stepTo(to.y, ZERO);
+    expect(world.get(walker, Position)).toEqual({ x: to.x, y: to.y });
+    mutFollowKeepingNode(world, walker, true).index += 1;
+    expect(drained(feed)).toEqual([]);
+    expect(world.verifyCaches()).toEqual([]);
   });
 
   it('reports a node the shared pass missed', () => {

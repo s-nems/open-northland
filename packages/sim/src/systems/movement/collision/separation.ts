@@ -5,6 +5,7 @@ import { positionXOfWorld } from '../../../nav/halfcell.js';
 import { ROW_STEP, worldDistance, worldX } from '../../../nav/world-metric.js';
 import type { System } from '../../context.js';
 import { liveColumnStep } from '../../spatial/mover-node.js';
+import { mutWalkerPosition } from '../../spatial/node-moves.js';
 import { REFERENCE_PACE_PER_TICK, walkPacePerTick } from '../system.js';
 import { collectColliders, moverGoal, moverHeading } from './separation/colliders.js';
 import { SeparationGates } from './separation/gates.js';
@@ -61,6 +62,9 @@ const SOFT_PUSH_PACE_SHARE: Fixed = fx.div(ONE, fx.fromInt(2));
  * Approximation: headings within 60 degrees, and for distinct goals the neighbour twice as far along as across.
  */
 const CONVOY_ALIGNMENT_MIN: Fixed = fx.div(fx.fromInt(1), fx.fromInt(2));
+
+/** A mover's census Position, as the landing write's starting point. */
+const census: ScratchPoint = { x: ZERO, y: ZERO };
 
 /**
  * Resolves this tick's body overlaps, right after the MovementSystem; `bodies.ts` holds the tier model and
@@ -139,14 +143,18 @@ export const separationSystem: System = (world, ctx) => {
     // Mut only on a landed displacement, so a crowd standing in equilibrium does not churn the touched log.
     if (candidate.x !== px || candidate.y !== py) {
       const step = liveColumnStep(world, e);
-      if (gates.allowsLanding(candidate.x, candidate.y, step)) {
-        const moved = world.mut(e, Position);
+      let lands = true;
+      if (!gates.allowsLanding(candidate.x, candidate.y, step)) {
+        if (gates.allowsLanding(candidate.x, py, step)) candidate.y = py;
+        else if (gates.allowsLanding(px, candidate.y, step)) candidate.x = px;
+        else lands = false;
+      }
+      if (lands) {
+        census.x = px;
+        census.y = py;
+        const moved = mutWalkerPosition(world, e, census, candidate, step?.[0], step?.[1]);
         moved.x = candidate.x;
         moved.y = candidate.y;
-      } else if (gates.allowsLanding(candidate.x, py, step)) {
-        world.mut(e, Position).x = candidate.x;
-      } else if (gates.allowsLanding(px, candidate.y, step)) {
-        world.mut(e, Position).y = candidate.y;
       }
     }
 

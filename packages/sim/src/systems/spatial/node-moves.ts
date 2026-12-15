@@ -1,9 +1,17 @@
-import { PathFollow, PathRoute, Position } from '../../components/index.js';
+import {
+  PathFollow,
+  type PathFollowState,
+  PathRoute,
+  Position,
+  type PositionState,
+  type Waypoint,
+} from '../../components/index.js';
+import type { Fixed } from '../../core/fixed.js';
 import { ChangeFeed } from '../../ecs/change-feed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 import { HeldNodes, NO_NODE } from './held-nodes.js';
-import { moverNode, moverNodeNear } from './mover-node.js';
+import { moverNode, moverNodeNear, sameMoverNodeOnLeg } from './mover-node.js';
 
 /** The read side of a {@link NodeMoves} subscription: a {@link ChangeFeed} of node changes. */
 export interface NodeMoveFeed {
@@ -75,6 +83,27 @@ class NodeMoves {
   /** Whether a write to `e` waits for the next pass. */
   writePending(e: Entity): boolean {
     return this.writes.has(e);
+  }
+
+  /** `e`'s Position for a move from `was` to `p` on the leg from `from` to `to`, unheard by the pass when
+   *  `e` reads one node at both. With no write pending, the held node is `e`'s node at `was`, so the pass's
+   *  compare would find nothing to forward. */
+  mutPosition(
+    e: Entity,
+    was: { readonly x: Fixed; readonly y: Fixed },
+    p: { readonly x: Fixed; readonly y: Fixed },
+    from: Waypoint | undefined,
+    to: Waypoint | undefined,
+  ): PositionState {
+    if (!this.writes.has(e) && sameMoverNodeOnLeg(was, p, from, to)) {
+      return this.world.mutUnheardBy(e, Position, this.writes);
+    }
+    return this.world.mut(e, Position);
+  }
+
+  /** `e`'s PathFollow for a write that leaves its node as it is, unheard by the pass. */
+  mutFollowKeepingNode(e: Entity, seen: boolean): PathFollowState {
+    return this.world.mutUnheardBy(e, PathFollow, this.writes, seen);
   }
 
   subscribe(): NodeMoveFeed {
@@ -171,6 +200,35 @@ export function heldMoverNode(world: World, e: Entity): Readonly<HalfCellNode> {
   held.hx = moves.heldHx(e);
   held.hy = moves.heldHy(e);
   return held;
+}
+
+/**
+ * `world.mut(e, Position)` for walker `e` moving from its stored Position `was` to `p` on the leg from stop
+ * `from` to stop `to` (its route's stops before and at its follow index): the node-moves pass hears the
+ * write only when it may move `e`'s node, so a step inside a node costs the pass nothing.
+ */
+export function mutWalkerPosition(
+  world: World,
+  e: Entity,
+  was: { readonly x: Fixed; readonly y: Fixed },
+  p: { readonly x: Fixed; readonly y: Fixed },
+  from: Waypoint | undefined,
+  to: Waypoint | undefined,
+): PositionState {
+  const moves = byWorld.get(world);
+  return moves === undefined ? world.mut(e, Position) : moves.mutPosition(e, was, p, from, to);
+}
+
+/**
+ * `world.mut(e, PathFollow)`, or `world.mutUnseen` without `seen`, for a write that leaves walker `e`'s
+ * node as it is, which the node-moves pass does not hear: of its leg counters alone, which no node reads,
+ * or an advance of its follow index while it stands exactly on the stop it advances past, whose node it
+ * reads under either leg.
+ */
+export function mutFollowKeepingNode(world: World, e: Entity, seen: boolean): PathFollowState {
+  const moves = byWorld.get(world);
+  if (moves !== undefined) return moves.mutFollowKeepingNode(e, seen);
+  return seen ? world.mut(e, PathFollow) : world.mutUnseen(e, PathFollow);
 }
 
 /** A new feed of the entities whose node changed from now on, shared with every other

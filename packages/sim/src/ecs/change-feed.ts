@@ -139,6 +139,16 @@ export class ChangeFeeds {
     recordAll(this.values[component.id], entity);
   }
 
+  /** {@link valueWritten} for every feed but `unheard`. */
+  valueWrittenPast(component: Component<unknown>, entity: Entity, unheard: ChangeFeed): void {
+    const feeds = this.values[component.id];
+    if (feeds === undefined) return;
+    for (let i = 0; i < feeds.length; i++) {
+      const feed = feeds[i];
+      if (feed !== unheard) feed?.record(entity);
+    }
+  }
+
   /** A bulk fill that names no entity, such as a restore, invalidates every feed watching `component`. */
   storeReplaced(component: Component<unknown>): void {
     for (const feed of this.membership[component.id] ?? []) feed.lose();

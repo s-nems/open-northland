@@ -194,6 +194,30 @@ export class World {
     return v;
   }
 
+  /**
+   * {@link mut} for a write `feed` need not hear, its reader having checked that the write leaves the
+   * answer it derives from the value as it was: logged on every other channel, and with `seen` false
+   * kept off the touched log as {@link mutUnseen} keeps it. A write the reader misjudges leaves it
+   * stale, which its `verifyCaches` verifier reports.
+   */
+  mutUnheardBy<T>(entity: Entity, component: Component<T>, feed: ChangeFeed, seen = true): T {
+    const store = this.storeOf(component);
+    const slot = store === undefined ? ABSENT_SLOT : store.slotOf(entity);
+    const v = store?.valueAt(slot);
+    if (store === undefined || v === undefined) return missing(entity, component);
+    store.setRevisionAt(
+      slot,
+      seen
+        ? this.touched.record(entity, component as Component<unknown>, false)
+        : this.touched.recordUnlisted(),
+    );
+    this.mutations?.componentWritten(component as Component<unknown>, entity);
+    this.componentValueGenerations[component.id] = (this.componentValueGenerations[component.id] ?? 0) + 1;
+    this.valueJournals.record(component as Component<unknown>, entity);
+    this.changeFeeds.valueWrittenPast(component as Component<unknown>, entity, feed);
+    return v;
+  }
+
   /** The value-write channels {@link tryMut} logs beside the revision and touch. */
   private recordValueWrite(component: Component<unknown>, entity: Entity): void {
     this.componentValueGenerations[component.id] = (this.componentValueGenerations[component.id] ?? 0) + 1;

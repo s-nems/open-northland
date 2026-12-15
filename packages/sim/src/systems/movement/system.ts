@@ -33,6 +33,7 @@ import {
 } from '../lifecycle/needs/index.js';
 import { locomotionOf } from '../readviews/index.js';
 import { anotherSystemOwns } from '../settlers/action-owner.js';
+import { mutFollowKeepingNode, mutWalkerPosition } from '../spatial/node-moves.js';
 import { clearNavState, dropPath } from './nav-state.js';
 import { emptyLegMeasure, measureLeg, stepAlongLeg, stepTowardPoint } from './stepping.js';
 import { beginWalkTurn, finishWalkTurn } from './turning.js';
@@ -139,7 +140,7 @@ export const movementSystem: System = (world, ctx) => {
           ? walkHumanLeg(world, ctx, front, e, pf, write, stops, p, target, facing, onFirstStop)
           : walkPeriodicLeg(world, ctx, e, pf, write, stops, p, target, period);
       if (p.x !== stored.x || p.y !== stored.y) {
-        const moved = world.mut(e, Position);
+        const moved = mutWalkerPosition(world, e, stored, p, stops[pf.index - 1], target);
         moved.x = p.x;
         moved.y = p.y;
       }
@@ -164,11 +165,11 @@ export const movementSystem: System = (world, ctx) => {
         break;
       }
       // Read views carry the stop a walker without a turn heading faces, so only its advance is logged
-      // for them.
+      // for them. It stands on `target`, the stop it advances past.
       let next: FollowState;
       if (facing === undefined && !world.has(e, WalkFacing)) {
         const faced = stops[pf.index + 1];
-        next = world.mut(e, PathFollow);
+        next = mutFollowKeepingNode(world, e, true);
         write.follow = next;
         next.towardX = faced?.x;
         next.towardY = faced?.y;
@@ -218,13 +219,14 @@ type WalkFacingState = NonNullable<(typeof WalkFacing)['__value']>;
 
 /** A walker's {@link PathFollow} write handle for the tick, acquired at its first change, so the tick's
  *  field updates log one write. A leg-counter change acquires it unseen, since no read view carries
- *  those; a waypoint advance swaps in the logged handle, which later changes that tick reuse. */
+ *  those; a waypoint advance swaps in the logged handle, which later changes that tick reuse. Neither
+ *  moves the walker's node (`mutFollowKeepingNode`). */
 interface FollowWrite {
   follow: FollowState | undefined;
 }
 
 function writableFollow(world: World, e: Entity, write: FollowWrite): FollowState {
-  write.follow ??= world.mutUnseen(e, PathFollow);
+  write.follow ??= mutFollowKeepingNode(world, e, false);
   return write.follow;
 }
 

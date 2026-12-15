@@ -21,13 +21,16 @@ export function liveColumnStep(world: World, e: Entity): readonly [Waypoint, Way
 /** Whether `e` walks a column step now, its stops written into {@link step}. Read off the stops' positions,
  *  which are their nodes' centres, so it needs no terrain. */
 function readColumnStep(world: World, e: Entity): boolean {
+  const follow = world.tryGet(e, PathFollow);
+  if (follow === undefined) return holdColumnStep(undefined, undefined);
+  const stops = world.tryGet(e, PathRoute)?.waypoints;
+  return holdColumnStep(stops?.[follow.index - 1], stops?.[follow.index]);
+}
+
+/** Whether the leg from `from` to `to` is a column step, its stops written into {@link step}. */
+function holdColumnStep(from: Waypoint | undefined, to: Waypoint | undefined): boolean {
   step.from = null;
   step.to = null;
-  const follow = world.tryGet(e, PathFollow);
-  if (follow === undefined) return false;
-  const stops = world.tryGet(e, PathRoute)?.waypoints;
-  const from = stops?.[follow.index - 1];
-  const to = stops?.[follow.index];
   if (from === undefined || to === undefined) return false;
   if (Math.abs(fx.sub(to.y, from.y)) !== COLUMN_STEP_SPAN) return false;
   if (worldX(from.x, from.y) !== worldX(to.x, to.y)) return false;
@@ -86,6 +89,28 @@ export function moverNodeNear(
     return read;
   }
   return locatedMoverNode(e, p, onColumnStep);
+}
+
+/**
+ * Whether a mover walking the leg from stop `from` to stop `to` (its route's stops before and at its follow
+ * index, undefined where it has none) reads one {@link moverNode} at `a` and at `b`, read off those stops
+ * instead of its components and with no per-entity memo.
+ */
+export function sameMoverNodeOnLeg(
+  a: { readonly x: Fixed; readonly y: Fixed },
+  b: { readonly x: Fixed; readonly y: Fixed },
+  from: Waypoint | undefined,
+  to: Waypoint | undefined,
+): boolean {
+  if (holdColumnStep(from, to) && from !== undefined && to !== undefined) {
+    return columnStepStopAt(from, to, a.y) === columnStepStopAt(from, to, b.y);
+  }
+  const hx = nodeHxOfPosition(a.x, a.y);
+  const hy = nodeHyOfPosition(a.x, a.y);
+  return (
+    insideNodeCore(b.x, b.y, hx, hy) ||
+    (nodeHxOfPosition(b.x, b.y) === hx && nodeHyOfPosition(b.x, b.y) === hy)
+  );
 }
 
 /** {@link moverNode} after {@link readColumnStep}, its stops in {@link step} when `onColumnStep`. */
