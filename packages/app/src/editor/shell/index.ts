@@ -1001,6 +1001,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   top.library.addEventListener('click', showLibrary);
 
   function openStage(next: StageId): void {
+    // The address first, while the page stands laid out: rewriting it makes the browser lay out what
+    // changed since.
+    deps.onStage(next);
     menus.closePopovers();
     // A stage's tool lets go of the map before a pick of the stage it leaves is cancelled.
     if (next !== 'objects') objects.left();
@@ -1028,7 +1031,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (next === 'players' && entering) players.opened();
     if (next === 'texts' && entering) texts.opened();
     keepKeyboard();
-    deps.onStage(next);
   }
 
   /** A control the stage switch hid, a link of the stage left or the trail's way back, gives the keyboard
