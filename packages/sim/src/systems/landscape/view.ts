@@ -1,4 +1,4 @@
-import { footprintCellDx } from '@open-northland/data';
+import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import { LandscapeResource, landscapeEditState, landscapeRevision } from '../../components/landscape.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, hexDistance } from '../../nav/halfcell.js';
@@ -459,26 +459,50 @@ function countPlacement(
 ): void {
   const type = types.get(typeId);
   if (type === undefined) return;
-  const terrain = counts.terrain;
   const blocks = placementBlockCells(type, level);
-  for (const [channel, cells, held, members] of [
-    ['walk', blocks.walk, counts.walk, counts.walkCells],
-    ['build', blocks.build, counts.build, counts.buildCells],
-  ] as const) {
-    for (const cell of cells) {
-      const hx = anchorHx + footprintCellDx(anchorHy, cell);
-      const hy = anchorHy + cell.dy;
-      if (!terrain.inBounds(hx, hy)) continue;
-      const node = terrain.nodeAt(hx, hy);
-      const next = (held[node] ?? 0) + delta;
-      held[node] = next;
-      const entered = next === 1 && delta === 1;
-      const left = next === 0;
-      if (!entered && !left) continue;
-      if (entered) members.add(node);
-      else members.delete(node);
-      changes?.push({ node, channel, entered });
-    }
+  // Each channel through its own call rather than a list of the two: a map's first world counts every
+  // placement once, before this is optimized.
+  countCells(counts, 'walk', blocks.walk, counts.walk, counts.walkCells, anchorHx, anchorHy, delta, changes);
+  countCells(
+    counts,
+    'build',
+    blocks.build,
+    counts.build,
+    counts.buildCells,
+    anchorHx,
+    anchorHy,
+    delta,
+    changes,
+  );
+}
+
+/** {@link countPlacement} of one channel's cells. */
+function countCells(
+  counts: BlockCounts,
+  channel: 'walk' | 'build',
+  cells: readonly FootprintCell[],
+  held: Uint16Array,
+  members: Set<NodeId>,
+  anchorHx: number,
+  anchorHy: number,
+  delta: 1 | -1,
+  changes: LandscapeBlockChange[] | null,
+): void {
+  const terrain = counts.terrain;
+  for (let at = 0; at < cells.length; at++) {
+    const cell = cells[at] as FootprintCell;
+    const hx = anchorHx + footprintCellDx(anchorHy, cell);
+    const hy = anchorHy + cell.dy;
+    if (!terrain.inBounds(hx, hy)) continue;
+    const node = terrain.nodeAt(hx, hy);
+    const next = (held[node] ?? 0) + delta;
+    held[node] = next;
+    const entered = next === 1 && delta === 1;
+    const left = next === 0;
+    if (!entered && !left) continue;
+    if (entered) members.add(node);
+    else members.delete(node);
+    changes?.push({ node, channel, entered });
   }
 }
 
@@ -605,16 +629,25 @@ export function eachLandscapeBlockCell(
   ) => {
     if (resourceBacked || removed.has(id)) return;
     const type = authored.types.get(typeId);
-    const blocks = type === undefined ? undefined : placementBlockCells(type, level);
-    for (const [cells, channel] of [
-      [blocks?.walk ?? [], 'walk'],
-      [blocks?.build ?? [], 'build'],
-    ] as const) {
-      for (const cell of cells) {
-        const hx = x + footprintCellDx(y, cell);
-        const hy = y + cell.dy;
-        if (terrain.inBounds(hx, hy)) visit(terrain.nodeAt(hx, hy), channel, typeId);
-      }
+    if (type === undefined) return;
+    const blocks = placementBlockCells(type, level);
+    visitCells(blocks.walk, 'walk', typeId, x, y);
+    visitCells(blocks.build, 'build', typeId, x, y);
+  };
+  // Indexed, each channel through its own call: a map's first world visits every placement once, before
+  // this is optimized.
+  const visitCells = (
+    cells: readonly FootprintCell[],
+    channel: 'walk' | 'build',
+    typeId: number,
+    x: number,
+    y: number,
+  ) => {
+    for (let at = 0; at < cells.length; at++) {
+      const cell = cells[at] as FootprintCell;
+      const hx = x + footprintCellDx(y, cell);
+      const hy = y + cell.dy;
+      if (terrain.inBounds(hx, hy)) visit(terrain.nodeAt(hx, hy), channel, typeId);
     }
   };
   const p = authored.placements;
