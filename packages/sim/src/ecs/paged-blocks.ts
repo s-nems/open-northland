@@ -87,7 +87,7 @@ export class PagedBlocks {
   private newBlock(): number {
     const block = this.blockCount++;
     if (this.blockCount > this.counts.length) {
-      const capacity = this.counts.length * 2;
+      const capacity = grownBlockCapacity(this.counts.length);
       const counts = new Int32Array(capacity);
       counts.set(this.counts);
       this.counts = counts;
@@ -95,6 +95,15 @@ export class PagedBlocks {
     }
     return block;
   }
+}
+
+/** Blocks past which the capacity grows by a quarter rather than doubling: every owner sizes its buffers
+ *  by the block capacity, and a late game's thousands of blocks would otherwise hold up to as many unused
+ *  ones. Growth stays amortized, at a copy every quarter more blocks. */
+const DOUBLING_BLOCK_LIMIT = 256;
+
+function grownBlockCapacity(capacity: number): number {
+  return capacity < DOUBLING_BLOCK_LIMIT ? capacity * 2 : capacity + (capacity >> 2);
 }
 
 /** `table` with room for `page`: doubled while typed, a sparse array of the same blocks past the limit. */
