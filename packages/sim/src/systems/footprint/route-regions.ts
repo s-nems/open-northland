@@ -1,3 +1,4 @@
+import { HEX_EDGE_COUNT } from '@open-northland/data';
 import { stepCache } from '../../ecs/step-caches.js';
 import type { World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
@@ -210,7 +211,7 @@ export class RouteRegions {
    *  one pass, so a pocket is flooded once until a flip retires it, and open ground accretes swept
    *  patches that later floods join and stop at. */
   private regionOf(node: NodeId, blocked: BlockOverlay): number {
-    const { terrain, labels, stamps, epoch, queue, gate, steps, retired } = this.cache;
+    const { terrain, labels, stamps, epoch, queue, gate, retired } = this.cache;
     const known = labels[node];
     if (stamps[node] === epoch && known !== undefined && (known < 0 || retired[known] === 0)) return known;
     terrain.resetGate(gate, 'land', blocked, NO_READMITTED);
@@ -220,6 +221,9 @@ export class RouteRegions {
     labels[node] = PENDING_REGION;
     let expanded = 0;
     let sealed = true;
+    // The gate's lane read in place, in the canonical edge order a step list keeps: a flood reads only
+    // where each step leads.
+    const lane = gate.lane;
     // Reuse the queue backing store; only its active prefix belongs to this flood.
     for (let cursor = 0; cursor < queued; cursor++) {
       const cur = queue[cursor];
@@ -229,9 +233,13 @@ export class RouteRegions {
         break;
       }
       expanded += 1;
-      terrain.stepsIntoAt(cur, terrain.yOf(cur), gate, steps);
-      for (let i = 0; i < steps.length && sealed; i++) {
-        const next = steps.at(i).node;
+      const open = lane[cur] ?? 0;
+      if (open === 0) continue;
+      const offsets = terrain.stepOffsets(terrain.yOf(cur));
+      for (let edge = 0; edge < HEX_EDGE_COUNT && sealed; edge++) {
+        if ((open & (1 << edge)) === 0) continue;
+        const next = (cur + (offsets[edge] ?? 0)) as NodeId;
+        if (gate.closes(next)) continue;
         const label = labels[next];
         if (stamps[next] === epoch && label !== undefined && (label < 0 || retired[label] === 0)) {
           if (label !== PENDING_REGION) sealed = false; // joined a labeled region, which is open
