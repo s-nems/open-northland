@@ -286,7 +286,7 @@ export function nearestStoreHolding(
 
 /** {@link nearestStoreHolding} under `goodsGate`, the fetcher's gate already met with the goods-search
  *  limit at `here` ({@link TargetBands.goodsGate}), for a caller that reads that gate once for many goods.
- *  An owned fetcher's field is first narrowed to the side's lending stores filed near the gate, as
+ *  An owned fetcher's field is first narrowed to the side's stores filed near the gate, as
  *  {@link storeHoldingMayLieIn} tests them, and a few are scanned exactly instead of sweeping every ring
  *  of the gate: such a search mostly finds nothing. */
 export function nearestStoreHoldingWithin(
@@ -327,14 +327,15 @@ export function nearestStoreHoldingWithin(
   // Mostly none: the stock lies outside the gate, and the search ends before its filter is made.
   if (filed === 0) return null;
   const lends = verdicts ?? holdsUnclaimed(world, bands.ctx, supply, goodType, fetcher);
-  const count = keepLenders(filed, lends);
-  if (count === 0) return null;
-  // Past the ring search's own linear threshold its rings answer, with the identical winner.
-  if (count > RING_MIN_BUCKETS) {
+  // Both scans ask `lends` only of a store that could still beat the best one so far.
+  if (filed > RING_MIN_BUCKETS) {
+    // Past the ring search's own linear threshold its rings answer, with the identical winner; a field
+    // without a lender ends before the sweep.
+    if (!anyLends(filed, lends)) return null;
     return holders.nearest(here, rank, lends, goodsGate, avoid, sameSideAs(world, owner))?.entity ?? null;
   }
-  sortAscending(narrowedField, count);
-  return holders.nearestAmong(narrowedField, count, here, rank, lends, goodsGate, avoid)?.entity ?? null;
+  sortAscending(narrowedField, filed);
+  return holders.nearestAmong(narrowedField, filed, here, rank, lends, goodsGate, avoid)?.entity ?? null;
 }
 
 /** The stores {@link nearestStoreHolding} weighs for an owned fetcher, ranked as {@link
@@ -359,21 +360,16 @@ export function storesHoldingRanked(
   const filed = storesFiledNear(holders, owner, goodsGate);
   if (filed === 0) return [];
   const lends = holdsUnclaimed(world, bands.ctx, supply, goodType, owner);
-  const count = keepLenders(filed, lends);
   // The ranking orders by entity id too, so the field needs no sort.
-  return holders.rankedAmong(narrowedField, count, here, rank, lends, goodsGate, avoid);
+  return holders.rankedAmong(narrowedField, filed, here, rank, lends, goodsGate, avoid);
 }
 
-/** Keep the first `count` stores of {@link narrowedField} that `lends` passes, in order, and return how
- *  many those are. */
-function keepLenders(count: number, lends: (store: Entity) => typeof QUALIFIES | null): number {
-  const near = narrowedField;
-  let lenders = 0;
+/** Whether `lends` passes any of the first `count` stores of {@link narrowedField}. */
+function anyLends(count: number, lends: StoreLends): boolean {
   for (let i = 0; i < count; i++) {
-    const store = near[i] as Entity;
-    if (lends(store) !== null) near[lenders++] = store;
+    if (lends(narrowedField[i] as Entity) !== null) return true;
   }
-  return lenders;
+  return false;
 }
 
 /** {@link storesFiledNear}'s list, reused at a count rather than a length, so its storage stays put. */
