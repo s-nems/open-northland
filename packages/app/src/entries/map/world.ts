@@ -175,7 +175,9 @@ export function buildMapWorld(options: MapWorldOptions): MapWorld {
   const { sim, kind } = runWorld(options, terrain);
   setupPlacementTribes(sim, options.playerRoster);
   applySessionRules(sim, options);
-  const { harvestablePlacements, pooledPlacements } = spawnHarvestables(sim, options);
+  const { harvestablePlacements, pooledPlacements } = sim.world.deferChangeFeeds(() =>
+    spawnHarvestables(sim, options),
+  );
   sim.step();
   if (options.stepped !== false) warmWorldIndexes(sim);
   enableScript(sim, options);

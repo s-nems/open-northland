@@ -16,6 +16,10 @@ const INITIAL_FEED_CAPACITY = 64;
  * buffers that swap on drain and keep their capacity, so a steady writer allocates nothing per tick.
  */
 export class ChangeFeed {
+  /** The registry whose deferred writes this feed must take before a read; null for a feed its owner
+   *  records directly. */
+  constructor(private readonly registry: ChangeFeeds | null = null) {}
+
   private entities = new Int32Array(INITIAL_FEED_CAPACITY);
   /** The last drained buffer, emptied and reused by the next drain. */
   private spare = new Int32Array(INITIAL_FEED_CAPACITY);
@@ -58,17 +62,20 @@ export class ChangeFeed {
 
   /** Forget the entries, marking the feed overflowed: its reader can no longer replay them. */
   lose(): void {
+    this.registry?.handOver();
     this.release(this.entities, this.count);
     this.overflowed = true;
     this.count = 0;
   }
 
   get pending(): boolean {
+    this.registry?.handOver();
     return this.overflowed || this.count > 0;
   }
 
   /** Whether `entity` is pending: recorded since the last drain, or any entity after an overflow. */
   has(entity: Entity): boolean {
+    this.registry?.handOver();
     if (this.overflowed) return true;
     const word = entity >>> WORD_SHIFT;
     return word < this.held.length && ((this.held[word] as number) & (1 << (entity & BIT_MASK))) !== 0;
@@ -77,6 +84,7 @@ export class ChangeFeed {
   /** Hand every recorded entity to `visit` without draining, for a verifier that must tell a known
    *  pending change from staleness. Returns true instead when entries were lost to an overflow. */
   peek(visit: (entity: Entity) => void): boolean {
+    this.registry?.handOver();
     if (!this.overflowed) for (let i = 0; i < this.count; i++) visit(this.entities[i] as Entity);
     return this.overflowed;
   }
@@ -85,6 +93,7 @@ export class ChangeFeed {
    *  `consume` causes lands in the next drain. Returns true instead when entries were lost to an
    *  overflow, so the reader must rebuild from the stores. */
   drain(consume: (entity: Entity) => void): boolean {
+    this.registry?.handOver();
     const { entities, count, overflowed } = this;
     this.entities = this.spare;
     this.spare = entities;
@@ -117,26 +126,48 @@ function grownBits(bits: Uint32Array<ArrayBuffer>, word: number): Uint32Array<Ar
   return next;
 }
 
+const NO_FEEDS: ReadonlySet<ChangeFeed> = new Set();
+const NO_WATCHERS: readonly ChangeFeed[] = [];
+
+/** A deferred write's kind, the low bit of its code beside the component id. */
+const MEMBERSHIP_WRITE = 0;
+const VALUE_WRITE = 1;
+const WRITE_KIND_BITS = 1;
+
 /** Each component's watching feeds, indexed by {@link Component.id}. */
 export class ChangeFeeds {
   private readonly membership: Array<ChangeFeed[] | undefined> = [];
   private readonly values: Array<ChangeFeed[] | undefined> = [];
+  /** While {@link defer} holds them, the watched writes in order: each write's component id and kind as
+   *  one code, then its entity. */
+  private deferred: number[] | null = null;
+  /** The log a hand-over emptied, reused by the next one. */
+  private spareLog: number[] = [];
+  private deferrals = 0;
 
   watch(
     feed: ChangeFeed,
     membership: readonly Component<unknown>[],
     values: readonly Component<unknown>[],
   ): void {
+    // A feed records only the writes made after it starts watching.
+    this.handOver();
     for (const c of membership) addFeed(this.membership, c, feed);
     for (const c of values) addFeed(this.values, c, feed);
   }
 
   membershipChanged(component: Component<unknown>, entity: Entity): void {
-    recordAll(this.membership[component.id], entity);
+    const feeds = this.membership[component.id];
+    if (feeds === undefined) return;
+    if (this.deferred === null) recordAll(feeds, entity);
+    else this.deferred.push((component.id << WRITE_KIND_BITS) | MEMBERSHIP_WRITE, entity);
   }
 
   valueWritten(component: Component<unknown>, entity: Entity): void {
-    recordAll(this.values[component.id], entity);
+    const feeds = this.values[component.id];
+    if (feeds === undefined) return;
+    if (this.deferred === null) recordAll(feeds, entity);
+    else this.deferred.push((component.id << WRITE_KIND_BITS) | VALUE_WRITE, entity);
   }
 
   /** {@link valueWritten} for every feed but `unheard`. */
@@ -153,6 +184,94 @@ export class ChangeFeeds {
   storeReplaced(component: Component<unknown>): void {
     for (const feed of this.membership[component.id] ?? []) feed.lose();
     for (const feed of this.values[component.id] ?? []) feed.lose();
+  }
+
+  /** Hold the watched writes from now on, until the matching {@link resume}; a feed read meanwhile takes
+   *  them first. */
+  defer(): void {
+    this.deferrals++;
+    this.deferred ??= [];
+  }
+
+  /** Hand the held writes over, and once every deferral resumed record each write as it comes again. */
+  resume(): void {
+    this.handOver();
+    if (--this.deferrals === 0) this.deferred = null;
+  }
+
+  /**
+   * Record the held writes into their feeds, leaving the deferral on. A feed whose writes include more
+   * distinct entities of one store than {@link CHANGE_FEED_LIMIT} would overflow on them in order, so it
+   * overflows at once instead; every other feed records them in write order.
+   */
+  handOver(): void {
+    const writes = this.deferred;
+    if (writes === null || writes.length === 0) return;
+    // Swapped out first: a feed's own overflow hands over again, which must find nothing left.
+    this.deferred = this.spareLog;
+    const overflowing = writes.length > 2 * CHANGE_FEED_LIMIT ? this.overflowingFeeds(writes) : NO_FEEDS;
+    overflowing.forEach((feed) => {
+      feed.lose();
+    });
+    /** Per write code, the feeds left to record its writes. */
+    const recording: Array<readonly ChangeFeed[] | undefined> = [];
+    for (let at = 0; at < writes.length; at += 2) {
+      const code = writes[at] as number;
+      let feeds = recording[code];
+      if (feeds === undefined) {
+        const watching = this.feedsOf(code) ?? NO_WATCHERS;
+        feeds = overflowing.size === 0 ? watching : watching.filter((feed) => !overflowing.has(feed));
+        recording[code] = feeds;
+      }
+      const entity = writes[at + 1] as Entity;
+      for (let i = 0; i < feeds.length; i++) (feeds[i] as ChangeFeed).record(entity);
+    }
+    writes.length = 0;
+    this.spareLog = writes;
+  }
+
+  /** The feeds `writes` holds more distinct entities of one store for than a feed keeps. */
+  private overflowingFeeds(writes: readonly number[]): ReadonlySet<ChangeFeed> {
+    const overflowing = new Set<ChangeFeed>();
+    const codes = new Set<number>();
+    for (let at = 0; at < writes.length; at += 2) codes.add(writes[at] as number);
+    const seen = new DistinctEntities();
+    codes.forEach((code) => {
+      const feeds = this.feedsOf(code);
+      if (feeds !== undefined && seen.count(writes, code) > CHANGE_FEED_LIMIT)
+        for (const feed of feeds) overflowing.add(feed);
+    });
+    return overflowing;
+  }
+
+  private feedsOf(code: number): ChangeFeed[] | undefined {
+    const id = code >>> WRITE_KIND_BITS;
+    return (code & VALUE_WRITE) === VALUE_WRITE ? this.values[id] : this.membership[id];
+  }
+}
+
+/** Counts the distinct entities of one write code in a deferred write log, a bit per entity id. */
+class DistinctEntities {
+  private bits = new Uint32Array(0);
+
+  count(writes: readonly number[], code: number): number {
+    let distinct = 0;
+    for (let at = 0; at < writes.length; at += 2) {
+      if (writes[at] !== code) continue;
+      const entity = writes[at + 1] as number;
+      const word = entity >>> WORD_SHIFT;
+      if (word >= this.bits.length) this.bits = grownBits(this.bits, word);
+      const bit = 1 << (entity & BIT_MASK);
+      if (((this.bits[word] as number) & bit) !== 0) continue;
+      this.bits[word] = (this.bits[word] as number) | bit;
+      distinct++;
+    }
+    for (let at = 0; at < writes.length; at += 2) {
+      if (writes[at] !== code) continue;
+      const entity = writes[at + 1] as number;
+      this.bits[entity >>> WORD_SHIFT] = 0;
+    }
+    return distinct;
   }
 }
 

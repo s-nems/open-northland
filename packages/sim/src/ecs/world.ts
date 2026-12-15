@@ -511,9 +511,24 @@ export class World {
    *  stores (writes acquired through {@link mut}/{@link tryMut}) change from now on: one log for an
    *  incremental view over several stores. It records for the world's lifetime. */
   watchChanges(membership: readonly Component<unknown>[], values: readonly Component<unknown>[]): ChangeFeed {
-    const feed = new ChangeFeed();
+    const feed = new ChangeFeed(this.changeFeeds);
     this.changeFeeds.watch(feed, membership, values);
     return feed;
+  }
+
+  /**
+   * Run `assemble`, a pre-tick scene assembly writing many entities, with the change feeds' records held
+   * and handed over at its end, so a feed it overflows drops them at once instead of recording each first.
+   * The feeds end as recording each write would leave them, and a feed read meanwhile takes the writes
+   * made so far first.
+   */
+  deferChangeFeeds<T>(assemble: () => T): T {
+    this.changeFeeds.defer();
+    try {
+      return assemble();
+    } finally {
+      this.changeFeeds.resume();
+    }
   }
 
   /** Start journaling `component`'s in-place value writes so a cache that reads one field can replay the
