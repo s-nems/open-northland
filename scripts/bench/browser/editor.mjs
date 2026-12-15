@@ -24,6 +24,7 @@ import {
   measureTyping,
   measureUndo,
   momentRows,
+  settleRows,
 } from './editor-moments.mjs';
 import { measureMoves, moveRows } from './editor-moves.mjs';
 import {
@@ -52,6 +53,9 @@ import {
   parseWindows,
   placingSummary,
   STROKE,
+  settleBreakdown,
+  settleSummary,
+  settleWindow,
   strokePath,
   strokeSummary,
   summaryOf,
@@ -196,6 +200,7 @@ async function writeReport() {
       : []),
     ...momentRows(metadata),
     ...moveRows(metadata),
+    ...settleRows(metadata),
   ];
   await writeFile(resolve(output, 'report.md'), rows.join('\n'));
 }
@@ -290,13 +295,14 @@ async function measureUnitEdit(page) {
   await openEditor(page, url, search);
   await page.waitForTimeout(WARM_MS);
   const loadAtStart = machineLoad();
-  const times = await page.evaluate(async ({ moves, byNodes }) => {
-    const { model, history, idle } = window.__opennorthlandEditor;
+  const timed = await page.evaluate(async ({ moves, byNodes }) => {
+    const { model, history, idle, settleTimings } = window.__opennorthlandEditor;
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
     const index = model.main.script.units.findIndex((unit) => unit.kind === 'building');
     if (index < 0) return null;
     const set = (script) => model.setDocument(null, 'script', script, ['units']);
     const times = [];
+    const spans = [];
     for (let move = 0; move < moves; move++) {
       const before = model.main.script;
       const by = move % 2 === 0 ? byNodes : -byNodes;
@@ -317,14 +323,20 @@ async function measureUnitEdit(page) {
       await idle();
       await frame();
       times.push(performance.now() - start);
+      spans.push({ from: start, to: performance.now() });
     }
-    return times;
+    return { times, spans, records: settleTimings() };
   }, UNIT_EDIT);
-  if (times === null) throw new Error(`${mapId} has no building to move`);
+  if (timed === null) throw new Error(`${mapId} has no building to move`);
+  const { times } = timed;
+  const settles = timed.spans.map(({ from, to }) => ({
+    settle: settleBreakdown(settleWindow(timed.records, from, to)),
+  }));
   const loadAtEnd = machineLoad();
   const report = {
     ...unitEditSummary(times),
     times,
+    settle: settleSummary(settles.slice(1)),
     valid: !overloaded(loadAtStart, loadAtEnd),
     loadAtStart,
     loadAtEnd,
@@ -480,12 +492,15 @@ async function measureStrokes(page) {
     }
     const dragMs = Date.now() - dragStartedAt;
     await page.mouse.up();
-    const endToIdleMs = await page.evaluate(async () => {
+    const ended = await page.evaluate(async () => {
+      const editor = window.__opennorthlandEditor;
       const start = performance.now();
-      await window.__opennorthlandEditor.idle();
+      await editor.idle();
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      return performance.now() - start;
+      const end = performance.now();
+      return { ms: end - start, from: start, to: end, records: editor.settleTimings() };
     });
+    const endToIdleMs = ended.ms;
     const probe = await readStrokeProbe(page);
     // A drag that left no undo step drew nothing, whatever its timings say.
     const stepped = await page.evaluate(
@@ -502,6 +517,7 @@ async function measureStrokes(page) {
       raf: intervalQuantiles(probe.intervals, STROKE.targetP95Ms),
       endTaskMs: probe.endTaskMs,
       endToIdleMs,
+      settle: settleBreakdown(settleWindow(ended.records, ended.from, ended.to)),
       longTasks: { count: probe.longTasks.length, maxMs: Math.max(0, ...probe.longTasks) },
       stepped,
       valid:

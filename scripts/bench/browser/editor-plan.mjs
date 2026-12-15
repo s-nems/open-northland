@@ -213,7 +213,87 @@ export function momentSummary(samples) {
       0.5,
     ),
     longestTaskMs: counted.length === 0 ? null : Math.max(...counted.map((sample) => sample.longestTaskMs)),
+    settle: settleSummary(counted),
   };
+}
+
+/**
+ * Where one input's settling went, from the world builds and map checks the page timed while it settled
+ * (the debug handle's `settleTimings`, ms from the input): the worlds built, the ms until the last was
+ * handed to the view, and summed over them the page's ms reading the documents, posting the request,
+ * reading the answer and handing the world over, the worker's build, and the rest between post and
+ * answer ("transit": both copies, the hops and the page's tasks in the way); the checks answered, the ms
+ * until the last answer, their posts' page ms and whether one started its worker. Null without either.
+ */
+export function settleBreakdown(records) {
+  const worlds = records.filter((record) => record.kind === 'world');
+  const checks = records.filter((record) => record.kind === 'check');
+  if (worlds.length === 0 && checks.length === 0) return null;
+  const sum = (list, value) => list.reduce((total, record) => total + value(record), 0);
+  const last = (list, end) => (list.length === 0 ? null : Math.max(...list.map(end)));
+  return {
+    worlds: worlds.length,
+    worldMs: last(worlds, (world) => world.receivedAt + world.receiveMs + world.showMs),
+    readMs: sum(worlds, (world) => world.readMs),
+    postMs: sum(worlds, (world) => world.postMs),
+    buildMs: sum(worlds, (world) => world.buildMs),
+    transitMs: sum(worlds, (world) => world.receivedAt - world.postedAt - world.buildMs),
+    receiveMs: sum(worlds, (world) => world.receiveMs),
+    showMs: sum(worlds, (world) => world.showMs),
+    checks: checks.length,
+    checkMs: last(checks, (check) => check.answeredAt),
+    checkPostMs: sum(checks, (check) => check.postMs),
+    checkOpened: checks.some((check) => check.opened),
+  };
+}
+
+/** The page's settle `records` (page clock) that ended from `from` to `to`, their times made ms from
+ *  `from`: a world by when it reached the page, a check by its answer. */
+export function settleWindow(records, from, to) {
+  const shift = (at) => at - from;
+  return records.flatMap((record) => {
+    const end = record.kind === 'world' ? record.receivedAt : record.answeredAt;
+    if (end < from || end > to) return [];
+    return [
+      record.kind === 'world'
+        ? {
+            ...record,
+            askedAt: shift(record.askedAt),
+            postedAt: shift(record.postedAt),
+            receivedAt: shift(record.receivedAt),
+          }
+        : { ...record, askedAt: shift(record.askedAt), answeredAt: shift(record.answeredAt) },
+    ];
+  });
+}
+
+/** The numeric fields of {@link settleBreakdown}, which {@link settleSummary} takes the median of. */
+const SETTLE_FIELDS = [
+  'worlds',
+  'worldMs',
+  'readMs',
+  'postMs',
+  'buildMs',
+  'transitMs',
+  'receiveMs',
+  'showMs',
+  'checks',
+  'checkMs',
+  'checkPostMs',
+];
+
+/** The median of each field of the samples' `settle` breakdowns, and how many checks started their
+ *  worker; null when no sample has one. */
+export function settleSummary(samples) {
+  const settled = samples.flatMap((sample) => (sample.settle ? [sample.settle] : []));
+  if (settled.length === 0) return null;
+  const out = { samples: settled.length, checkOpened: settled.filter((s) => s.checkOpened).length };
+  for (const field of SETTLE_FIELDS)
+    out[field] = quantile(
+      settled.flatMap((settle) => (settle[field] === null ? [] : [settle[field]])),
+      0.5,
+    );
+  return out;
 }
 
 /**
@@ -363,11 +443,18 @@ export function summaryOf(report) {
   const put = (key, value) => {
     if (typeof value === 'number' && Number.isFinite(value)) out[key] = value;
   };
+  const settled = (key, settle) => {
+    put(`${key}.worldAt`, settle?.worldMs);
+    put(`${key}.worldBuild`, settle?.buildMs);
+    put(`${key}.worldTransit`, settle?.transitMs);
+    put(`${key}.checkAt`, settle?.checkMs);
+  };
   const moment = (key, summary) => {
     put(`${key}.median`, summary?.medianMs);
     put(`${key}.max`, summary?.maxMs);
     put(`${key}.drawnMedian`, summary?.drawnMedianMs);
     put(`${key}.longestTask`, summary?.longestTaskMs);
+    settled(key, summary?.settle);
   };
   for (const [at, open] of (report.open?.opens ?? []).entries()) {
     const key = at === 0 ? 'open.first' : `open.again${at}`;
@@ -395,6 +482,7 @@ export function summaryOf(report) {
     put(`windows.${window.name}.scriptPerFrame`, window.scriptMsPerFrame);
   }
   put('unitEdit.median', report.unitEdit?.medianMs);
+  settled('unitEdit', report.unitEdit?.settle);
   for (const stroke of report.strokes ?? []) {
     const key = `strokes.${slug(stroke.name)}`;
     put(`${key}.stampMedian`, stroke.stamp?.medianMs);
@@ -443,6 +531,7 @@ export function summaryOf(report) {
     put(`${key}.perFrame`, row.perFrameMs);
     put(`${key}.rafP95`, row.rafP95Ms);
     put(`${key}.toIdle`, row.toIdleMs);
+    settled(key, row.settle);
   }
   return out;
 }

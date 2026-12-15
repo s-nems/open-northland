@@ -2,6 +2,7 @@ import type { NodeArea, NodeGridAnswer, ReachArea, SignpostReachPost } from '@op
 import { type DiagEntry, diag, relayWorkerLog } from '../../../diag/log.js';
 import { endpointPort, type SessionPort } from '../../../session/worker/port.js';
 import { errorFromWire, type WireError, type WorkerFault } from '../../../session/worker/protocol.js';
+import { recordSettleTiming } from '../settle-timings.js';
 import type { EditorWorld } from './build.js';
 import type { EditorWorldContent, EditorWorldRequest } from './rebuild.js';
 import { transferablesOf } from './terrain-post.js';
@@ -121,8 +122,11 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
   spare = null;
   /** The request the worker builds now. */
   let building: EditorWorldRequest | null = null;
-  /** Whether a world was asked for since the worker took its request. */
+  /** Whether a world was asked for since the worker took its request, and since when. */
   let waiting = false;
+  let askedAt = 0;
+  /** The page's times of the request the worker builds now, for its settle timing. */
+  let sent = { askedAt: 0, readMs: 0, postMs: 0, postedAt: 0 };
   let behind = false;
   let idle: (() => void)[] = [];
   let disposed = false;
@@ -143,10 +147,14 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
       return;
     }
     waiting = false;
+    const readAt = performance.now();
     building = deps.read();
     behind = building.script === null;
     const { terrain } = building;
+    const postAt = performance.now();
     post({ kind: 'build', request: building }, terrain === null ? [] : transferablesOf(terrain));
+    const postedAt = performance.now();
+    sent = { askedAt, readMs: postAt - readAt, postMs: postedAt - postAt, postedAt };
   };
   const fail = (error: Error): void => {
     building = null;
@@ -163,6 +171,7 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
   });
   port.listen((data, receiveMs) => {
     if (disposed) return;
+    const receivedAt = performance.now() - receiveMs;
     const message = data as FromEditorWorld;
     if (message.kind === 'answer' || message.kind === 'unanswered') {
       const asker = unanswered.get(message.id);
@@ -190,13 +199,23 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
       terrain: request.terrain !== null,
     });
     builds.set(message.world, message.build);
+    const showAt = performance.now();
     deps.onWorld(message.world, request);
+    recordSettleTiming({
+      kind: 'world',
+      ...sent,
+      buildMs: message.buildMs,
+      receivedAt,
+      receiveMs,
+      showMs: performance.now() - showAt,
+    });
     next();
   });
   post({ kind: 'open', ir: deps.ir, content: deps.content });
 
   return {
     request() {
+      if (!waiting) askedAt = performance.now();
       waiting = true;
       if (building === null) next();
     },

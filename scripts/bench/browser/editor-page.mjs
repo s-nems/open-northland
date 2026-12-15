@@ -1,7 +1,7 @@
 /** The editor page as `npm run bench:editor` drives it: opening a map, arming a brush, and timing one
  *  input from its event to the frame after the editor settles. */
 
-import { parseOpenTimeout } from './editor-plan.mjs';
+import { parseOpenTimeout, settleBreakdown, settleWindow } from './editor-plan.mjs';
 
 const OPEN_TIMEOUT_MS = parseOpenTimeout(process.env.ON_BENCH_EDITOR_OPEN_TIMEOUT);
 /** The longest a timed input may take to settle before the run gives up on it. */
@@ -200,6 +200,7 @@ export function armMoment(page, until) {
           longTasks: longTasks.length,
           longestTaskMs: Math.max(0, ...longTasks),
           ...(status === null ? {} : { status }),
+          settling: { from: startedAt, to: endedAt, records: editor.settleTimings() },
         };
       });
     },
@@ -207,9 +208,12 @@ export function armMoment(page, until) {
   );
 }
 
-/** The armed input's numbers once it settled: its ms, its long tasks and the longest of them. */
-export function endMoment(page) {
-  return page.evaluate(() => window.__benchMoment);
+/** The armed input's numbers once it settled: its ms, its long tasks and the longest of them, and
+ *  where its settling went ({@link settleBreakdown}) when a world was built or the map checked. */
+export async function endMoment(page) {
+  const { settling, ...sample } = await page.evaluate(() => window.__benchMoment);
+  const settle = settleBreakdown(settleWindow(settling.records, settling.from, settling.to));
+  return settle === null ? sample : { ...sample, settle };
 }
 
 /** Times `input` (an async function that presses or clicks) as {@link armMoment} says. */

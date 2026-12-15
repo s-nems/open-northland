@@ -15,6 +15,9 @@ import {
   parseParts,
   parseProfileParts,
   parseWindows,
+  settleBreakdown,
+  settleSummary,
+  settleWindow,
   strokePath,
   strokeSummary,
   summaryOf,
@@ -242,8 +245,47 @@ test('a timed input summary leaves the first sample out', () => {
     maxMs: 40,
     drawnMedianMs: null,
     longestTaskMs: 60,
+    settle: null,
   });
   assert.equal(momentSummary([]).medianMs, null);
+});
+
+test("an input's settling counts the worlds and checks that ended in its span, from its start", () => {
+  const world = (askedAt, receivedAt) => ({
+    kind: 'world',
+    askedAt,
+    readMs: 4,
+    postMs: 1,
+    postedAt: askedAt + 5,
+    buildMs: 300,
+    receivedAt,
+    receiveMs: 20,
+    showMs: 10,
+  });
+  const check = (askedAt, answeredAt, opened) => ({ kind: 'check', askedAt, postMs: 2, opened, answeredAt });
+  // A world and a check of an earlier input, then the two of this one, which starts at 1000.
+  const records = [world(500, 900), check(500, 950, false), world(1010, 1400), check(1250, 1300, true)];
+  const settle = settleBreakdown(settleWindow(records, 1000, 1500));
+  assert.deepEqual(settle, {
+    worlds: 1,
+    worldMs: 430,
+    readMs: 4,
+    postMs: 1,
+    buildMs: 300,
+    transitMs: 85,
+    receiveMs: 20,
+    showMs: 10,
+    checks: 1,
+    checkMs: 300,
+    checkPostMs: 2,
+    checkOpened: true,
+  });
+  assert.equal(settleBreakdown(settleWindow(records, 2000, 3000)), null);
+  const later = (buildMs) => ({ settle: { ...settle, buildMs, checkOpened: false } });
+  const summary = settleSummary([{ settle }, later(500), later(400), {}]);
+  assert.equal(summary.samples, 3);
+  assert.equal(summary.buildMs, 400);
+  assert.equal(summary.checkOpened, 1);
 });
 
 test('the summary flattens every part into keys of numbers, leaving out what was not measured', () => {

@@ -558,6 +558,17 @@ counted, the RAF p95, the longest task, and from the release the time to idle.
 | `terrain` | 20 % | On Teren, „Zaznacz” dragged over 60 x 60 cells, the most the view beside the stage panel holds with room to spare, Ctrl+C, and the paste 40 nodes east and its Ctrl+Z, three times; a paste that asks first is timed from the answer. |
 | `panels` | 100 % | Gracze: a player's detail opened, its „Nigdy nie umiera” switched. Reguły: the list's search typed in, the longest two of the first twelve rules opened by turns, a line added through the picker and removed, three times, and a number slot typed in. Teksty: the map's name typed in, the second language switched. A sub-map added through the top bar's map menu, then the main map and the sub-map shown by turns, each until the address names it and the view is idle. |
 
+An edit's time to idle is mostly the world rebuilt in its worker and the map's check. For each edit row
+whose span built a world or answered a check (the unit edit, a stroke's end, undo and redo, the fill,
+the check, the saves and the `moves` moments), `report.md` adds a settling table from the page's
+`settleTimings()` on the editor's debug handle, medians over the samples, ms from the input: when the
+last world reached the view; the worker's build; the transit from the post to the answer but the build
+(both structured copies, the hops and page tasks in the way); the page's reading of the documents
+(lowering the script, taking the terrain's changes), its post, its read of the answer and its hand-over
+to the view; when the last check answered, its post's page ms, and how many samples started the check
+worker, which reads the whole map first. The summary keys `.worldAt`, `.worldBuild`, `.worldTransit`
+and `.checkAt` carry the world's arrival, build and transit and the check's answer.
+
 `report.json` carries `summary`, a flat map of every headline number (ms unless the key names its
 unit, lower is faster). `npm run bench:editor-compare -- <before/report.json> <after/report.json>`
 prints both with the ratio and a verdict, banded ±8 %, ±20 % when a side failed or was profiled, and

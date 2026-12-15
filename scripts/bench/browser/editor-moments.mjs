@@ -9,6 +9,7 @@ import {
   OPEN,
   STAGE_ROUNDS,
   STROKE,
+  settleSummary,
   strokePath,
   TYPING,
   UNDO,
@@ -468,5 +469,46 @@ export function momentRows(report) {
           '',
         ]
       : []),
+  ];
+}
+
+/** Each edit row of `report` whose settling built a world or checked the map: its name, its total
+ *  median ms and the median breakdown ({@link settleSummary}). */
+function settledRows(report) {
+  const rows = [];
+  const add = (name, totalMs, settle) => {
+    if (settle !== null && settle !== undefined && (settle.worlds > 0 || settle.checks > 0))
+      rows.push({ name, totalMs, settle });
+  };
+  if (report.unitEdit) add('unit edit', report.unitEdit.medianMs, report.unitEdit.settle);
+  for (const stroke of report.strokes ?? [])
+    add(`stroke end: ${stroke.name}`, stroke.endToIdleMs, settleSummary([stroke]));
+  for (const row of report.undo ?? []) {
+    add(`undo ${row.name}`, row.undo.medianMs, row.undo.settle);
+    add(`redo ${row.name}`, row.redo.medianMs, row.redo.settle);
+  }
+  if (report.fill)
+    for (const step of ['fill', 'undo'])
+      add(`fill: ${step}`, report.fill[step].ms, settleSummary([report.fill[step]]));
+  for (const row of report.check ?? []) add(`check ${row.name}`, row.ms, settleSummary(row.samples.slice(1)));
+  for (const row of report.save ?? []) add(`save ${row.name}`, row.ms, settleSummary([row]));
+  for (const row of report.moves ?? []) if (row.kind === 'moment') add(row.name, row.medianMs, row.settle);
+  return rows;
+}
+
+/** The table in `report.md` of where each edit's settling went. */
+export function settleRows(report) {
+  const rows = settledRows(report);
+  if (rows.length === 0) return [];
+  return [
+    'Settling: medians over the samples, ms from the input, of the worlds the editor built and the map checks it answered meanwhile. "world at" is when the last world was handed to the view; "build" the worker\'s; "transit" from the post to the answer but the build (both copies, the hops, the page\'s tasks in the way); then the page\'s reading of the documents, post, reading of the answer and hand-over. "check at" is when the last check answered; "post" its page ms; "started" how many samples started the check worker.',
+    '',
+    '| edit | total | worlds | world at | build | transit | read | post | receive | show | checks | check at | post | started |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...rows.map(
+      ({ name, totalMs, settle }) =>
+        `| ${name} | ${fixed(totalMs, 0)} | ${fixed(settle.worlds, 0)} | ${fixed(settle.worldMs, 0)} | ${fixed(settle.buildMs, 0)} | ${fixed(settle.transitMs, 0)} | ${fixed(settle.readMs, 1)} | ${fixed(settle.postMs, 1)} | ${fixed(settle.receiveMs, 1)} | ${fixed(settle.showMs, 1)} | ${fixed(settle.checks, 0)} | ${fixed(settle.checkMs, 0)} | ${fixed(settle.checkPostMs, 1)} | ${settle.checkOpened} |`,
+    ),
+    '',
   ];
 }

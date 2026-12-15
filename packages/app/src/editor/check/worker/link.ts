@@ -1,6 +1,7 @@
 import type { Finding } from '@open-northland/editor/check';
 import { changesOf, type MapModel, postedMap, trackLaneBoxes } from '@open-northland/editor/model';
 import { diag } from '../../../diag/index.js';
+import { recordSettleTiming } from '../../view/settle-timings.js';
 import type { CheckRequest, CheckResponse, WorkerCheckContent } from './protocol.js';
 
 /** The page's end of the check worker. */
@@ -50,7 +51,18 @@ export function createGameStageCheck(
   let checkedAt: number | null = null;
   let omitted = 0;
   let failed = false;
-  const pending = new Map<number, { readonly at: number; readonly settle: () => void }>();
+  /** Each check asked for and not yet answered: the generation it reads, its settle, and when it was
+   *  asked, how long its post took and whether it started the worker, for its settle timing. */
+  const pending = new Map<
+    number,
+    {
+      readonly at: number;
+      readonly settle: () => void;
+      readonly askedAt: number;
+      postMs: number;
+      readonly opened: boolean;
+    }
+  >();
   let resting: ReturnType<typeof setTimeout> | undefined;
   /** The boxes the lanes changed in since the last post, which the next one sends as rows. */
   const boxes = trackLaneBoxes(model);
@@ -78,6 +90,8 @@ export function createGameStageCheck(
         if (response.kind === 'checked') {
           ({ findings, omitted } = response);
           checkedAt = waiting.at;
+          const { askedAt, postMs, opened } = waiting;
+          recordSettleTiming({ kind: 'check', askedAt, postMs, opened, answeredAt: performance.now() });
         } else diag.warn('content', 'the map check failed', { message: response.message });
         waiting.settle();
         if (pending.size === 0) rest();
@@ -116,10 +130,15 @@ export function createGameStageCheck(
       clearTimeout(resting);
       return new Promise((resolve) => {
         try {
+          const askedAt = performance.now();
+          const started = link === null;
           const opened = connected();
           const changes = changesOf(model, model.edited(postedAt), undefined, boxes.take());
-          pending.set(id, { at, settle: resolve });
+          // Set before the post, which a link may answer at once.
+          const waiting = { at, settle: resolve, askedAt, postMs: 0, opened: started };
+          pending.set(id, waiting);
           opened.post({ kind: 'check', id, changes });
+          waiting.postMs = performance.now() - askedAt;
           postedAt = at;
         } catch (error) {
           // A build whose worker the host dropped, or a post the browser refused: the checks the

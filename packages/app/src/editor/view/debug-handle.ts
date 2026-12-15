@@ -1,6 +1,7 @@
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import type { MapSaver } from '../save/saver.js';
+import type { SettleTiming } from './settle-timings.js';
 
 /** The machine-readable seam of the open editor: what a probe edits the map through and waits on. */
 export interface EditorDebug {
@@ -19,6 +20,8 @@ export interface EditorDebug {
   readonly unitsAt: (hx: number, hy: number) => UnitsDrawnAt;
   /** The page point node `(hx, hy)` is drawn at now, lifted by its ground; null before a view shows. */
   readonly clientAt: (hx: number, hy: number) => { readonly x: number; readonly y: number } | null;
+  /** The newest worlds built and checks answered, with where their time went. */
+  readonly settleTimings: () => readonly SettleTiming[];
 }
 
 /** How many units the view draws on one node, by how it draws them. */
