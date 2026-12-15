@@ -60,27 +60,23 @@ async function emblemUrl(bob: BuildingBobRow): Promise<string | null> {
   if (manifest === null || rect === undefined || rect.width === 0 || rect.height === 0) return null;
   const src = pictureSheetUrl(manifest);
   if (src === null) return null;
-  const image = new Image();
-  image.src = src;
-  await image.decode();
+  const response = await fetch(src);
+  if (!response.ok) return null;
+  // The sheet is decoded and the frame cut out off the page thread: drawing from the whole sheet decodes
+  // it on the page, a long task for a few thumbnails.
+  const frame = await createImageBitmap(await response.blob(), rect.x, rect.y, rect.width, rect.height);
   const canvas = document.createElement('canvas');
   canvas.width = EMBLEM_PX;
   canvas.height = EMBLEM_PX;
   const scale = EMBLEM_PX / Math.max(rect.width, rect.height);
   const width = rect.width * scale;
   const height = rect.height * scale;
+  // A canvas kept off the GPU, which the encode reads without waiting on a GPU readback.
   canvas
-    .getContext('2d')
-    ?.drawImage(
-      image,
-      rect.x,
-      rect.y,
-      rect.width,
-      rect.height,
-      (EMBLEM_PX - width) / 2,
-      EMBLEM_PX - height,
-      width,
-      height,
-    );
-  return canvas.toDataURL();
+    .getContext('2d', { willReadFrequently: true })
+    ?.drawImage(frame, (EMBLEM_PX - width) / 2, EMBLEM_PX - height, width, height);
+  frame.close();
+  // The URL lives as long as the page, which loads the emblems once.
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+  return blob === null ? null : URL.createObjectURL(blob);
 }
