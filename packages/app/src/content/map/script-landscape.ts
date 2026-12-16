@@ -188,7 +188,6 @@ export function patchedScriptLandscapeTerrain(
   ir: ContentIr,
   changed: NodeBox | null,
 ): TerrainMap {
-  const { objects: _objects, ...ground } = map;
-  const terrain = patchedCollisionTerrain(previous, ground, ir, changed);
+  const terrain = patchedCollisionTerrain(previous, map, ir, changed);
   return previous.landscapes === undefined ? terrain : { ...terrain, landscapes: previous.landscapes };
 }

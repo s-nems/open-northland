@@ -113,12 +113,11 @@ function groundClassTable(ir: CollisionIrView): ReadonlyMap<number, number> {
   return table;
 }
 
-/** One object's blocking cells: `body` blocks walking and building, `margin` blocks building alone,
- * `deck` is the walkable crossing of a bridge. */
+/** One object's blocking cells: `body` blocks walking and building, `margin` blocks building alone. A
+ *  bridge's deck is in neither. */
 interface ObjectFootprint {
   readonly body: readonly Readonly<FootprintCell>[];
   readonly margin: readonly Readonly<FootprintCell>[];
-  readonly deck: readonly Readonly<FootprintCell>[];
 }
 
 /** A footprint cell's identity, for set membership over the authored offsets. */
@@ -260,7 +259,7 @@ function objectFootprints(
       claimed.add(k);
       margin.push(cell);
     }
-    out.set(g.editName, { body, margin, deck });
+    out.set(g.editName, { body, margin });
   }
   return out;
 }
@@ -305,9 +304,7 @@ export function buildCollisionTerrain(
   const typeIds = new Array<number>(nodeW * nodeH);
   writeGroundClasses(typeIds, map, ir, { minHx: 0, maxHx: nodeW - 1, minHy: 0, maxHy: nodeH - 1 });
 
-  /** The deck nodes whose edges must be joined to the surrounding walkable ground. */
-  const deckNodes = new Set<number>();
-  if (map.objects !== undefined && ir.landscapeGfx !== undefined) {
+  if (objectBlocks === 'all' && map.objects !== undefined && ir.landscapeGfx !== undefined) {
     const gfxByName = objectFootprints(ir.landscapeGfx);
     const stamp = (cx: number, cy: number, cls: number): void => {
       if (cx < 0 || cy < 0 || cx >= nodeW || cy >= nodeH) return;
@@ -318,13 +315,6 @@ export function buildCollisionTerrain(
       if (cls === TERRAIN_BLOCKED) typeIds[i] = TERRAIN_BLOCKED;
       else if (current === TERRAIN_OPEN || current === TERRAIN_BARREN) typeIds[i] = cls;
     };
-    // A deck is the crossing itself: it walks over any ground class, but a body always blocks it.
-    const stampDeck = (cx: number, cy: number): void => {
-      if (cx < 0 || cy < 0 || cx >= nodeW || cy >= nodeH) return;
-      const i = cy * nodeW + cx;
-      deckNodes.add(i);
-      if (typeIds[i] !== TERRAIN_BLOCKED) typeIds[i] = TERRAIN_MARGIN;
-    };
     const { types, placements } = map.objects;
     forEachPlacement(placements, (hx, hy, typeIndex) => {
       const name = types[typeIndex];
@@ -332,52 +322,22 @@ export function buildCollisionTerrain(
       if (gfx === undefined) return;
       // The `emla` placement, the `lmlt` blocking lane and the `LogicWalkBlockArea` offsets all live on
       // the same 2W×2H grid (source basis: mapdat lane layout), stamped with the odd-row parity shift.
-      if (objectBlocks === 'all') {
-        for (const c of gfx.body) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_BLOCKED);
-        for (const c of gfx.margin) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_MARGIN);
-      }
-      for (const c of gfx.deck) stampDeck(hx + footprintCellDx(hy, c), hy + c.dy);
+      for (const c of gfx.body) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_BLOCKED);
+      for (const c of gfx.margin) stamp(hx + footprintCellDx(hy, c), hy + c.dy, TERRAIN_MARGIN);
     });
   }
-  // The lattice's ground edges are closed between land and water, so a deck over open water is an
-  // island until its own nodes join every neighbouring walkable node. A body cell stays cut off.
-  let groundEdges = map.lattice.edges;
-  if (deckNodes.size > 0) {
-    groundEdges = Uint8Array.from(groundEdges);
-    const walks = (node: number): boolean =>
-      typeIds[node] !== TERRAIN_IMPASSABLE && typeIds[node] !== TERRAIN_BLOCKED;
-    for (const node of deckNodes) {
-      if (!walks(node)) continue;
-      const hx = node % nodeW;
-      const hy = (node - hx) / nodeW;
-      for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
-        const x = hexEdgeNeighbourX(hx, hy, edge);
-        const y = hexEdgeNeighbourY(hy, edge);
-        if (x < 0 || y < 0 || x >= nodeW || y >= nodeH) continue;
-        const neighbour = y * nodeW + x;
-        if (!walks(neighbour)) continue;
-        groundEdges[node] = (groundEdges[node] ?? 0) | (1 << edge);
-        groundEdges[neighbour] = (groundEdges[neighbour] ?? 0) | (1 << oppositeHexEdge(edge));
-      }
-    }
-  }
-
-  const noRoadsOrWalls =
-    deckNodes.size === 0
-      ? undefined
-      : Uint8Array.from({ length: nodeW * nodeH }, (_, node) => (deckNodes.has(node) ? 1 : 0));
-
-  return collisionOf(map, typeIds, Array.from(map.lattice.kinds), groundEdges, noRoadsOrWalls);
+  return deckedCollision(map, typeIds, Array.from(map.lattice.kinds), bridgeDeckNodes(map, ir));
 }
 
 /**
- * `previous`, the collision {@link buildCollisionTerrain} made of a map without objects whose ground,
- * lattice and roughness differ from `map`'s only on the nodes of `changed`, made again for `map`
- * without objects: equal to that function's, at a cost that follows `changed` but for copying lanes.
+ * `previous`, the collision {@link buildCollisionTerrain} made with only the bridge decks of a map
+ * whose ground, lattice and roughness differ from `map`'s only on the nodes of `changed` and whose
+ * objects are `map`'s, made again for `map`: equal to that function's, at a cost that follows `changed`
+ * and the placed bridges but for copying lanes.
  */
 export function patchedCollisionTerrain(
   previous: TerrainMap,
-  map: Omit<CollisionMap, 'objects'>,
+  map: CollisionMap,
   ir: CollisionIrView,
   changed: NodeBox | null,
 ): TerrainMap {
@@ -391,7 +351,73 @@ export function patchedCollisionTerrain(
         kinds[i] = map.lattice.kinds[i] ?? 0;
     }
   }
-  return collisionOf(map, typeIds, kinds);
+  return deckedCollision(map, typeIds, kinds, bridgeDeckNodes(map, ir));
+}
+
+/** The nodes the decks of `map`'s placed bridges cover, row-major; empty for a map without a bridge. */
+function bridgeDeckNodes(map: CollisionMap, ir: CollisionIrView): ReadonlySet<number> {
+  const nodes = new Set<number>();
+  if (map.objects === undefined || ir.landscapeGfx === undefined) return nodes;
+  const { types, placements } = map.objects;
+  const placed = new Set(types);
+  const decks = new Map<string, readonly Readonly<FootprintCell>[]>();
+  for (const g of ir.landscapeGfx) {
+    if (g.editName === undefined || !placed.has(g.editName) || !isBridgeRecord(g)) continue;
+    decks.set(
+      g.editName,
+      bridgeDeckCells(fullStateBlockAreaCells(g.walkBlockAreas), fullStateBlockAreaCells(g.buildBlockAreas)),
+    );
+  }
+  if (decks.size === 0) return nodes;
+  const nodeW = map.width * HALF_CELLS_PER_CELL;
+  const nodeH = map.height * HALF_CELLS_PER_CELL;
+  const deckOfType = types.map((name) => decks.get(name));
+  forEachPlacement(placements, (hx, hy, typeIndex) => {
+    for (const c of deckOfType[typeIndex] ?? []) {
+      const x = hx + footprintCellDx(hy, c);
+      const y = hy + c.dy;
+      if (x >= 0 && y >= 0 && x < nodeW && y < nodeH) nodes.add(y * nodeW + x);
+    }
+  });
+  return nodes;
+}
+
+/**
+ * The collision of `typeIds` and `groundKinds` with the bridge decks of `deckNodes` laid over them. A
+ * deck is the crossing itself: it walks over any ground class, but an object's body always blocks it.
+ * The lattice's ground edges are closed between land and water, so a deck over open water is an island
+ * until its own nodes join every neighbouring walkable node.
+ */
+function deckedCollision(
+  map: CollisionMap,
+  typeIds: number[],
+  groundKinds: number[],
+  deckNodes: ReadonlySet<number>,
+): TerrainMap {
+  if (deckNodes.size === 0) return collisionOf(map, typeIds, groundKinds);
+  const nodeW = map.width * HALF_CELLS_PER_CELL;
+  const nodeH = map.height * HALF_CELLS_PER_CELL;
+  for (const node of deckNodes) if (typeIds[node] !== TERRAIN_BLOCKED) typeIds[node] = TERRAIN_MARGIN;
+  const groundEdges = Uint8Array.from(map.lattice.edges);
+  const walks = (node: number): boolean =>
+    typeIds[node] !== TERRAIN_IMPASSABLE && typeIds[node] !== TERRAIN_BLOCKED;
+  for (const node of deckNodes) {
+    if (!walks(node)) continue;
+    const hx = node % nodeW;
+    const hy = (node - hx) / nodeW;
+    for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+      const x = hexEdgeNeighbourX(hx, hy, edge);
+      const y = hexEdgeNeighbourY(hy, edge);
+      if (x < 0 || y < 0 || x >= nodeW || y >= nodeH) continue;
+      const neighbour = y * nodeW + x;
+      if (!walks(neighbour)) continue;
+      groundEdges[node] = (groundEdges[node] ?? 0) | (1 << edge);
+      groundEdges[neighbour] = (groundEdges[neighbour] ?? 0) | (1 << oppositeHexEdge(edge));
+    }
+  }
+  const noRoadsOrWalls = new Uint8Array(nodeW * nodeH);
+  for (const node of deckNodes) noRoadsOrWalls[node] = 1;
+  return collisionOf(map, typeIds, groundKinds, groundEdges, noRoadsOrWalls);
 }
 
 function collisionOf(

@@ -344,6 +344,21 @@ describe('buildCollisionTerrain', () => {
     expect(graph.allowsRoadOrWall(nodeAt(0, CORRIDOR_NODE_Y))).toBe(true);
   });
 
+  it('keeps the deck when the ground under a placed bridge is patched', () => {
+    const map = bridgeMap();
+    const built = buildCollisionTerrain(map, BRIDGE_IR, { objectBlocks: 'bridgeDecks' });
+    const everyNode = { minHx: 0, maxHx: built.width - 1, minHy: 0, maxHy: built.height - 1 };
+
+    const patched = patchedCollisionTerrain(built, map, BRIDGE_IR, everyNode);
+
+    expect(patched).toEqual(built);
+    const graph = buildTerrainGraph(collisionContent(), built).patched(patched, everyNode);
+    const componentAt = (x: number, y: number): number =>
+      graph.componentOf(graph.nodeAt(x + PAD_DX, y + PAD_DY));
+    expect(componentAt(built.width - 2 * PAD_DX - 1, CORRIDOR_NODE_Y)).toBe(componentAt(0, CORRIDOR_NODE_Y));
+    expect(componentAt(0, CORRIDOR_NODE_Y)).toBeGreaterThanOrEqual(0);
+  });
+
   it('keeps the water beside the bridge closed when only the deck walks', () => {
     const g = buildCollisionTerrain(bridgeMap(), BRIDGE_IR, { objectBlocks: 'bridgeDecks' });
     const nodeAt = (x: number, y: number): number => g.typeIds[(y + PAD_DY) * g.width + x + PAD_DX] as number;
