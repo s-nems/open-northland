@@ -45,23 +45,19 @@ const FEATHER: readonly { readonly width: number; readonly alpha: number }[] = [
 const FEATHER_REACH = Math.max(...FEATHER.map((band) => band.width)) / 2;
 /** Corner rounding cap in world px. */
 const MAX_CORNER_RADIUS = 12;
-/** The dark of the plot's rim and of the earth's wash. */
 const RIM_COLOR = 0x241c14;
 /**
- * The edge of a plot: the rim blurred outwards in narrow bands, each adding its own low alpha so the
- * contour fades instead of stopping on a hard line, and a light thread just inside it that keeps the
- * darkened earth apart from the ground. Tuned by eye on the brown desert and the meadow.
+ * The edge of a plot: dark bands centred on the outline, widest first, each adding its low alpha over
+ * the ones under it, and a light thread just inside the outline that keeps the darkened earth apart from
+ * brown ground. Tuned by eye on the brown desert and the meadow.
  */
 const SOFT_SHADOW: readonly { readonly width: number; readonly alpha: number }[] = [
   { width: 7, alpha: 0.12 },
   { width: 4.5, alpha: 0.18 },
   { width: 2.5, alpha: 0.26 },
 ];
-const SOFT_LIGHT = { width: 1.6, color: 0xf6ead0, alpha: 0.42 } as const;
-/**
- * The wash the plot lays over its earth: the dark tone a site reads as on the beach sand, laid the same
- * way on every ground, so a plot stands out wherever it stands. Tuned by eye.
- */
+const SOFT_LIGHT = { width: 1.6, color: 0xf6ead0, alpha: 0.42, alignment: 1 } as const;
+/** The dark wash over a plot's earth, the same on every ground. Tuned by eye. */
 const EARTH_WASH = { color: 0x1b140d, alpha: 0.34 } as const;
 
 interface PickPlot {
@@ -312,16 +308,13 @@ function paintPass(
   });
 }
 
-/** The same dark wash over the earth of every plot, whatever ground it stands on. */
 function paintEarthWash(context: GraphicsContext, loops: readonly OutlineLoop[]): void {
   traceLoops(context, loops);
   context.fill(EARTH_WASH);
 }
 
-/** The rim blurred outwards in bands, then the light thread inside it: no hard contour anywhere. */
 function paintSoftOutline(context: GraphicsContext, loops: readonly OutlineLoop[]): void {
   for (const loop of loops) {
-    // Widest and faintest first, so every later band adds its alpha over the ones under it.
     for (const band of SOFT_SHADOW) {
       context.roundShape(loop.points, MAX_CORNER_RADIUS);
       context.stroke({ ...band, color: RIM_COLOR, join: 'round' });
