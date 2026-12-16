@@ -375,6 +375,13 @@
   content-visibility: hidden;
   visibility: hidden;
 }
+/* Without `content-visibility` a kept layout would take its height in the scrolling catalogue. */
+@supports not (content-visibility: hidden) {
+  .on-hud .editor-objects__picker[hidden],
+  .on-hud .editor-objects__group[hidden] {
+    display: none;
+  }
+}
 .on-hud .editor-objects__heading {
   margin: 6px 6px 0;
   color: var(--muted);
