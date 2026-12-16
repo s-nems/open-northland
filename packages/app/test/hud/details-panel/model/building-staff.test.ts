@@ -45,10 +45,16 @@ import {
   type SignpostReachView,
   type WorkStatus,
 } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { workerRoleOf } from '../../../../src/game/sandbox/index.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
+import {
+  type Ent,
+  idLookupVisits,
+  snapshotOf,
+  visitCountingSnapshot,
+} from '../../../../../world/test/support/snapshot.js';
 import { buildUnitPanelModel } from '../../../../src/hud/details-panel/index.js';
 import {
   type BuildingOrdersModel,
@@ -67,7 +73,6 @@ import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';
 import { buildingPanelActions, buildingPeers } from '../../../../src/view/unit-controls/panels/building.js';
 import { buildingEntity, snapshotOf as panelSnapshotOf, sandboxCtx } from '../../../support/sandbox.js';
-import { type Ent, idLookupVisits, snapshotOf, visitCountingSnapshot } from '../../../support/snapshot.js';
 
 /** A soldier holding a short bow, the class a tower's archer post takes. */
 const SHORT_BOWMAN = {

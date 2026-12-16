@@ -19,7 +19,7 @@ import {
   SCOUT_JOB,
   SOLDIER_JOB_MAX,
   SOLDIER_JOB_MIN,
-} from '../../support/job-roles.js';
+} from '../../../../world/test/support/job-roles.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
 /**

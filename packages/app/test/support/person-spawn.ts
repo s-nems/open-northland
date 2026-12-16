@@ -1,5 +1,5 @@
 import { type ContentSet, isFoldedJob } from '@open-northland/data';
-import { heldWeapon } from '../../src/game/sandbox/index.js';
+import { heldWeapon } from '@open-northland/world/game/sandbox/index';
 
 /** A `spawnSettler` payload's trade and weapon slot for a person of the profession whose job row is
  *  `profession`, holding the weapon good of slug `weapon` when one is named. A job a person is only played

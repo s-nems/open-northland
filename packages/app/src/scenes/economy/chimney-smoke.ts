@@ -5,7 +5,7 @@ import {
   BUILDING_SMITHY,
 } from '@open-northland/content/catalog/ids/index';
 import { components, type Entity, type Simulation } from '@open-northland/sim';
-import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '../../game/sandbox/index.js';
+import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 24;

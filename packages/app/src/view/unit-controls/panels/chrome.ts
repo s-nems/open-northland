@@ -15,11 +15,18 @@ import { createHudConfirm } from '@open-northland/ui/confirm';
 import { type KeybindingAction, keyDisplayLabel } from '@open-northland/ui/keybindings';
 import { clientToCanvas } from '@open-northland/ui/layout/geometry';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
-import { isRenamable, namedSettlerOf } from '../../../game/character-names/index.js';
-import { petNames } from '../../../game/character-names/pet-names.js';
-import { nodeOfId } from '../../../game/node-id.js';
-import { postFlagTradeOf, type SnapshotEntity, settlerIdentityOf } from '../../../game/snapshot/index.js';
-import { discoveryProgressOf, technologyReason } from '../../../game/technology.js';
+import { isRenamable, namedSettlerOf } from '@open-northland/world/game/character-names/index';
+import { petNames } from '@open-northland/world/game/character-names/pet-names';
+import { nodeOfId } from '@open-northland/world/game/node-id';
+import {
+  postFlagTradeOf,
+  type SnapshotEntity,
+  settlerIdentityOf,
+} from '@open-northland/world/game/snapshot/index';
+import { discoveryProgressOf, technologyReason } from '@open-northland/world/game/technology';
+import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
+import { screenScale } from '@open-northland/world-view/camera/index';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
 import {
   createUnitPanel,
@@ -32,7 +39,6 @@ import {
   type SettlerProductionModel,
 } from '../../../hud/details-panel/model/settler-work.js';
 import { createBuildingPanel } from '../../../hud/dom/building-panel/view.js';
-import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { createGroupPanel } from '../../../hud/dom/group-panel/view.js';
 import { createHoverCard } from '../../../hud/dom/hover-card.js';
 import { createPalisadePanel } from '../../../hud/dom/palisade-panel.js';
@@ -46,8 +52,6 @@ import { type BuildingHoverContext, buildingHoverModel } from '../../../hud/hove
 import type { BuildingHoverModel, SettlerHoverModel } from '../../../hud/hover-card/model.js';
 import { settlerHoverModel } from '../../../hud/hover-card/settler.js';
 import { createReplaceableMount } from '../../../hud/replaceable-mount.js';
-import { screenScale } from '../../camera/index.js';
-import { nodeBounds } from '../../picking.js';
 import { entityAnchor, memoBySnapshot } from '../../projections/index.js';
 import { mountSettlerActions, type SettlerActions, selectionCentre } from '../action-ring/index.js';
 import type { AnsweredOrders } from '../orders/answered.js';

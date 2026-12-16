@@ -1,5 +1,6 @@
 import { fx, nodeOfPosition } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { building, type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import {
   buildingSetFingerprint,
   computeGeometryDebugItems,
@@ -7,7 +8,6 @@ import {
   type GeometryBuildingInfo,
   type GeometryBuildingInfoOf,
 } from '../../../src/view/projections/index.js';
-import { building, type Ent, snapshotOf } from '../../support/snapshot.js';
 
 /**
  * The `?debug=geometry` projection - pure snapshot → overlay items, and the building-set fingerprint

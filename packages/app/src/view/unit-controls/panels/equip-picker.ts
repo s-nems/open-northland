@@ -14,8 +14,8 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 import { actionLabel } from '../../../hud/action-ring/labels.js';
-import type { CameraGestures } from '../../../hud/camera-gestures.js';
 import type { EquipSlotRef } from '../../../hud/details-panel/index.js';
 import { type ChoiceGroup, type ChoiceRow, createChoiceWindow } from '../../../hud/dom/choice-window.js';
 import { enqueueUnitSelection } from '../orders/group.js';

@@ -9,8 +9,8 @@ import {
   roadFootprint,
 } from '@open-northland/editor/terrain';
 import { bcp47Tag, countText } from '@open-northland/i18n';
+import { nodeBounds, type Tile } from '@open-northland/world-view/picking';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { createBrushInput, type OpenStroke, type StrokeButton } from '../../brush/brush-input.js';
 import { nodesAlong, stampSpacing, stampsAlong, type Vertex } from '../../brush/path.js';
 import type { FixTool } from './fix/fix-tool.js';

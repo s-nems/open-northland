@@ -30,9 +30,15 @@ import {
   type SnapshotEntity,
   settlerTribeOf,
   siteClaimBuilderOf,
-} from '../../game/snapshot/index.js';
-import { pickableSeat, type ViewerSeat } from '../../game/viewer-seat.js';
-import { containsTargetPoint, drawnInFront, hitsTarget, isHitTarget, type Pickable } from '../picking.js';
+} from '@open-northland/world/game/snapshot/index';
+import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import {
+  containsTargetPoint,
+  drawnInFront,
+  hitsTarget,
+  isHitTarget,
+  type Pickable,
+} from '@open-northland/world-view/picking';
 import type { FormationUnit } from './orders/formation.js';
 import { createPointScan, ROAD_PLOT_PICK_MARGIN } from './point-scan.js';
 

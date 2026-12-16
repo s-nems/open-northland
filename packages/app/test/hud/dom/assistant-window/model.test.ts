@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import {
   ASSISTANT_WINDOW_NARROW_W,
   ASSISTANT_WINDOW_WIDE_W,
@@ -16,7 +17,6 @@ import {
   UNLIMITED_FACE,
 } from '../../../../src/hud/dom/assistant-window/model.js';
 import { assistantBookingsOf } from '../../../../src/view/assistant/bookings.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 const finite = (value: number) => ({ value, infinite: false });
 const endless = (value = 0) => ({ value, infinite: true });

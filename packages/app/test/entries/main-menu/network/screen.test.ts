@@ -11,13 +11,13 @@ import {
   type RoomView,
   type ServerMessage,
 } from '@open-northland/net-protocol';
+import * as storeBrowser from '@open-northland/world-view/runtime/save-load/store-browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   type NetworkScreenServices,
   networkScreen,
 } from '../../../../src/entries/main-menu/network/index.js';
 import type { ConnectionEvent, NetworkConnection } from '../../../../src/net/connection.js';
-import * as storeBrowser from '../../../../src/view/runtime/save-load/store-browser.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 
 const NICK = 'Astrid';

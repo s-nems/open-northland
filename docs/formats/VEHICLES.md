@@ -670,7 +670,7 @@ goto refusal above.
   stands (removed from the map). 20 corpus rows, all after an `attachtovehicle`; decoded as
   `boardVehicleAt.inside`.
 
-Open Northland (`packages/app/src/game/world/authored-placements.ts`, `systems/spawn/attach.ts`):
+Open Northland (`packages/world/src/game/world/authored-placements.ts`, `systems/spawn/attach.ts`):
 a `setvehicle` row becomes a `createVehicle` before any human, its cargo through `stockVehicleGoods`
 (booked, stowed and wanted, as above); the name join takes the lowest type id sharing the name. A
 crewman's `boardVehicleAt` rides on its `spawnSettler` as `vehicle` and goes through `attachToVehicle`

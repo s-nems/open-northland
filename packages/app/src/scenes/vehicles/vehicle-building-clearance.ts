@@ -15,8 +15,8 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { spawnVehicleDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Position } = components;

@@ -8,7 +8,7 @@ import {
   ownerPlayerOf,
   type SnapshotEntity,
   settlerJobType,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import {
   FIGHT_TYPE,
   type FightArea,

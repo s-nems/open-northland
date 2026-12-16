@@ -8,7 +8,7 @@ import {
   type UnitId,
 } from '@open-northland/map-format';
 import type { ElevationField, PlacementGhost, Viewport, WorldRenderer } from '@open-northland/render';
-import type { GhostPlotAt } from '../../view/placement/ghost-plot.js';
+import type { GhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
 import type { CellGrid } from '../layers/cells.js';
 import { createMarksLayer, type MemberMark } from '../marks/layer.js';
 import type { ShownWorld } from './drawn-world.js';

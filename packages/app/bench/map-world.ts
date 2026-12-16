@@ -10,8 +10,13 @@ import {
   type Simulation,
   serializeSaveGame,
 } from '@open-northland/sim';
-import type { FogModeName } from '../src/game/fog.js';
-import { mapIdParam, mapSession, seedParam, sessionSearch } from '../src/game/match/session-url.js';
+import type { FogModeName } from '@open-northland/world/game/fog';
+import {
+  mapIdParam,
+  mapSession,
+  seedParam,
+  sessionSearch,
+} from '@open-northland/world/game/match/session-url';
 import { loadContentUnderTest } from '../test/real-content/helpers.js';
 import { realMapScript, realMapWorldOfSession } from '../test/real-content/real-map-world.js';
 import {

@@ -1,8 +1,14 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { settlerName } from '../../game/character-names/index.js';
-import { isSettler, isWildlife, learningGateOf, type SnapshotEntity } from '../../game/snapshot/index.js';
-import { jobDisplayName, playedJobIn, type UnitPanelModelContext } from '../details-panel/model/context.js';
+import { settlerName } from '@open-northland/world/game/character-names/index';
+import { jobDisplayName } from '@open-northland/world/game/names';
+import {
+  isSettler,
+  isWildlife,
+  learningGateOf,
+  type SnapshotEntity,
+} from '@open-northland/world/game/snapshot/index';
+import { playedJobIn, type UnitPanelModelContext } from '../details-panel/model/context.js';
 import { experienceRows } from '../details-panel/model/settler.js';
 import { settlerRole } from '../details-panel/model/settler-household.js';
 import { unlockProgress } from '../details-panel/model/settler-unlocks.js';

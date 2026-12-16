@@ -1,5 +1,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { element, write } from '@open-northland/ui/parts/dom';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import {
   type CalculatorState,
   type DuelFighter,
@@ -15,8 +17,6 @@ import {
   takesStrengthAmulet,
 } from '../../../../knowledge/combat.js';
 import { formatFactNumber } from '../../../../knowledge/facts/reader.js';
-import type { KnowledgeWeapon } from '../../../../knowledge/model.js';
-import type { KnowledgeContext } from '../../context.js';
 import {
   armourDropdown,
   checkbox,

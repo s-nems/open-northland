@@ -6,14 +6,14 @@ import {
   BUILDING_HOME_01,
 } from '@open-northland/content/catalog/ids/index';
 import { components, type Entity, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnAnimalHerdDirect,
   spawnSettlerDirect,
   spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { buildingStock, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

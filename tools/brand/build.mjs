@@ -6,14 +6,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { BRAND_LOGO_STACKED_SIZE } from '../../packages/app/src/view/boot/brand-art.ts';
+import { BRAND_LOGO_STACKED_SIZE } from '../../packages/world-view/src/boot/brand-art.ts';
 import { portableSplash } from './portable-splash.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const SOURCE = join(HERE, 'source');
 const APP_PUBLIC = join(ROOT, 'packages/app/public');
-const APP_BRAND = join(ROOT, 'packages/app/src/assets/brand');
+const BOOT_BRAND = join(ROOT, 'packages/world-view/src/assets/brand');
 const DESKTOP_RESOURCES = join(ROOT, 'packages/desktop/resources');
 const DOCS_IMAGES = join(ROOT, 'docs/images');
 
@@ -399,7 +399,7 @@ await emit(
   await sharp(lockupStacked).resize({ width: README_LOGO_WIDTH }).webp(WEBP).toBuffer(),
 );
 await emit(
-  APP_BRAND,
+  BOOT_BRAND,
   'logo-stacked.webp',
   await sharp(lockupStacked)
     .resize({ ...BRAND_LOGO_STACKED_SIZE, fit: 'contain', background: TRANSPARENT })

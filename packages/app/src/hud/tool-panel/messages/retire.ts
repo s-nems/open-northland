@@ -16,7 +16,7 @@ import {
   vehicleCommanderOf,
   workFlagOf,
   workplaceOf,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import type { AssistantSwitchReader } from './assistant-reminders.js';
 import { type FightAreas, isFightNote } from './fight-areas.js';
 import {

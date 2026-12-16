@@ -1,5 +1,5 @@
+import { compressSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { compressSaveText, type SaveBytes } from '../../../../src/session/save-files/codec.js';
 import {
   browserReplayStore,
   type ReplaySlotMeta,

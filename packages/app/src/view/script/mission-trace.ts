@@ -1,7 +1,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { MissionStatus } from '@open-northland/sim';
-import type { SessionHost } from '../../session/index.js';
-import { el, PANEL_STYLE } from '../overlay.js';
+import type { SessionHost } from '@open-northland/world/session/index';
+import { el, PANEL_STYLE } from '@open-northland/world-view/overlay';
 
 const MAX_VISIBLE_MISSIONS = 100;
 

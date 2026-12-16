@@ -2,7 +2,7 @@ import { MAP_TEXT_LANGUAGES, type MapTextLanguage } from '@open-northland/data';
 import { compareLabels, formatMessage, messages } from '@open-northland/i18n';
 import { type DropdownChoice, type DropdownHandle, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
-import { segControl } from '../../../view/settings/controls.js';
+import { segControl } from '@open-northland/world-view/settings/controls';
 import { node } from '../dom.js';
 import { authorPicker } from './author-picker.js';
 import { formatCount, LANGUAGE_CODES } from './card.js';

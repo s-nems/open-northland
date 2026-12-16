@@ -1,11 +1,10 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { entityById, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
-import { learningGateOf, num, type SnapshotEntity } from '../../../game/snapshot/index.js';
-import { technologyLabel } from '../../../game/technology.js';
+import { buildingDef, buildingTitle } from '@open-northland/world/game/names';
+import { learningGateOf, num, type SnapshotEntity } from '@open-northland/world/game/snapshot/index';
+import { technologyLabel } from '@open-northland/world/game/technology';
 import {
   type BuildingDef,
-  buildingDef,
-  buildingTitle,
   type Comp,
   goodDef,
   goodLabel,

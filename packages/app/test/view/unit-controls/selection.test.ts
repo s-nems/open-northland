@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf, visitCountingSnapshot } from '../../../../world/test/support/snapshot.js';
 import { pickedGroup } from '../../../src/hud/tool-panel/residents/rows.js';
 import { createUnitSelection, selectionAfter } from '../../../src/view/unit-controls/selection.js';
-import { type Ent, snapshotOf, visitCountingSnapshot } from '../../support/snapshot.js';
 
 /** Classifies every id as a unit, for tests about the set rather than the units-only rule. */
 const ALL_UNITS = (): boolean => true;

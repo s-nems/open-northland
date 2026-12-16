@@ -1,5 +1,5 @@
 import { parentPort } from 'node:worker_threads';
-import { serveSession } from '../../../src/session/worker/serve.js';
+import { serveSession } from '@open-northland/world/session/worker/serve';
 import { nodeParentPort } from './node-ports.js';
 import { buildTestWorld } from './test-world.js';
 

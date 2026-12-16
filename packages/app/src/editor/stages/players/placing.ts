@@ -16,7 +16,7 @@ import {
 } from '@open-northland/editor/players';
 import { formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
-import type { Tile } from '../../../view/picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { buildingName, personName } from '../../units/names.js';

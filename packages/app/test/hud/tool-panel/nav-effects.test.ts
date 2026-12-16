@@ -1,5 +1,5 @@
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import type { PanelContext } from '../../../src/hud/tool-panel/context.js';
 import { createHeldPaperController } from '../../../src/hud/tool-panel/held-paper.js';
 import { applyNavEntry, type NavEntryId } from '../../../src/hud/tool-panel/nav-effects.js';

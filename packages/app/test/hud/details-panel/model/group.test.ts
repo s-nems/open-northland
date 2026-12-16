@@ -1,10 +1,10 @@
 import { JOB_CARRIER, JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, type Entity, systems } from '@open-northland/sim';
+import { jobDisplayName } from '@open-northland/world/game/names';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ARMED, isPlayedAs, sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { isSettler, isVehicle, playedJobType } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { ARMED, isPlayedAs, sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { isSettler, isVehicle, playedJobType } from '../../../../src/game/snapshot/index.js';
-import { jobDisplayName } from '../../../../src/hud/details-panel/model/context.js';
 import {
   ALL_SCOPE,
   buildUnitPanelModel,

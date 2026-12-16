@@ -7,8 +7,8 @@ import {
   type ObjectSection,
   type ScatterOptions,
 } from '@open-northland/editor/objects';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { Tile } from '../../../../view/picking.js';
 import type { ObjectsMap } from '../map.js';
 import type { ObjectsContent } from '../stage.js';
 import type { BrushSource } from './brush.js';

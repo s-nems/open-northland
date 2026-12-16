@@ -53,7 +53,7 @@ The original engine could tint only the ground mesh, so a scripted "night" left 
 settler in daylight. We read the author's intent instead:
 
 - The colour covering at least 60% of the map's cells (`WHOLE_MAP_SHARE`,
-  `packages/app/src/view/script/tints.ts`) is the scene grade: that colour multiplied
+  `packages/world-view/src/script/tints.ts`) is the scene grade: that colour multiplied
   over everything the stage draws below the HUD (`packages/render/src/gpu/lighting/scene-light.ts`).
   Cells the author's disc missed (the corners of wielka_kolonizacja and krwawa_rzeka) take the grade
   too, as their paired rain square does. An `OnLand` write that reaches the share grades the water
@@ -92,7 +92,7 @@ settler in daylight. We read the author's intent instead:
 ## Day and night rule
 
 The match rule `dayNight` (`map`, `on`, `off`, `?daynight=`) and the player's graphics setting choose
-what the scene grade does (`packages/app/src/view/script/tints.ts`, `day-night.ts`). Presentation
+what the scene grade does (`packages/world-view/src/script/tints.ts`, `day-night.ts`). Presentation
 only: the sim's tint state and the script keep running either way.
 
 - A script runs a cycle when its whole-map writes (`WHOLE_MAP_RANGE`) reach both a full night

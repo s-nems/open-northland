@@ -1,9 +1,9 @@
 import { Simulation, type WorkStatus } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { inlineSessionHost } from '@open-northland/world/session/inline-host';
 import { expect, it, vi } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { SNAPSHOT_SWEEP_INTERVAL_TICKS } from '../../../src/hud/tool-panel/messages/from-snapshot.js';
 import { WORK_STATUS_ASKS_PER_SWEEP } from '../../../src/hud/tool-panel/messages/work-asks.js';
-import { inlineSessionHost } from '../../../src/session/inline-host.js';
 import { createHostAnswers } from '../../../src/view/runtime/host-answers.js';
 
 it('refreshes a nested ingredient shortage and clears a stale diagnosis when the answer lands', async () => {

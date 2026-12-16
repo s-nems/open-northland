@@ -1,3 +1,8 @@
+import {
+  originalGameCheckEnabled,
+  originalGameCheckOwed,
+  originalGameRedirect,
+} from '@open-northland/world-view/platform/original-game-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { libraryHead } from '../../../../../ownership/test/support/memory-reader.js';
 import { fileListReader } from '../../../../src/entries/main-menu/original-game/browser-folder-reader.js';
@@ -6,11 +11,6 @@ import {
   originalGameGate,
   readerCheck,
 } from '../../../../src/entries/main-menu/original-game/gate.js';
-import {
-  originalGameCheckEnabled,
-  originalGameCheckOwed,
-  originalGameRedirect,
-} from '../../../../src/view/platform/original-game-check.js';
 import { fakeShell } from '../../../support/original-game-shell.js';
 
 function pickedFile(relativePath: string, bytes: Uint8Array): File {

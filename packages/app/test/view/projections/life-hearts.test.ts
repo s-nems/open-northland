@@ -1,7 +1,7 @@
 import { fx } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { building, type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { computeLifeHearts } from '../../../src/view/projections/life-hearts.js';
-import { building, type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const LIVESTOCK_TRIBE = 19;
 const PEOPLE_TRIBE = 1;

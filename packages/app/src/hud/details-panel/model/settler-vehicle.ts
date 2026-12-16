@@ -1,13 +1,13 @@
 import type { VehicleType } from '@open-northland/data';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { heldJobType, num, ridesPinnedShip, type SnapshotEntity } from '../../../game/snapshot/index.js';
+import { vehicleTitle } from '@open-northland/world/game/names';
 import {
-  type Comp,
-  holdLoadLine,
-  isCarrierJob,
-  type UnitPanelModelContext,
-  vehicleTitle,
-} from './context.js';
+  heldJobType,
+  num,
+  ridesPinnedShip,
+  type SnapshotEntity,
+} from '@open-northland/world/game/snapshot/index';
+import { type Comp, holdLoadLine, isCarrierJob, type UnitPanelModelContext } from './context.js';
 import type { SeatControl, SettlerRole } from './settler-household.js';
 import { readStockLines, withCarriedLoad } from './vehicle.js';
 

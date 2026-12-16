@@ -1,6 +1,6 @@
 import type { RelayClientView } from '@open-northland/net-client';
 import { MAX_LOADING_PROGRESS, type ServerMessage } from '@open-northland/net-protocol';
-import type { LinkState } from '../../session/worker/net-protocol.js';
+import type { LinkState } from '@open-northland/world/session/worker/net-protocol';
 import {
   mountStartRoster,
   type StartRoster,

@@ -6,9 +6,9 @@ import {
 import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { messages } from '@open-northland/i18n';
 import type { Entity, Simulation, VehicleView } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { fixedViewerSeat } from '../../../src/game/viewer-seat.js';
 import { type VehicleHoverContext, vehicleHoverModel } from '../../../src/hud/hover-card/vehicle.js';
 import { tradeDomesticScene } from '../../../src/scenes/economy/trade-domestic.js';
 import { createSceneSim } from '../../../src/scenes/index.js';

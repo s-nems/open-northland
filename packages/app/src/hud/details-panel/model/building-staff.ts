@@ -1,8 +1,9 @@
 import { messages } from '@open-northland/i18n';
 import { entityById, homeFamilyCapacityView, systems, type WorldSnapshot } from '@open-northland/sim';
-import { settlerName } from '../../../game/character-names/index.js';
-import { workerRoleOf } from '../../../game/sandbox/index.js';
-import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
+import { settlerName } from '@open-northland/world/game/character-names/index';
+import { jobDisplayName } from '@open-northland/world/game/names';
+import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
+import { entitiesUnder, idsGroupedBy } from '@open-northland/world/game/snapshot/id-index';
 import {
   holdsSeat,
   homeFamiliesOf,
@@ -20,11 +21,10 @@ import {
   siteCrewOf,
   staffOf,
   supplyRunsTo,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import {
   type BuildingDef,
   goodLabel,
-  jobDisplayName,
   jobPluralName,
   playedJobIn,
   type UnitPanelModelContext,

@@ -14,7 +14,7 @@ import {
   nodeOfPosition,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ownerPlayerOf, placedPositionOf } from '../../game/snapshot/index.js';
+import { ownerPlayerOf, placedPositionOf } from '@open-northland/world/game/snapshot/index';
 import { type HexTaker, hexAt } from '../layers/hexes.js';
 
 /** The editor world a start is placed on: what every node allows and what stands there. */

@@ -3,10 +3,16 @@ import { JOB_CARRIER, JOB_COLLECTOR } from '@open-northland/content/catalog/jobs
 import { lastByTypeId } from '@open-northland/data';
 import type { TargetMark } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
+import {
+  isBuilding,
+  isSettler,
+  ownerPlayerOf,
+  settlerJobType,
+} from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/content/index.js';
-import { isBuilding, isSettler, ownerPlayerOf, settlerJobType } from '../../../../src/game/snapshot/index.js';
+import { countingSnapshot, type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createSceneSim, getScene } from '../../../../src/scenes/index.js';
 import {
   type AssignBuildingInfo,
@@ -15,7 +21,6 @@ import {
   workerGroupAt,
 } from '../../../../src/view/unit-controls/highlights/index.js';
 import { buildingPickController } from '../../../support/pick-mode.js';
-import { countingSnapshot, type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /** The rows a snapshot settler's played job is read through. */
 const CONTENT = sandboxContent();

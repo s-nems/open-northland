@@ -5,8 +5,8 @@ import {
   fogViewOfMask,
   SHARED_SIGHT_VIEWER,
 } from '@open-northland/sim';
-import type { ViewerSeat } from '../../game/viewer-seat.js';
-import type { SessionHost } from '../../session/host.js';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import type { SessionHost } from '@open-northland/world/session/host';
 
 type FogHost = Pick<SessionHost, 'fogView' | 'sharedFogView' | 'fogMode'>;
 

@@ -13,8 +13,8 @@ import {
   type ResourceYieldRule,
   resourceYieldParam,
   weatherModeParam,
-} from '../../../game/match/session-rules.js';
-import { mapSession, type SessionRosterSlot } from '../../../game/match/session-url.js';
+} from '@open-northland/world/game/match/session-rules';
+import { mapSession, type SessionRosterSlot } from '@open-northland/world/game/match/session-url';
 import { SAVED_COMPUTER_DIFFICULTY } from '../lobby/roster-state.js';
 
 export function savedRoster(save: SaveGame) {

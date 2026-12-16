@@ -9,12 +9,12 @@ import {
   placeHud,
   WorldRenderer,
 } from '@open-northland/render';
-import { HUMAN_PLAYER } from '../game/rules.js';
-import { personJobResolver } from '../game/snapshot/index.js';
-import { runDemoWorld, terrainSceneFor } from '../game/world/index.js';
-import { cameraFor } from '../view/camera/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { personJobResolver } from '@open-northland/world/game/snapshot/index';
+import { runDemoWorld, terrainSceneFor } from '@open-northland/world/game/world/index';
+import { cameraFor } from '@open-northland/world-view/camera/index';
+import { standingLooks } from '@open-northland/world-view/runtime/world/sheet';
 import { hudLabels } from '../view/projections/index.js';
-import { standingLooks } from '../view/runtime/world/sheet.js';
 
 /**
  * The deterministic headless render entry the screenshot harness waits on: advance N ticks at seed S,

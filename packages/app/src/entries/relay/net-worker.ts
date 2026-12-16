@@ -1,6 +1,6 @@
-import { captureWorkerFaults, type FaultScope } from '../../session/worker/fault-capture.js';
-import { serveRelay } from '../../session/worker/net-serve.js';
-import { endpointPort, type MessageEndpoint } from '../../session/worker/port.js';
+import { captureWorkerFaults, type FaultScope } from '@open-northland/world/session/worker/fault-capture';
+import { serveRelay } from '@open-northland/world/session/worker/net-serve';
+import { endpointPort, type MessageEndpoint } from '@open-northland/world/session/worker/port';
 import { buildRelayedMapWorld } from '../map/world-inputs.js';
 
 // A dedicated worker's global scope posts and listens as its `Worker` does from the other side; the

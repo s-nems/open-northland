@@ -12,7 +12,7 @@ import {
   write,
 } from '@open-northland/ui/parts/dom';
 import { pictureSlot } from '@open-northland/ui/static-picture';
-import { seatNumber } from '../../game/match/seat-names.js';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import type { NationEmblemPainter } from '../dom/diplomacy-window/emblems.js';
 
 /** One nation as the map labels it. `relation` is absent on the viewer's own and on a whole-map view,

@@ -11,13 +11,13 @@ import {
   mapResourceSpawns,
 } from '@open-northland/content/map/resources';
 import { components, Simulation } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import {
   authoredDepositUnits,
   harvestablePlacementOrdinals,
   spawnMapResources,
-} from '../../../src/game/sandbox/map-spawn.js';
+} from '@open-northland/world/game/sandbox/map-spawn';
+import { describe, expect, it } from 'vitest';
 
 /**
  * The decoded-map → sim RESOURCE join (plan `gathering-economy.md` step 6): a map's placed trees/ore/stone

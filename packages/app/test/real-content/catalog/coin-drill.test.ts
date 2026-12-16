@@ -1,6 +1,10 @@
 import { systems } from '@open-northland/sim';
+import {
+  coinDrillCoinsOf,
+  coinDrillPointsOf,
+  coinDrillServedTicksOf,
+} from '@open-northland/world/game/coin-drill';
 import { describe, expect, it } from 'vitest';
-import { coinDrillCoinsOf, coinDrillPointsOf, coinDrillServedTicksOf } from '../../../src/game/coin-drill.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
 const NO_POINTS: ReadonlyMap<number, number> = new Map();

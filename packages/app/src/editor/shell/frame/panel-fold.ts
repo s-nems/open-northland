@@ -1,4 +1,4 @@
-import type { Tile } from '../../../view/picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 
 export interface FoldedClickDeps {

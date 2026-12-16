@@ -27,21 +27,29 @@ import { ACTION_ART_PX, paintedIcon, RESIDENTS_TOKEN } from '@open-northland/ui/
 import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
 import { minimapReserve } from '@open-northland/ui/layout/minimap-reserve';
 import { planeSize } from '@open-northland/ui/layout/plane-size';
-import type { MissionInfoRow } from '../../game/map/info-lines.js';
-import type { MissionBriefingAnswer, MissionReader } from '../../game/map/mission-brief.js';
-import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';
-import type { SnapshotEntity } from '../../game/snapshot/index.js';
-import type { ViewerSeat, WatchTarget } from '../../game/viewer-seat.js';
-import type { PresentationPack } from '../../presentation/pack.js';
-import type { CameraGestures } from '../camera-gestures.js';
+import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
+import type { MissionBriefingAnswer, MissionReader } from '@open-northland/world/game/map/mission-brief';
+import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
+import { paperLabel } from '@open-northland/world/game/paper-label';
+import type { SnapshotEntity } from '@open-northland/world/game/snapshot/index';
+import type { ViewerSeat, WatchTarget } from '@open-northland/world/game/viewer-seat';
+import { type BuildingThumbs, createBuildingThumbs } from '@open-northland/world-view/art/building-thumb';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
+import type { KnowledgeView } from '@open-northland/world-view/knowledge/context';
+import type {
+  ActiveLine,
+  LineNode,
+  LinePreviewNode,
+  LitNodes,
+} from '@open-northland/world-view/placement/line-tool';
+import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
+import type { CatalogueView } from '@open-northland/world-view/settings/catalogue-view';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
 import type { BuildingPanelWindows } from '../dom/building-panel/actions.js';
-import { type BuildingThumbs, createBuildingThumbs } from '../dom/building-thumb.js';
 import { createConstructionWindow } from '../dom/construction-window.js';
 import { createNationEmblems, type NationEmblemPainter } from '../dom/diplomacy-window/emblems.js';
 import { createDiplomacyWindow } from '../dom/diplomacy-window/index.js';
 import type { DiplomacySource } from '../dom/diplomacy-window/model.js';
-import type { KnowledgeView } from '../dom/knowledge/context.js';
 import { createKnowledgeWindow, KNOWLEDGE_ART_PX } from '../dom/knowledge/window.js';
 import {
   type BookView,
@@ -65,17 +73,11 @@ import { LiveFigures } from '../figures/live-figures.js';
 import type { HudControls } from '../highlights.js';
 import type { NetPanelSource } from '../network/model.js';
 import type { SeatArmy, SeatStanding } from '../summary/standings.js';
-import {
-  type CatalogueView,
-  CONSTRUCTION_TOOLS,
-  type ConstructionTool,
-  type MenuBuildingEntry,
-} from './building-menu.js';
+import { CONSTRUCTION_TOOLS, type ConstructionTool, type MenuBuildingEntry } from './building-menu.js';
 import type { PanelContext } from './context.js';
 import type { GameSpeedChangeCause, GameSpeedControl, GameSpeedStateSpec } from './game-speed.js';
 import { createHeldPaperController } from './held-paper.js';
 import { createToolPanelInput, type HeldMode, type ToolPanelInput } from './input.js';
-import type { ActiveLine, LineNode, LinePreviewNode, LitNodes } from './line-tool.js';
 import {
   createMessageCenter,
   type MessageTarget,
@@ -95,7 +97,6 @@ import {
   navEntryForWindow,
 } from './nav-effects.js';
 import type { PapersSeam } from './paper-cards.js';
-import { paperLabel } from './paper-label.js';
 import {
   type BuildingPick,
   type CanPlaceAt,

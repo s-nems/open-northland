@@ -2,8 +2,8 @@
 
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { CameraGestures } from '../../../src/hud/camera-gestures.js';
 import { type ChoiceGroup, createChoiceWindow } from '../../../src/hud/dom/choice-window.js';
 import { STILL_CAMERA } from '../../support/still-camera.js';
 

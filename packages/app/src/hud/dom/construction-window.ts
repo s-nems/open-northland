@@ -10,13 +10,14 @@ import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { PICTURE_SLOT } from '@open-northland/ui/static-picture';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
-import type { PresentationPack } from '../../presentation/pack.js';
+import type { BuildingThumbs } from '@open-northland/world-view/art/building-thumb';
+import { goodIconPicture, goodIconStyle } from '@open-northland/world-view/art/good-art';
+import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
+import { CATALOGUE_VIEWS, type CatalogueView } from '@open-northland/world-view/settings/catalogue-view';
 import type { HudControls } from '../highlights.js';
 import {
   BUILDING_CATEGORIES,
   type BuildingCategory,
-  CATALOGUE_VIEWS,
-  type CatalogueView,
   CONSTRUCTION_TOOLS,
   type ConstructionPage,
   type ConstructionTool,
@@ -35,8 +36,6 @@ import {
 import { type PaperCard, paperCards, paperCardsKey, plansCount } from '../tool-panel/paper-cards.js';
 import type { HouseLook } from '../tool-panel/placement.js';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
-import type { BuildingThumbs } from './building-thumb.js';
-import { goodIconPicture, goodIconStyle } from './good-art.js';
 
 /** Design px: the window width, sized so the widest bill in the content (eight goods, the top house) sits in
  *  one row beside the picture; the head's painted icon, a card's picture box and a cost slot's icon box. */

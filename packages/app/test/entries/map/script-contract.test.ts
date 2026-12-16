@@ -1,12 +1,12 @@
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { lowerScript, type ScriptDocument } from '@open-northland/map-format';
+import { buildMapWorld } from '@open-northland/world/game/world/map-world';
+import { mapScriptWorld } from '@open-northland/world/game/world/mission-script';
 import { describe, expect, it } from 'vitest';
 import { scriptDocument } from '../../../../content/test/support/catalog-maps.js';
 import { meadowMap } from '../../../../content/test/support/world-maps.js';
-import { buildMapWorld } from '../../../src/game/world/map-world.js';
-import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
-import { AUTHORED_ROWS } from '../../support/authored-entities.js';
+import { AUTHORED_ROWS } from '../../../../world/test/support/authored-entities.js';
 
 /**
  * The script semantics MAP-FORMAT.md promises ("Rule semantics", "How a match ends"), each played

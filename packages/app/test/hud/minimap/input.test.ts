@@ -1,7 +1,7 @@
 import { terrainWorldBounds } from '@open-northland/render';
+import { minimapLayout, zoomMinimapLayout } from '@open-northland/world-view/minimap/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMinimapInput } from '../../../src/hud/minimap/input.js';
-import { minimapLayout, zoomMinimapLayout } from '../../../src/hud/minimap/model.js';
 
 let windowTarget: EventTarget;
 beforeEach(() => {

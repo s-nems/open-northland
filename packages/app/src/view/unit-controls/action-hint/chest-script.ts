@@ -8,8 +8,8 @@ import {
   type MissionScript,
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
-import { vehicleLabel } from '../../../game/technology.js';
-import { jobDisplayName } from '../../../hud/details-panel/model/context.js';
+import { jobDisplayName } from '@open-northland/world/game/names';
+import { vehicleLabel } from '@open-northland/world/game/technology';
 import { playerLabel } from '../../../hud/dom/diplomacy-window/model.js';
 
 /** A mission a chest's opening fires: it holds once no closed chest stands within `range` of `point`. */

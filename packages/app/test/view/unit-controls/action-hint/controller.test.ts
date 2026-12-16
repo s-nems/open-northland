@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
+import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createActionHint } from '../../../../src/view/unit-controls/action-hint/controller.js';
 import type { HintLine } from '../../../../src/view/unit-controls/action-hint/label.js';
-import { snapshotOf } from '../../../support/snapshot.js';
 
 const LINE: HintLine = { text: 'Atakuj po drodze', muted: false };
 const WORLD = snapshotOf([]);

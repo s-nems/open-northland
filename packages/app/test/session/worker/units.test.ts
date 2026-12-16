@@ -1,23 +1,26 @@
 import { MessageChannel } from 'node:worker_threads';
 import { FOG_MODE, type FogMaskAnswer, MS_PER_TICK } from '@open-northland/sim';
-import { describe, expect, it, vi } from 'vitest';
-import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
-import { decodeSaveText, type SaveFile } from '../../../src/session/save-files/codec.js';
-import { changedFacts, WorldFactsReader } from '../../../src/session/worker/facts.js';
-import { FogGroups, FogPosts } from '../../../src/session/worker/fog-posts.js';
-import type { SessionPort } from '../../../src/session/worker/port.js';
-import type { FromWorker, TickBatch, ToWorker } from '../../../src/session/worker/protocol.js';
-import { ArrivalAlpha } from '../../../src/session/worker/render-alpha.js';
+import { decodeSaveText, type SaveFile } from '@open-northland/world/session/save-files/codec';
+import { changedFacts, WorldFactsReader } from '@open-northland/world/session/worker/facts';
+import { FogGroups, FogPosts } from '@open-northland/world/session/worker/fog-posts';
+import type { SessionPort } from '@open-northland/world/session/worker/port';
+import type { FromWorker, TickBatch, ToWorker } from '@open-northland/world/session/worker/protocol';
+import { ArrivalAlpha } from '@open-northland/world/session/worker/render-alpha';
 import {
   ASSUMED_FRAME_MS,
   BROKEN_SESSION_MESSAGE,
   leadTickLimit,
   serveSession,
   type WorldBuilder,
-} from '../../../src/session/worker/serve.js';
-import { MAX_HELD_TICKS, TickOutbox } from '../../../src/session/worker/tick-outbox.js';
-import { DISPOSED_SESSION_MESSAGE, startWorkerSession } from '../../../src/session/worker/worker-session.js';
-import { canonicalEntities } from '../../support/session-worker/canonical-entities.js';
+} from '@open-northland/world/session/worker/serve';
+import { MAX_HELD_TICKS, TickOutbox } from '@open-northland/world/session/worker/tick-outbox';
+import {
+  DISPOSED_SESSION_MESSAGE,
+  startWorkerSession,
+} from '@open-northland/world/session/worker/worker-session';
+import { describe, expect, it, vi } from 'vitest';
+import { canonicalEntities } from '../../../../world/test/support/session-worker/canonical-entities.js';
+import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
 import { nodeParentPort } from '../../support/session-worker/node-ports.js';
 import { DEFAULT_TEST_OPTIONS, SILENT_STALL_REPORTS } from '../../support/session-worker/start-worker.js';
 import {

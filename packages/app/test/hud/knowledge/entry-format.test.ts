@@ -1,4 +1,5 @@
 import { setActiveLocale } from '@open-northland/i18n';
+import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
 import {
   cadenceText,
@@ -11,7 +12,6 @@ import {
   statusText,
   weaponClassText,
 } from '../../../src/hud/knowledge/entry-format.js';
-import type { KnowledgeWeapon } from '../../../src/hud/knowledge/model.js';
 
 const UNARMED = 1;
 const SPEAR = 2;

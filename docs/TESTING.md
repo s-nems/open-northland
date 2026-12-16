@@ -85,8 +85,8 @@ correctness from a headless test.
 ## Writing a test
 
 A test file sits at its subject's path under the package's `test/`, as the
-[layout rule](../AGENTS.md#code-quality) says: `packages/app/src/view/settings/display-mode.ts` is
-tested by `packages/app/test/view/settings/display-mode.test.ts`.
+[layout rule](../AGENTS.md#code-quality) says: `packages/world-view/src/settings/display-mode.ts` is
+tested by `packages/world-view/test/settings/display-mode.test.ts`.
 
 The suite is a budget, not a score. Every test costs a run on every change, a read on every failure
 and a rewrite on every refactor, so a test earns its place only by failing for a regression no other
@@ -681,7 +681,7 @@ area the fix touched.
 | --- | --- |
 | Documentation only | `npm run check:docs`, `npm run check`, and any relevant link or example inspection |
 | Normal code | standard gates |
-| Army movement, orders or combat (`packages/sim/src/systems/{movement,orders,conflict}`), the snapshot mirror or session host (`packages/sim/src/inspect`, `packages/app/src/session`) or networking (`packages/lockstep`, `packages/net-*`, `packages/app/src/net`) | standard gates plus `npm run test:slow` |
+| Army movement, orders or combat (`packages/sim/src/systems/{movement,orders,conflict}`), the snapshot mirror or session host (`packages/sim/src/inspect`, `packages/world/src/session`) or networking (`packages/lockstep`, `packages/net-*`, `packages/app/src/net`) | standard gates plus `npm run test:slow` |
 | Sim behavior | standard gates plus the focused scenario test of the changed rule |
 | Pipeline or schema | standard gates plus `npm run test:pipeline` |
 | The map format (`packages/map-format`) or a converter that writes it (`packages/map-import`, `tools/asset-pipeline/src/stages/maps`) | standard gates (they check the format's contract and corpus, `packages/map-format/test/fixtures/v1/`, against the code) plus `npm run test:pipeline` and, with local content, `npm run test:content` |

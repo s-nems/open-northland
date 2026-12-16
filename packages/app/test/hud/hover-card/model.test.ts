@@ -13,9 +13,13 @@ import {
 import { JOB_CIVILIST, JOB_COLLECTOR, JOB_JOINER } from '@open-northland/content/catalog/jobs';
 import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { ONE } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import {
+  fixedViewerSeat,
+  switchableViewerSeat,
+  type ViewerSeat,
+} from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
-import { fixedViewerSeat, switchableViewerSeat, type ViewerSeat } from '../../../src/game/viewer-seat.js';
 import { type BuildingHoverContext, buildingHoverModel } from '../../../src/hud/hover-card/building.js';
 import { palisadeHoverModel } from '../../../src/hud/hover-card/palisade.js';
 import { type SettlerHoverContext, settlerHoverModel } from '../../../src/hud/hover-card/settler.js';

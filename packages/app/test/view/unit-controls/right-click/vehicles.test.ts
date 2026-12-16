@@ -4,17 +4,17 @@ import {
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
 import { ONE } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type { DockLanding, RightClickHit } from '../../../../src/view/unit-controls/right-click/context.js';
 import {
   resolveVehicleRightClick,
   type VehicleGroup,
   type VehiclePlan,
 } from '../../../../src/view/unit-controls/right-click/vehicles.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /** One selected vehicle's right click: what it strikes, boards or drives to. */
 

@@ -19,8 +19,8 @@ vi.mock('@open-northland/content/gui/original-names', () => ({
   originalNameOverlay: () => ({ goods: {} }),
 }));
 vi.mock('../../../../src/hud/knowledge/base.js', () => ({ createKnowledgeBase: () => ({}) }));
-vi.mock('../../../../src/hud/dom/knowledge/art.js', () => ({ createKnowledgeArt: () => ({}) }));
-vi.mock('../../../../src/hud/dom/good-art.js', () => ({ createGoodIconPainter: () => () => undefined }));
+vi.mock('@open-northland/world-view/knowledge/art', () => ({ createKnowledgeArt: () => ({}) }));
+vi.mock('@open-northland/world-view/art/good-art', () => ({ createGoodIconPainter: () => () => undefined }));
 vi.mock('../../../../src/hud/dom/knowledge/view.js', () => ({
   createKnowledgeView: () => {
     throw new Error('view failed');

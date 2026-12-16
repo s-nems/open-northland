@@ -9,13 +9,13 @@ import {
   systems,
   type VehicleView,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnVehicleDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

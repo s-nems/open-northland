@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { KnowledgeContext } from '../../../../../src/hud/dom/knowledge/context.js';
 import { createTreeView, type TreeScales } from '../../../../../src/hud/dom/knowledge/tree/view.js';
 import { createKnowledgeBase } from '../../../../../src/hud/knowledge/base.js';
 import { knowledgeContent } from '../../../../support/knowledge-content.js';

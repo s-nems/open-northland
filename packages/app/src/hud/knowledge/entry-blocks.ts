@@ -8,10 +8,6 @@ import {
 } from '@open-northland/content/catalog/jobs';
 import { messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { buildingHitpoints } from './base.js';
-import { rawCost, recipesOf } from './chains.js';
-import { combatTargets, isCatapult, isNamedHeroWeapon, landed, shownWeapons, weaponsOf } from './combat.js';
-import { cadenceText, rangeText, wholeText } from './entry-format.js';
 import type {
   EntryRef,
   KnowledgeAnimal,
@@ -23,7 +19,11 @@ import type {
   KnowledgeTech,
   KnowledgeVehicle,
   KnowledgeWeapon,
-} from './model.js';
+} from '@open-northland/world-view/knowledge/model';
+import { buildingHitpoints } from './base.js';
+import { rawCost, recipesOf } from './chains.js';
+import { combatTargets, isCatapult, isNamedHeroWeapon, landed, shownWeapons, weaponsOf } from './combat.js';
+import { cadenceText, rangeText, wholeText } from './entry-format.js';
 
 export type EntryCategory =
   | 'goods'

@@ -3,13 +3,13 @@ import { BUILDING_HEADQUARTERS, BUILDING_HOME_00 } from '@open-northland/content
 import { JOB_BUILDER, JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, ONE } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   buildingDef,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
   spawnSandboxSettler,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { buildingOfType } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

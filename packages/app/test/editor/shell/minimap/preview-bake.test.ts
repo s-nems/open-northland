@@ -1,11 +1,11 @@
 import { mapPreviewSize } from '@open-northland/render';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPreviewBake } from '../../../../src/editor/shell/minimap/preview-bake.js';
 import type {
   MinimapBakeScene,
   MinimapGroundPicture,
   MinimapPatchBaker,
-} from '../../../../src/hud/minimap/bake.js';
+} from '@open-northland/world-view/minimap/bake';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPreviewBake } from '../../../../src/editor/shell/minimap/preview-bake.js';
 
 const RGBA = 4;
 const MAP_SIDE = 4;
@@ -44,8 +44,8 @@ function scriptedBaker(thread: MadeBaker['thread']): MinimapPatchBaker {
   };
 }
 
-vi.mock('../../../../src/hud/minimap/bake.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../../src/hud/minimap/bake.js')>()),
+vi.mock('@open-northland/world-view/minimap/bake', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@open-northland/world-view/minimap/bake')>()),
   createWorkerMinimapBaker: () => scriptedBaker('worker'),
   createInlineMinimapBaker: () => scriptedBaker('page'),
 }));

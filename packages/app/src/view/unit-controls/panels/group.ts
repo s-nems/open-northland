@@ -1,7 +1,7 @@
 import type { UiCue } from '@open-northland/audio';
 import { type Entity, entityById, MAX_UNIT_ORDER_MEMBERS } from '@open-northland/sim';
-import { ownerPlayerOf } from '../../../game/snapshot/index.js';
-import { pickableSeat } from '../../../game/viewer-seat.js';
+import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
 import type { GroupStance } from '../../../hud/details-panel/model/index.js';
 import type { GroupPanelActions } from '../../../hud/dom/group-panel/actions.js';

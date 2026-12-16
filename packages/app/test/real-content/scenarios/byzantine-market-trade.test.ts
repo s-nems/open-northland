@@ -1,6 +1,6 @@
 import { components, type Entity, nodeOfPosition, playerCommand, type Simulation } from '@open-northland/sim';
+import { spawnSettlerAtNode } from '@open-northland/world/game/sandbox/place/settlers';
 import { describe, expect, it } from 'vitest';
-import { spawnSettlerAtNode } from '../../../src/game/sandbox/place/settlers.js';
 import { hasRealIr } from '../helpers.js';
 import { realMapWorld } from '../real-map-world.js';
 

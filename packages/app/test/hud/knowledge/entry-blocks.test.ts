@@ -1,3 +1,9 @@
+import type {
+  KnowledgeAnimal,
+  KnowledgeBase,
+  KnowledgeBuilding,
+  KnowledgeGood,
+} from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
@@ -19,12 +25,6 @@ import {
   tribeWeapons,
   vehicleHolds,
 } from '../../../src/hud/knowledge/entry-blocks.js';
-import type {
-  KnowledgeAnimal,
-  KnowledgeBase,
-  KnowledgeBuilding,
-  KnowledgeGood,
-} from '../../../src/hud/knowledge/model.js';
 import { FRANK, knowledgeContent, VIKING } from '../../support/knowledge-content.js';
 
 const HERO_UNARMED = 42;

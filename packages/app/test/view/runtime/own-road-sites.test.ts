@@ -1,8 +1,8 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { halfCellMapFromCells, playerCommand, Simulation } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { resolveWorldContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { resolveWorldContent } from '../../../src/game/sandbox/index.js';
 import { ownRoadSiteAt } from '../../../src/view/runtime/own-road-sites.js';
 
 const MAP_W = 24;

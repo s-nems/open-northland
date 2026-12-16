@@ -12,7 +12,7 @@ import {
   num,
   positionOf,
   type SnapshotEntity,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { idleNoteType } from './idle-reasons.js';
 import type { MessageText, MessageTextParts, NamedSettler } from './text.js';
 import {

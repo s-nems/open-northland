@@ -1,8 +1,8 @@
 import type { ScriptDocument } from '@open-northland/map-format';
 import { nodeOfPosition, positionOfNode, type WorldSnapshot } from '@open-northland/sim';
+import { positionOf } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
 import { drawUnitEdits, joinUnits, type PlacedUnits } from '../../../../src/editor/view/world/unit-edits.js';
-import { positionOf } from '../../../../src/game/snapshot/index.js';
 
 type Unit = ScriptDocument['units'][number];
 type Entity = WorldSnapshot['entities'][number];

@@ -1,8 +1,13 @@
 import type { HypertextBook } from '@open-northland/data';
 import { formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { escapeHtml } from '@open-northland/ui/parts/dom';
-import { roman } from './markup.js';
-import { type BookPage, displayTitle, openingWords, pageSegments } from './page-segments.js';
+import { roman } from '@open-northland/world-view/mission-book/markup';
+import {
+  type BookPage,
+  displayTitle,
+  openingWords,
+  pageSegments,
+} from '@open-northland/world-view/mission-book/page-segments';
 
 /** A chapter preview in the chronicle quotes this many characters. */
 const EXCERPT_CHARS = 330;

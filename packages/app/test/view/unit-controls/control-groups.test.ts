@@ -2,6 +2,7 @@ import { tileToScreen } from '@open-northland/render';
 import { fx } from '@open-northland/sim';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { describe, expect, it } from 'vitest';
+import { building, settler, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import {
   controlGroupCommand,
   createControlGroups,
@@ -9,7 +10,6 @@ import {
   groupRecallEffect,
   isControlGroupMember,
 } from '../../../src/view/unit-controls/control-groups.js';
-import { building, settler, snapshotOf } from '../../support/snapshot.js';
 
 /** Classifies every id as a unit, for tests about membership rather than the units-only rule. */
 const ALL_UNITS = (): boolean => true;

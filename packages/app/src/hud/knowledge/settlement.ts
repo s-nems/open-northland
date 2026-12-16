@@ -1,7 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import type { UnlockKind, UnlockStatus } from '@open-northland/sim';
-import { type DiscoveryProgressRead, technologyMissing } from '../../game/technology.js';
-import type { KnowledgeSettlement, KnowledgeStatus } from './model.js';
+import { type DiscoveryProgressRead, technologyMissing } from '@open-northland/world/game/technology';
+import type { KnowledgeSettlement, KnowledgeStatus } from '@open-northland/world-view/knowledge/model';
 
 type StatusKind = Parameters<KnowledgeSettlement['status']>[0];
 

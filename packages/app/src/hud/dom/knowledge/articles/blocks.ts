@@ -4,9 +4,9 @@ import { button, element, setHidden, write } from '@open-northland/ui/parts/dom'
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { foldText, hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import { fillTokens, type LoadedArticles, parseInline } from '../../../knowledge/articles.js';
 import { factText } from '../../../knowledge/facts/index.js';
-import type { KnowledgeContext } from '../context.js';
 import { renderFigure } from './figures/index.js';
 
 const GOOD_CELL_ICON_PX = 20;

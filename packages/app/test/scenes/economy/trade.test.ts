@@ -9,9 +9,9 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, playerCommand } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../../src/game/sandbox/index.js';
 import { tradePanelModel } from '../../../src/hud/details-panel/model/trade.js';
 import { sceneTrader, tradeScene } from '../../../src/scenes/economy/trade.js';
 import { createSceneSim, createSceneWorld } from '../../../src/scenes/runtime.js';

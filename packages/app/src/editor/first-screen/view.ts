@@ -8,9 +8,9 @@ import { button, element, setHidden, setTip, write } from '@open-northland/ui/pa
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
+import { mountMenuBackdrop } from '@open-northland/world-view/boot/menu-backdrop';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { mountMenuBackdrop } from '../../view/boot/menu-backdrop.js';
-import { readStoredSettings } from '../../view/settings/store.js';
 import { menuButton } from '../controls/menu-button.js';
 import { libraryShelf } from '../library/cards.js';
 import { createLibrary, type Library, type LibraryDeps } from '../library/view.js';

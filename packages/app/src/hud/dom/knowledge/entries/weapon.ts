@@ -1,5 +1,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeGood, KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import {
   CAP_POINTS,
   CRITICAL_CHANCE_PCT,
@@ -28,8 +30,6 @@ import {
   weaponClassText,
   wholeText,
 } from '../../../knowledge/entry-format.js';
-import type { KnowledgeGood, KnowledgeWeapon } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import { goodStatusBlock, obtainBlock } from './good.js';
 import {
   articleLinks,

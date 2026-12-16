@@ -2,12 +2,12 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_WAREHOUSE_00, GOOD_STONE } from '@open-northland/content/catalog/ids/index';
 import { JOB_BUILDER, JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { components, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

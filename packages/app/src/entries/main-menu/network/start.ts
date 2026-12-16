@@ -3,11 +3,11 @@ import { loadLobbyCompatibility } from '@open-northland/content/lobby-identity';
 import { loadRoomMapDocuments, lowerVerifiedMapScript } from '@open-northland/content/transfer/index';
 import { messages } from '@open-northland/i18n';
 import { compatibilityIssues } from '@open-northland/net-protocol';
-import { assertMapRoomSeats } from '../../../game/match/session-roster.js';
+import { assertMapRoomSeats } from '@open-northland/world/game/match/session-roster';
+import { targetSearch } from '@open-northland/world-view/target-search';
 import type { LaunchEntry } from '../../../launch.js';
 import type { NetworkConnection } from '../../../net/connection.js';
 import { stageNetworkHandover } from '../../../net/handover.js';
-import { targetSearch } from '../../../view/target-search.js';
 import { compatibilityIssuesText } from '../../relay/compatibility.js';
 import type { roomAssets } from './assets.js';
 

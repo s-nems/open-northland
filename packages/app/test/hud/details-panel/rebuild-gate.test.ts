@@ -1,8 +1,8 @@
 import { TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { snapshotOf } from '../../../../world/test/support/snapshot.js';
 import type { UnitPanelModel } from '../../../src/hud/details-panel/index.js';
 import { createPanelRebuildGate } from '../../../src/hud/details-panel/rebuild-gate.js';
-import { snapshotOf } from '../../support/snapshot.js';
 
 const SCREEN = { width: 1600, height: 1200 };
 

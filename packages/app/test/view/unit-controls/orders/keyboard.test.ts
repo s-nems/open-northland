@@ -7,8 +7,8 @@ import {
 import type { Camera } from '@open-northland/render';
 import type { PlayerCommand } from '@open-northland/sim';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import type { ActionOrderId } from '../../../../src/hud/action-ring/index.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';

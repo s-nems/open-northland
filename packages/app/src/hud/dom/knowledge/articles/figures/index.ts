@@ -1,7 +1,7 @@
 import './figures.css';
 import { diag } from '@open-northland/platform/log';
 import { element } from '@open-northland/ui/parts/dom';
-import type { KnowledgeContext } from '../../context.js';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import { expCurveFigure, needBarFigure } from './bars.js';
 import { directionFigure } from './directions.js';
 import { fieldStagesFigure } from './field.js';

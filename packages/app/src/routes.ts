@@ -1,21 +1,11 @@
 /// <reference types="vite/client" />
+
 /**
  * The URL mode table. Every entry module sits behind a dynamic import, so a boot downloads and parses
  * only the mode it was asked for; choosing the mode must stay free of the loading it decides on.
  */
 
-/** `checkout` names a mode a checkout adds through `src/custom/routes.ts`. */
-export type RouteId =
-  | 'checkout'
-  | 'shot'
-  | 'scene'
-  | 'anim'
-  | 'icons'
-  | 'sounds'
-  | 'relay'
-  | 'editor'
-  | 'map'
-  | 'menu';
+import type { RouteId } from '@open-northland/world-view/platform/route';
 
 /** Every entry module conforms to this, so the dispatcher never adapts a per-mode call shape. */
 export type EntryRunner = (canvas: HTMLCanvasElement, params: URLSearchParams) => void | Promise<void>;

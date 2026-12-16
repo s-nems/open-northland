@@ -1,5 +1,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
-import { PRIMARY_TRIBE } from '../../../../game/rules.js';
+import { PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeTribe } from '@open-northland/world-view/knowledge/model';
 import { combatTargets, landed, perSecond } from '../../../knowledge/combat.js';
 import {
   type TribeDifference,
@@ -8,8 +10,6 @@ import {
   tribeWeapons,
 } from '../../../knowledge/entry-blocks.js';
 import { cadenceText, perSecondText, wholeText } from '../../../knowledge/entry-format.js';
-import type { KnowledgeTribe } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import {
   articleLinks,
   buildingLink,

@@ -8,8 +8,8 @@ import {
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import type { Simulation } from '@open-northland/sim';
 import { type CellTerrainMap, components, fx } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { placeSandboxSite, spawnVehicleDirect } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { placeSandboxSite, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Stockpile, UnderConstruction, Vehicle } = components;

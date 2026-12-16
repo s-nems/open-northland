@@ -6,8 +6,8 @@ import {
   CAMPAIGN_ORE_YIELD,
   mapOreYield,
   ROOM_ALLIED_VISION,
-} from '../../game/match/session-rules.js';
-import { presetOfRules } from '../../view/match-rules/presets.js';
+} from '@open-northland/world/game/match/session-rules';
+import { presetOfRules } from '@open-northland/world-view/match-rules/presets';
 import {
   groupedReadings,
   MATCH_RULE_GROUPS,

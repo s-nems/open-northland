@@ -1,6 +1,6 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { components, type GroupDestination, playerCommand } from '@open-northland/sim';
-import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const SOLDIERS = 1000;

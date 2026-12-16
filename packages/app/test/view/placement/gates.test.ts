@@ -17,15 +17,15 @@ import {
   positionOfNode,
   Simulation,
 } from '@open-northland/sim';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, resolveWorldContent, spawnSandboxSettler } from '@open-northland/world/game/sandbox/index';
+import { sandboxPalisadeTypes } from '@open-northland/world/game/sandbox/palisades';
+import { inlineSessionHost } from '@open-northland/world/session/index';
+import { createLineTool } from '@open-northland/world-view/placement/line-tool';
+import { makeLitOverlaySource, makeOverlayFrameSource } from '@open-northland/world-view/placement/overlay';
 import { describe, expect, it, vi } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { ARMED, resolveWorldContent, spawnSandboxSettler } from '../../../src/game/sandbox/index.js';
-import { sandboxPalisadeTypes } from '../../../src/game/sandbox/palisades.js';
-import { createLineTool } from '../../../src/hud/tool-panel/line-tool.js';
-import { inlineSessionHost } from '../../../src/session/index.js';
 import { createPlacementGates, type PlacementGates } from '../../../src/view/placement/gates.js';
-import { makeLitOverlaySource, makeOverlayFrameSource } from '../../../src/view/placement/overlay.js';
 import { createFogGates } from '../../../src/view/projections/index.js';
 
 const MAP_W = 24;

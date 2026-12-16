@@ -55,7 +55,7 @@
                 "patterns": [
                   {
                     "group": ["**/editor/**", "!@open-northland/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through view/address/editor-address.ts."
+                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through address/editor-address.ts in @open-northland/world-view."
                   }
                 ]
               }
@@ -73,13 +73,7 @@
         "!packages/app/src/entries/main-menu/catalogue/local-import.ts",
         "!packages/app/src/entries/**",
         "!packages/app/src/scenes/**",
-        "!packages/app/src/game/sandbox/**",
-        "!packages/app/src/game/world/**",
-        "!packages/app/src/editor/view/world/**",
-        "!packages/app/src/session/inline-host.ts",
-        "!packages/app/src/session/worker/serve.ts",
-        "!packages/app/src/session/worker/net-world-port.ts",
-        "!packages/app/src/session/worker/facts.ts"
+        "!packages/app/src/editor/view/world/**"
       ],
       "linter": {
         "rules": {
@@ -90,13 +84,13 @@
                 "paths": {
                   "@open-northland/sim": {
                     "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
                 },
                 "patterns": [
                   {
                     "group": ["**/editor/**", "!@open-northland/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through view/address/editor-address.ts."
+                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through address/editor-address.ts in @open-northland/world-view."
                   }
                 ]
               }
@@ -116,7 +110,7 @@
                 "paths": {
                   "@open-northland/sim": {
                     "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
                 }
               }
@@ -136,7 +130,7 @@
                 "paths": {
                   "@open-northland/sim": {
                     "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
                 },
                 "patterns": [
@@ -162,7 +156,7 @@
                 "paths": {
                   "@open-northland/sim": {
                     "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
                 },
                 "patterns": [
@@ -188,7 +182,7 @@
                 "paths": {
                   "@open-northland/sim": {
                     "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
                 },
                 "patterns": [
@@ -204,7 +198,7 @@
       }
     },
     {
-      "includes": ["packages/app/src/game/**"],
+      "includes": ["packages/world/src/game/**"],
       "linter": {
         "rules": {
           "style": {
@@ -213,18 +207,8 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/editor/**", "!@open-northland/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through view/address/editor-address.ts."
-                  },
-                  {
-                    "group": [
-                      "**/session/**",
-                      "**/hud/**",
-                      "**/view/**",
-                      "**/entries/**",
-                      "!@open-northland/**"
-                    ],
-                    "message": "A lower layer does not import a higher one: game, session, hud, view, entries."
+                    "group": ["**/session/**", "!@open-northland/**"],
+                    "message": "A lower layer does not import a higher one: game, then session."
                   }
                 ]
               }
@@ -235,9 +219,9 @@
     },
     {
       "includes": [
-        "packages/app/src/game/**",
-        "!packages/app/src/game/sandbox/**",
-        "!packages/app/src/game/world/**"
+        "packages/world/src/game/**",
+        "!packages/world/src/game/sandbox/**",
+        "!packages/world/src/game/world/**"
       ],
       "linter": {
         "rules": {
@@ -248,47 +232,13 @@
                 "paths": {
                   "@open-northland/sim": {
                     "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
                 },
                 "patterns": [
                   {
-                    "group": ["**/editor/**", "!@open-northland/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through view/address/editor-address.ts."
-                  },
-                  {
-                    "group": [
-                      "**/session/**",
-                      "**/hud/**",
-                      "**/view/**",
-                      "**/entries/**",
-                      "!@open-northland/**"
-                    ],
-                    "message": "A lower layer does not import a higher one: game, session, hud, view, entries."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["packages/app/src/session/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": ["**/editor/**", "!@open-northland/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through view/address/editor-address.ts."
-                  },
-                  {
-                    "group": ["**/hud/**", "**/view/**", "**/entries/**", "!@open-northland/**"],
-                    "message": "A lower layer does not import a higher one: game, session, hud, view, entries."
+                    "group": ["**/session/**", "!@open-northland/**"],
+                    "message": "A lower layer does not import a higher one: game, then session."
                   }
                 ]
               }
@@ -299,11 +249,12 @@
     },
     {
       "includes": [
-        "packages/app/src/session/**",
-        "!packages/app/src/session/inline-host.ts",
-        "!packages/app/src/session/worker/serve.ts",
-        "!packages/app/src/session/worker/net-world-port.ts",
-        "!packages/app/src/session/worker/facts.ts"
+        "packages/world/src/**",
+        "!packages/world/src/game/**",
+        "!packages/world/src/session/inline-host.ts",
+        "!packages/world/src/session/worker/serve.ts",
+        "!packages/world/src/session/worker/net-world-port.ts",
+        "!packages/world/src/session/worker/facts.ts"
       ],
       "linter": {
         "rules": {
@@ -314,19 +265,29 @@
                 "paths": {
                   "@open-northland/sim": {
                     "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
-                },
-                "patterns": [
-                  {
-                    "group": ["**/editor/**", "!@open-northland/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through view/address/editor-address.ts."
-                  },
-                  {
-                    "group": ["**/hud/**", "**/view/**", "**/entries/**", "!@open-northland/**"],
-                    "message": "A lower layer does not import a higher one: game, session, hud, view, entries."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/world-view/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
-                ]
+                }
               }
             }
           }
@@ -364,7 +325,7 @@
                 "paths": {
                   "@open-northland/sim": {
                     "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
                 },
                 "patterns": [

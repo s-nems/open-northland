@@ -23,7 +23,7 @@ import {
   type SnapshotEntity,
   settlerJobType,
   settlersOwnedBy,
-} from '../../src/game/snapshot/base.js';
+} from '@open-northland/world/game/snapshot/base';
 
 export interface OrderContext {
   readonly sim: Simulation;

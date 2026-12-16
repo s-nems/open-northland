@@ -1,8 +1,8 @@
 import type { BuildingType, ContentSet } from '@open-northland/data';
+import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import { materialBuildings, totalCost } from '../../../src/hud/knowledge/build-cost.js';
-import type { KnowledgeBase } from '../../../src/hud/knowledge/model.js';
 import { FRANK, GOOD, HOUSE, knowledgeContent, VIKING } from '../../support/knowledge-content.js';
 
 const FLOUR = { goodType: GOOD.flour, amount: 1 };

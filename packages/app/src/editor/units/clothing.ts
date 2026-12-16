@@ -4,7 +4,7 @@ import { isFigure } from '@open-northland/editor/objects';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { ScriptDocument, Unit } from '@open-northland/map-format';
 import { button, element, setChildren, setTip, write } from '@open-northland/ui/parts/dom';
-import { createUnitPictures, type UnitPictures } from '../../hud/dom/knowledge/art.js';
+import { createUnitPictures, type UnitPictures } from '@open-northland/world-view/knowledge/art';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../controls/control-key.js';
 import { type GridLines, rovingGrid } from '../controls/grid.js';

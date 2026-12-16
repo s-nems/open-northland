@@ -6,13 +6,17 @@ import {
   setActiveLocale,
 } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
-import { markEntryStarted } from './diag/capture/install.js';
+import { isStaleCodeError } from '@open-northland/world/diag/foreign-error';
+import { dismissBootProgress } from '@open-northland/world-view/boot/progress';
+import { markEntryStarted } from '@open-northland/world-view/diag/capture/install';
+import { installCursorConfine } from '@open-northland/world-view/platform/cursor-confine';
+import {
+  guardEntry,
+  pushEntryUrl,
+  releaseDocument,
+} from '@open-northland/world-view/platform/navigation-guard';
+import { originalGameRedirect } from '@open-northland/world-view/platform/original-game-check';
 import { type EntryRunner, type Route, routeFor } from './routes.js';
-import { isStaleCodeError } from './update/model.js';
-import { dismissBootProgress } from './view/boot/progress.js';
-import { installCursorConfine } from './view/platform/cursor-confine.js';
-import { guardEntry, pushEntryUrl, releaseDocument } from './view/platform/navigation-guard.js';
-import { originalGameRedirect } from './view/platform/original-game-check.js';
 
 let cursorsInstalled = false;
 let colorBlindInstalled = false;
@@ -79,7 +83,10 @@ export async function runEntry(
     const [run, tribeNames] = await Promise.all([loadEntry(route), loadTribeNames(locale)]);
     // A cursor theme or filter that failed to load is asked for again by the next entry.
     if (!cursorsInstalled) {
-      const cursors = await loadOptional('the cursor theme', () => import('./view/cursors/theme.js'));
+      const cursors = await loadOptional(
+        'the cursor theme',
+        () => import('@open-northland/world-view/cursors/theme'),
+      );
       cursors?.installCursorTheme();
       cursorsInstalled = cursors !== null;
     }
@@ -90,7 +97,7 @@ export async function runEntry(
     if (!colorBlindInstalled) {
       const filter = await loadOptional(
         'the colour-blind filter',
-        () => import('./view/accessibility/colorblind-filter.js'),
+        () => import('@open-northland/world-view/accessibility/colorblind-filter'),
       );
       filter?.installColorBlindFilter();
       colorBlindInstalled = filter !== null;

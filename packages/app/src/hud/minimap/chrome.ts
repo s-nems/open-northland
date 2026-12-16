@@ -13,8 +13,10 @@ import {
 } from '@open-northland/ui/parts/dom';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { WINDOW_CORNERS } from '@open-northland/ui/symbols';
-import { createMapOverlayToolbar, type MapOverlayControls } from '../map-overlays.js';
-import { createMinimapBacking } from './backing.js';
+import {
+  createMapOverlayToolbar,
+  type MapOverlayControls,
+} from '@open-northland/world-view/map-overlays/toolbar';
 import {
   allMinimapLayersShown,
   MINIMAP_COLOUR_MODES,
@@ -26,10 +28,15 @@ import {
   type MinimapLayer,
   type MinimapMarkerSize,
   type MinimapScope,
-} from './filters.js';
-import type { MinimapFrame } from './frames.js';
-import { minimapIcon as icon, MINIMAP_FILTERS_ICON, MINIMAP_LAYER_ICONS } from './icons.js';
-import type { MinimapSize } from './model.js';
+} from '@open-northland/world-view/minimap/filters';
+import type { MinimapFrame } from '@open-northland/world-view/minimap/frames';
+import {
+  minimapIcon as icon,
+  MINIMAP_FILTERS_ICON,
+  MINIMAP_LAYER_ICONS,
+} from '@open-northland/world-view/minimap/icons';
+import type { MinimapSize } from '@open-northland/world-view/minimap/model';
+import { createMinimapBacking } from './backing.js';
 import './chrome.css';
 
 export interface MinimapChromeState {

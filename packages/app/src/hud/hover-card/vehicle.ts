@@ -1,6 +1,6 @@
 import { compareLabels, messages } from '@open-northland/i18n';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { isVehicle } from '../../game/snapshot/index.js';
+import { isVehicle } from '@open-northland/world/game/snapshot/index';
 import { healthBar } from '../details-panel/model/bars.js';
 import type { TradeStopModel } from '../details-panel/model/trade.js';
 import { type VehiclePanelModel, vehiclePanelModel } from '../details-panel/model/vehicle.js';

@@ -10,8 +10,8 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
+import { ARMED, type SoldierSpawn, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { ARMED, type SoldierSpawn, spawnSettlerDirect } from '../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../src/scenes/runtime.js';
 import { goodBySlug } from '../../src/scenes/sandbox-queries.js';
 import type { SceneWorld } from '../../src/scenes/types.js';

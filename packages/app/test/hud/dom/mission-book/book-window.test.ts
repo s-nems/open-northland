@@ -2,8 +2,8 @@
 
 import type { HypertextBlock } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
+import type { MissionPage } from '@open-northland/world/game/map/mission-brief';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MissionPage } from '../../../../src/game/map/mission-brief.js';
 import { type BookReading, createBookWindow } from '../../../../src/hud/dom/mission-book/book-window.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 

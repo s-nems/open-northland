@@ -32,6 +32,8 @@
     "@open-northland/render": "*",
     "@open-northland/sim": "*",
     "@open-northland/ui": "*",
+    "@open-northland/world": "*",
+    "@open-northland/world-view": "*",
     "@pmndrs/detect-gpu": "6.0.34",
     "flag-icons": "7.7.0"
   },

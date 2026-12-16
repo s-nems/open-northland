@@ -12,9 +12,9 @@ import { createRegionClipboard, type RegionClipboard } from '@open-northland/edi
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { groundTable, LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { desktopMaps, desktopMapsPort } from '@open-northland/platform/desktop-bridge';
-import { holdEditorPlace } from '../../update/watcher.js';
-import { desktopEditorAgent } from '../../view/platform/editor-agent.js';
-import { holdDocument, replaceEntryUrl } from '../../view/platform/navigation-guard.js';
+import { desktopEditorAgent } from '@open-northland/world-view/platform/editor-agent';
+import { holdDocument, replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import { holdEditorPlace } from '@open-northland/world-view/update/watcher';
 import { savedAddress } from '../address.js';
 import { serveSessionAgent } from '../agent/serve.js';
 import type { AgentViewSource } from '../agent/view.js';

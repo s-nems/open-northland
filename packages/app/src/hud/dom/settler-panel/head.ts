@@ -1,5 +1,5 @@
 import { formatMessage, messages } from '@open-northland/i18n';
-import { SETTLER_NAME_MAX_CHARS } from '../../../game/character-names/pet-names.js';
+import { SETTLER_NAME_MAX_CHARS } from '@open-northland/world/game/character-names/pet-names';
 import type { SettlerPanelModel } from '../../details-panel/model/index.js';
 import type { SelectionHeadModel } from '../selection-panel.js';
 import type { TradePeers } from './peers.js';

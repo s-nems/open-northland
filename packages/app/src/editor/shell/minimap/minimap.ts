@@ -24,17 +24,17 @@ import {
   minimapBakeScene,
   pictureBands,
   RGBA,
-} from '../../../hud/minimap/bake.js';
-import type { MinimapFilters } from '../../../hud/minimap/filters.js';
+} from '@open-northland/world-view/minimap/bake';
+import type { MinimapFilters } from '@open-northland/world-view/minimap/filters';
 import {
   type MinimapLayout,
   minimapToWorld,
   plainMinimapLayout,
   viewportRectOnMinimap,
   worldToMinimap,
-} from '../../../hud/minimap/model.js';
+} from '@open-northland/world-view/minimap/model';
+import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '@open-northland/world-view/settings/store';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../view/settings/store.js';
 import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import { minimapSizeGlyph } from '../glyphs.js';
 import { createMinimapFilters, type MinimapFilterControl } from './filters.js';

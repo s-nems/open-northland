@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { ReportUpload } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
+import { setDiagGameSession } from '@open-northland/world/diag/session';
+import { inlineSessionHost } from '@open-northland/world/session/index';
+import { buildReportDraft, reportNet } from '@open-northland/world-view/diag/report/build';
+import { installRouteNamer } from '@open-northland/world-view/platform/route';
 import { afterEach, describe, expect, it } from 'vitest';
-import { setDiagGameSession } from '../../../src/diag/index.js';
-import { buildReportDraft, reportNet } from '../../../src/diag/report/build.js';
+import { routeFor } from '../../../src/routes.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
-import { inlineSessionHost } from '../../../src/session/index.js';
 
 const scene = SCENES[0];
 if (scene === undefined) throw new Error('no registered scenes');
@@ -18,6 +20,7 @@ afterEach(() => {
 
 describe('bug report draft', () => {
   it('builds a light report the API accepts, without secrets, home paths or the command log in its game', async () => {
+    installRouteNamer((params) => routeFor(params).id);
     window.history.replaceState(null, '', `/?relay=wss://relay.example/ws&room=${ROOM}&nick=Ola`);
     const sim = createSceneSim(scene);
     for (let tick = 0; tick < 3; tick++) sim.step();

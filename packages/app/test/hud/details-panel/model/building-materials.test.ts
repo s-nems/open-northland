@@ -1,9 +1,9 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_FARM, BUILDING_HEADQUARTERS, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
 import { constructionBillForType } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { placeBuiltSandboxBuilding, placeSandboxSite } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { placeBuiltSandboxBuilding, placeSandboxSite } from '../../../../src/game/sandbox/index.js';
 import { buildUnitPanelModel } from '../../../../src/hud/details-panel/index.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { ctxOf } from '../../../support/sandbox.js';

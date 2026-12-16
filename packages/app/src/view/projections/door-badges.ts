@@ -16,7 +16,7 @@ import {
   type TileBox,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import type { WorkerRole } from '../../game/sandbox/index.js';
+import type { WorkerRole } from '@open-northland/world/game/sandbox/index';
 import {
   buildingLevelOf,
   buildingTypeOf,
@@ -30,7 +30,7 @@ import {
   placedPositionOf,
   type SnapshotEntity,
   staffOf,
-} from '../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { buildingsIn } from './building-buckets.js';
 import { type DoorFootprint, workerIconNode } from './building-points.js';
 

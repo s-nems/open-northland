@@ -6,7 +6,7 @@ import {
   type TileBox,
   TileBuckets,
 } from '@open-northland/sim';
-import { placedPositionOf } from '../../game/snapshot/index.js';
+import { placedPositionOf } from '@open-northland/world/game/snapshot/index';
 import type { NodeRange } from './range.js';
 
 /** A node's tile coordinates: two nodes a cell either way. */

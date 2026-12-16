@@ -7,11 +7,18 @@ import {
   tileToScreen,
 } from '@open-northland/render';
 import { fx, nodeOfPosition, positionOfNode } from '@open-northland/sim';
+import { settlerJobType } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
-import { settlerJobType } from '../../../src/game/snapshot/index.js';
+import {
+  building,
+  type Ent,
+  resident,
+  settler,
+  snapshotOf,
+} from '../../../../world/test/support/snapshot.js';
 import type { DoorBadgeCache, StaffRoleOf } from '../../../src/view/projections/door-badges.js';
 import { type BuildingDoorInfo, computeDoorBadges } from '../../../src/view/projections/index.js';
-import { building, buildingInfoOf, type Ent, resident, settler, snapshotOf } from '../../support/snapshot.js';
+import { buildingInfoOf } from '../../support/building-info.js';
 
 /**
  * computeDoorBadges - the pure snapshot→door-badge projection the render layer draws. It reads the sim's

@@ -10,7 +10,7 @@ import {
   placeSandboxBerryBush,
   type SandboxPerson,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 36;

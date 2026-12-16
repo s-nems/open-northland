@@ -1,4 +1,6 @@
 import { messages } from '@open-northland/i18n';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeGood } from '@open-northland/world-view/knowledge/model';
 import {
   armourOf,
   combatTargets,
@@ -9,8 +11,6 @@ import {
 } from '../../../knowledge/combat.js';
 import { tribeWeapons } from '../../../knowledge/entry-blocks.js';
 import { perSecondText, slowdownPercent, wholeText } from '../../../knowledge/entry-format.js';
-import type { KnowledgeGood } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import { goodStatusBlock, obtainBlock } from './good.js';
 import {
   articleLinks,

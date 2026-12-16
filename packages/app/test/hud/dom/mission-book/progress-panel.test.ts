@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+
+import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { MissionInfoRow } from '../../../../src/game/map/info-lines.js';
 import { createBookWindow } from '../../../../src/hud/dom/mission-book/book-window.js';
 import { GoalMarks } from '../../../../src/hud/dom/mission-book/goal-marks.js';
 import { createGoalSlip } from '../../../../src/hud/dom/mission-book/goal-slip.js';

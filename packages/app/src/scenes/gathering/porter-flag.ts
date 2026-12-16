@@ -14,7 +14,7 @@ import {
   nodeOfPosition,
   type Simulation,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   dropSandboxGood,
   placeBuiltSandboxBuilding,
@@ -22,7 +22,7 @@ import {
   placeResourceNode,
   spawnBoundGatherer,
   spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const WIDTH = 40;

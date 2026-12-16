@@ -9,7 +9,7 @@ import { goodName } from '@open-northland/i18n';
 import type { HouseBodyOf } from '@open-northland/render';
 import type { SignpostReachView } from '@open-northland/sim';
 import { systems } from '@open-northland/sim';
-import { workerRoleOf } from '../../game/sandbox/index.js';
+import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
 import {
   buildingTypeOf,
   type HouseLooks,
@@ -17,16 +17,16 @@ import {
   houseOf,
   personJobResolver,
   playedJobType,
-} from '../../game/snapshot/index.js';
-import type { ViewerSeat } from '../../game/viewer-seat.js';
-import type { SessionHost } from '../../session/index.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import type { SessionHost } from '@open-northland/world/session/index';
 import {
   makeDockOverlaySource,
   makeLitOverlaySource,
   makeOverlayFrameSource,
   makeSignpostOverlaySource,
   type PlacementProbeViews,
-} from '../placement/overlay.js';
+} from '@open-northland/world-view/placement/overlay';
 import {
   type BuildingDoorInfo,
   type BuildingDoorInfoOf,

@@ -1,7 +1,8 @@
 import { type GameSession, isSpectator, localPlayerOf } from '@open-northland/lockstep';
-import { HASH_TRACE_DEBUG_FLAG, hasDebugFlag } from '../../diag/index.js';
+import { hasDebugFlag } from '@open-northland/platform/debug-flags';
+import { HASH_TRACE_DEBUG_FLAG } from '@open-northland/world/diag/session';
+import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import type { RelayedMapSession, RelayedWorldHosting } from '../../net/connection.js';
-import type { WorkerSessionOptions } from '../../session/worker/protocol.js';
 import type { AssembledMapWorld, HostedMapWorld } from '../map/boot.js';
 import type { MapWorldDocuments } from '../map/world-inputs.js';
 

@@ -1,4 +1,6 @@
 import { formatMessage, messages } from '@open-northland/i18n';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeAnimal, KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { SECONDS_PER_TICK } from '../../../knowledge/base.js';
 import {
   ANIMAL_TARGET,
@@ -11,8 +13,6 @@ import {
 } from '../../../knowledge/combat.js';
 import { type AnimalBlock, animalBlocks, huntWeapons } from '../../../knowledge/entry-blocks.js';
 import { secondsText, speedText, ticksText, wholeText } from '../../../knowledge/entry-format.js';
-import type { KnowledgeAnimal, KnowledgeWeapon } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import {
   articleLinks,
   dataTable,

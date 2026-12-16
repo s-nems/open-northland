@@ -10,10 +10,10 @@ import {
 import { JOB_COLLECTOR, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import type { Command, Entity, WorldSnapshot } from '@open-northland/sim';
 import { components, fx, ONE, Simulation, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import type { Pickable } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import type { Pickable } from '../../../../src/view/picking.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import {
   createUnitOrderController,

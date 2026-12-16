@@ -1,19 +1,19 @@
 import { halfCellToScreen, terrainWorldBounds } from '@open-northland/render';
-import { Graphics } from 'pixi.js';
-import { describe, expect, it, vi } from 'vitest';
-import { createGoalMarks, goalMarkPoints } from '../../../src/hud/minimap/goal-marks.js';
 import {
   minimapLayout,
   visibleMinimapRect,
   worldToMinimap,
   zoomMinimapLayout,
-} from '../../../src/hud/minimap/model.js';
+} from '@open-northland/world-view/minimap/model';
+import { Graphics } from 'pixi.js';
+import { describe, expect, it, vi } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
+import { createGoalMarks, goalMarkPoints } from '../../../src/hud/minimap/goal-marks.js';
 import {
   createLostGoals,
   LOST_GOAL_PULSE_MS,
   lostGoalPulse,
 } from '../../../src/view/unit-controls/lost-goals.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const MAP_CELLS = 16;
 const NODE_WIDTH = 2 * MAP_CELLS;

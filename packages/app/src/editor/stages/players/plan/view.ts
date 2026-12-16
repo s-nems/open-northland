@@ -16,7 +16,7 @@ import {
   type ScriptDocument,
 } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { nodeBounds } from '../../../../view/picking.js';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import { type PlanMark, planMarks } from '../../../marks/plan-marks.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';

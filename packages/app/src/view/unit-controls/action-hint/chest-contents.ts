@@ -1,11 +1,11 @@
 import { nodeOfPosition } from '@open-northland/sim';
+import { type ChestRewardNaming, chestRewardLabel } from '@open-northland/world/game/chest-reward';
 import {
   chestContentsOf,
   chestKindOf,
   placedPositionOf,
   type SnapshotEntity,
-} from '../../../game/snapshot/index.js';
-import { type ChestRewardNaming, chestRewardLabel } from '../../../hud/chest-reward.js';
+} from '@open-northland/world/game/snapshot/index';
 import { type ChestScriptNaming, chestScriptParts } from './chest-script.js';
 
 export interface ChestContentsNaming extends ChestScriptNaming, ChestRewardNaming {}

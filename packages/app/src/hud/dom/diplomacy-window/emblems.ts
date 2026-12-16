@@ -2,9 +2,9 @@ import { JOB_SOLDIER_UNARMED } from '@open-northland/content/catalog/jobs';
 import { isCivilizationTribe } from '@open-northland/data';
 import { type DrawItem, resolveLayers, type SpriteSheet } from '@open-northland/render';
 import { createStaticPictures, showPicture } from '@open-northland/ui/static-picture';
+import type { BuildingThumbs } from '@open-northland/world-view/art/building-thumb';
 import type { FigureFrames } from '../../figures/figure-frames.js';
 import { growFigureBounds } from '../../figures/vehicle-fit.js';
-import type { BuildingThumbs } from '../building-thumb.js';
 
 export type NationEmblemPainter = (
   image: HTMLImageElement,

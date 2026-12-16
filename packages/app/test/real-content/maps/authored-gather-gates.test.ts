@@ -1,9 +1,9 @@
 import { GATHERERS } from '@open-northland/content/catalog/ids/index';
 import { components, type Entity, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { resourceSpecFor } from '@open-northland/world/game/sandbox/index';
+import { runAuthoredMap } from '@open-northland/world/game/world/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { resourceSpecFor } from '../../../src/game/sandbox/index.js';
-import { runAuthoredMap } from '../../../src/game/world/index.js';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
 
 const { GroundDrop, Resource, Settler, SettlerProgress, Stockpile } = components;

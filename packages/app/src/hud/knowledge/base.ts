@@ -27,7 +27,7 @@ import {
   systems,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { PRIMARY_TRIBE } from '../../game/rules.js';
+import { PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import type {
   EnabledKind,
   KnowledgeAnimal,
@@ -46,7 +46,7 @@ import type {
   KnowledgeVehicle,
   KnowledgeWeapon,
   KnowledgeWorkerName,
-} from './model.js';
+} from '@open-northland/world-view/knowledge/model';
 
 /** Seconds one sim tick lasts at normal speed. */
 export const SECONDS_PER_TICK = 1 / TICKS_PER_SECOND;

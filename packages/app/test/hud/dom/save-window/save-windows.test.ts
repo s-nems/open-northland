@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 
 import { currentLocale, formatMessage, messages, setActiveLocale } from '@open-northland/i18n';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSystemMenu, type SystemMenu } from '../../../../src/hud/dom/system/menu.js';
-import type { GameSettingsRuntime } from '../../../../src/view/runtime/game-settings.js';
-import type { SaveLoadSession } from '../../../../src/view/runtime/save-load/index.js';
-import type { SaveSlotInfo } from '../../../../src/view/runtime/save-load/store.js';
+import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import {
   defaultSettings,
   patchStoredSettings,
   readStoredSettings,
-} from '../../../../src/view/settings/store.js';
+} from '@open-northland/world-view/settings/store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSystemMenu, type SystemMenu } from '../../../../src/hud/dom/system/menu.js';
+import type { GameSettingsRuntime } from '../../../../src/view/runtime/game-settings.js';
+import type { SaveLoadSession } from '../../../../src/view/runtime/save-load/index.js';
 
 const HERE = 'here';
 const ELSEWHERE = 'elsewhere';

@@ -1,9 +1,9 @@
 import { MAP_PING_MS, type WorldBounds } from '@open-northland/render';
 import type { HalfCellNode } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
+import { MARKER_RIM_COLOUR } from '@open-northland/world-view/minimap/palette';
 import { type Container, Graphics } from 'pixi.js';
 import { alarmPoint, ringCentre } from './alarms.js';
-import { MARKER_RIM_COLOUR } from './palette.js';
 
 /**
  * A map ping on the minimap, in the pinging player's colour: a pin headed by a round gilt-rimmed shield

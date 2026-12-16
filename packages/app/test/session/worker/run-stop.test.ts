@@ -1,7 +1,7 @@
 import type { SessionDriver } from '@open-northland/lockstep';
+import { type Post, ServedSession } from '@open-northland/world/session/worker/serve';
 import { expect, it } from 'vitest';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
-import { type Post, ServedSession } from '../../../src/session/worker/serve.js';
 
 const HAND_OFF_TICK = 5;
 const ASKED_TICKS = 20;

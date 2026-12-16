@@ -1,11 +1,11 @@
 import { mapLobbySlots } from '@open-northland/data';
 import type { RoomSeatView } from '@open-northland/net-protocol';
 import { exportSaveGame, serializeSaveGame } from '@open-northland/sim';
+import { assertMapRoomSeats } from '@open-northland/world/game/match/session-roster';
+import { mapSession } from '@open-northland/world/game/match/session-url';
 import { expect, it } from 'vitest';
+import { loweredScript } from '../../../../world/test/support/lowered-script.js';
 import { buildRelayedMapWorld } from '../../../src/entries/map/world-inputs.js';
-import { assertMapRoomSeats } from '../../../src/game/match/session-roster.js';
-import { mapSession } from '../../../src/game/match/session-url.js';
-import { loweredScript } from '../../support/lowered-script.js';
 
 const script = loweredScript({
   players: [0, 1, 2].map((player) => ({

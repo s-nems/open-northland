@@ -11,8 +11,12 @@ import { BUILDING_WAREHOUSE_02 } from '@open-northland/content/catalog/ids/index
 import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { CIVILIAN, placeBuiltSandboxBuilding, spawnSandboxSettler } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  CIVILIAN,
+  placeBuiltSandboxBuilding,
+  spawnSandboxSettler,
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /** The headless twin's sandbox content arms only the viking towers; the browser's extracted content arms

@@ -18,12 +18,15 @@ import {
   TextsDocument,
 } from '@open-northland/map-format';
 import type { SaveGame, Simulation } from '@open-northland/sim';
-import { matchParticipants, neverDiesSeats } from '../../src/game/match/participants.js';
-import { onOffParam } from '../../src/game/match/session-rules.js';
-import { mapIdParam, mapSession } from '../../src/game/match/session-url.js';
-import { mapScriptWorld } from '../../src/game/world/index.js';
-import { buildMapWorld, restoreMapWorld } from '../../src/game/world/map-world.js';
-import { buildMapWorldFromInputs, type MapWorldInputs } from '../../src/game/world/map-world-inputs.js';
+import { matchParticipants, neverDiesSeats } from '@open-northland/world/game/match/participants';
+import { onOffParam } from '@open-northland/world/game/match/session-rules';
+import { mapIdParam, mapSession } from '@open-northland/world/game/match/session-url';
+import { mapScriptWorld } from '@open-northland/world/game/world/index';
+import { buildMapWorld, restoreMapWorld } from '@open-northland/world/game/world/map-world';
+import {
+  buildMapWorldFromInputs,
+  type MapWorldInputs,
+} from '@open-northland/world/game/world/map-world-inputs';
 import { contentDir, loadContentUnderTest, mapIds, rawIrUnderTest, servedTerrain } from './helpers.js';
 
 /**

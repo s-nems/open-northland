@@ -3,13 +3,13 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { GATHERERS, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
 import { JOB_HUNTER } from '@open-northland/content/catalog/jobs';
 import { type CellTerrainMap, cellAnchorNode, components, type Simulation } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../src/game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   placeResourceNode,
   type SoldierSpawn,
   spawnSandboxSettler,
-} from '../src/game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { createSceneSim } from '../src/scenes/runtime.js';
 import { buildSandboxSettlement, SANDBOX_SETTLEMENT_PITCH } from '../src/scenes/sandbox/index.js';
 import type { SceneWorld } from '../src/scenes/types.js';

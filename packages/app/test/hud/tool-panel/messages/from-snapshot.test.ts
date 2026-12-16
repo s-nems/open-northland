@@ -1,8 +1,8 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { ONE, systems, type WorkStatus, type WorldSnapshot } from '@open-northland/sim';
+import { type AssistantGrantId, GRANT_IDS } from '@open-northland/world/game/assistant-grant-ids';
+import { NO_SHORTAGES } from '@open-northland/world/game/assistant-shortages';
 import { describe, expect, it } from 'vitest';
-import { type AssistantGrantId, GRANT_IDS } from '../../../../src/game/assistant-grant-ids.js';
-import { NO_SHORTAGES } from '../../../../src/game/assistant-shortages.js';
 import { createMessageFeed } from '../../../../src/hud/tool-panel/messages/feed.js';
 import {
   createSnapshotMessageSource,

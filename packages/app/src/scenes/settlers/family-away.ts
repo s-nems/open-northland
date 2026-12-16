@@ -2,7 +2,7 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import type { Entity, Fixed, Simulation } from '@open-northland/sim';
 import { components, fx, systems } from '@open-northland/sim';
-import { CIVILIAN, placeSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { CIVILIAN, placeSandboxBuilding, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 26;

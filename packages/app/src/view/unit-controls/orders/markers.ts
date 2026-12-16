@@ -1,5 +1,5 @@
 import type { OrderMarker, OrderMarkerKind } from '@open-northland/render';
-import type { Tile } from '../../picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 
 /** How long one marker plays. Wall-clock, so an order given while paused still lands visibly. */
 export const ORDER_MARKER_MS = 650;

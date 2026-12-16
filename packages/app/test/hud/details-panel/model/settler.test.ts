@@ -23,13 +23,13 @@ import {
 } from '@open-northland/content/catalog/jobs';
 import { formatMessage, goodName, messages } from '@open-northland/i18n';
 import { type EntitySnapshot, systems, TRADE_LIMIT_NONE, type TraderView } from '@open-northland/sim';
+import { installPetNames, petNamesOf } from '@open-northland/world/game/character-names/pet-names';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { postFlagTradeOf } from '@open-northland/world/game/snapshot/index';
+import { vehicleLabel } from '@open-northland/world/game/technology';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { afterEach, describe, expect, it } from 'vitest';
-import { installPetNames, petNamesOf } from '../../../../src/game/character-names/pet-names.js';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { postFlagTradeOf } from '../../../../src/game/snapshot/index.js';
-import { vehicleLabel } from '../../../../src/game/technology.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import { goodLabel } from '../../../../src/hud/details-panel/model/context.js';
 import {
   buildUnitPanelModel,

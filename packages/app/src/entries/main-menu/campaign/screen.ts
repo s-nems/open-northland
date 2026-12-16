@@ -2,6 +2,9 @@ import type { Campaign, MapTextLanguage } from '@open-northland/data';
 import { currentLocale, mapTextLanguage, messages } from '@open-northland/i18n';
 import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { createHudPlane } from '@open-northland/ui/root';
+import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import { missionTargetSearch } from '@open-northland/world-view/target-search';
 import { loadCampaigns } from '../../../campaign/catalog.js';
 import { campaignMissionQuery, RECOMMENDED_CAMPAIGN_TRIBE } from '../../../campaign/launch.js';
 import { campaignLanguage, campaignLogo, localizedText } from '../../../campaign/locale.js';
@@ -17,10 +20,7 @@ import {
   skipCampaignStage,
 } from '../../../campaign/progress.js';
 import { movieSubtitles } from '../../../campaign/subtitles.js';
-import { CAMPAIGN_ORE_YIELD } from '../../../game/match/session-rules.js';
 import type { LaunchEntry } from '../../../launch.js';
-import { replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
-import { missionTargetSearch } from '../../../view/target-search.js';
 import { node } from '../dom.js';
 import { menuHudScale } from '../hud-scale.js';
 import { lobbyRules } from '../lobby/model.js';

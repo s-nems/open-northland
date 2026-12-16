@@ -1,19 +1,21 @@
 import { DiagLog, diag } from '@open-northland/platform/log';
 import { HashTrace, parseCommandLog, stepReplaying } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
+import {
+  HASH_TRACE_EVERY_TICKS,
+  INVARIANT_CHECK_EVERY_TICKS,
+  recordTickDiagnostics,
+  setDiagGameSession,
+} from '@open-northland/world/diag/session';
+import { inlineSessionHost } from '@open-northland/world/session/index';
 import {
   buildDiagnosticsBundle,
   DIAGNOSTICS_BUNDLE_KIND,
   DIAGNOSTICS_BUNDLE_VERSION,
   type DiagnosticsBundle,
-  HASH_TRACE_EVERY_TICKS,
-  INVARIANT_CHECK_EVERY_TICKS,
-  recordTickDiagnostics,
   serializeDiagnosticsBundle,
-  setDiagGameSession,
-} from '../../src/diag/index.js';
+} from '@open-northland/world-view/diag/bundle';
+import { describe, expect, it } from 'vitest';
 import { createSceneSim, SCENES } from '../../src/scenes/index.js';
-import { inlineSessionHost } from '../../src/session/index.js';
 
 /**
  * The diagnostics bundle's core promise: a tester's downloaded JSON is a FULL session repro. World

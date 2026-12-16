@@ -1,6 +1,6 @@
 import { type Entity, type SimEvent, Simulation } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { expect, it, vi } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { presentCombatEffects } from '../../../src/view/runtime/combat-effects.js';
 
 const hit: SimEvent = {

@@ -1,5 +1,5 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
-import type { SaveSlotInfo } from './store.js';
+import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 
 const MS_PER_SECOND = 1000;
 

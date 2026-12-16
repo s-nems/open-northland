@@ -1,11 +1,10 @@
 import type { GameSession } from '@open-northland/lockstep';
+import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
+import * as halt from '@open-northland/world-view/runtime/world/halt';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import { hostMapWorld, type MapBootPlan } from '../../src/entries/map/boot.js';
 import type { MapWorldDocuments } from '../../src/entries/map/world-inputs.js';
 import { RelayedWorlds, WorldNotAdoptedError } from '../../src/net/relayed-worlds.js';
-import type { WorkerSessionOptions } from '../../src/session/worker/protocol.js';
-import * as halt from '../../src/view/runtime/world/halt.js';
 import { SILENT_STALL_REPORTS } from '../support/session-worker/start-worker.js';
 
 const OPTIONS = { speed: 1 } as WorkerSessionOptions;

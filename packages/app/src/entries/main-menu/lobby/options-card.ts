@@ -4,7 +4,7 @@ import {
   type CustomSessionRules,
   type ResourceYieldFactor,
 } from '@open-northland/lockstep';
-import { fogModeName, LOBBY_FOG_MODES } from '../../../game/fog.js';
+import { fogModeName, LOBBY_FOG_MODES } from '@open-northland/world/game/fog';
 import { type GameRules, gameRuleControls } from '../lobby-controls/rules.js';
 import { type LobbyOptions, lobbyRules } from './model.js';
 

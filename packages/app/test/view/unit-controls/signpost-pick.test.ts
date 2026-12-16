@@ -1,11 +1,11 @@
 import type { UiCue } from '@open-northland/audio';
 import type { PlayerCommand } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
+import { snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../src/view/unit-controls/orders/answered.js';
 import { createPickModeController, pickPressCue } from '../../../src/view/unit-controls/pick-mode.js';
 import type { UnitTargets } from '../../../src/view/unit-controls/unit-targets.js';
-import { snapshotOf } from '../../support/snapshot.js';
 
 const targets: UnitTargets = {
   owned: () => [],

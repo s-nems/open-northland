@@ -4,6 +4,7 @@ import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import { commitScriptEdit, ruleStep } from '@open-northland/editor/rules';
 import { groundTable } from '@open-northland/map-format';
+import { answerEditorAgent, attachEditorAgentHost } from '@open-northland/world-view/platform/editor-agent';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { PEOPLE } from '../../../../editor/test/fixtures/people.js';
@@ -17,7 +18,6 @@ import type { MapProblems } from '../../../src/editor/check/problems.js';
 import { openEditorDialog } from '../../../src/editor/controls/dialog.js';
 import type { EditorHeld } from '../../../src/editor/shell/index.js';
 import { editorMessages } from '../../../src/i18n/editor/eng/index.js';
-import { answerEditorAgent, attachEditorAgentHost } from '../../../src/view/platform/editor-agent.js';
 import { FIXTURE_EDITOR_CHECKS, fixtureProblems } from '../support/map-check.js';
 
 const opened: { problems: MapProblems; detach(): void }[] = [];

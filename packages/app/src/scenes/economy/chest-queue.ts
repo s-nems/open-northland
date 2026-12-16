@@ -2,7 +2,7 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

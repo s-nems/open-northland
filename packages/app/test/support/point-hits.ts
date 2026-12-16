@@ -1,7 +1,7 @@
 import type { DrawItem } from '@open-northland/render';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { isWildlife } from '../../src/game/snapshot/index.js';
-import { isHitTarget, type Pickable, pickNearestAt, pickTopAt } from '../../src/view/picking.js';
+import { isWildlife } from '@open-northland/world/game/snapshot/index';
+import { isHitTarget, type Pickable, pickNearestAt, pickTopAt } from '@open-northland/world-view/picking';
 import type {
   GoodHit,
   PileHit,

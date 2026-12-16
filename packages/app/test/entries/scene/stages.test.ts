@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import type { Camera } from '@open-northland/render';
 import type { Command, PlayerCommand, WorldSnapshot } from '@open-northland/sim';
+import { cameraCenteredOnTile } from '@open-northland/world-view/camera/index';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountSceneStages } from '../../../src/entries/scene/stages.js';
 import type { SceneStage } from '../../../src/scenes/types.js';
-import { cameraCenteredOnTile } from '../../../src/view/camera/index.js';
 
 /**
  * The scene stage bar: a stage button frames its place, and a stage's buttons issue the viewer's orders

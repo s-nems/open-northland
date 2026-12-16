@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { messages } from '@open-northland/i18n';
+import type { FrameSample } from '@open-northland/world-view/diag/frame-stats';
 import type { Application } from 'pixi.js';
 import { afterEach, expect, it } from 'vitest';
-import type { FrameSample } from '../../../src/diag/frame-stats.js';
 import { shortAdapterName } from '../../../src/hud/dom/perf-readout.js';
 import { createHudSystemBar, type HudSystemBar } from '../../../src/hud/dom/system/bar.js';
 import { mountPerfReadout } from '../../../src/view/runtime/perf-readout.js';

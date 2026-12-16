@@ -5,6 +5,8 @@ import { systems } from '@open-northland/sim';
 import { element, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { createSegmented } from '@open-northland/ui/parts/segmented';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { buildingHitpoints } from '../../../knowledge/base.js';
 import { weaponGroups, weaponLabel } from '../../../knowledge/calculator.js';
 import {
@@ -20,8 +22,6 @@ import {
 } from '../../../knowledge/combat.js';
 import { cadenceText, rangeText, requirementText } from '../../../knowledge/entry-format.js';
 import { formatFactNumber, lessonSeconds } from '../../../knowledge/facts/reader.js';
-import type { KnowledgeWeapon } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import { goLink, goodCell, plainTable } from './blocks.js';
 import { checkbox } from './calculator/controls.js';
 

@@ -9,14 +9,18 @@ import {
   type SubMissionTransition,
   serializeSaveGame,
 } from '@open-northland/sim';
-import { replaySearch } from '../../game/match/session-url.js';
+import { replaySearch } from '@open-northland/world/game/match/session-url';
+import type { SessionHost } from '@open-northland/world/session/index';
+import { compressSaveText } from '@open-northland/world/session/save-files/codec';
+import {
+  editorReturnOf,
+  withEditorReturn,
+  withoutEditorReturn,
+} from '@open-northland/world-view/address/editor-address';
+import type { ExitLatch, SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
+import { MapChangedSinceSave } from '@open-northland/world-view/runtime/save-load/map-rules';
 import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
-import type { SessionHost } from '../../session/index.js';
-import { compressSaveText } from '../../session/save-files/codec.js';
-import { editorReturnOf, withEditorReturn, withoutEditorReturn } from '../address/editor-address.js';
-import type { ExitLatch, SwapEntry } from './entry-exit.js';
-import { MapChangedSinceSave } from './save-load/map-rules.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
 import { relaunchSearch } from './save-load/relaunch.js';
 import type { SavedView } from './save-load/view-state.js';

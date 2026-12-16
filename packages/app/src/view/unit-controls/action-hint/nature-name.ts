@@ -8,7 +8,7 @@ import {
 } from '@open-northland/content/labels';
 import type { ContentSet } from '@open-northland/data';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { chestKindOf, type SnapshotEntity, settlerTribeOf } from '../../../game/snapshot/index.js';
+import { chestKindOf, type SnapshotEntity, settlerTribeOf } from '@open-northland/world/game/snapshot/index';
 import type { PointHits } from '../unit-targets.js';
 import type { HintTarget, PlanHint } from './plan-hint.js';
 

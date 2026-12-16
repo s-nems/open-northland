@@ -1,6 +1,6 @@
 import { FOG_MODE, FOG_STATE, type FogMode, type FogView, SHARED_SIGHT_VIEWER } from '@open-northland/sim';
+import { PLAYERS_SIGHT, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { PLAYERS_SIGHT, switchableViewerSeat } from '../../../src/game/viewer-seat.js';
 import { rememberedFog, viewerFog } from '../../../src/view/runtime/viewer-fog.js';
 
 const MAP = { width: 4, height: 3 };

@@ -3,8 +3,8 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BYZANTINE } from '@open-northland/content/catalog/civilizations';
 import type { HalfCellNode, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { ARMED, type SoldierSpawn, spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ARMED, type SoldierSpawn, spawnSettlerAtNode } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Health, Owner, Settler, Stance } = components;

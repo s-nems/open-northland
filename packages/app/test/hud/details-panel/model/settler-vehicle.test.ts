@@ -1,8 +1,8 @@
 import { VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { ONE } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { vehicleRow } from '../../../../src/hud/details-panel/model/settler-vehicle.js';
 import { sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
 

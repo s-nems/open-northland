@@ -8,14 +8,14 @@ import {
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { cellAnchorNode, components, positionOfNode, type Simulation, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   placeBuiltSandboxBuilding,
   placeResourceNode,
   placeSandboxBerryBush,
   spawnSettlerAtNode,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Health, Owner, Stance } = components;

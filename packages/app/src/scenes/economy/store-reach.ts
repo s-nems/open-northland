@@ -1,7 +1,7 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_HEADQUARTERS } from '@open-northland/content/catalog/ids/index';
 import { components, type Simulation } from '@open-northland/sim';
-import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
+import { placeBuiltSandboxBuilding } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 import { IDLE_WORK_NAMES, idleWorkBakery, idleWorkBakeryDefinition, idleWorkWorker } from './idle-work.js';
 

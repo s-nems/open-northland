@@ -10,7 +10,7 @@ import {
   type WorkStatus,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { workerRoleOf } from '../../../game/sandbox/index.js';
+import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
 import {
   type ChildOrderWait,
   childOrderWaitOf,
@@ -28,7 +28,7 @@ import {
   settlersOwnedBy,
   workFlagOf,
   workplaceOf,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import {
   type AssistantReminderSeam,
   AssistantReminders,

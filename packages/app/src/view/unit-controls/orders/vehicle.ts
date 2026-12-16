@@ -13,9 +13,9 @@ import {
   type TileBox,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { isVehicle, positionOf, type SnapshotEntity } from '../../../game/snapshot/index.js';
-import type { ViewerSeat } from '../../../game/viewer-seat.js';
-import { clampTile, nodeBounds, type Tile } from '../../picking.js';
+import { isVehicle, positionOf, type SnapshotEntity } from '@open-northland/world/game/snapshot/index';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { clampTile, nodeBounds, type Tile } from '@open-northland/world-view/picking';
 import { enemyAt, ownSettlerAt, ownVehicleAt } from '../pick-targets.js';
 import type { DockLanding } from '../right-click/context.js';
 import {

@@ -1,7 +1,8 @@
 import { DEFAULT_VOLUMES, type MixerVolumes } from '@open-northland/audio';
 import { uiScaleFor } from '@open-northland/ui/layout/ui-scale';
+import { enhancementsOf } from '@open-northland/world-view/graphics/enhancements';
+import { defaultSettings, parseStoredSettings } from '@open-northland/world-view/settings/store';
 import { describe, expect, it, vi } from 'vitest';
-import { enhancementsOf } from '../../../src/view/graphics/enhancements.js';
 import { createGameHudScaleCoordinator } from '../../../src/view/runtime/game-hud-scale.js';
 import {
   createGameSettingsRuntime,
@@ -9,7 +10,6 @@ import {
   gameSoundEnabled,
 } from '../../../src/view/runtime/game-settings.js';
 import { createGameViewportCoordinator } from '../../../src/view/runtime/game-viewport.js';
-import { defaultSettings, parseStoredSettings } from '../../../src/view/settings/store.js';
 
 /** The default mix with only the world bus moved to `world`. */
 const worldAt = (world: number): MixerVolumes => ({ ...DEFAULT_VOLUMES, world });

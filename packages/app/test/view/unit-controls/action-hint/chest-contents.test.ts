@@ -9,10 +9,10 @@ import {
   positionOfNode,
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
+import { jobDisplayName } from '@open-northland/world/game/names';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { seatNumber } from '../../../../src/game/match/seat-names.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { jobDisplayName } from '../../../../src/hud/details-panel/model/context.js';
 import { chestContentsLabel } from '../../../../src/view/unit-controls/action-hint/chest-contents.js';
 
 const CONTENT = sandboxContent();

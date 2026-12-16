@@ -1,6 +1,6 @@
 import { nodeLift } from '@open-northland/render/data';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import type { Graphics } from 'pixi.js';
-import { nodeBounds } from '../../view/picking.js';
 import type { CellGrid } from './cells.js';
 import { NODE_STEP_X, NODE_STEP_Y, type NodeGrid, type NodeRange } from './range.js';
 

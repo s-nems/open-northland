@@ -7,9 +7,9 @@ import {
   type WorldRenderer,
 } from '@open-northland/render';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
+import type { SnapshotEntity } from '@open-northland/world/game/snapshot/index';
+import { nodeBounds, type Tile } from '@open-northland/world-view/picking';
 import { Container, Graphics } from 'pixi.js';
-import type { SnapshotEntity } from '../../game/snapshot/index.js';
-import { nodeBounds, type Tile } from '../../view/picking.js';
 import { type AmountSource, createAmountsLayer } from './amounts.js';
 import {
   AMOUNTS_FROM_ZOOM,

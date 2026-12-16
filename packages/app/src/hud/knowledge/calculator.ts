@@ -1,4 +1,9 @@
 import { messages } from '@open-northland/i18n';
+import type {
+  KnowledgeBase,
+  KnowledgeBuilding,
+  KnowledgeWeapon,
+} from '@open-northland/world-view/knowledge/model';
 import { buildingHitpoints, SECONDS_PER_TICK } from './base.js';
 import {
   ANIMAL_TARGET,
@@ -19,7 +24,6 @@ import {
   takesStrengthAmulet,
   weaponsOf,
 } from './combat.js';
-import type { KnowledgeBase, KnowledgeBuilding, KnowledgeWeapon } from './model.js';
 
 export type CalculatorMode = 'blow' | 'duel';
 export type TargetKind = 'animal' | 'building' | 'person' | 'vehicle';

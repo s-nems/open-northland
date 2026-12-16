@@ -2,6 +2,7 @@ import { VIKING } from '@open-northland/content/catalog/buildings';
 import { JOB_ARMORER } from '@open-northland/content/catalog/jobs';
 import { type GoodQuantity, ROAD_RESISTANCE } from '@open-northland/data';
 import { DEFAULT_NODE_ROUGHNESS, systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { SETTLEMENT_REACH_NODES } from '../../tool-panel/messages/fight-areas.js';
 import {
   IDLE_SWEEPS_BEFORE_MESSAGE,
@@ -10,7 +11,6 @@ import {
 import { STORAGE_FULL_GRACE_TICKS } from '../../tool-panel/messages/storage-full.js';
 import { PRODUCTION_STALL_GRACE_TICKS } from '../../tool-panel/messages/workshop-stalls.js';
 import { ANIMAL_TARGET, landed } from '../combat.js';
-import type { KnowledgeBase } from '../model.js';
 import {
   clipNeedPct,
   type Fact,

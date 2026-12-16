@@ -5,9 +5,9 @@ import {
   GIVE_SWITCH_IDS,
   type GiveSwitchId,
   GRANT_IDS,
-} from '../../game/assistant-grant-ids.js';
+} from '@open-northland/world/game/assistant-grant-ids';
+import type { SessionHost } from '@open-northland/world/session/index';
 import type { AssistantSwitchesSeam } from '../../hud/dom/assistant-window/index.js';
-import type { SessionHost } from '../../session/index.js';
 
 /** The switches that map to no good: each flips one sim assistant switch. */
 type SimSwitchId = Exclude<AssistantGrantId, GiveSwitchId>;

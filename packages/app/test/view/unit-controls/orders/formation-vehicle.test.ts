@@ -7,9 +7,9 @@ import {
   playerCommand,
   Simulation,
 } from '@open-northland/sim';
+import { inlineSessionHost } from '@open-northland/world/session/inline-host';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
-import { inlineSessionHost } from '../../../../src/session/inline-host.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { createUnitOrderController } from '../../../../src/view/unit-controls/orders/controller.js';
 import { createPendingGroundOrders } from '../../../../src/view/unit-controls/orders/pending-ground.js';

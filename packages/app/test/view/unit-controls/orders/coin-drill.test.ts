@@ -2,11 +2,11 @@ import { BUILDING_BARRACKS } from '@open-northland/content/catalog/ids/index';
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { lastByTypeId, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { ONE, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { coinDrillersAt } from '../../../../src/view/unit-controls/orders/coin-drill.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /** Who a press on a barracks sends to coin-drill, as far as the snapshot shows it. */
 

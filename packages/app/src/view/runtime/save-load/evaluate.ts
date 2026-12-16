@@ -6,7 +6,7 @@ import {
   savedOnOtherMapRules,
 } from '@open-northland/sim';
 
-import { saveDocumentOf } from '../../../session/save-files/codec.js';
+import { saveDocumentOf } from '@open-northland/world/session/save-files/codec';
 import { worldTokenOf } from './world-names.js';
 
 /** The live session identity a candidate save is checked against before the page leaves it. */

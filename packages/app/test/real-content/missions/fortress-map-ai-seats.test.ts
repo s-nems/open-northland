@@ -8,11 +8,11 @@ import {
 import { NO_RULE_OVERRIDES, type PeaceMinutes } from '@open-northland/lockstep';
 import type { LoweredScript } from '@open-northland/map-format';
 import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { sessionWorldOptions } from '@open-northland/world/game/match/session-world';
+import { buildMapWorld, type MapWorldOptions } from '@open-northland/world/game/world/map-world';
+import { mapScriptWorld } from '@open-northland/world/game/world/mission-script';
 import { describe, expect, it } from 'vitest';
-import { mapSession } from '../../../src/game/match/session-url.js';
-import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
-import { buildMapWorld, type MapWorldOptions } from '../../../src/game/world/map-world.js';
-import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
 import { personSpawnOf } from '../../support/person-spawn.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';

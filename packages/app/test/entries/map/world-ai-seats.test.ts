@@ -1,14 +1,14 @@
 import { mapLobbySlots, WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
 import { applyInitialSaveSeats, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, exportSaveGame, serializeSaveGame, type World } from '@open-northland/sim';
+import { mapSession, sessionSearch } from '@open-northland/world/game/match/session-url';
+import { sessionWorldOptions } from '@open-northland/world/game/match/session-world';
+import { buildMapWorld } from '@open-northland/world/game/world/map-world';
+import { mapScriptWorld } from '@open-northland/world/game/world/mission-script';
 import { expect, it } from 'vitest';
 import { meadowMap } from '../../../../content/test/support/world-maps.js';
+import { loweredScript } from '../../../../world/test/support/lowered-script.js';
 import { buildRelayedMapWorld } from '../../../src/entries/map/world-inputs.js';
-import { mapSession, sessionSearch } from '../../../src/game/match/session-url.js';
-import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
-import { buildMapWorld } from '../../../src/game/world/map-world.js';
-import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
-import { loweredScript } from '../../support/lowered-script.js';
 
 const map = meadowMap(8, 8);
 

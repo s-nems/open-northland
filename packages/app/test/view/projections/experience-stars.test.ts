@@ -1,11 +1,11 @@
 import { fx, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import {
   computeExperienceStars,
   type ExperienceStarInputs,
   starTier,
 } from '../../../src/view/projections/experience-stars.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const TRIBE = 1;
 const PLAYER = 0;

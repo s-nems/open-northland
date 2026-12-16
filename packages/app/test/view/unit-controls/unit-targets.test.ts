@@ -1,15 +1,15 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { buildSpriteScene, type DrawItem, ONE } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { isSettler, ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { pickInRect, pickNearestAt, pickTopAt } from '@open-northland/world-view/picking';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { isSettler, ownerPlayerOf } from '../../../src/game/snapshot/index.js';
-import { fixedViewerSeat, switchableViewerSeat } from '../../../src/game/viewer-seat.js';
+import { snapshotOf, visitCountingSnapshot } from '../../../../world/test/support/snapshot.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
-import { pickInRect, pickNearestAt, pickTopAt } from '../../../src/view/picking.js';
 import { createUnitTargets, type UnitTargetsDeps } from '../../../src/view/unit-controls/unit-targets.js';
 import { pointHitsOfLists } from '../../support/point-hits.js';
-import { snapshotOf, visitCountingSnapshot } from '../../support/snapshot.js';
 
 /**
  * A click may only reach what the renderer's frame actually drew, while an ORDER must reach the whole

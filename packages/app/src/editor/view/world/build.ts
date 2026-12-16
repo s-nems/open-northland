@@ -22,11 +22,11 @@ import {
   takeSnapshot,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { mapSession } from '../../../game/match/session-url.js';
-import type { WorldTerrain } from '../../../game/world/map-world.js';
-import { buildMapWorldFromInputs } from '../../../game/world/map-world-inputs.js';
-import { MINIMAP_OBJECT_TYPES } from '../../../hud/minimap/bake.js';
-import { minimapFeatureOfGoodTypes } from '../../../hud/minimap/live-objects.js';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import type { WorldTerrain } from '@open-northland/world/game/world/map-world';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
+import { MINIMAP_OBJECT_TYPES } from '@open-northland/world-view/minimap/bake';
+import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/live-objects';
 import { type EntityValues, NO_ENTITY_VALUE } from './entity-values.js';
 import { unitsAtRest, withoutEnemies } from './still.js';
 import { animalsOnStoredNodes } from './stored-animals.js';

@@ -18,8 +18,8 @@ import {
   systems,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
+import { mapIdParam } from '@open-northland/world/game/match/session-url';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
-import { mapIdParam } from '../../../src/game/match/session-url.js';
 import { personSpawnOf } from '../../support/person-spawn.js';
 import { realMapSessionWorld, restoreRealMapWorld } from '../real-map-world.js';
 

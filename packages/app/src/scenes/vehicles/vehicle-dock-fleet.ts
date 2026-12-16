@@ -2,8 +2,8 @@ import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/ca
 import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { type CellTerrainMap, cellAnchorNode, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { spawnVehicleDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

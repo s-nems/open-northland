@@ -1,8 +1,8 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { MONSTER_TRIBE_WERESNAKE } from '@open-northland/content/catalog/creatures';
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
-import { ENEMY_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { ARMED, monsterFields, spawnSandboxSettler } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ARMED, monsterFields, spawnSandboxSettler } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const FORMS = [

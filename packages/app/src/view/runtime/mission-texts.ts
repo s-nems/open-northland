@@ -5,16 +5,16 @@ import {
   type MissionBriefWorld,
   type MissionReader,
   missionReader,
-} from '../../game/map/mission-brief.js';
-import type { MissionBookTranslation } from '../../hud/dom/mission-book/index.js';
-import { mapTextTranslator } from '../../map-translation/engine.js';
-import { createMissionTranslator } from '../../map-translation/mission-translate.js';
+} from '@open-northland/world/game/map/mission-brief';
 import {
   mapTextTarget,
   onStoredSettingsChange,
   patchStoredSettings,
   readStoredSettings,
-} from '../settings/store.js';
+} from '@open-northland/world-view/settings/store';
+import type { MissionBookTranslation } from '../../hud/dom/mission-book/index.js';
+import { mapTextTranslator } from '../../map-translation/engine.js';
+import { createMissionTranslator } from '../../map-translation/mission-translate.js';
 
 export interface MissionTextsDeps {
   /** The world's briefing; absent, the world has no mission book. */

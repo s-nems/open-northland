@@ -1,7 +1,7 @@
 import type { UiCue } from '@open-northland/audio';
 import type { PlayerCommand } from '@open-northland/sim';
+import { fixedViewerSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { fixedViewerSeat, type ViewerSeat } from '../../../../src/game/viewer-seat.js';
 import type { ActionOrderId } from '../../../../src/hud/action-ring/index.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';

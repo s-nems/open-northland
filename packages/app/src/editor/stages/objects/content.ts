@@ -22,11 +22,15 @@ import {
 } from '@open-northland/editor/objects';
 import { bcp47Tag, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { chestRewardLabel } from '../../../hud/chest-reward.js';
-import { vehicleTitle } from '../../../hud/details-panel/model/context.js';
-import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
-import { createKnowledgeArt, createUnitPictures, type UnitPictures } from '../../../hud/dom/knowledge/art.js';
-import { tribeEmblem } from '../../../hud/dom/tribe-emblems.js';
+import { chestRewardLabel } from '@open-northland/world/game/chest-reward';
+import { vehicleTitle } from '@open-northland/world/game/names';
+import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
+import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
+import {
+  createKnowledgeArt,
+  createUnitPictures,
+  type UnitPictures,
+} from '@open-northland/world-view/knowledge/art';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { DrawnLandscape } from '../../view/landscape.js';
 import { objectMeasure, woodTrees } from './amounts.js';

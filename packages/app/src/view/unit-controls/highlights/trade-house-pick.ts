@@ -1,6 +1,6 @@
 import type { TargetMark } from '@open-northland/render';
 import { entitiesWith, entityById, type WorldSnapshot } from '@open-northland/sim';
-import { tradeRouteHousesOf } from '../../../game/snapshot/index.js';
+import { tradeRouteHousesOf } from '@open-northland/world/game/snapshot/index';
 import { markOf } from './target-mark.js';
 
 /** The sim's trade-stop rule (`SessionHost.canAttachTradeHouse`): whether the trader's route takes the

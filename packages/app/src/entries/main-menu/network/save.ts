@@ -29,10 +29,10 @@ import {
   savedOnOtherMapRules,
   TICKS_PER_MINUTE,
 } from '@open-northland/sim';
-import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
-import { sessionMapScript } from '../../../game/match/seat-tribes.js';
-import { restoreMapWorld } from '../../../game/world/map-world.js';
-import { decodeSaveText, type SaveBytes } from '../../../session/save-files/codec.js';
+import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
+import { sessionMapScript } from '@open-northland/world/game/match/seat-tribes';
+import { restoreMapWorld } from '@open-northland/world/game/world/map-world';
+import { decodeSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import { evaluateSaveDocument } from '../../../view/runtime/save-load/evaluate.js';
 import { authoredVacantMode, vacantOffers } from '../lobby/roster-state.js';
 import {

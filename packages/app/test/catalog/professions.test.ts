@@ -6,8 +6,8 @@ import {
   professionDefForJob,
 } from '@open-northland/content/catalog/professions';
 import { professionLabel } from '@open-northland/i18n';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../src/game/sandbox/index.js';
 
 describe('profession catalog + i18n', () => {
   it('offers every profession as a job that setJob can actually assign (no dead picker rows)', () => {

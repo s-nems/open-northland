@@ -1,6 +1,6 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { hexNeighboursOf } from '@open-northland/sim';
-import type { KnowledgeContext } from '../../context.js';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import { dot, drawing, FIGURE_WIDTH, line, number, shape, text } from './svg.js';
 
 const HEIGHT = 196;

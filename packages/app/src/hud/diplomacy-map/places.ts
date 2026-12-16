@@ -1,8 +1,13 @@
 import { fogTileVisible, ONE, type RememberedMarkers } from '@open-northland/render';
 import { entityById, type FogView, type WorldSnapshot } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
-import { entityIdsWith } from '../../game/snapshot/id-index.js';
-import { isWildlife, ownerPlayerOf, placedPositionOf, positionOf } from '../../game/snapshot/index.js';
+import { entityIdsWith } from '@open-northland/world/game/snapshot/id-index';
+import {
+  isWildlife,
+  ownerPlayerOf,
+  placedPositionOf,
+  positionOf,
+} from '@open-northland/world/game/snapshot/index';
 
 /** Something of `owner`'s the viewer knows the place of, in fractional tile coordinates. */
 export interface OwnedSpot {

@@ -1,7 +1,7 @@
 import { messages } from '@open-northland/i18n';
 import type { SessionWorld } from '@open-northland/lockstep';
 import type { RoomView } from '@open-northland/net-protocol';
-import { mapOreYield } from '../../../../game/match/session-rules.js';
+import { mapOreYield } from '@open-northland/world/game/match/session-rules';
 import { node } from '../../dom.js';
 import { gameRuleControls } from '../../lobby-controls/rules.js';
 import { roomSettingsQueue } from './settings-queue.js';

@@ -1,9 +1,9 @@
 import { currentLocale, messages } from '@open-northland/i18n';
 import { GAME_VERSION } from '@open-northland/platform/build-version';
+import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '@open-northland/world-view/boot/brand-art';
+import { openBugReportForm } from '@open-northland/world-view/diag/report/flow';
 import culturesNationLogo from '../../assets/community/culturesnation.webp';
 import discordMark from '../../assets/community/discord.svg';
-import { openBugReportForm } from '../../diag/report/flow.js';
-import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
 import { node } from './dom.js';
 import type { MenuScreen } from './model.js';
 import { screenHead } from './screen-head.js';

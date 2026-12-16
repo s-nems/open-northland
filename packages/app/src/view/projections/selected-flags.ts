@@ -1,5 +1,5 @@
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { buildSiteOf, siteClaimBuilderOf, workFlagOf } from '../../game/snapshot/index.js';
+import { buildSiteOf, siteClaimBuilderOf, workFlagOf } from '@open-northland/world/game/snapshot/index';
 
 /**
  * The flags the renderer highlights for the current selection: the work flags planted by the selected

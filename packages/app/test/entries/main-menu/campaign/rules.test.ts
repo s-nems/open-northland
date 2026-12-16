@@ -1,4 +1,5 @@
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
+import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
 import { describe, expect, it } from 'vitest';
 import { campaignMissionQuery } from '../../../../src/campaign/launch.js';
 import {
@@ -6,7 +7,6 @@ import {
   rememberCampaignRules,
 } from '../../../../src/entries/main-menu/campaign/rules.js';
 import { type LobbyOptions, lobbyRules } from '../../../../src/entries/main-menu/lobby/model.js';
-import { CAMPAIGN_ORE_YIELD } from '../../../../src/game/match/session-rules.js';
 import { memoryStorage } from '../../../support/campaign.js';
 
 describe('the campaign rules', () => {

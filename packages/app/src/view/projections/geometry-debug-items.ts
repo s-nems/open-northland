@@ -1,7 +1,7 @@
 import type { BuildingFootprint } from '@open-northland/data';
 import type { GeometryDebugItem } from '@open-northland/render';
 import { entitiesWith, nodeOfPosition, type systems, type WorldSnapshot } from '@open-northland/sim';
-import { buildingTypeOf, houseOf, placedPositionOf } from '../../game/snapshot/index.js';
+import { buildingTypeOf, houseOf, placedPositionOf } from '@open-northland/world/game/snapshot/index';
 import { workerIconNode } from './building-points.js';
 
 /** The per-building footprint diagram behind the `?debug=geometry` flag. */

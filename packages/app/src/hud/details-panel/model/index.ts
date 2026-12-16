@@ -11,12 +11,12 @@ import {
   isSettler,
   isSignpost,
   isVehicle,
+  liveAmounts,
   num,
   type SnapshotEntity,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { healthBar, pct } from './bars.js';
 import { type BuildingPanelModel, buildingPanelModel } from './building.js';
-import { liveAmounts } from './building-materials.js';
 import { goodLabel, type UnitPanelModelContext } from './context.js';
 import { type GroupPanelModel, groupPanelModel } from './group.js';
 import { type SettlerPanelModel, settlerPanelModel } from './settler-panel.js';

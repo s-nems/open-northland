@@ -10,7 +10,15 @@ import type {
   UnlockStatus,
   WorkStatus,
 } from '@open-northland/sim';
-import type { MissionBriefingAnswer } from '../../game/map/mission-brief.js';
+import type { MissionBriefingAnswer } from '@open-northland/world/game/map/mission-brief';
+import {
+  type AnswerCacheControl,
+  createLastAnswerCache,
+  type LastAnswerCache,
+  type LastAnswerCacheOptions,
+  type SessionHost,
+  samePlainData,
+} from '@open-northland/world/session/index';
 import { type BuildingAvailability, OPEN_AVAILABILITY } from '../../hud/tool-panel/building-menu.js';
 import {
   type StatusAnswer,
@@ -20,14 +28,6 @@ import {
   type WorkAnswer,
   type WorkStatusRead,
 } from '../../hud/tool-panel/messages/work-asks.js';
-import {
-  type AnswerCacheControl,
-  createLastAnswerCache,
-  type LastAnswerCache,
-  type LastAnswerCacheOptions,
-  type SessionHost,
-  samePlainData,
-} from '../../session/index.js';
 import type { DiplomacySimView } from '../projections/diplomacy-rows.js';
 
 const LOCKED: BuildingAvailability = { kind: 'locked' };

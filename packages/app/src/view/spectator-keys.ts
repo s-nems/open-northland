@@ -1,5 +1,5 @@
 import type { KeyBindings } from '@open-northland/ui/keybindings';
-import type { WatchTarget } from '../game/viewer-seat.js';
+import type { WatchTarget } from '@open-northland/world/game/viewer-seat';
 import { spectatorKeyAction, watchTargetOf } from '../hud/spectator-keys.js';
 
 export interface SpectatorKeysDeps {

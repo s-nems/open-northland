@@ -1,4 +1,4 @@
-import type { KnowledgeBase } from '../model.js';
+import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { AIM_FACTS, COMBAT_FACTS, FIGHT_FACTS, WALL_FACTS, WEAPON_FACTS } from './combat.js';
 import { HEALTH_FACTS, LIFE_FACTS, NEED_FACTS } from './life.js';
 import { durationText, type Fact, formatFactNumber } from './reader.js';

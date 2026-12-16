@@ -1,6 +1,6 @@
 import { components, type PlayerCommand } from '@open-northland/sim';
+import type { SessionHost } from '@open-northland/world/session/index';
 import type { AssistantCountersSeam } from '../../hud/dom/assistant-window/index.js';
-import type { SessionHost } from '../../session/index.js';
 
 const NO_COUNTERS = components.defaultAssistantCounters();
 

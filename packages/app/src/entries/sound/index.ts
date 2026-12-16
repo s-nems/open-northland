@@ -8,8 +8,8 @@ import {
 } from '@open-northland/content/audio/sound-driver';
 import { loadIr } from '@open-northland/content/ir/load';
 import { messages } from '@open-northland/i18n';
-import { el, pageInnerStyle, pageRootStyle } from '../../view/overlay.js';
-import { readStoredSettings } from '../../view/settings/store.js';
+import { el, pageInnerStyle, pageRootStyle } from '@open-northland/world-view/overlay';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import { buildSoundGalleryModel } from './model.js';
 import { createSoundStudio, runStudioClock } from './studio.js';
 

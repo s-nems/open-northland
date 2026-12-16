@@ -22,8 +22,12 @@ import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { footprintCellDx } from '@open-northland/data';
 import type { Simulation } from '@open-northland/sim';
 import { buildingWalkBodyOf, components, nodeOfPosition, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { CIVILIAN, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  CIVILIAN,
+  placeBuiltSandboxBuilding,
+  spawnSettlerDirect,
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Chat, Marriage, MoveGoal, PathFollow, PathRequest, Position, Resting, Settler } =

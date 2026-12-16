@@ -7,7 +7,7 @@ import {
   type OwnedKindOf,
 } from '@open-northland/editor/objects';
 import { drawableFrame, type MapObjectSprite } from '@open-northland/render';
-import { THUMB_BACKING_SCALE, thumbFit } from '../../../../hud/dom/building-thumb.js';
+import { THUMB_BACKING_SCALE, thumbFit } from '@open-northland/world-view/art/building-thumb';
 import { tintMultipliers } from '../../../layers/tints.js';
 import type { ObjectsContent } from '../stage.js';
 

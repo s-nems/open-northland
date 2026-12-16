@@ -14,10 +14,10 @@ import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HERO, JOB_SOLDIER } from '@open-northl
 import { MINE_LEVELS, STONE_DEPOSIT_UNITS } from '@open-northland/content/catalog/mining';
 import { type JobRequirement, PLACED_HITPOINTS_MAX } from '@open-northland/data';
 import { parseCommandEnvelope, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ARMED, heldWeapon, sandboxContent, spawnFieldsOf } from '@open-northland/world/game/sandbox/index';
+import { resourceCommand } from '@open-northland/world/game/sandbox/place/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
-import { ARMED, heldWeapon, sandboxContent, spawnFieldsOf } from '../../../src/game/sandbox/index.js';
-import { resourceCommand } from '../../../src/game/sandbox/place/index.js';
 import { createSceneSim } from '../../../src/scenes/index.js';
 import { sandboxScene } from '../../../src/scenes/sandbox/index.js';
 import {

@@ -1,7 +1,7 @@
 import { Simulation } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { inlineSessionHost } from '@open-northland/world/session/inline-host';
 import { expect, it, vi } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
-import { inlineSessionHost } from '../../../src/session/inline-host.js';
 import { createHostAnswers } from '../../../src/view/runtime/host-answers.js';
 
 const SEAT = 0;

@@ -8,7 +8,7 @@ import {
   TICKS_PER_SECOND,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { technologyName } from '../../game/technology.js';
+import { technologyName } from '@open-northland/world/game/technology';
 import type { AdminAiTable } from '../../hud/dom/admin-panel/model.js';
 
 /** What an operation aims at: a place, a named building or trade, or a unit the content does not name. */

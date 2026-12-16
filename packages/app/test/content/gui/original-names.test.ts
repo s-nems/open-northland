@@ -16,15 +16,12 @@ import {
 import { postPlayedJob } from '@open-northland/data';
 import { currentLocale, goodName, installNameOverlay, messages, tribeName } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
+import { jobDisplayName } from '@open-northland/world/game/names';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { settlerIdentityOf } from '@open-northland/world/game/snapshot/index';
+import { technologyName } from '@open-northland/world/game/technology';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
-import { settlerIdentityOf } from '../../../src/game/snapshot/index.js';
-import { technologyName } from '../../../src/game/technology.js';
-import {
-  goodLabel,
-  jobDisplayName,
-  type UnitPanelModelContext,
-} from '../../../src/hud/details-panel/model/context.js';
+import { goodLabel, type UnitPanelModelContext } from '../../../src/hud/details-panel/model/context.js';
 import { experienceLabel } from '../../../src/hud/details-panel/model/settler.js';
 
 /** Synthetic tables over the sandbox rows, so no game text enters the test. */

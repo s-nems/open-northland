@@ -2,6 +2,7 @@ import { entityById, MAX_UNIT_ORDER_MEMBERS, systems, type WorldSnapshot } from 
 import { isActionHotkey, isFieldKey, isOrderHotkey } from '@open-northland/ui/hotkeys';
 import { type ModifierState, matchesMouseBinding } from '@open-northland/ui/keybindings';
 import { canvasToClient } from '@open-northland/ui/layout/geometry';
+import { jobDisplayName } from '@open-northland/world/game/names';
 import {
   holdsHaulFlagPost,
   isSettler,
@@ -9,13 +10,11 @@ import {
   papersRuleEnabled,
   type SnapshotEntity,
   settlerJobType,
-} from '../../game/snapshot/index.js';
-import { pickableSeat } from '../../game/viewer-seat.js';
-import type { ActionOrderId } from '../../hud/action-ring/index.js';
-import { jobDisplayName } from '../../hud/details-panel/model/context.js';
-import { createGoodIconPainter } from '../../hud/dom/good-art.js';
-import { clientToScreen, screenScale } from '../camera/index.js';
-import { setCanvasCursor } from '../cursors/element.js';
+} from '@open-northland/world/game/snapshot/index';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
+import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
+import { clientToScreen, screenScale } from '@open-northland/world-view/camera/index';
+import { setCanvasCursor } from '@open-northland/world-view/cursors/element';
 import {
   clampTile,
   nodeBounds,
@@ -25,7 +24,8 @@ import {
   type Tile,
   worldToScreen,
   worldToTile,
-} from '../picking.js';
+} from '@open-northland/world-view/picking';
+import type { ActionOrderId } from '../../hud/action-ring/index.js';
 import { entityAnchor } from '../projections/entity-anchor.js';
 import { memoBySnapshot, rangeRingsOf } from '../projections/index.js';
 import { type ChestContentsNaming, chestContentsLabel } from './action-hint/chest-contents.js';

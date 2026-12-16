@@ -1,4 +1,12 @@
 import { formatMessage, messages } from '@open-northland/i18n';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type {
+  EntryRef,
+  KnowledgeBuilding,
+  KnowledgeGood,
+  KnowledgeStatus,
+  KnowledgeTree,
+} from '@open-northland/world-view/knowledge/model';
 import { billOf, sourceNameOf } from '../../../knowledge/chains.js';
 import {
   BUILDING_LANES,
@@ -8,13 +16,6 @@ import {
   laneCaption,
   laneName,
 } from '../../../knowledge/lanes.js';
-import type {
-  EntryRef,
-  KnowledgeBuilding,
-  KnowledgeGood,
-  KnowledgeStatus,
-  KnowledgeTree,
-} from '../../../knowledge/model.js';
 import {
   BUILDING_CARD_HEIGHT,
   buildingKey,
@@ -31,7 +32,6 @@ import {
   tradeOf,
   treeNodeOf,
 } from '../../../knowledge/tree-layout.js';
-import type { KnowledgeContext } from '../context.js';
 import { createTreePane } from './pane.js';
 import './tree.css';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';

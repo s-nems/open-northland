@@ -1,9 +1,9 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { hexNeighboursOf, systems } from '@open-northland/sim';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { weaponLabel } from '../../../../knowledge/calculator.js';
 import { isCatapult, shownWeapons } from '../../../../knowledge/combat.js';
-import type { KnowledgeWeapon } from '../../../../knowledge/model.js';
-import type { KnowledgeContext } from '../../context.js';
 import { fitScale, GROUND_SQUASH, hexRing, NODE_PX, NODE_ROW_PX, nodePoint, type Point } from './geometry.js';
 import { groundMesh } from './ground.js';
 import { arrow, dot, drawing, FIGURE_WIDTH, line, number, outline, shape, text } from './svg.js';

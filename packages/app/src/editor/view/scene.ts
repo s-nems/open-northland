@@ -13,24 +13,24 @@ import { groundView } from '@open-northland/map-format';
 import { diag } from '@open-northland/platform/log';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
 import { systems } from '@open-northland/sim';
-import type { Application } from 'pixi.js';
-import { playerColour } from '../../game/map/roster.js';
-import { sandboxContent, sandboxGoods } from '../../game/sandbox/index.js';
-import { worldLooks } from '../../game/world-looks.js';
-import { authoredLooks, worldTribes } from '../../game/world-tribes.js';
-import { presentationPack } from '../../presentation/pack.js';
-import { teamSwatch } from '../../view/accessibility/team-colour.js';
-import type { BootProgress } from '../../view/boot/progress.js';
-import { detailModeOf } from '../../view/graphics/enhancements.js';
-import { landscapeEntryLoader } from '../../view/map-objects/landscape.js';
+import { playerColour } from '@open-northland/world/game/map/roster';
+import { sandboxContent, sandboxGoods } from '@open-northland/world/game/sandbox/index';
+import { worldLooks } from '@open-northland/world/game/world-looks';
+import { authoredLooks, worldTribes } from '@open-northland/world/game/world-tribes';
+import { teamSwatch } from '@open-northland/world-view/accessibility/team-colour';
+import type { BootProgress } from '@open-northland/world-view/boot/progress';
+import { detailModeOf } from '@open-northland/world-view/graphics/enhancements';
+import { landscapeEntryLoader } from '@open-northland/world-view/map-objects/landscape';
+import type { PresentationPackOf } from '@open-northland/world-view/presentation-pack';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
   loadLocalizedRealContentOrHalt,
-} from '../../view/runtime/world/bootstrap.js';
-import { haltOnMissingContent } from '../../view/runtime/world/halt.js';
-import { loadWorldSpriteSheet } from '../../view/runtime/world/sheet.js';
-import { readStoredSettings } from '../../view/settings/store.js';
+} from '@open-northland/world-view/runtime/world/bootstrap';
+import { haltOnMissingContent } from '@open-northland/world-view/runtime/world/halt';
+import { loadWorldSpriteSheet } from '@open-northland/world-view/runtime/world/sheet';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
+import type { Application } from 'pixi.js';
 import type { MinimapRoles } from '../shell/minimap/marks.js';
 import { type GroundPlay, groundPlays } from '../stages/terrain/ground-play.js';
 import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';
@@ -108,6 +108,7 @@ export function groundRulesOf(ir: ContentIr): GroundRules {
 export async function buildMapScene(
   app: Application,
   params: URLSearchParams,
+  presentationPack: PresentationPackOf,
   model: MapModel,
   subMap: SubMapId | null,
   ir: ContentIr,

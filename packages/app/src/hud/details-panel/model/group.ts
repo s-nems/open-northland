@@ -5,7 +5,8 @@ import {
 import type { VehicleType } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { components, systems, type WorldSnapshot } from '@open-northland/sim';
-import { settlerName } from '../../../game/character-names/index.js';
+import { settlerName } from '@open-northland/world/game/character-names/index';
+import { jobDisplayName, vehicleTitle } from '@open-northland/world/game/names';
 import {
   healthOf,
   isPlayerControllable,
@@ -19,19 +20,17 @@ import {
   stanceModeOf,
   vehicleCommanderOf,
   vehicleSeatsOf,
-} from '../../../game/snapshot/index.js';
-import { soldierWeaponFamily } from '../../../game/unit-kind.js';
-import { pickableSeat } from '../../../game/viewer-seat.js';
+} from '@open-northland/world/game/snapshot/index';
+import { soldierWeaponFamily } from '@open-northland/world/game/unit-kind';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { pctRatio, remainingPct } from './bars.js';
 import {
   type Comp,
   goodDef,
   goodLabel,
-  jobDisplayName,
   jobPluralName,
   playedJobIn,
   type UnitPanelModelContext,
-  vehicleTitle,
 } from './context.js';
 import { satisfactionBars } from './settler.js';
 import { type SettlerRole, settlerRole } from './settler-household.js';

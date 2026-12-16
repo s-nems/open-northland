@@ -1,12 +1,12 @@
 import type { BookBlock } from '@open-northland/map-format';
-import { opensWithInitial } from '../../../../../hud/dom/mission-book/markup.js';
+import { opensWithInitial } from '@open-northland/world-view/mission-book/markup';
 import {
   type BookSegment,
   centresProse,
   pageSegments,
   type SegmentSpace,
   type SegmentTone,
-} from '../../../../../hud/dom/mission-book/page-segments.js';
+} from '@open-northland/world-view/mission-book/page-segments';
 
 /** A row of the sheet as the book reads it: the empty lines before it and the block it holds, null for
  *  a row the book draws nothing for. */

@@ -22,9 +22,9 @@ import {
   settlerTribeOf,
   trainingOccupancyOf,
   trainingQueueOf,
-} from '../../../game/snapshot/index.js';
-import { technologyLabel } from '../../../game/technology.js';
-import type { CameraGestures } from '../../../hud/camera-gestures.js';
+} from '@open-northland/world/game/snapshot/index';
+import { technologyLabel } from '@open-northland/world/game/technology';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 import { createChoiceWindow } from '../../../hud/dom/choice-window.js';
 import { orderRecipients } from '../action-ring/menu-state.js';
 import { enqueueUnitSelection } from '../orders/group.js';

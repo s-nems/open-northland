@@ -1,5 +1,5 @@
 import { resolveJobAtomics } from '@open-northland/data';
-import { num, settlerLearnedOf } from '../../../game/snapshot/index.js';
+import { num, settlerLearnedOf } from '@open-northland/world/game/snapshot/index';
 import type { Comp, GoodDef, UnitPanelModelContext } from './context.js';
 import { goodExperienceLock } from './settler-unlocks.js';
 

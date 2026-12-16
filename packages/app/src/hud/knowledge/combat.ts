@@ -1,8 +1,12 @@
 import { EQUIP_CLASS_BY_SLUG } from '@open-northland/content/catalog/ids/economy/goods';
 import { type Messages, messages } from '@open-northland/i18n';
 import { DEFAULT_NODE_ROUGHNESS, systems } from '@open-northland/sim';
+import type {
+  KnowledgeBase,
+  KnowledgeGood,
+  KnowledgeWeapon,
+} from '@open-northland/world-view/knowledge/model';
 import { SECONDS_PER_TICK } from './base.js';
-import type { KnowledgeBase, KnowledgeGood, KnowledgeWeapon } from './model.js';
 
 const PERCENT = 100;
 const { ARMOR_MATERIAL, WEAPON_MAIN_TYPE } = systems;

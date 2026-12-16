@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { createDotReplotGate, REPLOT_MIN_MS } from '../../../src/hud/minimap/replot-gate.js';
-import { snapshotOf } from '../../support/snapshot.js';
 
 /** The sim's base clock; at speed 3 the frame loop steps roughly this many ticks per second times three. */
 const TICKS_PER_SECOND = 12;

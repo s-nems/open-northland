@@ -18,18 +18,22 @@ import {
   Simulation,
   TerrainGraph,
 } from '@open-northland/sim';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { describe, expect, it, vi } from 'vitest';
 import { authoredMapFile, decodedTerrain } from '../../../../../content/test/support/world-maps.js';
+import {
+  AUTHORED_ENTITIES,
+  AUTHORED_ROWS,
+  scriptEntities,
+} from '../../../../../world/test/support/authored-entities.js';
+import { loweredScript } from '../../../../../world/test/support/lowered-script.js';
 import { buildEditorWorld, type EditorWorld } from '../../../../src/editor/view/world/build.js';
 import { NO_ENTITY_VALUE } from '../../../../src/editor/view/world/entity-values.js';
 import { createEditorWorldBuilder } from '../../../../src/editor/view/world/rebuild.js';
 import { withoutEnemies } from '../../../../src/editor/view/world/still.js';
 import type { TerrainPost } from '../../../../src/editor/view/world/terrain-post.js';
-import { mapSession } from '../../../../src/game/match/session-url.js';
-import { sandboxContent } from '../../../../src/game/sandbox/content/index.js';
-import { buildMapWorldFromInputs } from '../../../../src/game/world/map-world-inputs.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../../support/authored-entities.js';
-import { loweredScript } from '../../../support/lowered-script.js';
 
 const WALL_TYPE = 82;
 const WOOD = 5;

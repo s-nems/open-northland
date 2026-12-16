@@ -29,6 +29,7 @@ import {
   overloaded,
   ownTradeRoutes,
   restoreCheckpoint,
+  SETTINGS_STORE_MODULE,
   unlockAudio,
   VIEWPORT,
   verifyDevServer,
@@ -261,10 +262,10 @@ try {
     if (scenario.weather !== null) url.searchParams.set('weather', scenario.weather);
     const settings = scenarioSettings(scenario);
     await restoreCheckpoint(page, { saveText, header, stateHash, url: url.href, settings });
-    const stored = await page.evaluate(async () => {
-      const { readStoredSettings } = await import('/src/view/settings/store.ts');
+    const stored = await page.evaluate(async (settingsStore) => {
+      const { readStoredSettings } = await import(settingsStore);
       return readStoredSettings();
-    });
+    }, SETTINGS_STORE_MODULE);
     const unapplied = Object.keys(settings).filter((key) => stored[key] !== settings[key]);
     if (unapplied.length > 0) throw new Error(`Settings did not apply: ${unapplied}`);
     const audio = (await unlockAudio(page)) ? 'audible' : 'no sound bank';

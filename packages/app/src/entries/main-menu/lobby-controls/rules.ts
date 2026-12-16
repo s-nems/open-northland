@@ -30,7 +30,8 @@ import {
   type PresetRules,
   presetOfRules,
   STANDARD_PRESET_RULES,
-} from '../../../view/match-rules/presets.js';
+} from '@open-northland/world-view/match-rules/presets';
+import { segControl } from '@open-northland/world-view/settings/controls';
 import {
   ADVANCED_RULE_GROUPS,
   type AdvancedRuleName,
@@ -58,7 +59,6 @@ import {
   STANDARD_PERCENT,
   shownMapOf,
 } from '../../../view/match-rules/readout.js';
-import { segControl } from '../../../view/settings/controls.js';
 import { type AdvancedText, advancedSettings } from './advanced.js';
 import { limitField, percentSlider } from './number-rules.js';
 import { type PresetText, presetBar, presetStore } from './presets.js';

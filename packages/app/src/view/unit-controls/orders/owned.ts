@@ -1,7 +1,7 @@
 import type { UiCue } from '@open-northland/audio';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { ownerPlayerOf } from '../../../game/snapshot/index.js';
-import { pickableSeat, type ViewerSeat } from '../../../game/viewer-seat.js';
+import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
 
 /**
  * A selection panel's press that orders an entity: it runs with the confirm click when the viewer's

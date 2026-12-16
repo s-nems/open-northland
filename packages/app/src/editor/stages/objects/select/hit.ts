@@ -16,7 +16,7 @@ import {
 } from '@open-northland/editor/objects';
 import type { UnitId } from '@open-northland/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
-import type { Tile } from '../../../../view/picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { WorldBox } from '../../../marks/hexagon.js';
 import type { ObjectsMap } from '../map.js';
 import { standingOn } from '../owned/hit.js';

@@ -13,9 +13,9 @@ import {
 } from '@open-northland/data';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { goodName, messages } from '@open-northland/i18n';
-import { technologyName } from '../../game/technology.js';
-import { chestRewardLabel } from '../../hud/chest-reward.js';
-import { diplomacyStanceText } from '../../hud/dom/diplomacy-window/model.js';
+import { chestRewardLabel } from '@open-northland/world/game/chest-reward';
+import { diplomacyStanceText } from '@open-northland/world/game/names';
+import { technologyName } from '@open-northland/world/game/technology';
 
 /** What a rule's sentence names from the data pack and the game's catalogues, the same on every map,
  *  with the content's people, which say the job a line's figure is played as. */

@@ -4,8 +4,8 @@ import { MONSTER_TRIBE_DRAGON, NATURAL_WEAPON_TYPE } from '@open-northland/conte
 import { JOB_HERO_SWORD, JOB_SOLDIER, JOB_SOLDIER_UNARMED } from '@open-northland/content/catalog/jobs';
 import type { AuthoredJoinRows } from '@open-northland/data';
 import { components, systems } from '@open-northland/sim';
+import { resolveMissionScript } from '@open-northland/world/game/world/index';
 import { describe, expect, it } from 'vitest';
-import { resolveMissionScript } from '../../../src/game/world/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 import { realLoweredScript, realMapPath, realMapScript, realMapWorld } from '../real-map-world.js';
 

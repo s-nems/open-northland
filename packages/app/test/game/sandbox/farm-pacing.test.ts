@@ -3,13 +3,13 @@ import { FARM_MAX_FIELDS } from '@open-northland/content/catalog/farming';
 import { BUILDING_FARM, BUILDING_WAREHOUSE_00, GOOD_WHEAT } from '@open-northland/content/catalog/ids/index';
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { components, type Simulation } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
   spawnSandboxSettler,
   spawnWorkersAtDoor,
-} from '../../../src/game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
+import { describe, expect, it } from 'vitest';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 
 /**

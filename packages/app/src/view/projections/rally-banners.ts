@@ -1,6 +1,6 @@
 import type { RallyBanner } from '@open-northland/render';
 import { entityById, nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { ownerPlayerOf, placedPositionOf, rallyFlagOf } from '../../game/snapshot/index.js';
+import { ownerPlayerOf, placedPositionOf, rallyFlagOf } from '@open-northland/world/game/snapshot/index';
 
 const NONE: readonly RallyBanner[] = [];
 

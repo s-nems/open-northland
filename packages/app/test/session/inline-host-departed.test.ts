@@ -1,4 +1,5 @@
 import { type Entity, entityById, type SimEvent } from '@open-northland/sim';
+import { inlineSessionHost } from '@open-northland/world/session/index';
 import { describe, expect, it } from 'vitest';
 import { FightAreas } from '../../src/hud/tool-panel/messages/fight-areas.js';
 import { messagesFromEvents } from '../../src/hud/tool-panel/messages/from-events.js';
@@ -6,7 +7,6 @@ import type { MessageNaming } from '../../src/hud/tool-panel/messages/raise.js';
 import type { MessageText } from '../../src/hud/tool-panel/messages/text.js';
 import { USER_MESSAGE_TYPE } from '../../src/hud/tool-panel/messages/types.js';
 import { createSceneSim, getScene } from '../../src/scenes/index.js';
-import { inlineSessionHost } from '../../src/session/index.js';
 
 /**
  * A mirror snapshot's entity list is edited in place, so the snapshot before a tick cannot name a

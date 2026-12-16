@@ -1,6 +1,7 @@
 import { messages } from '@open-northland/i18n';
 import { RelayRefusal } from '@open-northland/net-client';
 import type { RelayReason, RelayReasonCode } from '@open-northland/net-protocol';
+import type { RunningGame } from '@open-northland/world-view/update/outdated';
 import { describe, expect, it } from 'vitest';
 import {
   relayCloseText,
@@ -8,7 +9,6 @@ import {
   relayReasonText,
   relayVersionGap,
 } from '../../src/net/relay-reason.js';
-import type { RunningGame } from '../../src/update/outdated.js';
 
 /** One reason per code, so a new code without a worded template fails to compile here. */
 const SAMPLES: { readonly [C in RelayReasonCode]: Extract<RelayReason, { code: C }> } = {

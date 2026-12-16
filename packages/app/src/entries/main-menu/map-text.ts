@@ -1,6 +1,6 @@
+import { mapTextTarget } from '@open-northland/world-view/settings/store';
 import { mapTextTranslator } from '../../map-translation/engine.js';
 import { createMissionTranslator, type MissionTranslator } from '../../map-translation/mission-translate.js';
-import { mapTextTarget } from '../../view/settings/store.js';
 import type { MapDescriptionTranslation } from './map-select/card.js';
 import { menuSettings, onSettingsChange, updateSettings } from './settings/state.js';
 

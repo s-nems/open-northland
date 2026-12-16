@@ -1,8 +1,8 @@
 import type { ContentSet } from '@open-northland/data';
 import type { ElevationField } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
-import type { ViewerSeat } from '../../../game/viewer-seat.js';
-import { type Tile, worldToTile } from '../../picking.js';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { type Tile, worldToTile } from '@open-northland/world-view/picking';
 import type { PointHits, PointHitTargets } from '../unit-targets.js';
 
 /** What a right click is resolved against, read as it lands. */

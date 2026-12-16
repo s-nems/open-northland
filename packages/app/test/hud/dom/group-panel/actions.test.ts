@@ -1,9 +1,10 @@
 import type { UiCue } from '@open-northland/audio';
 import { MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { isSettler, isVehicle } from '@open-northland/world/game/snapshot/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { isSettler, isVehicle } from '../../../../src/game/snapshot/index.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
+import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type { ActionOrderId } from '../../../../src/hud/action-ring/index.js';
 import { ALL_SCOPE } from '../../../../src/hud/details-panel/model/index.js';
 import { memberPress } from '../../../../src/hud/dom/group-panel/members.js';
@@ -13,7 +14,6 @@ import { createSceneSim } from '../../../../src/scenes/index.js';
 import { groupPanelScene } from '../../../../src/scenes/interface/group-panel.js';
 import { groupPanelActions } from '../../../../src/view/unit-controls/panels/group.js';
 import type { PickMode } from '../../../../src/view/unit-controls/pick-mode.js';
-import { snapshotOf } from '../../../support/snapshot.js';
 
 const ENEMY_SEAT = 2;
 const FIGHTERS = 26;

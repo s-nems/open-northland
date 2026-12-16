@@ -1,7 +1,8 @@
 import { JOB_CIVILIST, JOB_IDLE, JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { settlerName } from '../../../game/character-names/index.js';
+import { settlerName } from '@open-northland/world/game/character-names/index';
+import { buildingTitle } from '@open-northland/world/game/names';
 import {
   buildingTypeOf,
   childOrderWaitOf,
@@ -19,8 +20,8 @@ import {
   trainingHouseOf,
   workFlagOf,
   workplaceOf,
-} from '../../../game/snapshot/index.js';
-import { buildingTitle, type UnitPanelModelContext } from './context.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { UnitPanelModelContext } from './context.js';
 import type { SettlerPlace } from './settler-work.js';
 
 /** What the panel shows a person as: the rows and sections follow it. The residents list's kinds, read the

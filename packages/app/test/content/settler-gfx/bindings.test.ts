@@ -24,8 +24,8 @@ import {
 } from '@open-northland/content/settler-gfx/index';
 import { armedClassOf } from '@open-northland/data';
 import { indexAtlasFrames, type SpriteAtlas } from '@open-northland/render';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
 
 /**
  * The settler/character render bindings: the seq→frame-range math behind `?atlas=real` (the self-verifiable

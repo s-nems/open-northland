@@ -1,8 +1,8 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { GROUND_LAND, NEUTRAL_TINT } from '@open-northland/data';
 import { cellOfNode, type Simulation, SUCCESSFUL_IF, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { armedSoldierFields } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { armedSoldierFields } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const WIDTH = 24;

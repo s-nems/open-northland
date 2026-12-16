@@ -1,6 +1,6 @@
 import type { Entity, GroupMember, GroupWorker, UnitSelectionCommand } from '@open-northland/sim';
-import { tradesOfJobs } from '../../../game/snapshot/index.js';
-import type { Tile } from '../../picking.js';
+import { tradesOfJobs } from '@open-northland/world/game/snapshot/index';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { BuildingIntent } from '../right-click/building-rungs.js';
 import type { UnitOrderDeps } from './controller.js';
 import type { FormationUnit } from './formation.js';

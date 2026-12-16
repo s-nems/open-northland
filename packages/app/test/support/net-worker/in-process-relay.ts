@@ -2,12 +2,12 @@ import type { MessageChannel } from 'node:worker_threads';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import type { RelayLinkEvents } from '@open-northland/net-client';
 import { type ClientMessage, DESCRIPTOR_WORLD } from '@open-northland/net-protocol';
+import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
+import { type RelayLinkFactory, serveRelay } from '@open-northland/world/session/worker/net-serve';
+import type { RelayedWorldBuilder } from '@open-northland/world/session/worker/net-world-port';
 import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
-import type { MapWorldPlacements } from '../../../src/game/world/map-world-inputs.js';
 import { type HostedRelayedWorld, NetworkConnection } from '../../../src/net/connection.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
-import { type RelayLinkFactory, serveRelay } from '../../../src/session/worker/net-serve.js';
-import type { RelayedWorldBuilder } from '../../../src/session/worker/net-world-port.js';
 import { nodeParentPort } from '../session-worker/node-ports.js';
 import { DEFAULT_TEST_OPTIONS } from '../session-worker/start-worker.js';
 

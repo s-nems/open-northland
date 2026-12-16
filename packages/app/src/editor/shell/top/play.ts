@@ -6,8 +6,8 @@ import { seatControl } from '@open-northland/editor/players';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, write } from '@open-northland/ui/parts/dom';
+import type { EditorReturn } from '@open-northland/world-view/address/editor-address';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
-import type { EditorReturn } from '../../../view/address/editor-address.js';
 import { editorSeats } from '../../check/sentence.js';
 import {
   type AskingDialog,

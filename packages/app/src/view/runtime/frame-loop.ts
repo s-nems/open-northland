@@ -13,15 +13,28 @@ import {
   type Viewport,
 } from '@open-northland/render';
 import { type FogView, type SimEvent, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
-import {
-  type FrameSample,
-  type FrameStats,
-  framePhaseEmitter,
-  recordTickDiagnostics,
-} from '../../diag/index.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { peaceHoldsUntilTickOf } from '../../game/snapshot/index.js';
-import { pickableSeat, type ViewerSeat } from '../../game/viewer-seat.js';
+import { recordTickDiagnostics } from '@open-northland/world/diag/session';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { peaceHoldsUntilTickOf } from '@open-northland/world/game/snapshot/index';
+import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { teamColourVersion } from '@open-northland/world-view/accessibility/team-colour';
+import { setCanvasCursor } from '@open-northland/world-view/cursors/element';
+import { placementPointer, wallDemolishPointer } from '@open-northland/world-view/cursors/placement';
+import type { FrameSample, FrameStats } from '@open-northland/world-view/diag/frame-stats';
+import type { SignpostMapOverlay } from '@open-northland/world-view/map-overlays/signposts';
+import type { Tile } from '@open-northland/world-view/picking';
+import type { GhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
+import type {
+  LitAnswers,
+  makeDockOverlaySource,
+  makeLitOverlaySource,
+  makeOverlayFrameSource,
+  makeSignpostOverlaySource,
+} from '@open-northland/world-view/placement/overlay';
+import { frameFailed } from '@open-northland/world-view/runtime/frame-failure';
+import { type RafLoop, startRafLoop } from '@open-northland/world-view/runtime/raf-loop';
+import type { FpsLimit } from '@open-northland/world-view/settings/store';
+import { framePhaseEmitter } from '../../diag/instruments.js';
 import type { DiplomacyMap } from '../../hud/diplomacy-map/index.js';
 import type { MinimapHandle } from '../../hud/minimap/index.js';
 import {
@@ -30,23 +43,10 @@ import {
   probeOwner,
   techWaived,
 } from '../../hud/tool-panel/placement.js';
-import { teamColourVersion } from '../accessibility/team-colour.js';
-import { setCanvasCursor } from '../cursors/element.js';
-import { placementPointer, wallDemolishPointer } from '../cursors/placement.js';
 import { createForeignFlags } from '../foreign-flags.js';
 import type { GameToolPanelHandle } from '../game-tool-panel.js';
 import { createFellingPresenter } from '../map-objects/felling-presenter.js';
-import type { SignpostMapOverlay } from '../map-overlays/signposts.js';
-import type { Tile } from '../picking.js';
 import { placementCursor } from '../placement/cursor.js';
-import type { GhostPlotAt } from '../placement/ghost-plot.js';
-import type {
-  LitAnswers,
-  makeDockOverlaySource,
-  makeLitOverlaySource,
-  makeOverlayFrameSource,
-  makeSignpostOverlaySource,
-} from '../placement/overlay.js';
 import {
   type computeConstructionSigns,
   type computeDoorBadges,
@@ -60,15 +60,12 @@ import {
   rallyBanners as rallyBannersOf,
 } from '../projections/index.js';
 import type { ScriptPresentation } from '../script/presentation.js';
-import type { FpsLimit } from '../settings/store.js';
 import type { UnitControls } from '../unit-controls/index.js';
 import { lostGoalPulse } from '../unit-controls/lost-goals.js';
 import type { WorldHover } from '../world-hover.js';
 import { presentCombatEffects, type TickEffects } from './combat-effects.js';
-import { frameFailed } from './frame-failure.js';
 import type { GameViewDeps } from './game-view.js';
 import type { PerfReadout } from './perf-readout.js';
-import { type RafLoop, startRafLoop } from './raf-loop.js';
 
 /** Everything the per-frame loop reads, assembled once by the mount phase. */
 export interface FrameLoopDeps {

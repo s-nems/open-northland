@@ -3,10 +3,10 @@ import { createSystemConfirm } from '@open-northland/ui/confirm';
 import { GLYPH } from '@open-northland/ui/icons';
 import type { HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
-import { createSystemModal } from '../../hud/dom/system/modal.js';
-import { createSystemSettings } from '../../hud/dom/system/settings.js';
+import type { SettingsPageStore, SettingsSubset } from '@open-northland/world-view/settings/page';
+import { createSystemModal } from '@open-northland/world-view/system/modal';
+import { createSystemSettings } from '@open-northland/world-view/system/settings';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import type { SettingsPageStore, SettingsSubset } from '../../view/settings/page.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 
 /** The menu's width in design px, the game's own menu's. */

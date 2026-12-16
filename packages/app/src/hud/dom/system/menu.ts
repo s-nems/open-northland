@@ -5,19 +5,20 @@ import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import type { HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
-import { downloadDiagnosticsBundle, downloadTraceFile, isTraceRecording } from '../../../diag/index.js';
-import { openBugReportForm } from '../../../diag/report/flow.js';
+import { downloadDiagnosticsBundle } from '@open-northland/world-view/diag/bundle';
+import { openBugReportForm } from '@open-northland/world-view/diag/report/flow';
+import { downloadTraceFile, isTraceRecording } from '@open-northland/world-view/diag/trace';
+import type { MenuSettings } from '@open-northland/world-view/settings/store';
+import { createSystemModal } from '@open-northland/world-view/system/modal';
+import { createSystemSettings } from '@open-northland/world-view/system/settings';
 import type { GameSettingsRuntime } from '../../../view/runtime/game-settings.js';
 import type { SaveLoadSession } from '../../../view/runtime/save-load/index.js';
-import type { MenuSettings } from '../../../view/settings/store.js';
 import type { RulesReadout } from '../../match-rules/model.js';
 import { type ReplayOffer, replayQuestion } from '../match-result.js';
 import type { MenuPageView } from '../save-window/frame.js';
 import { createLoadWindow } from '../save-window/load-window.js';
 import { createSaveWindow } from '../save-window/save-window.js';
-import { createSystemModal } from './modal.js';
 import { createRulesPage, decorateRulesEntry } from './rules.js';
-import { createSystemSettings } from './settings.js';
 
 export type SystemMenuPage = 'save' | 'load';
 /** The menu's tip chip stands over its modal backdrop. */

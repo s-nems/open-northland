@@ -1,16 +1,16 @@
 import { BUILDING_HOME_00 } from '@open-northland/content/catalog/ids/index';
 import { type Command, ONE } from '@open-northland/sim';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import type { Pickable } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import type { Pickable } from '../../../../src/view/picking.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import {
   computeHouseHighlight,
   type HouseInfo,
   houseAssignableAt,
 } from '../../../../src/view/unit-controls/highlights/index.js';
 import { buildingPickController, NO_TARGETS } from '../../../support/pick-mode.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /**
  * The "przypisz dom" verdict - the residential twin of `assign-highlight.test.ts`. A home is lit iff

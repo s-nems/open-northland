@@ -9,7 +9,7 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { num, placedPositionOf } from '../../../game/snapshot/index.js';
+import { num, placedPositionOf } from '@open-northland/world/game/snapshot/index';
 import { type PlacedKind, placedKindOf, unitKindOfEntity } from '../world-units.js';
 
 type Unit = ScriptDocument['units'][number];

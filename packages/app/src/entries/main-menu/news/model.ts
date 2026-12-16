@@ -9,7 +9,7 @@ import {
   type ReleaseFeed,
   type SiteLinks,
 } from '@open-northland/data';
-import { SEEN_MARK_DIGITS } from '../../../view/settings/store.js';
+import { SEEN_MARK_DIGITS } from '@open-northland/world-view/settings/store';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;

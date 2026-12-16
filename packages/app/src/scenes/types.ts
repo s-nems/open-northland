@@ -7,8 +7,8 @@ import type {
   Simulation,
   WorldSnapshot,
 } from '@open-northland/sim';
-import type { FogModeName } from '../game/fog.js';
-import type { SandboxContentExtras } from '../game/sandbox/index.js';
+import type { FogModeName } from '@open-northland/world/game/fog';
+import type { SandboxContentExtras } from '@open-northland/world/game/sandbox/index';
 
 export interface SceneCheck {
   readonly label: string;

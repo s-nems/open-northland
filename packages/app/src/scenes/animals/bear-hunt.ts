@@ -2,8 +2,8 @@ import { ANIMAL_TRIBE_BEARS } from '@open-northland/content/catalog/animal-tribe
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Entity, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

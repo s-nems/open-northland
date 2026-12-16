@@ -3,8 +3,12 @@ import { FRANK, SARACEN } from '@open-northland/content/catalog/civilizations';
 import { BUILDING_WATCHTOWER } from '@open-northland/content/catalog/ids/index';
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  ARMED,
+  placeBuiltSandboxBuilding,
+  spawnSettlerDirect,
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Garrison } = components;

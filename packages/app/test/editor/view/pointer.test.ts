@@ -1,6 +1,6 @@
+import type { Pickable } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
 import { rankedUnitAt } from '../../../src/editor/view/pointer.js';
-import type { Pickable } from '../../../src/view/picking.js';
 
 const HOUSE = 1;
 const PERSON = 2;

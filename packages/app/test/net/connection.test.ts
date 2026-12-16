@@ -3,10 +3,14 @@ import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { RelayRefusal } from '@open-northland/net-client';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { packSnapshotDelta } from '@open-northland/sim';
+import type {
+  FromNetWorker,
+  RelayFacts,
+  ToNetWorker,
+} from '@open-northland/world/session/worker/net-protocol';
+import type { SessionPort } from '@open-northland/world/session/worker/port';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type NetWorldPort, NetworkConnection } from '../../src/net/connection.js';
-import type { FromNetWorker, RelayFacts, ToNetWorker } from '../../src/session/worker/net-protocol.js';
-import type { SessionPort } from '../../src/session/worker/port.js';
 
 const ROOM: RoomView = {
   id: 'r',

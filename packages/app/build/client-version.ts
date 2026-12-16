@@ -10,6 +10,8 @@ const CLIENT_PACKAGES = [
   'i18n',
   'ui',
   'content',
+  'world',
+  'world-view',
   'data',
   'map-format',
   'sim',

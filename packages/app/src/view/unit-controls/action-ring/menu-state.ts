@@ -25,7 +25,7 @@ import {
   trainingHouseOf,
   workAreaOf,
   workplaceOf,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { ACTION_COMMANDS, type ActionCommandId } from '../../../hud/action-ring/index.js';
 
 /**

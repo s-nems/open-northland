@@ -1,6 +1,6 @@
 import { halfCellToScreen, tileToScreen } from '@open-northland/render';
+import type { Tile } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
-import type { Tile } from '../../../../src/view/picking.js';
 import {
   assignFormation,
   type FormationUnit,

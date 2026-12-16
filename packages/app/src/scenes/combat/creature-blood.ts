@@ -7,8 +7,8 @@ import {
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
-import { PRIMARY_TRIBE } from '../../game/rules.js';
-import { ARMED, monsterFields, spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ARMED, monsterFields, spawnSettlerAtNode } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const ENDURANCE = 1_000_000;

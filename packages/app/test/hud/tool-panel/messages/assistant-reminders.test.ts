@@ -1,8 +1,8 @@
 import { en } from '@open-northland/i18n/en';
 import type { WorldSnapshot } from '@open-northland/sim';
+import { type AssistantGrantId, GRANT_IDS } from '@open-northland/world/game/assistant-grant-ids';
+import { NO_SHORTAGES } from '@open-northland/world/game/assistant-shortages';
 import { describe, expect, it } from 'vitest';
-import { type AssistantGrantId, GRANT_IDS } from '../../../../src/game/assistant-grant-ids.js';
-import { NO_SHORTAGES } from '../../../../src/game/assistant-shortages.js';
 import {
   type AssistantReminderSeam,
   AssistantReminders,

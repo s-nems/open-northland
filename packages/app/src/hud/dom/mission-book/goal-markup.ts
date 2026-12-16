@@ -1,10 +1,10 @@
 import { messages } from '@open-northland/i18n';
 import { escapeHtml } from '@open-northland/ui/parts/dom';
-import type { MissionInfoRow } from '../../../game/map/info-lines.js';
-import type { MissionGoal } from '../../../game/map/mission-brief.js';
+import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
+import type { MissionGoal } from '@open-northland/world/game/map/mission-brief';
+import { FLOURISH } from '@open-northland/world-view/mission-book/markup';
 import { type GoalMark, goalLists, openGoalCount } from './goal-marks.js';
 import { infoRowsMarkup } from './info-markup.js';
-import { FLOURISH } from './markup.js';
 
 const CHECK =
   '<svg viewBox="0 0 20 20" class="on-book__ico"><path d="M4.5 10.5l3.6 3.4 7.4-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';

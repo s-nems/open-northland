@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { LANGUAGES } from '@open-northland/data';
 import { messages, setActiveLocale } from '@open-northland/i18n';
+import type { MissionBookLanguage } from '@open-northland/world-view/settings/store';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mapTextLanguageMenu } from '../../../src/hud/dom/map-text-language-menu.js';
-import type { MissionBookLanguage } from '../../../src/view/settings/store.js';
 
 function mount(state: { enabled: boolean; choice: MissionBookLanguage }) {
   const picks: MissionBookLanguage[] = [];

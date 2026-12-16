@@ -138,7 +138,7 @@ There are three distinct layers:
 1. `content/` is generated output. Never edit it by hand or commit it.
 2. `packages/content/src/catalog/` contains committed fallback balance and bindings used without
    generated content.
-3. `packages/app/src/game/sandbox/` assembles fallback content for scenes and development play.
+3. `packages/world/src/game/sandbox/` assembles fallback content for scenes and development play.
 
 When extracted data is wrong, change the pipeline or schema and regenerate. When fallback balance is
 wrong, change the catalog. A scene should configure its setup, not define a private copy of the game

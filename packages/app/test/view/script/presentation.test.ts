@@ -10,15 +10,15 @@ import type {
   WorldSnapshot,
 } from '@open-northland/sim';
 import { ONE } from '@open-northland/sim';
+import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
+import type { WeatherFeed } from '@open-northland/world-view/weather-feed';
 import { describe, expect, it } from 'vitest';
-import type { MissionInfoRow } from '../../../src/game/map/info-lines.js';
 import type { HighlightOverlay } from '../../../src/hud/highlights.js';
 import type { GameToolPanelHandle } from '../../../src/view/game-tool-panel.js';
 import type { ScriptEffects } from '../../../src/view/script/effects.js';
 import type { GroundMarkers } from '../../../src/view/script/ground-markers.js';
 import type { ScriptMarkers } from '../../../src/view/script/markers.js';
 import { createScriptPresentation } from '../../../src/view/script/presentation.js';
-import type { WeatherFeed } from '../../../src/view/weather-feed.js';
 
 /**
  * The join from a script's display events to the HUD: a cutscene opens the window on its page, a

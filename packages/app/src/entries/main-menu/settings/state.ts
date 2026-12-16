@@ -1,8 +1,12 @@
 import { installOriginalTribeNames } from '@open-northland/content/gui/original-names';
 import { installPersonalNames } from '@open-northland/content/gui/personal-names';
 import { defaultLocale, localeParam, setActiveLocale } from '@open-northland/i18n';
-import { replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
-import { type MenuSettings, persistSettings, readStoredSettings } from '../../../view/settings/store.js';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import {
+  type MenuSettings,
+  persistSettings,
+  readStoredSettings,
+} from '@open-northland/world-view/settings/store';
 
 /**
  * The menu's settings session: the persisted store plus URL overrides. `lang` and `sound` are projected

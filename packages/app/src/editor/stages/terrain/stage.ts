@@ -11,8 +11,8 @@ import {
 import { formatMessage } from '@open-northland/i18n';
 import { cellNode } from '@open-northland/render/data';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import type { Tile } from '../../../view/picking.js';
 import { brushOutlineShape, type OutlineShape } from '../../brush/outline.js';
 import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { noteLine } from '../../controls/note.js';

@@ -1,7 +1,7 @@
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
-import type { EntryRef } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { EntryRef } from '@open-northland/world-view/knowledge/model';
 import { renderEntry } from '../entries/view.js';
 
 /** The full entry beside a pinned card: the Encyclopedia's page, unchanged, in a narrower column. */

@@ -4,6 +4,11 @@
  * `logicmaintype`.
  */
 
+import {
+  type CatalogueView,
+  DEFAULT_CATALOGUE_VIEW,
+} from '@open-northland/world-view/settings/catalogue-view';
+
 /** Whether the seat may build a type now, read from the sim's unlock status once a tick. */
 export type BuildingAvailability =
   | { readonly kind: 'open' }
@@ -70,14 +75,6 @@ export const CATALOGUE_KINDS: ReadonlySet<string> = new Set(Object.keys(KIND_TO_
 /** Defaults to `work` for an unmapped kind. */
 export function categoryOfKind(kind: string): BuildingCategory {
   return KIND_TO_CATEGORY[kind] ?? 'work';
-}
-
-export const CATALOGUE_VIEWS = ['grid', 'list'] as const;
-export type CatalogueView = (typeof CATALOGUE_VIEWS)[number];
-export const DEFAULT_CATALOGUE_VIEW: CatalogueView = 'grid';
-
-export function parseCatalogueView(value: unknown): CatalogueView {
-  return CATALOGUE_VIEWS.find((view) => view === value) ?? DEFAULT_CATALOGUE_VIEW;
 }
 
 /** The window's two pages: the catalogue, or the papers (the plans a pick spends), which the quick

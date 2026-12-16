@@ -35,7 +35,7 @@ vi.mock('@open-northland/content/ir/load', async () => {
 // module is imported into a registry cleared of the real IR loader.
 vi.resetModules();
 const { loadBuildingSheet } = await import('@open-northland/content/sprite-sheet/buildings');
-const { sandboxContent } = await import('../../../src/game/sandbox/index.js');
+const { sandboxContent } = await import('@open-northland/world/game/sandbox/index');
 
 const content = sandboxContent();
 const lookOf = (typeId: number): number => {

@@ -8,7 +8,7 @@ import {
   EDITOR_SUB_MAP_PARAM,
   type EditorReturn,
   NEW_MAP_PARAMS,
-} from '../view/address/editor-address.js';
+} from '@open-northland/world-view/address/editor-address';
 import { heldPicturePlan, holdPicturePlan } from './first-screen/picture/handoff.js';
 import { DEFAULT_GROUND, DEFAULT_SIDE, type NewMapRequest, typedName } from './first-screen/request.js';
 

@@ -3,8 +3,8 @@ import { type Finding, type ProblemRow, problemRowKey, stageOfFix } from '@open-
 import type { StageId } from '@open-northland/editor/model';
 import { formatMessage } from '@open-northland/i18n';
 import type { ElevationField } from '@open-northland/render/data';
+import type { CameraController } from '@open-northland/world-view/camera/index';
 import { type EditorMessages, editorEach } from '../../i18n/editor/index.js';
-import type { CameraController } from '../../view/camera/index.js';
 import type { CellGrid } from '../layers/cells.js';
 import type { MapPoint } from '../shell/map/place-marker.js';
 import type { Trail, TrailEntry } from '../shell/status/trail.js';

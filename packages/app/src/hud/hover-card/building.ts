@@ -1,5 +1,6 @@
 import { compareLabels } from '@open-northland/i18n';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
+import { buildingDef, buildingTitle } from '@open-northland/world/game/names';
 import {
   buildingTypeOf,
   builtFractionOf,
@@ -7,15 +8,10 @@ import {
   isBuilding,
   type SnapshotEntity,
   storageCapacityFactorOf,
-} from '../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { healthBar, pct } from '../details-panel/model/bars.js';
 import { constructionBillRows, stockRows } from '../details-panel/model/building-materials.js';
-import {
-  type BuildingDef,
-  type BuildingStockContext,
-  buildingDef,
-  buildingTitle,
-} from '../details-panel/model/context.js';
+import type { BuildingDef, BuildingStockContext } from '../details-panel/model/context.js';
 import type { BuildingHoverModel, HoverCardRow } from './model.js';
 import { foreignOwner, type HoverOwnerContext } from './owner.js';
 

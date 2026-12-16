@@ -1,10 +1,10 @@
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
-import type { ObserverSeatEntry } from '../../../game/match/observer-seats.js';
-import { seatNumber, withComputerLevel, withSeatNick } from '../../../game/match/seat-names.js';
-import { PLAYERS_SIGHT, type ViewerSeat, type WatchTarget } from '../../../game/viewer-seat.js';
-import { teamSwatchHex } from '../../../view/accessibility/team-colour.js';
+import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
+import { seatNumber, withComputerLevel, withSeatNick } from '@open-northland/world/game/match/seat-names';
+import { PLAYERS_SIGHT, type ViewerSeat, type WatchTarget } from '@open-northland/world/game/viewer-seat';
+import { teamSwatchHex } from '@open-northland/world-view/accessibility/team-colour';
 import { watchActionOf } from '../../spectator-keys.js';
 
 export interface ObserverPickerDeps {

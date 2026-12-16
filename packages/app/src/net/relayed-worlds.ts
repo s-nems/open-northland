@@ -1,10 +1,10 @@
-import type { FromWorker, WorkerSessionOptions } from '../session/worker/protocol.js';
+import type { FromWorker, WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import {
   sessionOverPort,
   type WorkerReports,
   type WorkerSession,
   type WorkerSessionOpening,
-} from '../session/worker/worker-session.js';
+} from '@open-northland/world/session/worker/worker-session';
 
 /** A hosted world request whose world the worker's client did not adopt; the client reports why. */
 export class WorldNotAdoptedError extends Error {

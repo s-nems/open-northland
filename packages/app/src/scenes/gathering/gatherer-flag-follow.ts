@@ -8,13 +8,13 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
   placeFlag,
   placeResourceNode,
   spawnBoundGatherer,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const WIDTH = 34;

@@ -5,14 +5,14 @@ import { MAX_LOADING_PROGRESS, type ServerMessage, type SignalNode } from '@open
 import { diag } from '@open-northland/platform/log';
 import { menuSearch } from '@open-northland/platform/url-params';
 import { serializeSaveGame } from '@open-northland/sim';
-import { errorText } from '../../diag/error-text.js';
-import {
-  answeredWithin,
-  currentDiagGameSession,
-  REPORT_ANSWER_TIMEOUT_MS,
-  setDiagGameSession,
-} from '../../diag/index.js';
-import { reportProblem } from '../../diag/report/problem.js';
+import { currentDiagGameSession, setDiagGameSession } from '@open-northland/world/diag/session';
+import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
+import { dismissBootProgress } from '@open-northland/world-view/boot/progress';
+import { answeredWithin, REPORT_ANSWER_TIMEOUT_MS } from '@open-northland/world-view/diag/bundle';
+import { errorText } from '@open-northland/world-view/diag/error-text';
+import { reportProblem } from '@open-northland/world-view/diag/report/problem';
+import { bindDisplayMode } from '@open-northland/world-view/platform/fullscreen';
+import { releaseDocument } from '@open-northland/world-view/platform/navigation-guard';
 import type { NetPanelSource } from '../../hud/network/model.js';
 import { desyncNotice } from '../../hud/network/text.js';
 import { swapToEntry } from '../../launch.js';
@@ -26,13 +26,9 @@ import {
   worldFailureTitle,
 } from '../../net/relay-reason.js';
 import { networkSaveSession } from '../../net/save-session.js';
-import type { LinkReport } from '../../session/worker/net-protocol.js';
-import { dismissBootProgress } from '../../view/boot/progress.js';
 import type { NetSignalSource } from '../../view/map-ping/pings.js';
 import type { NetReadout } from '../../view/net/readout.js';
 import { mountResyncPlaque, type ResyncPlaque } from '../../view/net/resync-plaque.js';
-import { bindDisplayMode } from '../../view/platform/fullscreen.js';
-import { releaseDocument } from '../../view/platform/navigation-guard.js';
 import type { GameViewHandle } from '../../view/runtime/game-view.js';
 import { type AssembledMapWorld, assembleMapWorld, presentMapWorld, type RestoredSave } from '../map/boot.js';
 import { keptView } from './kept-view.js';

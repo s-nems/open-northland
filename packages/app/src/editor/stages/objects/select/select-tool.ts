@@ -29,8 +29,8 @@ import {
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import { bcp47Tag, countText } from '@open-northland/i18n';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { Tile } from '../../../../view/picking.js';
 import { createSelectInput, type SelectPointer } from '../../../brush/select-input.js';
 import { joinedRange, type NodeRange } from '../../../layers/range.js';
 import type { WorldBox } from '../../../marks/hexagon.js';

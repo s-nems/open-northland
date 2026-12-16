@@ -8,18 +8,18 @@ import {
   type TileBox,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
+import { entitiesUnder, idsGroupedBy } from '@open-northland/world/game/snapshot/id-index';
 import {
   customRulesIn,
+  liveAmounts,
   num,
   placedPositionOf,
   type SnapshotEntity,
   staffOf,
   workAreaOf,
   workedTicks,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { shareToPct } from './bars.js';
-import { liveAmounts } from './building-materials.js';
 import {
   type BuildingDef,
   goodDef,

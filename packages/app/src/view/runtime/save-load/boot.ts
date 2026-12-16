@@ -1,8 +1,11 @@
 import { diag } from '@open-northland/platform/log';
 import { parseSaveGame, type SaveGame } from '@open-northland/sim';
-import { decodeSaveText, saveDocumentOf } from '../../../session/save-files/codec.js';
-import { parseReplayDocument, type ReplayDocument } from '../../../session/save-files/replay.js';
-import { listedMapChanged, MapChangedSinceSave } from './map-rules.js';
+import { decodeSaveText, saveDocumentOf } from '@open-northland/world/session/save-files/codec';
+import { parseReplayDocument, type ReplayDocument } from '@open-northland/world/session/save-files/replay';
+import {
+  listedMapChanged,
+  MapChangedSinceSave,
+} from '@open-northland/world-view/runtime/save-load/map-rules';
 import { takePendingSession } from './pending-store.js';
 import { worldTokenOf } from './world-names.js';
 

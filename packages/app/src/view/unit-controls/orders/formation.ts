@@ -1,6 +1,6 @@
 import { halfCellToScreen } from '@open-northland/render';
 import { formationNodes, pairBySpace } from '@open-northland/sim';
-import type { Tile } from '../../picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 
 /**
  * Pure formation assignment: one group move order becomes per-unit destination nodes on the half-cell

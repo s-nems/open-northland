@@ -18,7 +18,7 @@ and save rules. [`packages/app/AGENTS.md`](../../AGENTS.md) and the root
   step in another scope opens that scope (`ShellLanding`).
 - Every surface that reports validation issues reads the same `check/` rows.
 - Only the live session carries the return state from „Zagraj” (`editorReturn`). Menu and match code
-  build editor URLs solely through `src/view/address/editor-address.ts` and never import `editor/`,
+  build editor URLs solely through `address/editor-address.ts` in `@open-northland/world-view` and never import `editor/`,
   but for the menu's lazy import of `map-file/menu-import.ts`.
 - `?editor&new=…` is treated as untrusted URL input and stored only on first save. A picture map's
   address does not survive reload. First-screen pictures render at runtime from content and are

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf, visitCountingSnapshot } from '../../../../world/test/support/snapshot.js';
 import { selectedFlags } from '../../../src/view/projections/index.js';
-import { type Ent, snapshotOf, visitCountingSnapshot } from '../../support/snapshot.js';
 
 /** The flags the renderer highlights for the current selection: one per selected gatherer that planted
  *  one, resolved through the selection rather than the world. */

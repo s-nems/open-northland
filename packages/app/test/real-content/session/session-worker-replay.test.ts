@@ -2,16 +2,19 @@ import { existsSync } from 'node:fs';
 import { contentLobbyFingerprint } from '@open-northland/content/lobby-identity';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { exportSaveGame, playerCommand, serializeSaveGame } from '@open-northland/sim';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
-import { buildMapWorldFromInputs, type MapWorldInputs } from '../../../src/game/world/map-world-inputs.js';
-import { decodeSaveText } from '../../../src/session/save-files/codec.js';
+import {
+  buildMapWorldFromInputs,
+  type MapWorldInputs,
+} from '@open-northland/world/game/world/map-world-inputs';
+import { decodeSaveText } from '@open-northland/world/session/save-files/codec';
 import {
   parseReplayDocument,
   type ReplayDocument,
   replaySessionOf,
-} from '../../../src/session/save-files/replay.js';
-import type { WorkerSession } from '../../../src/session/worker/worker-session.js';
+} from '@open-northland/world/session/save-files/replay';
+import type { WorkerSession } from '@open-northland/world/session/worker/worker-session';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
 import {
   bundleTestWorker,
   pumpUntil,

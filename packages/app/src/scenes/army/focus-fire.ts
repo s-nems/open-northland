@@ -9,15 +9,15 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
   placeBuiltSandboxBuilding,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
-import { buildingTypeOf, ownerPlayerOf } from '../../game/snapshot/base.js';
+} from '@open-northland/world/game/sandbox/index';
+import { buildingTypeOf, ownerPlayerOf } from '@open-northland/world/game/snapshot/base';
 import { holdsSometimeDuring } from '../runtime.js';
 import { buildingOfType, membersOf } from '../sandbox-queries.js';
 import type { SceneDefinition, StageOrder } from '../types.js';

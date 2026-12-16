@@ -1,7 +1,8 @@
 import type { VehicleType } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { components, entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { settlerName } from '../../../game/character-names/index.js';
+import { settlerName } from '@open-northland/world/game/character-names/index';
+import { jobDisplayName, vehicleTitle } from '@open-northland/world/game/names';
 import {
   healthOf,
   isFemale,
@@ -13,8 +14,8 @@ import {
   type VehicleSeatSnapshot,
   vehicleCommanderOf,
   vehicleSeatsOf,
-} from '../../../game/snapshot/index.js';
-import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
+} from '@open-northland/world/game/snapshot/index';
+import { ownedByAnotherSeat, pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { goodCategoryTab } from '../../good-categories.js';
 import {
   type Comp,
@@ -22,10 +23,8 @@ import {
   goodDef,
   goodLabel,
   isCarrierJob,
-  jobDisplayName,
   playedJobIn,
   type UnitPanelModelContext,
-  vehicleTitle,
 } from './context.js';
 import type { SeatControl } from './settler-household.js';
 import { type TradePanelModel, type TraderSubject, tradePanelModel } from './trade.js';

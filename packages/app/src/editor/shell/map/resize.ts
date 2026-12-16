@@ -1,5 +1,5 @@
 import { RESIDUAL_SECTION } from '@open-northland/editor/objects';
-import type { CameraController } from '../../../view/camera/index.js';
+import type { CameraController } from '@open-northland/world-view/camera/index';
 import { openResizeDialog, type ResizeDialogDeps } from '../../stages/terrain/resize-dialog.js';
 import type { EditorShellDeps } from '../index.js';
 

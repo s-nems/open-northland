@@ -1,5 +1,7 @@
 import type { MapRelationFlag } from '@open-northland/data';
 import type { DiplomacyState, OpenTribute, TradeOffer } from '@open-northland/sim';
+import type { SessionHost } from '@open-northland/world/session/index';
+import { teamSwatch } from '@open-northland/world-view/accessibility/team-colour';
 import type { DiplomacyMapNation } from '../../hud/diplomacy-map/labels.js';
 import type {
   DeclarationBlock,
@@ -9,8 +11,6 @@ import type {
   TributePanelRow,
 } from '../../hud/dom/diplomacy-window/model.js';
 import type { MetSeat } from '../../hud/tool-panel/messages/index.js';
-import type { SessionHost } from '../../session/index.js';
-import { teamSwatch } from '../accessibility/team-colour.js';
 
 /** The world reads the roster projection needs, answered synchronously: the stances and the met
  *  flags are per-frame host reads, the rest the last answers a `LastAnswerCache` holds. */

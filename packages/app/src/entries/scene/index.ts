@@ -16,13 +16,32 @@ import {
   terrainWorldBounds,
 } from '@open-northland/render';
 import { adminCommand, components, type Simulation } from '@open-northland/sim';
-import { hashTraceFor, setDiagGameSession } from '../../diag/index.js';
-import type { MissionBriefSource } from '../../game/map/mission-brief.js';
-import { matchIsContested } from '../../game/match/participants.js';
-import { applySessionRuleOverrides, customRulesSetup } from '../../game/match/session-rules.js';
-import { sceneSession } from '../../game/match/session-url.js';
-import { ownerPlayerOf } from '../../game/snapshot/index.js';
-import { worldLooks } from '../../game/world-looks.js';
+import { hashTraceFor, setDiagGameSession } from '@open-northland/world/diag/session';
+import type { MissionBriefSource } from '@open-northland/world/game/map/mission-brief';
+import { matchIsContested } from '@open-northland/world/game/match/participants';
+import { applySessionRuleOverrides, customRulesSetup } from '@open-northland/world/game/match/session-rules';
+import { sceneSession } from '@open-northland/world/game/match/session-url';
+import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import { worldLooks } from '@open-northland/world/game/world-looks';
+import { inlineSessionHost } from '@open-northland/world/session/index';
+import { type BootPhase, mountBootProgress } from '@open-northland/world-view/boot/progress';
+import { cameraFor, createCameraController } from '@open-northland/world-view/camera/index';
+import { bindDisplayMode } from '@open-northland/world-view/platform/fullscreen';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import {
+  CONTENT_HALTED,
+  createWorldRenderer,
+  loadLocalizedRealContentOrHalt,
+  terrainColourOption,
+} from '@open-northland/world-view/runtime/world/bootstrap';
+import { haltOnFailedRestore, haltOnMissingContent } from '@open-northland/world-view/runtime/world/halt';
+import {
+  bindLookGrowth,
+  loadWorldSpriteSheet,
+  showLooks,
+  standingLooks,
+} from '@open-northland/world-view/runtime/world/sheet';
+import { readStoredSettings, windowBacking } from '@open-northland/world-view/settings/store';
 import { swapToEntry } from '../../launch.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { routeFor } from '../../routes.js';
@@ -36,34 +55,15 @@ import {
   SCENES,
 } from '../../scenes/index.js';
 import type { SceneDefinition } from '../../scenes/types.js';
-import { inlineSessionHost } from '../../session/index.js';
-import { type BootPhase, mountBootProgress } from '../../view/boot/progress.js';
-import { cameraFor, createCameraController } from '../../view/camera/index.js';
 import {
   createNetPanelPreview,
   NET_PREVIEW_STATE_PARAM,
   stillWhileHeld,
 } from '../../view/net/panel-preview.js';
 import { mountResyncPlaque } from '../../view/net/resync-plaque.js';
-import { bindDisplayMode } from '../../view/platform/fullscreen.js';
-import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { startGameView } from '../../view/runtime/game-view.js';
 import { type StagedSession, takeStagedSession } from '../../view/runtime/save-load/index.js';
 import { SCENE_TOKEN_PREFIX } from '../../view/runtime/save-load/world-names.js';
-import {
-  CONTENT_HALTED,
-  createWorldRenderer,
-  loadLocalizedRealContentOrHalt,
-  terrainColourOption,
-} from '../../view/runtime/world/bootstrap.js';
-import { haltOnFailedRestore, haltOnMissingContent } from '../../view/runtime/world/halt.js';
-import {
-  bindLookGrowth,
-  loadWorldSpriteSheet,
-  showLooks,
-  standingLooks,
-} from '../../view/runtime/world/sheet.js';
-import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { mountUnknownSceneOverlay } from './overlay.js';
 import { mountSceneStages } from './stages.js';
 

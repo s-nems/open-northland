@@ -2,7 +2,7 @@ import { canonicalJobType } from '@open-northland/content/catalog/ids/index';
 import { contentLookups } from '@open-northland/content/lookups';
 import { withPlayedPosts } from '@open-northland/data';
 import { entityById, systems } from '@open-northland/sim';
-import { assignmentPriorityFor, trainsRatherThanEmploys } from '../../../game/sandbox/index.js';
+import { assignmentPriorityFor, trainsRatherThanEmploys } from '@open-northland/world/game/sandbox/index';
 import {
   builderCrewSize,
   buildingTypeOf,
@@ -11,8 +11,8 @@ import {
   playedJobType,
   type SnapshotEntity,
   settlerJobType,
-} from '../../../game/snapshot/index.js';
-import type { Tile } from '../../picking.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { Tile } from '@open-northland/world-view/picking';
 import { coinDrillHouse, mayCoinDrillAtHouse, paidDrillers } from '../orders/coin-drill.js';
 import type { FormationUnit } from '../orders/formation.js';
 import type { RightClickContext } from './context.js';

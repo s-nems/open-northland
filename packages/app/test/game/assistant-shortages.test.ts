@@ -14,9 +14,9 @@ import {
   JOB_SOLDIER,
 } from '@open-northland/content/catalog/jobs';
 import type { EntitySnapshot } from '@open-northland/sim';
+import { assistantShortagesOf, NO_SHORTAGES } from '@open-northland/world/game/assistant-shortages';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { describe, expect, it } from 'vitest';
-import { assistantShortagesOf, NO_SHORTAGES } from '../../src/game/assistant-shortages.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../src/game/rules.js';
 import { createSceneSim } from '../../src/scenes/index.js';
 import { sandboxScene } from '../../src/scenes/sandbox/index.js';
 import { snapshotOf } from '../support/sandbox.js';

@@ -14,8 +14,8 @@ import { resolveFamilyEffects } from '@open-northland/content/object-gfx/family-
 import { WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG } from '@open-northland/content/settler-gfx/index';
 import { defaultLook, hasFieldFarmAtomics } from '@open-northland/data';
 import { cadaverGoodCycle, systems } from '@open-northland/sim';
+import { ARMED } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { ARMED } from '../../../src/game/sandbox/index.js';
 import { HIDDEN_GOODS, SUMMARY_CATEGORIES } from '../../../src/hud/summary/model.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';
 

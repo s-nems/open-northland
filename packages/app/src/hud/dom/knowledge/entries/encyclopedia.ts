@@ -1,5 +1,7 @@
 import { compareLabels, messages } from '@open-northland/i18n';
 import { button, element, write } from '@open-northland/ui/parts/dom';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { EntryRef, KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import {
   type CategoryRow,
   categoryRows,
@@ -7,8 +9,6 @@ import {
   type EntryCategory,
   placeOf,
 } from '../../../knowledge/entry-blocks.js';
-import type { EntryRef, KnowledgeBase } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import { buildingPicture, goodIcon, node } from './parts.js';
 import { renderEntry } from './view.js';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { tradeShipPick } from '../../../../src/view/unit-controls/highlights/index.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 const TRADER = 1;
 const FREE_SHIP = 10;

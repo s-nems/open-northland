@@ -4,7 +4,7 @@ import {
   PRESET_RULE_NAMES,
   type PresetRules,
   STANDARD_PRESET_RULES,
-} from './presets.js';
+} from '@open-northland/world-view/match-rules/presets';
 
 /** The key that marks a text as shared match rules; its value is the document's version. */
 export const SHARED_RULES_MARKER = 'openNorthlandRules';

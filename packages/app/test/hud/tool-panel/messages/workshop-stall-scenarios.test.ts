@@ -11,12 +11,12 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
   spawnWorkersAtDoor,
-} from '../../../../src/game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
+import { describe, expect, it } from 'vitest';
 import { SNAPSHOT_SWEEP_INTERVAL_TICKS } from '../../../../src/hud/tool-panel/messages/from-snapshot.js';
 import { STORAGE_FULL_GRACE_TICKS } from '../../../../src/hud/tool-panel/messages/storage-full.js';
 import { WORK_STATUS_REASK_SWEEPS } from '../../../../src/hud/tool-panel/messages/work-asks.js';

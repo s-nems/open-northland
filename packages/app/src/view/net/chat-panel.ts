@@ -3,9 +3,9 @@ import { MAX_CHAT_LENGTH } from '@open-northland/net-protocol';
 import { isFieldKey } from '@open-northland/ui/hotkeys';
 import type { Rect } from '@open-northland/ui/layout/geometry';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { el } from '@open-northland/world-view/overlay';
 import type { NetChatLine } from '../../hud/network/model.js';
 import { nickColor } from '../../net/nick-color.js';
-import { el } from '../overlay.js';
 
 /** Lines kept on screen; older ones scroll off. */
 const MAX_LINES = 8;

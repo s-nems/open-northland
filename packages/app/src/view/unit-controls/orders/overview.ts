@@ -1,6 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import { matchesMouseBinding } from '@open-northland/ui/keybindings';
-import { type Tile, worldToTile } from '../../picking.js';
+import { type Tile, worldToTile } from '@open-northland/world-view/picking';
 import { type PickModeController, pickPressCue } from '../pick-mode.js';
 import { dockLandingOf } from '../right-click/context.js';
 import type { UnitOrderController } from './controller.js';

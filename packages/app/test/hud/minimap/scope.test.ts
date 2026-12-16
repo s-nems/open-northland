@@ -1,15 +1,15 @@
 import { terrainWorldBounds } from '@open-northland/render';
 import { type DiplomacyState, fx } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { scopeAdmits } from '../../../src/hud/minimap/dots.js';
+import { scopeAdmits } from '@open-northland/world-view/minimap/dots';
 import {
   DEFAULT_MINIMAP_FILTERS,
   type MinimapScope,
   withAllMinimapLayers,
-} from '../../../src/hud/minimap/filters.js';
-import type { MinimapMark } from '../../../src/hud/minimap/stamps.js';
-import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
+} from '@open-northland/world-view/minimap/filters';
+import type { MinimapMark } from '@open-northland/world-view/minimap/stamps';
+import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../../../../world-view/test/support/minimap-plot.js';
 
 const VIEWER = 0;
 const FRIEND = 1;

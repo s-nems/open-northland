@@ -12,8 +12,8 @@ import {
 } from '@open-northland/editor/objects';
 import { formatMessage } from '@open-northland/i18n';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { Tile } from '../../../../view/picking.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import type { AssortmentEntry } from '../catalogue/assortments.js';
 import {

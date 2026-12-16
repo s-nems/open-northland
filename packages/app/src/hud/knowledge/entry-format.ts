@@ -1,8 +1,13 @@
 import type { EquipClass } from '@open-northland/data';
 import { bcp47Tag, countText, formatMessage, formatNumber, messages, pluralForm } from '@open-northland/i18n';
+import type {
+  KnowledgeMeal,
+  KnowledgeRequirement,
+  KnowledgeStatus,
+  KnowledgeWeapon,
+} from '@open-northland/world-view/knowledge/model';
 import { SECONDS_PER_TICK } from './base.js';
 import { clipSeconds, isRanged, perSecond } from './combat.js';
-import type { KnowledgeMeal, KnowledgeRequirement, KnowledgeStatus, KnowledgeWeapon } from './model.js';
 
 const PERCENT = 100;
 const WHOLE_DIGITS = 0;

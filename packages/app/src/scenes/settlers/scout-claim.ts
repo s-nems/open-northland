@@ -8,9 +8,12 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ANIMAL_TRIBE_CATTLE, ANIMAL_TRIBE_SHEEP } from '../../game/sandbox/content/catalog/animals.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  ANIMAL_TRIBE_CATTLE,
+  ANIMAL_TRIBE_SHEEP,
+} from '@open-northland/world/game/sandbox/content/catalog/animals';
+import { spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { createSceneSim } from '../runtime.js';
 import type { SceneDefinition } from '../types.js';
 

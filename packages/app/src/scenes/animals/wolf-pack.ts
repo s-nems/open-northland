@@ -10,8 +10,13 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, isPlayedAs, type SandboxPerson, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  ARMED,
+  isPlayedAs,
+  type SandboxPerson,
+  spawnSettlerDirect,
+} from '@open-northland/world/game/sandbox/index';
 import { holdsSometimeDuring } from '../runtime.js';
 import type { SceneDefinition } from '../types.js';
 

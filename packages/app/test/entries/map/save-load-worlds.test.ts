@@ -8,12 +8,16 @@ import {
   type Simulation,
   serializeSaveGame,
 } from '@open-northland/sim';
+import { buildMapWorld, restoreMapWorld } from '@open-northland/world/game/world/map-world';
 import { describe, expect, it } from 'vitest';
 import { authoredMapFile } from '../../../../content/test/support/world-maps.js';
-import { buildMapWorld, restoreMapWorld } from '../../../src/game/world/map-world.js';
+import {
+  AUTHORED_ENTITIES,
+  AUTHORED_ROWS,
+  scriptEntities,
+} from '../../../../world/test/support/authored-entities.js';
 import { collisionScene } from '../../../src/scenes/army/collision.js';
 import { createSceneSim, restoreSceneSim } from '../../../src/scenes/index.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../support/authored-entities.js';
 
 /**
  * The app-layer restore paths must resolve the exact content and terrain their fresh builders do:

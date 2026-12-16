@@ -6,10 +6,10 @@ import * as realContent from '@open-northland/content/real-content';
 import { verifyMapDocuments } from '@open-northland/content/transfer/documents';
 import { mapLobbySlots } from '@open-northland/data';
 import { exportSaveGame } from '@open-northland/sim';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateNetworkSave } from '../../../src/entries/main-menu/network/save.js';
-import { mapSession } from '../../../src/game/match/session-url.js';
-import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';
 

@@ -1,5 +1,6 @@
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { LoweredMapScript } from '@open-northland/data';
+import { wireError } from '@open-northland/world/session/worker/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorWorld } from '../../../../src/editor/view/world/build.js';
 import {
@@ -11,7 +12,6 @@ import {
 } from '../../../../src/editor/view/world/index.js';
 import type { EditorWorldRequest } from '../../../../src/editor/view/world/rebuild.js';
 import { worldDelta } from '../../../../src/editor/view/world/world-delta.js';
-import { wireError } from '../../../../src/session/worker/protocol.js';
 
 /** The worker the host starts, which answers as the test says. */
 class FakeWorker {

@@ -24,9 +24,9 @@ import {
   isSettler,
   positionOf,
   workplaceOf,
-} from '../../../game/snapshot/index.js';
-import type { CameraGestures } from '../../../hud/camera-gestures.js';
-import { clampTile, nodeBounds, type Tile } from '../../picking.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
+import { clampTile, nodeBounds, type Tile } from '@open-northland/world-view/picking';
 import { selectionEquipCommands } from '../panels/equip-picker.js';
 import { openSchoolDialog, type SchoolDialog } from '../panels/school-dialog.js';
 import { enemyAt, preyAt } from '../pick-targets.js';

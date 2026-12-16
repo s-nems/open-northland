@@ -8,14 +8,14 @@ import { AGENT_TOOLS, callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
 import type { EditorAgentReply } from '@open-northland/platform/desktop-bridge';
 import { systems } from '@open-northland/sim';
-import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
 import {
   type EditorAgentCallLog,
   type EditorAgentHost,
   logEditorAgentCalls,
   NO_MAP_REPLY,
   onEditorAgentOff,
-} from '../../view/platform/editor-agent.js';
+} from '@open-northland/world-view/platform/editor-agent';
+import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
 import type { MapProblems } from '../check/problems.js';
 import { type AgentActivity, isDryRun, pageAgentActivity } from './activity.js';
 import { type BusySource, busyNow, waitWhileBusy } from './busy.js';

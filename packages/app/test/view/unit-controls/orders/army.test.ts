@@ -2,9 +2,10 @@ import { VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
 import { halfCellToScreen } from '@open-northland/render';
 import { type Entity, fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
+import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { createUnitOrderController } from '../../../../src/view/unit-controls/orders/controller.js';
 import { enqueueArmyOrder } from '../../../../src/view/unit-controls/orders/group.js';
@@ -14,7 +15,6 @@ import { createVehicleOrderController } from '../../../../src/view/unit-controls
 import { createPickModeController } from '../../../../src/view/unit-controls/pick-mode.js';
 import { withPointHits } from '../../../support/point-hits.js';
 import { rightClickSettlers, rightClickVehicles } from '../../../support/right-click.js';
-import { snapshotOf } from '../../../support/snapshot.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 const COUNT = 1000;

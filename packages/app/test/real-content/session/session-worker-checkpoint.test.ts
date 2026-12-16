@@ -11,10 +11,10 @@ import {
   SAVE_FORMAT_VERSION,
   type Simulation,
 } from '@open-northland/sim';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
+import { inlineSessionHost } from '@open-northland/world/session/index';
+import type { WorkerSession } from '@open-northland/world/session/worker/worker-session';
 import { describe, expect, it } from 'vitest';
-import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
-import { inlineSessionHost } from '../../../src/session/index.js';
-import type { WorkerSession } from '../../../src/session/worker/worker-session.js';
 import { bundleTestWorker, pumpWhile, startTestSession } from '../../support/session-worker/start-worker.js';
 import { hasRealIr } from '../helpers.js';
 import { realMapPath, realMapWorldInputs } from '../real-map-world.js';

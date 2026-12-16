@@ -1,6 +1,6 @@
 import type { StageId } from '@open-northland/editor/model';
 import type { Viewport } from '@open-northland/render';
-import { nodeBounds } from '../../../view/picking.js';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import { type BrushOutline, createBrushOutline } from '../../brush/outline.js';
 import type { CellGrid } from '../../layers/cells.js';
 import { createMarksLayer, type MarksLayer } from '../../marks/layer.js';

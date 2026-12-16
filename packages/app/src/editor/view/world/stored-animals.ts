@@ -1,6 +1,6 @@
 import type { TerrainEntities } from '@open-northland/data';
 import { positionOfNode, type WorldSnapshot } from '@open-northland/sim';
-import { isWildlife, type SnapshotEntity, settlerTribeOf } from '../../../game/snapshot/index.js';
+import { isWildlife, type SnapshotEntity, settlerTribeOf } from '@open-northland/world/game/snapshot/index';
 
 type AnimalRecord = Pick<NonNullable<TerrainEntities['animals']>[number], 'hx' | 'hy' | 'species'>;
 

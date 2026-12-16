@@ -1,7 +1,7 @@
 import type { MapNode } from '@open-northland/data';
 import type { UnitId } from '@open-northland/map-format';
 import type { ElevationField } from '@open-northland/render';
-import type { Tile } from '../../../view/picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { OutlineShape } from '../../brush/outline.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/map/armed.js';

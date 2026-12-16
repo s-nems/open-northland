@@ -1,7 +1,7 @@
 import { BUILDING_WAREHOUSE_00, GOOD_STONE, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
 import { components, playerCommand, type Simulation, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { TIMBER_TRIBUTE, tributeScene } from '../../../src/scenes/missions/tribute.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { sceneAcceptance } from '../scene-case.js';

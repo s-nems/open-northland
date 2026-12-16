@@ -1,6 +1,6 @@
 import { isCivilizationTribe, type MapsIndexPlayerSlot } from '@open-northland/data';
 import type { ComputerDifficulty, LocalSeat } from '@open-northland/lockstep';
-import { isReservedMapAiSeat } from '../../../game/match/session-url.js';
+import { isReservedMapAiSeat } from '@open-northland/world/game/match/session-url';
 
 /**
  * Pure roster state behind the lobby screen: seats, colours, civilizations and vacant modes over the slots

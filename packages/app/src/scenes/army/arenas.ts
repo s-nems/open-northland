@@ -1,6 +1,6 @@
 import { type Command, cellAnchorNode, type Simulation, systems } from '@open-northland/sim';
-import { PRIMARY_TRIBE } from '../../game/rules.js';
-import { type SandboxPerson, spawnFieldsOf } from '../../game/sandbox/index.js';
+import { PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { type SandboxPerson, spawnFieldsOf } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 
 // Squads for the trial scenes: small fights laid out on open ground, spawned as setup commands.

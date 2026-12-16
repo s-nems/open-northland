@@ -5,11 +5,11 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_COLLECTOR, JOB_HUNTER, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it, vi } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { professionGates } from '../../../../src/view/unit-controls/orders/profession-gates.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 const content = sandboxContent();
 const TRIBE = 1;

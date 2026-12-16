@@ -1,9 +1,9 @@
 import { postPlayedJob } from '@open-northland/data';
 import { type EntitySnapshot, ONE, type Simulation, systems, type WorldSnapshot } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../src/game/rules.js';
-import { sandboxContent } from '../../src/game/sandbox/content/index.js';
-import { settlerIdentityOf } from '../../src/game/snapshot/index.js';
-import { fixedViewerSeat } from '../../src/game/viewer-seat.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
+import { settlerIdentityOf } from '@open-northland/world/game/snapshot/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import type { UnitPanelModelContext } from '../../src/hud/details-panel/index.js';
 import { createSceneSim, SCENES } from '../../src/scenes/index.js';
 import { sandboxScene } from '../../src/scenes/sandbox/index.js';

@@ -1,6 +1,6 @@
 import type { BriefingVoice } from '@open-northland/data';
+import type { BookPage } from '@open-northland/world-view/mission-book/page-segments';
 import { describe, expect, it } from 'vitest';
-import type { BookPage } from '../../../../src/hud/dom/mission-book/page-segments.js';
 import {
   type BriefingVoicePlayer,
   chapterVoice,

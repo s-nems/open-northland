@@ -1,6 +1,6 @@
 import { type ElevationField, type Viewport, WashMesh } from '@open-northland/render';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
-import { nodeBounds } from '../../view/picking.js';
 import type { CellGrid } from '../layers/cells.js';
 import { DIAMOND_CORNERS, eachDiamondEdge, nodeCentre, nodeDiamond } from '../layers/grid.js';
 import { AREA_INK_HALF_PX, lineQuad } from '../layers/lines.js';

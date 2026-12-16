@@ -585,7 +585,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
   it.
 - **A seat's start** is its first `building` whose house record is the headquarters (building id
   `headquarters` in the IR), else its first unit; without units, none. The camera opens on the seat's
-  people (`mapStartFocus`, `packages/app/src/game/map/start.ts`).
+  people (`mapStartFocus`, `packages/world/src/game/map/start.ts`).
 
 #### Masks
 
@@ -1273,8 +1273,8 @@ A save that changes only this document keeps the map's revision.
 The loader validates, then lowers the main map or one sub-map: terrain to `TerrainMapFile`
 (`lowerTerrain`); script to the decoded program and authored units (`lowerScript`: `LoweredMapScript`,
 `TerrainEntities`); pages to mission book blocks (`lowerBriefingPage`). `mapScriptWorld`,
-`resolveMissionScript` (`packages/app/src/game/world/mission-script.ts`) and `buildMapWorld`
-(`packages/app/src/game/world/map-world.ts`) continue.
+`resolveMissionScript` (`packages/world/src/game/world/mission-script.ts`) and `buildMapWorld`
+(`packages/world/src/game/world/map-world.ts`) continue.
 
 1. **Rules**: folders flatten; index = position. Skipped rules become empty. Each line becomes the
    game's goal or result (`lowerGoal`, `lowerResult`). `repeat` appends `ActivateMission` of the

@@ -5,7 +5,7 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type EditorTerrain, IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import type { LandscapeKind } from '@open-northland/editor/objects';
 import type { MeasuredObject, ObjectMeasure } from '@open-northland/editor/players';
-import { authoredDepositUnits } from '../../../game/sandbox/map-spawn.js';
+import { authoredDepositUnits } from '@open-northland/world/game/sandbox/map-spawn';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { CatalogueEntry } from './catalogue/entries.js';
 

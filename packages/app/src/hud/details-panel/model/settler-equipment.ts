@@ -1,7 +1,7 @@
 import type { EquipCategory } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { components, systems } from '@open-northland/sim';
-import { heldJobType, num } from '../../../game/snapshot/index.js';
+import { heldJobType, num } from '@open-northland/world/game/snapshot/index';
 import { remainingPct } from './bars.js';
 import { type Comp, goodDef, goodLabel, type UnitPanelModelContext } from './context.js';
 

@@ -1,18 +1,23 @@
-import { installFailureCapture } from './diag/capture/install.js';
-import { installCrashCapture, logBootHeader } from './diag/index.js';
-import { installBugReports } from './diag/report/flow.js';
+import { installFailureCapture } from '@open-northland/world-view/diag/capture/install';
+import { installCrashCapture } from '@open-northland/world-view/diag/crash';
+import { installBugReports } from '@open-northland/world-view/diag/report/flow';
+import { initializeGraphicsSettings } from '@open-northland/world-view/graphics/startup';
+import { serveEditorAgent } from '@open-northland/world-view/platform/editor-agent';
+import { installNavigationGuard } from '@open-northland/world-view/platform/navigation-guard';
+import { installRouteNamer } from '@open-northland/world-view/platform/route';
+import { installUpdateWatcher } from '@open-northland/world-view/update/watcher';
+import { logBootHeader } from './diag/env-header.js';
 import { runEntry } from './launch.js';
-import { installUpdateWatcher } from './update/watcher.js';
-import { initializeGraphicsSettings } from './view/graphics/startup.js';
+import { routeFor } from './routes.js';
 import { deviceNoticeCleared } from './view/platform/device-notice.js';
-import { serveEditorAgent } from './view/platform/editor-agent.js';
-import { installNavigationGuard } from './view/platform/navigation-guard.js';
 
 /**
  * App shell entry point: reads `window.location.search` and hands off to the entry it names, once a
  * touch-only device has passed its notice. All sim and render wiring lives in the entries; this file
  * only opens the first one.
  */
+// Before anything records where the page is: the mode table names the route a fault is recorded under.
+installRouteNamer((params) => routeFor(params).id);
 // Capture first, so an error from here on, the boot header's included, is reported.
 installCrashCapture();
 installFailureCapture();

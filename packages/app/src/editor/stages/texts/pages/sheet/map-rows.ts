@@ -11,8 +11,8 @@ import {
   type PageView,
   viewIcon,
 } from '@open-northland/map-format';
-import { viewSize } from '../../../../../hud/dom/mission-book/markup.js';
-import { VIEW_BITMAPS } from '../../../../../hud/dom/mission-book/user-icons.js';
+import { viewSize } from '@open-northland/world-view/mission-book/markup';
+import { VIEW_BITMAPS } from '@open-northland/world-view/mission-book/user-icons';
 import type { SheetObject, SheetRowsDeps } from './rows.js';
 
 /** What a view of the sheet shows: the map round a node, or round a person of a people group or that

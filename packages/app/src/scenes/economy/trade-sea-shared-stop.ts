@@ -14,12 +14,12 @@ import {
   type Simulation,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnVehicleDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 import { sceneTrader } from './trade.js';
 import { EAST_HOUSE_AT, TRADE_SEA_ZOOM, tradeSeaTerrain, WEST_SHIP_X } from './trade-sea.js';

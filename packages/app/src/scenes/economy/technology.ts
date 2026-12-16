@@ -2,8 +2,12 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_HOME_00 } from '@open-northland/content/catalog/ids/index';
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { components, SUCCESSFUL_IF, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { ARMED, placeBuiltSandboxBuilding, spawnSandboxSettler } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import {
+  ARMED,
+  placeBuiltSandboxBuilding,
+  spawnSandboxSettler,
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const WIDTH = 24;

@@ -11,12 +11,12 @@ import {
 import { VEHICLE_CATAPULT, VEHICLE_HANDCART } from '@open-northland/content/catalog/ids/vehicles';
 import { JOB_BUILDER, JOB_CIVILIST, JOB_HERO, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { fx, type MatchOutcome } from '@open-northland/sim';
+import { PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
+import { personJobResolver } from '@open-northland/world/game/snapshot/base';
 import { describe, expect, it } from 'vitest';
-import { PRIMARY_TRIBE } from '../../../src/game/rules.js';
-import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
-import { personJobResolver } from '../../../src/game/snapshot/base.js';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { seatArmy, seatStandings } from '../../../src/hud/summary/standings.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const HOME = 0;
 const RIVAL = 1;

@@ -18,8 +18,8 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { placeSandboxSite, spawnVehicleDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { placeSandboxSite, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, HaulingCart, Health, Position, Settler, Stockpile, UnderConstruction, WALK_DIRECTION } =

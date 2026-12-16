@@ -1,8 +1,8 @@
 import { JOB_COLLECTOR, JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import { fx } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf, visitCountingSnapshot } from '../../../../../world/test/support/snapshot.js';
 import { selectionCentre } from '../../../../src/view/unit-controls/action-ring/selection-centre.js';
-import { type Ent, snapshotOf, visitCountingSnapshot } from '../../../support/snapshot.js';
 
 const TRIBE = 1;
 

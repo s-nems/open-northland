@@ -1,7 +1,8 @@
 import { positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { building, type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { type BuildingDoorInfo, computeOpenDoors } from '../../../src/view/projections/index.js';
-import { building, buildingInfoOf, type Ent, snapshotOf } from '../../support/snapshot.js';
+import { buildingInfoOf } from '../../support/building-info.js';
 
 const SIDE = 2;
 const RIVAL = 3;

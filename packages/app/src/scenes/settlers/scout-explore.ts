@@ -10,8 +10,8 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { createSceneSim } from '../runtime.js';
 import type { SceneDefinition } from '../types.js';
 

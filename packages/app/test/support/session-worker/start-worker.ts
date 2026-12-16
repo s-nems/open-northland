@@ -3,15 +3,15 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import { build } from 'esbuild';
-import type { SessionPort } from '../../../src/session/worker/port.js';
-import type { FromWorker, WorkerSessionOptions } from '../../../src/session/worker/protocol.js';
+import type { SessionPort } from '@open-northland/world/session/worker/port';
+import type { FromWorker, WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import {
   startWorkerSession,
   type WorkerReports,
   type WorkerSession,
   type WorkerSessionTimings,
-} from '../../../src/session/worker/worker-session.js';
+} from '@open-northland/world/session/worker/worker-session';
+import { build } from 'esbuild';
 import { nodeWorkerPort } from './node-ports.js';
 import type { TestWorldBoot } from './test-world.js';
 

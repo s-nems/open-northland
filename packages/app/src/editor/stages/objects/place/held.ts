@@ -3,7 +3,7 @@ import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { apartNodes, heldSpacingCells, placeOver } from '@open-northland/editor/objects';
 import { components } from '@open-northland/sim';
-import { nodeBounds, type Tile } from '../../../../view/picking.js';
+import { nodeBounds, type Tile } from '@open-northland/world-view/picking';
 import { nodesAlong } from '../../../brush/path.js';
 import type { CatalogueEntry } from '../catalogue/entries.js';
 import type { Placing } from './place-tool.js';

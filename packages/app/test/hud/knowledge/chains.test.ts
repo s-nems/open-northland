@@ -1,3 +1,4 @@
+import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
@@ -14,7 +15,6 @@ import {
   upstreamOf,
   usesOf,
 } from '../../../src/hud/knowledge/chains.js';
-import type { KnowledgeBase } from '../../../src/hud/knowledge/model.js';
 import { GOOD, knowledgeContent } from '../../support/knowledge-content.js';
 
 const base = (): KnowledgeBase => createKnowledgeBase(knowledgeContent());

@@ -1,8 +1,8 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, nodeOfPosition, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 28;

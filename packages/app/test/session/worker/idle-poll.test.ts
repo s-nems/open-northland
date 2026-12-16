@@ -1,8 +1,8 @@
 import type { SessionDriver } from '@open-northland/lockstep';
 import { MS_PER_TICK } from '@open-northland/sim';
+import { IDLE_POLL_TICKS, ServedSession } from '@open-northland/world/session/worker/serve';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
-import { IDLE_POLL_TICKS, ServedSession } from '../../../src/session/worker/serve.js';
 
 const SPEED = 0.25;
 const POLL_MS = (IDLE_POLL_TICKS * MS_PER_TICK) / SPEED;

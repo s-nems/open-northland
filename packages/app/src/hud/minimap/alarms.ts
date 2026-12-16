@@ -2,8 +2,8 @@ import { ONE, tileToScreenX, tileToScreenY, type WorldBounds } from '@open-north
 import { type HalfCellNode, positionOfNode } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
 import { uiFoundationArt } from '@open-northland/ui/ui-foundation';
+import { MARKER_RIM_COLOUR } from '@open-northland/world-view/minimap/palette';
 import { Assets, Container, Graphics, Mesh, MeshGeometry, Rectangle, Sprite, Texture } from 'pixi.js';
-import { MARKER_RIM_COLOUR } from './palette.js';
 
 /**
  * The attack alarm: red rings far wider than the minimap collapse onto the hit to pull the eye there,

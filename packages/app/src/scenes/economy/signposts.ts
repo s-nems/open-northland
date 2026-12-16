@@ -4,9 +4,9 @@ import { JOB_COLLECTOR, JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import { TERRAIN_IMPASSABLE } from '@open-northland/content/catalog/terrain';
 import type { Entity, Simulation, WorldSnapshot } from '@open-northland/sim';
 import { cellAnchorNode, components, fx, nodeOfPosition, reachContains, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { placeResourceNode, spawnSettlerDirect } from '../../game/sandbox/index.js';
-import { positionOf, settlerJobType } from '../../game/snapshot/base.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { placeResourceNode, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import { positionOf, settlerJobType } from '@open-northland/world/game/snapshot/base';
 import type { SceneDefinition, StageOrder } from '../types.js';
 
 const MAP_W = 128;

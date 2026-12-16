@@ -10,6 +10,7 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { messages } from '@open-northland/i18n';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { CLIENT_BUILD } from '@open-northland/platform/build-version';
+import { draftEntry, editorEntry } from '@open-northland/world-view/address/editor-address';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   API,
@@ -21,7 +22,6 @@ import {
 } from '../../../../../content/test/support/catalog-maps.js';
 import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
 import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
-import { draftEntry, editorEntry } from '../../../../src/view/address/editor-address.js';
 
 const entries = Array.from({ length: 40 }, (_, i) => catalogEntry(`cn-${String(i).padStart(2, '0')}`));
 const disposals: (() => void)[] = [];

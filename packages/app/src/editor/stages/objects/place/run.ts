@@ -7,13 +7,13 @@ import {
 } from '@open-northland/editor/objects';
 import { formatMessage } from '@open-northland/i18n';
 import type { MapObjectSprite } from '@open-northland/render';
+import type { Tile } from '@open-northland/world-view/picking';
 import {
   createLineTool,
   type LineNode,
   type LinePreviewNode,
   type LineTool,
-} from '../../../../hud/tool-panel/line-tool.js';
-import type { Tile } from '../../../../view/picking.js';
+} from '@open-northland/world-view/placement/line-tool';
 import { PLAIN_TINT } from '../amounts.js';
 import type { CatalogueEntry, LandscapeEntry } from '../catalogue/entries.js';
 import { textureOf } from '../ghost.js';

@@ -1,7 +1,7 @@
 import { CIVILIZATION_TRIBES } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
+import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
 import { RECOMMENDED_CAMPAIGN_TRIBE } from '../../../campaign/launch.js';
-import { tribeEmblem } from '../../../hud/dom/tribe-emblems.js';
 import { node } from '../dom.js';
 
 /** Keys that move the choice to the previous or next civilization, as in any radio group. */

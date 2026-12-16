@@ -1,13 +1,14 @@
 import { terrainWorldBounds, type Viewport } from '@open-northland/render';
 import { FOG_MODE, FOG_STATE, fx, positionOfNode } from '@open-northland/sim';
+import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
+import {
+  settlerJobType,
+  trainingOccupancyOf,
+  trainingQueueOf,
+} from '@open-northland/world/game/snapshot/index';
+import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { DEFAULT_MINIMAP_FILTERS } from '@open-northland/world-view/minimap/filters';
 import { describe, expect, it } from 'vitest';
-import { workerRoleOf } from '../../../src/game/sandbox/index.js';
-import { settlerJobType, trainingOccupancyOf, trainingQueueOf } from '../../../src/game/snapshot/index.js';
-import { fixedViewerSeat, switchableViewerSeat } from '../../../src/game/viewer-seat.js';
-import { DEFAULT_MINIMAP_FILTERS } from '../../../src/hud/minimap/filters.js';
-import type { StaffRoleOf } from '../../../src/view/projections/door-badges.js';
-import { createFogGates, createSnapshotProjections } from '../../../src/view/projections/index.js';
-import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
 import {
   building,
   type Ent,
@@ -15,7 +16,10 @@ import {
   settler,
   snapshotOf,
   visitCountingSnapshot,
-} from '../../support/snapshot.js';
+} from '../../../../world/test/support/snapshot.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../../../../world-view/test/support/minimap-plot.js';
+import type { StaffRoleOf } from '../../../src/view/projections/door-badges.js';
+import { createFogGates, createSnapshotProjections } from '../../../src/view/projections/index.js';
 
 /** Each staff member's role by the job he stores, which the fixtures' settlers are played as. */
 const storedRoleOf: StaffRoleOf = (member) => {

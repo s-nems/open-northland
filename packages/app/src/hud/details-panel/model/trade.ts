@@ -10,18 +10,11 @@ import {
   type TradeStopView,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { num, storageCapacityFactorOf } from '../../../game/snapshot/index.js';
+import { buildingDef, buildingTitle, vehicleTitle } from '@open-northland/world/game/names';
+import { num, storageCapacityFactorOf } from '@open-northland/world/game/snapshot/index';
 import { goodCategoryTab } from '../../good-categories.js';
 import { stockRows } from './building-materials.js';
-import {
-  buildingDef,
-  buildingTitle,
-  goodDef,
-  goodLabel,
-  holdLoadLine,
-  type UnitPanelModelContext,
-  vehicleTitle,
-} from './context.js';
+import { goodDef, goodLabel, holdLoadLine, type UnitPanelModelContext } from './context.js';
 
 export { TRADE_LIMIT_NONE, TRADE_ROUTE_HOUSES };
 

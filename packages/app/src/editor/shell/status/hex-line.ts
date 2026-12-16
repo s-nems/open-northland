@@ -1,8 +1,8 @@
 import { NEUTRAL_TINT } from '@open-northland/data';
 import type { RoughnessException } from '@open-northland/editor/terrain';
 import { formatMessage } from '@open-northland/i18n';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import type { Tile } from '../../../view/picking.js';
 import type { Hex } from '../../layers/hexes.js';
 import { tintName } from '../../tints/tint-effect.js';
 import type { HexNames, NamedThing } from '../../view/hex-names.js';

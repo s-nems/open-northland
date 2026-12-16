@@ -14,6 +14,7 @@ import {
   openBenchPage,
   overloaded,
   restoreCheckpoint,
+  SETTINGS_STORE_MODULE,
   unlockAudio,
   VIEWPORT,
   verifyDevServer,
@@ -159,10 +160,10 @@ try {
       }, watchedSeat);
   }
   await restore();
-  metadata.settings = await page.evaluate(async () => {
-    const { readStoredSettings } = await import('/src/view/settings/store.ts');
+  metadata.settings = await page.evaluate(async (settingsStore) => {
+    const { readStoredSettings } = await import(settingsStore);
     return readStoredSettings();
-  });
+  }, SETTINGS_STORE_MODULE);
   metadata.restoredRules = await page.evaluate(() => {
     const host = window.__opennorthland.host;
     const rules = host

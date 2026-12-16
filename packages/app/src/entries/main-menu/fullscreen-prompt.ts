@@ -4,7 +4,7 @@ import {
   fullscreenControllable,
   fullscreenOptedOut,
   isFullscreen,
-} from '../../view/platform/fullscreen.js';
+} from '@open-northland/world-view/platform/fullscreen';
 
 /**
  * The menu's fullscreen control in the screen's top-right corner. It exists only while the window is

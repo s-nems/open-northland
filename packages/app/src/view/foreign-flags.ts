@@ -5,8 +5,8 @@ import {
   type SnapshotIndexSpec,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ownerPlayerOf, rallyFlagOf, workFlagOf } from '../game/snapshot/index.js';
-import { ownedByAnotherSeat, pickableSeat, type ViewerSeat } from '../game/viewer-seat.js';
+import { ownerPlayerOf, rallyFlagOf, workFlagOf } from '@open-northland/world/game/snapshot/index';
+import { ownedByAnotherSeat, pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
 
 interface FlagHolding {
   readonly flag: number;

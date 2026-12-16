@@ -6,10 +6,11 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER, JOB_COLLECTOR, JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { MAX_UNIT_ORDER_MEMBERS, ONE } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type {
   RightClickAsks,
   RightClickContext,
@@ -22,7 +23,6 @@ import {
   resolveRightClick,
   resolveRightClickOrders,
 } from '../../../../src/view/unit-controls/right-click/press.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /** One right press resolved whole: the chords, the door marker, the cap, the boarding and the vehicles. */
 

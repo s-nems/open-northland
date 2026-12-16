@@ -1,5 +1,5 @@
 import type { Viewport } from '@open-northland/render';
-import type { CameraController } from '../../../view/camera/index.js';
+import type { CameraController } from '@open-northland/world-view/camera/index';
 import type { CellGrid } from '../../layers/cells.js';
 import { nodeCentre } from '../../layers/grid.js';
 import type { NodeRange } from '../../layers/range.js';

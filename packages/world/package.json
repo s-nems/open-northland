@@ -1,0 +1,28 @@
+{
+  "name": "@open-northland/world",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": {
+      "source": "./src/*.ts",
+      "node": "./dist/*.js",
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@open-northland/content": "*",
+    "@open-northland/data": "*",
+    "@open-northland/i18n": "*",
+    "@open-northland/lockstep": "*",
+    "@open-northland/map-format": "*",
+    "@open-northland/net-client": "*",
+    "@open-northland/net-protocol": "*",
+    "@open-northland/platform": "*",
+    "@open-northland/render": "*",
+    "@open-northland/sim": "*"
+  }
+}

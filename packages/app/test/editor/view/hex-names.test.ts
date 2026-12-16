@@ -1,8 +1,8 @@
 import { type MapConversionView, materialTable } from '@open-northland/map-format';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
 import { createHexNames } from '../../../src/editor/view/hex-names.js';
 import { NO_ENTITY_VALUE } from '../../../src/editor/view/world/entity-values.js';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 const LAND = 2;

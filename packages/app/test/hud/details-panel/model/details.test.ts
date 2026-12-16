@@ -64,17 +64,18 @@ import {
   upgradeBillForType,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { jobDisplayName } from '@open-northland/world/game/names';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { num } from '@open-northland/world/game/snapshot/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { num } from '../../../../src/game/snapshot/index.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import {
   buildUnitPanelModel,
   remainingPct,
   type SettlerPanelModel,
   type UnitPanelModelContext,
 } from '../../../../src/hud/details-panel/index.js';
-import { goodLabel, jobDisplayName } from '../../../../src/hud/details-panel/model/context.js';
+import { goodLabel } from '../../../../src/hud/details-panel/model/context.js';
 import { experienceShown } from '../../../../src/hud/details-panel/model/index.js';
 import { equipmentScene } from '../../../../src/scenes/combat/equipment.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';

@@ -5,7 +5,7 @@
 The catalogue audit found 63 unresolved script-name reports on 31 maps. Examples include
 stones06Water (Piaski Niezgody), saracen tent04 (DOLINA PEŁNA NIESPODZIANEK), church variants
 (Przygoda Falandczyków) and cart_hand (Inwazja Franków). These can mix aliases, missing mod content
-and author errors. `runAuthoredMap()` in `packages/app/src/game/world/decoded.ts` also aggregates
+and author errors. `runAuthoredMap()` in `packages/world/src/game/world/decoded.ts` also aggregates
 unresolvable types, out-of-bounds placements and duplicate anchors into one skipped-record count.
 The current message cannot explain which parts of the authored world were lost or why.
 

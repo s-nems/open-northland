@@ -5,9 +5,9 @@ import {
   ONE,
   tileToScreen,
 } from '@open-northland/render';
+import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { type Pickable, pickTopAt, topTargetAt } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
-import { fixedViewerSeat, switchableViewerSeat } from '../../../src/game/viewer-seat.js';
-import { type Pickable, pickTopAt, topTargetAt } from '../../../src/view/picking.js';
 import { type ClickHitDeps, createClickHits } from '../../../src/view/unit-controls/click-hits.js';
 
 /**

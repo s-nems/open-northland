@@ -12,7 +12,7 @@ import {
   setupCommand,
   systems,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
   ARMED,
   CIVILIAN,
@@ -22,7 +22,7 @@ import {
   placeBuiltSandboxBuilding,
   type SandboxPerson,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

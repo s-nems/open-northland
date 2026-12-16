@@ -2,10 +2,7 @@ import type { GameSession } from '@open-northland/lockstep';
 import type { DisputeRecord, TickDigest } from '@open-northland/net-client';
 import type { ClosingCode, PlayerFlag, RelayReason, ServerMessage } from '@open-northland/net-protocol';
 import { diag } from '@open-northland/platform/log';
-import { errorText } from '../diag/error-text.js';
-import { workerReports } from '../entries/map/worker-reports.js';
-import type { MapWorkerBoot } from '../entries/map/world-inputs.js';
-import type { MapWorldPlacements } from '../game/world/map-world-inputs.js';
+import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
 import {
   type FromNetWorker,
   failureFromWire,
@@ -16,11 +13,18 @@ import {
   type RelayRequest,
   type RestoredHeader,
   type ToNetWorker,
-} from '../session/worker/net-protocol.js';
-import { endpointPort, type SessionPort } from '../session/worker/port.js';
-import { errorFromWire, type WorkerSessionOptions, wireError } from '../session/worker/protocol.js';
-import type { WorkerReports, WorkerSession } from '../session/worker/worker-session.js';
-import { holdRelayPlace, requestUpdateCheck } from '../update/watcher.js';
+} from '@open-northland/world/session/worker/net-protocol';
+import { endpointPort, type SessionPort } from '@open-northland/world/session/worker/port';
+import {
+  errorFromWire,
+  type WorkerSessionOptions,
+  wireError,
+} from '@open-northland/world/session/worker/protocol';
+import type { WorkerReports, WorkerSession } from '@open-northland/world/session/worker/worker-session';
+import { errorText } from '@open-northland/world-view/diag/error-text';
+import { holdRelayPlace, requestUpdateCheck } from '@open-northland/world-view/update/watcher';
+import { workerReports } from '../entries/map/worker-reports.js';
+import type { MapWorkerBoot } from '../entries/map/world-inputs.js';
 import { RelayClientMirror } from './net-worker-client.js';
 import { type RejoinOutcome, rejoinProbe } from './rejoin.js';
 import { rejoinRefusalText } from './relay-reason.js';

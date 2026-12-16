@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type {
   KnowledgeArt,
   KnowledgeContext,
   KnowledgeView,
-} from '../../../../src/hud/dom/knowledge/context.js';
+} from '@open-northland/world-view/knowledge/context';
+import type {
+  EntryRef,
+  KnowledgeSettlement,
+  KnowledgeStatus,
+} from '@open-northland/world-view/knowledge/model';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createKnowledgeView } from '../../../../src/hud/dom/knowledge/view.js';
 import { createKnowledgeBase } from '../../../../src/hud/knowledge/base.js';
-import type { EntryRef, KnowledgeSettlement, KnowledgeStatus } from '../../../../src/hud/knowledge/model.js';
 import { knowledgeContent } from '../../../support/knowledge-content.js';
 
 /** What the stub entries still hold, by the page that took it. */

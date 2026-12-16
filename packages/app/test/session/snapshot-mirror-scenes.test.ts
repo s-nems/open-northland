@@ -1,7 +1,7 @@
 import { diffSnapshots } from '@open-northland/sim';
+import { inlineSessionHost } from '@open-northland/world/session/index';
 import { describe, expect, it } from 'vitest';
 import { createSceneSim, SCENES } from '../../src/scenes/index.js';
-import { inlineSessionHost } from '../../src/session/index.js';
 
 /**
  * The inline host reads snapshots off a delta-fed mirror, the path a worker host will serve. Every

@@ -1,6 +1,6 @@
 import type { Camera } from '@open-northland/render';
 import { uiScaleFor } from '@open-northland/ui/layout/ui-scale';
-import { cameraForViewportResize } from '../camera/index.js';
+import { cameraForViewportResize } from '@open-northland/world-view/camera/index';
 
 export interface GameViewportCoordinator {
   /** `displayHeight` is the CSS px height of the monitor the page is on. */

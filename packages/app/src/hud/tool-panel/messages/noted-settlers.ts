@@ -1,5 +1,5 @@
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { isSilenced, staffOf } from '../../../game/snapshot/index.js';
+import { isSilenced, staffOf } from '@open-northland/world/game/snapshot/index';
 import { MESSAGE_LIFETIME_TICKS, type MessageFeed } from './feed.js';
 import { type FightAreas, isFightNote } from './fight-areas.js';
 import { idleNoteHeldByStall, isGatherer, SNAPSHOT_SWEEP_INTERVAL_TICKS } from './from-snapshot.js';

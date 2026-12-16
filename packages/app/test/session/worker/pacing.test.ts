@@ -1,7 +1,7 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
+import { leadTickLimit } from '@open-northland/world/session/worker/serve';
+import type { WorkerSession } from '@open-northland/world/session/worker/worker-session';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { leadTickLimit } from '../../../src/session/worker/serve.js';
-import type { WorkerSession } from '../../../src/session/worker/worker-session.js';
 import { bundleTestWorker, startTestSession } from '../../support/session-worker/start-worker.js';
 import type { TestWorldBoot } from '../../support/session-worker/test-world.js';
 

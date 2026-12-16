@@ -8,7 +8,7 @@ import {
   isWildlife,
   placedPositionOf,
   type SnapshotEntity,
-} from '../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 
 type Unit = ScriptDocument['units'][number];
 

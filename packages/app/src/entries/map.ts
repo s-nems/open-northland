@@ -3,34 +3,38 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { type GameSession, isSpectator, localPlayerOf } from '@open-northland/lockstep';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
+import { hasDebugFlag } from '@open-northland/platform/debug-flags';
 import { diag } from '@open-northland/platform/log';
 import { formatSearch, introParam, SUB_MAP_PARAM } from '@open-northland/platform/url-params';
-import { scheduleFaultDrills } from '../diag/capture/drills.js';
-import { hasDebugFlag } from '../diag/debug-flags.js';
-import { HASH_TRACE_DEBUG_FLAG } from '../diag/index.js';
-import type { SessionRosterSlot } from '../game/match/session-url.js';
+import { HASH_TRACE_DEBUG_FLAG } from '@open-northland/world/diag/session';
+import type { SessionRosterSlot } from '@open-northland/world/game/match/session-url';
 import {
   drawSessionSeed,
   mapIdParam,
   mapSession,
   seedParam,
   subMapIdParam,
-} from '../game/match/session-url.js';
-import { type ReplayDocument, replayRefusalOn, replaySessionOf } from '../session/save-files/replay.js';
-import { endpointPort } from '../session/worker/port.js';
-import { startWorkerSession, type WorkerSession } from '../session/worker/worker-session.js';
-import { bindDisplayMode } from '../view/platform/fullscreen.js';
-import { replaceEntryUrl } from '../view/platform/navigation-guard.js';
+} from '@open-northland/world/game/match/session-url';
+import {
+  type ReplayDocument,
+  replayRefusalOn,
+  replaySessionOf,
+} from '@open-northland/world/session/save-files/replay';
+import { endpointPort } from '@open-northland/world/session/worker/port';
+import { startWorkerSession, type WorkerSession } from '@open-northland/world/session/worker/worker-session';
+import { scheduleFaultDrills } from '@open-northland/world-view/diag/capture/drills';
+import { bindDisplayMode } from '@open-northland/world-view/platform/fullscreen';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import { haltOnFailedRestore, haltOnUnknownSubMap } from '@open-northland/world-view/runtime/world/halt';
 import { type StagedSession, takeStagedSession } from '../view/runtime/save-load/index.js';
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
-import { haltOnFailedRestore, haltOnUnknownSubMap } from '../view/runtime/world/halt.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
 import { workerReports } from './map/worker-reports.js';
 import type { MapWorkerBoot, MapWorldDocuments } from './map/world-inputs.js';
 
 export { MAP_BOOT_PHASES, RELAYED_MAP_BOOT_PHASES } from './map/boot.js';
 
-import type { MapWorldPlacements } from '../game/world/map-world-inputs.js';
+import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
 
 /** A world whose sim, driver and clock run in the session worker. */
 interface WorkerMapWorld extends HostedMapWorld {

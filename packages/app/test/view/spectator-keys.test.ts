@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
+import { PLAYERS_SIGHT, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PLAYERS_SIGHT, switchableViewerSeat } from '../../src/game/viewer-seat.js';
 import { installSpectatorKeys } from '../../src/view/spectator-keys.js';
 
 const uninstalls: (() => void)[] = [];

@@ -14,6 +14,13 @@ import type { RoomSeatSetup } from '@open-northland/net-protocol';
 import { Relay } from '@open-northland/net-server';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { exportSaveGame, playerCommand, type Simulation, serializeSaveGame } from '@open-northland/sim';
+import {
+  parseReplayDocument,
+  replayDocumentTextOf,
+  replaySessionOf,
+} from '@open-northland/world/session/save-files/replay';
+import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
+import type { ReplaySource } from '@open-northland/world/session/worker/serve';
 import { describe, expect, it } from 'vitest';
 import { HeadlessClient } from '../../../../net-server/test/support/headless-client.js';
 import { assembleRoom, runUntil, type Stage } from '../../../../net-server/test/support/session-run.js';
@@ -28,13 +35,6 @@ import {
   buildRelayedMapWorld,
   type MapWorkerBoot,
 } from '../../../src/entries/map/world-inputs.js';
-import {
-  parseReplayDocument,
-  replayDocumentTextOf,
-  replaySessionOf,
-} from '../../../src/session/save-files/replay.js';
-import type { WorkerSessionOptions } from '../../../src/session/worker/protocol.js';
-import type { ReplaySource } from '../../../src/session/worker/serve.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript, realMapPath, realMapScript } from '../real-map-world.js';
 

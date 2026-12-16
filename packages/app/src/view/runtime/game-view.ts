@@ -21,6 +21,7 @@ import {
   type SessionDriver,
   type WeatherMode,
 } from '@open-northland/lockstep';
+import { hasDebugFlag } from '@open-northland/platform/debug-flags';
 import {
   floatParam,
   introParam,
@@ -62,39 +63,76 @@ import { keyDisplayLabel } from '@open-northland/ui/keybindings';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { createTooltip, TOOLTIP_Z_INDEX } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
-import { type Application, Container } from 'pixi.js';
-import { campaignFailureDialog } from '../../campaign/failure-dialog.js';
-import { campaignLanguage } from '../../campaign/locale.js';
-import { playCampaignMovie } from '../../campaign/movie.js';
-import { createCampaignRuntime } from '../../campaign/runtime.js';
-import { movieSubtitles } from '../../campaign/subtitles.js';
-import { hasDebugFlag } from '../../diag/debug-flags.js';
+import { currentDiagGameSession, setDiagGameSession } from '@open-northland/world/diag/session';
+import { assistantShortagesOf } from '@open-northland/world/game/assistant-shortages';
+import { settlerName } from '@open-northland/world/game/character-names/index';
 import {
-  currentDiagGameSession,
-  FrameStats,
-  installSessionInstruments,
-  setDiagGameSession,
-} from '../../diag/index.js';
-import { setReportGameView } from '../../diag/report/view.js';
-import { assistantShortagesOf } from '../../game/assistant-shortages.js';
-import { settlerName } from '../../game/character-names/index.js';
-import { installPetNames, type PetNames, petNamesOf } from '../../game/character-names/pet-names.js';
-import type { MissionBriefSource } from '../../game/map/mission-brief.js';
-import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { customRulesIn, papersRuleEnabled, personJobResolver } from '../../game/snapshot/index.js';
-import { technologyName, vehicleLabel } from '../../game/technology.js';
+  installPetNames,
+  type PetNames,
+  petNamesOf,
+} from '@open-northland/world/game/character-names/pet-names';
+import type { MissionBriefSource } from '@open-northland/world/game/map/mission-brief';
+import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import {
+  customRulesIn,
+  papersRuleEnabled,
+  personJobResolver,
+} from '@open-northland/world/game/snapshot/index';
+import { technologyName, vehicleLabel } from '@open-northland/world/game/technology';
 import {
   fixedViewerSeat,
   PLAYERS_SIGHT,
   pickableSeat,
   switchableViewerSeat,
   type ViewerSeat,
-} from '../../game/viewer-seat.js';
+} from '@open-northland/world/game/viewer-seat';
+import type { OffThreadTickCost, SessionHost } from '@open-northland/world/session/index';
+import { editorReturnEntry, editorReturnOf } from '@open-northland/world-view/address/editor-address';
+import type { AmbientWeather } from '@open-northland/world-view/ambient-weather';
+import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
+import { DRAG_SCROLL_CLASS } from '@open-northland/world-view/camera/drag-capture';
+import type { CameraController } from '@open-northland/world-view/camera/index';
+import {
+  cameraCenteredOnWorld,
+  clientToScreen as clientToScreenPx,
+} from '@open-northland/world-view/camera/index';
+import { clearCanvasCursors } from '@open-northland/world-view/cursors/element';
+import { FrameStats } from '@open-northland/world-view/diag/frame-stats';
+import { setReportGameView } from '@open-northland/world-view/diag/report/view';
+import { holdWorldOnContextLoss } from '@open-northland/world-view/graphics/context-restore';
+import {
+  detailModeOf,
+  drawnEnhancementsOf,
+  enhancementsOf,
+} from '@open-northland/world-view/graphics/enhancements';
+import { applyWhenWarmed } from '@open-northland/world-view/graphics/shader-warmup';
+import { createSignpostMapOverlay } from '@open-northland/world-view/map-overlays/signposts';
+import type { MapOverlayControls } from '@open-northland/world-view/map-overlays/toolbar';
+import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/live-objects';
+import { nodeBounds } from '@open-northland/world-view/picking';
+import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
+import {
+  createEntryExit,
+  createExitLatch,
+  type SwapEntry,
+} from '@open-northland/world-view/runtime/entry-exit';
+import type { RafLoop } from '@open-northland/world-view/runtime/raf-loop';
+import { mountScriptTints } from '@open-northland/world-view/script/tints';
+import { patchStoredSettings, readStoredSettings } from '@open-northland/world-view/settings/store';
+import { targetSearch } from '@open-northland/world-view/target-search';
+import { setUpdateContinuation } from '@open-northland/world-view/update/watcher';
+import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
+import { type Application, Container } from 'pixi.js';
+import { campaignFailureDialog } from '../../campaign/failure-dialog.js';
+import { campaignLanguage } from '../../campaign/locale.js';
+import { playCampaignMovie } from '../../campaign/movie.js';
+import { createCampaignRuntime } from '../../campaign/runtime.js';
+import { movieSubtitles } from '../../campaign/subtitles.js';
+import { installSessionInstruments } from '../../diag/instruments.js';
 import { createProductSelectionCache } from '../../hud/details-panel/model/settler-work.js';
 import { createDiplomacyMap, type DiplomacyMap } from '../../hud/diplomacy-map/index.js';
 import type { DiplomacyPanelRow } from '../../hud/dom/diplomacy-window/model.js';
-import { createGoodIconPainter } from '../../hud/dom/good-art.js';
 import { createHoverCard } from '../../hud/dom/hover-card.js';
 import {
   createMatchResultOverlay,
@@ -110,10 +148,8 @@ import type { HoverOwnerContext } from '../../hud/hover-card/owner.js';
 import { palisadeHoverModel, wallHovers } from '../../hud/hover-card/palisade.js';
 import { type SettlerHoverContext, settlerHoverModel } from '../../hud/hover-card/settler.js';
 import { vehicleHoverModel } from '../../hud/hover-card/vehicle.js';
-import type { MapOverlayControls } from '../../hud/map-overlays.js';
 import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/model.js';
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
-import { minimapFeatureOfGoodTypes } from '../../hud/minimap/live-objects.js';
 import type { NetPanelSource } from '../../hud/network/model.js';
 import { seatArmy, seatStandings } from '../../hud/summary/standings.js';
 import { type MetSeat, NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
@@ -126,18 +162,10 @@ import {
 } from '../../hud/tool-panel/residents/projection.js';
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import { presentationPack } from '../../presentation/pack.js';
-import type { OffThreadTickCost, SessionHost } from '../../session/index.js';
-import { setUpdateContinuation } from '../../update/watcher.js';
-import { editorReturnEntry, editorReturnOf } from '../address/editor-address.js';
-import type { AmbientWeather } from '../ambient-weather.js';
 import { seatBookingsOf } from '../assistant/bookings.js';
 import { assistantCountersSeam } from '../assistant/counters.js';
 import { assistantArmorSeam, assistantWeaponSeam } from '../assistant/gear-lines.js';
 import { assistantGrantsSeam } from '../assistant/grants.js';
-import { DRAG_SCROLL_CLASS } from '../camera/drag-capture.js';
-import type { CameraController } from '../camera/index.js';
-import { cameraCenteredOnWorld, clientToScreen as clientToScreenPx } from '../camera/index.js';
-import { clearCanvasCursors } from '../cursors/element.js';
 import { createDiplomacyActions } from '../diplomacy-actions.js';
 import {
   applyGameSpeed,
@@ -146,18 +174,12 @@ import {
   mountGameToolPanel,
   palisadeToolsOf,
 } from '../game-tool-panel.js';
-import { holdWorldOnContextLoss } from '../graphics/context-restore.js';
-import { detailModeOf, drawnEnhancementsOf, enhancementsOf } from '../graphics/enhancements.js';
-import { applyWhenWarmed } from '../graphics/shader-warmup.js';
-import { createSignpostMapOverlay } from '../map-overlays/signposts.js';
 import { type NetSignalSource, pingColour } from '../map-ping/pings.js';
 import { createMapPingSession } from '../map-ping/session.js';
 import { mountNetOverlays } from '../net/overlays.js';
 import type { NetReadout } from '../net/readout.js';
 import { createSeatSurrender } from '../net/surrender.js';
-import { nodeBounds } from '../picking.js';
 import { createPlacementGates } from '../placement/gates.js';
-import { makeGhostPlotAt } from '../placement/ghost-plot.js';
 import {
   amuletArcColours,
   createFogGates,
@@ -177,18 +199,13 @@ import { createScriptMarkers } from '../script/markers.js';
 import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
 import { mountScriptNotices } from '../script/notices.js';
 import { createScriptPresentation } from '../script/presentation.js';
-import { mountScriptTints } from '../script/tints.js';
-import { patchStoredSettings, readStoredSettings } from '../settings/store.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
-import { targetSearch } from '../target-search.js';
 import { type ControlGroupMembers, isControlGroupMember } from '../unit-controls/control-groups.js';
 import { createUnitControls, type UnitControls } from '../unit-controls/index.js';
-import { createWeatherFeed } from '../weather-feed.js';
 import { createWorldHover } from '../world-hover.js';
 import { installDebugHandle } from './debug-handle.js';
 import { mountDebugOverlays } from './debug-mounts.js';
-import { createEntryExit, createExitLatch, type SwapEntry } from './entry-exit.js';
 import { startFrameLoop } from './frame-loop.js';
 import { createLiveGameSettings } from './game-live-settings.js';
 import { mountGamePresentation } from './game-presentation.js';
@@ -201,7 +218,6 @@ import { createPauseHolds } from './pause-holds.js';
 import { mountPerfReadout } from './perf-readout.js';
 import { createPlaytest } from './playtest.js';
 import { trackCanvasPointer } from './pointer-tracker.js';
-import type { RafLoop } from './raf-loop.js';
 import { createViewReadModels } from './read-models.js';
 import { roadBuiltAt } from './road-nodes.js';
 import { createAutosave } from './save-load/autosave.js';

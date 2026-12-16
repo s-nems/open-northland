@@ -1,6 +1,6 @@
 import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
+import type { EntryRef, KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { listedJobs, shownJobName } from './entry-blocks.js';
-import type { EntryRef, KnowledgeBase } from './model.js';
 
 /** One row a search can land on; `T` is what the caller opens. */
 export interface SearchItem<T> {

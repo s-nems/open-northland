@@ -1,6 +1,6 @@
 import type { ScriptDocument } from '@open-northland/map-format';
 import { entityById } from '@open-northland/sim';
-import { isBuilding } from '../../../game/snapshot/index.js';
+import { isBuilding } from '@open-northland/world/game/snapshot/index';
 import { hexAt } from '../../layers/hexes.js';
 import type { ObjectsMap } from '../../stages/objects/map.js';
 import type { Thing } from '../../stages/objects/select/hit.js';

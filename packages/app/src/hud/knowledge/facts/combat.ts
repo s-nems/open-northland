@@ -9,7 +9,12 @@ import {
 } from '@open-northland/content/map/palisade-rows';
 import { hexDistanceBetween } from '@open-northland/data';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
-import { coinDrillCoinsOf, coinDrillPointsOf, coinDrillServedTicksOf } from '../../../game/coin-drill.js';
+import {
+  coinDrillCoinsOf,
+  coinDrillPointsOf,
+  coinDrillServedTicksOf,
+} from '@open-northland/world/game/coin-drill';
+import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { buildingHitpoints } from '../base.js';
 import {
   CAP_POINTS,
@@ -23,7 +28,6 @@ import {
   type TargetId,
   takesStrengthAmulet,
 } from '../combat.js';
-import type { KnowledgeBase } from '../model.js';
 import {
   buildingOf,
   DIAGONAL_STEP_COST,

@@ -1,6 +1,6 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
+import type { FrameStatsReport } from '@open-northland/world-view/diag/frame-stats';
 import { describe, expect, it } from 'vitest';
-import type { FrameStatsReport } from '../../../src/diag/frame-stats.js';
 import { buildPerfReport, type PerfReportInputs } from '../../../src/view/runtime/debug-handle.js';
 
 /**

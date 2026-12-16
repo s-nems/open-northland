@@ -7,7 +7,7 @@ import {
   TileBuckets,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { placedPositionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
+import { placedPositionOf, type SnapshotEntity } from '@open-northland/world/game/snapshot/index';
 
 /** The buildings bucketed by their `Position`, so a screen query meets buildings only, not the walkers
  *  around them. Only gaining or losing either component replaces an entry; any other write lands in

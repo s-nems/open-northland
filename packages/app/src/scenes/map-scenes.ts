@@ -1,4 +1,4 @@
-import { setDebugFlag } from '../diag/debug-flags.js';
+import { setDebugFlag } from '@open-northland/platform/debug-flags';
 
 export interface MapSceneDefinition {
   readonly id: string;

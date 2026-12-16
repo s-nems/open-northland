@@ -10,9 +10,13 @@ import {
   serializeSaveGame,
   systems,
 } from '@open-northland/sim';
+import {
+  buildMapWorld,
+  type MapWorldOptions,
+  restoreMapWorld,
+} from '@open-northland/world/game/world/map-world';
+import { mapScriptWorld } from '@open-northland/world/game/world/mission-script';
 import { describe, expect, it } from 'vitest';
-import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from '../../../src/game/world/map-world.js';
-import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';
 

@@ -1,6 +1,6 @@
 import { formatMessage, type Messages, messages } from '@open-northland/i18n';
+import type { EntryRef, KnowledgeBase, KnowledgeTree } from '@open-northland/world-view/knowledge/model';
 import { edges } from './chains.js';
-import type { EntryRef, KnowledgeBase, KnowledgeTree } from './model.js';
 
 export type LaneId = keyof Messages['knowledge']['lanes'];
 

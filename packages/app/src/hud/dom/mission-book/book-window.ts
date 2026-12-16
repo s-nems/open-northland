@@ -13,8 +13,26 @@ import { onPlaneResize, planeSize } from '@open-northland/ui/layout/plane-size';
 import { NOTICE_COLUMN, TOP_BAR_HEIGHT } from '@open-northland/ui/layout/regions';
 import { escapeHtml, setClass, setHidden } from '@open-northland/ui/parts/dom';
 import { WINDOW_KNOT } from '@open-northland/ui/symbols';
-import type { MissionInfoRow } from '../../../game/map/info-lines.js';
-import type { MissionGoal, MissionPage } from '../../../game/map/mission-brief.js';
+import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
+import type { MissionGoal, MissionPage } from '@open-northland/world/game/map/mission-brief';
+import {
+  FLOURISH,
+  type FlowContext,
+  flowMarkup,
+  roman,
+  type ViewSlot,
+} from '@open-northland/world-view/mission-book/markup';
+import {
+  type BookCallback,
+  type BookPage,
+  displayTitle,
+  pageSegments,
+} from '@open-northland/world-view/mission-book/page-segments';
+import {
+  type MissionHumanLookup,
+  type UserIconBox,
+  userIconBox,
+} from '@open-northland/world-view/mission-book/user-icons';
 import { type MapTextLanguageControl, mapTextLanguageMenu } from '../map-text-language-menu.js';
 import type { ClientRect } from '../portrait-hole.js';
 import { shownCallbacks } from './callbacks.js';
@@ -22,16 +40,13 @@ import { chronicleSpread } from './chronicle.js';
 import type { GoalMark } from './goal-marks.js';
 import { openGoalCount } from './goal-marks.js';
 import { goalsSpread } from './goal-markup.js';
-import { FLOURISH, type FlowContext, flowMarkup, roman, type ViewSlot } from './markup.js';
-import { type BookCallback, type BookPage, displayTitle, pageSegments } from './page-segments.js';
 import { type BookPosition, columnCount, spreadCount, turnPage } from './paging.js';
-import { type MissionHumanLookup, type UserIconBox, userIconBox } from './user-icons.js';
 import { type BookView, createUnderlayCut, maskHoles, measureViews as viewsOn } from './view-holes.js';
 import { type BriefingVoicePlayer, chapterVoice, createVoiceRows, sameVoice } from './voice-row.js';
 
 export type { BookView } from './view-holes.js';
 
-import type { CameraGestures } from '../../camera-gestures.js';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 
 /** The book's own size in design px; a screen too small for it shrinks it whole. */
 const BOOK = { w: 990, h: 620 } as const;

@@ -1,7 +1,7 @@
 import { diag } from '@open-northland/platform/log';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
-import type { MenuSettings } from '../../settings/store.js';
-import { autosaveSlots } from './autosave-slots.js';
+import { autosaveSlots } from '@open-northland/world-view/runtime/save-load/autosave-slots';
+import type { MenuSettings } from '@open-northland/world-view/settings/store';
 import type { SaveLoadSession } from './controller.js';
 
 /** Read straight off the live settings each frame, so the frame allocates nothing for it. */

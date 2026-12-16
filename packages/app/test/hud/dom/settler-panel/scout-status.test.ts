@@ -7,8 +7,8 @@ import {
 } from '@open-northland/content/catalog/jobs';
 import { messages } from '@open-northland/i18n';
 import { Simulation } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import {
   buildUnitPanelModel,
   type SettlerWorkStatus,

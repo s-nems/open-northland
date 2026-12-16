@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import { messages } from '@open-northland/i18n';
+import { patchStoredSettings, readStoredSettings } from '@open-northland/world-view/settings/store';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { connectionForm } from '../../../../src/entries/main-menu/network/connection-form.js';
 import type { RelayPing } from '../../../../src/entries/main-menu/network/server/ping.js';
 import { RELAY_REGIONS } from '../../../../src/entries/main-menu/network/server/regions.js';
-import { patchStoredSettings, readStoredSettings } from '../../../../src/view/settings/store.js';
 
 const [EUROPE, ASIA] = RELAY_REGIONS.map((region) => region.url);
 const forms: Array<ReturnType<typeof connectionForm>> = [];

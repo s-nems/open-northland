@@ -1,15 +1,15 @@
 import { JOB_COLLECTOR, JOB_SCOUT, JOB_SOLDIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { MAX_UNIT_ORDER_MEMBERS, ONE, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type { RightClickHit } from '../../../../src/view/unit-controls/right-click/context.js';
 import {
   type LadderContext,
   resolveSettlerRightClick,
   type SettlerPlan,
 } from '../../../../src/view/unit-controls/right-click/settler-ladder.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /**
  * The settlers' right-click resolves to groups without issuing anything: the first rung that takes a

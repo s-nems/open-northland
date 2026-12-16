@@ -4,8 +4,8 @@ import {
   type WorkStatus,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { workerRoleOf } from '../../../game/sandbox/index.js';
-import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
+import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
+import { entitiesUnder, idsGroupedBy } from '@open-northland/world/game/snapshot/id-index';
 import {
   buildingTypeOf,
   isBuilding,
@@ -14,7 +14,7 @@ import {
   settlerJobType,
   staffOf,
   supplyRunsTo,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import type { MessageNaming, MessageRaiser } from './raise.js';
 import { StorageFull, type StorageLayout } from './storage-full.js';
 import { type ProductionStall, type ProductionStallReason, USER_MESSAGE_TYPE } from './types.js';

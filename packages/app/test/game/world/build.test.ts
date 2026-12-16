@@ -1,9 +1,9 @@
 import { grassTerrain, VIKING } from '@open-northland/content/catalog/buildings';
 import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { enqueuePlacements } from '@open-northland/world/game/world/build';
 import { expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { enqueuePlacements } from '../../../src/game/world/build.js';
 import { createSceneWorld } from '../../../src/scenes/runtime.js';
 
 const POOL = 9999;

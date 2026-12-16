@@ -21,7 +21,7 @@ import type {
 } from '@open-northland/net-protocol';
 import { TICK_MS } from '@open-northland/net-protocol';
 import type { CommandEnvelope } from '@open-northland/sim';
-import type { RelayFacts, ToNetWorker } from '../session/worker/net-protocol.js';
+import type { RelayFacts, ToNetWorker } from '@open-northland/world/session/worker/net-protocol';
 
 /** The relay's last tally of the vote to kick a seat. */
 export type KickTally = Extract<ServerMessage, { kind: 'kickVote' }>;

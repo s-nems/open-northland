@@ -1,12 +1,12 @@
 import { VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { ONE } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type { RightClickHit } from '../../../../src/view/unit-controls/right-click/context.js';
 import { type RiderPlan, resolveRiderTrade } from '../../../../src/view/unit-controls/right-click/riders.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /** The trade-route toggle of the selected traders off the map and of a selected cart's crew and puller. */
 

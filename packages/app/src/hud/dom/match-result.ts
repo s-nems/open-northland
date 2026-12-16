@@ -4,7 +4,7 @@ import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/
 import { GLYPH } from '@open-northland/ui/icons';
 import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
-import { isReportDialog } from '../../diag/report/dialog.js';
+import { isReportDialog } from '@open-northland/world-view/diag/report/dialog';
 
 export interface MatchResultDeps {
   /** The seat this client plays, whose row the ranking marks; null for an observer, who plays none. */

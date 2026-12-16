@@ -8,11 +8,11 @@ import {
   Simulation,
   type SubMissionTransition,
 } from '@open-northland/sim';
+import * as codec from '@open-northland/world/session/save-files/codec';
+import { createExitLatch } from '@open-northland/world-view/runtime/entry-exit';
+import { MapChangedSinceSave } from '@open-northland/world-view/runtime/save-load/map-rules';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
-import * as codec from '../../../src/session/save-files/codec.js';
-import { createExitLatch } from '../../../src/view/runtime/entry-exit.js';
-import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/map-rules.js';
 import * as pending from '../../../src/view/runtime/save-load/pending-store.js';
 import { storePendingLoad } from '../../../src/view/runtime/save-load/pending-store.js';
 import {
@@ -28,7 +28,7 @@ vi.mock(import('../../../src/view/runtime/save-load/pending-store.js'), async (i
   ...(await importOriginal()),
   storePendingLoad: vi.fn(async () => undefined),
 }));
-vi.mock(import('../../../src/session/save-files/codec.js'), async (importOriginal) => ({
+vi.mock(import('@open-northland/world/session/save-files/codec'), async (importOriginal) => ({
   ...(await importOriginal()),
   compressSaveText: vi.fn(async () => new Uint8Array()),
 }));

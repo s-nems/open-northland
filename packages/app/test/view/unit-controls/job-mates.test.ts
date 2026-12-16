@@ -15,11 +15,11 @@ import {
 } from '@open-northland/content/catalog/jobs';
 import type { ContentSet } from '@open-northland/data';
 import type { EntityBounds } from '@open-northland/render';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import type { Pickable } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
-import type { Pickable } from '../../../src/view/picking.js';
+import { hero, settler, snapshotOf, soldier } from '../../../../world/test/support/snapshot.js';
 import { jobMateArea, jobMatesIn } from '../../../src/view/unit-controls/job-mates.js';
-import { hero, settler, snapshotOf, soldier } from '../../support/snapshot.js';
 
 const content = sandboxContent();
 const UNARMED_HERO = 1;

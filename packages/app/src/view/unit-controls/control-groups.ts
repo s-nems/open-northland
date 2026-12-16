@@ -10,7 +10,7 @@ import {
   type KeyPress,
   matchesKeyboardBinding,
 } from '@open-northland/ui/keybindings';
-import { isBuilding, isSettler, isVehicle, ownerPlayerOf } from '../../game/snapshot/index.js';
+import { isBuilding, isSettler, isVehicle, ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
 import { entityAnchor } from '../projections/entity-anchor.js';
 import { type IsUnit, selectionAfter } from './selection.js';
 

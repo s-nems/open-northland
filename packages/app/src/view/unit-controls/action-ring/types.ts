@@ -5,9 +5,9 @@ import type { ContentSet } from '@open-northland/data';
 import type { Camera } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 import type { Application } from 'pixi.js';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
-import type { CameraGestures } from '../../../hud/camera-gestures.js';
 import type { HudControls } from '../../../hud/highlights.js';
 import type { SelectionCentre } from './selection-centre.js';
 

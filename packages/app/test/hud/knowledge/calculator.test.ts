@@ -2,9 +2,10 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { JOB_SOLDIER_SWORD } from '@open-northland/content/catalog/jobs';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ARMED, keptWeapon, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
-import { ARMED, keptWeapon, spawnSettlerDirect } from '../../../src/game/sandbox/index.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
   blowResult,
@@ -29,7 +30,6 @@ import {
   HUMAN_HITPOINTS,
   landed,
 } from '../../../src/hud/knowledge/combat.js';
-import type { KnowledgeWeapon } from '../../../src/hud/knowledge/model.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { goodBySlug } from '../../../src/scenes/sandbox-queries.js';
 import {

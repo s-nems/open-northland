@@ -11,8 +11,8 @@ import {
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ownerPlayerOf } from '../../game/snapshot/index.js';
-import { clampTile, nodeBounds, pickTopAt, type Tile } from '../picking.js';
+import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import { clampTile, nodeBounds, pickTopAt, type Tile } from '@open-northland/world-view/picking';
 import { memoBySnapshot } from '../projections/index.js';
 import {
   coinDrillHighlight,

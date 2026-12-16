@@ -2,14 +2,14 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, fx, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
   keptWeapon,
   type SoldierSpawn,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

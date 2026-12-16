@@ -2,8 +2,12 @@ import { SLEEP_ATOMIC } from '@open-northland/content/catalog/atomics';
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_HEADQUARTERS } from '@open-northland/content/catalog/ids/index';
 import { cellAnchorNode, components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  ARMED,
+  placeBuiltSandboxBuilding,
+  spawnSettlerDirect,
+} from '@open-northland/world/game/sandbox/index';
 import { holdsSometimeDuring } from '../runtime.js';
 import { enemyLivingSettlers, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

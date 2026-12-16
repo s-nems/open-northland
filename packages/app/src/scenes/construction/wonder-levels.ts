@@ -8,7 +8,7 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import type { SceneDefinition, SceneStage } from '../types.js';
 
 const { Building, Health, Owner, ownerOf, Position, Stockpile, UnderConstruction } = components;

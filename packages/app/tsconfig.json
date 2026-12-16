@@ -23,6 +23,8 @@
     { "path": "../i18n" },
     { "path": "../ui" },
     { "path": "../content" },
+    { "path": "../world" },
+    { "path": "../world-view" },
     { "path": "../map-import" },
     { "path": "../editor" },
     { "path": "../editor-agent" }

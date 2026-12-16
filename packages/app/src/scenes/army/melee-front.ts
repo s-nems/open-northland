@@ -7,8 +7,8 @@ import {
   nodeOfPosition,
   type Simulation,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, type SoldierSpawn, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, type SoldierSpawn, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { createSceneSim } from '../runtime.js';
 import { blueLivingSettlers, enemyLivingSettlers } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

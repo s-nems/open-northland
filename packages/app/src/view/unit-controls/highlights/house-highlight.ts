@@ -10,7 +10,7 @@ import {
   residenceHomeOf,
   type SnapshotEntity,
   settlersIn,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { markOf } from './target-mark.js';
 
 /** A house type as the verdict reads it: `homeSize` (the original `logichomesize`, 1..5 by level) counts

@@ -11,7 +11,7 @@ import {
   SUCCESSFUL_IF,
   systems,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
@@ -21,7 +21,7 @@ import {
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
   spawnVehicleDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { enemyBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

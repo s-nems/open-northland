@@ -16,7 +16,7 @@ import {
   settlerJobType,
   settlerTribeOf,
   speciesOfComponents,
-} from '../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { isMilitaryJob, type SummaryPopulation, summaryPopulation } from './model.js';
 
 /** How a seat stands: decided by the match rules, out of people and buildings, or still playing. */

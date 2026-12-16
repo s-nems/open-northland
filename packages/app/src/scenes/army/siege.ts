@@ -1,7 +1,7 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   placeBuiltSandboxBuilding,
@@ -10,7 +10,7 @@ import {
   spawnSandboxSettler,
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { computeLifeHearts } from '../../view/projections/life-hearts.js';
 import { enemyBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

@@ -1,9 +1,9 @@
 import type { ContentSet } from '@open-northland/data';
 import { type Camera, cameraViewport, type Viewport } from '@open-northland/render';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { isVehicle, num, playedJobType } from '../../game/snapshot/index.js';
-import { soldierWeaponFamily } from '../../game/unit-kind.js';
-import type { Pickable } from '../picking.js';
+import { isVehicle, num, playedJobType } from '@open-northland/world/game/snapshot/index';
+import { soldierWeaponFamily } from '@open-northland/world/game/unit-kind';
+import type { Pickable } from '@open-northland/world-view/picking';
 
 /**
  * Screen px of slack past every screen edge, so a settler that just stepped off-screen still counts. The

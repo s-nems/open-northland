@@ -1,8 +1,8 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
 import { type Entity, entityById, type PlayerCommand, type WorldSnapshot } from '@open-northland/sim';
-import { isVehicle, num, ownerPlayerOf } from '../../../game/snapshot/index.js';
-import type { ViewerSeat } from '../../../game/viewer-seat.js';
+import { isVehicle, num, ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
 import {
   type VehicleOrder,
   type VehicleStance,

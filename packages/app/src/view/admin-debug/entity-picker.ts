@@ -6,10 +6,10 @@ import {
   type EntityBounds,
   SPRITE_CULL_MARGIN,
 } from '@open-northland/render';
+import type { SessionHost } from '@open-northland/world/session/index';
+import type { CameraController } from '@open-northland/world-view/camera/index';
+import { type Pickable, pickTopAt, screenToWorld } from '@open-northland/world-view/picking';
 import type { Application } from 'pixi.js';
-import type { SessionHost } from '../../session/index.js';
-import type { CameraController } from '../camera/index.js';
-import { type Pickable, pickTopAt, screenToWorld } from '../picking.js';
 import type { DebugTargetKind } from './actions-catalog.js';
 
 export interface AdminEntityPickerDeps {

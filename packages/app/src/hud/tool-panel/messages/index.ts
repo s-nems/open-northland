@@ -11,6 +11,7 @@ import {
   TICKS_PER_SECOND,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { diplomacyStanceText } from '@open-northland/world/game/names';
 import {
   houseOf,
   isFemale,
@@ -19,10 +20,10 @@ import {
   num,
   peaceHoldsUntilTickOf,
   type SnapshotEntity,
-} from '../../../game/snapshot/index.js';
-import type { ViewerSeat } from '../../../game/viewer-seat.js';
-import type { BuildingThumbs } from '../../dom/building-thumb.js';
-import { diplomacyStanceText, playerLabel } from '../../dom/diplomacy-window/model.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import type { BuildingThumbs } from '@open-northland/world-view/art/building-thumb';
+import { playerLabel } from '../../dom/diplomacy-window/model.js';
 import { createNoticeArt, noticeTint } from '../../dom/notices/art.js';
 import {
   createNoticeColumn,

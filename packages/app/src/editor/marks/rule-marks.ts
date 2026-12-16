@@ -9,8 +9,8 @@ import {
   type ScriptDocument,
   type Unit,
 } from '@open-northland/map-format';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import type { Tile } from '../../view/picking.js';
 import type { NodeGrid, NodeRange } from '../layers/range.js';
 import type { MapNames } from '../reading/names.js';
 import { shownLabel } from '../reading/names.js';

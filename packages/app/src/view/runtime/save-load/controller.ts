@@ -3,18 +3,26 @@ import type { MapText } from '@open-northland/data';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { diag } from '@open-northland/platform/log';
 import type { ExportSaveOptions, SaveGame } from '@open-northland/sim';
-import type { SessionHost } from '../../../session/index.js';
-import { isGzipSave, type SaveBytes, type SaveFile, saveFileOf } from '../../../session/save-files/codec.js';
-import type { ReplayCaptureFile, ReplayCaptureOptions } from '../../../session/save-files/replay.js';
-import { replaySlotKeyOf, replaySlotNameOf } from '../../../session/save-files/replay.js';
-import type { ExitLatch } from '../entry-exit.js';
+import type { SessionHost } from '@open-northland/world/session/index';
+import {
+  isGzipSave,
+  type SaveBytes,
+  type SaveFile,
+  saveFileOf,
+} from '@open-northland/world/session/save-files/codec';
+import type {
+  ReplayCaptureFile,
+  ReplayCaptureOptions,
+} from '@open-northland/world/session/save-files/replay';
+import { replaySlotKeyOf, replaySlotNameOf } from '@open-northland/world/session/save-files/replay';
+import type { ExitLatch } from '@open-northland/world-view/runtime/entry-exit';
+import { MapChangedSinceSave } from '@open-northland/world-view/runtime/save-load/map-rules';
+import type { SaveSlotInfo, SaveStore } from '@open-northland/world-view/runtime/save-load/store';
 import { evaluateSaveFile, type SaveRejection } from './evaluate.js';
 import { browserSaveDownload, type PickedSaveFile, pickedSaveOf } from './file-access.js';
 import { displayNameOf } from './list-model.js';
-import { MapChangedSinceSave } from './map-rules.js';
 import { relaunchSearch } from './relaunch.js';
 import type { ReplayStore } from './replay-store.js';
-import type { SaveSlotInfo, SaveStore } from './store.js';
 import type { SavedView } from './view-state.js';
 import { worldTokenOf } from './world-names.js';
 

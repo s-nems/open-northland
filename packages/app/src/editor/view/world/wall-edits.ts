@@ -1,5 +1,5 @@
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { num, placedPositionOf } from '../../../game/snapshot/index.js';
+import { num, placedPositionOf } from '@open-northland/world/game/snapshot/index';
 
 type Entity = WorldSnapshot['entities'][number];
 

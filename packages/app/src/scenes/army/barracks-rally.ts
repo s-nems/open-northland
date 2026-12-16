@@ -3,8 +3,8 @@ import { BUILDING_BARRACKS, BUILDING_HEADQUARTERS } from '@open-northland/conten
 import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { hexDistanceBetween, MILITARY_ROW_SPACING } from '@open-northland/data';
 import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

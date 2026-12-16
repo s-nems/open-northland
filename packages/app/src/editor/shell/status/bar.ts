@@ -10,8 +10,8 @@ import {
   setTip,
   write,
 } from '@open-northland/ui/parts/dom';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { nodeBounds } from '../../../view/picking.js';
 import { EDITOR_ZOOM_RANGE } from '../../view/camera.js';
 import { SHELL_GLYPH } from '../glyphs.js';
 import { BLOCKING_SIGN, type ProblemSummary, paintMark } from '../marks.js';

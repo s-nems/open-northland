@@ -20,6 +20,8 @@
     { "path": "packages/i18n" },
     { "path": "packages/ui" },
     { "path": "packages/content" },
+    { "path": "packages/world" },
+    { "path": "packages/world-view" },
     { "path": "packages/app" },
     { "path": "packages/app/tsconfig.bench.json" },
     { "path": "packages/ownership" },

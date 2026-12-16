@@ -6,8 +6,7 @@ import {
   halfCellToScreenY,
   type WorldRenderer,
 } from '@open-northland/render';
-import type { Application } from 'pixi.js';
-import { type CameraController, clientToScreen, screenScale } from '../../view/camera/index.js';
+import { type CameraController, clientToScreen, screenScale } from '@open-northland/world-view/camera/index';
 import {
   clientToTile,
   isHitTarget,
@@ -18,7 +17,8 @@ import {
   topTargetAt,
   worldToScreen,
   worldToTile,
-} from '../../view/picking.js';
+} from '@open-northland/world-view/picking';
+import type { Application } from 'pixi.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import type { EditorShellDeps } from '../shell/index.js';
 import type { CursorPosition } from '../shell/status/position.js';

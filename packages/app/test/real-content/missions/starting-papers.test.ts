@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PLACING_PAPER_KINDS } from '@open-northland/sim';
+import { paperOfSpecialItem } from '@open-northland/world/game/map/starting-papers';
 import { describe, expect, it } from 'vitest';
-import { paperOfSpecialItem } from '../../../src/game/map/starting-papers.js';
 import { contentDir, hasRealIr, loadContentUnderTest } from '../helpers.js';
 import { realLoweredScripts } from '../real-map-world.js';
 

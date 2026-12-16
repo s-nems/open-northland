@@ -2,8 +2,8 @@ import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { makeElevationField, tileToScreen } from '@open-northland/render';
 import { fx, components as simComponents } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf, visitCountingSnapshot } from '../../../../world/test/support/snapshot.js';
 import { entityAnchor } from '../../../src/view/projections/entity-anchor.js';
-import { type Ent, snapshotOf, visitCountingSnapshot } from '../../support/snapshot.js';
 
 const TILE_X = 4;
 const TILE_Y = 6;

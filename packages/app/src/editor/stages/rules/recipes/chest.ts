@@ -12,7 +12,7 @@ import { formatMessage } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
-import type { Tile } from '../../../../view/picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';

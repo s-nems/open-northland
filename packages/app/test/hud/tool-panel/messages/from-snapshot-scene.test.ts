@@ -11,15 +11,15 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnWorkersAtDoor,
   staffBuildingFully,
-} from '../../../../src/game/sandbox/index.js';
-import { ownerPlayerOf } from '../../../../src/game/snapshot/index.js';
+} from '@open-northland/world/game/sandbox/index';
+import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import { describe, expect, it } from 'vitest';
 import {
   createSnapshotMessageSource,
   IDLE_SWEEPS_BEFORE_MESSAGE,

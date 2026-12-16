@@ -1,6 +1,6 @@
 import type { WorldSnapshot } from '@open-northland/sim';
+import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { fixedViewerSeat, switchableViewerSeat } from '../../src/game/viewer-seat.js';
 import { createForeignFlags } from '../../src/view/foreign-flags.js';
 
 const OWN = 0;

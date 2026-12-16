@@ -7,10 +7,10 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { HeadlessClient } from '../../../net-server/test/support/headless-client.js';
 import type { Stage } from '../../../net-server/test/support/session-run.js';
 import { VirtualClock, VirtualNetwork } from '../../../net-server/test/support/virtual-network.js';
+import { canonicalEntities } from '../../../world/test/support/session-worker/canonical-entities.js';
 import { buildRelayedMapWorld, type MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
 import { assemblePacedRoom, PacedStage } from '../support/net-worker/paced-stage.js';
 import { WorkerHeadlessClient } from '../support/net-worker/worker-headless-client.js';
-import { canonicalEntities } from '../support/session-worker/canonical-entities.js';
 import { bundleTestWorker } from '../support/session-worker/start-worker.js';
 
 /**

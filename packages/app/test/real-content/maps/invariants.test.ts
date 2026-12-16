@@ -18,8 +18,8 @@ import {
 } from '@open-northland/data';
 import { MetaDocument } from '@open-northland/map-format';
 import { buildTerrainGraph, components, findPath, type NodeId, systems } from '@open-northland/sim';
+import { newWorldSim } from '@open-northland/world/game/world/build';
 import { describe, expect, it } from 'vitest';
-import { newWorldSim } from '../../../src/game/world/build.js';
 import {
   hasRealIr,
   loadContentUnderTest,

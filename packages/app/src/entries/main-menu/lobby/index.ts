@@ -1,11 +1,11 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { isMultiplayerMapType } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
-import { mapOreYield } from '../../../game/match/session-rules.js';
-import { drawSessionSeed } from '../../../game/match/session-url.js';
+import { mapOreYield } from '@open-northland/world/game/match/session-rules';
+import { drawSessionSeed } from '@open-northland/world/game/match/session-url';
+import type { EditorReturn } from '@open-northland/world-view/address/editor-address';
+import { targetSearch } from '@open-northland/world-view/target-search';
 import type { LaunchEntry } from '../../../launch.js';
-import type { EditorReturn } from '../../../view/address/editor-address.js';
-import { targetSearch } from '../../../view/target-search.js';
 import { mapItemLineup, seatStanceReader } from '../lineup/model.js';
 import { lineupRoster, lineupTitle, relationLine } from '../lineup/view.js';
 import { mapModePanel } from '../lobby-controls/mode.js';

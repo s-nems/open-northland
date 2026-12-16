@@ -1,7 +1,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
-import { isReportDialog } from '../../../diag/report/dialog.js';
+import { isReportDialog } from '@open-northland/world-view/diag/report/dialog';
 import { KICK_COUNTDOWN_MS, type NetLinkLoss } from '../../network/model.js';
 
 const MS_PER_SECOND = 1000;

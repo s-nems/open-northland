@@ -1,6 +1,6 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { components, type Simulation } from '@open-northland/sim';
-import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
+import { placeBuiltSandboxBuilding } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const HEALTH = [100, 82, 60, 30, 8] as const;

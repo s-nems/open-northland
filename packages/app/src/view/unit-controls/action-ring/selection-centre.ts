@@ -1,6 +1,6 @@
 import { tileToScreen } from '@open-northland/render';
 import { entityById, ONE, type WorldSnapshot } from '@open-northland/sim';
-import { isSettler, positionOf, standingEntity } from '../../../game/snapshot/index.js';
+import { isSettler, positionOf, standingEntity } from '@open-northland/world/game/snapshot/index';
 
 /** A centroid in world px, with the selected ids. */
 export interface SelectionCentre {

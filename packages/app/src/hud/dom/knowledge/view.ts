@@ -2,14 +2,24 @@ import { messages } from '@open-northland/i18n';
 import type { ArticleGroup } from '@open-northland/i18n/knowledge/article';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, write } from '@open-northland/ui/parts/dom';
-import { PRIMARY_TRIBE } from '../../../game/rules.js';
+import { PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
+import type {
+  KnowledgeContext,
+  KnowledgeDeps,
+  KnowledgeTarget,
+  KnowledgeView,
+} from '@open-northland/world-view/knowledge/context';
+import type {
+  EntryKind,
+  EntryRef,
+  KnowledgeTab,
+  KnowledgeTree,
+} from '@open-northland/world-view/knowledge/model';
 import { loadArticles } from '../../knowledge/articles.js';
 import { treeHolds } from '../../knowledge/lanes.js';
-import type { EntryKind, EntryRef, KnowledgeTab, KnowledgeTree } from '../../knowledge/model.js';
 import { entrySearchItems, type SearchItem, searchItems } from '../../knowledge/search.js';
-import { tribeEmblem } from '../tribe-emblems.js';
 import { articleGroups, CALCULATOR_ARTICLE, renderArticle } from './articles/view.js';
-import type { KnowledgeContext, KnowledgeDeps, KnowledgeTarget, KnowledgeView } from './context.js';
 import { ENCYCLOPEDIA_LIST_SCROLL, firstEntry, renderEncyclopedia } from './entries/encyclopedia.js';
 import {
   createTreeView,

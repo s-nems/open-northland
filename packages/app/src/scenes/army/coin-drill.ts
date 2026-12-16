@@ -6,7 +6,7 @@ import {
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { buildingStock, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

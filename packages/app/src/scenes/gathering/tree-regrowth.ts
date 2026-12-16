@@ -6,7 +6,7 @@ import {
   placeResourceNode,
   resourceSpecFor,
   spawnBoundGatherer,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const WIDTH = 24;

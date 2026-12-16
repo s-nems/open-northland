@@ -1,8 +1,8 @@
 import { SIGNAL_BURST, SIGNAL_REFILL_MS } from '@open-northland/net-protocol';
 import type { MousePress } from '@open-northland/ui/keybindings';
+import type { Tile } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
 import { createMapPingController } from '../../../src/view/map-ping/controller.js';
-import type { Tile } from '../../../src/view/picking.js';
 
 const AT: Tile = { col: 12, row: 30 };
 const NO_MODS = { ctrlKey: false, shiftKey: false, altKey: false, metaKey: false };

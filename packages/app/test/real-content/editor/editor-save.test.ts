@@ -25,12 +25,12 @@ import {
   ScriptDocument,
   subMapDocumentSuffix,
 } from '@open-northland/map-format';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openMapForEditing } from '../../../src/editor/save/open.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
-import { mapSession } from '../../../src/game/match/session-url.js';
-import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { directLink, storeRevision, watchedStorage } from '../../editor/save/support.js';
 import {
   contentDir,

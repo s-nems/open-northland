@@ -18,10 +18,10 @@ import {
   type VehicleView,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { spawnSettlerDirect } from '../../../../src/game/sandbox/index.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import { buildUnitPanelModel, type UnitPanelModelContext } from '../../../../src/hud/details-panel/index.js';
 import type {
   VehicleCrewModel,

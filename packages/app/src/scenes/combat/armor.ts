@@ -2,7 +2,7 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { CIVILIZATIONS } from '@open-northland/content/catalog/civilizations';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, fx, systems } from '@open-northland/sim';
-import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

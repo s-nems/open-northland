@@ -1,8 +1,8 @@
 import { RelayClient } from '@open-northland/net-client';
 import { DESCRIPTOR_WORLD } from '@open-northland/net-protocol';
+import { clientTimeScale } from '@open-northland/world/session/worker/net-serve';
 import { expect, it } from 'vitest';
 import { createSceneSim, SCENES } from '../../src/scenes/index.js';
-import { clientTimeScale } from '../../src/session/worker/net-serve.js';
 import { SANDBOX_SESSION } from '../support/net-worker/in-process-relay.js';
 
 /** The network worker's clock scale against its client's pace, with no worker and no wall clock. */

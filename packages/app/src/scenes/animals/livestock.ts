@@ -2,14 +2,17 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_ANIMAL_FARM } from '@open-northland/content/catalog/ids/index';
 import { JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ANIMAL_TRIBE_CATTLE, ANIMAL_TRIBE_SHEEP } from '../../game/sandbox/content/catalog/animals.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  ANIMAL_TRIBE_CATTLE,
+  ANIMAL_TRIBE_SHEEP,
+} from '@open-northland/world/game/sandbox/content/catalog/animals';
 import {
   buildingDoorNode,
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
   spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { computeLifeHearts } from '../../view/projections/life-hearts.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

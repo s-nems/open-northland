@@ -1,15 +1,15 @@
 import { JOB_CIVILIST, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import type { TargetMark } from '@open-northland/render';
 import { type Command, fx, ONE, systems } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { pickHint } from '../../../src/view/unit-controls/action-hint/pick-hint.js';
 import type { PlanHint } from '../../../src/view/unit-controls/action-hint/plan-hint.js';
 import { createAnsweredOrders } from '../../../src/view/unit-controls/orders/answered.js';
 import type { UnitOrderController } from '../../../src/view/unit-controls/orders/controller.js';
 import { createPickModeController } from '../../../src/view/unit-controls/pick-mode.js';
 import { NO_TARGETS } from '../../support/pick-mode.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 /** The action ring's "assign learning place" reaches both learning houses, standing or still foundations:
  *  a barracks drills at once, a school opens its course dialog, since the course is the player's choice. */

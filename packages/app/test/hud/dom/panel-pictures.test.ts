@@ -84,7 +84,7 @@ describe('still pictures', () => {
   });
 
   it('draws a building once per look and size, and shows the kept picture after', async () => {
-    const { createBuildingThumbs } = await import('../../../src/hud/dom/building-thumb.js');
+    const { createBuildingThumbs } = await import('@open-northland/world-view/art/building-thumb');
     const thumbs = createBuildingThumbs(sheet(), lookOf);
     const shown = (look: number, box: number): string | undefined => {
       const { image, attributes } = slot();
@@ -109,7 +109,7 @@ describe('still pictures', () => {
     vi.doMock('../../../src/hud/figures/vehicle-fit.js', () => ({
       growFigureBounds: () => ({ minX: 0, maxX: 10, minY: 0, maxY: 20 }),
     }));
-    const { createBuildingThumbs } = await import('../../../src/hud/dom/building-thumb.js');
+    const { createBuildingThumbs } = await import('@open-northland/world-view/art/building-thumb');
     const { createNationEmblems } = await import('../../../src/hud/dom/diplomacy-window/emblems.js');
     const frames = { draw: () => drawn++ };
     const thumbs = createBuildingThumbs(sheet(), lookOf);

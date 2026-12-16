@@ -1,11 +1,11 @@
 import { type Command, fx, ONE, systems } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../src/view/unit-controls/orders/answered.js';
 import type { UnitOrderController } from '../../../src/view/unit-controls/orders/controller.js';
 import { createPickModeController } from '../../../src/view/unit-controls/pick-mode.js';
 import { NO_TARGETS } from '../../support/pick-mode.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 /** The settler panel's workplace pick for a flag trade: a lit building employs the gatherer, any other
  *  spot plants its flag there, and a gatherer holding a post leaves it for the flag. */

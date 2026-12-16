@@ -1,8 +1,14 @@
 import { contentLookups } from '@open-northland/content/lookups';
 import { entityById, MAX_UNIT_ORDER_MEMBERS, ONE, systems } from '@open-northland/sim';
-import { buildingTypeOf, isSettler, isVehicle, num, ownerPlayerOf } from '../../../game/snapshot/index.js';
-import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
-import type { Tile } from '../../picking.js';
+import {
+  buildingTypeOf,
+  isSettler,
+  isVehicle,
+  num,
+  ownerPlayerOf,
+} from '@open-northland/world/game/snapshot/index';
+import { ownedByAnotherSeat, pickableSeat } from '@open-northland/world/game/viewer-seat';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { DoorMarkerHit } from '../click-hits.js';
 import type { FormationUnit } from '../orders/formation.js';
 import type { RightClickContext, RightClickHit, RightClickMods } from './context.js';

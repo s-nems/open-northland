@@ -2,7 +2,7 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_HOME_00 } from '@open-northland/content/catalog/ids/index';
 import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Entity, type Simulation, setupCommand } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
@@ -10,7 +10,7 @@ import {
   type SandboxPerson,
   spawnSandboxSettler,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

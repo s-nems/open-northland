@@ -1,6 +1,6 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { escapeHtml } from '@open-northland/ui/parts/dom';
-import type { MissionInfoRow } from '../../../game/map/info-lines.js';
+import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
 
 /** Shared by the slip and the book; reaching a counter's target does not complete a script goal. */
 export function infoRowsMarkup(rows: readonly MissionInfoRow[]): string {

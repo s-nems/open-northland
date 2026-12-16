@@ -9,14 +9,14 @@ import {
   isFinishedBuilding,
   isPlayerControllable,
   isSettler,
+  liveAmounts,
   ownerPlayerOf,
   placedPositionOf,
   positionOf,
   type SnapshotEntity,
   settlerExperienceOf,
   settlerIdentityOf,
-} from '../../../game/snapshot/index.js';
-import { liveAmounts } from '../../../hud/details-panel/model/building-materials.js';
+} from '@open-northland/world/game/snapshot/index';
 
 /** The slice of a building type the gate reads. */
 type BuildingInfo = Pick<BuildingType, 'kind' | 'workers'>;

@@ -13,8 +13,13 @@ import {
   SnapshotMirror,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { changedFacts, WorldFactsReader } from '../src/session/worker/facts.js';
-import type { FromWorker, TickBatch, TickRecord, WorldFacts } from '../src/session/worker/protocol.js';
+import { changedFacts, WorldFactsReader } from '@open-northland/world/session/worker/facts';
+import type {
+  FromWorker,
+  TickBatch,
+  TickRecord,
+  WorldFacts,
+} from '@open-northland/world/session/worker/protocol';
 import { type AppFrameIndexReader, FRAME_INDEX_READERS } from '../src/view/projections/frame-indexes.js';
 import { boolEnv, intEnv } from './knobs.js';
 import { DeltaBreakdown } from './mirror-breakdown.js';

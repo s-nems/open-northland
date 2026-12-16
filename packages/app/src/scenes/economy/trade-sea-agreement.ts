@@ -14,8 +14,8 @@ import {
   SUCCESSFUL_IF,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { placeBuiltSandboxBuilding } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 import { POST_MISSION_ID, sceneTrader, stockOf, TRADER_NATION } from './trade.js';
 import {

@@ -27,9 +27,9 @@ import {
 } from '@open-northland/content/catalog/jobs';
 import { messages } from '@open-northland/i18n';
 import type { EntitySnapshot } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { vehicleLabel } from '@open-northland/world/game/technology';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { vehicleLabel } from '../../../../src/game/technology.js';
 import { createProductSelectionCache } from '../../../../src/hud/details-panel/model/settler-work.js';
 import {
   type ResidentsProjectionContext,

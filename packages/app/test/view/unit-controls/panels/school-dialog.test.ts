@@ -1,10 +1,10 @@
 import { JOB_COLLECTOR, JOB_JOINER } from '@open-northland/content/catalog/jobs';
 import { professionGoods } from '@open-northland/content/catalog/professions';
 import { MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type { ChoiceGroup } from '../../../../src/hud/dom/choice-window.js';
-import { snapshotOf } from '../../../support/snapshot.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 const choice = vi.hoisted(() => ({

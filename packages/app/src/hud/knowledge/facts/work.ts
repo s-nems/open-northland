@@ -26,8 +26,8 @@ import {
   TRADE_ROUTE_HOUSES,
   WALK_RANGE_NODES,
 } from '@open-northland/sim';
+import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { STAR_FULL, STAR_TIER_STEP } from '../../../view/projections/experience-stars.js';
-import type { KnowledgeBase } from '../model.js';
 import {
   buildingOf,
   clipOf,

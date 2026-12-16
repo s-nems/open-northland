@@ -4,21 +4,21 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
-import type { LaunchEntry } from '../../../launch.js';
-import { decodeSaveText, type SaveBytes } from '../../../session/save-files/codec.js';
+import { decodeSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import {
   parseReplayDocument,
   type ReplayDocument,
   replayRefusalOn,
   replaySlotKeyOf,
   replaySlotNameOf,
-} from '../../../session/save-files/replay.js';
+} from '@open-northland/world/session/save-files/replay';
+import type { SaveSlotInfo, SaveStore } from '@open-northland/world-view/runtime/save-load/store';
+import { targetSearch } from '@open-northland/world-view/target-search';
+import type { LaunchEntry } from '../../../launch.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
 import { storePendingReplay } from '../../../view/runtime/save-load/pending-store.js';
 import type { ReplaySlotInfo } from '../../../view/runtime/save-load/replay-store.js';
 import { browserReplayStore } from '../../../view/runtime/save-load/replay-store.js';
-import type { SaveSlotInfo, SaveStore } from '../../../view/runtime/save-load/store.js';
-import { targetSearch } from '../../../view/target-search.js';
 import { node } from '../dom.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';

@@ -14,19 +14,19 @@ import { diag } from '@open-northland/platform/log';
 import { tintParam, weatherParam } from '@open-northland/platform/url-params';
 import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
-import type { PresentationPack } from '../../presentation/pack.js';
-import type { SessionHost } from '../../session/index.js';
-import { forEachBareNode } from '../../view/map-objects/footprint-clearing.js';
-import { ambientCreatureSprites } from '../../view/map-objects/landscape.js';
-import { standingLooks } from '../../view/runtime/world/sheet.js';
+import type { SessionHost } from '@open-northland/world/session/index';
+import { forEachBareNode } from '@open-northland/world-view/map-objects/footprint-clearing';
+import { ambientCreatureSprites } from '@open-northland/world-view/map-objects/landscape';
+import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
+import { standingLooks } from '@open-northland/world-view/runtime/world/sheet';
 import {
   mountScriptTints,
   type ScriptTints,
   scriptLightKey,
   worldCanShowNight,
-} from '../../view/script/tints.js';
-import { readStoredSettings } from '../../view/settings/store.js';
-import { createWeatherFeed } from '../../view/weather-feed.js';
+} from '@open-northland/world-view/script/tints';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
+import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import type { DrawnLandscape } from './landscape.js';
 import type { EditorWorld } from './world/build.js';
 import type { EditorWorldRequest } from './world/rebuild.js';

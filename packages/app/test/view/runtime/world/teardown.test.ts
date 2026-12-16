@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import type { WorldRenderer } from '@open-northland/render';
+import type { CameraController } from '@open-northland/world-view/camera/index';
 import type { Application } from 'pixi.js';
 import { expect, it } from 'vitest';
 import { createEditorHold } from '../../../../src/editor/shell/hold.js';
-import type { CameraController } from '../../../../src/view/camera/index.js';
 import { createWorldTeardown } from '../../../../src/view/runtime/world/teardown.js';
 
 it('tears a world down once and answers the canvas that took its place', () => {

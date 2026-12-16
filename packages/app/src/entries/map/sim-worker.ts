@@ -1,6 +1,6 @@
-import { captureWorkerFaults, type FaultScope } from '../../session/worker/fault-capture.js';
-import { endpointPort, type MessageEndpoint } from '../../session/worker/port.js';
-import { serveSession } from '../../session/worker/serve.js';
+import { captureWorkerFaults, type FaultScope } from '@open-northland/world/session/worker/fault-capture';
+import { endpointPort, type MessageEndpoint } from '@open-northland/world/session/worker/port';
+import { serveSession } from '@open-northland/world/session/worker/serve';
 import { buildMapWorkerWorld } from './world-inputs.js';
 
 // A dedicated worker's global scope posts and listens as its `Worker` does from the other side; the

@@ -2,6 +2,7 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { type DropdownEntry, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { createSegmented } from '@open-northland/ui/parts/segmented';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import {
   type BlowResult,
   type CalculatorState,
@@ -10,7 +11,6 @@ import {
   type TargetKind,
 } from '../../../../knowledge/calculator.js';
 import { formatFactNumber } from '../../../../knowledge/facts/reader.js';
-import type { KnowledgeContext } from '../../context.js';
 import {
   armourDropdown,
   checkbox,

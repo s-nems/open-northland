@@ -4,8 +4,8 @@ import { JOB_BUILDER, JOB_CIVILIST } from '@open-northland/content/catalog/jobs'
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
 import type { MissionDefinition, MissionResultOp, MissionScript, Simulation } from '@open-northland/sim';
 import { components, SUCCESSFUL_IF, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

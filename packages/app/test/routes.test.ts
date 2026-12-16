@@ -1,5 +1,6 @@
+import type { RouteId } from '@open-northland/world-view/platform/route';
 import { describe, expect, it } from 'vitest';
-import { type RouteId, routeFor } from '../src/routes.js';
+import { routeFor } from '../src/routes.js';
 
 /**
  * The URL dispatch decision alone. Awaiting the `load()` thunks would work but costs roughly ten

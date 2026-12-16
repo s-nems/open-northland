@@ -1,11 +1,11 @@
 import { entrySearch } from '@open-northland/platform/url-params';
 import type { SaveGame } from '@open-northland/sim';
-import { reloadDocument } from '../../platform/navigation-guard.js';
+import { reloadDocument } from '@open-northland/world-view/platform/navigation-guard';
+import { browserSaveStore } from '@open-northland/world-view/runtime/save-load/store-browser';
 import { type SaveLoadDeps, type SaveLoadSession, saveLoadSession } from './controller.js';
 import { browserSaveDownload, pickSaveFile } from './file-access.js';
 import { storePendingLoad } from './pending-store.js';
 import { browserReplayStore } from './replay-store.js';
-import { browserSaveStore } from './store-browser.js';
 
 export { type StagedSession, takeStagedSession } from './boot.js';
 export type { LoadOutcome, SaveLoadSession, SaveOutcome } from './controller.js';

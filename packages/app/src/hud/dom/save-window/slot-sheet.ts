@@ -2,13 +2,13 @@ import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setTip } from '@open-northland/ui/parts/dom';
 import { foldText } from '@open-northland/ui/parts/name-search';
+import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import { formatPlaytime, formatSavedAgo, formatSavedAt } from '../../../view/runtime/save-load/list-model.js';
 import {
   type Playthrough,
   playthroughsOf,
   type RunningWorld,
 } from '../../../view/runtime/save-load/playthroughs.js';
-import type { SaveSlotInfo } from '../../../view/runtime/save-load/store.js';
 import type { WorldNameOf } from '../../../view/runtime/save-load/world-names.js';
 
 export interface SlotSheetOptions {

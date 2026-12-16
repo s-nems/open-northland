@@ -10,11 +10,10 @@ import {
   type TileBox,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { gearTalliesOf } from '../../../src/game/assistant-shortages.js';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { workerRoleOf } from '../../../src/game/sandbox/worker-roles.js';
-import { entitiesUnder, idsGroupedBy, idsWhere } from '../../../src/game/snapshot/id-index.js';
+import { gearTalliesOf } from '@open-northland/world/game/assistant-shortages';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { workerRoleOf } from '@open-northland/world/game/sandbox/worker-roles';
+import { entitiesUnder, idsGroupedBy, idsWhere } from '@open-northland/world/game/snapshot/id-index';
 import {
   actorsOf,
   builderCrewSize,
@@ -39,11 +38,13 @@ import {
   staffOf,
   supplyRunsTo,
   trainingOccupancyOf,
-} from '../../../src/game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { MinimapDotContext } from '@open-northland/world-view/minimap/dots';
+import { DEFAULT_MINIMAP_FILTERS, withAllMinimapLayers } from '@open-northland/world-view/minimap/filters';
+import { describe, expect, it } from 'vitest';
+import { forEachMinimapDot, NO_PEOPLE } from '../../../../world-view/test/support/minimap-plot.js';
 import { buildingPeersOf, ownedBuildingsOfType } from '../../../src/hud/details-panel/model/building.js';
 import { raisingCrew, shelteringIn } from '../../../src/hud/details-panel/model/building-staff.js';
-import type { MinimapDotContext } from '../../../src/hud/minimap/dots.js';
-import { DEFAULT_MINIMAP_FILTERS, withAllMinimapLayers } from '../../../src/hud/minimap/filters.js';
 import { armyTalliesOf } from '../../../src/hud/summary/standings.js';
 import { restingBuildingsOf } from '../../../src/hud/tool-panel/messages/workshop-stalls.js';
 import { createSceneSim, getScene } from '../../../src/scenes/index.js';
@@ -58,7 +59,6 @@ import { computeLifeHearts, type LifeHeartInputs } from '../../../src/view/proje
 import { computeSettlerBubbles } from '../../../src/view/projections/settler-bubbles.js';
 import { ownRoadSiteAt } from '../../../src/view/runtime/own-road-sites.js';
 import { builderSitesOf } from '../../../src/view/unit-controls/highlights/own-building-picks.js';
-import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
 
 /** Each staff member's role by the job he stores, which the fixtures' settlers are played as. */
 const storedRoleOf: StaffRoleOf = (member) => {

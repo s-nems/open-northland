@@ -7,7 +7,7 @@ import { BobsIndex, type BobsIndexEntry } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { AtlasManifest } from '@open-northland/render';
-import { el, mountMessage, pageInnerStyle, pageRootStyle } from '../view/overlay.js';
+import { el, mountMessage, pageInnerStyle, pageRootStyle } from '@open-northland/world-view/overlay';
 
 /**
  * The `?icons` gallery: one decoded bob atlas at a time as a grid of frames labelled by frame index, so

@@ -9,14 +9,14 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER, JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { ANIMAL_TRIBE_SHEEP } from '../../../src/game/sandbox/content/catalog/animals.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ANIMAL_TRIBE_SHEEP } from '@open-northland/world/game/sandbox/content/catalog/animals';
 import {
   placeBuiltSandboxBuilding,
   placeResourceNode,
   spawnWorkersAtDoor,
-} from '../../../src/game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
+import { describe, expect, it } from 'vitest';
 import { SNAPSHOT_SWEEP_INTERVAL_TICKS } from '../../../src/hud/tool-panel/messages/from-snapshot.js';
 import { PRODUCTION_STALL_GRACE_TICKS } from '../../../src/hud/tool-panel/messages/workshop-stalls.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';

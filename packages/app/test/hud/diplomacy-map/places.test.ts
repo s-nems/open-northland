@@ -2,6 +2,7 @@ import type { FogGhost, RememberedMarkers } from '@open-northland/render';
 import { FOG_MODE, FOG_STATE, type FogView, fx } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import {
   knownBuildings,
   type LabelBox,
@@ -11,7 +12,6 @@ import {
   settlementsOf,
   spreadLabels,
 } from '../../../src/hud/diplomacy-map/places.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const MAP_CELLS = 8;
 const VIEWER = 0;

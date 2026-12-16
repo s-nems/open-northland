@@ -1,7 +1,7 @@
 import type { SignalNode } from '@open-northland/net-protocol';
 import { MAP_PING_MS, type MapPing } from '@open-northland/render';
-import { MINIMAP_PLAYER_COLOURS } from '../../hud/minimap/palette.js';
-import { teamColour } from '../accessibility/team-colour.js';
+import { teamColour } from '@open-northland/world-view/accessibility/team-colour';
+import { MINIMAP_PLAYER_COLOURS } from '@open-northland/world-view/minimap/palette';
 
 /** A relayed game's ping link: what the runtime sends to its allies and hears from them. */
 export interface NetSignalSource {

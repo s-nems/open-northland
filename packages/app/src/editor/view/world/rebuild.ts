@@ -25,7 +25,7 @@ import {
   releaseStepCaches,
   type Simulation,
 } from '@open-northland/sim';
-import { patchedWorldTerrain, type WorldTerrain } from '../../../game/world/map-world.js';
+import { patchedWorldTerrain, type WorldTerrain } from '@open-northland/world/game/world/map-world';
 import { buildEditorWorld, type EditorWorld } from './build.js';
 import { createKeptWorlds, type WorldDocuments } from './kept-worlds.js';
 import { samePlain } from './same-plain.js';

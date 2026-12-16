@@ -1,6 +1,6 @@
 import { type Entity, playerCommand, TRADE_LIMIT_NONE } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { tradePanelModel } from '../../../src/hud/details-panel/model/trade.js';
 import { sceneTrader } from '../../../src/scenes/economy/trade.js';
 import {

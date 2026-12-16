@@ -7,8 +7,9 @@ import {
   type HypertextBook,
 } from '@open-northland/data';
 import type { MapViewTarget } from '@open-northland/render';
-import type { MissionInfoRow } from '../../../game/map/info-lines.js';
-import type { MissionBriefingAnswer, MissionReader } from '../../../game/map/mission-brief.js';
+import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
+import type { MissionBriefingAnswer, MissionReader } from '@open-northland/world/game/map/mission-brief';
+import type { MissionHumanLookup } from '@open-northland/world-view/mission-book/user-icons';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
 import {
   type BookReading,
@@ -22,15 +23,14 @@ import {
 import { GoalMarks } from './goal-marks.js';
 import { createGoalSlip, type GoalSlip, type GoalSlipDeps } from './goal-slip.js';
 import { ShownPages } from './shown-pages.js';
-import type { MissionHumanLookup } from './user-icons.js';
 import type { BriefingVoicePlayer } from './voice-row.js';
 
 export type { BriefingViewTarget } from '@open-northland/data';
+export type { MissionHumanLookup } from '@open-northland/world-view/mission-book/user-icons';
 export type { BookView, MissionBookTranslation } from './book-window.js';
-export type { MissionHumanLookup } from './user-icons.js';
 export type { BriefingVoicePlayer, BriefingVoiceState } from './voice-row.js';
 
-import type { CameraGestures } from '../../camera-gestures.js';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 
 /** What a world without a mission reader shows: the book's empty page and no goals. */
 export const NO_MISSION: MissionReader = {

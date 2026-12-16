@@ -3,10 +3,10 @@
 import * as mapsIndex from '@open-northland/content/map/maps-index';
 import { messages } from '@open-northland/i18n';
 import { exportSaveGame, type SaveGame, serializeSaveGame } from '@open-northland/sim';
+import { runDemoWorld } from '@open-northland/world/game/world/index';
+import * as storeBrowser from '@open-northland/world-view/runtime/save-load/store-browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { loadScreen } from '../../../../src/entries/main-menu/saves/load-screen.js';
-import { runDemoWorld } from '../../../../src/game/world/index.js';
-import * as storeBrowser from '../../../../src/view/runtime/save-load/store-browser.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 
 /** The rules fingerprint the forest map is listed with, and one it had before an edit. */

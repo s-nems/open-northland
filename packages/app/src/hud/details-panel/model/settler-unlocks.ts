@@ -1,9 +1,10 @@
 import { professionDefForJob } from '@open-northland/content/catalog/professions';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { isFighterTarget, unmetGoodRequirement } from '../../../game/profession-unlocks.js';
-import { num, settlerExperienceOf, settlerLearnedOf } from '../../../game/snapshot/index.js';
-import { type Comp, goodLabel, jobDisplayName, type UnitPanelModelContext } from './context.js';
+import { jobDisplayName } from '@open-northland/world/game/names';
+import { isFighterTarget, unmetGoodRequirement } from '@open-northland/world/game/profession-unlocks';
+import { num, settlerExperienceOf, settlerLearnedOf } from '@open-northland/world/game/snapshot/index';
+import { type Comp, goodLabel, type UnitPanelModelContext } from './context.js';
 import { experienceLabel } from './settler.js';
 
 /** One upcoming-unlock row: progress toward a `needforjob` or `needforgood` threshold. */

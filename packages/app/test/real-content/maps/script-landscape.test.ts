@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { NEUTRAL_TINT, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
+import { resolveMissionScript } from '@open-northland/world/game/world/mission-script';
+import { scriptLandscapeTypes } from '@open-northland/world/game/world/script-landscape';
 import { describe, expect, it } from 'vitest';
-import { resolveMissionScript } from '../../../src/game/world/mission-script.js';
-import { scriptLandscapeTypes } from '../../../src/game/world/script-landscape.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 import { realLoweredScripts } from '../real-map-world.js';
 

@@ -12,8 +12,8 @@ import {
   systems,
 } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { resourceCommand } from '../../game/sandbox/place/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { resourceCommand } from '@open-northland/world/game/sandbox/place/index';
 import { type AdminPanel, createAdminPanel } from '../../hud/dom/admin-panel/index.js';
 import type { AdminSkills, AdminWorldState, FogMapKey } from '../../hud/dom/admin-panel/model.js';
 import { UNLIMITED_GAME_SPEED } from '../../hud/tool-panel/game-speed.js';

@@ -1,9 +1,9 @@
 import type { Entity, SimEvent } from '@open-northland/sim';
+import type { HouseLooks } from '@open-northland/world/game/snapshot/house';
 import { describe, expect, it } from 'vitest';
-import type { HouseLooks } from '../../../src/game/snapshot/house.js';
+import { building, snapshotOf } from '../../../../world/test/support/snapshot.js';
+import { testSight } from '../../../../world-view/test/support/sight.js';
 import { bindStaticLayer, type HarvestableSpawn } from '../../../src/view/map-objects/static-layer.js';
-import { testSight } from '../../support/sight.js';
-import { building, snapshotOf } from '../../support/snapshot.js';
 
 /** The static layer's two sim bindings composed: a harvestable's quad belongs to the handover, so a
  *  building standing on a bush leaves the bush to the sim's razing rather than clearing it as scenery. */

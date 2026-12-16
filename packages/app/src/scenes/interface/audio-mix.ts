@@ -10,7 +10,7 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   placeBuiltSandboxBuilding,
@@ -21,8 +21,8 @@ import {
   spawnBoundGatherer,
   spawnSettlerDirect,
   staffBuildingFully,
-} from '../../game/sandbox/index.js';
-import { ownerPlayerOf } from '../../game/snapshot/base.js';
+} from '@open-northland/world/game/sandbox/index';
+import { ownerPlayerOf } from '@open-northland/world/game/snapshot/base';
 import { GATHERER_BY_GOOD, VILLAGE, WAREHOUSE_IDS } from '../sandbox/placements.js';
 import { membersOf } from '../sandbox-queries.js';
 import type { SceneDefinition, SceneStage, StageOrder } from '../types.js';

@@ -1,12 +1,12 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import type { RelayLinkEvents } from '@open-northland/net-client';
 import { type ClientMessage, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
+import type { FromNetWorker, ToNetWorker } from '@open-northland/world/session/worker/net-protocol';
+import { serveRelay } from '@open-northland/world/session/worker/net-serve';
+import type { SessionPort } from '@open-northland/world/session/worker/port';
 import { describe, expect, it, vi } from 'vitest';
 import { NetworkConnection } from '../../src/net/connection.js';
 import { deliveredMatchEnd } from '../../src/net/net-worker-client.js';
-import type { FromNetWorker, ToNetWorker } from '../../src/session/worker/net-protocol.js';
-import { serveRelay } from '../../src/session/worker/net-serve.js';
-import type { SessionPort } from '../../src/session/worker/port.js';
 
 const ENDED_TICK = 50;
 const NICK = 'Ania';

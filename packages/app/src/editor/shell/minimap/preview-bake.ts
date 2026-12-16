@@ -8,7 +8,7 @@ import {
   type MinimapPatchBaker,
   pictureBands,
   RGBA,
-} from '../../../hud/minimap/bake.js';
+} from '@open-northland/world-view/minimap/bake';
 
 /** The map's terrain as the game's lists show a map without a picture of its own. */
 export interface PreviewBake {

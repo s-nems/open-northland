@@ -2,9 +2,10 @@ import type { UiCue } from '@open-northland/audio';
 import { VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { halfCellToScreen } from '@open-northland/render';
 import { type Command, fx, type WorldSnapshot } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import type { Pickable } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
-import type { Pickable } from '../../../src/view/picking.js';
+import { snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../src/view/unit-controls/orders/answered.js';
 import { createUnitOrderController } from '../../../src/view/unit-controls/orders/controller.js';
 import type { VehicleOrderController } from '../../../src/view/unit-controls/orders/vehicle.js';
@@ -13,7 +14,6 @@ import type { DockLanding } from '../../../src/view/unit-controls/right-click/co
 import type { ShipPinPlan } from '../../../src/view/unit-controls/right-click/vehicles.js';
 import { createUnitSelection } from '../../../src/view/unit-controls/selection.js';
 import { NO_TARGETS } from '../../support/pick-mode.js';
-import { snapshotOf } from '../../support/snapshot.js';
 import { STILL_CAMERA } from '../../support/still-camera.js';
 
 /** An armed pick's aim names what its press does at the point: the label reads the aim, the press

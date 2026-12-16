@@ -2,7 +2,8 @@ import { jobCanPray } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { indoorHouseOf } from '@open-northland/render';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { givenNameOf, isRenamable, settlerName } from '../../../game/character-names/index.js';
+import { givenNameOf, isRenamable, settlerName } from '@open-northland/world/game/character-names/index';
+import { jobDisplayName } from '@open-northland/world/game/names';
 import {
   childAgeYearsOf,
   childOrderWaitOf,
@@ -18,15 +19,14 @@ import {
   regeneratesInWorld,
   type SnapshotEntity,
   stanceModeOf,
-} from '../../../game/snapshot/index.js';
-import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
+} from '@open-northland/world/game/snapshot/index';
+import { ownedByAnotherSeat, pickableSeat } from '@open-northland/world/game/viewer-seat';
 import type { PanelBar } from './bars.js';
 import {
   type Comp,
   foreignOwnerLine,
   goodDef,
   goodLabel,
-  jobDisplayName,
   playedJobIn,
   type UnitPanelModelContext,
 } from './context.js';

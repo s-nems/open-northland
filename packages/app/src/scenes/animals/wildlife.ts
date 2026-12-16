@@ -16,7 +16,7 @@ import {
   ANIMAL_TRIBE_STAGS,
   ANIMAL_TRIBE_WOLVES,
   buildSandboxAnimals,
-} from '../../game/sandbox/content/catalog/animals.js';
+} from '@open-northland/world/game/sandbox/content/catalog/animals';
 import { settlersOfTribe } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

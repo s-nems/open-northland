@@ -1,7 +1,7 @@
+import { mapSession } from '@open-northland/world/game/match/session-url';
 import { describe, expect, it } from 'vitest';
 import { campaignMissionQuery } from '../../src/campaign/launch.js';
 import { campaignLanguage, campaignLogo, campaignMovies, localizedText } from '../../src/campaign/locale.js';
-import { mapSession } from '../../src/game/match/session-url.js';
 import { campaignFixture } from '../support/campaign.js';
 
 describe('campaign language', () => {

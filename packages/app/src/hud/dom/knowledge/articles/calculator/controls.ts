@@ -1,6 +1,8 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { element, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import { type DropdownEntry, type DropdownHandle, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import {
   ARMOUR_IDS,
   type ArmourId,
@@ -15,8 +17,6 @@ import {
   experienceCutPct,
 } from '../../../../knowledge/combat.js';
 import { durationText, formatFactNumber } from '../../../../knowledge/facts/reader.js';
-import type { KnowledgeWeapon } from '../../../../knowledge/model.js';
-import type { KnowledgeContext } from '../../context.js';
 
 export const SECONDS_DIGITS = 1;
 export const SELECT_SKIN = 'on-res-select';

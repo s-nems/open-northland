@@ -1,8 +1,8 @@
 import { IN_SET, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
 import { type ElevationField, type Viewport, WashMesh } from '@open-northland/render';
 import type { NodeFactsAnswer } from '@open-northland/sim';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import { Container } from 'pixi.js';
-import { nodeBounds } from '../../../view/picking.js';
 import type { CellGrid } from '../../layers/cells.js';
 import { DIAMOND_CORNERS, nodeDiamond } from '../../layers/grid.js';
 import { hexStateOf } from '../../layers/hexes.js';

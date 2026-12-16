@@ -1,8 +1,12 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, type SandboxPerson, spawnSandboxSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  ARMED,
+  type SandboxPerson,
+  spawnSandboxSettlerDirect,
+} from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

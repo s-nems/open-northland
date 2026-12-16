@@ -22,7 +22,7 @@ import {
   FOG_MODE_BY_NAME,
   LOBBY_FOG_MODES,
   type LobbyFogModeName,
-} from '../../../game/fog.js';
+} from '@open-northland/world/game/fog';
 import {
   customRuleParams,
   dayNightModeParam,
@@ -31,15 +31,15 @@ import {
   resourceYieldParam,
   storageCapacityParam,
   weatherModeParam,
-} from '../../../game/match/session-rules.js';
+} from '@open-northland/world/game/match/session-rules';
 import {
   claimableLocalSeat,
   DEFAULT_SESSION_SPEED,
   isReservedMapAiSeat,
   seatMode,
   sessionSearch,
-} from '../../../game/match/session-url.js';
-import { type EditorReturn, withEditorReturn } from '../../../view/address/editor-address.js';
+} from '@open-northland/world/game/match/session-url';
+import { type EditorReturn, withEditorReturn } from '@open-northland/world-view/address/editor-address';
 import {
   absentSeats,
   authoredVacantMode,

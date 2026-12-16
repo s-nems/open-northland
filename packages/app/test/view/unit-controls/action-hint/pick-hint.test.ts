@@ -1,7 +1,7 @@
 import { ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { pickHint } from '../../../../src/view/unit-controls/action-hint/pick-hint.js';
-import { snapshotOf } from '../../../support/snapshot.js';
 
 const DEER = 40;
 const DAMAGED = 100;

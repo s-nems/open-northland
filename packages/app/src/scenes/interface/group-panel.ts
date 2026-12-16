@@ -10,7 +10,7 @@ import {
   spawnFieldsOf,
   spawnSettlerDirect,
   spawnVehicleDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

@@ -1,7 +1,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { compatibilityIssues, type RoomView } from '@open-northland/net-protocol';
+import { el, PANEL_STYLE } from '@open-northland/world-view/overlay';
 import { compatibilityIssueText } from '../../net/relay-reason.js';
-import { el, PANEL_STYLE } from '../../view/overlay.js';
 
 export interface LobbyCard {
   connecting(url: string): void;

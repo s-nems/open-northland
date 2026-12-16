@@ -12,23 +12,17 @@ import {
 import type { DiplomacyState, FogView, HalfCellNode, WorldSnapshot } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
 import { setMinimapReserve } from '@open-northland/ui/layout/minimap-reserve';
-import { type Application, BufferImageSource, Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { teamColourVersion } from '../../view/accessibility/team-colour.js';
-import type { MapOverlayControls } from '../map-overlays.js';
-import { createAlarmLayer } from './alarms.js';
-import { createWorkerMinimapBaker } from './bake.js';
-import { createMinimapChrome, type MinimapSignalState } from './chrome.js';
-import { MinimapDotPlot, type MinimapDotSink } from './dots.js';
+import { teamColourVersion } from '@open-northland/world-view/accessibility/team-colour';
+import type { MapOverlayControls } from '@open-northland/world-view/map-overlays/toolbar';
+import { createWorkerMinimapBaker } from '@open-northland/world-view/minimap/bake';
+import { MinimapDotPlot, type MinimapDotSink } from '@open-northland/world-view/minimap/dots';
 import {
   DEFAULT_MINIMAP_FILTERS,
   type MinimapFilters,
   toggleMinimapLayer,
   withAllMinimapLayers,
-} from './filters.js';
-import { createFogMaskLayer } from './fog-mask.js';
-import type { MinimapFrame } from './frames.js';
-import { createGoalMarks, type GoalNode } from './goal-marks.js';
-import { createMinimapInput } from './input.js';
+} from '@open-northland/world-view/minimap/filters';
+import type { MinimapFrame } from '@open-northland/world-view/minimap/frames';
 import {
   DEFAULT_MINIMAP_SIZE,
   type MinimapLayout,
@@ -40,12 +34,18 @@ import {
   viewportRectOnMinimap,
   visibleMinimapRect,
   zoomMinimapLayout,
-} from './model.js';
+} from '@open-northland/world-view/minimap/model';
+import { createRoadLayer } from '@open-northland/world-view/minimap/road-layer';
+import { MARKER_SIZE_SCALES, stampMark } from '@open-northland/world-view/minimap/stamps';
+import { type Application, BufferImageSource, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { createAlarmLayer } from './alarms.js';
+import { createMinimapChrome, type MinimapSignalState } from './chrome.js';
+import { createFogMaskLayer } from './fog-mask.js';
+import { createGoalMarks, type GoalNode } from './goal-marks.js';
+import { createMinimapInput } from './input.js';
 import { createOverviewCanvas, type OverviewCanvas } from './overview-canvas.js';
 import { createDotReplotGate } from './replot-gate.js';
-import { createRoadLayer } from './road-layer.js';
 import { createSignalLayer } from './signals.js';
-import { MARKER_SIZE_SCALES, stampMark } from './stamps.js';
 import { createMinimapSurface } from './surface.js';
 
 const NO_GOALS: readonly GoalNode[] = [];

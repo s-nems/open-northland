@@ -1,7 +1,7 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { GATHERERS, GOOD_MUD } from '@open-northland/content/catalog/ids/index';
 import { components, type Simulation } from '@open-northland/sim';
-import { placeBuiltSandboxBuilding, placeResourceNode } from '../../game/sandbox/index.js';
+import { placeBuiltSandboxBuilding, placeResourceNode } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const CLAY = GATHERERS.find((gatherer) => gatherer.good === GOOD_MUD);

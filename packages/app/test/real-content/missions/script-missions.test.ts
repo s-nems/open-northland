@@ -3,8 +3,12 @@ import { resolve } from 'node:path';
 import { type AuthoredJoinRows, MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { Entity } from '@open-northland/sim';
 import { components, Simulation, systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import {
+  MISSION_NAME_FIELDS,
+  resolveMissionScript,
+  UNRESOLVED_NAME,
+} from '@open-northland/world/game/world/index';
 import { describe, expect, it } from 'vitest';
-import { MISSION_NAME_FIELDS, resolveMissionScript, UNRESOLVED_NAME } from '../../../src/game/world/index.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedStem } from '../helpers.js';
 import { realLoweredScripts, realMapWorld } from '../real-map-world.js';
 

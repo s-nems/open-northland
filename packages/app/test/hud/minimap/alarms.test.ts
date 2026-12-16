@@ -1,6 +1,10 @@
 import { terrainWorldBounds } from '@open-northland/render';
 import { positionOfNode } from '@open-northland/sim';
+import { DEFAULT_MINIMAP_FILTERS } from '@open-northland/world-view/minimap/filters';
+import { ATLAS_WIDTHS } from '@open-northland/world-view/minimap/model';
 import { describe, expect, it } from 'vitest';
+import { snapshotOf } from '../../../../world/test/support/snapshot.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../../../../world-view/test/support/minimap-plot.js';
 import {
   ALARM_MS,
   ALARM_RED,
@@ -10,10 +14,6 @@ import {
   RING_START_RADIUS,
   ringCentre,
 } from '../../../src/hud/minimap/alarms.js';
-import { DEFAULT_MINIMAP_FILTERS } from '../../../src/hud/minimap/filters.js';
-import { ATLAS_WIDTHS } from '../../../src/hud/minimap/model.js';
-import { forEachMinimapDot, NO_PEOPLE } from '../../support/minimap-plot.js';
-import { snapshotOf } from '../../support/snapshot.js';
 
 const MAP_CELLS = 8;
 const BOUNDS = terrainWorldBounds(MAP_CELLS, MAP_CELLS);

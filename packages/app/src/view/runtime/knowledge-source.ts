@@ -3,7 +3,7 @@ import type { ContentSet } from '@open-northland/data';
 import { currentLocale } from '@open-northland/i18n';
 import type { UnlockKind, UnlockStatus, WorldSnapshot } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import { discoveryProgressOf } from '../../game/technology.js';
+import { discoveryProgressOf } from '@open-northland/world/game/technology';
 import { createKnowledgeSettlement } from '../../hud/knowledge/settlement.js';
 import type { KnowledgeSource } from '../../hud/tool-panel/index.js';
 
@@ -39,7 +39,7 @@ export function createKnowledgeSource(deps: KnowledgeSourceDeps): KnowledgeSourc
         await Promise.all([
           import('../../hud/knowledge/base.js'),
           import('../../hud/dom/knowledge/view.js'),
-          import('../../hud/dom/knowledge/art.js'),
+          import('@open-northland/world-view/knowledge/art'),
           import('@open-northland/content/ir/load'),
         ]);
       const [help, ir] = await Promise.all([loadObjectHelp(currentLocale()), loadIr()]);

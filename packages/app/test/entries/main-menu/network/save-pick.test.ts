@@ -3,11 +3,11 @@
 import type { MapSource } from '@open-northland/content/map-source/index';
 import * as mapSources from '@open-northland/content/map-source/index';
 import { MAP_TYPE, type MapsIndexEntry } from '@open-northland/data';
+import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
+import * as storeBrowser from '@open-northland/world-view/runtime/save-load/store-browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { keptRoomSave, roomSavePick } from '../../../../src/entries/main-menu/network/save-pick.js';
-import type { SaveSlotInfo } from '../../../../src/view/runtime/save-load/store.js';
-import * as storeBrowser from '../../../../src/view/runtime/save-load/store-browser.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 
 function source(id: string, mapType: number): MapSource {

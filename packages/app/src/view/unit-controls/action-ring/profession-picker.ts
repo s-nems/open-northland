@@ -2,7 +2,7 @@ import type { UiCue } from '@open-northland/audio';
 import type { PickerEntry } from '@open-northland/content/catalog/professions';
 import { messages, uiLabel } from '@open-northland/i18n';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import type { CameraGestures } from '../../../hud/camera-gestures.js';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 import { type ChoiceGroup, createChoiceWindow } from '../../../hud/dom/choice-window.js';
 import { professionChoices } from '../../../hud/dom/profession-choices.js';
 import type { JobGoodChoice } from './types.js';

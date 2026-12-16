@@ -6,12 +6,12 @@ import * as mapLoader from '@open-northland/content/map/loader';
 import { mapLobbySlots, type SubMapId } from '@open-northland/data';
 import { type LoweredScript, SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { components, exportSaveGame, type SaveGame, type Simulation } from '@open-northland/sim';
+import { sessionSeating } from '@open-northland/world/game/match/seat-tribes';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
+import { worldTribes } from '@open-northland/world/game/world-tribes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapSubMissionLoader, validateSavedMap } from '../../../src/entries/map/sub-missions.js';
-import { sessionSeating } from '../../../src/game/match/seat-tribes.js';
-import { mapSession } from '../../../src/game/match/session-url.js';
-import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
-import { worldTribes } from '../../../src/game/world-tribes.js';
 import {
   contentDir,
   hasRealIr,

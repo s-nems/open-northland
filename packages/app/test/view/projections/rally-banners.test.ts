@@ -1,7 +1,7 @@
 import { fx } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { rallyBanners } from '../../../src/view/projections/index.js';
-import { snapshotOf } from '../../support/snapshot.js';
 
 const OWN = 0;
 const OTHER = 1;

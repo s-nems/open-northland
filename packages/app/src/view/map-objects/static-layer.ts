@@ -1,15 +1,15 @@
 import { forEachPlacement } from '@open-northland/content/map/placements';
 import type { Sight } from '@open-northland/render';
 import { type Entity, entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
-import type { HouseLooks } from '../../game/snapshot/index.js';
-import { bindFootprintClearing } from './footprint-clearing.js';
+import type { HouseLooks } from '@open-northland/world/game/snapshot/index';
+import { bindFootprintClearing } from '@open-northland/world-view/map-objects/footprint-clearing';
 import {
   bindHarvestableHandover,
   type HarvestableHandover,
   retireStaticHarvestables,
   type StaticDrawSurface,
-} from './harvestable-handover.js';
-import { SightDeferral } from './sight-deferral.js';
+} from '@open-northland/world-view/map-objects/harvestable-handover';
+import { SightDeferral } from '@open-northland/world-view/map-objects/sight-deferral';
 
 /** A decoded map's placed landscape objects as the static layer drew them, and its painted roads. */
 export interface StaticLayerObjects<Sprite> {

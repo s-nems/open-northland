@@ -1,7 +1,7 @@
 import type { ScriptLandscapeSprite } from '@open-northland/content/map/script-landscape-sprites';
 import type { GroundWave, MapObjectSprite } from '@open-northland/render';
 import type { LandscapeEditView, SimEvent } from '@open-northland/sim';
-import type { SessionHost } from '../../session/index.js';
+import type { SessionHost } from '@open-northland/world/session/index';
 
 interface LandscapeSurface {
   addMapObjects(sprites: readonly MapObjectSprite[]): void;

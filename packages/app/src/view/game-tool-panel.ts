@@ -13,11 +13,15 @@ import {
   systems,
 } from '@open-northland/sim';
 import type { KeyBindings } from '@open-northland/ui/keybindings';
+import type { MissionBriefingAnswer, MissionReader } from '@open-northland/world/game/map/mission-brief';
+import type { SnapshotEntity } from '@open-northland/world/game/snapshot/index';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import type { SessionHost } from '@open-northland/world/session/index';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
+import { screenScale } from '@open-northland/world-view/camera/index';
+import { clientToTile, type Tile } from '@open-northland/world-view/picking';
+import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
 import type { Application } from 'pixi.js';
-import type { MissionBriefingAnswer, MissionReader } from '../game/map/mission-brief.js';
-import type { SnapshotEntity } from '../game/snapshot/index.js';
-import type { ViewerSeat } from '../game/viewer-seat.js';
-import type { CameraGestures } from '../hud/camera-gestures.js';
 import type { AssistantSource } from '../hud/dom/assistant-window/index.js';
 import type { DiplomacySource } from '../hud/dom/diplomacy-window/model.js';
 import type {
@@ -56,10 +60,6 @@ import type {
 } from '../hud/tool-panel/placement.js';
 import type { ResidentsSeam } from '../hud/tool-panel/residents/seam.js';
 import type { ClientPoint } from '../hud/tool-panel/wall-demolish.js';
-import type { PresentationPack } from '../presentation/pack.js';
-import type { SessionHost } from '../session/index.js';
-import { screenScale } from './camera/index.js';
-import { clientToTile, type Tile } from './picking.js';
 
 /**
  * Wraps the tool panel with the wiring the map viewer and the acceptance scenes share, chiefly the

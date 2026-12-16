@@ -8,9 +8,14 @@ import {
   type ServerMessage,
 } from '@open-northland/net-protocol';
 import { otherRelease } from '@open-northland/platform/build-version';
-import { errorText } from '../diag/error-text.js';
-import type { LinkReport } from '../session/worker/net-protocol.js';
-import { outdatedHint, type RunningGame, runningGame, type VersionGap } from '../update/outdated.js';
+import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
+import { errorText } from '@open-northland/world-view/diag/error-text';
+import {
+  outdatedHint,
+  type RunningGame,
+  runningGame,
+  type VersionGap,
+} from '@open-northland/world-view/update/outdated';
 import type { FailureSource } from './connection.js';
 
 type ProtocolRefusal = Extract<RelayReason, { readonly code: 'protocolUnsupported' }>;

@@ -17,8 +17,8 @@ import {
 } from '@open-northland/content/catalog/mining';
 import { buildSpriteScene } from '@open-northland/render';
 import { systems } from '@open-northland/sim';
+import { placeFlag, placeResourceNode, spawnBoundGatherer } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { placeFlag, placeResourceNode, spawnBoundGatherer } from '../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../src/scenes/index.js';
 import type { SceneDefinition } from '../../src/scenes/types.js';
 

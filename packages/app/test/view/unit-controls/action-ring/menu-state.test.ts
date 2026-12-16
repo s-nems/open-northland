@@ -12,8 +12,9 @@ import {
 import type { ContentSet } from '@open-northland/data';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { components, fx, systems, type WorldSnapshot } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type { ActionCommandId } from '../../../../src/hud/action-ring/index.js';
 import {
   allowedActions,
@@ -21,7 +22,6 @@ import {
   withheldActions,
 } from '../../../../src/view/unit-controls/action-ring/menu-state.js';
 import { schoolStudents } from '../../../../src/view/unit-controls/panels/school-dialog.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /**
  * Which orders the ring offers a selection: the per-settler gates mirror what each simulation command

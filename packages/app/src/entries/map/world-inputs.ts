@@ -5,26 +5,26 @@ import { parseSavedSessionMetadata } from '@open-northland/lockstep';
 import { DESCRIPTOR_WORLD } from '@open-northland/net-protocol';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { parseSaveGame, type SaveGame } from '@open-northland/sim';
-import { resolveAiControlPolicy } from '../../game/match/ai-control-policy.js';
-import { sessionMapScript } from '../../game/match/seat-tribes.js';
-import { assertMapSessionSeats } from '../../game/match/session-roster.js';
-import { mapSession } from '../../game/match/session-url.js';
+import { resolveAiControlPolicy } from '@open-northland/world/game/match/ai-control-policy';
+import { sessionMapScript } from '@open-northland/world/game/match/seat-tribes';
+import { assertMapSessionSeats } from '@open-northland/world/game/match/session-roster';
+import { mapSession } from '@open-northland/world/game/match/session-url';
 import {
   buildMapWorldFromInputs,
   type MapWorldInputs,
   type MapWorldPlacements,
-} from '../../game/world/map-world-inputs.js';
-import { saveDocumentOf } from '../../session/save-files/codec.js';
+} from '@open-northland/world/game/world/map-world-inputs';
+import { saveDocumentOf } from '@open-northland/world/session/save-files/codec';
 import {
   parseReplayDocument,
   type ReplayDocument,
   replayRefusalOn,
-} from '../../session/save-files/replay.js';
-import { servedOverLoopback } from '../../session/worker/loopback.js';
-import type { RelayedBuild } from '../../session/worker/net-world-port.js';
-import type { WorkerSessionOptions } from '../../session/worker/protocol.js';
-import { servedOverReplay } from '../../session/worker/replay.js';
-import type { HostedBuild } from '../../session/worker/serve.js';
+} from '@open-northland/world/session/save-files/replay';
+import { servedOverLoopback } from '@open-northland/world/session/worker/loopback';
+import type { RelayedBuild } from '@open-northland/world/session/worker/net-world-port';
+import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
+import { servedOverReplay } from '@open-northland/world/session/worker/replay';
+import type { HostedBuild } from '@open-northland/world/session/worker/serve';
 
 /** The inputs a host builds its world from, the save it restores from held on its own side. */
 export type MapWorldDocuments = Omit<MapWorldInputs, 'save'>;

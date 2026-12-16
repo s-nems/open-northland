@@ -1,7 +1,7 @@
 import { GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
 import { type EntitySnapshot, fx } from '@open-northland/sim';
+import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { fixedViewerSeat, switchableViewerSeat } from '../../../../src/game/viewer-seat.js';
 import { signpostPanelModel } from '../../../../src/hud/details-panel/model/signpost.js';
 import { sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
 

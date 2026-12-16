@@ -22,7 +22,7 @@ import {
   positionOf,
   type SnapshotEntity,
   settlerExperienceOf,
-} from '../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 
 /**
  * The experience a star's size steps by, and the experience its largest size needs. Original behavior

@@ -2,10 +2,14 @@ import type { RefusalDiagnosis } from '@open-northland/content/map/refusal-diagn
 import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import { menuSearch } from '@open-northland/platform/url-params';
+import {
+  type BootNoticeAction,
+  dismissBootProgress,
+  mountBootNotice,
+} from '@open-northland/world-view/boot/progress';
+import { releaseDocument } from '@open-northland/world-view/platform/navigation-guard';
+import { targetSearch } from '@open-northland/world-view/target-search';
 import { swapToEntry } from '../../launch.js';
-import { type BootNoticeAction, dismissBootProgress, mountBootNotice } from '../../view/boot/progress.js';
-import { releaseDocument } from '../../view/platform/navigation-guard.js';
-import { targetSearch } from '../../view/target-search.js';
 
 /**
  * Halt a start the game refused on the loading card's backdrop, as any start that cannot go on: the

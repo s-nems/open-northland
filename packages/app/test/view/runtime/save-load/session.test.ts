@@ -11,19 +11,23 @@ import {
   serializeSaveGame,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { runDemoWorld } from '../../../../src/game/world/index.js';
-import { inlineSessionHost } from '../../../../src/session/index.js';
+import { runDemoWorld } from '@open-northland/world/game/world/index';
+import { inlineSessionHost } from '@open-northland/world/session/index';
 import {
   compressSaveText,
   decodeSaveText,
   isGzipSave,
   type SaveBytes,
-} from '../../../../src/session/save-files/codec.js';
-import type { ReplayCaptureFile, ReplayCaptureOptions } from '../../../../src/session/save-files/replay.js';
-import { createExitLatch, type ExitLatch } from '../../../../src/view/runtime/entry-exit.js';
+} from '@open-northland/world/session/save-files/codec';
+import type {
+  ReplayCaptureFile,
+  ReplayCaptureOptions,
+} from '@open-northland/world/session/save-files/replay';
+import { createExitLatch, type ExitLatch } from '@open-northland/world-view/runtime/entry-exit';
+import { autosaveSlots } from '@open-northland/world-view/runtime/save-load/autosave-slots';
+import { MapChangedSinceSave } from '@open-northland/world-view/runtime/save-load/map-rules';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAutosave } from '../../../../src/view/runtime/save-load/autosave.js';
-import { autosaveSlots } from '../../../../src/view/runtime/save-load/autosave-slots.js';
 import { stagedSaveFrom } from '../../../../src/view/runtime/save-load/boot.js';
 import type { SaveLoadDeps } from '../../../../src/view/runtime/save-load/controller.js';
 import type { PickedSaveFile } from '../../../../src/view/runtime/save-load/file-access.js';
@@ -32,7 +36,6 @@ import {
   type LiveWorldIdentity,
   saveLoadSession,
 } from '../../../../src/view/runtime/save-load/index.js';
-import { MapChangedSinceSave } from '../../../../src/view/runtime/save-load/map-rules.js';
 import { browserReplayStore, type ReplayStore } from '../../../../src/view/runtime/save-load/replay-store.js';
 import {
   restoredControlGroups,

@@ -1,6 +1,6 @@
 import type { AssistantArmorOrder, PlayerCommand } from '@open-northland/sim';
+import type { SessionHost } from '@open-northland/world/session/index';
 import type { AssistantGearSeam } from '../../hud/dom/assistant-window/index.js';
-import type { SessionHost } from '../../session/index.js';
 
 const NO_LINE: AssistantArmorOrder = { order: [], off: [] };
 

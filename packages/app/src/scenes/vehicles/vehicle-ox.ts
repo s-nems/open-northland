@@ -3,8 +3,12 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { VEHICLE_CART_NO_OX, VEHICLE_OXCART } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { spawnAnimalHerdDirect, spawnSettlerDirect, spawnVehicleDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  spawnAnimalHerdDirect,
+  spawnSettlerDirect,
+  spawnVehicleDirect,
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

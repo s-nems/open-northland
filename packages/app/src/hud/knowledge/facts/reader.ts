@@ -2,7 +2,7 @@ import { VIKING } from '@open-northland/content/catalog/buildings';
 import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { systems, TICKS_PER_MINUTE, TICKS_PER_SECOND } from '@open-northland/sim';
-import type { KnowledgeBase } from '../model.js';
+import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 
 export const PERCENT = 100;
 

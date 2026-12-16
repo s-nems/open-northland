@@ -2,8 +2,8 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import type { HalfCellNode, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, nodeOfPosition, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, type SandboxPerson, spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, type SandboxPerson, spawnSettlerAtNode } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Health, Owner, Position, Settler, Stance, WalkFacing } = components;

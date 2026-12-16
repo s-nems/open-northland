@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { MenuNewsColumns } from '@open-northland/world-view/settings/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type MenuNews,
@@ -8,7 +9,6 @@ import {
   versionsColumnMarks,
 } from '../../../../src/entries/main-menu/news/model.js';
 import { mountNewsPanel, type NewsColumnStore } from '../../../../src/entries/main-menu/news/panel.js';
-import type { MenuNewsColumns } from '../../../../src/view/settings/store.js';
 
 const NOW = Date.parse('2026-11-25T12:00:00Z');
 const MINUTE_MS = 60_000;

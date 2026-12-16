@@ -1,7 +1,7 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import type { Simulation } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, spawnSandboxSettler } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, spawnSandboxSettler } from '@open-northland/world/game/sandbox/index';
 import { blueLivingSettlers, enemyLivingSettlers, goodBySlug, yardGood } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

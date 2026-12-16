@@ -15,12 +15,12 @@ import {
   AUDIENCE_SWITCH_IDS,
   GIVE_SWITCH_GOODS,
   type GiveSwitchId,
-} from '../../../game/assistant-grant-ids.js';
+} from '@open-northland/world/game/assistant-grant-ids';
 import {
   type AssistantShortage,
   type AssistantShortages,
   NO_SHORTAGES,
-} from '../../../game/assistant-shortages.js';
+} from '@open-northland/world/game/assistant-shortages';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
 import { createGearStrip } from './gear-strip.js';
 import {

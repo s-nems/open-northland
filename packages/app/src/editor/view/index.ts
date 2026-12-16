@@ -9,13 +9,14 @@ import { webglAvailable } from '@open-northland/platform/browser-support';
 import { desktopMapsPort } from '@open-northland/platform/desktop-bridge';
 import { diag } from '@open-northland/platform/log';
 import { carriedParams, formatSearch } from '@open-northland/platform/url-params';
+import { EDITOR_PARAM } from '@open-northland/world-view/address/editor-address';
+import { type BootProgress, dismissBootProgress } from '@open-northland/world-view/boot/progress';
+import { holdOpeningMap } from '@open-northland/world-view/platform/editor-agent';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import type { PresentationPackOf } from '@open-northland/world-view/presentation-pack';
+import type { SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
+import { haltOnMissingContent, haltOnMissingGraphics } from '@open-northland/world-view/runtime/world/halt';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { EDITOR_PARAM } from '../../view/address/editor-address.js';
-import { type BootProgress, dismissBootProgress } from '../../view/boot/progress.js';
-import { holdOpeningMap } from '../../view/platform/editor-agent.js';
-import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
-import type { SwapEntry } from '../../view/runtime/entry-exit.js';
-import { haltOnMissingContent, haltOnMissingGraphics } from '../../view/runtime/world/halt.js';
 import { addressedSubMap, editsMap, opensRestored, withSubMap } from '../address.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
@@ -83,11 +84,12 @@ export async function openMapView(
   words: EditorMessages,
   boot: BootProgress,
   swap: SwapEntry,
+  presentationPack: PresentationPackOf,
 ): Promise<void> {
   // Before the first wait: a map switch keeps the shell's AI server up, and a call meanwhile waits.
   const opening = holdOpeningMap();
   try {
-    await openHeldMapView(canvas, params, target, words, boot, swap);
+    await openHeldMapView(canvas, params, target, words, boot, swap, presentationPack);
   } finally {
     opening();
   }
@@ -100,6 +102,7 @@ async function openHeldMapView(
   words: EditorMessages,
   boot: BootProgress,
   swap: SwapEntry,
+  presentationPack: PresentationPackOf,
 ): Promise<void> {
   await boot.begin('map');
   // Every way into the editor, a reload's too, comes here: a zip-held map opens once unpacked, and
@@ -129,7 +132,7 @@ async function openHeldMapView(
   // Until a shown view's world takes it, the worker started ahead ends with a map that does not open.
   let shown = false;
   try {
-    shown = await openPrestartedMapView(canvas, params, target, words, boot, swap);
+    shown = await openPrestartedMapView(canvas, params, target, words, boot, swap, presentationPack);
   } finally {
     if (!shown) dropEditorWorldPrestart();
   }
@@ -143,6 +146,7 @@ async function openPrestartedMapView(
   words: EditorMessages,
   boot: BootProgress,
   swap: SwapEntry,
+  presentationPack: PresentationPackOf,
 ): Promise<boolean> {
   const maps = loadMapSources();
   const ir = await loadIr();
@@ -212,7 +216,7 @@ async function openPrestartedMapView(
   const scopes = keptScopes<DrawnScope>(opened.model);
   let shown = false;
   try {
-    const setup = { params, mapId, words, ir, session, listed, scopes, swap };
+    const setup = { params, mapId, words, ir, session, listed, scopes, swap, presentationPack };
     const showing = showMapView(setup, canvas, boot, { subMap, camera: null, notice, landing: null }, true);
     session.waitFor(showing.then(() => undefined));
     shown = await showing;

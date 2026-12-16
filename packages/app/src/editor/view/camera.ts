@@ -2,16 +2,16 @@ import { type SceneTerrain, terrainWorldBounds } from '@open-northland/render';
 import { isFieldKey } from '@open-northland/ui/hotkeys';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { displayViewOf, startWorldZoomFor } from '@open-northland/ui/layout/ui-scale';
-import type { Application } from 'pixi.js';
 import {
   type CameraController,
   cameraCenteredOnTile,
   cameraCenteredOnWorld,
   createCameraController,
   type ZoomRange,
-} from '../../view/camera/index.js';
-import { mapCenterParam, mapZoomParam } from '../../view/camera/map-params.js';
-import { readStoredSettings } from '../../view/settings/store.js';
+} from '@open-northland/world-view/camera/index';
+import { mapCenterParam, mapZoomParam } from '@open-northland/world-view/camera/map-params';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
+import type { Application } from 'pixi.js';
 
 /** A world point to put at the middle of the uncovered view, and the zoom. */
 export interface MapCentre {

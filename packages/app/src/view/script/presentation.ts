@@ -13,14 +13,18 @@ import type {
   WorldSnapshot,
 } from '@open-northland/sim';
 import { nodeOfPosition, TICKS_PER_SECOND } from '@open-northland/sim';
-import { createInfoRows, goalProgressRows, type MissionInfoRow } from '../../game/map/info-lines.js';
-import { positionOf, standingEntity } from '../../game/snapshot/index.js';
+import {
+  createInfoRows,
+  goalProgressRows,
+  type MissionInfoRow,
+} from '@open-northland/world/game/map/info-lines';
+import { positionOf, standingEntity } from '@open-northland/world/game/snapshot/index';
+import { createLastAnswerCache, type SessionHost } from '@open-northland/world/session/index';
+import type { WeatherFeed } from '@open-northland/world-view/weather-feed';
 import type { HighlightOverlay, ScreenBox } from '../../hud/highlights.js';
-import { createLastAnswerCache, type SessionHost } from '../../session/index.js';
 import type { GameToolPanelHandle } from '../game-tool-panel.js';
 import { entityAnchor } from '../projections/entity-anchor.js';
 import type { UnitControls } from '../unit-controls/index.js';
-import type { WeatherFeed } from '../weather-feed.js';
 import { createScriptCamera } from './camera.js';
 import type { CameraJitter, ScriptEffects } from './effects.js';
 import type { GroundMarkers } from './ground-markers.js';

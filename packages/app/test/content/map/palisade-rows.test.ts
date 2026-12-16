@@ -8,13 +8,13 @@ import {
   wallPostNames,
 } from '@open-northland/content/map/palisade-rows';
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,
   spawnSandboxSettlerDirect,
-} from '../../../src/game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
+import { describe, expect, it } from 'vitest';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 
 const { Damaged, Health, Palisade, Stockpile, UnderConstruction } = components;

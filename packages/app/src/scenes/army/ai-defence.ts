@@ -2,14 +2,14 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_HEADQUARTERS, BUILDING_WATCHTOWER } from '@open-northland/content/catalog/ids/index';
 import { JOB_COLLECTOR, JOB_FARMER } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
   placeBuiltSandboxBuilding,
   type SandboxPerson,
   spawnSandboxSettler,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 26;

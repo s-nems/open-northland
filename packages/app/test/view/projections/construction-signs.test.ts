@@ -1,8 +1,9 @@
 import { fx, nodeOfPosition, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import type { BuildingDoorInfo } from '../../../src/view/projections/index.js';
 import { computeConstructionSigns } from '../../../src/view/projections/index.js';
-import { buildingInfoOf, type Ent, snapshotOf } from '../../support/snapshot.js';
+import { buildingInfoOf } from '../../support/building-info.js';
 
 /**
  * computeConstructionSigns - one player-coloured construction stand per building carrying

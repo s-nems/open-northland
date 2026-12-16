@@ -10,8 +10,8 @@ import {
   type ObjectFilter,
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';

@@ -89,6 +89,17 @@ import {
   terrainMapToScene,
 } from '@open-northland/render';
 import { nodeOfPosition } from '@open-northland/sim';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import {
+  isBuilding,
+  isSettler,
+  isSignpost,
+  isVehicle,
+  isWildlife,
+  ownerPlayerOf,
+  positionOf,
+} from '@open-northland/world/game/snapshot/index';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { describe, expect, it, vi } from 'vitest';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
@@ -103,17 +114,6 @@ import { samePlain } from '../../../src/editor/view/world/same-plain.js';
 import { unitsAtRest, withoutEnemies } from '../../../src/editor/view/world/still.js';
 import { animalsOnStoredNodes } from '../../../src/editor/view/world/stored-animals.js';
 import { createTerrainOutbox } from '../../../src/editor/view/world/terrain-post.js';
-import { mapSession } from '../../../src/game/match/session-url.js';
-import {
-  isBuilding,
-  isSettler,
-  isSignpost,
-  isVehicle,
-  isWildlife,
-  ownerPlayerOf,
-  positionOf,
-} from '../../../src/game/snapshot/index.js';
-import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import {
   hasRealIr,
   loadContentUnderTest,

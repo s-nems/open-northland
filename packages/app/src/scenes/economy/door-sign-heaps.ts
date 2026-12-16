@@ -3,13 +3,13 @@ import { SARACEN } from '@open-northland/content/catalog/civilizations';
 import { BUILDING_POTTERY, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   assignmentPriority,
   buildingDef,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, JobAssignment, Stockpile } = components;

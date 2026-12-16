@@ -1,7 +1,7 @@
 import { ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { tradeHousePick } from '../../../../src/view/unit-controls/highlights/index.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /**
  * The trade-house pick lights what the sim's trade-stop rule takes and marks the route's own houses,

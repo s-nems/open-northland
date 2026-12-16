@@ -11,8 +11,13 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, CIVILIAN, type SandboxPerson, spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  ARMED,
+  CIVILIAN,
+  type SandboxPerson,
+  spawnSettlerAtNode,
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition, StageOrder } from '../types.js';
 
 const { Armor, FROST_FULL, Health, Position, Stance, frostAt, isFrozen, writeEquipSlot } = components;

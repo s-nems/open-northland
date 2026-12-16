@@ -1,8 +1,6 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { TargetMark } from '@open-northland/render';
 import type { Command, Entity, Paper, PlayerCommand } from '@open-northland/sim';
-import type { PlacementStrip } from '../dom/placement-strip.js';
-import type { PanelContext } from './context.js';
 import {
   type ActiveLine,
   createLineTool,
@@ -10,7 +8,9 @@ import {
   type LinePreviewNode,
   type LineTool,
   type LitNodes,
-} from './line-tool.js';
+} from '@open-northland/world-view/placement/line-tool';
+import type { PlacementStrip } from '../dom/placement-strip.js';
+import type { PanelContext } from './context.js';
 import { createRoadCancelLine } from './road-cancel.js';
 
 /** `standingWall` is the admin tool's wall line: it lays finished walls through the trusted channel. */

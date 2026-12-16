@@ -29,8 +29,8 @@ import {
 } from '@open-northland/map-format';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { createSwitch } from '@open-northland/ui/parts/switch';
-import { formatCountdown } from '../../../../game/map/countdown.js';
-import { GOAL_EMPHASIS_MARK } from '../../../../game/map/mission-brief.js';
+import { formatCountdown } from '@open-northland/world/game/map/countdown';
+import { GOAL_EMPHASIS_MARK } from '@open-northland/world/game/map/mission-brief';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';

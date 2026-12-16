@@ -1,11 +1,12 @@
 import { BUILDING_KIND, BuildingType } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import { building, type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import {
   type BuildingDoorInfo,
   computeRoadEntrances,
   takesSettlersIn,
 } from '../../../src/view/projections/index.js';
-import { building, buildingInfoOf, type Ent, snapshotOf } from '../../support/snapshot.js';
+import { buildingInfoOf } from '../../support/building-info.js';
 
 const SIDE = 2;
 const RIVAL = 3;

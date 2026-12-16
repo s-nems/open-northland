@@ -4,7 +4,7 @@ import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import { escapeHtml, setAttribute, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
-import type { BookPage } from './page-segments.js';
+import type { BookPage } from '@open-northland/world-view/mission-book/page-segments';
 
 /** The narration line and the briefing clip it speaks; `waiting` also covers a clip still loading. */
 export interface BriefingVoiceState extends NarrationState {

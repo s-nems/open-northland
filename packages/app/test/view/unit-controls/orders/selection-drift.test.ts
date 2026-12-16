@@ -1,9 +1,10 @@
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { halfCellToScreen, type OrderMarkerKind } from '@open-northland/render';
 import { type Command, fx, nodeOfPosition, systems, type WorldSnapshot } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import type { Tile } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import type { Tile } from '../../../../src/view/picking.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import {
   createUnitOrderController,
@@ -14,7 +15,6 @@ import { createUnitSelection, type UnitSelection } from '../../../../src/view/un
 import type { UnitTargets } from '../../../../src/view/unit-controls/unit-targets.js';
 import { withPointHits } from '../../../support/point-hits.js';
 import { rightClickSettlers, rightClickWorkFlag } from '../../../support/right-click.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 /**

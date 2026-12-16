@@ -12,13 +12,13 @@ import {
   GOOD_WOOD,
 } from '@open-northland/content/catalog/ids/index';
 import type { Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   buildingDef,
   DISHES_KEPT_OUT_OF_STORES,
   dropSandboxGood,
   placeSandboxBuilding,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { countGroundPiles } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

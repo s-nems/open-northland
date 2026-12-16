@@ -10,7 +10,7 @@ import {
   ownerPlayerOf,
   type SnapshotEntity,
   settlerJobType,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { raiseGiveSwitchReminder } from './assistant-reminders.js';
 import type { MetSeat } from './from-diplomacy.js';
 import { type BuildingTrades, isPerson, raiseFight, raiseUnlocks } from './from-events.js';

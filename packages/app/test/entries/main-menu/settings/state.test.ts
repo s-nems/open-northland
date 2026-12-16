@@ -5,10 +5,8 @@ import {
 } from '@open-northland/content/catalog/player-color';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { UI_SCALE_FACTOR_MAX, UI_SCALE_FACTOR_MIN } from '@open-northland/ui/layout/ui-scale';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adoptSettings, carriedSettingParams } from '../../../../src/entries/main-menu/settings/state.js';
-import { RULE_PRESETS_VERSION, STANDARD_PRESET_RULES } from '../../../../src/view/match-rules/presets.js';
-import type { MenuSettings } from '../../../../src/view/settings/store.js';
+import { RULE_PRESETS_VERSION, STANDARD_PRESET_RULES } from '@open-northland/world-view/match-rules/presets';
+import type { MenuSettings } from '@open-northland/world-view/settings/store';
 import {
   defaultSettings,
   parseStoredSettings,
@@ -18,7 +16,9 @@ import {
   RENDER_SCALE_MIN,
   SCROLL_SPEED_MAX,
   SCROLL_SPEED_MIN,
-} from '../../../../src/view/settings/store.js';
+} from '@open-northland/world-view/settings/store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { adoptSettings, carriedSettingParams } from '../../../../src/entries/main-menu/settings/state.js';
 
 // The default language, and so the param the URL elides, comes from the browser rather than a constant.
 beforeEach(() => vi.stubGlobal('navigator', { languages: ['pl-PL'] }));

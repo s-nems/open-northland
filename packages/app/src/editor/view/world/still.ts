@@ -6,7 +6,7 @@ import {
   type WorldSnapshot,
   walkLegReach,
 } from '@open-northland/sim';
-import { positionOf, type SnapshotEntity } from '../../../game/snapshot/index.js';
+import { positionOf, type SnapshotEntity } from '@open-northland/world/game/snapshot/index';
 
 /** The stance the editor's world gives a pair of seats the map makes or leaves enemies; a map's friends
  *  stay friends. */

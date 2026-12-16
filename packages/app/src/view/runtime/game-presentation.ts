@@ -12,9 +12,9 @@ import { loadCombatBones, loadWreckDebris } from '@open-northland/content/object
 import type { JobType } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import type { WorldRenderer } from '@open-northland/render';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import { presentationPack } from '../../presentation/pack.js';
 import type { MapSoundtrack } from '../script/music.js';
-import { readStoredSettings } from '../settings/store.js';
 import { followPageFocus } from '../sound-background.js';
 import { startSound } from '../sound-start.js';
 import { gameSoundEnabled } from './game-settings.js';

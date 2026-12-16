@@ -1,5 +1,11 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type {
+  KnowledgeBuilding,
+  KnowledgeGood,
+  KnowledgeRecipe,
+} from '@open-northland/world-view/knowledge/model';
 import { SECONDS_PER_TICK } from '../../../knowledge/base.js';
 import {
   buildingsCosting,
@@ -19,8 +25,6 @@ import {
   preciseSecondsText,
   ticksText,
 } from '../../../knowledge/entry-format.js';
-import type { KnowledgeBuilding, KnowledgeGood, KnowledgeRecipe } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import {
   articleLinks,
   buildingLink,

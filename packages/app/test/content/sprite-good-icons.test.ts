@@ -1,7 +1,7 @@
 import { ANIMAL_TRIBE_HARES } from '@open-northland/content/catalog/animal-tribes';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bobAtlasDocument } from '../../../content/test/support/bob-atlases.js';
-import { sandboxContent } from '../../src/game/sandbox/content/index.js';
 
 /**
  * A good with no `ls_goods` pile draws its own sprite in the DOM HUD: a vehicle good the vehicle
@@ -10,7 +10,7 @@ import { sandboxContent } from '../../src/game/sandbox/content/index.js';
  */
 
 // Transform the graph once, outside any test body: it pulls in `@open-northland/render`.
-await import('../../src/hud/dom/good-art.js');
+await import('@open-northland/world-view/art/good-art');
 
 const LOADER_TIMEOUT_MS = 30_000;
 const VIKING = 1;
@@ -150,7 +150,7 @@ function stubServer(): void {
 
 async function freshIconSource() {
   vi.resetModules();
-  return (await import('../../src/hud/dom/good-art.js')).goodIconSource;
+  return (await import('@open-northland/world-view/art/good-art')).goodIconSource;
 }
 
 afterEach(() => {

@@ -1,7 +1,7 @@
 import { messages } from '@open-northland/i18n';
 import { newToken } from '@open-northland/net-client';
 import { type PlayerFlag, parseFlag, withFlag } from '@open-northland/net-protocol';
-import { patchStoredSettings, readStoredSettings } from '../../view/settings/store.js';
+import { patchStoredSettings, readStoredSettings } from '@open-northland/world-view/settings/store';
 
 const tokens = new Map<string, string>();
 /** The stored `netFlag` of a player who chose to show no flag. */

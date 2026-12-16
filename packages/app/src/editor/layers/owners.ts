@@ -1,7 +1,7 @@
 import { type ElevationField, isIndoorSettler, ONE, projectTile } from '@open-northland/render';
 import { entityById, indexesOf, type WorldSnapshot } from '@open-northland/sim';
+import { ownerPlayerOf, placedPositionOf } from '@open-northland/world/game/snapshot/index';
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
-import { ownerPlayerOf, placedPositionOf } from '../../game/snapshot/index.js';
 import { seatInk } from '../shell/seat-ink.js';
 import { LABEL_FONT } from './map-label.js';
 import { placedThings, tilesOf } from './placed-things.js';

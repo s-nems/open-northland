@@ -2,7 +2,7 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BYZANTINE } from '@open-northland/content/catalog/civilizations';
 import { MONSTER_TRIBE_DRAGON } from '@open-northland/content/catalog/creatures';
 import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { ARMED, monsterFields, spawnFieldsOf } from '../../game/sandbox/index.js';
+import { ARMED, monsterFields, spawnFieldsOf } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const HUMAN_SEAT = 0;

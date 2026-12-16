@@ -15,8 +15,8 @@ import { loadRuntimeRealContent, mergeRealContent } from '@open-northland/conten
 import { type ContentSet, parseContentSet, type WeaponType } from '@open-northland/data';
 import { flatTileColour } from '@open-northland/render';
 import { buildTerrainGraph, halfCellMapFromCells } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../src/game/sandbox/index.js';
 
 /**
  * `mergeRealContent` is exercised on a clean-room stand-in for raw ir.json - never the copyrighted content.

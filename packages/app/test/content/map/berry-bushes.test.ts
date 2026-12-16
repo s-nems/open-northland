@@ -3,8 +3,8 @@ import { BUILDING_WAREHOUSE_00 } from '@open-northland/content/catalog/ids/index
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { BUSH_WITH_FRUITS_LOGIC_TYPE } from '@open-northland/content/map/resources';
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
+import { placeBuiltSandboxBuilding, spawnMapBerryBushes } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { placeBuiltSandboxBuilding, spawnMapBerryBushes } from '../../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 
 /**

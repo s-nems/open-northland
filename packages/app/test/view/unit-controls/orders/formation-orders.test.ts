@@ -6,15 +6,15 @@ import {
   type HalfCellNode,
   type PlayerCommand,
 } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { createUnitOrderController } from '../../../../src/view/unit-controls/orders/controller.js';
 import { createOrderFeedback } from '../../../../src/view/unit-controls/orders/feedback.js';
 import { createOverviewOrders } from '../../../../src/view/unit-controls/orders/overview.js';
 import { createPendingGroundOrders } from '../../../../src/view/unit-controls/orders/pending-ground.js';
 import { withPointHits } from '../../../support/point-hits.js';
-import { snapshotOf } from '../../../support/snapshot.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 function harness(count = 4, refuse?: (movers: readonly number[]) => void) {

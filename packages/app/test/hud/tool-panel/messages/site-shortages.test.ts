@@ -1,6 +1,6 @@
 import { type ConstructionSupply, ONE, type WorldSnapshot } from '@open-northland/sim';
+import type { SnapshotEntity } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
-import type { SnapshotEntity } from '../../../../src/game/snapshot/index.js';
 import { FightAreas } from '../../../../src/hud/tool-panel/messages/fight-areas.js';
 import {
   createSnapshotMessageSource,

@@ -3,22 +3,22 @@ import { buildingLabelsFromContent } from '@open-northland/content/labels';
 import { BUILDING_KIND } from '@open-northland/data';
 import { bcp47Tag, compareLabels, currentLocale } from '@open-northland/i18n';
 import type { SessionClock } from '@open-northland/lockstep';
+import { hasDebugFlag, setDebugFlag } from '@open-northland/platform/debug-flags';
 import type { ElevationField, EntityBounds, WorldRenderer } from '@open-northland/render';
 import type { Command, systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { bioGroundRuleWaived, seatInvulnerable } from '@open-northland/world/game/snapshot/base';
+import { vehicleLabel } from '@open-northland/world/game/technology';
+import { createLastAnswerCache, type SessionHost, samePlainData } from '@open-northland/world/session/index';
+import type { CameraController } from '@open-northland/world-view/camera/index';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
 import type { Application } from 'pixi.js';
-import { hasDebugFlag, setDebugFlag } from '../../diag/index.js';
-import { bioGroundRuleWaived, seatInvulnerable } from '../../game/snapshot/base.js';
-import { vehicleLabel } from '../../game/technology.js';
 import type { StandingStructure } from '../../hud/tool-panel/placement.js';
-import { createLastAnswerCache, type SessionHost, samePlainData } from '../../session/index.js';
 import { readAiSeats } from '../admin-debug/ai-seats.js';
 import { createAdminEntityPicker } from '../admin-debug/entity-picker.js';
 import { type AdminDebugHandle, mountAdminDebug } from '../admin-debug/index.js';
 import { armorEntriesOf, everyJobExperience } from '../admin-debug/spawn-catalog.js';
 import type { BuildingEntry } from '../admin-debug/tools.js';
-import type { CameraController } from '../camera/index.js';
-import { replaceEntryUrl } from '../platform/navigation-guard.js';
 import {
   createGeometryDebugOverlay,
   type GeometryBuildingInfoOf,

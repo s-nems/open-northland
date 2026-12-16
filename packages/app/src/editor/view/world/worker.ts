@@ -1,8 +1,8 @@
 import { type DiagEntry, diag } from '@open-northland/platform/log';
 import type { Simulation } from '@open-northland/sim';
-import { captureWorkerFaults, type FaultScope } from '../../../session/worker/fault-capture.js';
-import { endpointPort, type MessageEndpoint } from '../../../session/worker/port.js';
-import { wireError } from '../../../session/worker/protocol.js';
+import { captureWorkerFaults, type FaultScope } from '@open-northland/world/session/worker/fault-capture';
+import { endpointPort, type MessageEndpoint } from '@open-northland/world/session/worker/port';
+import { wireError } from '@open-northland/world/session/worker/protocol';
 import type { EditorWorld } from './build.js';
 import type { EditorWorldAnswers, EditorWorldQuery, FromEditorWorld, ToEditorWorld } from './index.js';
 import { createEditorWorldBuilder, type EditorWorldBuilder } from './rebuild.js';

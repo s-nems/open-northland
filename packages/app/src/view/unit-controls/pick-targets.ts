@@ -1,4 +1,4 @@
-import { pickTopAt } from '../picking.js';
+import { pickTopAt } from '@open-northland/world-view/picking';
 import type { UnitTargetKind, UnitTargets } from './unit-targets.js';
 
 /** A world-px point a press or the cursor names. */

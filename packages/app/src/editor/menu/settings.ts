@@ -3,12 +3,16 @@ import { installPersonalNames } from '@open-northland/content/gui/personal-names
 import { currentLocale, defaultLocale, type Locale, setActiveLocale } from '@open-northland/i18n';
 import type { WorldEnhancements } from '@open-northland/render';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
+import type { CameraInputSettings } from '@open-northland/world-view/camera/index';
+import { ENHANCEMENT_KEYS, enhancementsOf } from '@open-northland/world-view/graphics/enhancements';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import type { SettingsPageStore, SettingsSubset } from '@open-northland/world-view/settings/page';
+import {
+  type MenuSettings,
+  patchStoredSettings,
+  readStoredSettings,
+} from '@open-northland/world-view/settings/store';
 import { loadEditorMessages } from '../../i18n/editor/index.js';
-import type { CameraInputSettings } from '../../view/camera/index.js';
-import { ENHANCEMENT_KEYS, enhancementsOf } from '../../view/graphics/enhancements.js';
-import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
-import type { SettingsPageStore, SettingsSubset } from '../../view/settings/page.js';
-import { type MenuSettings, patchStoredSettings, readStoredSettings } from '../../view/settings/store.js';
 
 /** The address's language, which a reload of the editor keeps and the content's own strings are read
  *  in. */

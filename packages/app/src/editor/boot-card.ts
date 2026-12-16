@@ -1,6 +1,10 @@
+import { tipPanel } from '@open-northland/world-view/boot/loading-tips';
+import {
+  type BootPhase,
+  type BootProgress,
+  mountBootProgress,
+} from '@open-northland/world-view/boot/progress';
 import type { EditorMessages } from '../i18n/editor/index.js';
-import { tipPanel } from '../view/boot/loading-tips.js';
-import { type BootPhase, type BootProgress, mountBootProgress } from '../view/boot/progress.js';
 
 /** The steps of opening a map in the editor's view. */
 const MAP_VIEW_BOOT_PHASES = [

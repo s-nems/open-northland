@@ -13,7 +13,7 @@ import {
   settlerJobType,
   settlersOwnedBy,
   trainingHouseOf,
-} from '../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { ownedBuildingsOfType } from '../../hud/details-panel/model/building.js';
 import { residentKindOf } from '../../hud/tool-panel/residents/projection.js';
 

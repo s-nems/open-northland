@@ -12,7 +12,7 @@ import {
   CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { labelledSceneSettler, labelSceneSettler } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

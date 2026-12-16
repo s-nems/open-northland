@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { building, type Ent, settler, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type { UnitPanelModelContext } from '../../../../src/hud/details-panel/model/context.js';
 import { settlerStateHold, settlerStatus } from '../../../../src/hud/details-panel/model/settler.js';
-import { building, type Ent, settler, snapshotOf } from '../../../support/snapshot.js';
 
 /**
  * The status line's live state. It is a ladder over the settler's live components, and its two non-obvious

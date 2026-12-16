@@ -32,8 +32,8 @@ import {
   type TextId,
 } from '@open-northland/map-format';
 import { element, setHidden, setStyleVar, write } from '@open-northland/ui/parts/dom';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { nodeBounds } from '../../../view/picking.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from '../../marks/rule-marks.js';

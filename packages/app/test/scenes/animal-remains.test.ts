@@ -2,8 +2,8 @@ import { ANIMAL_TRIBE_WOLVES } from '@open-northland/content/catalog/animal-trib
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { parseContentSet } from '@open-northland/data';
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { expect, it } from 'vitest';
-import { sandboxContent } from '../../src/game/sandbox/index.js';
 import { createSceneWorld } from '../../src/scenes/runtime.js';
 import type { SceneWorld } from '../../src/scenes/types.js';
 

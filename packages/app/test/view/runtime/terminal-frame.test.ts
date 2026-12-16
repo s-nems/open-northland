@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ frame: (_now: number): void => undefined }));
-vi.mock('../../../src/view/runtime/raf-loop.js', () => ({
+vi.mock('@open-northland/world-view/runtime/raf-loop', () => ({
   startRafLoop: (frame: (now: number) => void) => {
     state.frame = frame;
     return { stop: () => undefined };

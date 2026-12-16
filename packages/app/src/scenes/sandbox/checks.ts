@@ -2,7 +2,7 @@ import { resolveVikingBuilding } from '@open-northland/content/catalog/buildings
 import { WOOD_YIELD_PER_NODE } from '@open-northland/content/catalog/felling';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
-import { staffableCrewFor } from '../../game/sandbox/index.js';
+import { staffableCrewFor } from '@open-northland/world/game/sandbox/index';
 import { GATHERER_BY_GOOD, type GatherCamp, MINE_DEPOSIT_SCALE, WAREHOUSE_IDS } from './placements.js';
 
 const { Building, JobAssignment, Resource, Settler, Stockpile } = components;

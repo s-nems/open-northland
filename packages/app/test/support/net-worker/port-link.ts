@@ -1,6 +1,6 @@
 import type { MessagePort } from 'node:worker_threads';
 import type { ClientMessage } from '@open-northland/net-protocol';
-import type { RelayLinkFactory } from '../../../src/session/worker/net-serve.js';
+import type { RelayLinkFactory } from '@open-northland/world/session/worker/net-serve';
 
 /**
  * The network worker's relay link carried over a `MessagePort` instead of a WebSocket: the test thread

@@ -1,5 +1,5 @@
 import type { DoorBadge, ElevationField } from '@open-northland/render';
-import { pickableSeat, type ViewerSeat } from '../../game/viewer-seat.js';
+import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
 import {
   drawnInFront,
   type Pickable,
@@ -7,7 +7,7 @@ import {
   pickGarrisonFlag,
   pickTopAt,
   topTargetAt,
-} from '../picking.js';
+} from '@open-northland/world-view/picking';
 import type { SelectionHitTargets, UnitTargets } from './unit-targets.js';
 
 /** A door marker's click owner: a sign row stands for its settler, a garrison flag for its building. */

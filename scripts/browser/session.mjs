@@ -7,6 +7,9 @@ import { verifyBuildPreview, verifyPreview } from '../../packages/app/scripts/de
 import { repoRoot } from '../content/dir.mjs';
 import { seedHarnessSettings } from './harness-settings.mjs';
 
+/** The player settings store, which the dev server serves from outside the app's root. */
+export const SETTINGS_STORE_MODULE = `/@fs${resolve(repoRoot, 'packages/world-view/src/settings/store.ts')}`;
+
 /** The window unless `ON_BENCH_VIEWPORT` names another; numbers compare only at one window size. */
 const DEFAULT_VIEWPORT = { width: 1440, height: 900 };
 
@@ -217,15 +220,15 @@ export function cameraAt(point, scale, viewport = VIEWPORT) {
  */
 export async function restoreCheckpoint(page, { saveText, header, stateHash, url, settings = null }) {
   await page.evaluate(
-    async ({ text, patch }) => {
+    async ({ text, patch, settingsStore }) => {
       if (patch !== null) {
-        const { patchStoredSettings } = await import('/src/view/settings/store.ts');
+        const { patchStoredSettings } = await import(settingsStore);
         patchStoredSettings(patch);
       }
       const { storePendingLoad } = await import('/src/view/runtime/save-load/pending-store.ts');
       await storePendingLoad(new TextEncoder().encode(text), false);
     },
-    { text: saveText, patch: settings },
+    { text: saveText, patch: settings, settingsStore: SETTINGS_STORE_MODULE },
   );
   await page.goto(url);
   await page

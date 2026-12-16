@@ -1,5 +1,5 @@
 import { element, setStyleVar } from '@open-northland/ui/parts/dom';
-import type { CameraController } from '../../../view/camera/index.js';
+import type { CameraController } from '@open-northland/world-view/camera/index';
 
 /** How long the ring at a shown place pulses and fades, in ms. An editor design value. */
 const PULSE_MS = 1600;

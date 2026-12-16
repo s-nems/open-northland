@@ -1,7 +1,7 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
+import { newestFirst, type SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import { describe, expect, it } from 'vitest';
 import { playthroughsOf } from '../../../../src/view/runtime/save-load/playthroughs.js';
-import { newestFirst, type SaveSlotInfo } from '../../../../src/view/runtime/save-load/store.js';
 
 const FOREST = 'forest';
 const COAST = 'coast';

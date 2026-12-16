@@ -13,8 +13,9 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { workerRoleOf } from '../../../game/sandbox/index.js';
-import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
+import { buildingDef, buildingTitleAndTier, jobDisplayName } from '@open-northland/world/game/names';
+import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
+import { entitiesUnder, idsGroupedBy } from '@open-northland/world/game/snapshot/id-index';
 import {
   buildingTypeOf,
   customRulesIn,
@@ -29,8 +30,8 @@ import {
   staffOf,
   storageCapacityFactorOf,
   storePriorityGoodsOf,
-} from '../../../game/snapshot/index.js';
-import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
+} from '@open-northland/world/game/snapshot/index';
+import { ownedByAnotherSeat, pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { pct } from './bars.js';
 import {
   type ConstructionModel,
@@ -47,13 +48,10 @@ import { type BuildingStaffModel, buildingStaff, garrisonPosts, siteCrew } from 
 import { type BuildingStatusModel, buildingStatus } from './building-status.js';
 import {
   type BuildingDef,
-  buildingDef,
-  buildingTitleAndTier,
   contentTribeName,
   foreignOwnerLine,
   goodDef,
   goodLabel,
-  jobDisplayName,
   playedJobIn,
   type SettlerWorkStatus,
   type UnitPanelModelContext,

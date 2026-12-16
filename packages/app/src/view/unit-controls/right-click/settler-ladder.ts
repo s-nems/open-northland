@@ -8,8 +8,8 @@ import {
   placedPositionOf,
   settlerJobType,
   workFlagOf,
-} from '../../../game/snapshot/index.js';
-import type { Tile } from '../../picking.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { Tile } from '@open-northland/world-view/picking';
 import { tradeHousePick } from '../highlights/index.js';
 import type { FormationUnit } from '../orders/formation.js';
 import { atBuilding, atSite, type BuildingIntent, queueAtBuilding } from './building-rungs.js';

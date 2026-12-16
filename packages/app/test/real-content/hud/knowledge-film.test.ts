@@ -2,9 +2,9 @@ import { JOB_SOLDIER_SWORD } from '@open-northland/content/catalog/jobs';
 import { WONDERS } from '@open-northland/content/catalog/wonders';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
+import { knowledgeFilm } from '@open-northland/world-view/knowledge/film';
+import { buildingPicture } from '@open-northland/world-view/knowledge/picture';
 import { describe, expect, it } from 'vitest';
-import { knowledgeFilm } from '../../../src/hud/knowledge/film.js';
-import { buildingPicture } from '../../../src/hud/knowledge/picture.js';
 import { hasRealIr, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';
 
 const VIKING = 1;

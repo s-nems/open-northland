@@ -41,46 +41,51 @@ import {
   type WorldRenderer,
 } from '@open-northland/render';
 import type { MatchRulesView, SaveGame, SaveGameHeader } from '@open-northland/sim';
-import type { Application } from 'pixi.js';
-import { hashTraceFor, setDiagGameSession } from '../../diag/index.js';
-import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
-import { sessionSeating } from '../../game/match/seat-tribes.js';
-import { onOffParam } from '../../game/match/session-rules.js';
-import type { SessionRosterSlot } from '../../game/match/session-url.js';
-import { sandboxGoods } from '../../game/sandbox/index.js';
-import { terrainSceneFor } from '../../game/world/index.js';
-import { worldLooks } from '../../game/world-looks.js';
-import { authoredLooks, worldTribes } from '../../game/world-tribes.js';
-import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
-import { type PresentationPack, presentationPack } from '../../presentation/pack.js';
-import type { SessionHost } from '../../session/index.js';
-import { draftEntry } from '../../view/address/editor-address.js';
-import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
-import { type BootPhase, type BootProgress, mountBootProgress } from '../../view/boot/progress.js';
-import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
-import { drawMapLandscape } from '../../view/map-objects/landscape.js';
-import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
+import { hashTraceFor, setDiagGameSession } from '@open-northland/world/diag/session';
+import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
+import { sessionSeating } from '@open-northland/world/game/match/seat-tribes';
+import { onOffParam } from '@open-northland/world/game/match/session-rules';
+import type { SessionRosterSlot } from '@open-northland/world/game/match/session-url';
+import { sandboxGoods } from '@open-northland/world/game/sandbox/index';
+import { terrainSceneFor } from '@open-northland/world/game/world/index';
+import { worldLooks } from '@open-northland/world/game/world-looks';
+import { authoredLooks, worldTribes } from '@open-northland/world/game/world-tribes';
+import type { SessionHost } from '@open-northland/world/session/index';
+import { draftEntry } from '@open-northland/world-view/address/editor-address';
+import {
+  type BootPhase,
+  type BootProgress,
+  mountBootProgress,
+} from '@open-northland/world-view/boot/progress';
+import { graphicsShaderWarmup } from '@open-northland/world-view/graphics/shader-warmup';
+import { drawMapLandscape } from '@open-northland/world-view/map-objects/landscape';
+import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
   loadLocalizedRealContentOrHalt,
-} from '../../view/runtime/world/bootstrap.js';
+} from '@open-northland/world-view/runtime/world/bootstrap';
 import {
   haltOnFailedRestore,
   haltOnMissingContent,
   haltOnMissingGraphics,
   haltOnUnknownSubMap,
   haltOnUnreadableScript,
-} from '../../view/runtime/world/halt.js';
-import { loadWorldSpriteSheet, standingLooks } from '../../view/runtime/world/sheet.js';
-import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
+} from '@open-northland/world-view/runtime/world/halt';
+import { loadWorldSpriteSheet, standingLooks } from '@open-northland/world-view/runtime/world/sheet';
+import { readStoredSettings, windowBacking } from '@open-northland/world-view/settings/store';
+import type { Application } from 'pixi.js';
+import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
+import { presentationPack } from '../../presentation/pack.js';
+import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
+import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { haltOnRefusedMap } from './refused.js';
 import type { MapWorldDocuments } from './world-inputs.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
 
 import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
-import type { MapWorldPlacements } from '../../game/world/map-world-inputs.js';
+import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
 
 export const MAP_BOOT_PHASES = [
   'graphics',

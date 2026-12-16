@@ -32,9 +32,11 @@ import type {
   WorldSnapshot,
 } from '@open-northland/sim';
 import type { KeyBindings } from '@open-northland/ui/keybindings';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
+import type { Tile } from '@open-northland/world-view/picking';
+import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
 import type { Application } from 'pixi.js';
-import type { ViewerSeat } from '../../game/viewer-seat.js';
-import type { CameraGestures } from '../../hud/camera-gestures.js';
 import type { PortraitBox, UnitPanelModelContext } from '../../hud/details-panel/index.js';
 import type { DiplomacyStance, SettlerWorkStatus } from '../../hud/details-panel/model/index.js';
 import type { BuildingPanelWindows } from '../../hud/dom/building-panel/actions.js';
@@ -42,9 +44,7 @@ import type { CentralWindows } from '../../hud/dom/trade-window/window.js';
 import type { FigureFrames } from '../../hud/figures/figure-frames.js';
 import type { HudControls } from '../../hud/highlights.js';
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
-import type { PresentationPack } from '../../presentation/pack.js';
 import type { MapPingController } from '../map-ping/controller.js';
-import type { Tile } from '../picking.js';
 import type { SettlerProxy } from './click-hits.js';
 import type { ControlGroupMembers } from './control-groups.js';
 import type { Berth, MooringRule } from './orders/berths.js';

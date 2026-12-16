@@ -13,7 +13,7 @@ import {
   write,
 } from '@open-northland/ui/parts/dom';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
-import { FIGURE_CARD_FILL } from '../../../../../hud/dom/mission-book/user-icons.js';
+import { FIGURE_CARD_FILL } from '@open-northland/world-view/mission-book/user-icons';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { cssColour } from '../../../../shell/seat-ink.js';
 import type { ViewShows } from './map-rows.js';

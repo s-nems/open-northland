@@ -12,7 +12,7 @@ import {
   ownerPlayerOf,
   placedPositionOf,
   type SnapshotEntity,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import type { MessageAddOutcome, MessageFeed, MessageFeedState } from './feed.js';
 import { messagePassesFilter, messagePriority } from './priority.js';
 import {

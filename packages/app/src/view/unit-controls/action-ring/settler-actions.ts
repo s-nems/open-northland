@@ -4,6 +4,8 @@ import { type Camera, cameraScreenX, cameraScreenY } from '@open-northland/rende
 import type { WorldSnapshot } from '@open-northland/sim';
 import { setHidden } from '@open-northland/ui/parts/dom';
 import { HUD_DOM_Z } from '@open-northland/ui/root';
+import { clientToScreen, screenScale } from '@open-northland/world-view/camera/index';
+import { el } from '@open-northland/world-view/overlay';
 import {
   ACTION_COMMANDS,
   type ActionCommandId,
@@ -13,8 +15,6 @@ import {
   actionRingScale,
   layoutActionRing,
 } from '../../../hud/action-ring/index.js';
-import { clientToScreen, screenScale } from '../../camera/index.js';
-import { el } from '../../overlay.js';
 import { createActionRingVisuals } from './action-ring-visuals.js';
 import { createActionRingInput } from './input.js';
 import { allowedActions, withheldActions } from './menu-state.js';

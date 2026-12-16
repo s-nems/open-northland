@@ -8,8 +8,8 @@ import type {
 } from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
 import type { Folder, FolderId, Group, Place, RuleId } from '@open-northland/map-format';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { nodeBounds } from '../../../view/picking.js';
 import {
   type GuardedMap,
   placeBox,

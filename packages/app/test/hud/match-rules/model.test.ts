@@ -1,9 +1,9 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
+import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
+import { presetOfRules } from '@open-northland/world-view/match-rules/presets';
 import { describe, expect, it } from 'vitest';
-import { CAMPAIGN_ORE_YIELD } from '../../../src/game/match/session-rules.js';
 import { rulesReadout, rulesReadoutSource } from '../../../src/hud/match-rules/model.js';
-import { presetOfRules } from '../../../src/view/match-rules/presets.js';
 import { decodeSharedRules } from '../../../src/view/match-rules/share.js';
 
 const rules = (patch: Partial<SessionRules>): SessionRules => ({ ...NO_RULE_OVERRIDES, ...patch });

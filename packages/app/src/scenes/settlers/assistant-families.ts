@@ -2,8 +2,12 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { CIVILIAN, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import {
+  CIVILIAN,
+  placeBuiltSandboxBuilding,
+  spawnSettlerDirect,
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 26;

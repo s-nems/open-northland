@@ -7,9 +7,9 @@ import {
   playerCommand,
   Simulation,
 } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { describe, expect, it } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
 /**

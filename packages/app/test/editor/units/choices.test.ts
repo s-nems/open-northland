@@ -2,9 +2,9 @@ import { VIKING } from '@open-northland/content/catalog/buildings';
 import { BYZANTINE, FRANK } from '@open-northland/content/catalog/civilizations';
 import { JOB_HERO, JOB_HERO_SWORD, JOB_HEROINE_BOW } from '@open-northland/content/catalog/jobs';
 import type { ContentSet } from '@open-northland/data';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import { describe, expect, it } from 'vitest';
 import { playerChoices } from '../../../src/editor/units/choices.js';
-import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 
 /** Every record by its slug, but the two bakeries under one name, as two real records may be. */
 /** A wonder's building type, which no sandbox building takes. */

@@ -18,7 +18,7 @@ import {
   staffOf,
   tradesOfJobs,
   workplaceOf,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { markOf } from './target-mark.js';
 
 /**

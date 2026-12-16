@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+
+import type { MissionPage } from '@open-northland/world/game/map/mission-brief';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MissionPage } from '../../../../src/game/map/mission-brief.js';
 import {
   type BookWindowDeps,
   createBookWindow,

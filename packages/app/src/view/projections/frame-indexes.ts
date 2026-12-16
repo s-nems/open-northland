@@ -16,7 +16,7 @@ import {
   type TileBox,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { gearTalliesOf } from '../../game/assistant-shortages.js';
+import { gearTalliesOf } from '@open-northland/world/game/assistant-shortages';
 import {
   actorIdsOf,
   fatherOf,
@@ -31,9 +31,9 @@ import {
   staffOf,
   storageCapacityFactorOf,
   supplyRunsTo,
-} from '../../game/snapshot/index.js';
-import { readMinimapIndexes } from '../../hud/minimap/dots.js';
-import { standingNodesRevision } from '../../hud/minimap/live-objects.js';
+} from '@open-northland/world/game/snapshot/index';
+import { readMinimapIndexes } from '@open-northland/world-view/minimap/dots';
+import { standingNodesRevision } from '@open-northland/world-view/minimap/live-objects';
 import { armyTalliesOf, seatStandings } from '../../hud/summary/standings.js';
 import { restingBuildingsOf } from '../../hud/tool-panel/messages/workshop-stalls.js';
 import { assistantBookingsOf } from '../assistant/bookings.js';

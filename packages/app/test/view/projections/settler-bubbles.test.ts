@@ -1,7 +1,7 @@
 import { fx, ONE, systems, TILE_BUCKET_SIZE, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { building, type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { computeSettlerBubbles } from '../../../src/view/projections/index.js';
-import { building, type Ent, snapshotOf } from '../../support/snapshot.js';
 
 /**
  * computeSettlerBubbles - the pure snapshot→bubble projection the render layer floats over a settler's

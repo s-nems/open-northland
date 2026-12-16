@@ -1,7 +1,7 @@
 import type { LookSignAnchors } from '@open-northland/content/building-gfx/index';
 import type { Simulation } from '@open-northland/sim';
+import type { HouseLooks } from '@open-northland/world/game/snapshot/house';
 import { describe, expect, it } from 'vitest';
-import type { HouseLooks } from '../../../src/game/snapshot/house.js';
 import { buildingModels } from '../../../src/view/runtime/read-models.js';
 
 type ContentBuilding = Simulation['content']['buildings'][number];

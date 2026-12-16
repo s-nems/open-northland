@@ -4,6 +4,7 @@ import { stockAmount } from '@open-northland/ui/parts/amount';
 import { setClass, setHidden, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { createMeterRow } from '@open-northland/ui/parts/meter-row';
+import { diplomacyStanceText } from '@open-northland/world/game/names';
 import type {
   BuildingHoverState,
   HoverCardFact,
@@ -11,7 +12,7 @@ import type {
   HoverCardRow,
   HoverOwner,
 } from '../hover-card/model.js';
-import { diplomacyStanceText, playerLabel } from './diplomacy-window/model.js';
+import { playerLabel } from './diplomacy-window/model.js';
 
 /**
  * The parchment card the cursor opens over the world: a settler's name, trade and training, a building's name,

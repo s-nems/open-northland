@@ -1,6 +1,17 @@
 import type { Camera, EntityBounds, WorldRenderer } from '@open-northland/render';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { isSettler, isVehicle, isWildlife, type SnapshotEntity } from '../game/snapshot/index.js';
+import {
+  isSettler,
+  isVehicle,
+  isWildlife,
+  type SnapshotEntity,
+} from '@open-northland/world/game/snapshot/index';
+import {
+  containsTargetPoint,
+  drawnInFront,
+  isHitTarget,
+  screenToWorld,
+} from '@open-northland/world-view/picking';
 import type { HoverCard } from '../hud/dom/hover-card.js';
 import type {
   BuildingHoverModel,
@@ -8,7 +19,6 @@ import type {
   SettlerHoverModel,
   VehicleHoverModel,
 } from '../hud/hover-card/model.js';
-import { containsTargetPoint, drawnInFront, isHitTarget, screenToWorld } from './picking.js';
 import type { SettlerProxy } from './unit-controls/click-hits.js';
 
 /**

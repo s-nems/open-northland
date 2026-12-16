@@ -6,7 +6,7 @@ import {
   type WorldRenderer,
 } from '@open-northland/render';
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
-import { placedPositionOf } from '../../../game/snapshot/index.js';
+import { placedPositionOf } from '@open-northland/world/game/snapshot/index';
 import { unitKindOfEntity } from '../../view/world-units.js';
 
 type UnitKind = NonNullable<ReturnType<typeof unitKindOfEntity>>;

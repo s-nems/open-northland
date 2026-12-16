@@ -5,8 +5,15 @@ import type {
   HypertextUserIcon,
 } from '@open-northland/data';
 import type { BookBlock } from '@open-northland/map-format';
+import type { MissionGoal } from '@open-northland/world/game/map/mission-brief';
+import { flowMarkup, roman } from '@open-northland/world-view/mission-book/markup';
+import {
+  displayTitle,
+  openingWords,
+  pageSegments,
+} from '@open-northland/world-view/mission-book/page-segments';
+import type { UserIconBox } from '@open-northland/world-view/mission-book/user-icons';
 import { describe, expect, it } from 'vitest';
-import type { MissionGoal } from '../../../../src/game/map/mission-brief.js';
 import {
   GoalMarks,
   goalLists,
@@ -14,14 +21,7 @@ import {
   SlipReadClock,
   slipRows,
 } from '../../../../src/hud/dom/mission-book/goal-marks.js';
-import { flowMarkup, roman } from '../../../../src/hud/dom/mission-book/markup.js';
-import {
-  displayTitle,
-  openingWords,
-  pageSegments,
-} from '../../../../src/hud/dom/mission-book/page-segments.js';
 import { columnCount, spreadCount, turnPage } from '../../../../src/hud/dom/mission-book/paging.js';
-import type { UserIconBox } from '../../../../src/hud/dom/mission-book/user-icons.js';
 
 /** The mission book's pure parts: how a page is read into segments, how its text is paged, and which
  *  goal changes it and the goal slip mark. */

@@ -2,9 +2,13 @@
 
 import { messages } from '@open-northland/i18n';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
+import { withComputerLevel, withSeatNick } from '@open-northland/world/game/match/seat-names';
+import {
+  PLAYERS_SIGHT,
+  switchableViewerSeat,
+  type WatchTarget,
+} from '@open-northland/world/game/viewer-seat';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
-import { withComputerLevel, withSeatNick } from '../../../../src/game/match/seat-names.js';
-import { PLAYERS_SIGHT, switchableViewerSeat, type WatchTarget } from '../../../../src/game/viewer-seat.js';
 import { createObserverPicker } from '../../../../src/hud/dom/system/observer-picker.js';
 
 afterEach(() => {

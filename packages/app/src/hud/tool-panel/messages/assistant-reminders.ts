@@ -3,9 +3,9 @@ import {
   GIVE_SWITCH_GOODS,
   GIVE_SWITCH_IDS,
   type GiveSwitchId,
-} from '../../../game/assistant-grant-ids.js';
-import type { AssistantShortages } from '../../../game/assistant-shortages.js';
-import type { SnapshotEntity } from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/assistant-grant-ids';
+import type { AssistantShortages } from '@open-northland/world/game/assistant-shortages';
+import type { SnapshotEntity } from '@open-northland/world/game/snapshot/index';
 import type { MessageNaming, MessageRaiser } from './raise.js';
 import type { MessageTextParts } from './text.js';
 import { type AssistantReminderSwitch, type IdleReason, USER_MESSAGE_TYPE } from './types.js';

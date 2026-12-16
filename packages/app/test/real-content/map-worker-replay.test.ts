@@ -2,12 +2,12 @@ import { contentLobbyFingerprint } from '@open-northland/content/lobby-identity'
 import { machineSeatsOf, type ReplayDriver } from '@open-northland/lockstep';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { exportSaveGame, type Simulation, serializeSaveGame } from '@open-northland/sim';
+import type { MapWorldInputs } from '@open-northland/world/game/world/map-world-inputs';
+import { replayDocumentTextOf } from '@open-northland/world/session/save-files/replay';
+import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import { describe, expect, it } from 'vitest';
 import { benchSession } from '../../bench/map-world.js';
 import { buildMapWorkerWorld, type MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
-import type { MapWorldInputs } from '../../src/game/world/map-world-inputs.js';
-import { replayDocumentTextOf } from '../../src/session/save-files/replay.js';
-import type { WorkerSessionOptions } from '../../src/session/worker/protocol.js';
 import { hasRealIr } from './helpers.js';
 import { realMapWorldInputs } from './real-map-world.js';
 

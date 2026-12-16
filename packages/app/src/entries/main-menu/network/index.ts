@@ -9,6 +9,8 @@ import {
 import type { MapText } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
+import { nextPaint } from '@open-northland/world-view/next-paint';
+import { runningGame } from '@open-northland/world-view/update/outdated';
 import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection } from '../../../net/connection.js';
 import { type RelayMapRequest, relayMapRequest } from '../../../net/map-request.js';
@@ -18,8 +20,6 @@ import {
   relayReasonText,
   relayVersionGap,
 } from '../../../net/relay-reason.js';
-import { runningGame } from '../../../update/outdated.js';
-import { nextPaint } from '../../../view/next-paint.js';
 import { relayIdentity, rememberFlag } from '../../relay/identity.js';
 import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';

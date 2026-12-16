@@ -13,9 +13,9 @@ import {
   HumanPaletteLut,
   type SpriteLayer,
 } from '@open-northland/render';
-import { createCameraController, MIN_ZOOM } from '../../view/camera/index.js';
-import { mountMessage } from '../../view/overlay.js';
-import { readStoredSettings } from '../../view/settings/store.js';
+import { createCameraController, MIN_ZOOM } from '@open-northland/world-view/camera/index';
+import { mountMessage } from '@open-northland/world-view/overlay';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import {
   buildAnimCells,
   buildColorCells,

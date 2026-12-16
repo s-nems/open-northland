@@ -1,7 +1,7 @@
 import { networkInventoryOf, stockCounts } from '@open-northland/render/data';
 import type { WorldSnapshot } from '@open-northland/sim';
-import { ownerPlayerOf, type SnapshotEntity } from '../../../game/snapshot/index.js';
-import { pickableSeat } from '../../../game/viewer-seat.js';
+import { ownerPlayerOf, type SnapshotEntity } from '@open-northland/world/game/snapshot/index';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { goodCategoryTab } from '../../good-categories.js';
 import { goodDef, goodLabel, type UnitPanelModelContext } from './context.js';
 

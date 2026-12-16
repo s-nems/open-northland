@@ -1,7 +1,7 @@
 import type { StageId } from '@open-northland/editor/model';
 import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
+import type { ViewInsets } from '@open-northland/world-view/camera/index';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import type { ViewInsets } from '../../../view/camera/index.js';
 import { keyboardFocusWithin } from '../../controls/walk.js';
 import { SHELL_GLYPH } from '../glyphs.js';
 import {

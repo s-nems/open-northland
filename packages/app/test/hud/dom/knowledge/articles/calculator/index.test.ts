@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
+
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
 import {
   createCalculator,
   selectCalculatorWeapon,
 } from '../../../../../../src/hud/dom/knowledge/articles/calculator/index.js';
-import type { KnowledgeContext } from '../../../../../../src/hud/dom/knowledge/context.js';
 import { createKnowledgeBase } from '../../../../../../src/hud/knowledge/base.js';
-import type { KnowledgeWeapon } from '../../../../../../src/hud/knowledge/model.js';
 import { knowledgeContent, VIKING } from '../../../../../support/knowledge-content.js';
 
 const weapon = (id: string, bare: number): KnowledgeWeapon => ({

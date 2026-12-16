@@ -10,8 +10,8 @@ import {
   withWeatherAreaAt,
 } from '@open-northland/editor/terrain';
 import type { WeatherKind } from '@open-northland/render/data';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { Tile } from '../../../../view/picking.js';
 import { joinedRange, NODE_STEP_X, type NodeRange } from '../../../layers/range.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import type { NodeRect, WeatherOutlineView } from '../weather-outline.js';

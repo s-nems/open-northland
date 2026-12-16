@@ -1,9 +1,9 @@
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { mapLobbySlots } from '@open-northland/data';
 import { components, nodeOfPosition, playerCommand } from '@open-northland/sim';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { describe, expect, it } from 'vitest';
-import { mapSession } from '../../../src/game/match/session-url.js';
-import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';
 

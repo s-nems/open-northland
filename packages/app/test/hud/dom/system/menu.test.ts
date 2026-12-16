@@ -1,16 +1,16 @@
 import { type SoundBus, VOLUME_CHANNELS } from '@open-northland/audio';
 import { currentLocale, messages, setActiveLocale } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import * as graphicsStartup from '@open-northland/world-view/graphics/startup';
+import { defaultSettings, type MenuSettings } from '@open-northland/world-view/settings/store';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplayOffer } from '../../../../src/hud/dom/match-result.js';
 import { createSystemMenu, type SystemMenu } from '../../../../src/hud/dom/system/menu.js';
 import { rulesReadout, rulesReadoutSource } from '../../../../src/hud/match-rules/model.js';
-import * as graphicsStartup from '../../../../src/view/graphics/startup.js';
 import type { GameSettingsRuntime } from '../../../../src/view/runtime/game-settings.js';
 import type { SaveLoadSession } from '../../../../src/view/runtime/save-load/index.js';
 import { noteRestartOnLeave } from '../../../../src/view/runtime/settings-restart.js';
-import { defaultSettings, type MenuSettings } from '../../../../src/view/settings/store.js';
 
 let menu: SystemMenu | null = null;
 let notifyHudResize = (): void => undefined;

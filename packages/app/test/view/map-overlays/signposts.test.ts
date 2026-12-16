@@ -9,17 +9,17 @@ import {
   type SignpostReachView,
   SnapshotMirror,
 } from '@open-northland/sim';
-import { Container, Graphics } from 'pixi.js';
-import { describe, expect, it, vi } from 'vitest';
-import { createSceneSim, getScene } from '../../../src/scenes/index.js';
 import {
   createSignpostMapOverlay,
   exploredOverlayNode,
   exploredOverlayPatch,
   overlayPatchPoints,
   signpostLinkSegments,
-} from '../../../src/view/map-overlays/signposts.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
+} from '@open-northland/world-view/map-overlays/signposts';
+import { Container, Graphics } from 'pixi.js';
+import { describe, expect, it, vi } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
+import { createSceneSim, getScene } from '../../../src/scenes/index.js';
 
 function post(id: number, hx: number, hy: number, links: number[] = [], player = 0): Ent {
   return { id, components: { Position: positionOfNode(hx, hy), Owner: { player }, Signpost: { links } } };

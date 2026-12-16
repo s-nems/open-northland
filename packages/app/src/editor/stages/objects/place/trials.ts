@@ -22,7 +22,7 @@ import {
 } from '@open-northland/editor/objects';
 import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
-import type { Tile } from '../../../../view/picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import { type LandscapeEntry, type OwnedEntry, shownLevel, writtenFields } from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';

@@ -3,13 +3,13 @@ import { BUILDING_MILL, GATHERERS } from '@open-northland/content/catalog/ids/in
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, fx, ONE } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
   placeResourceNode,
   spawnSandboxSettler,
   spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { buildingOfType, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

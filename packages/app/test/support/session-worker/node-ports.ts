@@ -1,5 +1,5 @@
 import type { MessagePort, Worker } from 'node:worker_threads';
-import type { SessionPort } from '../../../src/session/worker/port.js';
+import type { SessionPort } from '@open-northland/world/session/worker/port';
 
 /** Node hands a message over already deserialized, so no receive time is measurable here. */
 const UNMEASURED_MS = 0;

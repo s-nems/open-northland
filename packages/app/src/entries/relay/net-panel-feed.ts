@@ -9,6 +9,7 @@ import {
   TICK_MS,
   type WaitedMember,
 } from '@open-northland/net-protocol';
+import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
 import type {
   NetChatLine,
   NetClockModel,
@@ -24,7 +25,6 @@ import type {
 import type { KickTally, RelayClientMirror } from '../../net/net-worker-client.js';
 import { seatColorOf } from '../../net/nick-color.js';
 import { relayCloseText } from '../../net/relay-reason.js';
-import type { LinkReport } from '../../session/worker/net-protocol.js';
 import type { NetReadout } from '../../view/net/readout.js';
 import { createSpeedHistory } from '../../view/net/speed-history.js';
 

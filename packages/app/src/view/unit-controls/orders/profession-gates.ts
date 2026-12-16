@@ -15,8 +15,8 @@ import {
   ownerPlayerOf,
   playedJobType,
   settlerIdentityOf,
-} from '../../../game/snapshot/index.js';
-import { technologyReason } from '../../../game/technology.js';
+} from '@open-northland/world/game/snapshot/index';
+import { technologyReason } from '@open-northland/world/game/technology';
 import { goodLabel, type UnitPanelModelContext } from '../../../hud/details-panel/model/context.js';
 import {
   type GoodGate,

@@ -2,15 +2,15 @@
 
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
-import { describe, expect, it, onTestFinished } from 'vitest';
-import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
-import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
-import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import {
   NO_RULE_PRESETS,
   RULE_PRESETS_VERSION,
   STANDARD_PRESET_RULES,
-} from '../../../../src/view/match-rules/presets.js';
+} from '@open-northland/world-view/match-rules/presets';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
+import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
+import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { stripChoice, windowButton } from '../../../support/rules-window.js';
 
 describe('lobbyOptionsCard', () => {

@@ -9,7 +9,7 @@ The corpus audit resolved 733 of 819 picks, with these 86 as the remainder; reco
 selected data pack before implementation.
 
 The decoder keeps names verbatim, the loader's name join finds no `„gold”` good, so those 86 collectors
-fall back to gather-everything (`packages/app/src/game/world/authored-placements.ts`, counted in
+fall back to gather-everything (`packages/world/src/game/world/authored-placements.ts`, counted in
 `droppedPicks`). Whether this matches the original is unconfirmed.
 
 ## Investigate

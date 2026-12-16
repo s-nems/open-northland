@@ -5,11 +5,11 @@ import type { CellShift, MapModel, MapScopeModel } from '@open-northland/editor/
 import { currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import { tileToScreen } from '@open-northland/render';
+import { dismissBootProgress } from '@open-northland/world-view/boot/progress';
+import type { CameraController } from '@open-northland/world-view/camera/index';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import type { SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
-import { dismissBootProgress } from '../../view/boot/progress.js';
-import type { CameraController } from '../../view/camera/index.js';
-import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
-import type { SwapEntry } from '../../view/runtime/entry-exit.js';
 import { withSubMap } from '../address.js';
 import { LANGUAGE_PARAM } from '../menu/settings.js';
 import { showEditorNotice } from '../notice.js';

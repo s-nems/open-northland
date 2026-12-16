@@ -1,5 +1,9 @@
-import { CAMPAIGN_ALLIED_VISION, CAMPAIGN_ORE_YIELD, onOffParam } from '../../../game/match/session-rules.js';
-import { writeSessionRuleParams } from '../../../game/match/session-url.js';
+import {
+  CAMPAIGN_ALLIED_VISION,
+  CAMPAIGN_ORE_YIELD,
+  onOffParam,
+} from '@open-northland/world/game/match/session-rules';
+import { writeSessionRuleParams } from '@open-northland/world/game/match/session-url';
 import { initialLobbyOptions, type LobbyOptions, lobbyRules } from '../lobby/model.js';
 
 type RulesStorage = Pick<Storage, 'getItem' | 'setItem'>;

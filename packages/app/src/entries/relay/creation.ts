@@ -6,9 +6,13 @@ import { mapLobbySlots } from '@open-northland/data';
 import { validateMap } from '@open-northland/map-format';
 import { MAX_ROOM_NAME_LENGTH, type RoomSeatSetup, type RoomSettings } from '@open-northland/net-protocol';
 import { floatParam } from '@open-northland/platform/url-params';
-import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
-import { sessionRuleOverrides, withMapOreYield } from '../../game/match/session-rules.js';
-import { DEFAULT_SESSION_SPEED, drawSessionSeed, seedParam } from '../../game/match/session-url.js';
+import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
+import { sessionRuleOverrides, withMapOreYield } from '@open-northland/world/game/match/session-rules';
+import {
+  DEFAULT_SESSION_SPEED,
+  drawSessionSeed,
+  seedParam,
+} from '@open-northland/world/game/match/session-url';
 import {
   authoredVacantMode,
   offersDifficulty,

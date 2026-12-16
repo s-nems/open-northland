@@ -39,8 +39,8 @@ import {
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import type { DecodedTerrain, LoweredScript, MapDocuments } from '@open-northland/map-format';
 import type { Simulation } from '@open-northland/sim';
-import { mapSession } from '../../../src/game/match/session-url.js';
-import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 
 /**
  * The editor journey's scripted part: one edit per stage on a map the editor opened as a copy,

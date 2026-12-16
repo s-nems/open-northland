@@ -8,9 +8,9 @@ import {
   nodeOfPosition,
   type Simulation,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ANIMAL_TRIBE_STAGS } from '../../game/sandbox/content/catalog/animals.js';
-import { ARMED, keptWeapon, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ANIMAL_TRIBE_STAGS } from '@open-northland/world/game/sandbox/content/catalog/animals';
+import { ARMED, keptWeapon, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

@@ -1,5 +1,5 @@
+import type { Tile } from '@open-northland/world-view/picking';
 import type { Container } from 'pixi.js';
-import type { Tile } from '../../view/picking.js';
 import type { CellGrid } from './cells.js';
 import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from './grid.js';
 import { createTwoToneLine } from './lines.js';

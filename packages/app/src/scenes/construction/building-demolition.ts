@@ -7,7 +7,7 @@ import {
   type Simulation,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { placeBuiltSandboxBuilding, placeSandboxSite } from '../../game/sandbox/index.js';
+import { placeBuiltSandboxBuilding, placeSandboxSite } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition, StageOrder } from '../types.js';
 
 function build(sim: Simulation): void {

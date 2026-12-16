@@ -23,7 +23,7 @@ describe.runIf(hasRealIr())('profession icons in the decoded content', () => {
     const { merge } = await loadContentUnderTest();
     vi.stubGlobal('fetch', serveContent);
     vi.resetModules();
-    const { goodIconSource } = await import('../../../src/hud/dom/good-art.js');
+    const { goodIconSource } = await import('@open-northland/world-view/art/good-art');
     expect(await goodIconSource('prey', null, merge.content)).not.toBeNull();
   });
 
@@ -32,7 +32,7 @@ describe.runIf(hasRealIr())('profession icons in the decoded content', () => {
     vi.stubGlobal('fetch', serveContent);
     // The icon loaders memoize their fetches, so they load afresh under the stub.
     vi.resetModules();
-    const { goodIconSource } = await import('../../../src/hud/dom/good-art.js');
+    const { goodIconSource } = await import('@open-northland/world-view/art/good-art');
     const unresolved: string[] = [];
     for (const { key, icon } of PROFESSIONS) {
       if (icon !== undefined && (await goodIconSource(icon, null, merge.content)) === null)
@@ -45,7 +45,7 @@ describe.runIf(hasRealIr())('profession icons in the decoded content', () => {
     const { merge } = await loadContentUnderTest();
     vi.stubGlobal('fetch', serveContent);
     vi.resetModules();
-    const { goodIconSource } = await import('../../../src/hud/dom/good-art.js');
+    const { goodIconSource } = await import('@open-northland/world-view/art/good-art');
     const fishSheet = servedAtlasManifest(FISH_ATLAS)?.image;
     expect(fishSheet).toBeDefined();
     expect((await goodIconSource('fish', null, merge.content))?.url).toBe(`/bobs/${fishSheet}`);

@@ -17,7 +17,7 @@ import { createSection } from '@open-northland/ui/parts/section';
 import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
 import { pictureSlot } from '@open-northland/ui/static-picture';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
-import { seatNumber } from '../../../game/match/seat-names.js';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
 import { createNoticeArt } from '../notices/art.js';
 import { createOffers, createTributes } from './details.js';

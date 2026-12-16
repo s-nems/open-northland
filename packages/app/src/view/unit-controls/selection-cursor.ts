@@ -1,5 +1,5 @@
 import type { WorldSnapshot } from '@open-northland/sim';
-import { setCanvasCursor } from '../cursors/element.js';
+import { setCanvasCursor } from '@open-northland/world-view/cursors/element';
 
 export interface SelectionCursorOptions {
   readonly canvas: HTMLCanvasElement;

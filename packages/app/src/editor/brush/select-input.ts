@@ -1,5 +1,5 @@
 import { isFieldKey } from '@open-northland/ui/hotkeys';
-import type { Tile } from '../../view/picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 import { LEFT_BUTTON, LEFT_HELD, RIGHT_HELD } from '../controls/pointer-buttons.js';
 import { listenOnAndOff } from './brush-input.js';
 

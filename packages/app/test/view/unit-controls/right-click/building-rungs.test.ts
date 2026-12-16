@@ -6,16 +6,16 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_BUILDER, JOB_CARRIER, JOB_COLLECTOR, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { ONE, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import type { FormationUnit } from '../../../../src/view/unit-controls/orders/formation.js';
 import {
   atBuilding,
   atSite,
   queueAtBuilding,
 } from '../../../../src/view/unit-controls/right-click/building-rungs.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /** The ladder's building rungs: who joins a building's crew, who it houses, drills or teaches, and who
  *  a site pins. */

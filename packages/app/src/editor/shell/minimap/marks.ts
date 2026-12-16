@@ -3,10 +3,10 @@ import { IN_SET } from '@open-northland/editor/model';
 import type { WorldBounds } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { element } from '@open-northland/ui/parts/dom';
-import { MinimapDotPlot } from '../../../hud/minimap/dots.js';
-import type { MinimapFilters } from '../../../hud/minimap/filters.js';
-import { createRoadRaster } from '../../../hud/minimap/road-layer.js';
-import { type DotRaster, MARKER_SIZE_SCALES, stampMark } from '../../../hud/minimap/stamps.js';
+import { MinimapDotPlot } from '@open-northland/world-view/minimap/dots';
+import type { MinimapFilters } from '@open-northland/world-view/minimap/filters';
+import { createRoadRaster } from '@open-northland/world-view/minimap/road-layer';
+import { type DotRaster, MARKER_SIZE_SCALES, stampMark } from '@open-northland/world-view/minimap/stamps';
 
 /** What the marks read of the content and the script: a trade's role and a player's colour slot. */
 export interface MinimapRoles {

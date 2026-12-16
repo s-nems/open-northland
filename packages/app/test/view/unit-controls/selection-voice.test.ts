@@ -11,8 +11,8 @@ import {
 import type { SoundBank } from '@open-northland/data';
 import { fx } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { createSelectionVoice } from '../../../src/view/unit-controls/selection-voice.js';
-import { snapshotOf } from '../../support/snapshot.js';
 
 /** A selection click speaks through the sound driver's selection voice, which a re-click inside the
  *  cooldown leaves silent; with nothing to speak it still clicks. */

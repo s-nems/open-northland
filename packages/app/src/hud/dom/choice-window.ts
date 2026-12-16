@@ -7,7 +7,7 @@ import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createHudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
-import type { CameraGestures } from '../camera-gestures.js';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 
 export interface ChoiceRow {
   readonly key: string;

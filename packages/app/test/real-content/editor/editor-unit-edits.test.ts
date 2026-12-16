@@ -5,12 +5,12 @@ import { openMapModel } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
+import { placedPositionOf } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';
 import { drawUnitEdits, joinUnits } from '../../../src/editor/view/world/unit-edits.js';
 import { unitEntitiesAt } from '../../../src/editor/view/world-units.js';
-import { placedPositionOf } from '../../../src/game/snapshot/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**

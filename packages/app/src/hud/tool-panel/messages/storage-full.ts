@@ -3,11 +3,11 @@ import { stockSlotsForType, systems, TICKS_PER_SECOND, type WorldSnapshot } from
 import {
   buildingTypeOf,
   houseOf,
+  liveAmounts,
   type SnapshotEntity,
   storageCapacityFactorOf,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { ownedBuildingsOfType } from '../../details-panel/model/building.js';
-import { liveAmounts } from '../../details-panel/model/building-materials.js';
 import type { MessageNaming, MessageRaiser } from './raise.js';
 import { USER_MESSAGE_TYPE } from './types.js';
 

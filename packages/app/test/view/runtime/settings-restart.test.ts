@@ -1,11 +1,11 @@
 import { currentLocale, setActiveLocale } from '@open-northland/i18n';
+import { defaultSettings } from '@open-northland/world-view/settings/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   noteRestartOnLeave,
   SETTINGS_NEEDING_MAP_RESTART,
   settingsAwaitingRestart,
 } from '../../../src/view/runtime/settings-restart.js';
-import { defaultSettings } from '../../../src/view/settings/store.js';
 
 const locale = currentLocale();
 beforeEach(() => setActiveLocale('eng'));

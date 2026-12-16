@@ -1,6 +1,6 @@
 import { bcp47Tag, formatMessage, type Messages, pluralForm } from '@open-northland/i18n';
 import type { WorkerRefusalReason } from '@open-northland/sim';
-import type { ChildOrderWait } from '../../../game/snapshot/index.js';
+import type { ChildOrderWait } from '@open-northland/world/game/snapshot/index';
 import { shortageTradeOf } from './idle-reasons.js';
 import {
   type IdleReason,

@@ -6,10 +6,10 @@ import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
+import { mountMenuBackdrop } from '@open-northland/world-view/boot/menu-backdrop';
+import type { SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import type { EditorMessages } from '../i18n/editor/index.js';
-import { mountMenuBackdrop } from '../view/boot/menu-backdrop.js';
-import type { SwapEntry } from '../view/runtime/entry-exit.js';
-import { readStoredSettings } from '../view/settings/store.js';
 
 /** Design px, an editor design value. */
 const NOTICE_WIDTH = 520;

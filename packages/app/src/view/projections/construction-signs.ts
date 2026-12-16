@@ -7,7 +7,7 @@ import {
   isBuilding,
   ownerPlayerOf,
   placedPositionOf,
-} from '../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { doorNode } from './building-points.js';
 import type { BuildingDoorInfoOf } from './door-badges.js';
 

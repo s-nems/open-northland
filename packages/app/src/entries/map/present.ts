@@ -36,32 +36,36 @@ import { formatSearch, tintParam } from '@open-northland/platform/url-params';
 import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
 import { displayViewOf, startWorldZoomFor } from '@open-northland/ui/layout/ui-scale';
+import { petNamesOf } from '@open-northland/world/game/character-names/pet-names';
+import {
+  briefingMatchObjectives,
+  briefingPage,
+  mapBriefFallback,
+} from '@open-northland/world/game/map/mission-brief';
+import { playerTribe } from '@open-northland/world/game/map/roster';
+import { mapStartFocus } from '@open-northland/world/game/map/start';
+import { observerSeats } from '@open-northland/world/game/match/observer-seats';
+import { hasEliminationGoal, playersDecidedBeforeEnd } from '@open-northland/world/game/match/participants';
+import { seatNameMap } from '@open-northland/world/game/match/seat-names';
+import { sessionSearch, withSubMapParam } from '@open-northland/world/game/match/session-url';
+import { harvestablePlacementOrdinals } from '@open-northland/world/game/sandbox/index';
+import { ambientWeatherFor } from '@open-northland/world-view/ambient-weather';
+import { cameraCenteredOnTile, createCameraController } from '@open-northland/world-view/camera/index';
+import { mapCenterParam, mapZoomParam } from '@open-northland/world-view/camera/map-params';
+import { linkWorldPrograms } from '@open-northland/world-view/graphics/night-shaders';
+import { terrainColourOption } from '@open-northland/world-view/runtime/world/bootstrap';
+import { bindLookGrowth, rememberedLooks, showLooks } from '@open-northland/world-view/runtime/world/sheet';
+import { worldCanShowNight } from '@open-northland/world-view/script/tints';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
-import { petNamesOf } from '../../game/character-names/pet-names.js';
-import { briefingMatchObjectives, briefingPage, mapBriefFallback } from '../../game/map/mission-brief.js';
-import { playerTribe } from '../../game/map/roster.js';
-import { mapStartFocus } from '../../game/map/start.js';
-import { observerSeats } from '../../game/match/observer-seats.js';
-import { hasEliminationGoal, playersDecidedBeforeEnd } from '../../game/match/participants.js';
-import { seatNameMap } from '../../game/match/seat-names.js';
-import { sessionSearch, withSubMapParam } from '../../game/match/session-url.js';
-import { harvestablePlacementOrdinals } from '../../game/sandbox/index.js';
 import { rulesReadoutSource } from '../../hud/match-rules/model.js';
 import { swapToEntry } from '../../launch.js';
-import { ambientWeatherFor } from '../../view/ambient-weather.js';
-import { cameraCenteredOnTile, createCameraController } from '../../view/camera/index.js';
-import { mapCenterParam, mapZoomParam } from '../../view/camera/map-params.js';
-import { linkWorldPrograms } from '../../view/graphics/night-shaders.js';
 import { bindStaticLayer } from '../../view/map-objects/static-layer.js';
 import type { NetReadout } from '../../view/net/readout.js';
 import { type GameViewDeps, type GameViewHandle, startGameView } from '../../view/runtime/game-view.js';
 import { decodeClientMemory, encodeClientMemory } from '../../view/runtime/save-load/client-memory.js';
 import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
-import { terrainColourOption } from '../../view/runtime/world/bootstrap.js';
-import { bindLookGrowth, rememberedLooks, showLooks } from '../../view/runtime/world/sheet.js';
 import { bindScriptLandscapes } from '../../view/script/landscapes.js';
-import { worldCanShowNight } from '../../view/script/tints.js';
-import { readStoredSettings } from '../../view/settings/store.js';
 import type { AssembledMapWorld } from './boot.js';
 import { freshSubMission, mapSubMissionLoader, validateSavedMap } from './sub-missions.js';
 

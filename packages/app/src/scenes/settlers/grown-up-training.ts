@@ -2,14 +2,14 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_BARRACKS } from '@open-northland/content/catalog/ids/index';
 import { JOB_CIVILIST, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { components, type Simulation, systems, TICKS_PER_SECOND } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   CIVILIAN,
   isPlayedAs,
   placeBuiltSandboxBuilding,
   type SandboxPerson,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Age, AssistantRecruit, Settler } = components;

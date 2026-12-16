@@ -3,7 +3,7 @@ import type { Rect } from '@open-northland/ui/layout/geometry';
 import type { ScreenSize } from '@open-northland/ui/layout/nav-beam';
 import { centralWindowBox, centralWindowOrigin } from '@open-northland/ui/layout/regions';
 import type { CounterRange } from '@open-northland/ui/parts/counter';
-import type { AssistantShortage } from '../../../game/assistant-shortages.js';
+import type { AssistantShortage } from '@open-northland/world/game/assistant-shortages';
 
 /** Design px. Wide: the orders column beside two standing-order columns. Narrow: the standing orders
  *  in one column beside the orders, scrolled; `foundation.css` switches the layout by the body's width. */

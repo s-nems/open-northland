@@ -1,6 +1,11 @@
 import type { GoodQuantity } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
-import type { KnowledgeBase, KnowledgeBuilding, KnowledgeGood, KnowledgeRecipe } from './model.js';
+import type {
+  KnowledgeBase,
+  KnowledgeBuilding,
+  KnowledgeGood,
+  KnowledgeRecipe,
+} from '@open-northland/world-view/knowledge/model';
 
 export interface RecipeSource {
   readonly building: KnowledgeBuilding;

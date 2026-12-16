@@ -2,6 +2,7 @@ import { JOB_CARRIER, JOB_COLLECTOR, JOB_POTTER } from '@open-northland/content/
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { type Ent, settler, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createMessageFeed, MESSAGE_LIFETIME_TICKS } from '../../../../src/hud/tool-panel/messages/feed.js';
 import { FightAreas } from '../../../../src/hud/tool-panel/messages/fight-areas.js';
 import { SNAPSHOT_SWEEP_INTERVAL_TICKS } from '../../../../src/hud/tool-panel/messages/from-snapshot.js';
@@ -12,7 +13,6 @@ import {
   type UserMessageType,
 } from '../../../../src/hud/tool-panel/messages/types.js';
 import type { StallReader } from '../../../../src/hud/tool-panel/messages/workshop-stalls.js';
-import { type Ent, settler, snapshotOf } from '../../../support/snapshot.js';
 
 const TICK = 100;
 const IDLER = 1;

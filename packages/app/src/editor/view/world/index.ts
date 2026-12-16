@@ -1,7 +1,11 @@
 import { type DiagEntry, diag, relayWorkerLog } from '@open-northland/platform/log';
 import type { NodeArea, NodeGridAnswer, ReachArea, SignpostReachPost } from '@open-northland/sim';
-import { endpointPort, type SessionPort } from '../../../session/worker/port.js';
-import { errorFromWire, type WireError, type WorkerFault } from '../../../session/worker/protocol.js';
+import { endpointPort, type SessionPort } from '@open-northland/world/session/worker/port';
+import {
+  errorFromWire,
+  type WireError,
+  type WorkerFault,
+} from '@open-northland/world/session/worker/protocol';
 import { recordSettleTiming } from '../settle-timings.js';
 import type { EditorWorld } from './build.js';
 import type { EditorWorldContent, EditorWorldRequest } from './rebuild.js';

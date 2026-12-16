@@ -23,8 +23,8 @@ import {
   TextsDocument,
   writeMapDocument,
 } from '@open-northland/map-format';
+import { pageSegments } from '@open-northland/world-view/mission-book/page-segments';
 import { describe, expect, it } from 'vitest';
-import { pageSegments } from '../../../src/hud/dom/mission-book/page-segments.js';
 import { contentDir, hasRealIr, mapIds, mapsDir } from '../helpers.js';
 import { servedScript, servedTextDocuments } from '../maps/served-documents.js';
 

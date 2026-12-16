@@ -11,13 +11,16 @@ import {
   type SignpostReachView,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { createLastAnswerCache } from '@open-northland/world/session/last-answer-cache';
+import { type NodeGridProbe, nodeGridProbe, sameGridAnswer } from '@open-northland/world/session/probe-views';
+import {
+  createSignpostMapOverlay,
+  type SignpostMapOverlay,
+} from '@open-northland/world-view/map-overlays/signposts';
+import type { MapOverlayControls } from '@open-northland/world-view/map-overlays/toolbar';
+import type { Tile } from '@open-northland/world-view/picking';
+import { makeSignpostOverlaySource } from '@open-northland/world-view/placement/overlay';
 import { Container } from 'pixi.js';
-import type { MapOverlayControls } from '../../hud/map-overlays.js';
-import { createLastAnswerCache } from '../../session/last-answer-cache.js';
-import { type NodeGridProbe, nodeGridProbe, sameGridAnswer } from '../../session/probe-views.js';
-import { createSignpostMapOverlay, type SignpostMapOverlay } from '../../view/map-overlays/signposts.js';
-import type { Tile } from '../../view/picking.js';
-import { makeSignpostOverlaySource } from '../../view/placement/overlay.js';
 import type { ShownWorld } from './drawn-world.js';
 import type { EditorWorldHost } from './world/index.js';
 

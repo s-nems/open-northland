@@ -9,6 +9,7 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { jobDisplayName } from '@open-northland/world/game/names';
 import {
   heldWeaponGood,
   num,
@@ -16,14 +17,13 @@ import {
   type SnapshotEntity,
   settlerExperienceOf,
   settlerNeedsOf,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { healthBar, type PanelBar, pct } from './bars.js';
 import {
   type Comp,
   goodLabel,
   isCarrierJob,
   type JobExperienceDef,
-  jobDisplayName,
   playedJobIn,
   type UnitPanelModelContext,
 } from './context.js';

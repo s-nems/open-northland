@@ -4,13 +4,13 @@ import {
   createSettingsPage,
   type SettingsMemory,
   type SettingsPageStore,
-} from '../../../view/settings/page.js';
+} from '@open-northland/world-view/settings/page';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
 import { screenHead } from '../screen-head.js';
 import { menuSettings, updateSettings } from './state.js';
 
-export type { SettingsMemory } from '../../../view/settings/page.js';
+export type { SettingsMemory } from '@open-northland/world-view/settings/page';
 
 export function settingsScreen(
   open: (screen: MenuScreen) => void,

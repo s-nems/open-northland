@@ -6,8 +6,12 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, type Entity, playerCommand, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import { dropSandboxGood, spawnSettlerDirect, spawnVehicleDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import {
+  dropSandboxGood,
+  spawnSettlerDirect,
+  spawnVehicleDirect,
+} from '@open-northland/world/game/sandbox/index';
 import { goodBySlug, storedInBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

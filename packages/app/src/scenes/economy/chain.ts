@@ -17,7 +17,7 @@ import {
   placeSandboxBuilding,
   spawnSandboxSettler,
   spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { holdsSometimeDuring } from '../runtime.js';
 import type { SceneDefinition } from '../types.js';
 

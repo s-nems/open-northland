@@ -2,8 +2,8 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { systems, TICKS_PER_MINUTE } from '@open-northland/sim';
 import { element } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
-import type { KnowledgeGood } from '../../../../knowledge/model.js';
-import type { KnowledgeContext } from '../../context.js';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeGood } from '@open-northland/world-view/knowledge/model';
 import { number, shape } from './svg.js';
 
 const GOOD_BOX_PX = 40;

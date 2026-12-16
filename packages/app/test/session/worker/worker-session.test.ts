@@ -13,22 +13,29 @@ import {
   serializeSaveGame,
   stepReplaying,
 } from '@open-northland/sim';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { diagCadenceAt, HASH_TRACE_EVERY_TICKS } from '../../../src/diag/session.js';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { IDLE_WORK_NAMES, idleWorkScene, idleWorkWorker } from '../../../src/scenes/economy/idle-work.js';
-import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
-import type { SessionHost } from '../../../src/session/host.js';
-import { inlineSessionHost } from '../../../src/session/inline-host.js';
-import { decodeSaveText, isGzipSave } from '../../../src/session/save-files/codec.js';
-import type { FromWorker, ToWorker, WorkerSessionOptions } from '../../../src/session/worker/protocol.js';
+import { diagCadenceAt, HASH_TRACE_EVERY_TICKS } from '@open-northland/world/diag/session';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import type { SessionHost } from '@open-northland/world/session/host';
+import { inlineSessionHost } from '@open-northland/world/session/inline-host';
+import { decodeSaveText, isGzipSave } from '@open-northland/world/session/save-files/codec';
+import type {
+  FromWorker,
+  ToWorker,
+  WorkerSessionOptions,
+} from '@open-northland/world/session/worker/protocol';
 import {
   ASSUMED_FRAME_MS,
   leadTickLimit,
   REPLACED_SESSION_MESSAGE,
-} from '../../../src/session/worker/serve.js';
-import { sessionOverPort, type WorkerSessionOpening } from '../../../src/session/worker/worker-session.js';
-import { canonicalEntities } from '../../support/session-worker/canonical-entities.js';
+} from '@open-northland/world/session/worker/serve';
+import {
+  sessionOverPort,
+  type WorkerSessionOpening,
+} from '@open-northland/world/session/worker/worker-session';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { canonicalEntities } from '../../../../world/test/support/session-worker/canonical-entities.js';
+import { IDLE_WORK_NAMES, idleWorkScene, idleWorkWorker } from '../../../src/scenes/economy/idle-work.js';
+import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
 import {
   bundleTestWorker,
   DEFAULT_TEST_OPTIONS,

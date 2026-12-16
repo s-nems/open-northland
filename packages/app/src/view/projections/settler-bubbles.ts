@@ -20,8 +20,8 @@ import {
   type SnapshotEntity,
   settlerNeedsOf,
   storedNeedsOf,
-} from '../../game/snapshot/index.js';
-import { ownedByAnotherSeat } from '../../game/viewer-seat.js';
+} from '@open-northland/world/game/snapshot/index';
+import { ownedByAnotherSeat } from '@open-northland/world/game/viewer-seat';
 
 /**
  * Per-settler thought bubbles over `seat`'s own settlers; the whole map (null) shows every seat's.

@@ -1,8 +1,8 @@
 import type { LostGoalMarker } from '@open-northland/render';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { nodeOfId } from '../../game/node-id.js';
-import { lostGoalOf, ownerPlayerOf } from '../../game/snapshot/index.js';
-import { ownedByAnotherSeat } from '../../game/viewer-seat.js';
+import { nodeOfId } from '@open-northland/world/game/node-id';
+import { lostGoalOf, ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import { ownedByAnotherSeat } from '@open-northland/world/game/viewer-seat';
 
 /** One breath of a refused goal's marker. Wall-clock, so the mark keeps breathing while paused. */
 export const LOST_GOAL_PULSE_MS = 1800;

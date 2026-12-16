@@ -3,8 +3,8 @@ import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import { computeExperienceStars, experienceStarRules } from '../../view/projections/experience-stars.js';
 import type { SceneDefinition } from '../types.js';
 

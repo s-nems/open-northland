@@ -10,8 +10,8 @@ import {
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import type { Group, ScriptDocument, Unit, UnitId } from '@open-northland/map-format';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import type { Tile } from '../../view/picking.js';
 import type { NodeGrid } from '../layers/range.js';
 import type { PlaceMark } from '../marks/layer.js';
 import type { GuardedMap, RuleMarks } from '../marks/rule-marks.js';

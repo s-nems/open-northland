@@ -10,7 +10,7 @@ import {
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
   spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const HEADQUARTERS = { x: 24, y: 10 } as const;

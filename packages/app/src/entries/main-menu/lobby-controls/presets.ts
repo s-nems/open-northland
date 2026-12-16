@@ -5,7 +5,7 @@ import {
   RULE_PRESET_NAME_LENGTH,
   type RulePreset,
   type RulePresets,
-} from '../../../view/match-rules/presets.js';
+} from '@open-northland/world-view/match-rules/presets';
 import { node } from '../dom.js';
 import { menuSettings, updateSettings } from '../settings/state.js';
 import { OWN_ESCAPE_ATTRIBUTE } from './advanced.js';

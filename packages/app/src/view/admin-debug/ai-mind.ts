@@ -8,7 +8,7 @@ import {
   TICKS_PER_SECOND,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { technologyName } from '../../game/technology.js';
+import { technologyName } from '@open-northland/world/game/technology';
 import type { AdminAiTable } from '../../hud/dom/admin-panel/model.js';
 
 /** The map's scripts as the session holds them, which the map intent reads. */

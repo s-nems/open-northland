@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../content" },
+    { "path": "../data" },
+    { "path": "../i18n" },
+    { "path": "../lockstep" },
+    { "path": "../map-format" },
+    { "path": "../net-client" },
+    { "path": "../net-protocol" },
+    { "path": "../platform" },
+    { "path": "../render" },
+    { "path": "../sim" }
+  ]
+}

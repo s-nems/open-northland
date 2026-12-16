@@ -7,13 +7,13 @@ import {
   packSnapshotDelta,
   type SnapshotDelta,
 } from '@open-northland/sim';
+import { INVARIANT_CHECK_EVERY_TICKS } from '@open-northland/world/diag/session';
+import { servedOverLoopback } from '@open-northland/world/session/worker/loopback';
+import type { FromWorker, WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
+import { type HostedBuild, serveSession } from '@open-northland/world/session/worker/serve';
+import { startWorkerSession, type WorkerSession } from '@open-northland/world/session/worker/worker-session';
 import { afterEach, describe, expect, it } from 'vitest';
-import { INVARIANT_CHECK_EVERY_TICKS } from '../../../src/diag/session.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
-import { servedOverLoopback } from '../../../src/session/worker/loopback.js';
-import type { FromWorker, WorkerSessionOptions } from '../../../src/session/worker/protocol.js';
-import { type HostedBuild, serveSession } from '../../../src/session/worker/serve.js';
-import { startWorkerSession, type WorkerSession } from '../../../src/session/worker/worker-session.js';
 import { nodeParentPort } from '../../support/session-worker/node-ports.js';
 import { SILENT_STALL_REPORTS } from '../../support/session-worker/start-worker.js';
 

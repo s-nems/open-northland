@@ -1,9 +1,9 @@
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { LockstepDriver, LoopbackTransport, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { exportSaveGame, type MissionScript, type SimEvent, SUCCESSFUL_IF } from '@open-northland/sim';
+import { buildMapWorld, restoreMapWorld } from '@open-northland/world/game/world/map-world';
 import { expect, it } from 'vitest';
 import { meadowMap } from '../../../../content/test/support/world-maps.js';
-import { buildMapWorld, restoreMapWorld } from '../../../src/game/world/map-world.js';
 import { BRIEFING_PAGE, presentationScene } from '../../../src/scenes/missions/presentation.js';
 import { createSceneWorld, enableSceneScript } from '../../../src/scenes/runtime.js';
 

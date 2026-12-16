@@ -1,7 +1,10 @@
 import { loadRoomMapDocuments } from '@open-northland/content/transfer/index';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { ServerMessage } from '@open-northland/net-protocol';
-import { errorText } from '../diag/error-text.js';
+import { errorText } from '@open-northland/world-view/diag/error-text';
+import { mountMessage } from '@open-northland/world-view/overlay';
+import { bindDisplayMode } from '@open-northland/world-view/platform/fullscreen';
+import { releaseDocument, replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
 import { NetworkConnection } from '../net/connection.js';
 import { takeNetworkHandover } from '../net/handover.js';
 import {
@@ -11,9 +14,6 @@ import {
   relayReasonText,
   worldFailureTitle,
 } from '../net/relay-reason.js';
-import { mountMessage } from '../view/overlay.js';
-import { bindDisplayMode } from '../view/platform/fullscreen.js';
-import { releaseDocument, replaceEntryUrl } from '../view/platform/navigation-guard.js';
 import { lobbyCompatibilityReporter } from './relay/compatibility.js';
 import { roomCreation } from './relay/creation.js';
 import { devLobbyAction } from './relay/dev-lobby.js';

@@ -6,8 +6,8 @@ import {
   MINIMAP_MARKER_SIZES,
   type MinimapFilters,
   type MinimapLayer,
-} from '../../../hud/minimap/filters.js';
-import { MINIMAP_FILTERS_ICON, MINIMAP_LAYER_ICONS } from '../../../hud/minimap/icons.js';
+} from '@open-northland/world-view/minimap/filters';
+import { MINIMAP_FILTERS_ICON, MINIMAP_LAYER_ICONS } from '@open-northland/world-view/minimap/icons';
 import { type GridLines, rovingGrid } from '../../controls/grid.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 

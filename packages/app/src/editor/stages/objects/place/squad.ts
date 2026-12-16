@@ -1,7 +1,7 @@
 import type { MapNode } from '@open-northland/data';
 import { commitUnitsEdit, placePeople } from '@open-northland/editor/objects';
 import { formatMessage } from '@open-northland/i18n';
-import type { Tile } from '../../../../view/picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import type { OwnedEntry } from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';

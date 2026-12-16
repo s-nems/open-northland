@@ -4,8 +4,12 @@ import {
   LOST_GOAL_OUTLINE,
   type WorldBounds,
 } from '@open-northland/render';
+import {
+  type MinimapLayout,
+  visibleMinimapRect,
+  worldToMinimap,
+} from '@open-northland/world-view/minimap/model';
 import type { Graphics } from 'pixi.js';
-import { type MinimapLayout, visibleMinimapRect, worldToMinimap } from './model.js';
 
 /** A half-cell node a mark stands on. */
 export interface GoalNode {

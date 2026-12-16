@@ -1,6 +1,6 @@
 import type { DiplomacyState, HalfCellNode, SimEvent, WorkerRefusalReason } from '@open-northland/sim';
-import type { GiveSwitchId } from '../../../game/assistant-grant-ids.js';
-import type { ChildOrderWait } from '../../../game/snapshot/index.js';
+import type { GiveSwitchId } from '@open-northland/world/game/assistant-grant-ids';
+import type { ChildOrderWait } from '@open-northland/world/game/snapshot/index';
 import type { MessageText } from './text.js';
 
 /**

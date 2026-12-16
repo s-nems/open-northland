@@ -8,12 +8,6 @@ import {
   type PalisadeGateProbeResult,
   shipWaterWorkshopsOf,
 } from '@open-northland/sim';
-import type {
-  AskPlaceAt,
-  CanPlaceAt,
-  GateSites,
-  PalisadeGateProbeView,
-} from '../../hud/tool-panel/placement.js';
 import {
   createLastAnswerCache,
   mooringProbeOf,
@@ -25,10 +19,16 @@ import {
   sameMooring,
   sameNodeSet,
   samePlainData,
-} from '../../session/index.js';
+} from '@open-northland/world/session/index';
+import type { PlacementProbeViews } from '@open-northland/world-view/placement/overlay';
+import type {
+  AskPlaceAt,
+  CanPlaceAt,
+  GateSites,
+  PalisadeGateProbeView,
+} from '../../hud/tool-panel/placement.js';
 import type { FogGates } from '../projections/index.js';
 import type { MooringRule } from '../unit-controls/orders/berths.js';
-import type { PlacementProbeViews } from './overlay.js';
 
 /** The placement rules a click decides on: each awaits the host's answer as of now. */
 export interface PlacementClickGates {

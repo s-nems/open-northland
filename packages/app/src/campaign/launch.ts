@@ -1,7 +1,7 @@
 import { type MapTextLanguage, RECOMMENDED_CIVILIZATION_TRIBE } from '@open-northland/data';
 import type { SessionRules } from '@open-northland/lockstep';
 import { HUMAN_TRIBE_PARAM } from '@open-northland/platform/url-params';
-import { writeSessionRuleParams } from '../game/match/session-url.js';
+import { writeSessionRuleParams } from '@open-northland/world/game/match/session-url';
 
 export const RECOMMENDED_CAMPAIGN_TRIBE = RECOMMENDED_CIVILIZATION_TRIBE;
 

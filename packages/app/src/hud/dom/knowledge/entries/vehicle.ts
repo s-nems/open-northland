@@ -1,4 +1,6 @@
 import { messages } from '@open-northland/i18n';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeVehicle, KnowledgeVehicleClass } from '@open-northland/world-view/knowledge/model';
 import { SECONDS_PER_TICK } from '../../../knowledge/base.js';
 import { combatTargets, landed, stepSeconds } from '../../../knowledge/combat.js';
 import {
@@ -8,8 +10,6 @@ import {
   vehicleWeapon,
 } from '../../../knowledge/entry-blocks.js';
 import { cadenceText, rangeText, speedText, wholeText } from '../../../knowledge/entry-format.js';
-import type { KnowledgeVehicle, KnowledgeVehicleClass } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import {
   articleLinks,
   buildingPicture,

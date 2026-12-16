@@ -1,11 +1,11 @@
 import type { WorldRenderer } from '@open-northland/render';
 import { TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
+import { type CameraController, cameraForViewportResize } from '@open-northland/world-view/camera/index';
+import { holdWorldOnContextLoss } from '@open-northland/world-view/graphics/context-restore';
+import { frameFailed } from '@open-northland/world-view/runtime/frame-failure';
+import { type RafLoop, startRafLoop } from '@open-northland/world-view/runtime/raf-loop';
+import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import type { Application } from 'pixi.js';
-import { type CameraController, cameraForViewportResize } from '../../view/camera/index.js';
-import { holdWorldOnContextLoss } from '../../view/graphics/context-restore.js';
-import { frameFailed } from '../../view/runtime/frame-failure.js';
-import { type RafLoop, startRafLoop } from '../../view/runtime/raf-loop.js';
-import { readStoredSettings } from '../../view/settings/store.js';
 
 const MS_PER_SECOND = 1000;
 

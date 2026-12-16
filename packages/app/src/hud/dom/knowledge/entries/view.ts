@@ -1,7 +1,7 @@
 import { messages } from '@open-northland/i18n';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { EntryRef } from '@open-northland/world-view/knowledge/model';
 import { placeOf } from '../../../knowledge/entry-blocks.js';
-import type { EntryRef } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
 import { renderAnimal } from './animal.js';
 import { renderArmour } from './armour.js';
 import { renderBuilding } from './building.js';

@@ -1,5 +1,5 @@
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { expect, it } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import {
   knowsCourse,
   type SchoolGroup,

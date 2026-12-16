@@ -6,8 +6,8 @@ import {
   playerCommand,
   worldDistance,
 } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { movementContinuityScene } from '../../../src/scenes/settlers/movement-continuity.js';
 import { sceneAcceptance } from '../scene-case.js';

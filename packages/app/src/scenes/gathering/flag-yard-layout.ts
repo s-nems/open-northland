@@ -1,7 +1,7 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { GATHERERS, GOOD_STONE } from '@open-northland/content/catalog/ids/index';
 import { cellAnchorNode, components, nodeOfPosition, type Simulation } from '@open-northland/sim';
-import { placeFlag, placeResourceNode, spawnBoundGatherer } from '../../game/sandbox/index.js';
+import { placeFlag, placeResourceNode, spawnBoundGatherer } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const YARDS = [

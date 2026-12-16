@@ -1,6 +1,6 @@
 import { element, setTip, write } from '@open-northland/ui/parts/dom';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import type { Tile } from '../../../view/picking.js';
 import { writeRich } from './rich-text.js';
 
 /** Where the cursor is: on a node of the map, past its edge, or over the interface or out of the window. */

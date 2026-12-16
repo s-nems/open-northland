@@ -1,7 +1,6 @@
 import { systems } from '@open-northland/sim';
-import { healthOf, num, type SnapshotEntity } from '../../../game/snapshot/index.js';
+import { healthOf, liveAmounts, num, type SnapshotEntity } from '@open-northland/world/game/snapshot/index';
 import { pctRatio } from './bars.js';
-import { liveAmounts } from './building-materials.js';
 import type { TempleBlessing } from './building-status.js';
 import { goodDef, goodLabel, type UnitPanelModelContext } from './context.js';
 

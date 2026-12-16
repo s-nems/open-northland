@@ -1,16 +1,7 @@
-import { localizedBuildingName } from '@open-northland/content/catalog/building-i18n';
-import { vikingBuildingByTypeId } from '@open-northland/content/catalog/buildings';
 import { canonicalJobType } from '@open-northland/content/catalog/ids/index';
 import { professionDefForJob } from '@open-northland/content/catalog/professions';
 import type { ContentSet, PlayedJobRows } from '@open-northland/data';
-import {
-  currentLocale,
-  formatMessage,
-  goodName,
-  messages,
-  professionLabel,
-  tribeName,
-} from '@open-northland/i18n';
+import { formatMessage, goodName, messages, tribeName } from '@open-northland/i18n';
 import type { SignpostReachView } from '@open-northland/sim';
 import {
   type components,
@@ -22,14 +13,13 @@ import {
   type WorkStatus,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { jobDisplayName } from '@open-northland/world/game/names';
 import {
-  num,
   type PostFlagTrade,
   type SnapshotEntity,
   settlerJobType,
-} from '../../../game/snapshot/index.js';
-import { vehicleLabel } from '../../../game/technology.js';
-import type { ViewerSeat } from '../../../game/viewer-seat.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
 import type { SettlerStateHold } from './settler.js';
 import type { SettlerProductionModel } from './settler-work.js';
 
@@ -158,14 +148,6 @@ export interface Comp {
   readonly [k: string]: unknown;
 }
 
-/** A settler's profession name from the shared profession catalog, so it matches the picker's label;
- *  idle or unknown falls back to the localized idle label. */
-function jobLabel(jobType: number | undefined): string {
-  const def = professionDefForJob(jobType);
-  if (def !== undefined) return professionLabel(def.key);
-  return professionLabel('idle');
-}
-
 /** The content's own name for a tribe the locale catalogs do not translate, so a selected animal reads as
  *  its species rather than a bare id. */
 export function contentTribeName(
@@ -191,14 +173,6 @@ export function foreignOwnerLine(
     : formatMessage(copy.settlerPanel.foreignOwner, { ...values, stance: copy.diplomacyStances[stance] });
 }
 
-export function buildingDef(
-  ctx: Pick<UnitPanelModelContext, 'buildings'>,
-  typeId: number | undefined,
-): BuildingDef | undefined {
-  if (typeId === undefined) return undefined;
-  return ctx.buildings.find((b) => b.typeId === typeId);
-}
-
 /** A building def's production outputs: its recipes' outputs minus the species goods, which the herd
  *  rows carry instead, else a unit-amount entry per `produces` good, else empty. */
 export function recipeOutputs(
@@ -212,38 +186,6 @@ export function recipeOutputs(
   return def?.produces?.map((goodType) => ({ goodType, amount: 1 })) ?? [];
 }
 
-export function buildingTitle(
-  ctx: Pick<UnitPanelModelContext, 'buildings'>,
-  typeId: number | undefined,
-): string {
-  if (typeId === undefined) return messages().hud.build;
-  const catalog = vikingBuildingByTypeId(typeId);
-  // The same localized name the build menu shows, falling back to the English catalog label.
-  if (catalog !== undefined) return localizedBuildingName(catalog.id, catalog.label, currentLocale());
-  // A type outside the build catalog (a vehicle yard) is still named through the locale table.
-  const id = buildingDef(ctx, typeId)?.id;
-  return id === undefined ? `#${typeId}` : localizedBuildingName(id, id, currentLocale());
-}
-
-/** The authored tables name a tier of an upgrade chain "<name> (poziom N)", the game's own tables
- *  "<name> N"; the head shows the tier on its own line. */
-const TIER_SUFFIX = /\s*(\([^()]*\)|\d+)$/;
-
-/** A building's type name, that name without its tier, and its tier in the upgrade chain counted from 1,
- *  null for a type outside any chain. */
-export function buildingTitleAndTier(
-  ctx: Pick<UnitPanelModelContext, 'buildings'>,
-  ent: SnapshotEntity,
-): { readonly name: string; readonly title: string; readonly tier: number | null } {
-  const b = (ent.components.Building ?? {}) as { buildingType?: unknown; level?: unknown };
-  const type = num(b.buildingType);
-  const level = num(b.level) ?? 0;
-  const name = buildingTitle(ctx, type);
-  // The sim keeps the rung of the upgrade chain; a type outside any chain has no tier to name.
-  const tier = level > 0 || buildingDef(ctx, type)?.upgradeTarget !== undefined ? level + 1 : null;
-  return { name, title: tier === null ? name : name.replace(TIER_SUFFIX, ''), tier };
-}
-
 export function goodDef(ctx: Pick<UnitPanelModelContext, 'goods'>, goodType: number): GoodDef | undefined {
   return ctx.goods.find((g) => g.typeId === goodType);
 }
@@ -251,15 +193,6 @@ export function goodDef(ctx: Pick<UnitPanelModelContext, 'goods'>, goodType: num
 export function goodLabel(ctx: Pick<UnitPanelModelContext, 'goods'>, goodType: number): string {
   const def = goodDef(ctx, goodType);
   return def === undefined ? `#${goodType}` : goodName(def);
-}
-
-/** The type name the panel titles a vehicle by, the content's own name when the catalog lacks one. */
-export function vehicleTitle(
-  ctx: Pick<UnitPanelModelContext, 'vehicles'>,
-  typeId: number | undefined,
-): string {
-  if (typeId === undefined) return messages().hud.vehicle;
-  return vehicleLabel({ vehicles: ctx.vehicles }, typeId) ?? messages().hud.vehicle;
 }
 
 /** A hold as one line: "Handcart: 3 wood, 2 iron", or "Handcart: empty". */
@@ -288,25 +221,6 @@ export function playedJobIn(
 ): number | undefined {
   const identity = ctx.identityOf(ent.components);
   return identity === undefined ? settlerJobType(ent) : (identity.jobType ?? undefined);
-}
-
-/**
- * A job's display name, shared by the worker-slot rows and a settler's profession title. Roles outside the
- * profession picker (the life stages) are keyed by the content job's string id through the locale
- * catalog. Every hero role is shown as the generic role "Hero": maps reuse one hero body for different
- * named characters, so the job id is not a reliable personal name.
- */
-export function jobDisplayName(
-  ctx: Pick<UnitPanelModelContext, 'jobs'>,
-  jobType: number | undefined,
-): string {
-  if (jobType === undefined) return jobLabel(undefined);
-  if (professionDefForJob(jobType) !== undefined) return jobLabel(jobType);
-  const job = ctx.jobs.find((j) => j.typeId === jobType);
-  const roles: Readonly<Record<string, string | undefined>> = messages().roleNames;
-  const role = job?.id !== undefined ? roles[job.id] : undefined;
-  const hero = systems.isHeroJobOfRows(ctx.jobs, jobType) ? messages().hud.groupPanel.role.hero : undefined;
-  return role ?? hero ?? job?.name ?? jobLabel(jobType);
 }
 
 /** A trade's plural, as a row of its people is headed: the profession's plural, also for a sandbox

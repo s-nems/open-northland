@@ -1,7 +1,7 @@
 import { components, type Entity, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { runAuthoredMap } from '@open-northland/world/game/world/index';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { runAuthoredMap } from '../../../src/game/world/index.js';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
 
 const { Building, JobAssignment, Residence, Settler } = components;

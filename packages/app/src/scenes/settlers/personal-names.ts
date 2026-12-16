@@ -2,7 +2,7 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '@open-northland/content/catalog/creatures';
 import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
-import { monsterFields } from '../../game/sandbox/index.js';
+import { monsterFields } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const CIVILIZATIONS = [1, 2, 3, 4, 7] as const;

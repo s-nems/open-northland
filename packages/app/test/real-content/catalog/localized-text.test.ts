@@ -5,8 +5,8 @@ import { originalNameOverlay } from '@open-northland/content/gui/original-names'
 import { HypertextBook } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { BriefingDocument, briefingVoices } from '@open-northland/map-format';
+import { briefingPage } from '@open-northland/world/game/map/mission-brief';
 import { describe, expect, it } from 'vitest';
-import { briefingPage } from '../../../src/game/map/mission-brief.js';
 import { contentDir, hasRealIr, loadContentUnderTest } from '../helpers.js';
 
 function readJson(path: string): unknown {

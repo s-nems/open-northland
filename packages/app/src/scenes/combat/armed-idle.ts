@@ -1,8 +1,8 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { CIVILIZATIONS } from '@open-northland/content/catalog/civilizations';
 import { cellAnchorNode, components, nodeOfPosition, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { ARMED, spawnFieldsOf } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, spawnFieldsOf } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Position, Settler } = components;

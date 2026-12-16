@@ -3,13 +3,13 @@
 import { createHistory } from '@open-northland/editor/history';
 import { commitScriptAndPageEdit, commitScriptEdit, scriptIndex } from '@open-northland/editor/rules';
 import { ScriptDocument } from '@open-northland/map-format';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { createRuleMarks, guardPicks } from '../../../../src/editor/marks/rule-marks.js';
 import { ruleReading } from '../../../../src/editor/reading/reading.js';
 import { createThingTabs, type RulesTab } from '../../../../src/editor/stages/rules/thing-tabs.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
-import { nodeBounds } from '../../../../src/view/picking.js';
 import { stubClothing } from '../../support/clothing.js';
 import { fakeMap, STORED_NAMES, stubRulesLayout } from '../../support/rules-stage.js';
 

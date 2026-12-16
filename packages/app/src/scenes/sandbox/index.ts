@@ -1,7 +1,7 @@
 import { grassTerrain, VIKING_BUILDINGS } from '@open-northland/content/catalog/buildings';
 import type { Simulation } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
   placeFlag,
@@ -9,7 +9,7 @@ import {
   placeSandboxBerryBush,
   spawnBoundGatherer,
   staffBuildingFully,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { createSceneSim, holdsSometimeDuring } from '../runtime.js';
 import { yardGood } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

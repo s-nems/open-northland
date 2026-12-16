@@ -1,5 +1,5 @@
 import { completed, openDb } from '@open-northland/platform/idb';
-import { isSaveBytes, type SaveBytes } from '../../../session/save-files/codec.js';
+import { isSaveBytes, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 
 /**
  * The one-shot hand-off from a validated in-game load to the reloaded page's boot. IndexedDB rather

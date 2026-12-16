@@ -1,7 +1,7 @@
 import type { BuildingType, ContentSet } from '@open-northland/data';
 import type { TargetMark } from '@open-northland/render';
 import { entitiesWith, entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
+import { entitiesUnder, idsGroupedBy } from '@open-northland/world/game/snapshot/id-index';
 import {
   builderCrewHasRoom,
   buildingTypeOf,
@@ -14,7 +14,7 @@ import {
   type SnapshotEntity,
   settlersIn,
   trainingHouseOf,
-} from '../../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { coinDrillersAt } from '../orders/coin-drill.js';
 import { markOf } from './target-mark.js';
 

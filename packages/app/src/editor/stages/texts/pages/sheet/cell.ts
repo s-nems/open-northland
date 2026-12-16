@@ -1,6 +1,6 @@
 import { element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
-import { FLOURISH } from '../../../../../hud/dom/mission-book/markup.js';
-import { signatureLine, spokenLine } from '../../../../../hud/dom/mission-book/page-segments.js';
+import { FLOURISH } from '@open-northland/world-view/mission-book/markup';
+import { signatureLine, spokenLine } from '@open-northland/world-view/mission-book/page-segments';
 import { type Caret, caretOf, placeCaret } from './caret.js';
 import { type RowLook, readSheet } from './reading.js';
 

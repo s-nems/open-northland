@@ -1,6 +1,11 @@
 import { type ConstructionSupply, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
-import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
-import { isPalisade, isRoadSite, ownerPlayerOf, type SnapshotEntity } from '../../../game/snapshot/index.js';
+import { entitiesUnder, idsGroupedBy } from '@open-northland/world/game/snapshot/id-index';
+import {
+  isPalisade,
+  isRoadSite,
+  ownerPlayerOf,
+  type SnapshotEntity,
+} from '@open-northland/world/game/snapshot/index';
 import type { MessageNaming, MessageRaiser } from './raise.js';
 import { USER_MESSAGE_TYPE } from './types.js';
 import type { StatusAsks, StatusRead } from './work-asks.js';

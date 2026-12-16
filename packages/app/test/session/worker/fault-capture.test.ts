@@ -1,7 +1,7 @@
+import { captureWorkerFaults, type FaultScope } from '@open-northland/world/session/worker/fault-capture';
+import type { FromWorker } from '@open-northland/world/session/worker/protocol';
+import { sessionOverPort } from '@open-northland/world/session/worker/worker-session';
 import { describe, expect, it } from 'vitest';
-import { captureWorkerFaults, type FaultScope } from '../../../src/session/worker/fault-capture.js';
-import type { FromWorker } from '../../../src/session/worker/protocol.js';
-import { sessionOverPort } from '../../../src/session/worker/worker-session.js';
 import { DEFAULT_TEST_OPTIONS, SILENT_STALL_REPORTS } from '../../support/session-worker/start-worker.js';
 
 /** A worker scope that dispatches the events a browser's would, and what the capture posted from it. */

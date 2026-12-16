@@ -3,9 +3,9 @@ import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-s
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
-import type { SaveBytes } from '../../../session/save-files/codec.js';
+import type { SaveBytes } from '@open-northland/world/session/save-files/codec';
+import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import { pickSaveFile } from '../../../view/runtime/save-load/file-access.js';
-import type { SaveSlotInfo } from '../../../view/runtime/save-load/store.js';
 import { node } from '../dom.js';
 import { menuSavesPanel } from '../saves/panel.js';
 import { isRoomMap } from './map-pick.js';

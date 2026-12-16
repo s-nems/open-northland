@@ -1,4 +1,4 @@
-import type { PetNameRecord } from '../../../game/character-names/pet-names.js';
+import type { PetNameRecord } from '@open-northland/world/game/character-names/pet-names';
 import { type FogMemory, fogMemoryOf } from './fog-memory.js';
 
 /** The layout {@link encodeClientMemory} writes; a reader accepts exactly this one. */

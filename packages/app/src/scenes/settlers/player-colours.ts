@@ -10,7 +10,7 @@ import {
   type SandboxPerson,
   spawnSettlerDirect,
   staffBuildingFully,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 const { Age, JobAssignment, MAX_PLAYERS, Marriage, Residence, ownerOf } = components;

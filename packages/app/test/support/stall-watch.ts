@@ -1,5 +1,5 @@
 import { components, type Entity, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../src/game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { createMessageFeed, takeRaised } from '../../src/hud/tool-panel/messages/feed.js';
 import { FightAreas } from '../../src/hud/tool-panel/messages/fight-areas.js';
 import {

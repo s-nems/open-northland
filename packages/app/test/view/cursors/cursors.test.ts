@@ -1,17 +1,17 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CURSOR_HOTSPOTS } from '../../../src/view/cursors/hotspots.js';
-import { CURSOR_SIZES, CURSOR_STATES, CURSOR_THEMES } from '../../../src/view/cursors/model.js';
-import { placementPointer } from '../../../src/view/cursors/placement.js';
-import { cursorCss, cursorImage } from '../../../src/view/cursors/theme.js';
+import { CURSOR_HOTSPOTS } from '@open-northland/world-view/cursors/hotspots';
+import { CURSOR_SIZES, CURSOR_STATES, CURSOR_THEMES } from '@open-northland/world-view/cursors/model';
+import { placementPointer } from '@open-northland/world-view/cursors/placement';
+import { cursorCss, cursorImage } from '@open-northland/world-view/cursors/theme';
 import {
   defaultSettings,
   onStoredSettingsChange,
   parseStoredSettings,
   patchStoredSettings,
   persistSettings,
-} from '../../../src/view/settings/store.js';
+} from '@open-northland/world-view/settings/store';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { createSelectionCursor } from '../../../src/view/unit-controls/selection-cursor.js';
-import { snapshotOf } from '../../support/snapshot.js';
 
 afterEach(() => vi.unstubAllGlobals());
 

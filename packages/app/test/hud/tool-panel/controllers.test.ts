@@ -1,8 +1,8 @@
 import type { UiCue } from '@open-northland/audio';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { Command, Entity, Paper } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import {
   type BuildingAvailability,
   type MenuBuildingEntry,

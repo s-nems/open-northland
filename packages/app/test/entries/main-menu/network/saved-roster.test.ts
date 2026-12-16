@@ -1,6 +1,7 @@
 import { createSavedSessionMetadata, type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import type { RoomSeatSetup } from '@open-northland/net-protocol';
 import { exportSaveGame } from '@open-northland/sim';
+import { runDemoWorld } from '@open-northland/world/game/world/index';
 import { describe, expect, it } from 'vitest';
 import {
   restoreSavedSeats,
@@ -8,7 +9,6 @@ import {
   savedRoster,
   savedWeatherMode,
 } from '../../../../src/entries/main-menu/network/saved-roster.js';
-import { runDemoWorld } from '../../../../src/game/world/index.js';
 
 const descriptor: GameSession = {
   world: { kind: 'map', mapId: 'test' },

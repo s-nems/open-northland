@@ -2,11 +2,16 @@
  * The host's instrument slot takes one hook, so every consumer of the per-system seam is fanned out
  * from this one installer.
  */
-import type { ProfileSource, SessionHost } from '../session/index.js';
-import { hasDebugFlag } from './debug-flags.js';
+
+import { hasDebugFlag } from '@open-northland/platform/debug-flags';
+import { PROFILE_DEBUG_FLAG } from '@open-northland/world/diag/system-profile';
+import type { ProfileSource, SessionHost } from '@open-northland/world/session/index';
+import {
+  recordTraceEvent,
+  startTraceRecording,
+  TRACE_DEBUG_FLAG,
+} from '@open-northland/world-view/diag/trace';
 import { emitPerfMeasure, PERF_MARKS_DEBUG_FLAG } from './perf-marks.js';
-import { PROFILE_DEBUG_FLAG } from './system-profile.js';
-import { recordTraceEvent, startTraceRecording, TRACE_DEBUG_FLAG } from './trace.js';
 
 /** Emits one named interval to every consumer the active flags asked for. */
 export type PhaseEmitter = (name: string, startMs: number, endMs: number) => void;

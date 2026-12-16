@@ -2,10 +2,10 @@ import { type LaneCounts, type SoundStatsView, STAT_LANES, zeroLanes } from '@op
 import { formatMessage, sceneStageLabels } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { Command, PlayerCommand } from '@open-northland/sim';
+import type { SessionHost } from '@open-northland/world/session/index';
+import { type CameraController, cameraCenteredOnTile } from '@open-northland/world-view/camera/index';
+import { BUTTON_STYLE, el } from '@open-northland/world-view/overlay';
 import type { SceneStage, StageAction } from '../../scenes/types.js';
-import type { SessionHost } from '../../session/index.js';
-import { type CameraController, cameraCenteredOnTile } from '../../view/camera/index.js';
-import { BUTTON_STYLE, el } from '../../view/overlay.js';
 
 /**
  * A scene's stage bar: one button per stage jumps the camera there, and the stage's own buttons issue

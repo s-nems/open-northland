@@ -219,6 +219,8 @@ Load the relevant file when working in that area:
 - `packages/i18n/AGENTS.md`
 - `packages/ui/AGENTS.md`
 - `packages/content/AGENTS.md`
+- `packages/world/AGENTS.md`
+- `packages/world-view/AGENTS.md`
 - `packages/app/AGENTS.md` (and `packages/app/src/editor/AGENTS.md`)
 - `packages/data/AGENTS.md`
 - `packages/map-format/AGENTS.md`

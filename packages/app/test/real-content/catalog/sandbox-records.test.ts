@@ -1,5 +1,5 @@
+import { BUSH_FRUITS_GFX, sandboxLandscapeGfx } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { BUSH_FRUITS_GFX, sandboxLandscapeGfx } from '../../../src/game/sandbox/index.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /** The record the sandbox's berry bushes draw. */

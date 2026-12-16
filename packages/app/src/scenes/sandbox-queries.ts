@@ -8,9 +8,14 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../game/rules.js';
-import { playedJobAs, type SandboxPerson, sandboxContent } from '../game/sandbox/index.js';
-import { ownerPlayerOf, playedJobType, positionOf, settlerTribeOf } from '../game/snapshot/base.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { playedJobAs, type SandboxPerson, sandboxContent } from '@open-northland/world/game/sandbox/index';
+import {
+  ownerPlayerOf,
+  playedJobType,
+  positionOf,
+  settlerTribeOf,
+} from '@open-northland/world/game/snapshot/base';
 
 const { Building, GroundDrop, Health, Owner, Position, Settler, Stockpile } = components;
 

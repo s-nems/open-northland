@@ -2,14 +2,14 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_BARRACKS, BUILDING_HEADQUARTERS } from '@open-northland/content/catalog/ids/index';
 import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { buildingStock, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

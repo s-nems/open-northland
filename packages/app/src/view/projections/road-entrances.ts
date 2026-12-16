@@ -7,8 +7,8 @@ import {
   houseOf,
   ownerPlayerOf,
   placedPositionOf,
-} from '../../game/snapshot/index.js';
-import { nodeBounds } from '../picking.js';
+} from '@open-northland/world/game/snapshot/index';
+import { nodeBounds } from '@open-northland/world-view/picking';
 import { buildingsIn } from './building-buckets.js';
 import { doorNode } from './building-points.js';
 import type { BuildingDoorInfoOf } from './door-badges.js';

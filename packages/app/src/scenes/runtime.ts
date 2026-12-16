@@ -7,13 +7,13 @@ import {
   Simulation,
   systems,
 } from '@open-northland/sim';
-import { FOG_MODE_BY_NAME } from '../game/fog.js';
+import { FOG_MODE_BY_NAME } from '@open-northland/world/game/fog';
 import {
   resolveWorldContent,
   sandboxPalisadeTypes,
   type WorldContentOptions,
-} from '../game/sandbox/index.js';
-import { setupPlacementTribes } from '../game/world/index.js';
+} from '@open-northland/world/game/sandbox/index';
+import { setupPlacementTribes } from '@open-northland/world/game/world/index';
 import type { SceneWorld } from './types.js';
 
 function sceneTerrain(scene: SceneWorld, content: ContentSet) {

@@ -1,6 +1,6 @@
 import type { MapViewTarget } from '@open-northland/render';
+import type { ViewSlot } from '@open-northland/world-view/mission-book/markup';
 import type { ClientRect } from '../portrait-hole.js';
-import type { ViewSlot } from './markup.js';
 
 /** One world view the open book shows: its box and the part of it inside the page, in client px. */
 export interface BookView {

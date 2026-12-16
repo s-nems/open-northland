@@ -8,20 +8,20 @@ import { carriedParams, menuSearch } from '@open-northland/platform/url-params';
 import { createWindowPixiApp } from '@open-northland/render';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { mountHudDomRoot } from '@open-northland/ui/root';
+import { asksToFix, matchStartEntry } from '@open-northland/world-view/address/editor-address';
+import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
+import type { BootProgress } from '@open-northland/world-view/boot/progress';
+import { linkWorldPrograms } from '@open-northland/world-view/graphics/night-shaders';
+import { graphicsShaderWarmup } from '@open-northland/world-view/graphics/shader-warmup';
+import { nodeBounds } from '@open-northland/world-view/picking';
+import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
+import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
+import type { PresentationPackOf } from '@open-northland/world-view/presentation-pack';
+import { createEntryExit, type SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
+import { readStoredSettings, windowBacking } from '@open-northland/world-view/settings/store';
+import { targetSearch } from '@open-northland/world-view/target-search';
 import { type Application, TexturePool } from 'pixi.js';
-import { createGoodIconPainter } from '../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { presentationPack } from '../../presentation/pack.js';
-import { asksToFix, matchStartEntry } from '../../view/address/editor-address.js';
-import type { BootProgress } from '../../view/boot/progress.js';
-import { linkWorldPrograms } from '../../view/graphics/night-shaders.js';
-import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
-import { nodeBounds } from '../../view/picking.js';
-import { makeGhostPlotAt } from '../../view/placement/ghost-plot.js';
-import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
-import { createEntryExit, type SwapEntry } from '../../view/runtime/entry-exit.js';
-import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
-import { targetSearch } from '../../view/target-search.js';
 import {
   addressedStage,
   asksToPlay,
@@ -100,6 +100,8 @@ export interface MapViewSetup {
   /** The scope the view last left for another, which the way back shows again. */
   readonly scopes: KeptScopes<DrawnScope>;
   readonly swap: SwapEntry;
+  /** The world art that draws the map for `params`, the original game's when null. */
+  readonly presentationPack: PresentationPackOf;
 }
 
 /** What the shell over a drawn scope hears of its bridge. */
@@ -210,7 +212,15 @@ async function buildDrawnScope(
     // A scene that does not stand destroys the renderer under the links.
     linking.catch(() => undefined);
     const { model } = setup.session.opened;
-    const scene = await buildMapScene(app, setup.params, model, subMap, setup.ir, boot);
+    const scene = await buildMapScene(
+      app,
+      setup.params,
+      setup.presentationPack,
+      model,
+      subMap,
+      setup.ir,
+      boot,
+    );
     built(scene);
     if (scene === null) return null;
     await boot.begin('shaders');
@@ -427,7 +437,7 @@ function mountMapView(
     world: () => shellWorld,
     units,
     signposts,
-    goodIcons: createGoodIconPainter(presentationPack(params), scene.content),
+    goodIcons: createGoodIconPainter(setup.presentationPack(params), scene.content),
     ownerColour: scene.ownerColour,
     minimapRoles: scene.minimapRoles,
     minimapKeep: drawn.minimap,

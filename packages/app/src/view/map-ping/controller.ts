@@ -1,6 +1,6 @@
 import { Allowance, SIGNAL_BURST, SIGNAL_REFILL_MS } from '@open-northland/net-protocol';
 import type { MousePress } from '@open-northland/ui/keybindings';
-import type { Tile } from '../picking.js';
+import type { Tile } from '@open-northland/world-view/picking';
 
 const LEFT_BUTTON = 0;
 const RIGHT_BUTTON = 2;

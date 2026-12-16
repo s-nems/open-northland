@@ -3,8 +3,6 @@ import { diag } from '@open-northland/platform/log';
 import type { MinimapObjects, SceneTerrain } from '@open-northland/render';
 import type { MinimapGroundMode } from '@open-northland/render/data';
 import { positionOfNode, type WorldSnapshot } from '@open-northland/sim';
-import { BufferImageSource, Container, Sprite } from 'pixi.js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createCachedMinimapBake,
   createInlineMinimapBaker,
@@ -13,18 +11,20 @@ import {
   type MinimapBakerFactory,
   type MinimapGroundPicture,
   minimapBakeScene,
-} from '../../../src/hud/minimap/bake.js';
+} from '@open-northland/world-view/minimap/bake';
 import {
   createSeenStandingObjects,
   minimapFeatureOfGoodTypes,
-} from '../../../src/hud/minimap/live-objects.js';
+} from '@open-northland/world-view/minimap/live-objects';
+import { BufferImageSource, Container, Sprite } from 'pixi.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import {
   BAKE_SIZE_SETTLE_MS,
   createMinimapSurface,
   MAX_BAKE_ZOOM,
   OBJECT_REBAKE_INTERVAL_MS,
 } from '../../../src/hud/minimap/surface.js';
-import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const SIZE = 4;
 const TERRAIN: SceneTerrain = {

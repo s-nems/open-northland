@@ -47,11 +47,7 @@ import {
 } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import { nodeOfPosition } from '@open-northland/sim';
-import { describe, expect, it, vi } from 'vitest';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { playerChoices } from '../../../src/editor/units/choices.js';
-import { groundRulesOf } from '../../../src/editor/view/scene.js';
-import { mapSession } from '../../../src/game/match/session-url.js';
+import { mapSession } from '@open-northland/world/game/match/session-url';
 import {
   isBuilding,
   isSettler,
@@ -59,8 +55,12 @@ import {
   isVehicle,
   isWildlife,
   positionOf,
-} from '../../../src/game/snapshot/index.js';
-import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
+} from '@open-northland/world/game/snapshot/index';
+import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
+import { describe, expect, it, vi } from 'vitest';
+import { loadMapDocuments } from '../../../src/editor/save/documents.js';
+import { playerChoices } from '../../../src/editor/units/choices.js';
+import { groundRulesOf } from '../../../src/editor/view/scene.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**

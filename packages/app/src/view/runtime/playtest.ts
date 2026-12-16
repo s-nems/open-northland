@@ -1,5 +1,5 @@
+import { hasDebugFlag } from '@open-northland/platform/debug-flags';
 import { adminCommand, type Command, parseCommandEnvelope, type SimEvent } from '@open-northland/sim';
-import { hasDebugFlag } from '../../diag/debug-flags.js';
 import type { LoadOutcome, SaveLoadSession, SaveOutcome } from './save-load/index.js';
 
 const PREPARATION_KINDS = new Set([

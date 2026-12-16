@@ -9,9 +9,9 @@ import {
   ownerPlayerOf,
   type SnapshotEntity,
   settlerJobType,
-} from '../../../game/snapshot/index.js';
-import { pickableSeat } from '../../../game/viewer-seat.js';
-import type { Tile } from '../../picking.js';
+} from '@open-northland/world/game/snapshot/index';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { FormationUnit } from '../orders/formation.js';
 import type {
   DockLanding,

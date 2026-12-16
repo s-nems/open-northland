@@ -1,7 +1,7 @@
 import type { UiString } from '@open-northland/content/gui/gfx';
 import { messages } from '@open-northland/i18n';
 import type { DiplomacyState } from '@open-northland/sim';
-import { seatNumber } from '../../../game/match/seat-names.js';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 
 export interface DiplomacyGood {
   readonly goodType: number;
@@ -47,18 +47,6 @@ export interface DiplomacySource {
   viewer(): number | null;
   declare(other: number, state: DiplomacyState): Promise<boolean>;
   pay(other: number, slot: number): Promise<boolean>;
-}
-
-/** The decoded `misclogic` rows naming each stance. */
-const STANCE_STRING_ID: Readonly<Record<DiplomacyState, number>> = {
-  friend: 200,
-  neutral: 201,
-  enemy: 202,
-};
-
-/** A stance in the player's language. */
-export function diplomacyStanceText(uiString: UiString, state: DiplomacyState): string {
-  return uiString('misclogic', STANCE_STRING_ID[state], messages().hud.diplomacyStances[state]);
 }
 
 /** The decoded `miscwindow` row 'Player'. */

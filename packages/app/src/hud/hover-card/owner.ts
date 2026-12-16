@@ -1,7 +1,7 @@
 import type { DiplomacyState } from '@open-northland/sim';
-import { ownerPlayerOf, type SnapshotEntity } from '../../game/snapshot/index.js';
-import { pickableSeat, type ViewerSeat } from '../../game/viewer-seat.js';
-import { teamSwatchHex } from '../../view/accessibility/team-colour.js';
+import { ownerPlayerOf, type SnapshotEntity } from '@open-northland/world/game/snapshot/index';
+import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { teamSwatchHex } from '@open-northland/world-view/accessibility/team-colour';
 import type { HoverOwner } from './model.js';
 
 /** Whose the thing under the cursor is, read against the seat the view shows. */

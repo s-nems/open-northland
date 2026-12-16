@@ -1,5 +1,5 @@
+import { STANDARD_PRESET_RULES } from '@open-northland/world-view/match-rules/presets';
 import { describe, expect, it } from 'vitest';
-import { STANDARD_PRESET_RULES } from '../../../src/view/match-rules/presets.js';
 import {
   decodeSharedRules,
   encodeSharedRules,

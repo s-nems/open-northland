@@ -2,7 +2,7 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_WATCHTOWER } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, type Simulation } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
@@ -10,7 +10,7 @@ import {
   type SoldierSpawn,
   spawnSandboxSettler,
   spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

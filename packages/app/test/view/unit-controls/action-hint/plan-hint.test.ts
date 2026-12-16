@@ -10,17 +10,17 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_COLLECTOR, JOB_IDLE, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { ONE, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import {
   type HintAnswers,
   type PlanHint,
   planHint,
 } from '../../../../src/view/unit-controls/action-hint/plan-hint.js';
 import type { DockLanding, RightClickHit } from '../../../../src/view/unit-controls/right-click/context.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 /** The label names what the click's own plan does: its largest order, the trade a post gives, or the
  *  refusal the sim would answer with. */

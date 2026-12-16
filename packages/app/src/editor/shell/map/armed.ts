@@ -1,10 +1,10 @@
 import { hexDistanceBetween } from '@open-northland/data';
 import { isTypingTarget } from '@open-northland/ui/hotkeys';
 import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
+import { setCanvasCursor } from '@open-northland/world-view/cursors/element';
+import type { CursorState } from '@open-northland/world-view/cursors/model';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { setCanvasCursor } from '../../../view/cursors/element.js';
-import type { CursorState } from '../../../view/cursors/model.js';
-import type { Tile } from '../../../view/picking.js';
 import { createFlash } from '../../controls/flash.js';
 import { CLICK_TOLERANCE_PX, LEFT_BUTTON, LEFT_HELD } from '../../controls/pointer-buttons.js';
 

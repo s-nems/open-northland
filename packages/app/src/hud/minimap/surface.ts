@@ -8,7 +8,6 @@ import {
 import type { MinimapGroundMode } from '@open-northland/render/data';
 import type { FogView, WorldSnapshot } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
-import { BufferImageSource, type Container, Sprite, Texture } from 'pixi.js';
 import {
   createCachedMinimapBake,
   type MinimapBakeObjects,
@@ -18,8 +17,9 @@ import {
   minimapBakeScene,
   pictureBands,
   RGBA,
-} from './bake.js';
-import { createSeenStandingObjects } from './live-objects.js';
+} from '@open-northland/world-view/minimap/bake';
+import { createSeenStandingObjects } from '@open-northland/world-view/minimap/live-objects';
+import { BufferImageSource, type Container, Sprite, Texture } from 'pixi.js';
 
 /** The least wall time between two looks for a change of the seen forest and ore, in ms. */
 export const OBJECT_REBAKE_INTERVAL_MS = 4000;

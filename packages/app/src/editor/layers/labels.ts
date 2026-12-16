@@ -1,7 +1,7 @@
 import { type ElevationField, isIndoorSettler, ONE, projectTile } from '@open-northland/render';
 import { entityById, indexesOf, type WorldSnapshot } from '@open-northland/sim';
+import { placedPositionOf, type SnapshotEntity } from '@open-northland/world/game/snapshot/index';
 import { BitmapText, Container, Graphics, TextStyle } from 'pixi.js';
-import { placedPositionOf, type SnapshotEntity } from '../../game/snapshot/index.js';
 import {
   CENTRED,
   DROP_PX,

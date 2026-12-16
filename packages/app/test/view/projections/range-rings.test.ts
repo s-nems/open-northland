@@ -1,10 +1,15 @@
 import { components, fx, nodeOfPosition, ONE, systems } from '@open-northland/sim';
+import { PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { PRIMARY_TRIBE } from '../../../src/game/rules.js';
-import { sandboxContent } from '../../../src/game/sandbox/index.js';
+import {
+  type Ent,
+  idLookupVisits,
+  snapshotOf,
+  visitCountingSnapshot,
+} from '../../../../world/test/support/snapshot.js';
 import { rangeRingsOf } from '../../../src/view/projections/index.js';
 import { createWorkAreaOverlay } from '../../../src/view/unit-controls/work-area.js';
-import { type Ent, idLookupVisits, snapshotOf, visitCountingSnapshot } from '../../support/snapshot.js';
 
 /** The ground circles a selection shows: where its workers work, and where a defence-capable building shoots. */
 

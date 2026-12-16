@@ -7,7 +7,7 @@
  * those (compositing, other tabs, the driver) only shows as an interval none of them fills.
  */
 import { TICKS_PER_SECOND } from '@open-northland/sim';
-import type { FrameSample } from './frame-stats.js';
+import type { FrameSample } from '@open-northland/world-view/diag/frame-stats';
 
 export type PerfVerdict =
   /** Frames keep up; the display's refresh rate is the ceiling. */

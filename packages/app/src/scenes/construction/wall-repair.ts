@@ -2,14 +2,14 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_HOME_00, BUILDING_WAREHOUSE_00 } from '@open-northland/content/catalog/ids/index';
 import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuilding,
   placeSandboxSite,
   spawnSandboxSettler,
-} from '../../game/sandbox/index.js';
+} from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

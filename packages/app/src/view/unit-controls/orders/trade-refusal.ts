@@ -5,7 +5,7 @@ import {
   nodeOfPosition,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ownerPlayerOf, placedPositionOf } from '../../../game/snapshot/index.js';
+import { ownerPlayerOf, placedPositionOf } from '@open-northland/world/game/snapshot/index';
 
 export interface TradeStances {
   readonly yours: DiplomacyState;

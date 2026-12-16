@@ -8,7 +8,8 @@ import {
 import type { ContentSet } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { settlerName } from '../../../game/character-names/index.js';
+import { settlerName } from '@open-northland/world/game/character-names/index';
+import { buildingTitle, jobDisplayName } from '@open-northland/world/game/names';
 import {
   buildingTypeOf,
   childAgeYearsOf,
@@ -25,9 +26,8 @@ import {
   settlersOwnedBy,
   workFlagOf,
   workplaceOf,
-} from '../../../game/snapshot/index.js';
-import { vehicleLabel } from '../../../game/technology.js';
-import { buildingTitle, jobDisplayName } from '../../details-panel/model/context.js';
+} from '@open-northland/world/game/snapshot/index';
+import { vehicleLabel } from '@open-northland/world/game/technology';
 import type { ProductSelection } from '../../details-panel/model/settler-work.js';
 import type { ResidentKind, ResidentLack, ResidentRow } from './rows.js';
 

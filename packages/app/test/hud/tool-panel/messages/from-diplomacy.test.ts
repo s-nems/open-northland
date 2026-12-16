@@ -8,6 +8,7 @@ import {
   systems,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createMessageFeed } from '../../../../src/hud/tool-panel/messages/feed.js';
 import {
   createDiplomacyMessageSource,
@@ -17,7 +18,6 @@ import type { MessageNaming } from '../../../../src/hud/tool-panel/messages/rais
 import { sightingOf } from '../../../../src/hud/tool-panel/messages/sighting.js';
 import type { MessageText } from '../../../../src/hud/tool-panel/messages/text.js';
 import { USER_MESSAGE_TYPE } from '../../../../src/hud/tool-panel/messages/types.js';
-import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 
 const LOCAL = 0;
 const ALLY = 1;

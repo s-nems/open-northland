@@ -1,17 +1,17 @@
-import { NO_PEOPLE } from '../../../support/minimap-plot.js';
+import { NO_PEOPLE } from '../../../../../world-view/test/support/minimap-plot.js';
 // @vitest-environment jsdom
 
 import type { CellBox } from '@open-northland/render';
 import { MINIMAP_GROUND_MODES } from '@open-northland/render/data';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EDITOR_MINIMAP_LAYERS } from '../../../../src/editor/shell/minimap/filters.js';
-import { createEditorMinimap } from '../../../../src/editor/shell/minimap/minimap.js';
 import type {
   MinimapBakeObjects,
   MinimapBakeScene,
   MinimapPatchBaker,
-} from '../../../../src/hud/minimap/bake.js';
-import { EDITOR_MINIMAP_FILTERS, type MinimapFilters } from '../../../../src/hud/minimap/filters.js';
+} from '@open-northland/world-view/minimap/bake';
+import { EDITOR_MINIMAP_FILTERS, type MinimapFilters } from '@open-northland/world-view/minimap/filters';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EDITOR_MINIMAP_LAYERS } from '../../../../src/editor/shell/minimap/filters.js';
+import { createEditorMinimap } from '../../../../src/editor/shell/minimap/minimap.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
 /** A baker the minimap made: on a worker or on the page's thread, the scene it was made with, the
@@ -53,8 +53,8 @@ function recordedBaker(thread: MadeBaker['thread'], scene: MinimapBakeScene): Mi
   };
 }
 
-vi.mock('../../../../src/hud/minimap/bake.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../../src/hud/minimap/bake.js')>()),
+vi.mock('@open-northland/world-view/minimap/bake', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@open-northland/world-view/minimap/bake')>()),
   createWorkerMinimapBaker: (scene: MinimapBakeScene) => recordedBaker('worker', scene),
   createInlineMinimapBaker: (scene: MinimapBakeScene) => recordedBaker('page', scene),
 }));

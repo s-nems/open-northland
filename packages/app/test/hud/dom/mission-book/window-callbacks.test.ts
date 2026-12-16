@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { BriefingVoice, HypertextBlock, HypertextCallback } from '@open-northland/data';
+import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CameraGestures } from '../../../../src/hud/camera-gestures.js';
 import {
   type BookReading,
   createBookWindow,

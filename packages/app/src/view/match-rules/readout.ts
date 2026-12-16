@@ -9,7 +9,7 @@ import {
   type WeatherMode,
 } from '@open-northland/lockstep';
 import { components, FOG_MODE, type FogSettings, fogSettings } from '@open-northland/sim';
-import { STANDARD_PRESET_RULES } from './presets.js';
+import { STANDARD_PRESET_RULES } from '@open-northland/world-view/match-rules/presets';
 
 const { isFogMode } = components;
 

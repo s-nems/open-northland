@@ -6,8 +6,9 @@ import {
   webglAvailable,
 } from '@open-northland/platform/browser-support';
 import { servedByBrowser } from '@open-northland/platform/host';
-import { type RouteId, routeFor } from '../../routes.js';
-import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../boot/brand-art.js';
+import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '@open-northland/world-view/boot/brand-art';
+import type { RouteId } from '@open-northland/world-view/platform/route';
+import { routeFor } from '../../routes.js';
 
 /**
  * What a browser that cannot play properly sees before the game: a touch-only device (orders need a

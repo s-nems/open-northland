@@ -1,5 +1,5 @@
 import type { DrawItem, EntityBounds } from '@open-northland/render';
-import { containsTargetPoint, isHitTarget, type Pickable } from '../picking.js';
+import { containsTargetPoint, isHitTarget, type Pickable } from '@open-northland/world-view/picking';
 
 /** World px a road plot's click box reaches past its drawn plot. Tuned by eye. */
 export const ROAD_PLOT_PICK_MARGIN = 2;

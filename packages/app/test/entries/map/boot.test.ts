@@ -26,11 +26,13 @@ vi.mock('@open-northland/render', async (original) => ({
   ...(await original<typeof import('@open-northland/render')>()),
   createWindowPixiApp: async () => ({ destroy: mocks.appDestroy, renderer: {} }),
 }));
-vi.mock('../../../src/view/boot/progress.js', () => ({
+// Partial, as the settings store's below: the mock outlives this file in its worker.
+vi.mock('@open-northland/world-view/boot/progress', async (original) => ({
+  ...(await original<typeof import('@open-northland/world-view/boot/progress')>()),
   mountBootProgress: () => ({ begin: async () => undefined, finish: async () => undefined }),
 }));
-vi.mock('../../../src/view/settings/store.js', async (original) => {
-  const store = await original<typeof import('../../../src/view/settings/store.js')>();
+vi.mock('@open-northland/world-view/settings/store', async (original) => {
+  const store = await original<typeof import('@open-northland/world-view/settings/store')>();
   return {
     ...store,
     // No project isolates modules, so this mock leaks into the files this worker runs afterwards: a
@@ -47,15 +49,15 @@ vi.mock('@open-northland/content/map/terrain', async (original) => ({
   ...(await original<typeof import('@open-northland/content/map/terrain')>()),
   loadRealTerrain: mocks.terrain,
 }));
-vi.mock('../../../src/view/runtime/world/bootstrap.js', () => ({
+vi.mock('@open-northland/world-view/runtime/world/bootstrap', () => ({
   CONTENT_HALTED: mocks.contentHalted,
   loadLocalizedRealContentOrHalt: mocks.realContent,
   createWorldRenderer: () => {
     throw new Error('the early exits never reach the renderer');
   },
 }));
-vi.mock('../../../src/view/runtime/world/halt.js', async (original) => ({
-  ...(await original<typeof import('../../../src/view/runtime/world/halt.js')>()),
+vi.mock('@open-northland/world-view/runtime/world/halt', async (original) => ({
+  ...(await original<typeof import('@open-northland/world-view/runtime/world/halt')>()),
   haltOnMissingContent: mocks.haltOnMissingContent,
   haltOnMissingGraphics: mocks.haltOnMissingGraphics,
   haltOnUnknownSubMap: mocks.haltOnUnknownSubMap,

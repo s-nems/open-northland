@@ -1,6 +1,6 @@
 import { messages } from '@open-northland/i18n';
-import type { KnowledgeBuilding } from '../../../knowledge/model.js';
-import type { KnowledgeContext } from '../context.js';
+import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
+import type { KnowledgeBuilding } from '@open-northland/world-view/knowledge/model';
 import { buildingPicture, entryPage, originBlock, paragraph, section } from './parts.js';
 
 export function renderWonder(context: KnowledgeContext, building: KnowledgeBuilding): HTMLElement {

@@ -1,7 +1,7 @@
 import { uiStringLookup } from '@open-northland/content/gui/gfx';
 import type { Entity, PlayerCommand, WorldSnapshot } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { ChoiceGroup } from '../../../../src/hud/dom/choice-window.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 

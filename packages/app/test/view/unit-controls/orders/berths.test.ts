@@ -1,7 +1,7 @@
 import { hexDistanceBetween } from '@open-northland/data';
 import { cellAnchorNode, type Entity, HULL_GAP_NODES, playerCommand } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { createSceneSim } from '../../../../src/scenes/runtime.js';
 import { vehicleDockFleetScene } from '../../../../src/scenes/vehicles/vehicle-dock-fleet.js';
 import {

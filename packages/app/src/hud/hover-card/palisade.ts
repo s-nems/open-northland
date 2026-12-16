@@ -1,7 +1,12 @@
-import { messages } from '@open-northland/i18n';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { isPalisade, num, ownerPlayerOf, type SnapshotEntity } from '../../game/snapshot/index.js';
-import { pickableSeat } from '../../game/viewer-seat.js';
+import { palisadeTitle } from '@open-northland/world/game/names';
+import {
+  isPalisade,
+  num,
+  ownerPlayerOf,
+  type SnapshotEntity,
+} from '@open-northland/world/game/snapshot/index';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { healthBar, pct } from '../details-panel/model/bars.js';
 import type { BuildingHoverModel } from './model.js';
 import { foreignOwner, type HoverOwnerContext } from './owner.js';
@@ -13,12 +18,6 @@ import { foreignOwner, type HoverOwnerContext } from './owner.js';
 export function wallHovers(ent: SnapshotEntity, ctx: HoverOwnerContext): boolean {
   const seat = pickableSeat(ctx.viewer);
   return isPalisade(ent) && (seat === null || ownerPlayerOf(ent) !== seat);
-}
-
-/** A wall's or a gate's name. */
-export function palisadeTitle(ent: SnapshotEntity): string {
-  const hud = messages().hud;
-  return (ent.components.Palisade as { gate?: unknown } | undefined)?.gate != null ? hud.gate : hud.palisade;
 }
 
 /** The cursor card over a wall or gate {@link wallHovers} admits: the building card's name, owner and

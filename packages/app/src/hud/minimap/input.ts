@@ -1,6 +1,10 @@
 import type { WorldBounds } from '@open-northland/render';
 import { contains } from '@open-northland/ui/layout/geometry';
-import { type MinimapLayout, minimapToWorld, pointOverMinimapHole } from './model.js';
+import {
+  type MinimapLayout,
+  minimapToWorld,
+  pointOverMinimapHole,
+} from '@open-northland/world-view/minimap/model';
 
 export interface MinimapInputOptions {
   readonly canvas: HTMLCanvasElement;

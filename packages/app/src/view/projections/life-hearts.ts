@@ -21,9 +21,9 @@ import {
   positionOf,
   type SnapshotEntity,
   settlerTribeOf,
-} from '../../game/snapshot/index.js';
-import { ownedByAnotherSeat } from '../../game/viewer-seat.js';
-import { teamColour } from '../accessibility/team-colour.js';
+} from '@open-northland/world/game/snapshot/index';
+import { ownedByAnotherSeat } from '@open-northland/world/game/viewer-seat';
+import { teamColour } from '@open-northland/world-view/accessibility/team-colour';
 
 const UNKNOWN_PLAYER_HEART_COLOUR = 0xffffff;
 

@@ -2,8 +2,8 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { CIVILIZATIONS } from '@open-northland/content/catalog/civilizations';
 import { BUILDING_DRUID_HUT, BUILDING_TEMPLE } from '@open-northland/content/catalog/ids/index';
 import { components, type Entity, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
-import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '../../game/sandbox/index.js';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

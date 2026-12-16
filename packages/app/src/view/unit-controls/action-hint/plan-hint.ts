@@ -7,8 +7,8 @@ import {
   residenceHomeOf,
   vehicleSeatsOf,
   workplaceOf,
-} from '../../../game/snapshot/index.js';
-import type { Tile } from '../../picking.js';
+} from '@open-northland/world/game/snapshot/index';
+import type { Tile } from '@open-northland/world-view/picking';
 import { homeHasFamilyRoom, staffingOf } from '../highlights/index.js';
 import { schoolStudents } from '../panels/school-dialog.js';
 import { type BuildingIntent, type BuildingWorker, definitionOf } from '../right-click/building-rungs.js';

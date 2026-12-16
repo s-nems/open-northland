@@ -1,7 +1,7 @@
 import { bcp47Tag, currentLocale, formatMessage, messages } from '@open-northland/i18n';
 import { GAME_VERSION } from '@open-northland/platform/build-version';
 import { servedByBrowser } from '@open-northland/platform/host';
-import type { MenuNewsColumn, MenuNewsColumns } from '../../../view/settings/store.js';
+import type { MenuNewsColumn, MenuNewsColumns } from '@open-northland/world-view/settings/store';
 import { menuSettings, updateSettings } from '../settings/state.js';
 import { fitPanel } from './fit.js';
 import {

@@ -6,6 +6,7 @@ import { MAP_TYPE } from '@open-northland/data';
 import { formatClockTime, formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
+import { STANDARD_PRESET_RULES } from '@open-northland/world-view/match-rules/presets';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../../content/test/support/catalog-maps.js';
 import { BAN_CONFIRM_MS } from '../../../../../src/entries/main-menu/network/room/ban-member.js';
@@ -14,7 +15,6 @@ import {
   type NetworkRoomDeps,
 } from '../../../../../src/entries/main-menu/network/room/index.js';
 import { nickColor } from '../../../../../src/net/nick-color.js';
-import { STANDARD_PRESET_RULES } from '../../../../../src/view/match-rules/presets.js';
 import { encodeSharedRules } from '../../../../../src/view/match-rules/share.js';
 
 const mounted: Array<ReturnType<typeof mountNetworkRoom>> = [];

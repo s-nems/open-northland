@@ -5,8 +5,8 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { type CellTerrainMap, components, type Entity, type Simulation } from '@open-northland/sim';
-import { ENEMY_PLAYER } from '../../game/rules.js';
-import { ARMED, spawnSandboxSettler, spawnVehicleDirect } from '../../game/sandbox/index.js';
+import { ENEMY_PLAYER } from '@open-northland/world/game/rules';
+import { ARMED, spawnSandboxSettler, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 
 /**

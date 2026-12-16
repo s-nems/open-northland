@@ -1,5 +1,5 @@
+import type { FrameSample } from '@open-northland/world-view/diag/frame-stats';
 import { describe, expect, it } from 'vitest';
-import type { FrameSample } from '../../src/diag/frame-stats.js';
 import {
   type PerfReading,
   type PerfReadingContext,

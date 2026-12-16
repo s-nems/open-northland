@@ -3,7 +3,7 @@ import { type CheckId, type Finding, scopeToShow } from '@open-northland/editor/
 import type { StageId } from '@open-northland/editor/model';
 import type { RuleId } from '@open-northland/map-format';
 import type { ElevationField } from '@open-northland/render';
-import type { CameraController } from '../../../view/camera/index.js';
+import type { CameraController } from '@open-northland/world-view/camera/index';
 import { placeOf } from '../../check/place.js';
 import type { CellGrid } from '../../layers/cells.js';
 import type { EditorMenu } from '../../menu/menu.js';

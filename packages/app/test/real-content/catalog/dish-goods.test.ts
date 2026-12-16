@@ -1,6 +1,6 @@
 import { systems } from '@open-northland/sim';
+import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 const { EDIBLE_FORM_BY_DISH } = systems;

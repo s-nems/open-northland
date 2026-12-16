@@ -1,5 +1,7 @@
 import { MAP_TYPE, type MapsIndexPlayerSlot, WEREWOLF_TRIBE } from '@open-northland/data';
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { editorReturnOf } from '@open-northland/world-view/address/editor-address';
 import { describe, expect, it } from 'vitest';
 import {
   initialLobbyOptions,
@@ -21,8 +23,6 @@ import {
   setSlotTribe,
   setVacantMode,
 } from '../../../../src/entries/main-menu/lobby/roster-state.js';
-import { mapSession } from '../../../../src/game/match/session-url.js';
-import { editorReturnOf } from '../../../../src/view/address/editor-address.js';
 
 /** `TRIBE_TYPE_HUMAN_*` codes the rosters below name. */
 const VIKING = 1;

@@ -3,7 +3,7 @@ import type { MoveTarget } from '@open-northland/editor/texts';
 import { formatMessage } from '@open-northland/i18n';
 import type { PageView } from '@open-northland/map-format';
 import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
-import { figureBox } from '../../../../../hud/dom/mission-book/markup.js';
+import { figureBox } from '@open-northland/world-view/mission-book/markup';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
 import { createShowOnMap } from '../../../../shell/map/show-on-map.js';

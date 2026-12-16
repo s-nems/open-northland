@@ -18,7 +18,7 @@ import {
   positionOf,
   type SnapshotEntity,
   settlerTribeOf,
-} from '../../game/snapshot/index.js';
+} from '@open-northland/world/game/snapshot/index';
 import { buildingsIn } from './building-buckets.js';
 import { doorNode } from './building-points.js';
 import type { BuildingDoorInfoOf } from './door-badges.js';

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
+import { defaultSettings } from '@open-northland/world-view/settings/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEditorMenu, type EditorMenu } from '../../../src/editor/menu/menu.js';
 import { editorSettingsSubset } from '../../../src/editor/menu/settings.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { defaultSettings } from '../../../src/view/settings/store.js';
 
 /** What the menu hears as the editor's plane changes size. */
 let resized = (): void => undefined;

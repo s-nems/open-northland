@@ -1,7 +1,7 @@
 import type { ContentSet, GoodType, JobType, TribeType } from '@open-northland/data';
 import { checkInvariants, components, Simulation, systems } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { describe, expect, it } from 'vitest';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
 
 /**

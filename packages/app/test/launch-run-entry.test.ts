@@ -2,13 +2,13 @@
 
 import * as originalNames from '@open-northland/content/gui/original-names';
 import { diag } from '@open-northland/platform/log';
+import * as colorBlindFilter from '@open-northland/world-view/accessibility/colorblind-filter';
+import * as cursors from '@open-northland/world-view/cursors/theme';
+import * as cursorConfine from '@open-northland/world-view/platform/cursor-confine';
+import * as navigation from '@open-northland/world-view/platform/navigation-guard';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runEntry } from '../src/launch.js';
 import * as routes from '../src/routes.js';
-import * as colorBlindFilter from '../src/view/accessibility/colorblind-filter.js';
-import * as cursors from '../src/view/cursors/theme.js';
-import * as cursorConfine from '../src/view/platform/cursor-confine.js';
-import * as navigation from '../src/view/platform/navigation-guard.js';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -62,7 +62,7 @@ describe('runEntry', () => {
   it('boots the entry without the colour-blind filter when its file fails to download', async () => {
     // A fresh registry: the filter may be loaded and installed already in the shared one.
     vi.resetModules();
-    vi.doMock('../src/view/accessibility/colorblind-filter.js', () => {
+    vi.doMock('@open-northland/world-view/accessibility/colorblind-filter', () => {
       throw new TypeError('Failed to fetch dynamically imported module: https://x/assets/filter-A.js');
     });
     try {
@@ -83,7 +83,7 @@ describe('runEntry', () => {
         expect.anything(),
       );
     } finally {
-      vi.doUnmock('../src/view/accessibility/colorblind-filter.js');
+      vi.doUnmock('@open-northland/world-view/accessibility/colorblind-filter');
       vi.resetModules();
     }
   });

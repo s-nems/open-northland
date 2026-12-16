@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { takeBootFaults } from '@open-northland/world-view/diag/capture/boot-faults';
+import { type Problem, setProblemSink } from '@open-northland/world-view/diag/report/problem';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { takeBootFaults } from '../../../src/diag/capture/boot-faults.js';
-import { type Problem, setProblemSink } from '../../../src/diag/report/problem.js';
 
 const reported: Problem[] = [];
 

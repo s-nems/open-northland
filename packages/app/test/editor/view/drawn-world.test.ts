@@ -4,11 +4,15 @@ import { editorTerrainOf } from '@open-northland/editor/model';
 import type { ElevationField, WorldRenderer } from '@open-northland/render';
 import { expect, it } from 'vitest';
 import { decodedTerrain } from '../../../../content/test/support/world-maps.js';
+import {
+  AUTHORED_ENTITIES,
+  AUTHORED_ROWS,
+  scriptEntities,
+} from '../../../../world/test/support/authored-entities.js';
+import { loweredScript } from '../../../../world/test/support/lowered-script.js';
 import { createDrawnWorld } from '../../../src/editor/view/drawn-world.js';
 import type { DrawnLandscape } from '../../../src/editor/view/landscape.js';
 import { buildEditorWorld } from '../../../src/editor/view/world/build.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../support/authored-entities.js';
-import { loweredScript } from '../../support/lowered-script.js';
 
 const SIDE = 6;
 const IR = AUTHORED_ROWS as ContentIr;

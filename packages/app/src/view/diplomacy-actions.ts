@@ -1,6 +1,6 @@
 import type { MapRelationFlag } from '@open-northland/data';
 import type { DiplomacyState, PlayerCommand } from '@open-northland/sim';
-import type { SessionHost } from '../session/index.js';
+import type { SessionHost } from '@open-northland/world/session/index';
 import { relationFlagged } from './projections/diplomacy-rows.js';
 
 export interface DiplomacyActionDeps {

@@ -1,9 +1,9 @@
 import { messages } from '@open-northland/i18n';
+import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { natureName, natureTargetOf } from '../../../../src/view/unit-controls/action-hint/nature-name.js';
 import type { PointHits } from '../../../../src/view/unit-controls/unit-targets.js';
-import { snapshotOf } from '../../../support/snapshot.js';
 
 const CONTENT = sandboxContent();
 const IRON = CONTENT.goods.find((good) => good.id === 'iron')?.typeId ?? -1;

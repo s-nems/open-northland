@@ -2,9 +2,9 @@
 import type { Language } from '@open-northland/data';
 import type { Locale } from '@open-northland/i18n';
 import type { MissionStatus } from '@open-northland/sim';
+import type { MissionPage, MissionReader } from '@open-northland/world/game/map/mission-brief';
+import { missionReader } from '@open-northland/world/game/map/mission-brief';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { MissionPage, MissionReader } from '../../src/game/map/mission-brief.js';
-import { missionReader } from '../../src/game/map/mission-brief.js';
 import {
   createMissionTranslator,
   type MissionTranslator,

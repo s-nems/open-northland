@@ -6,9 +6,11 @@ import { NEW_MAP_GROUNDS, sideRefusalText } from '../editor/first-screen/request
 import { showEditorNotice } from '../editor/notice.js';
 import { type EditorMessages, loadEditorMessages } from '../i18n/editor/index.js';
 import { swapToEntry } from '../launch.js';
+import { presentationPack } from '../presentation/pack.js';
 import type { EntryRunner } from '../routes.js';
-import { EDITOR_PARAM } from '../view/address/editor-address.js';
 import '../editor/editor.css';
+// After the editor's stylesheet, so a direct editor load links it ahead of the shared HUD stylesheet.
+import { EDITOR_PARAM } from '@open-northland/world-view/address/editor-address';
 
 /** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both:
  *  a map named by `?editor=<id>`, a new map `?new` asks for, or else the first screen. A map's loading
@@ -40,7 +42,15 @@ export async function loadEditor(): Promise<EntryRunner> {
     }
     const boot = mountMapBootCard(words);
     const { openMapView } = await import('../editor/view/index.js');
-    await openMapView(canvas, params, request === null ? { mapId } : { request }, words, boot, swapToEntry);
+    await openMapView(
+      canvas,
+      params,
+      request === null ? { mapId } : { request },
+      words,
+      boot,
+      swapToEntry,
+      presentationPack,
+    );
   };
 }
 
