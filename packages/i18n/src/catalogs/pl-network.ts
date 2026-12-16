@@ -84,9 +84,9 @@ export const plNetwork = {
     'W twojej kopii tej mapy brakuje pliku albo jest uszkodzony: pokój wyśle mapę bez obrazów i nagrań.',
   mapFilmsDamaged: 'W twojej kopii tej mapy brakuje filmu albo jest uszkodzony: pokój wyśle mapę bez niego.',
   mapFilmsTooLarge:
-    'Nie wszystkie filmy tej mapy zmieszczą się w tym, co pokój może wysłać: gracze, którzy dostaną mapę od pokoju, zagrają bez tych, które się nie zmieszczą.',
+    'Niektóre filmy tej mapy są za duże, żeby wysłać je przez pokój. Gracze, którzy dostaną mapę od pokoju, ich nie zobaczą.',
   mapFilmsNotReceived:
-    'Mapa pokoju dotarła bez niektórych albo wszystkich filmów: w tej grze ich nie zobaczysz.',
+    'Mapa dotarła z pokoju bez części albo bez wszystkich filmów. W tej grze ich nie zobaczysz.',
   mapNotDelivered: 'Twórca pokoju nie przysłał mapy w ciągu {minutes} minut.',
   missingMap: 'Brakuje tej mapy. Twórca może przesłać tylko mapy użytkownika i moda.',
   mapLostOnReturn: 'Ta przeglądarka nie ma już mapy pokoju, a pokój nie może jej przesłać.',

@@ -81,7 +81,7 @@ export const chsNetwork = {
   saveInvalid: '此存档不能用于这张多人地图。',
   mapFilesDamaged: '你这份地图的某个文件缺失或已损坏：房间将发送不含图片和录音的地图。',
   mapFilmsDamaged: '你这份地图的某个视频缺失或已损坏：房间将发送不含该视频的地图。',
-  mapFilmsTooLarge: '这张地图的视频无法全部放进房间可发送的内容：从房间获得地图的玩家将看不到放不下的视频。',
+  mapFilmsTooLarge: '这张地图的部分视频太大，无法通过房间发送。从房间获得地图的玩家将看不到这些视频。',
   mapFilmsNotReceived: '房间的地图送达时缺少部分或全部视频：在这局游戏中你将看不到它们。',
   mapNotDelivered: '房间创建者在 {minutes} 分钟内没有发送地图。',
   missingMap: '缺少这张地图。房间创建者只能分发用户地图和模组地图。',

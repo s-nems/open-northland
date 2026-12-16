@@ -88,9 +88,9 @@ export const deNetwork = {
   mapFilmsDamaged:
     'In deiner Kopie dieser Karte fehlt ein Video oder es ist beschädigt: Der Raum sendet die Karte ohne dieses Video.',
   mapFilmsTooLarge:
-    'Nicht alle Videos dieser Karte passen in das, was der Raum senden kann: Wer die Karte vom Raum erhält, spielt ohne die Videos, die nicht passen.',
+    'Einige Videos dieser Karte sind zu groß, um sie über den Raum zu senden. Wer die Karte vom Raum erhält, sieht sie nicht.',
   mapFilmsNotReceived:
-    'Die Karte des Raums kam ohne einige oder alle ihrer Videos an: In diesem Spiel wirst du sie nicht sehen.',
+    'Die Karte kam vom Raum ohne einige oder alle ihrer Videos an. In diesem Spiel wirst du sie nicht sehen.',
   mapNotDelivered: 'Der Ersteller des Raums hat die Karte nicht innerhalb von {minutes} Minuten gesendet.',
   missingMap:
     'Diese Karte fehlt. Der Raumersteller kann nur benutzererstellte Karten und Mod-Karten bereitstellen.',

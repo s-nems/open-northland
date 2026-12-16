@@ -88,9 +88,9 @@ export const itNetwork = {
   mapFilmsDamaged:
     'Nella tua copia di questa mappa un video manca o è danneggiato: la stanza invierà la mappa senza quel video.',
   mapFilmsTooLarge:
-    'Non tutti i video di questa mappa rientrano in ciò che la stanza può inviare: chi riceve la mappa dalla stanza giocherà senza quelli che non rientrano.',
+    'Alcuni video di questa mappa sono troppo grandi per essere inviati tramite la stanza. Chi riceve la mappa dalla stanza non li vedrà.',
   mapFilmsNotReceived:
-    'La mappa della stanza è arrivata senza alcuni o tutti i suoi video: in questa partita non li vedrai.',
+    'La mappa è arrivata dalla stanza senza alcuni o tutti i suoi video. In questa partita non li vedrai.',
   mapNotDelivered: 'Il creatore della stanza non ha inviato la mappa entro {minutes} minuti.',
   missingMap: 'Questa mappa non è disponibile. Il creatore può inviare solo mappe degli utenti e delle mod.',
   mapLostOnReturn: 'Questo browser non ha più la mappa della stanza e la stanza non può inviarla.',

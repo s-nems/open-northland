@@ -84,9 +84,9 @@ export const enNetwork = {
   mapFilmsDamaged:
     'A video of this map is damaged or missing in your copy: the room sends the map without it.',
   mapFilmsTooLarge:
-    'Not all videos of this map fit in what the room can send: players who get the map from the room play without the ones that do not fit.',
+    'Some videos of this map are too large to send through the room. Players who get the map from the room will not see them.',
   mapFilmsNotReceived:
-    "The room's map arrived without some or all of its videos: you will not see them in this game.",
+    'The map arrived from the room without some or all of its videos. You will not see them in this game.',
   mapNotDelivered: "The room's creator did not send the map within {minutes} minutes.",
   missingMap: 'This map is missing. Only user and mod maps can be delivered by the creator.',
   mapLostOnReturn: "This browser no longer has the room's map, and the room cannot send it.",
