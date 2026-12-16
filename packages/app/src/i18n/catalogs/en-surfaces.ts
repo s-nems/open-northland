@@ -902,6 +902,8 @@ export const enSurfaces = {
     replayPlay: 'Watch',
     replayPreparing: 'Preparing…',
     replayCorrupt: 'The recording is damaged or from another build.',
+    replayNoMap:
+      "This recording's map is not in your game: it was deleted, or came from another player's room.",
     emptyReplayHint: 'Every game records its replay on its own; watch one here.',
     replayOtherVersion: 'Recorded on {version}',
 

@@ -871,6 +871,7 @@ export const chtSurfaces = {
     replayPlay: '觀看',
     replayPreparing: '準備中…',
     replayCorrupt: '錄影已損壞，或來自其他版本。',
+    replayNoMap: '這段錄影的地圖不在你的遊戲中：它已被刪除，或來自其他玩家的房間。',
     emptyReplayHint: '每局遊戲都會自動錄製自己的錄影，在此觀看。',
     replayOtherVersion: '錄製於 {version}',
 

@@ -930,6 +930,8 @@ export const ruSurfaces = {
     replayPlay: 'Смотреть',
     replayPreparing: 'Подготовка…',
     replayCorrupt: 'Запись повреждена или сделана в другой сборке.',
+    replayNoMap:
+      'Карты этой записи нет в вашей игре: она удалена или была получена из комнаты другого игрока.',
     emptyReplayHint: 'Каждая игра записывает свой повтор сама; посмотрите его здесь.',
     replayOtherVersion: 'Записано в версии {version}',
 

@@ -1,5 +1,6 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { CLIENT_BUILD, GAME_VERSION } from '../../../build-version.js';
+import { findMapSource } from '../../../content/map-source/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button } from '../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
@@ -94,6 +95,10 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
       ) {
         return formatMessage(copy.replayOtherVersion, { version: document.identity.gameVersion });
       }
+      // A recording names its map by id alone: the author may have removed it since, and a member of a
+      // network room never installs the map the room sent.
+      const { world } = document.descriptor;
+      if (world.kind === 'map' && (await findMapSource(world.mapId)) === null) return copy.replayNoMap;
       if (handedOff) return null;
       try {
         await storePendingReplay(bytes);

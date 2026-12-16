@@ -898,6 +898,7 @@ export const plSurfaces = {
     replayPlay: 'Obejrzyj',
     replayPreparing: 'Przygotowywanie…',
     replayCorrupt: 'Nagranie jest uszkodzone lub pochodzi z innej wersji.',
+    replayNoMap: 'Nie masz mapy z tego nagrania: została usunięta albo pochodziła z pokoju innego gracza.',
     emptyReplayHint: 'Każda gra nagrywa swoją powtórkę sama; obejrzyj ją tutaj.',
     replayOtherVersion: 'Nagranie z wersji {version}',
 

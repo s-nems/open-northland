@@ -870,6 +870,7 @@ export const chsSurfaces = {
     replayPlay: '观看',
     replayPreparing: '准备中…',
     replayCorrupt: '录像已损坏，或来自其他版本。',
+    replayNoMap: '这段录像的地图不在你的游戏中：它已被删除，或来自其他玩家的房间。',
     emptyReplayHint: '每局游戏都会自动录制自己的录像，在此观看。',
     replayOtherVersion: '录制于 {version}',
 
