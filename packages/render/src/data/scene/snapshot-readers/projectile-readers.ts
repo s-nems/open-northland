@@ -33,6 +33,11 @@ export function readProjectileSiege(components: Readonly<Record<string, unknown>
   return p?.impact !== undefined && p.impact !== null;
 }
 
+/** The ticks a shot draws along its chord: it rests on the aim from the tick before it lands. */
+export function shotFlightTicks(launchTick: number, landTick: number): number {
+  return Math.max(1, landTick - launchTick - 1);
+}
+
 /**
  * Where a shot stands at snapshot `tick`, fixed-point like a `Position`: on its chord from the release
  * point to the aim, resting at the release point through its launch tick and reaching the aim the tick
@@ -56,6 +61,6 @@ export function readProjectilePositionAt(
   ) {
     return null;
   }
-  const flown = clamp01((tick - launchTick) / Math.max(1, landTick - launchTick - 1));
+  const flown = clamp01((tick - launchTick) / shotFlightTicks(launchTick, landTick));
   return { x: lerp(originX, aimX, flown), y: lerp(originY, aimY, flown) };
 }

@@ -9,8 +9,19 @@ import {
   removeCurrentAtomic,
   WalkFacing,
 } from '../../src/components/index.js';
+import { ZERO } from '../../src/core/fixed.js';
 import type { Entity } from '../../src/ecs/world.js';
-import { entityById, fx, Simulation, type SnapshotDelta, SnapshotMirror } from '../../src/index.js';
+import {
+  entityById,
+  fx,
+  nodeOfPosition,
+  ONE,
+  positionedWithin,
+  Simulation,
+  type SnapshotDelta,
+  SnapshotMirror,
+} from '../../src/index.js';
+import { TILE_BUCKET_SIZE } from '../../src/inspect/tile-buckets.js';
 import { positionAt } from '../../src/inspect/walk-legs.js';
 import type { HalfCellNode } from '../../src/nav/halfcell.js';
 import { clearNavState } from '../../src/systems/movement/nav-state.js';
@@ -116,6 +127,27 @@ describe('walk legs', () => {
     run.step();
     const live = run.sim.world.get(walker, Position);
     expect(entityById(run.mirror.snapshot(), walker)?.components.Position).toEqual({ x: live.x, y: live.y });
+  });
+
+  it('leave a walker findable where it stands after it crossed a bucket edge', () => {
+    const sim = new Simulation({ seed: 3, content: testContent(), map: grassNodeMap(6, 20) });
+    // One column step, whose leg crosses the edge between its two stops.
+    const edge = nodeOfPosition(ZERO, fx.fromInt(TILE_BUCKET_SIZE)).hy;
+    const walker = walkerOnLane(sim, { hx: 2, hy: edge + 1 }, { hx: 2, hy: edge - 1 });
+    const run = watched(sim);
+    let carriedAcross = 0;
+    while (sim.world.has(walker, PathFollow)) {
+      run.step();
+      const snapshot = run.mirror.snapshot();
+      const carried = entityById(snapshot, walker)?.components.Position as { readonly y: number };
+      const x = sim.world.get(walker, Position).x / ONE;
+      const y = sim.world.get(walker, Position).y / ONE;
+      if (Math.floor(carried.y / ONE / TILE_BUCKET_SIZE) !== Math.floor(y / TILE_BUCKET_SIZE))
+        carriedAcross++;
+      const found = positionedWithin(snapshot, { minX: x, maxX: x, minY: y, maxY: y });
+      expect({ y, found: found.map((entity) => entity.id) }).toEqual({ y, found: [walker] });
+    }
+    expect(carriedAcross).toBeGreaterThan(0);
   });
 
   it('send a stunned walker where it stopped, and announce the leg it resumes', () => {

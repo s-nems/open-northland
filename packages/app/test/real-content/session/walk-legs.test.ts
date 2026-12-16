@@ -1,4 +1,14 @@
-import { components, diffSnapshots, entityById, positionAt, SnapshotMirror } from '@open-northland/sim';
+import { collectRebuiltPositioned } from '@open-northland/render/data';
+import {
+  components,
+  diffSnapshots,
+  type EntitySnapshot,
+  entityById,
+  ONE,
+  positionAt,
+  positionedWithin,
+  SnapshotMirror,
+} from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr } from '../helpers.js';
 import { realMapWorld } from '../real-map-world.js';
@@ -48,6 +58,19 @@ describe.runIf(hasRealIr())('walk legs over a real map', () => {
           if (typeof view === 'object' && view !== null && 'at' in view) announced++;
         }
         if (tick % WHOLE_EVERY < span) {
+          // Both box queries a frame draws from find each walker where it stands, not where its leg began.
+          const missed: number[] = [];
+          for (const e of sim.world.query(PathFollow, Position)) {
+            const { x, y } = sim.world.get(e, Position);
+            const box = { minX: x / ONE, maxX: x / ONE, minY: y / ONE, maxY: y / ONE };
+            const walker = entityById(snapshot, e);
+            const rebuilt: EntitySnapshot[] = [];
+            const count = collectRebuiltPositioned(snapshot, box, rebuilt);
+            const drawn = rebuilt.slice(0, count).some((entity) => entity === walker);
+            if (!drawn || !positionedWithin(snapshot, box).some((entity) => entity === walker))
+              missed.push(e);
+          }
+          expect({ tick: snapshot.tick, missed }).toEqual({ tick: snapshot.tick, missed: [] });
           const { added, removed, changed } = diffSnapshots(snapshot, sim.snapshot());
           expect({ tick: snapshot.tick, added, removed, changed }).toEqual({
             tick: snapshot.tick,

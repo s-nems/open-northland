@@ -108,6 +108,8 @@ export class TileBuckets<T> {
   /** {@link within} written over `out` from `start` instead of appended, returning the end: `out` keeps
    *  its capacity from call to call, and its slots past the end hold whatever an earlier call left. */
   collect(box: TileBox, out: T[], start = 0): number {
+    // A box holding no tile stays empty whatever the reach.
+    if (box.minX > box.maxX || box.minY > box.maxY) return start;
     const reach = this.reach;
     const bx0 = Math.floor((box.minX - reach) / TILE_BUCKET_SIZE);
     const bx1 = Math.floor((box.maxX + reach) / TILE_BUCKET_SIZE);

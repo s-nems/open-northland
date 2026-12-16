@@ -12,6 +12,7 @@ import {
   listedWhere,
   ONE,
   packSnapshotDelta,
+  positionAt,
   positionedWithin,
   Simulation,
   type SnapshotDelta,
@@ -64,10 +65,9 @@ function ownerOf(entity: EntitySnapshot): number | undefined {
   return typeof player === 'number' ? player : undefined;
 }
 
-function tileOf(entity: EntitySnapshot): { x: number; y: number } | null {
-  const pos = entity.components.Position as { x?: unknown; y?: unknown } | undefined;
-  if (pos === undefined || typeof pos.x !== 'number' || typeof pos.y !== 'number') return null;
-  return { x: pos.x / ONE, y: pos.y / ONE };
+function tileOf(entity: EntitySnapshot, tick: number): { x: number; y: number } | null {
+  const pos = positionAt(entity.components.Position, tick);
+  return pos === null ? null : { x: pos.x / ONE, y: pos.y / ONE };
 }
 
 function nonNull<T>(value: T | null): T {
@@ -114,16 +114,16 @@ function expectIndexesMatchWalk(snapshot: WorldSnapshot): void {
     if (owner !== undefined) walked.set(owner, (walked.get(owner) ?? 0) + 1);
   }
   expect(settlerCounts).toEqual(walked);
-  const positioned = snapshot.entities.filter((entity) => tileOf(entity) !== null);
+  const positioned = snapshot.entities.filter((entity) => tileOf(entity, snapshot.tick) !== null);
   expectSameObjects(
     positionedWithin(snapshot, WHOLE_MAP).sort((a, b) => a.id - b.id),
     positioned,
   );
   for (const entity of snapshot.entities)
-    expect(isPositioned(snapshot, entity.id)).toBe(tileOf(entity) !== null);
+    expect(isPositioned(snapshot, entity.id)).toBe(tileOf(entity, snapshot.tick) !== null);
   // A box query is a superset of the entities inside it; the caller filters by position.
   const inLeftHalf = positioned.filter((entity) => {
-    const tile = nonNull(tileOf(entity));
+    const tile = nonNull(tileOf(entity, snapshot.tick));
     return (
       tile.x >= LEFT_HALF.minX &&
       tile.x <= LEFT_HALF.maxX &&

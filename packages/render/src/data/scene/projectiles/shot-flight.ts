@@ -1,6 +1,7 @@
 import { clamp01, lerp } from '../../math.js';
 import { ONE, tileToScreen } from '../../projection/index.js';
 import { type ElevationField, elevationLiftPerUnit, terrainLiftAt } from '../../terrain/index.js';
+import { shotFlightTicks } from '../snapshot-readers/projectile-readers.js';
 
 /**
  * A siege shot's drawn flight. The stone covers its release chord in equal steps, reaching the aim the
@@ -71,8 +72,7 @@ export function readSiegeShot(ref: number, components: Readonly<Record<string, u
     ref,
     munitionType,
     launchTick,
-    // The sim's chord span: the shot sits on the aim from the tick before it lands.
-    flightTicks: Math.max(1, landTick - launchTick - 1),
+    flightTicks: shotFlightTicks(launchTick, landTick),
     origin: { x: originX / ONE, y: originY / ONE },
     aim: { x: aimX / ONE, y: aimY / ONE },
   };

@@ -58,9 +58,8 @@ export function traceEntity(snapshots: readonly WorldSnapshot[], id: number): En
   let first = true;
   for (const snapshot of snapshots) {
     const found = findEntity(snapshot, id);
-    const here = found === null ? null : componentsAtTick(found.components, snapshot.tick);
-    if (here !== null) {
-      const components = here;
+    const components = found === null ? null : componentsAtTick(found.components, snapshot.tick);
+    if (components !== null) {
       if (prev !== null)
         steps.push({
           tick: snapshot.tick,
@@ -75,7 +74,7 @@ export function traceEntity(snapshots: readonly WorldSnapshot[], id: number): En
     } else {
       steps.push({ tick: snapshot.tick, alive: false });
     }
-    prev = here;
+    prev = components;
     first = false;
   }
   return steps;
