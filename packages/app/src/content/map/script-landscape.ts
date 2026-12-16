@@ -148,10 +148,11 @@ function attachRun(dx: number, dy: number, run: number): FootprintCell[] {
   return Array.from({ length: Math.max(0, run) }, (_, i) => ({ dx: dx + i, dy }));
 }
 
-/** Scripted objects own their mutable collision; the base grid contains only ground classes. */
+/** Scripted objects own their mutable collision; the base grid contains only ground classes and the
+ *  bridge decks that add walkability over water. */
 export function buildScriptLandscapeTerrain(map: TerrainMapFile, ir: ContentIr): TerrainMap {
-  const { objects, ...ground } = map;
-  const terrain = buildCollisionTerrain(ground, ir);
+  const { objects } = map;
+  const terrain = buildCollisionTerrain(map, ir, { objectBlocks: 'bridgeDecks' });
   const types = scriptLandscapeTypes(ir);
   const typeById = new Map(types.map((type) => [type.typeId, type]));
   const idByName = new Map(

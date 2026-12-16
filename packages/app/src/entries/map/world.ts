@@ -199,8 +199,8 @@ function enableScript(sim: Simulation, options: MapWorldOptions): void {
   if (enabled !== null) sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled });
 }
 
-/** The base grid bakes only ground classes and the map objects keep their own collision, so a felled
- *  tree or a razed wall frees its ground. */
+/** The base grid bakes ground classes and bridge deck walkability; the other map objects keep their
+ *  own collision, so a felled tree or a razed wall frees its ground. */
 function collisionTerrain(map: TerrainMapFile | null, ir: ContentIr | null): TerrainMap | null {
   if (map === null || ir === null) return null;
   return buildScriptLandscapeTerrain(map, ir);

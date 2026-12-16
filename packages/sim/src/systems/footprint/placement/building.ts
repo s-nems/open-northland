@@ -104,10 +104,10 @@ function bodyTouchesGrass(
 }
 
 /** A wall needs only its own cells: walkable ground clear of every body, whether a building, resource,
- * signpost or another wall. It keeps no margin, so a line runs between trees and stones and up to a
- * building's wall. With `overUpgradeGround` it may stand where a building only keeps room for its
- * upgrade, which razes it when it starts. Project rule. `allowance` names, per slot, the stamps a site
- * may stand over. */
+ * signpost or another wall, and not a bridge deck. It keeps no margin, so a line runs between trees and
+ * stones and up to a building's wall. With `overUpgradeGround` it may stand where a building only keeps
+ * room for its upgrade, which razes it when it starts. Project rule. `allowance` names, per slot, the
+ * stamps a site may stand over. */
 export function canPlacePalisadeAnchor(
   grid: PlacementGrid,
   body: readonly FootprintCell[],
@@ -120,7 +120,9 @@ export function canPlacePalisadeAnchor(
   for (const c of body) {
     const cx = x + footprintCellDx(y, c);
     const cy = y + c.dy;
-    if (!terrain.inBounds(cx, cy) || !terrain.isWalkable(terrain.nodeAt(cx, cy))) return false;
+    if (!terrain.inBounds(cx, cy)) return false;
+    const node = terrain.nodeAt(cx, cy);
+    if (!terrain.isWalkable(node) || !terrain.allowsRoadOrWall(node)) return false;
     const slot = cy * terrain.width + cx;
     const allowed = allowance?.(slot);
     const waived = (overUpgradeGround ? (upgradeReserve[slot] ?? 0) : 0) + (allowed?.obstacle ?? 0);

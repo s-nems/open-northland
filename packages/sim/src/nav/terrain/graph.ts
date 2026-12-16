@@ -148,9 +148,10 @@ export class TerrainGraph extends TerrainEdges {
     elevation?: readonly number[],
     tints?: readonly number[],
     groundEdges?: ArrayLike<number>,
+    noRoadsOrWalls?: ArrayLike<number>,
     basis?: LatticeBasis<TerrainGraph>,
   ) {
-    super(width, height, typeIds, props, groundKinds, groundEdges, basis);
+    super(width, height, typeIds, props, groundKinds, groundEdges, noRoadsOrWalls, basis);
     if (waterContinents !== undefined && waterContinents.length !== this.nodeCount) {
       throw new Error(`water continent lane has ${waterContinents.length} nodes, expected ${this.nodeCount}`);
     }
@@ -241,6 +242,7 @@ export class TerrainGraph extends TerrainEdges {
       map.elevation,
       map.tints,
       map.groundEdges,
+      map.noRoadsOrWalls,
       { lattice: this, changed },
     );
   }
