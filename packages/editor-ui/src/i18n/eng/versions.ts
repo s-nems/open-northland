@@ -36,7 +36,7 @@ export const versions = {
   auto: {
     heading: 'Automatic versions ({count})',
     about:
-      'The editor keeps the map on its own at the start of each editing session and before a restore, an import or a format update. It keeps the last {count}.',
+      'The editor keeps the map on its own at the start of each editing session and before a restore, an import or a format update. It keeps up to the last {count}.',
   },
   reason: {
     session: 'Session start',

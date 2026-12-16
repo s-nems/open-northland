@@ -39,7 +39,7 @@ export const versions = {
   auto: {
     heading: 'Automatische Versionen ({count})',
     about:
-      'Der Editor bewahrt die Karte von selbst zu Beginn jeder Bearbeitung auf und vor einer Wiederherstellung, einem Import oder einer Formataktualisierung. Er behält die letzten {count}.',
+      'Der Editor bewahrt die Karte von selbst zu Beginn jeder Bearbeitung auf und vor einer Wiederherstellung, einem Import oder einer Formataktualisierung. Er behält bis zu {count} der letzten.',
   },
   reason: {
     session: 'Beginn der Bearbeitung',

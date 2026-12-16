@@ -38,7 +38,7 @@ export const versions = {
   auto: {
     heading: 'Wersje automatyczne ({count})',
     about:
-      'Edytor sam zachowuje mapę na początku każdej sesji edycji oraz przed przywróceniem, importem i aktualizacją formatu. Trzyma {count} ostatnich.',
+      'Edytor sam zachowuje mapę na początku każdej sesji edycji oraz przed przywróceniem, importem i aktualizacją formatu. Trzyma do {count} ostatnich.',
   },
   reason: {
     session: 'Początek sesji',

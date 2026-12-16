@@ -91,7 +91,7 @@ export const help = {
       'Mapa w „Moich mapach” jest na liście map w grze i zapisuje się sama, dopóki w stanie zapisu na górnym pasku jest zaznaczony „Autozapis”.',
     firstSave: 'Nowa mapa i kopia mapy z gry trafiają tam przy pierwszym {save}.',
     versions:
-      'Przycisk wersji obok nazwy mapy na górnym pasku otwiera „{versions}”: nazwane kopie całej mapy, do których możesz wrócić; edytor sam trzyma też {kept} ostatnich wersji automatycznych. „{versions}” na karcie mapy w „{library}” otwiera to samo bez otwierania mapy.',
+      'Przycisk wersji obok nazwy mapy na górnym pasku otwiera „{versions}”: nazwane kopie całej mapy, do których możesz wrócić; edytor sam trzyma też do {kept} ostatnich wersji automatycznych. „{versions}” na karcie mapy w „{library}” otwiera to samo bez otwierania mapy.',
     mapsFolder:
       'Mapy z listy „{library}” leżą w folderze map. Otwiera go przycisk „{showFolder}” na tej liście. Gra wczytuje też pliki ZIP i foldery map, które tam położysz, a pliki JSON mapy możesz zmieniać w edytorze tekstu. Zmiany widać przy następnym otwarciu listy map.',
     seats: 'Graczy numeruje się od 0, jak w skrypcie; w poczekalni gry od {lobby}.',

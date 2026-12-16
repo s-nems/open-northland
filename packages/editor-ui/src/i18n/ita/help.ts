@@ -93,7 +93,7 @@ export const help = {
       'Una mappa in "{library}" è nell\'elenco mappe del gioco e si salva da sola finché "Salvataggio automatico" è spuntato sotto lo stato del salvataggio nella barra in alto.',
     firstSave: 'Una mappa nuova o la copia di una mappa del gioco ci arriva al primo {save}.',
     versions:
-      "Il pulsante della versione accanto al nome della mappa nella barra in alto apre «{versions}»: copie con nome dell'intera mappa a cui puoi tornare; l'editor conserva anche da solo le ultime {kept} versioni automatiche. «{versions}» sulla scheda di una mappa in «{library}» apre lo stesso senza aprire la mappa.",
+      "Il pulsante della versione accanto al nome della mappa nella barra in alto apre «{versions}»: copie con nome dell'intera mappa a cui puoi tornare; l'editor conserva anche da solo fino alle ultime {kept} versioni automatiche. «{versions}» sulla scheda di una mappa in «{library}» apre lo stesso senza aprire la mappa.",
     mapsFolder:
       'Le mappe di «{library}» stanno nella cartella delle mappe, che si apre con «{showFolder}» in «{library}». Il gioco carica anche i file ZIP e le cartelle di mappe che metti lì, e puoi modificare i file JSON di una mappa con un editor di testo. Le modifiche compaiono alla successiva apertura di un elenco di mappe.',
     seats: "I giocatori si contano da 0, come nello script; nella sala d'attesa da {lobby}.",
