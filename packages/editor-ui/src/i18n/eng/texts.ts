@@ -182,7 +182,7 @@ export const texts = {
       inserts: { picture: 'Picture', film: 'Film', voice: 'Recording', view: 'Map view', move: 'Camera' },
       insertTips: {
         picture: 'Insert a picture under the paragraph the cursor is in',
-        film: 'Insert a film under the paragraph the cursor is in. The book shows its still with a play mark, and a click plays it.',
+        film: 'Insert a film under the paragraph the cursor is in. The book shows its poster with a play mark, and a click plays it.',
         voice: 'Insert a narrator recording under the paragraph the cursor is in',
         view: 'Insert a map view under the paragraph the cursor is in',
         move: 'Insert a move of the game camera under the paragraph the cursor is in',
@@ -577,12 +577,12 @@ export const texts = {
         level: 'Measuring the sound',
         encode: 'Converting',
         encodeAgain: 'Converting again, smaller',
-        poster: 'Taking a still',
+        poster: 'Making the poster',
       },
       cancel: 'Cancel',
       cancelTip: 'Stop converting this film. Nothing enters the map.',
       posterNeeded:
-        'This computer could not take a still from the film. Choose a picture the player sees before the film plays.',
+        'This computer could not make a poster from the film. Choose a picture the player sees before the film plays.',
       posterChoose: 'Choose picture',
       posterDrop: 'Leave the film out',
       watch: 'Watch',
