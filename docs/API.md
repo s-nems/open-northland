@@ -86,8 +86,11 @@ kept archive on the next catalogue, without an IR change; the other entries keep
   untrusted screenshot URLs are omitted.
 - Catalogue limits: 2 MiB and 100 records per page; 16 MiB, 5000 records and 100 pages per sync.
   Byte limits apply after decompression, before JSON parsing. A rejected page fails the sync.
-- Archive conversion uses the importer's limits with the server's own byte bounds: 64 MiB an archive,
-  128 MiB unpacked, 16 MiB an entry.
+- A download may be as large as the larger of an original archive's bound and an editor map's zip
+  (`MAX_MAP_ZIP_BYTES`), since only its bytes tell which it is; its deadline allows 1 MiB/s, at least
+  two minutes. An editor map's zip is read under its own format's bounds. An original archive uses the
+  importer's limits with the server's own byte bounds: 64 MiB an archive, 128 MiB unpacked, 16 MiB an
+  entry; a larger one is kept and refused as `too-large` before it unpacks.
 
 ## Endpoints
 

@@ -4,12 +4,13 @@ import { detectArchiveFormat, MapImportError } from '@open-northland/map-import'
 import { type CatalogSnapshot, catalogSnapshot, sha256Hex } from '../catalog/snapshot.js';
 import type { SyncedCatalog } from '../catalog/sync.js';
 import type { Log } from '../catalog/thumbnails.js';
+import { MIB } from '../config.js';
 import type { ContentFile, ContentSource, KeptFile, KeptFileSource } from '../http/sources.js';
 import { errorMessage } from '../log.js';
 import { isMissing } from '../store.js';
 import type { Fetch } from '../upstream/strapi.js';
 import { DownloadError, type DownloadLimits, downloadArchive } from './download.js';
-import { CATALOGUE_IMPORT_LIMITS } from './limits.js';
+import { MAX_CATALOGUE_DOWNLOAD_BYTES } from './limits.js';
 import { type CatalogMapOverlays, overlayFingerprints, overlaysUnchanged } from './overlays.js';
 import type {
   ArchiveSource,
@@ -20,8 +21,8 @@ import type {
 } from './store.js';
 import type { ArchiveConverter } from './worker-converter.js';
 
-/** A hang guard: the largest catalogue file is tens of megabytes. */
-const DOWNLOAD_TIMEOUT_MS = 120_000;
+/** A hang guard: the largest download at 1 MiB/s, never under two minutes. */
+const DOWNLOAD_TIMEOUT_MS = Math.max(120_000, Math.ceil(MAX_CATALOGUE_DOWNLOAD_BYTES / MIB) * 1000);
 /** The extension a kept file gets when its leading bytes name no supported format. */
 const UNKNOWN_EXT = 'bin';
 const MICROSECONDS_PER_MS = 1000;
@@ -43,7 +44,7 @@ function upstreamFileName(url: string): string {
 }
 
 export const DEFAULT_DOWNLOAD_LIMITS: DownloadLimits = {
-  maxBytes: CATALOGUE_IMPORT_LIMITS.archiveBytes,
+  maxBytes: MAX_CATALOGUE_DOWNLOAD_BYTES,
   timeoutMs: DOWNLOAD_TIMEOUT_MS,
 };
 
