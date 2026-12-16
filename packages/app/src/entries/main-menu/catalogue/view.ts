@@ -170,8 +170,11 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
           },
           changed: async (entryId) => {
             memory.tab = 'installed';
-            memory.selectedId = entryId;
             await reloadInstalled();
+            // A reload keeps the selection among the maps listed before it, so the new one waits for it.
+            memory.selectedId = entryId;
+            render();
+            installedView.root.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
             options.onInstalledChanged?.();
           },
         });

@@ -32,6 +32,18 @@ it('reads selected archive bytes and only relevant folder files, refusing symlin
   );
 });
 
+it('reads the folder of a map in the map format, leaving its versions and preview', async () => {
+  const id = '3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c';
+  await mkdir(join(root, 'Wyspa', 'Versions'), { recursive: true });
+  for (const name of [`${id}.meta.json`, `${id}.script.json`, `${id}.map.png`, 'Versions/1.zip'])
+    await writeFile(join(root, 'Wyspa', name), 'x');
+  const picked = await createLocalMapPicker(async () => join(root, 'Wyspa')).pick('folder');
+  expect(
+    picked.kind === 'picked' && picked.input.kind === 'folder' && picked.input.files.map((file) => file.path),
+  ).toEqual(expect.arrayContaining([`${id}.meta.json`, `${id}.script.json`]));
+  expect(picked).toMatchObject({ input: { files: { length: 2 } } });
+});
+
 it('rejects oversized sparse archives before allocating their bytes', async () => {
   const path = join(root, 'large.zip');
   await writeFile(path, '');

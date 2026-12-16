@@ -390,7 +390,7 @@ a content map skip without it. CI does not run it.
 | --- | --- | --- |
 | `original-game-gate.test.ts` | The browser build's original-game folder check, which the dev server runs only when the URL carries `originalGameCheck`: a fresh profile sees the gate, an unrecognized folder shows the failure line, a synthetic install opens the menu, an unverified `?map=` link lands on the gate, and a seeded flag skips it. | nothing |
 | `installed-map-storage.test.ts` | What only Chromium's own IndexedDB shows of the installed-map store: writes stay atomic when a request fails, and a full quota reaches the page as `MapStorageFullError`. `npm test` covers its write rules over `fake-indexeddb` (`packages/app/test/content/map-source/store.test.ts`). | nothing |
-| `catalogue-import-menu.test.ts` | The map catalogue's import panel opens the folder picker on a mouse press, which moves focus off the file choice the panel focused, and stays open while another window has the keyboard. | nothing |
+| `catalogue-import-menu.test.ts` | The map catalogue's import panel opens the folder picker on a mouse press, which moves focus off the file choice the panel focused, and stays open while another window has the keyboard. Escape closes a modal dialog over the screen without leaving it. | nothing |
 | `editor-journey.test.ts` | The [editor journey](#editor-journey). | `piracka_utopia_1_0` |
 | `map-list.test.ts` | How New Game lists, refuses and starts the author's maps: a saved copy, a draft naming a tribe the game lacks and a map in a newer map format, each with its tags and reason; the draft's link refused with the reason; the draft's card opening the editor on Sprawdzenie with the reason marked. Any console error fails it. | `lowcypustyni2` |
 

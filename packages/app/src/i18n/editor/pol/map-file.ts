@@ -28,7 +28,7 @@ export const mapFile = {
   },
   loadTip:
     'Mapa zapisana przez „Zapisz do pliku” albo mapa starej gry: ZIP, RAR, C2M, EXE instalatora albo sam plik map.dat.',
-  folderTip: 'Folder mapy starej gry, w którym leży plik map.dat.',
+  folderTip: 'Folder mapy: skopiowany z „Moich map” albo ze starej gry, z plikiem map.dat.',
   loading: 'Wczytuję „{file}”…',
   progress: '„{file}”: {step}',
   cancel: 'Anuluj',
@@ -57,9 +57,11 @@ export const mapFile = {
     openNotSaved: 'Nie udało się zapisać otwartej mapy, więc jej nie zastąpiono.',
     noDataPack: 'Ta wersja gry nie zna swojej paczki danych, więc nie wczyta mapy z pliku.',
     noOriginalMap:
-      'Nie ma w nim mapy. Mapa starej gry to folder z plikiem map.dat: wybierz archiwum, w którym jest taki folder.',
-    noMapDat: 'Brakuje w nim pliku map.dat, czyli terenu mapy. Wybierz folder, w którym leży map.dat.',
-    emptyFolder: 'W tym folderze nie ma plików. Wybierz folder, w którym leży map.dat.',
+      'Nie ma w nim mapy. Wybierz plik zapisany przez „Zapisz do pliku” albo archiwum z folderem mapy starej gry, w którym jest map.dat.',
+    noMapInFolder:
+      'Nie ma w nim mapy. Wybierz folder mapy skopiowany z „Moich map” albo folder mapy starej gry, w którym jest map.dat.',
+    severalInFolder: 'W tym folderze jest kilka map. Wybierz folder jednej z nich.',
+    emptyFolder: 'W tym folderze nie ma plików. Wybierz folder, w którym leży mapa.',
     brokenMapDat: 'Nie umiem odczytać terenu mapy: plik map.dat jest uszkodzony albo pochodzi z innej gry.',
   },
   held: {

@@ -2,9 +2,7 @@ import type { AssetId } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
   assetOfSuffix,
-  documentOfSuffix,
   EDITOR_DOCUMENT_SUFFIX,
-  isMapFileSuffix,
   MAP_DOCUMENT_SUFFIXES,
   MAX_EDITOR_DOCUMENT_BYTES,
   MAX_MAP_ASSET_BYTES,
@@ -13,12 +11,13 @@ import {
   MAX_MAP_FILES,
   type MapAssetFile,
   type MapFileSuffix,
-  MapId,
+  type MapId,
 } from '@open-northland/map-format';
 import { type ZipOptions, type Zippable, zipSync } from 'fflate';
 import { detectArchiveFormat, type KeepEntry } from './archives/entries.js';
 import { unpackZip, ZipEntryRefused } from './archives/zip.js';
 import { MapImportError } from './errors.js';
+import { mapFormatFileOf, mapsAmong } from './format-files.js';
 import { DEFAULT_IMPORT_LIMITS, type ImportLimits } from './limits.js';
 import { TreeBuilder } from './tree.js';
 
@@ -87,10 +86,18 @@ export function mapZip(
   return zipSync(entries) as Uint8Array<ArrayBuffer>;
 }
 
+/** The map format's files of a picked folder, by path, as a zip for {@link readMapZip}: stored without
+ *  compression, as it lives only until it is read. */
+export function pickedFolderZip(files: ReadonlyMap<string, Uint8Array>): Uint8Array<ArrayBuffer> {
+  const entries: Zippable = {};
+  for (const [path, bytes] of files) entries[path] = [bytes, { level: 0, mtime: noTime() }];
+  return zipSync(entries) as Uint8Array<ArrayBuffer>;
+}
+
 /**
  * Why a file is not read as a map's zip, nothing of it kept:
  * - `tooLarge`: larger than the zip of the largest map, refused before it is read;
- * - `noMap`: no zip, or a zip with no map's meta document at its root: no map the editor saved;
+ * - `noMap`: no zip, or a zip with no map's meta document (`mapsAmong`): no map the editor saved;
  * - `damaged`: cut short, with bytes after its end, or headers and bodies that do not agree;
  * - `locked`: an entry of the map encrypted, or packed by a method the game does not read;
  * - `overfull`: more entries, or a file or files larger, than a map holds;
@@ -143,21 +150,6 @@ function unsafeName(name: string): boolean {
   return parts[0] === '' || parts.some((part) => part === '..' || part.includes(':'));
 }
 
-/** The map and the file of it an entry's name gives, or null for a name that names none at the root. */
-function mapFileOf(name: string): { readonly mapId: MapId; readonly suffix: MapFileSuffix } | null {
-  // A map id holds no dot, so its first dot starts the suffix.
-  const dot = name.indexOf('.');
-  if (dot < 0) return null;
-  const mapId = MapId.safeParse(name.slice(0, dot));
-  const suffix = name.slice(dot);
-  // Only this format's documents, the editor's and assets: a store keeps other files beside them.
-  return mapId.success &&
-    isMapFileSuffix(suffix) &&
-    (documentOfSuffix(suffix) !== null || suffix === EDITOR_DOCUMENT_SUFFIX || assetOfSuffix(suffix) !== null)
-    ? { mapId: mapId.data, suffix }
-    : null;
-}
-
 /**
  * The map a zip of {@link mapZip} holds, read from `bytes` as hostile input: everything is bounded
  * before it is allocated, entry by entry by what the listing declares and while inflating by what an
@@ -178,7 +170,7 @@ export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
     const fold = name.normalize('NFKC').toLowerCase();
     if (folded.has(fold)) refuse('sameName');
     folded.add(fold);
-    const file = mapFileOf(name);
+    const file = mapFormatFileOf(name);
     if (file === null) return false;
     // The editor's document never refuses a map: one past its cap is left in the zip unread.
     if (file.suffix === EDITOR_DOCUMENT_SUFFIX) return size <= MAX_EDITOR_DOCUMENT_BYTES;
@@ -201,18 +193,19 @@ export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
     return refused(refusalOf(error));
   }
   const placed = entries.flatMap((entry) => {
-    const file = mapFileOf(entry.path);
+    const file = mapFormatFileOf(entry.path);
     return file === null ? [] : [{ ...file, bytes: entry.bytes }];
   });
-  const [mapId, ...others] = new Set(
-    placed.filter(({ suffix }) => suffix === MAP_DOCUMENT_SUFFIXES.meta).map((file) => file.mapId),
-  );
-  if (mapId === undefined) return refused('noMap');
+  const [map, ...others] = mapsAmong(placed);
+  if (map === undefined) return refused('noMap');
   if (others.length > 0) return refused('severalMaps');
+  const { mapId, folder } = map;
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const texts = new Map<MapFileSuffix, string>();
   const files = new Map<AssetId, MapAssetFile>();
-  for (const { suffix, bytes: body } of placed.filter((file) => file.mapId === mapId)) {
+  for (const { suffix, bytes: body } of placed.filter(
+    (file) => file.mapId === mapId && file.folder === folder,
+  )) {
     const asset = assetOfSuffix(suffix);
     if (asset !== null) files.set(asset.id, { type: asset.type, bytes: body });
     else {
@@ -244,7 +237,7 @@ function outerRefusal(bytes: Uint8Array): MapZipRefusal | null {
 /**
  * The meta document of the one map a zip of {@link mapZip} holds, and that map's id, read as
  * {@link readMapZip} reads the zip but inflating that document alone; null for a zip it refuses
- * outright, or one without exactly one meta document at its root that is UTF-8 within its cap.
+ * outright, or one without exactly one map's meta document (`mapsAmong`) that is UTF-8 within its cap.
  */
 export async function readMapZipMeta(
   bytes: Uint8Array,
@@ -252,7 +245,7 @@ export async function readMapZipMeta(
   if (outerRefusal(bytes) !== null) return null;
   const keep: KeepEntry = (name, size = 0) =>
     !unsafeName(name) &&
-    mapFileOf(name)?.suffix === MAP_DOCUMENT_SUFFIXES.meta &&
+    mapFormatFileOf(name)?.suffix === MAP_DOCUMENT_SUFFIXES.meta &&
     size <= MAX_MAP_DOCUMENT_BYTES;
   let entries: Awaited<ReturnType<typeof unpackZip>>;
   try {
@@ -261,10 +254,10 @@ export async function readMapZipMeta(
     return null;
   }
   const metas = entries.flatMap((entry) => {
-    const file = mapFileOf(entry.path);
-    return file?.suffix === MAP_DOCUMENT_SUFFIXES.meta ? [{ mapId: file.mapId, bytes: entry.bytes }] : [];
+    const file = mapFormatFileOf(entry.path);
+    return file === null ? [] : [{ ...file, bytes: entry.bytes }];
   });
-  const [meta, ...others] = metas;
+  const [meta, ...others] = mapsAmong(metas);
   if (meta === undefined || others.length > 0) return null;
   try {
     return { mapId: meta.mapId, text: new TextDecoder('utf-8', { fatal: true }).decode(meta.bytes) };

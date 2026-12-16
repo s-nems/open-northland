@@ -62,3 +62,17 @@ it('keeps the panel open while another window has the keyboard', async () => {
   expect(await page.getByRole('button', { name: 'Load folder', exact: true }).isVisible()).toBe(true);
   await page.context().close();
 });
+
+it('leaves Escape to a modal dialog over the screen', async () => {
+  const page = await openImportPanel();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  await page.keyboard.press('Escape');
+  await page.locator('dialog[open]').waitFor({ state: 'detached' });
+  expect(await page.getByRole('button', { name: 'Load map…' }).isVisible()).toBe(true);
+  await page.context().close();
+});

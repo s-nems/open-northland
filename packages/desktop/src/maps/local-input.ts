@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import { lstat, open, opendir, realpath } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative } from 'node:path';
-import { DEFAULT_IMPORT_LIMITS, isMapTreePath, MapImportError } from '@open-northland/map-import/input';
+import { DEFAULT_IMPORT_LIMITS, isPickedMapPath, MapImportError } from '@open-northland/map-import/input';
 
 export type LocalMapBytes =
   | { readonly kind: 'archive'; readonly name: string; readonly bytes: Uint8Array }
@@ -51,7 +51,7 @@ export function parseLocalMapBytes(raw: unknown): LocalMapBytes {
     if (typeof rawFile !== 'object' || rawFile === null) throw new Error('Invalid source file');
     const item = rawFile as Record<string, unknown>;
     const path = localPath(item.path);
-    if (!isMapTreePath(path) || paths.has(path.toLowerCase()) || !(item.bytes instanceof Uint8Array))
+    if (!isPickedMapPath(path) || paths.has(path.toLowerCase()) || !(item.bytes instanceof Uint8Array))
       throw new Error('Invalid source file');
     paths.add(path.toLowerCase());
     total += item.bytes.length;
@@ -123,7 +123,7 @@ export async function readPickedMap(
       if (info.isDirectory()) await walk(full, depth + 1);
       else if (info.isFile()) {
         const rel = localPath(relative(root, full));
-        if (!isMapTreePath(rel)) continue;
+        if (!isPickedMapPath(rel)) continue;
         total += info.size;
         if (info.size > DEFAULT_IMPORT_LIMITS.entryBytes || total > DEFAULT_IMPORT_LIMITS.unpackedBytes)
           throw new MapImportError('too-large', 'Folder exceeds limit');

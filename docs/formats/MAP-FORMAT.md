@@ -129,7 +129,7 @@ height 0, no overlay.
 | Refused while listing | more entries than that; a declared size past its kind's cap; a control character in a name; a root, drive or step-out path; two names folding onto one (case, Unicode form); a link; encryption; a method other than stored or deflate; bytes after the end record |
 | Refused while inflating | an entry larger than declared |
 | Ignored | entries naming no map file |
-| Which map | the one whose meta document is at the root; none: not a map zip; two: refused |
+| Which map | the one whose meta document is at the root, else in a folder (a map zipped or copied with its folder); none: not a map zip; two: refused |
 | Then | "Validation". Refused at stages 1-4 or the asset stage: nothing stored. Refused later: stored as a draft |
 | Identity | an author's map keeps its id, `identity` and `origin` while nothing is stored under that id and the id is a lowercase UUID v4 (`isEditorMapId`), so it cannot take a catalogue, converted or shipped map's place; a held map is compared first (`compareMapCopies`: newer, older, identical or another copy of the same revision, by `identity.revision` and a digest of the format documents, leaving out the editor document and `identity.saved`) and replaced only on the author's word, after an automatic version of it, or kept beside as a new map. A converted original, a map under any other id, a file of the unsaved map open in the editor, a version opened as a map of its own, and "keep both" go in under a new id (`copyAsEditorMap`), with a copy name only when a listed map carries its title in every language |
 

@@ -4,6 +4,8 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CLIENT_BUILD } from '../../../../src/build-version.js';
+import * as install from '../../../../src/content/local-import/install.js';
+import * as conversionView from '../../../../src/content/local-import/view.js';
 import * as mapList from '../../../../src/content/map/maps-index.js';
 import * as sources from '../../../../src/content/map-source/index.js';
 import type { CheckedStage } from '../../../../src/content/map-source/installed.js';
@@ -303,6 +305,37 @@ it('keeps the remembered installed selection until the library loads', async () 
   expect(view.body.querySelector('.catalogue-installed .is-selected')?.getAttribute('data-entry-id')).toBe(
     'cn-01',
   );
+});
+it('selects a map just loaded from a file among those installed before it', async () => {
+  const store = sources.createInstalledMapStore(memoryInstalledStorage().storage, { budget: null });
+  const add = (id: string) =>
+    sources.installCatalogEntry(catalogEntry(id), {
+      api: API,
+      store,
+      fetchImpl: catalogServer(entries),
+      names: CATALOG_CONTENT_NAMES,
+    });
+  await add('cn-01');
+  vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
+  vi.spyOn(conversionView, 'loadMapConversionView').mockResolvedValue(
+    {} as Awaited<ReturnType<typeof conversionView.loadMapConversionView>>,
+  );
+  vi.spyOn(install, 'installLocalMap').mockImplementation(async () => {
+    await add('cn-00');
+    return { skipped: [], maps: [], source: { record: { entryId: 'cn-00' } } } as unknown as Awaited<
+      ReturnType<typeof install.installLocalMap>
+    >;
+  });
+  const { view, memory } = await mounted();
+  const picker = view.body.querySelector('.catalogue-import input[type="file"]') as HTMLInputElement;
+  Object.defineProperty(picker, 'files', { value: [new File(['map'], 'mapa.zip')] });
+  picker.dispatchEvent(new Event('change'));
+  await vi.waitFor(() =>
+    expect(view.body.querySelector('.catalogue-installed .is-selected')?.getAttribute('data-entry-id')).toBe(
+      'cn-00',
+    ),
+  );
+  expect(memory.selectedId).toBe('cn-00');
 });
 it('names the release the catalogue maps need when they were converted for a newer game', async () => {
   const newer = entries.slice(0, 2).map((entry) => {

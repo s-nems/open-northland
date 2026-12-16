@@ -73,6 +73,13 @@ function warnings(deps: HeldQuestionDeps): string[] {
   ];
 }
 
+/** How the file stands to the held map, in a sentence naming it. */
+export function verdictText(held: HeldMap, words: EditorMessages, language: MapTextLanguage): string {
+  const own = words.mapFile.held;
+  const name = shownMapText(localizedMapText(held.title, language) ?? own.unnamed);
+  return formatMessage(own.verdict[held.comparison.verdict], { name });
+}
+
 /**
  * The question before a file replaces a map the library holds under its id: both sides' label,
  * revision, saved date and author, worded for how the file stands to the held map, with „Zastąp”,
@@ -117,7 +124,7 @@ export function askAboutHeld(deps: HeldQuestionDeps): Promise<HeldChoice> {
       actions,
     });
     dialog.body.append(
-      noteLine(formatMessage(own.verdict[verdict], { name })),
+      noteLine(verdictText(held, deps.words, deps.language)),
       factsList(deps),
       ...(here ? [] : warnings(deps).map((line) => noteLine(line))),
     );

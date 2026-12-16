@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mapDat } from '../../../../../map-import/test/support/maps.js';
+import { LocalImportError } from '../../../../src/content/local-import/client.js';
 import type { LocalMapInput } from '../../../../src/content/local-import/input.js';
 import * as install from '../../../../src/content/local-import/install.js';
 import * as conversionView from '../../../../src/content/local-import/view.js';
 import type { InstalledMapStore } from '../../../../src/content/map-source/store.js';
+import * as menuImport from '../../../../src/editor/map-file/menu-import.js';
 import { localImportControls } from '../../../../src/entries/main-menu/catalogue/local-import.js';
 import { messages } from '../../../../src/i18n/index.js';
 
@@ -57,6 +60,71 @@ describe('the catalogue’s import', () => {
     expect(controls.root.querySelector('.catalogue-import__status')?.textContent).not.toBe(
       messages().mapCatalogue.localImport.oneInput,
     );
+    controls.dispose();
+  });
+
+  it('hands a file with no original map to the library, and says what came of it', async () => {
+    vi.spyOn(install, 'installLocalMap').mockRejectedValue(new LocalImportError('no-map', 'none'));
+    const ended: menuImport.MenuOwnMap[] = [
+      { kind: 'held', mapId: 'own-map', text: 'Loaded it.' },
+      { kind: 'refused', reason: 'It is damaged.' },
+      { kind: 'cancelled' },
+      { kind: 'noMap' },
+    ];
+    const read = vi.spyOn(menuImport, 'loadOwnMapFromMenu');
+    const changed: string[] = [];
+    const controls = localImportControls({
+      store: {} as InstalledMapStore,
+      target: document.createElement('section'),
+      changed: async (entryId) => {
+        changed.push(entryId);
+      },
+      manage: () => undefined,
+    });
+    const text = messages().mapCatalogue.localImport;
+    const picker = controls.root.querySelector<HTMLInputElement>('input[type="file"]');
+    const status = controls.root.querySelector('.catalogue-import__status');
+    const cancel = controls.root.querySelector<HTMLButtonElement>('.main-menu__ghost');
+    const said: (readonly [string | null | undefined, boolean | undefined])[] = [];
+    for (const result of ended) {
+      read.mockResolvedValueOnce(result);
+      const file = new File(['map'], 'mapa.zip');
+      Object.defineProperty(picker, 'files', { value: [file], configurable: true });
+      picker?.dispatchEvent(new Event('change'));
+      await vi.waitFor(() => expect(cancel?.hidden).toBe(true));
+      expect(read.mock.lastCall?.[0]).toMatchObject({ kind: 'archive', file });
+      said.push([status?.textContent, status?.classList.contains('is-error')]);
+    }
+    expect(said).toEqual([
+      ['Loaded it.', false],
+      ['It is damaged.', true],
+      [text.cancelled, false],
+      [text.noMap, true],
+    ]);
+    expect(changed).toEqual(['own-map']);
+    controls.dispose();
+  });
+
+  it('converts a lone map.dat as a folder of it, and reads a broken one as nothing else', async () => {
+    const convert = vi.spyOn(install, 'installLocalMap');
+    convert.mockRejectedValue(new LocalImportError('no-map', 'none'));
+    const read = vi.spyOn(menuImport, 'loadOwnMapFromMenu');
+    const controls = localImportControls({
+      store: {} as InstalledMapStore,
+      target: document.createElement('section'),
+      changed: async () => undefined,
+      manage: () => undefined,
+    });
+    const picker = controls.root.querySelector<HTMLInputElement>('input[type="file"]');
+    Object.defineProperty(picker, 'files', { value: [new File([new Uint8Array(mapDat())], 'Wyspa.dat')] });
+    picker?.dispatchEvent(new Event('change'));
+    await vi.waitFor(() =>
+      expect(controls.root.querySelector('.catalogue-import__status')?.textContent).toBe(
+        messages().mapCatalogue.localImport.noMap,
+      ),
+    );
+    expect(convert.mock.lastCall?.[0]).toMatchObject({ kind: 'folder', files: [{ path: 'map.dat' }] });
+    expect(read).not.toHaveBeenCalled();
     controls.dispose();
   });
 });

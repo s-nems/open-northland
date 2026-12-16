@@ -26,7 +26,7 @@ export const mapFile = {
     fix: '请在“{stage}”阶段的“{tab}”标签页中重新添加或删除它。',
   },
   loadTip: '用“保存到文件”保存的地图，或旧游戏的地图：ZIP、RAR、C2M、安装程序 EXE 或单个 map.dat 文件。',
-  folderTip: '旧游戏的地图文件夹，其中有 map.dat 文件。',
+  folderTip: '地图文件夹：从“我的地图”复制的文件夹，或旧游戏中带有 map.dat 文件的文件夹。',
   loading: '正在载入“{file}”…',
   progress: '“{file}”：{step}',
   cancel: '取消',
@@ -55,9 +55,10 @@ export const mapFile = {
     openNotSaved: '无法保存已打开的地图，因此没有替换。',
     noDataPack: '此版本的游戏不知道自己的数据包，因此无法从文件载入地图。',
     noOriginalMap:
-      '其中没有地图。旧游戏的地图是一个带有 map.dat 文件的文件夹：请选择包含这种文件夹的压缩包。',
-    noMapDat: '其中缺少 map.dat 文件，也就是地图的地形。请选择 map.dat 所在的文件夹。',
-    emptyFolder: '这个文件夹里没有文件。请选择 map.dat 所在的文件夹。',
+      '其中没有地图。请选择用“保存到文件”保存的文件，或包含旧游戏地图文件夹（其中有 map.dat）的压缩包。',
+    noMapInFolder: '其中没有地图。请选择从“我的地图”复制的地图文件夹，或旧游戏中带有 map.dat 的地图文件夹。',
+    severalInFolder: '这个文件夹里有多张地图。请选择其中一张地图的文件夹。',
+    emptyFolder: '这个文件夹里没有文件。请选择地图所在的文件夹。',
     brokenMapDat: '无法读取地图的地形：map.dat 文件已损坏或来自另一款游戏。',
   },
   held: {

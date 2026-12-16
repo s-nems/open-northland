@@ -29,7 +29,7 @@ export const mapFile = {
   },
   loadTip:
     'Una mappa salvata con «Salva su file» o una mappa del vecchio gioco: ZIP, RAR, C2M, un EXE di installazione o un solo file map.dat.',
-  folderTip: 'Una cartella di mappa del vecchio gioco, quella con il file map.dat.',
+  folderTip: 'Una cartella di mappa: copiata da «Le mie mappe» o del vecchio gioco, con il file map.dat.',
   loading: 'Carico «{file}»…',
   progress: '«{file}»: {step}',
   cancel: 'Annulla',
@@ -61,10 +61,11 @@ export const mapFile = {
     noDataPack:
       'Questa versione del gioco non conosce il suo pacchetto di dati, quindi non carica una mappa da file.',
     noOriginalMap:
-      'Non contiene una mappa. Una mappa del vecchio gioco è una cartella con il file map.dat: scegli un archivio che contenga una cartella così.',
-    noMapDat:
-      'Manca il file map.dat, cioè il terreno della mappa. Scegli la cartella in cui si trova map.dat.',
-    emptyFolder: 'In questa cartella non ci sono file. Scegli la cartella in cui si trova map.dat.',
+      'Non contiene una mappa. Scegli un file salvato con «Salva su file» o un archivio con una cartella di mappa del vecchio gioco, quella con map.dat.',
+    noMapInFolder:
+      'Non contiene una mappa. Scegli una cartella di mappa copiata da «Le mie mappe» o una del vecchio gioco, quella con map.dat.',
+    severalInFolder: 'Questa cartella contiene più mappe. Scegli la cartella di una sola mappa.',
+    emptyFolder: 'In questa cartella non ci sono file. Scegli la cartella in cui si trova la mappa.',
     brokenMapDat:
       'Non riesco a leggere il terreno della mappa: il file map.dat è danneggiato o viene da un altro gioco.',
   },

@@ -224,7 +224,9 @@ export function createWindow({
   const localPicker = createLocalMapPicker(async (kind) => {
     const selected = await dialog.showOpenDialog(win, {
       properties: kind === 'folder' ? ['openDirectory', 'dontAddToRecent'] : ['openFile', 'dontAddToRecent'],
-      ...(kind === 'folder' ? {} : { filters: [{ name: 'Maps', extensions: ['zip', 'rar', 'c2m', 'exe'] }] }),
+      ...(kind === 'folder'
+        ? {}
+        : { filters: [{ name: 'Maps', extensions: ['zip', 'rar', 'c2m', 'exe', 'dat'] }] }),
     });
     return selected.canceled ? undefined : selected.filePaths[0];
   });

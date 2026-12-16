@@ -4,8 +4,8 @@ import type { EditorMessages } from './eng/index.js';
 
 export type { EditorMessages } from './eng/index.js';
 
-/** One lazy chunk per language. Only the editor entry imports this module, so neither the menu nor a
- *  game downloads an editor word. */
+/** One lazy chunk per language. Only the editor's own code imports this module, so neither the menu's
+ *  nor a game's first download holds an editor word. */
 const EDITOR_CATALOGUES: Readonly<Record<Locale, () => Promise<EditorMessages>>> = {
   chs: () => import('./chs/index.js').then((module) => module.editorMessages),
   cht: () => import('./cht/index.js').then((module) => module.editorMessages),

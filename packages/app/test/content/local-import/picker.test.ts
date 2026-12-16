@@ -19,6 +19,15 @@ describe('local map input', () => {
     expect(folder).toEqual({ kind: 'folder', name: 'Paczka', files: [{ path: 'Wyspa/map.dat', file: map }] });
   });
 
+  it('keeps the files of a map in the map format', () => {
+    const id = '3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c';
+    const names = [`${id}.meta.json`, `${id}.terrain.json`, `${id}.asset-0123456789abcdef.png`];
+    const folder = pickedFolder(
+      [...names, `${id}.map.png`, 'Versions/1.zip'].map((n) => picked(`Wyspa/${n}`)),
+    );
+    expect(folder.kind === 'folder' && folder.files.map((item) => item.path)).toEqual([...names].sort());
+  });
+
   it('resets the file input so the same file can be selected again', () => {
     const receive = vi.fn();
     const failure = vi.fn();

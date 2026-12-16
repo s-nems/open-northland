@@ -17,6 +17,9 @@ export function pickedFolder(files: readonly File[]): LocalMapInput {
   });
 }
 
+/** The file types the browser's picker offers: the archives and a lone `map.dat`. */
+const PICKED_FILES = '.zip,.rar,.c2m,.exe,.dat';
+
 /** The picker must be clicked synchronously within the player's gesture. `empty` hears a folder
  *  picked with no file in it. */
 export function localFilePicker(
@@ -29,7 +32,7 @@ export function localFilePicker(
   input.type = 'file';
   input.hidden = true;
   if (folder) input.setAttribute('webkitdirectory', '');
-  else input.accept = '.zip,.rar,.c2m,.exe';
+  else input.accept = PICKED_FILES;
   input.addEventListener('change', () => {
     const files = Array.from(input.files ?? []);
     input.value = '';

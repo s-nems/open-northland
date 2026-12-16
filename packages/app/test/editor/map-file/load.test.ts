@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readMapZip } from '@open-northland/map-import/map-zip';
 import { zipSync } from 'fflate';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONVERSION_VIEW, mapDat, plaintextMap, under } from '../../../../map-import/test/support/maps.js';
@@ -141,6 +142,34 @@ describe('loading a map from disk', () => {
     expect(said()).toBe(game().hint);
   });
 
+  it('reads a folder with a map’s own files as the editor’s zip of that map', async () => {
+    const { pick, zips, opened } = mounted();
+    const files = { [`${COPY.id}.meta.json`]: '{"a":1}', [`${COPY.id}.texts.json`]: '{"b":2}' };
+    pick(true, folderFiles('Dolina', files));
+    await vi.waitFor(() => expect(opened).toEqual([`zip:${MAP.mapId}`]));
+    const read = await readMapZip(new Uint8Array((await zips[0]?.arrayBuffer()) ?? []));
+    expect(read.ok && [read.mapId, read.texts.get('.meta.json'), read.texts.get('.texts.json')]).toEqual([
+      COPY.id,
+      '{"a":1}',
+      '{"b":2}',
+    ]);
+  });
+
+  it('asks for one map of a folder of several before it reads any of them', async () => {
+    const { pick, zips, said } = mounted();
+    const files = folderFiles('Moje mapy', {
+      [`A/${COPY.id}.meta.json`]: '{}',
+      [`B/${COPY.id.slice(0, -1)}1.meta.json`]: '{}',
+    });
+    const reads = files.map((each) => vi.spyOn(each, 'arrayBuffer'));
+    pick(true, files);
+    await vi.waitFor(() =>
+      expect(said()).toBe(`Nie wczytano folderu „Moje mapy”. ${words.mapFile.refusal.severalInFolder}`),
+    );
+    expect(zips).toEqual([]);
+    for (const read of reads) expect(read).not.toHaveBeenCalled();
+  });
+
   it('converts a folder in the original format and hands on the one map, its notes kept for the editor', async () => {
     const { pick, opened, stored } = mounted();
     pick(true, folderFiles('Dolina', plaintextMap('Dolina')));
@@ -168,7 +197,7 @@ describe('loading a map from disk', () => {
     cases.push([
       'a folder without map.dat',
       () => pick(true, folderFiles('Pusty', { 'text/pol/strings.ini': '[text]\nstring "X"\n' })),
-      `Nie wczytano folderu „Pusty”. ${words.mapFile.refusal.noMapDat}`,
+      `Nie wczytano folderu „Pusty”. ${words.mapFile.refusal.noMapInFolder}`,
     ]);
     cases.push([
       'a lone map.dat cut short',

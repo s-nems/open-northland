@@ -102,8 +102,8 @@ test("the menu's, a relayed game's and a match's first downloads carry no editor
   const missing = [...FIRST_DOWNLOAD_ENTRIES, EDITOR_ENTRY].filter((key) => !routes.has(key));
   assert.deepEqual(missing, [], `no route of ${entry}`);
   const editor = manifest[EDITOR_ENTRY];
-  const editorKeys = staticImporters(manifest, [EDITOR_ENTRY, ...(editor.dynamicImports ?? [])]).keys();
-  const editorSources = [...editorKeys]
+  const editorKeys = [...staticImporters(manifest, [EDITOR_ENTRY, ...(editor.dynamicImports ?? [])]).keys()];
+  const editorSources = editorKeys
     .filter((key) => manifest[key].file.endsWith('.js'))
     .flatMap((key) => sourcesOf(manifest[key]));
   for (const prefix of EDITOR_SOURCE_PREFIXES) {
@@ -112,7 +112,11 @@ test("the menu's, a relayed game's and a match's first downloads carry no editor
       `the editor's chunks bundle nothing under ${prefix}`,
     );
   }
-  const editorStyles = new Set(editor.css ?? []);
+  // A stylesheet the menu's own lazy import shares lies in a chunk the editor entry imports.
+  const editorChunks = editorKeys.filter(
+    (key) => manifest[key].file.endsWith('.js') && sourcesOf(manifest[key]).some(isEditorSource),
+  );
+  const editorStyles = new Set(editorChunks.flatMap((key) => manifest[key].css ?? []));
   assert.ok(editorStyles.size > 0, `${EDITOR_ENTRY} loads no stylesheet`);
 
   const carried = [];

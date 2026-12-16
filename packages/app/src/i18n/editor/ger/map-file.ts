@@ -29,7 +29,7 @@ export const mapFile = {
   },
   loadTip:
     'Eine mit „In Datei speichern“ gespeicherte Karte oder eine Karte des alten Spiels: ZIP, RAR, C2M, Setup-EXE oder eine einzelne map.dat.',
-  folderTip: 'Ein Kartenordner des alten Spiels, in dem die Datei map.dat liegt.',
+  folderTip: 'Ein Kartenordner: aus „Meine Karten“ kopiert oder aus dem alten Spiel, mit der Datei map.dat.',
   loading: 'Lade „{file}“…',
   progress: '„{file}“: {step}',
   cancel: 'Abbrechen',
@@ -61,10 +61,11 @@ export const mapFile = {
     noDataPack:
       'Diese Version des Spiels kennt ihr Datenpaket nicht, deshalb lädt sie keine Karte aus einer Datei.',
     noOriginalMap:
-      'Darin ist keine Karte. Eine Karte des alten Spiels ist ein Ordner mit der Datei map.dat: Wähle ein Archiv, in dem ein solcher Ordner liegt.',
-    noMapDat:
-      'Darin fehlt die Datei map.dat, also das Gelände der Karte. Wähle den Ordner, in dem map.dat liegt.',
-    emptyFolder: 'In diesem Ordner sind keine Dateien. Wähle den Ordner, in dem map.dat liegt.',
+      'Darin ist keine Karte. Wähle eine mit „In Datei speichern“ gespeicherte Datei oder ein Archiv mit einem Kartenordner des alten Spiels, in dem map.dat liegt.',
+    noMapInFolder:
+      'Darin ist keine Karte. Wähle einen aus „Meine Karten“ kopierten Kartenordner oder einen des alten Spiels, in dem map.dat liegt.',
+    severalInFolder: 'In diesem Ordner liegen mehrere Karten. Wähle den Ordner einer einzelnen Karte.',
+    emptyFolder: 'In diesem Ordner sind keine Dateien. Wähle den Ordner, in dem die Karte liegt.',
     brokenMapDat:
       'Ich kann das Gelände der Karte nicht lesen: Die Datei map.dat ist beschädigt oder stammt aus einem anderen Spiel.',
   },

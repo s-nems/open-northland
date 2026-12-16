@@ -8,10 +8,10 @@ export const itMapCatalogue = {
   },
   localImport: {
     open: 'Carica mappa…',
-    formats: 'ZIP, RAR, C2M, un EXE di installazione o una cartella di mappe',
+    formats: 'ZIP, RAR, C2M, map.dat, un EXE di installazione o una cartella di mappe',
     file: 'Carica da file',
     folder: 'Carica cartella',
-    hint: 'ZIP, RAR, C2M, un EXE di installazione o una cartella. Puoi anche trascinarli qui.',
+    hint: 'ZIP, RAR, C2M, map.dat, un EXE di installazione o una cartella. Puoi anche trascinarli qui.',
     drop: 'Trascina qui un file',
     cancel: 'Annulla',
     reading: 'Lettura dei file…',
@@ -26,7 +26,7 @@ export const itMapCatalogue = {
     noMap: 'In questo file o cartella non è stata trovata nessuna mappa.',
     decode: 'Impossibile leggere la mappa. Il file potrebbe essere danneggiato o non supportato.',
     unsupported:
-      'Archivio non supportato. Scegli ZIP, RAR, C2M, un EXE di installazione o una cartella di mappe.',
+      'Archivio non supportato. Scegli ZIP, RAR, C2M, map.dat, un EXE di installazione o una cartella di mappe.',
     tooLarge:
       'Questo pacchetto supera il limite di importazione sicuro. Scegli un pacchetto più piccolo o una sola mappa.',
     readFailed: 'Impossibile leggere i file. Selezionali di nuovo.',

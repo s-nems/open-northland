@@ -1,4 +1,4 @@
-import { DEFAULT_IMPORT_LIMITS, isMapTreePath, MapImportError } from '@open-northland/map-import/input';
+import { DEFAULT_IMPORT_LIMITS, isPickedMapPath, MapImportError } from '@open-northland/map-import/input';
 
 export interface LocalMapFile {
   readonly path: string;
@@ -37,7 +37,7 @@ export function checkedLocalInput(input: LocalMapInput): LocalMapInput {
   let total = 0;
   for (const item of input.files) {
     const path = relativePath(item.path);
-    if (!isMapTreePath(path)) continue;
+    if (!isPickedMapPath(path)) continue;
     const key = path.toLowerCase();
     if (paths.has(key)) throw new MapImportError('unsupported-archive', 'Duplicate map file path');
     paths.add(key);

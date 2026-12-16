@@ -6,7 +6,9 @@ import {
   MAX_MAP_ZIP_ENTRIES,
   type MapZipRefusal,
   mapZip,
+  pickedFolderZip,
   readMapZip,
+  readMapZipMeta,
 } from '../src/map-zip.js';
 import { deflated, encodeZip } from './support/zip.js';
 
@@ -87,12 +89,11 @@ describe('a map zip', () => {
     expect(await refusal(new Uint8Array(MAX_MAP_ZIP_BYTES + 1))).toBe('tooLarge');
   });
 
-  it('is no map when it is no zip, an empty zip, or a zip without a meta document at its root', async () => {
+  it('is no map when it is no zip, an empty zip, or a zip without a meta document', async () => {
     expect(await refusal(PNG)).toBe('noMap');
     expect(await refusal(text('Rar!\u001a\u0007\u0000 an original archive'))).toBe('noMap');
     expect(await refusal(zipSync({}))).toBe('noMap');
     expect(await refusal(zipSync({ [`${MAP}.terrain.json`]: text('{}') }))).toBe('noMap');
-    expect(await refusal(zipSync({ [`folder/${MAP}.meta.json`]: text('{}') }))).toBe('noMap');
     // A zip inside the zip is never opened.
     expect(await refusal(zipSync({ 'map.zip': mapZip(MAP, mapFiles()) }))).toBe('noMap');
   });
@@ -215,6 +216,22 @@ describe('a map zip', () => {
       zipSync({ [`${MAP}.meta.json`]: text('{}'), [`${OTHER}.terrain.json`]: text('{}') }),
     );
     expect(stray.ok && [...stray.texts.keys()]).toEqual(['.meta.json']);
+  });
+
+  it('reads a map zipped with its folder, and takes one at the root over those in folders', async () => {
+    const inFolder = (folder: string, map = MAP) =>
+      new Map([...mapFiles()].map(([suffix, bytes]) => [`${folder}/${map}${suffix}`, bytes] as const));
+    const wrapped = await readMapZip(pickedFolderZip(inFolder('Dolina')));
+    const plain = await readMapZip(mapZip(MAP, mapFiles()));
+    expect(wrapped).toEqual(plain);
+    expect(await readMapZipMeta(pickedFolderZip(inFolder('Dolina')))).toEqual(
+      await readMapZipMeta(mapZip(MAP, mapFiles())),
+    );
+    const older = { [`old/${OTHER}.meta.json`]: text('{}'), [`old/${MAP}.script.json`]: text('old') };
+    const both = await readMapZip(zipSync({ ...older, [`${MAP}.meta.json`]: text('{}') }));
+    expect(both.ok && [both.mapId, [...both.texts.keys()]]).toEqual([MAP, ['.meta.json']]);
+    const two = new Map([...inFolder('a'), ...inFolder('b', OTHER)]);
+    expect(await refusal(pickedFolderZip(two))).toBe('severalMaps');
   });
 
   it('ignores folders and files beside the map, never inflating them', async () => {

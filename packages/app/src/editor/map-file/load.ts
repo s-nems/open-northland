@@ -1,20 +1,14 @@
 import type { MapTextLanguage } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
 import type { MetaDocument } from '@open-northland/map-format';
-import { MapImportError } from '@open-northland/map-import/input';
-import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
-import {
-  convertLocalMap,
-  LocalImportError,
-  type LocalImportOptions,
-} from '../../content/local-import/client.js';
+import { convertLocalMap, type LocalImportOptions } from '../../content/local-import/client.js';
 import type { LocalImportProgress } from '../../content/local-import/convert.js';
 import { pickDesktopMap } from '../../content/local-import/desktop.js';
 import { watchFileDrops } from '../../content/local-import/drop.js';
 import type { LocalMapInput } from '../../content/local-import/input.js';
-import { localImportMessage } from '../../content/local-import/message.js';
+import { importFailureOf, localImportMessage } from '../../content/local-import/message.js';
+import { type OriginalInput, originalInput } from '../../content/local-import/original-input.js';
 import { localFilePicker } from '../../content/local-import/picker.js';
-import type { LocalWorkerFailure } from '../../content/local-import/protocol.js';
 import { loadMapConversionView } from '../../content/local-import/view.js';
 import {
   button,
@@ -29,23 +23,14 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import type { LibraryClient } from '../library/client.js';
-import type { ImportedMap, ImportWay } from '../library/protocol.js';
+import type { ImportedMap } from '../library/protocol.js';
 import { chooseConvertedMaps } from './choose-dialog.js';
 import { keepConvertedNote } from './converted-note.js';
-import { askAboutHeld } from './held-dialog.js';
-import {
-  type LoadedMap,
-  loadOriginal,
-  type OriginalInput,
-  type OriginalLoadDeps,
-  originalInput,
-} from './original.js';
+import { type LoadedMap, loadOriginal, type OriginalLoadDeps } from './original.js';
+import { loadOwnMap, ownMapZip } from './own-map.js';
 import { importFailureText } from './refusal.js';
 import { showSeveralLoaded } from './several-dialog.js';
 import './map-file.css';
-
-/** The file types the browser's picker offers: the game's archives and a lone `map.dat`. */
-const PICKED_FILES = '.zip,.rar,.c2m,.exe,.dat';
 
 export interface MapFileLoadDeps {
   readonly words: EditorMessages;
@@ -61,7 +46,7 @@ export interface MapFileLoadDeps {
   readonly language: MapTextLanguage;
   /** The interface scale the choice and the summary of several maps open at. */
   readonly scale: () => number;
-  /** Told the map the library took from an editor's zip, also one that replaced a held map. */
+  /** Told the map the library took in the map format, also one that replaced a held map. */
   readonly loaded: (map: ImportedMap) => void;
   /** The id of the map open in the editor; null where none is. */
   readonly openMapId: () => string | null;
@@ -101,19 +86,12 @@ async function convertWithGame(input: LocalMapInput, options: LocalImportOptions
 
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 
-/** The import failure `error` names, for a failure the game's local import raises. */
-function importFailureOf(error: unknown): LocalWorkerFailure | null {
-  if (error instanceof LocalImportError) return error.failure;
-  return error instanceof MapImportError ? error.kind : null;
-}
-
 /**
  * „Wczytaj z pliku” and „Wczytaj folder” in „Moje mapy” and on the first screen: the system's own
  * picker, the game's local import's in a browser and the shell's open dialog on desktop, or a drop.
  * Nothing asks the format: a file or folder holding a map in the original game's format converts in
- * the game's local import worker and goes into the library as a new map; a file whose content is no
- * such map is read as an editor's zip in the library's worker, keeping its map's id, and a map the
- * library holds under that id is asked about first (`askAboutHeld`). Every refusal is one sentence on
+ * the game's local import worker and goes into the library as a new map; one that holds none is read
+ * as a map in the map format (`loadOwnMap`). Every refusal is one sentence on
  * the line beside the buttons, which keep the keyboard.
  */
 export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
@@ -179,71 +157,39 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     say(formatMessage(own.progress, { file: input.name, step: game.saving }), false);
   };
 
-  /** A file with no original-format map in it: an editor's zip, or no map at all. */
-  async function loadZip(
-    input: Extract<LocalMapInput, { kind: 'archive' }>,
-    copy: CopyStamp,
-    signal: AbortSignal,
-  ): Promise<void> {
-    if (input.file.size > MAX_MAP_ZIP_BYTES) {
-      refuse(input, own.refusal.noOriginalMap);
-      return;
-    }
-    const taken = await deps.takenTitles();
-    signal.throwIfAborted();
-    saving(input);
-    const read = (way: ImportWay) => deps.worker.importZip(input.file, way, copy, taken);
-    const keepingId: ImportWay = { kind: 'own', open: deps.openMapId() };
-    let outcome = await read(keepingId);
-    if (outcome.kind === 'held' && outcome.held.mapId === deps.openMapId()) {
-      // The question compares the file with the open map as the author sees it, saved.
-      if (!(await deps.saveOpenMap())) {
-        refuse(input, own.refusal.openNotSaved);
+  /** A file or folder with no original-format map in it: a map in the map format, or no map at all. */
+  async function loadOwn(input: LocalMapInput, copy: CopyStamp, signal: AbortSignal): Promise<void> {
+    const ended = () => scope.signal.aborted;
+    const result = await loadOwnMap(
+      await ownMapZip(input),
+      copy,
+      { ...deps, saving: () => saving(input) },
+      signal,
+      ended,
+    );
+    if (ended()) return;
+    switch (result.kind) {
+      case 'stored':
+        idle();
+        deps.loaded(result.map);
         return;
-      }
-      outcome = await read(keepingId);
+      case 'replacedOpen':
+        idle();
+        deps.reopen(result.mapId);
+        return;
+      case 'openHeld':
+        idle();
+        deps.openHeld(result.held.mapId);
+        return;
+      case 'cancelled':
+        say(formatMessage(own.cancelled, { file: input.name }), false);
+        return;
+      case 'noMap':
+        refuse(input, input.kind === 'folder' ? own.refusal.noMapInFolder : own.refusal.noOriginalMap);
+        return;
+      case 'refused':
+        refuse(input, result.reason);
     }
-    if (scope.signal.aborted) return;
-    if (outcome.kind === 'held') {
-      const { held } = outcome;
-      const open = held.mapId === deps.openMapId();
-      const choice = await askAboutHeld({
-        words,
-        scale: deps.scale(),
-        held,
-        open,
-        tag,
-        language: deps.language,
-      });
-      if (scope.signal.aborted) return;
-      switch (choice) {
-        case 'cancel':
-          say(formatMessage(own.cancelled, { file: input.name }), false);
-          return;
-        case 'open':
-          idle();
-          deps.openHeld(held.mapId);
-          return;
-        case 'keepBoth':
-          outcome = await read({ kind: 'copy' });
-          break;
-        case 'replace':
-          outcome = await read({ kind: 'replace', over: held.revision });
-          if (outcome.kind === 'imported' && open) {
-            idle();
-            deps.reopen(held.mapId);
-            return;
-          }
-      }
-      if (scope.signal.aborted) return;
-    }
-    if (outcome.kind === 'imported') {
-      idle();
-      deps.loaded(outcome.map);
-    } else if (outcome.kind === 'held') refuse(input, own.refusal.changed);
-    else if (outcome.failure.kind === 'zip' && outcome.failure.refusal === 'noMap')
-      refuse(input, own.refusal.noOriginalMap);
-    else refuse(input, importFailureText(outcome.failure, own));
   }
 
   /** Several maps of one file or folder: the owner shows those the library took, and their summary
@@ -266,8 +212,8 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     });
   }
 
-  /** Converts `original` and stores its maps, or reads `picked` as an editor's zip when it holds no
-   *  original-format map. */
+  /** Converts `input` and stores its maps, or reads `picked` as a map in the map format when it holds
+   *  no original-format map. */
   async function load(
     picked: LocalMapInput,
     { input, lone }: OriginalInput,
@@ -305,8 +251,8 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
         { signal, onProgress: onProgress(picked) },
       );
     } catch (error) {
-      if (importFailureOf(error) === 'no-map' && picked.kind === 'archive' && !lone) {
-        await loadZip(picked, copy, signal);
+      if (importFailureOf(error) === 'no-map' && !lone) {
+        await loadOwn(picked, copy, signal);
         return;
       }
       throw error;
@@ -334,9 +280,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     const kind = importFailureOf(error);
     const reason =
       kind === 'no-map'
-        ? input?.kind === 'folder' && !lone
-          ? own.refusal.noMapDat
-          : own.refusal.noOriginalMap
+        ? own.refusal.noOriginalMap
         : kind === 'decode-failed' && lone
           ? own.refusal.brokenMapDat
           : localImportMessage(error).text;
@@ -385,7 +329,6 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     (input) => void run(input),
     (error) => failed(error, null, false),
   );
-  filePicker.accept = PICKED_FILES;
   const folderPicker = localFilePicker(
     true,
     (input) => void run(input),

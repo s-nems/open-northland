@@ -26,7 +26,7 @@ export const mapFile = {
   },
   loadTip:
     'A map saved with "Save to file", or a map of the old game: ZIP, RAR, C2M, an installer EXE or a lone map.dat.',
-  folderTip: 'A map folder of the old game, the one that holds map.dat.',
+  folderTip: 'A map folder: one copied from My maps, or one of the old game, which holds map.dat.',
   loading: 'Loading "{file}"…',
   progress: '"{file}": {step}',
   cancel: 'Cancel',
@@ -55,9 +55,11 @@ export const mapFile = {
     openNotSaved: 'The open map could not be saved, so it was not replaced.',
     noDataPack: 'This version of the game does not know its data pack, so it cannot load a map from a file.',
     noOriginalMap:
-      'It holds no map. A map of the old game is a folder with a map.dat file: pick an archive that holds such a folder.',
-    noMapDat: "The map.dat file, the map's terrain, is missing from it. Pick the folder that holds map.dat.",
-    emptyFolder: 'This folder holds no files. Pick the folder that holds map.dat.',
+      'It holds no map. Pick a file saved with "Save to file", or an archive with a map folder of the old game, which holds map.dat.',
+    noMapInFolder:
+      'It holds no map. Pick a map folder copied from My maps, or one of the old game, which holds map.dat.',
+    severalInFolder: 'The folder holds several maps. Pick the folder of one of them.',
+    emptyFolder: 'This folder holds no files. Pick the folder that holds the map.',
     brokenMapDat: "I cannot read the map's terrain: the map.dat file is damaged or comes from another game.",
   },
   held: {

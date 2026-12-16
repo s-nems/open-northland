@@ -22,6 +22,7 @@ data's constants and tables. The root [`AGENTS.md`](../../AGENTS.md) applies; th
   pictures and recordings into documents and assets (`meta`, `briefing`, `text`, `voices`,
   `recording`, `pictures`, `minimap`). `index-entry.ts` builds the maps-index row; `limits.ts` holds
   the import bounds.
-- `map-zip.ts` writes and reads a map's zip; `map-versions.ts` names a version's file and reads what
+- `map-zip.ts` writes and reads a map's zip; `format-files.ts` knows a map format's file by its path,
+  in a zip or a picked folder; `map-versions.ts` names a version's file and reads what
   its zip says of itself; `map-compare.ts` tells how two copies of one map id stand to each other;
   `file-name.ts` makes a text a file name every common file system takes.

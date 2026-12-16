@@ -9,11 +9,11 @@ import { testOpus } from '../../../../map-import/test/support/opus.js';
 import { LocalImportError } from '../../../src/content/local-import/client.js';
 import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
 import type { LocalMapInput } from '../../../src/content/local-import/input.js';
+import { originalInput } from '../../../src/content/local-import/original-input.js';
 import {
   loadOriginal,
   type OriginalLoad,
   type OriginalLoadDeps,
-  originalInput,
 } from '../../../src/editor/map-file/original.js';
 import { contents, libraryClientOver } from '../library/support.js';
 import { PACK, SAVED, watchedStorage } from '../save/support.js';
@@ -108,10 +108,6 @@ describe('an original-format map loaded from disk', () => {
 
   it('loads a lone map.dat as the terrain alone and says so in its notes', async () => {
     const { load } = entrance();
-    expect(await originalInput(file('Wyspa.dat', mapDat()))).toMatchObject({
-      lone: true,
-      input: { kind: 'folder', name: 'map', files: [{ path: 'map.dat' }] },
-    });
     const loaded = await load(file('Wyspa.dat', mapDat()));
     expect(loaded).toMatchObject({
       kind: 'one',

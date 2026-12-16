@@ -7,9 +7,32 @@ import type { ElectronApplication, Page } from 'playwright';
 import { expect, test } from 'vitest';
 import { IR_VERSION } from '../../data/src/schema/content/ir-version.js';
 import { encodeC2m } from '../../formats/test/fixtures/c2m.js';
-import { plaintextMap } from '../../map-import/test/support/maps.js';
+import { convertMapTree, mapFiles, treeFromFolder } from '../../map-import/src/index.js';
+import { plaintextMap, TABLES } from '../../map-import/test/support/maps.js';
+import { testOpus } from '../../map-import/test/support/opus.js';
 import { installedMapsRoot } from '../src/paths.js';
 import { E2E_API_URL, launchShell, MENU } from './launch.js';
+
+/** A folder under `at` with the loose files of one map in the map format. */
+async function ownMapFolder(at: string): Promise<string> {
+  const source = new Map(
+    Object.entries(plaintextMap('Desktop own map')).map(([path, data]) => [
+      path,
+      typeof data === 'string' ? new TextEncoder().encode(data) : data,
+    ]),
+  );
+  const tree = await treeFromFolder(source.keys(), async (path) => source.get(path) ?? new Uint8Array());
+  const { maps } = await convertMapTree(tree, {
+    provenance: 'user',
+    tables: TABLES,
+    opus: testOpus,
+    rootName: 'own-map',
+  });
+  const folder = join(at, 'Own map');
+  await mkdir(folder);
+  for (const map of maps) for (const [name, data] of mapFiles(map)) await writeFile(join(folder, name), data);
+  return folder;
+}
 
 test('imports ZIP, C2M and folder through native picks, reloads retained input on request and plays after relaunch', {
   timeout: 240_000,
@@ -131,7 +154,9 @@ test('imports ZIP, C2M and folder through native picks, reloads retained input o
     assert.deepEqual(await localRecords(page), previous);
     await pick(page, invalid, 'archive');
     await page
-      .getByText('Unsupported archive. Choose ZIP, RAR, C2M, a setup EXE or a map folder.', { exact: true })
+      .getByText('Unsupported archive. Choose ZIP, RAR, C2M, map.dat, a setup EXE or a map folder.', {
+        exact: true,
+      })
       .waitFor();
     assert.deepEqual(await localRecords(page), previous);
     await start(page, mapId);
@@ -153,6 +178,12 @@ test('imports ZIP, C2M and folder through native picks, reloads retained input o
     assert.equal(rebuilt[0]?.mapId, mapId);
     assert.notEqual(rebuilt[0]?.revision, previous[0]?.revision);
     await start(page, mapId);
+    // The folder of a map in the map format, which the menu stores through the library's own port.
+    await page.goto(MENU);
+    await catalogue(page);
+    await pick(page, await ownMapFolder(profile), 'folder');
+    await page.getByText('Loaded the map "Desktop own map".').waitFor();
+    assert.equal((await localRecords(page)).length, 2);
     assert.deepEqual(errors, []);
   } finally {
     await desktop?.close();

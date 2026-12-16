@@ -2,14 +2,20 @@ import type { LocalImportProgress, PreparedLocalImport } from '../../../content/
 import { pickDesktopMap } from '../../../content/local-import/desktop.js';
 import { watchFileDrops } from '../../../content/local-import/drop.js';
 import type { LocalMapInput } from '../../../content/local-import/input.js';
-import { installLocalMap, reconvertLocalMap } from '../../../content/local-import/install.js';
-import { localImportMessage } from '../../../content/local-import/message.js';
+import {
+  installLocalMap,
+  type LocalInstallOptions,
+  reconvertLocalMap,
+} from '../../../content/local-import/install.js';
+import { importFailureOf, localImportMessage } from '../../../content/local-import/message.js';
+import { originalInput } from '../../../content/local-import/original-input.js';
 import { localFilePicker } from '../../../content/local-import/picker.js';
 import { loadMapConversionView } from '../../../content/local-import/view.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { node } from '../dom.js';
+import { menuHudScale } from '../hud-scale.js';
 import { importMenu } from './import-menu.js';
 import { isImportedMainMap } from './model.js';
 
@@ -22,6 +28,14 @@ export interface LocalImportControlsOptions {
   readonly onBusyChange?: (busy: boolean) => void;
 }
 
+/** A refusal already worded for the player. */
+class RefusedOwnMap extends Error {}
+
+/**
+ * „Load from file” and „Load folder” of the catalogue and the room's map list, and a drop on them.
+ * Nothing asks the format: an original-format map is converted and kept with its source, and an input
+ * that holds none is read as a map in the map format, as the editor's own buttons read it.
+ */
 export function localImportControls(options: LocalImportControlsOptions) {
   const text = messages().mapCatalogue.localImport;
   const root = node('section', 'catalogue-import');
@@ -44,7 +58,8 @@ export function localImportControls(options: LocalImportControlsOptions) {
   const scope = new AbortController();
   const failure = (error: unknown): void => {
     root.hidden = false;
-    const result = localImportMessage(error);
+    const result =
+      error instanceof RefusedOwnMap ? { text: error.message, full: false } : localImportMessage(error);
     status.textContent = result.text;
     status.classList.add('is-error');
     manage.hidden = !result.full;
@@ -67,6 +82,42 @@ export function localImportControls(options: LocalImportControlsOptions) {
     } else {
       status.textContent = update.phase === 'reading' ? text.reading : text.unpacking;
       progress.removeAttribute('value');
+    }
+  };
+  const converted = async (prepared: PreparedLocalImport): Promise<void> => {
+    if (disposed) return;
+    status.textContent = formatMessage(prepared.skipped.length > 0 ? text.partial : text.success, {
+      count: prepared.maps.filter((map) => isImportedMainMap(map.record.index)).length,
+      skipped: prepared.skipped.length,
+    });
+    await options.changed(prepared.source.record.entryId);
+  };
+  /** Reads `picked` as a map in the map format, `noMap` being why it converts to none. */
+  const loadOwn = async (
+    picked: LocalMapInput,
+    noMap: unknown,
+    settings: LocalInstallOptions & { readonly signal: AbortSignal; readonly onSaving: () => void },
+  ): Promise<void> => {
+    const { loadOwnMapFromMenu } = await import('../../../editor/map-file/menu-import.js');
+    const result = await loadOwnMapFromMenu(picked, {
+      scale: menuHudScale,
+      signal: settings.signal,
+      saving: settings.onSaving,
+      ended: () => disposed,
+    });
+    if (disposed) return;
+    switch (result.kind) {
+      case 'held':
+        status.textContent = result.text;
+        await options.changed(result.mapId);
+        return;
+      case 'cancelled':
+        status.textContent = text.cancelled;
+        return;
+      case 'noMap':
+        throw noMap;
+      case 'refused':
+        throw new RefusedOwnMap(result.reason);
     }
   };
   const run = async (
@@ -100,16 +151,20 @@ export function localImportControls(options: LocalImportControlsOptions) {
           paintBusy();
         },
       };
-      const prepared: PreparedLocalImport =
-        typeof input === 'string'
-          ? await reconvertLocalMap(input, settings)
-          : await installLocalMap(input, settings);
-      if (disposed) return;
-      status.textContent = formatMessage(prepared.skipped.length > 0 ? text.partial : text.success, {
-        count: prepared.maps.filter((map) => isImportedMainMap(map.record.index)).length,
-        skipped: prepared.skipped.length,
-      });
-      await options.changed(prepared.source.record.entryId);
+      if (typeof input === 'string') {
+        await converted(await reconvertLocalMap(input, settings));
+        return;
+      }
+      const original = await originalInput(input);
+      let prepared: PreparedLocalImport;
+      try {
+        prepared = await installLocalMap(original.input, settings);
+      } catch (error) {
+        if (original.lone || importFailureOf(error) !== 'no-map') throw error;
+        await loadOwn(input, error, settings);
+        return;
+      }
+      await converted(prepared);
     } catch (error) {
       if (disposed) return;
       if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError'))

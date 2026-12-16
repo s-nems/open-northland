@@ -287,6 +287,8 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   }
 
   const onKeydown = (event: KeyboardEvent): void => {
+    // A modal dialog over the screen owns the keys, its closing Escape too.
+    if (document.querySelector('dialog[open]') !== null) return;
     if (event.key === 'Escape') {
       // Esc inside a non-empty text field is the field's own clear; only an empty field lets it
       // bubble up into back-navigation.

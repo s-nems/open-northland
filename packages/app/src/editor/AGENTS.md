@@ -18,7 +18,8 @@ and save rules. [`packages/app/AGENTS.md`](../../AGENTS.md) and the root
   step in another scope opens that scope (`ShellLanding`).
 - Every surface that reports validation issues reads the same `check/` rows.
 - Only the live session carries the return state from „Zagraj” (`editorReturn`). Menu and match code
-  build editor URLs solely through `src/view/address/editor-address.ts` and never import `editor/`.
+  build editor URLs solely through `src/view/address/editor-address.ts` and never import `editor/`,
+  but for the menu's lazy import of `map-file/menu-import.ts`.
 - `?editor&new=…` is treated as untrusted URL input and stored only on first save. A picture map's
   address does not survive reload. First-screen pictures render at runtime from content and are
   never shipped.
@@ -34,8 +35,11 @@ and save rules. [`packages/app/AGENTS.md`](../../AGENTS.md) and the root
   restore; on desktop a record's revision follows the folder's files, so an external edit answers
   `changed`). Closing a stored map notifies the shell so it can rename the folder to the current
   title.
-- First save goes through `installNew` and never replaces an existing map. „Wczytaj z pliku” keeps a
-  zip's map id only when `isEditorMapId` holds and it is not the unsaved open map's id; replacing a
+- „Wczytaj z pliku” and „Wczytaj folder” here and in the map catalogue take the same files: an
+  original-format map converts, anything else is read as a map in the map format
+  (`map-file/own-map.ts`, which the menu loads lazily through `map-file/menu-import.ts`).
+- First save goes through `installNew` and never replaces an existing map. A loaded zip or folder keeps
+  its map id only when `isEditorMapId` holds and it is not the unsaved open map's id; replacing a
   stored map under that id requires confirmation (`map-file/held-dialog.ts`) and an automatic
   version backup first (blocking the replace on backup failure). Downloads and conversions are never
   replaced.

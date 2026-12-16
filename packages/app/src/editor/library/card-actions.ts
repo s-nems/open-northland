@@ -1,5 +1,4 @@
 import type { MapTextLanguage } from '@open-northland/data';
-import { refusalText } from '../../content/map/refusal-text.js';
 import {
   InstalledMapChangedError,
   type InstalledMapRecord,
@@ -13,6 +12,7 @@ import { type DialogAction, openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';
 import type { ToastAction } from '../controls/toast.js';
 import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
+import { storedMapText } from '../map-file/own-map.js';
 import { missingFileText } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
 import { unpackedForEditing } from '../save/open.js';
@@ -337,19 +337,7 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       });
     },
     async loaded(map) {
-      const name = nameOf(localizedMapText(map.title, language) ?? null);
-      const said = formatMessage(
-        map.replaced ? fileWords.replaced : map.renamed ? fileWords.loadedRenamed : fileWords.loaded,
-        { name },
-      );
-      toast(
-        joinSentences(deps.words.shell, [
-          said,
-          ...(map.refused === null
-            ? []
-            : [formatMessage(fileWords.draft, { reason: refusalText(map.refused) })]),
-        ]),
-      );
+      toast(storedMapText(map, deps.words, language));
       await refresh();
       focusCard(map.mapId);
     },
