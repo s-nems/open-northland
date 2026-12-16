@@ -1,6 +1,7 @@
 import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { MAX_LABEL_CHARS, MAX_TEXT_CHARS, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../src/edits/index.js';
 import type { MapPort } from '../../src/ports/index.js';
@@ -190,6 +191,38 @@ describe('apply_edits on the things rules name', () => {
     });
     expect(dropped.isError).toBe(false);
     expect(map.model.main.script.counters ?? []).toEqual([]);
+  });
+
+  it('creates a shared counter with named values that a sub-map names and only the main map writes', async () => {
+    const ports = agentPorts(agentMapPort());
+    const map = mapOf(ports);
+    const weapon = { label: 'Broń', shared: true, values: [{ value: 1, label: 'miecz' }] };
+    const made = await apply(ports, {
+      note: 'Share',
+      scope: 'main',
+      ops: [{ op: 'create', type: 'counter', value: weapon }],
+    });
+    expect(made.isError).toBe(false);
+    expect(made.text).toContain('sc1 shared counter "Broń" starting at 0, values 1 "miecz"');
+    const { shared: _, ...held } = weapon;
+    expect(map.model.main.script.sharedCounters).toEqual([{ id: 'sc1', start: 0, ...held }]);
+
+    const inCave = (ops: readonly unknown[]) => apply(ports, { note: 'Cave', scope: SUB_MAP, ops });
+    const refused = await inCave([{ op: 'patch', type: 'counter', id: 'sc1', value: { start: 2 } }]);
+    expect(refused.text).toContain('write them in a call on scope main');
+    const line = { kind: 'addToCounter', counter: 'sc1', amount: 1 };
+    const named = await inCave([
+      { op: 'create', type: 'folder', as: '$cave', value: { label: 'Jaskinia' } },
+      { op: 'create', type: 'rule', value: { folder: '$cave', actions: [line] } },
+    ]);
+    expect(named.text).not.toContain('unknownId');
+    expect(named.isError).toBe(false);
+    const kept = await apply(ports, {
+      note: 'Drop',
+      scope: 'main',
+      ops: [{ op: 'delete', type: 'counter', id: 'sc1', uses: 'remove_lines' }],
+    });
+    expect(kept.text).toContain('inUse');
   });
 
   it('refuses a counter start past the 32-bit range', async () => {

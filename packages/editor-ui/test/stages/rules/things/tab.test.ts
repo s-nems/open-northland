@@ -136,13 +136,17 @@ describe('the frame of a tab of things', () => {
     const { model, history, tab, focused } = await frame();
     const before = model.main.script;
     commitScriptEdit(model, history, setThingLabel(before, 'a1', 'Wieś'));
-    expect(tab.travelled(before, model.main.script, true, null)).toBe(true);
+    expect(
+      tab.travelled(before, model.main.script, { before: before, now: model.main.script }, true, null),
+    ).toBe(true);
     expect(focused.at(-1)).toBe('changed a1');
     // A step that also changed a rule goes to the rule list while the author is elsewhere.
-    expect(tab.travelled(model.main.script, before, false, 'r2')).toBe(false);
+    expect(
+      tab.travelled(model.main.script, before, { before: model.main.script, now: before }, false, 'r2'),
+    ).toBe(false);
     const named = model.main.script;
     commitScriptEdit(model, history, deleteFromScript(named, 'a1'));
-    tab.travelled(named, model.main.script, true, null);
+    tab.travelled(named, model.main.script, { before: named, now: model.main.script }, true, null);
     expect(tab.chosen()?.id).toBe('a2');
   });
 

@@ -83,14 +83,29 @@ export interface ThingRowFace {
   readonly detail: string;
 }
 
+/** The main script before a step and after it. */
+export interface MainScripts {
+  readonly before: ScriptDocument;
+  readonly now: ScriptDocument;
+}
+
+/** The edits of a tab whose things other maps share. */
+export interface ThingEdits {
+  /** Thing `id` named as typed, or why the map refuses the name. */
+  rename(id: ScriptThing, typed: string): ReturnType<typeof setThingLabel> | LabelRefusal;
+  /** Commit the map without thing `id`. */
+  delete(id: ScriptThing): void;
+}
+
 /** What a tab's own things are and how it shows them. */
 export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
   /** The list's accessible name. */
   readonly label: string;
   readonly kinds: readonly Kind[];
   readonly sections: Readonly<Record<Kind, ThingSection>>;
-  /** The lists of the script the tab's things stand in, in order: the same lists while they stay. */
-  readonly sources: (script: ScriptDocument) => readonly (readonly Thing[])[];
+  /** The lists of the script the tab's things stand in, in order: the same lists while they stay.
+   *  What other maps share stands in `main`, the main script now without it. */
+  readonly sources: (script: ScriptDocument, main?: ScriptDocument) => readonly (readonly Thing[])[];
   readonly kindOf: (thing: Thing) => Kind;
   /** The order of the things of a kind in the list; the script's own without it. */
   readonly order?: (a: Thing, b: Thing) => number;
@@ -102,7 +117,13 @@ export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
   readonly add: (kind: Kind, note: Note, made: (id: Thing['id']) => void, back: () => void) => void;
   readonly detail: ThingDetail<Thing>;
   /** What a step from `before` to `now` changed among the tab's things; null for nothing. */
-  readonly changed: (before: ScriptDocument, now: ScriptDocument) => ThingChange<Thing> | null;
+  readonly changed: (
+    before: ScriptDocument,
+    now: ScriptDocument,
+    mains: MainScripts,
+  ) => ThingChange<Thing> | null;
+  /** How the tab renames and deletes its things; in the shown map's script without it. */
+  readonly edits?: ThingEdits;
   readonly deleting: (thing: Thing) => ThingDeleting;
   /** Put the deletion `edit` of `thing` in place with what else it takes away; `commit` of the tab's
    *  deps without it. */
@@ -127,6 +148,8 @@ export interface ThingActions {
   rename(id: ScriptThing, typed: string): LabelRefusal | null;
   /** Delete thing `id`, through the dialog while something names it. */
   delete(id: ScriptThing): void;
+  /** Show thing `id`, which an edit of the form made in place of the one shown. */
+  choose(id: ScriptThing): void;
 }
 
 export interface ThingTabDeps {
@@ -160,7 +183,13 @@ export interface ThingTab<Thing> {
    * again when the step changed a rule that names it, and put the keyboard there. Whether it did; a step
    * that also changed a rule leaves that rule to the Reguły tab while the author is elsewhere.
    */
-  travelled(before: ScriptDocument, now: ScriptDocument, here: boolean, rule: RuleId | null): boolean;
+  travelled(
+    before: ScriptDocument,
+    now: ScriptDocument,
+    mains: MainScripts,
+    here: boolean,
+    rule: RuleId | null,
+  ): boolean;
   /** The tab's dialog while one is open. */
   dialog(): { close(): void } | null;
   dispose(): void;
@@ -227,11 +256,16 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     },
     chosen: () => (chosen === null ? null : (thingOf(chosen) ?? null)),
     rename(id, typed) {
-      const edit = setThingLabel(script(), id, typed);
+      const edit = spec.edits?.rename(id, typed) ?? setThingLabel(script(), id, typed);
+      if (typeof edit === 'string') return edit;
       if (edit.refused === null) deps.commit(edit);
       return edit.refused;
     },
     delete: (id) => askToDelete(id),
+    choose(id) {
+      chosen = id;
+      draw();
+    },
   };
   const spec = build(actions);
   const tag = bcp47Tag();
@@ -305,9 +339,9 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       const next = besides(id);
       spec.forget?.(thing);
       chosen = next;
-      const edit = deleteFromScript(script(), id);
-      if (spec.commitDeletion === undefined) deps.commit(edit);
-      else spec.commitDeletion(thing, edit);
+      if (spec.edits !== undefined) spec.edits.delete(id);
+      else if (spec.commitDeletion === undefined) deps.commit(deleteFromScript(script(), id));
+      else spec.commitDeletion(thing, deleteFromScript(script(), id));
       draw();
       deps.toast(said.deleted);
       if (next === null || !lists.focusRow(next)) lists.focusAdd();
@@ -357,8 +391,8 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
 
   /** The thing that stands where `id` stood among the things of `kind` in `of`, or before it, in the
    *  script now; null when that list is empty now. */
-  function besideIn(of: ScriptDocument, kind: Kind, id: string): string | null {
-    const was = kindLists(spec.sources(of)).get(kind) ?? none;
+  function besideIn(of: ScriptDocument, main: ScriptDocument, kind: Kind, id: string): string | null {
+    const was = kindLists(spec.sources(of, main)).get(kind) ?? none;
     const at = was.findIndex((each) => each.id === id);
     const is = listsOf(script())[spec.kinds.indexOf(kind)] ?? none;
     return (is[at] ?? is[at - 1] ?? is.at(-1))?.id ?? null;
@@ -389,8 +423,8 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       spec.detail.focusOpened(thing);
       return true;
     },
-    travelled(before, now, here, rule) {
-      const change = spec.changed(before, now);
+    travelled(before, now, mains, here, rule) {
+      const change = spec.changed(before, now, mains);
       if (change !== null) {
         if (!here && rule !== null) return false;
         if ('now' in change) {
@@ -403,7 +437,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
         if (!here) return false;
         // The thing that went leaves the one beside it in its list chosen, as a deletion does.
         const { gone } = change;
-        if (gone !== undefined) chosen = besideIn(before, spec.kindOf(gone), gone.id);
+        if (gone !== undefined) chosen = besideIn(before, mains.before, spec.kindOf(gone), gone.id);
         draw();
         if (chosen === null || !lists.focusRow(chosen)) lists.focusAdd();
         return true;

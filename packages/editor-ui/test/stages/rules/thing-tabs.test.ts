@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 
 import { createHistory } from '@open-northland/editor/history';
-import { commitScriptAndPageEdit, commitScriptEdit, scriptIndex } from '@open-northland/editor/rules';
+import {
+  commitScriptAndPageEdit,
+  commitScriptEdit,
+  commitScriptEdits,
+  scriptIndex,
+} from '@open-northland/editor/rules';
 import { ScriptDocument } from '@open-northland/map-format';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,6 +56,8 @@ async function thingTabs() {
     frame: () => document.body,
     commit: (edit) => commitScriptEdit(model, history, edit),
     commitText: () => {},
+    commitScripts: (edits) => commitScriptEdits(model, history, null, edits),
+    openRuleIn: () => {},
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     toast: () => {},
     scale: () => 1,

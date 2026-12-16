@@ -101,6 +101,20 @@ export {
   shiftTimes,
 } from './script/bulk.js';
 export { addChestOpenedRule, CHEST_WATCH_RANGE, chestWatchers } from './script/chests.js';
+export {
+  type AnyCounter,
+  addCounter,
+  addSharedCounter,
+  type CounterMove,
+  countersInReach,
+  deleteCounter,
+  isSharedCounter,
+  NEW_COUNTER_START,
+  setCounterStart,
+  setCounterValues,
+  shareCounter,
+  unshareCounter,
+} from './script/counters.js';
 export { type DeletedLines, deleteFromScript, deleteRules, type ScriptThing } from './script/delete.js';
 export { type Deletion, deletionOf, type NamingLine } from './script/deletion.js';
 export { dividerTitle } from './script/divider.js';
@@ -111,10 +125,12 @@ export {
   commitScriptAndPageEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
+  commitScriptEdits,
   type EditorScriptEdit,
   type RuleStep,
   ruleStep,
   type ScriptEdit,
+  type ScriptEdits,
   type TextScriptEdit,
 } from './script/edit.js';
 export {
@@ -246,7 +262,6 @@ export {
   tributeLines,
 } from './script/thing-lines.js';
 export {
-  addCounter,
   addGroup,
   addPlace,
   addSignal,
@@ -256,15 +271,14 @@ export {
   hasFreeSlot,
   type LabelRefusal,
   labelTaken,
-  NEW_COUNTER_START,
   type NewPlace,
   type NewThing,
   type PlaceKind,
   placeRefusal,
-  setCounterStart,
   setThingLabel,
   type ThingRefusal,
 } from './script/things.js';
+export { setBeforeTravel, type TravelCounters, travelCounters } from './script/travel-counters.js';
 export { addTributeOpening, type TributeOpening } from './script/tributes.js';
 export {
   outOfPlay,

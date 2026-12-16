@@ -2,6 +2,7 @@ import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type {
   PlanUse,
   ScriptEdit,
+  ScriptEdits,
   ScriptIndex,
   TextScriptEdit,
   ThingLine,
@@ -47,6 +48,8 @@ export interface ThingTabsDeps {
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
   readonly commit: (edit: ScriptEdit) => void;
+  /** Commit a change of several maps' scripts as one undo step. */
+  readonly commitScripts: (edits: ScriptEdits) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
   /** Commit a script edit with the briefing edit `made`, as one undo step named as `made` is. */
   readonly commitPage: (edit: ScriptEdit, made: TextEdit) => void;
@@ -66,6 +69,8 @@ export interface ThingTabsDeps {
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
+  /** Show the map of scope `subMap` with rule `rule` open in Reguły. */
+  readonly openRuleIn: (subMap: MapScopeModel['subMap'], rule: RuleId) => void;
   /** Show on the Reguły tab the rules that name `candidate`. */
   readonly showUsers: (candidate: UseCandidate) => void;
   /** The folder a new rule goes into unless the author picks another. */
@@ -126,6 +131,8 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
       ...shared,
       kind,
       openGoal: deps.openGoal,
+      openRuleIn: deps.openRuleIn,
+      commitScripts: deps.commitScripts,
       goods: deps.goods,
       commitText: deps.commitText,
       reveal: () => deps.reveal(tab),

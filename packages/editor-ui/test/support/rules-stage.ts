@@ -275,9 +275,10 @@ export async function openRulesStage(
   subMap: SubMapId | null = null,
   equipment: EquipmentContent = NO_EQUIPMENT,
   guest: PlanGuest = fakePlanGuest(),
+  subScript?: ScriptDocument,
 ): Promise<OpenedStage> {
   const words = await loadEditorMessages('pol');
-  const { model } = openWithScript(script);
+  const { model } = openWithScript(script, subScript);
   const history = createHistory();
   const toasts: string[] = [];
   const opens: string[] = [];
@@ -311,6 +312,7 @@ export async function openRulesStage(
       opens.push(`text:${text}`);
       travels.push({ trail, back });
     },
+    openRuleIn: (into, rule) => opens.push(`rule:${into ?? 'main'}:${rule}`),
     map,
     sounds,
     housePicture: () => false,

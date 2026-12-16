@@ -120,7 +120,7 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   const { model } = call.map;
   const documents = scopeOf(model, call.scope);
   const reading = ruleReading(ports, model, call.scope);
-  const known = scopeIds(documents);
+  const known = scopeIds(documents, model.main.script);
   const context = { map: model, scope: call.scope, ids: known, qualified: reading.qualified };
   const pick = (written: readonly string[], kinds: ReadonlySet<ThingKind>) =>
     knownIds(written, context, kinds);

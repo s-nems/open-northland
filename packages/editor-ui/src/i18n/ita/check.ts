@@ -210,6 +210,16 @@ export const check = {
         few: '{count} regole aspettano di valere esse stesse: il gioco non può giudicarle, quindi non scattano mai.',
         many: '{count} regole aspettano di valere esse stesse: il gioco non può giudicarle, quindi non scattano mai.',
       },
+      counterNeverChanges: {
+        one: '{count} condizione confronta un contatore che nessuna regola imposta o cambia: la risposta non cambierà mai.',
+        few: '{count} condizioni confrontano un contatore che nessuna regola imposta o cambia: la risposta non cambierà mai.',
+        many: '{count} condizioni confrontano un contatore che nessuna regola imposta o cambia: la risposta non cambierà mai.',
+      },
+      sharedOnlyMain: {
+        one: '{count} contatore condiviso è nominato solo dalle regole della mappa principale: nessuna sottomappa lo legge o lo cambia.',
+        few: '{count} contatori condivisi sono nominati solo dalle regole della mappa principale: nessuna sottomappa li legge o li cambia.',
+        many: '{count} contatori condivisi sono nominati solo dalle regole della mappa principale: nessuna sottomappa li legge o li cambia.',
+      },
       movedWithinArea: {
         one: "{count} spostamento da un'area finisce in un punto dentro quell'area: il gioco allora non sposta nessuno. Scegli un punto fuori dall'area.",
         few: "{count} spostamenti da un'area finiscono in un punto dentro quell'area: il gioco allora non sposta nessuno. Scegli punti fuori dalle aree.",

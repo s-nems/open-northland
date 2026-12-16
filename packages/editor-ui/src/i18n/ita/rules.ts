@@ -71,6 +71,9 @@ export const rules = {
     signalLabel: 'rinomina di un segnale',
     counterLabel: 'rinomina di un contatore',
     placeFollows: 'un luogo che segue un gruppo',
+    counterValues: 'valori con nome di un contatore',
+    shareCounter: 'contatore condiviso',
+    unshareCounter: 'un contatore proprio per ogni mappa',
     counterStart: 'valore iniziale di un contatore',
     objectiveCounter: "contatore nel testo dell'obiettivo",
     objectiveCountdown: "conto alla rovescia nel testo dell'obiettivo",
@@ -457,6 +460,9 @@ export const rules = {
     goalEmphasis:
       'Il testo inizia con «@»: il gioco lo scrive senza il segno, nel colore di risalto del libro delle missioni.',
     goalNumbers: 'Contatore o conto alla rovescia nel testo',
+    setBeforeTravel: 'Le regole di «{map}» leggono contatori condivisi. Imposta prima di partire:',
+    setBeforeReturn:
+      'Le regole della mappa principale leggono contatori condivisi. Imposta prima di tornare:',
     goalCounter: 'Contatore nel testo',
     goalCounterNone: 'nessuno',
     goalSeat: 'Mostrato a',
@@ -1309,6 +1315,7 @@ export const rules = {
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'n. {number}',
+      sharedNumbered: 'condiviso n. {number}',
       density: '{percent}%',
       tint: '{colour}',
       noTint: 'nessuna, il colore proprio del suolo',

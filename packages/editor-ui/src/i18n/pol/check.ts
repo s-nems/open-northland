@@ -206,6 +206,16 @@ export const check = {
         few: '{count} reguły czekają, aż same zajdą: gra nie umie ich ocenić, więc nigdy nie zadziałają.',
         many: '{count} reguł czeka, aż same zajdą: gra nie umie ich ocenić, więc nigdy nie zadziałają.',
       },
+      counterNeverChanges: {
+        one: '{count} warunek porównuje licznik, którego żadna reguła nie ustawia ani nie zmienia: odpowiedź nigdy się nie zmieni.',
+        few: '{count} warunki porównują licznik, którego żadna reguła nie ustawia ani nie zmienia: odpowiedź nigdy się nie zmieni.',
+        many: '{count} warunków porównuje licznik, którego żadna reguła nie ustawia ani nie zmienia: odpowiedź nigdy się nie zmieni.',
+      },
+      sharedOnlyMain: {
+        one: '{count} wspólny licznik nazywają tylko reguły mapy głównej: żadna mapa podrzędna go nie czyta ani nie zmienia.',
+        few: '{count} wspólne liczniki nazywają tylko reguły mapy głównej: żadna mapa podrzędna ich nie czyta ani nie zmienia.',
+        many: '{count} wspólnych liczników nazywają tylko reguły mapy głównej: żadna mapa podrzędna ich nie czyta ani nie zmienia.',
+      },
       movedWithinArea: {
         one: '{count} przeniesienie z obszaru kończy się w punkcie wewnątrz tego obszaru: gra nikogo wtedy nie przenosi. Wybierz punkt poza obszarem.',
         few: '{count} przeniesienia z obszaru kończą się w punkcie wewnątrz tego obszaru: gra nikogo wtedy nie przenosi. Wybierz punkty poza obszarami.',

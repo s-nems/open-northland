@@ -153,6 +153,8 @@ export interface RuleVocabulary {
     readonly namedRule: string;
     /** A group, tribute or signal without a name, by the `{number}` the script knows it by. */
     readonly numbered: string;
+    /** A counter every map shares, by its `number` without a name. */
+    readonly sharedNumbered: string;
     /** A weather density, as the `{percent}` of the full density it gives. */
     readonly density: string;
     /** A tint, by its `{colour}` as `#rrggbb`. */

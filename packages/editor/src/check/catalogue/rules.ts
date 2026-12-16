@@ -2,8 +2,12 @@ import { hexDistanceBetween, type PersonIdentity, type SubMapId } from '@open-no
 import {
   type ActionLine,
   type ConditionLine,
+  CounterRef,
+  type LineField,
   type LineValue,
   listedForMultiplayer,
+  movedPlaces,
+  type Place,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -14,8 +18,9 @@ import {
 import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { identityOf } from '../../objects/played.js';
 import { NO_GROUP } from '../../rules/catalogue.js';
+import { isSharedCounter } from '../../rules/script/counters.js';
 import { readEnding } from '../../rules/script/ending.js';
-import { forEachTypedLine } from '../../rules/script/references.js';
+import { forEachTypedLine, referentsIn } from '../../rules/script/references.js';
 import { repeatTimes } from '../../rules/script/repeat.js';
 import { outOfPlay, type ScriptIndex } from '../../rules/script/used-by.js';
 import type { Check, Finding } from '../checker.js';
@@ -81,7 +86,8 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
  * or another, which counts as paid at once, a signal for a seat whose computer plan does not wait for
  * it, which the game drops, a count that takes what it counts out of the groups the seat's placed
  * units of that kind are in, a rule waiting for itself to hold, which never fires, a move out of an
- * area to a point within its range, which moves nobody, and on a map listed for multiplayer a journey
+ * area to a point within its range, which moves nobody, a condition on a counter no rule sets or
+ * changes, a shared counter no sub-map names, and on a map listed for multiplayer a journey
  * to another map. A rule „Pomiń w grze” plays as nothing and is no trap.
  */
 export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check<MapModel> {
@@ -96,11 +102,14 @@ export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check
       'rules.signalUnheard',
       'rules.countUngroups',
       'rules.readsItself',
+      'rules.counterNeverChanges',
+      'rules.sharedOnlyMain',
       'rules.movedWithinArea',
       'rules.travelOnMultiplayer',
     ],
     run(model) {
-      return scopesOf(model).flatMap((scope) => trapsIn(model, scope, indexOf(scope)));
+      const counters = counterUses(model);
+      return scopesOf(model).flatMap((scope) => trapsIn(model, scope, indexOf(scope), counters));
     },
   };
 }
@@ -112,11 +121,19 @@ type LineCheck =
   | 'rules.signalUnheard'
   | 'rules.countUngroups'
   | 'rules.readsItself'
+  | 'rules.counterNeverChanges'
+  | 'rules.sharedOnlyMain'
   | 'rules.movedWithinArea'
   | 'rules.travelOnMultiplayer';
 
 /** What {@link ruleTraps} finds in the rules of `scope`. */
-function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: ScriptIndex): Finding[] {
+function trapsIn(
+  model: MapModel,
+  { subMap, script }: MapScopeModel,
+  index: ScriptIndex,
+  counters: CounterUses,
+): Finding[] {
+  const told = new Set<string>();
   const filled = filledGroups(script);
   const grouped = groupedUnitKeys(script.units);
   const pricing = pricingRules(script);
@@ -156,6 +173,18 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
       if (takesFromGroups(line, grouped)) atLine('rules.countUngroups');
       if (line.kind === 'ruleHolds' && line.rule === rule.id && undecidedBySelf(rule))
         atLine('rules.readsItself');
+      if (
+        line.kind === 'counterIs' &&
+        line.counter !== null &&
+        !counters.written.has(keyOf(subMap, line.counter))
+      )
+        atLine('rules.counterNeverChanges');
+      // Said once, at the first line that names the counter.
+      for (const counter of countersOf(line, fields)) {
+        if (subMap !== null || !isSharedCounter(counter) || told.has(counter)) continue;
+        told.add(counter);
+        if (model.subMaps.size > 0 && !counters.inSubMaps.has(counter)) atLine('rules.sharedOnlyMain');
+      }
       if (line.kind === 'teleportSeatFromArea' && endsWithin(script, line.area, line.destination))
         atLine('rules.movedWithinArea');
       if (networked && list === 'actions' && TRAVELS.has(line.kind)) atLine('rules.travelOnMultiplayer');
@@ -169,11 +198,51 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
 const undecidedBySelf = (rule: Rule): boolean =>
   rule.require === 'all' || rule.require === 'none' || rule.conditions.length === 1;
 
+/** The counters rules the game plays name, over every map: those an action sets or adds to, each by
+ *  {@link keyOf}, and the shared ones a sub-map's rules name. */
+interface CounterUses {
+  readonly written: ReadonlySet<string>;
+  readonly inSubMaps: ReadonlySet<string>;
+}
+
+/** Counter `id` as a rule of the map `subMap` names it, apart from another map's own of the same id. */
+const keyOf = (subMap: SubMapId | null, id: CounterRef): string =>
+  isSharedCounter(id) ? id : `${subMap ?? ''}/${id}`;
+
+/** The counters `line` names in `fields`, those a number of it reads from among them. */
+const countersOf = (line: ConditionLine | ActionLine, fields: readonly LineField[]): readonly CounterRef[] =>
+  fields.flatMap((field) =>
+    referentsIn(field, storedIn(line, field)).filter(
+      (named): named is CounterRef => CounterRef.safeParse(named).success,
+    ),
+  );
+
+function counterUses(model: MapModel): CounterUses {
+  const written = new Set<string>();
+  const inSubMaps = new Set<string>();
+  for (const { subMap, script } of scopesOf(model))
+    for (const rule of rulesOf(script)) {
+      if (rule.skip === true) continue;
+      if (subMap !== null && rule.objectiveCounter !== undefined) inSubMaps.add(rule.objectiveCounter);
+      forEachTypedLine(rule, ({ line, fields }) => {
+        const writes = line.kind === 'setCounter' || line.kind === 'addToCounter';
+        if (writes && line.counter !== null) written.add(keyOf(subMap, line.counter));
+        if (subMap !== null) for (const counter of countersOf(line, fields)) inSubMaps.add(counter);
+      });
+    }
+  return { written, inSubMaps };
+}
+
+/** Whether `place` moves, so its own node does not say where it stands. */
+const moves = (script: ScriptDocument, place: Place): boolean =>
+  (place.kind !== 'square' && place.follows !== undefined) || movedPlaces(script).has(place.id);
+
 /** Whether point `to` lies within the range of area `from`, where the game moves nobody out of it. */
 function endsWithin(script: ScriptDocument, from: string | null, to: string | null): boolean {
   const area = script.places.find((place) => place.id === from);
   const point = script.places.find((place) => place.id === to);
-  if (area?.kind !== 'area' || point === undefined) return false;
+  if (area?.kind !== 'area' || point === undefined || moves(script, area) || moves(script, point))
+    return false;
   return hexDistanceBetween(area.hx, area.hy, point.hx, point.hy) <= area.range;
 }
 

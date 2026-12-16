@@ -71,11 +71,14 @@ export interface CellShift {
 
 export type TerrainChange = Extract<ModelChange, { readonly kind: 'cells' | 'nodes' | 'fish' }>;
 
-/** Whether `change` touches the documents of the main map or sub-map `subMap`, or the meta document every
- *  scope shares. */
+/** Whether `change` touches the documents of the main map or sub-map `subMap`, the meta document every
+ *  scope shares, or the main script, whose shared counters every sub-map's rules name. */
 export function touchesScope(change: ModelChange, subMap: SubMapId | null): boolean {
   return (
     change.subMap === subMap ||
-    (change.kind === 'document' && (change.document === 'meta' || change.document === 'editor'))
+    (change.kind === 'document' &&
+      (change.document === 'meta' ||
+        change.document === 'editor' ||
+        (change.document === 'script' && change.subMap === null)))
   );
 }

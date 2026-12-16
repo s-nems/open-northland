@@ -220,7 +220,12 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   const { model } = call.map;
   const documents = scopeOf(model, call.scope);
   const reading = ruleReading(ports, model, call.scope);
-  const idContext = { map: model, scope: call.scope, ids: scopeIds(documents), qualified: reading.qualified };
+  const idContext = {
+    map: model,
+    scope: call.scope,
+    ids: scopeIds(documents, model.main.script),
+    qualified: reading.qualified,
+  };
   const named = usesOf === undefined ? null : knownIds([usesOf], idContext, RULE_KINDS);
   const picked = ids === undefined ? null : knownIds(ids, idContext, THING_KINDS);
   const languages = mapLanguages(model);
@@ -246,6 +251,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
 
   const context: ThingContext = {
     reading,
+    shared: model.main.script.sharedCounters ?? [],
     scope: documents,
     main: model.meta.language,
     languages,

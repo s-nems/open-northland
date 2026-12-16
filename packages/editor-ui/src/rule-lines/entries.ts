@@ -48,6 +48,7 @@ import {
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../i18n/index.js';
 import { type ContentChoice, type ContentChoices, repeatedNames } from '../reading/choices.js';
+import { counterChoices } from '../reading/counters.js';
 import { shownLabel } from '../reading/names.js';
 import type { RuleReading } from '../reading/reading.js';
 import { askWords, tributeAsks } from '../reading/tribute-asks.js';
@@ -497,7 +498,7 @@ export function slotChoices(
     case 'signal':
       return numbered(source.script.signals, slots.signalUnnamed, slots.slot);
     case 'counter':
-      return numbered(source.script.counters ?? [], slots.counterUnnamed, slots.slot);
+      return counterChoices(reading.counters(), slots).map(({ id, ...choice }) => ({ ...choice, value: id }));
     case 'map':
       return pick.separate ? null : subMaps(source);
     case 'sound': {

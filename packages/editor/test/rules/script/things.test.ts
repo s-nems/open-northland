@@ -1,14 +1,13 @@
 import { KEEP_GROUP_NUMBER, MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import { addCounter, setCounterStart } from '../../../src/rules/script/counters.js';
 import {
-  addCounter,
   addGroup,
   addPlace,
   addSignal,
   addTribute,
   groupRefusal,
   placeRefusal,
-  setCounterStart,
   setThingLabel,
 } from '../../../src/rules/script/things.js';
 import { rulesScript } from '../../fixtures/rules.js';

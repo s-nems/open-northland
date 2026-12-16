@@ -2,6 +2,7 @@ import { localizedMapText } from '@open-northland/content/map/strings';
 import type { MapTextLanguage } from '@open-northland/data';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
+import { isSharedCounter } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import {
   type Counter,
@@ -164,7 +165,7 @@ export function mapNames(
         shared(map.main.script.sharedCounters ?? NO_ROWS).get(id);
       if (found === undefined) return undefined;
       const values = found.values?.map(({ value, label }) => ({ value, label: shownMapText(label) }));
-      return { label: found.label, number: idNumber(found.id), values };
+      return { label: found.label, number: idNumber(found.id), shared: isSharedCounter(found.id), values };
     },
     page: (id) => shownLabel(scope.briefing.pages.find((page) => page.id === id)?.label),
     subMap: (id) => shownLabel(subMapName(map.meta, id, language, words.rules.slots.subMapApart)),

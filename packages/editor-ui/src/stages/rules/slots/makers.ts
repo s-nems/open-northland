@@ -335,7 +335,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         ];
       }
       case 'counter': {
-        const counters = scope.script.counters ?? [];
+        const counters = reading.counters();
         const proposed = freeLabel(counters, (number) => formatMessage(slots.counterProposed, { number }));
         const texts = { title: slots.newCounter, proposed, confirm: slots.addCounter };
         return [wide(slots.newCounter, () => askName(editing, texts, counters, addCounter))];

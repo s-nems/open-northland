@@ -248,7 +248,7 @@ export function slotListing(
     newThing(
       slots.newCounter,
       () => {
-        const rows = scope.script.counters ?? [];
+        const rows = deps.reading.counters();
         const proposed = freeLabel(rows, (number) => formatMessage(slots.counterProposed, { number }));
         return { title: slots.newCounter, proposed, confirm: slots.addCounter, rows };
       },

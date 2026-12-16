@@ -6,7 +6,7 @@ import {
   commitEndingEdit,
   commitScriptAndPageEdit,
   commitScriptAndTextsEdit,
-  commitScriptEdit,
+  commitScriptEdits,
   declaresVerdict,
   GAP,
   labelTaken,
@@ -17,6 +17,7 @@ import {
   readEnding,
   ruleFlow,
   type ScriptEdit,
+  type ScriptEdits,
   scriptIndex,
   type TextScriptEdit,
   type ThingLine,
@@ -103,6 +104,8 @@ export interface RulesStageDeps {
   /** Open text `text`'s row in Teksty i pliki, leaving the trail `trail` back here, where `back` gives
    *  the keyboard back. */
   readonly openText: (text: TextId, trail: string, back: () => void) => void;
+  /** Show the map of scope `subMap` with rule `rule` open here. */
+  readonly openRuleIn: (subMap: MapScopeModel['subMap'], rule: RuleId) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** The map the stage draws its marks on and picks places from. */
@@ -202,7 +205,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
 
   const script = (): ScriptDocument => scope.script;
   const rules = (): Rule[] => script().folders.flatMap((folder) => folder.rules);
-  const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, edit);
+  // A shared counter changes in the main script from a sub-map too; the step stays the shown map's.
+  const commitScripts = (edits: ScriptEdits): void => commitScriptEdits(model, history, scope.subMap, edits);
+  const commit = (edit: ScriptEdit): void => commitScripts({ step: edit.step, edits: [edit] });
   /** The rule each text was last written from in the opened rule. */
   const writtenFrom = new Map<string, RuleId>();
   const commitText = (edit: TextScriptEdit): void => commitScriptAndTextsEdit(model, history, edit);
@@ -375,7 +380,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     clothing: deps.clothing,
     frame: deps.frame,
     commit,
+    commitScripts,
     commitText,
+    openRuleIn: deps.openRuleIn,
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     toast: deps.toast,
     scale: deps.scale,
@@ -638,7 +645,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       groups: current.groups.length,
       tributes: current.tributes.length,
       signals: current.signals.length,
-      counters: current.counters?.length ?? 0,
+      counters: reading.counters().length,
     });
     setHidden(listPanel.element, tab !== 'rules');
     // In „Przebieg”'s pane the open rule's form shows whatever tab the panel shows.
@@ -680,10 +687,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       return;
     }
     const changed = changedByStep(before, scope, index, (text) => writtenFrom.get(text), selection.open());
+    const mains = { before: before.main, now: model.main.script };
     // The tab open answers first, so a step it changed lands where the author is.
     const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
     for (const [own, thingTab] of order)
-      if (thingTab.travelled(before.script, script(), tab === own, changed?.id ?? null)) return;
+      if (thingTab.travelled(before.script, script(), mains, tab === own, changed?.id ?? null)) return;
     if (tab !== 'rules') return;
     const folder = changed === null ? changedFolder(before.script, script()) : null;
     if (folder !== null) {
@@ -710,7 +718,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
 
   // The list follows the main map's documents in place, an undo or redo of another stage's step
   // included: the script, and the texts, briefing and meta document its sentences read.
-  const steps = createStepWatch(() => ({ script: scope.script, texts: scope.texts }), history);
+  const steps = createStepWatch(
+    () => ({ script: scope.script, texts: scope.texts, main: model.main.script }),
+    history,
+  );
   const unlisten = model.listen((change) => {
     if (!touchesScope(change, scope.subMap)) return;
     steps.heard();

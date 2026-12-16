@@ -66,6 +66,8 @@ export type SlotName = SlotsOf<ConditionLine | ActionLine>;
 export interface Numbered {
   readonly label?: string | undefined;
   readonly number: number;
+  /** Every map of the map has it, so its number counts among those alone. */
+  readonly shared?: boolean | undefined;
 }
 
 /** A counter, with the names its author gave some of its values. */
@@ -219,7 +221,12 @@ function quoted(text: string, context: SentenceContext): string {
 export function numberedText(thing: Numbered | undefined, id: string, context: SentenceContext): string {
   if (thing === undefined) return id;
   return thing.label === undefined
-    ? fill(context.vocabulary.values.numbered, { number: thing.number })
+    ? fill(
+        thing.shared === true ? context.vocabulary.values.sharedNumbered : context.vocabulary.values.numbered,
+        {
+          number: thing.number,
+        },
+      )
     : quoted(thing.label, context);
 }
 

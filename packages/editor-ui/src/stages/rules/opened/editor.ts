@@ -1,3 +1,4 @@
+import type { MapModel } from '@open-northland/editor/model';
 import {
   actionRows,
   addPause,
@@ -51,6 +52,7 @@ import { equipmentGroupLabel } from '../slots/equipment.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
+import { createTravelCounters } from './travel-counters.js';
 import './editor.css';
 import type { Popover } from '../../../controls/popover.js';
 
@@ -58,6 +60,7 @@ import type { Popover } from '../../../controls/popover.js';
 const ROWS = 'li, .editor-rule__state, .editor-rule__lead, .editor-rule__add';
 
 export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, 'outOfPlay'> {
+  readonly model: MapModel;
   /** The documents a drawn rule reads; a new one among them draws it anew. */
   readonly documents: () => readonly unknown[];
   /** Commit an edit that may change the rule's pace, and say how it did; `removed` is the line it took
@@ -370,6 +373,15 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   const actionAdd = element('div', 'editor-rule__add');
   actionAdd.append(addButton('actions', opened.addAction));
 
+  const travel = createTravelCounters({
+    words,
+    model: deps.model,
+    reading,
+    script: deps.script,
+    commit: deps.commit,
+    focusAction: (at) => focusLine('actions', at),
+  });
+
   function drawConditions(rule: Rule, lines: readonly LineView[], situation: RuleSituation) {
     const lead =
       lines.length > 0
@@ -415,6 +427,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     sectionHeading(opened.actions),
     actionLead,
     actionList.element,
+    travel.element,
     actionAdd,
     ...objectives.elements,
     links.element,
@@ -430,6 +443,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     remarks.update(rule, [...conditions, ...actions], checks);
     drawConditions(rule, conditions, situation);
     drawActions(actions);
+    travel.update(rule.id);
     objectives.update(rule);
     links.update(rule.id);
   }

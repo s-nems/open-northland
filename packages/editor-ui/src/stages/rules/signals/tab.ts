@@ -1,30 +1,39 @@
 import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
 import { signalWaitUsers } from '@open-northland/editor/players';
 import {
+  type AnyCounter,
   addCounter,
   addRuleWith,
   addSignal,
   addTribute,
   addTributeOpening,
+  type CounterMove,
   conditionNames,
+  deleteCounter,
   GAP,
   goalUses,
   hasFreeSlot,
+  isSharedCounter,
   type LinedRuleStep,
   type ListedLine,
+  labelTaken,
   type PlanUse,
   type ScriptEdit,
+  type ScriptEdits,
   type ScriptIndex,
   setCounterStart,
+  setCounterValues,
+  setThingLabel,
+  shareCounter,
   signalWaits,
   type TextScriptEdit,
   type ThingLine,
   type TributeOpening,
+  unshareCounter,
 } from '@open-northland/editor/rules';
 import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
-  type Counter,
-  CounterId,
+  CounterRef,
   type Folder,
   type FolderId,
   idNumber,
@@ -38,6 +47,7 @@ import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { Note } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { TributeGoodChoice } from '../../../reading/choices.js';
+import { counterNumber } from '../../../reading/counters.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { askWords, tributeAsks } from '../../../reading/tribute-asks.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
@@ -45,8 +55,9 @@ import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
 import { ruleRefusalText } from '../refusal.js';
-import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
+import { createThingTab, listChange, type ThingEdits, type ThingTab } from '../things/tab.js';
 import { createCounterForm } from './counter-form.js';
+import { createElsewhereUses } from './elsewhere.js';
 import { createSignalForm } from './signal-form.js';
 import { createTributeForm } from './tribute-form.js';
 import './signals.css';
@@ -70,12 +81,14 @@ const DELETING_WORDS = {
 
 type Tribute = ScriptDocument['tributes'][number];
 /** A thing one of the tabs lists: a tribute, a signal or a counter. */
-export type SignalsTabThing = Tribute | ScriptDocument['signals'][number] | Counter;
+export type SignalsTabThing = Tribute | ScriptDocument['signals'][number] | AnyCounter;
 type Thing = SignalsTabThing;
 const isTribute = (thing: Thing): thing is Tribute => TributeId.safeParse(thing.id).success;
-const isCounter = (thing: Thing): thing is Counter => CounterId.safeParse(thing.id).success;
+const isCounter = (thing: Thing): thing is AnyCounter => CounterRef.safeParse(thing.id).success;
 /** The list of a script without counters, one array so two such scripts list the same. */
 const NO_THINGS: readonly Thing[] = [];
+/** The counters main script `main` shares with every map. */
+const sharedOf = (main: ScriptDocument): readonly Thing[] => main.sharedCounters ?? NO_THINGS;
 /** The things of `kind` in `script`; a script without counters lists none. */
 const listOf = (script: ScriptDocument, kind: Kind): readonly Thing[] => script[LISTS[kind]] ?? NO_THINGS;
 
@@ -91,6 +104,8 @@ export interface SignalsTabDeps {
   /** The goods a tribute may ask for. */
   readonly goods: readonly TributeGoodChoice[];
   readonly commit: (edit: ScriptEdit) => void;
+  /** Commit a change of several maps' scripts as one undo step. */
+  readonly commitScripts: (edits: ScriptEdits) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
   readonly toast: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
@@ -106,6 +121,8 @@ export interface SignalsTabDeps {
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
+  /** Show the map of scope `subMap` with rule `rule` open in Reguły. */
+  readonly openRuleIn: (subMap: MapScopeModel['subMap'], rule: RuleId) => void;
   /** Show on the Reguły tab the rules that name `candidate`. */
   readonly showUsers: (candidate: UseCandidate) => void;
   /** The folder a new rule goes into unless the author picks another. */
@@ -137,6 +154,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
   const { values } = words.rules.vocabulary;
   const { scope, kind } = deps;
   const script = (): ScriptDocument => scope.script;
+  const main = (): ScriptDocument => model.main.script;
   /** A tribute without a name is titled by what it asks; null for a signal or a tribute that asks none. */
   const titleOf = (thing: Thing): string | null =>
     isTribute(thing) ? tributeAsks(index, thing.id, reading.names, askWords(words.rules)) : null;
@@ -224,6 +242,19 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
 
   const said = kindWords[kind];
 
+  /** A counter's name is its own among every counter the map's rules may name, and a shared one goes from
+   *  every map at once. */
+  const counterEdits: ThingEdits = {
+    rename(id, typed) {
+      const counter = CounterRef.parse(id);
+      const home = isSharedCounter(counter) ? main() : script();
+      return labelTaken(reading.counters(), typed.trim(), counter)
+        ? 'taken'
+        : setThingLabel(home, counter, typed);
+    },
+    delete: (id) => deps.commitScripts(deleteCounter(model, scope.subMap, CounterRef.parse(id))),
+  };
+
   return createThingTab<Kind, Thing>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
     // The tab lists nothing yet: what its kind of thing is.
@@ -292,7 +323,12 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
         index,
         rename: actions.rename,
         delete: actions.delete,
-        start: (id, start) => deps.commit(setCounterStart(script(), id, start)),
+        start: (id, start) => deps.commit(setCounterStart(homeOf(id), id, start)),
+        values: (id, values) => deps.commit(setCounterValues(homeOf(id), id, values)),
+        sharable: () => model.subMaps.size > 0,
+        share: (id) => moveCounter(shareCounter(model, scope.subMap, id), null),
+        unshare: (id) => moveCounter(unshareCounter(model, scope.subMap, id), own.unshared),
+        elsewhere: createElsewhereUses({ words, model, scope, openRuleIn: deps.openRuleIn }),
         open: deps.openLine,
         openGoal: deps.openGoal,
         openPlan: deps.openPlan,
@@ -309,6 +345,20 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
     const form = { tribute: tributeForm, signal: signalForm, counter: counterForm }[kind]();
     detail.append(intro, form.element);
 
+    /** The script that lists counter `id`: the main one for a shared counter. */
+    function homeOf(id: CounterRef): ScriptDocument {
+      return isSharedCounter(id) ? main() : script();
+    }
+    /** Write the counter shared or made each map's own, which stays the one shown; `said` goes to a toast. */
+    function moveCounter(move: CounterMove<CounterRef>, said: string | null): void {
+      if (move.id === null) {
+        if (move.refused !== null) deps.toast(refusalText(words, move.refused));
+        return;
+      }
+      deps.commitScripts(move);
+      actions.choose(move.id);
+      if (said !== null) deps.toast(said);
+    }
     function showAll(thing: Thing): void {
       deps.showUsers({ referent: thing.id, kind, name: shownLabel(thing.label) ?? said.unnamed });
     }
@@ -354,7 +404,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
 
     /** A new thing of the tab's kind under the first „Trybut n” no other has. */
     function addThing(_kind: Kind, note: Note, made: (id: Thing['id']) => void): void {
-      const proposed = freeLabel(listOf(script(), kind), (number) =>
+      const proposed = freeLabel(kind === 'counter' ? reading.counters() : listOf(script(), kind), (number) =>
         formatMessage(said.proposed, { number }),
       );
       const edit =
@@ -378,12 +428,16 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
         signal: kindWords.signal.section,
         counter: kindWords.counter.section,
       },
-      sources: (of) => [listOf(of, kind)],
+      sources: (of, mainThen = main()) =>
+        kind === 'counter' ? [listOf(of, kind), sharedOf(mainThen)] : [listOf(of, kind)],
       kindOf: () => kind,
       row: (thing) => ({
         name: shownLabel(thing.label) ?? titleOf(thing) ?? said.unnamed,
-        detail: formatMessage(slots.slot, { slot: idNumber(thing.id) }),
+        detail: isCounter(thing)
+          ? counterNumber(thing.id, slots)
+          : formatMessage(slots.slot, { slot: idNumber(thing.id) }),
       }),
+      ...(kind === 'counter' ? { edits: counterEdits } : {}),
       // Every slot taken refuses „Dodaj”, its reason in the tooltip and in the note a press says.
       refusal: (of: ScriptDocument) =>
         kind === 'counter' || hasFreeSlot(of, LISTS[kind]) ? null : said.full,
@@ -400,22 +454,27 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
         focusChanged: () => form.focusName(),
         focusRule: (rule) => form.focusRule(rule),
       },
-      changed(before, now) {
+      changed(before, now, mains) {
         const was = listOf(before, kind);
         const is = listOf(now, kind);
-        return was === is ? null : listChange(was, is);
+        if (kind !== 'counter') return was === is ? null : listChange(was, is);
+        const shared = { was: sharedOf(mains.before), is: sharedOf(mains.now) };
+        if (was === is && shared.was === shared.is) return null;
+        return listChange([...was, ...shared.was], [...is, ...shared.is]);
       },
       deleting(thing) {
         const leaning = isTribute(thing) || isCounter(thing) ? null : signalDeletion(thing.id);
         const deleting = DELETING_WORDS[kind];
         // A goal text that prints the counter loses it with no line to empty.
         const goals = isCounter(thing) ? goalUses(index, thing.id).map((use) => reading.title(use.rule)) : [];
+        const everywhere = isSharedCounter(thing.id) ? [own.deleting.everywhere] : [];
         return {
           title: formatMessage(own.deleting[deleting.title], { name: nameOf(thing) }),
           confirm: own.deleting[deleting.confirm],
           deleted: formatMessage(own.deleting[deleting.deleted], { name: nameOf(thing) }),
           lines: own.deleting.lines,
           notes: [
+            ...everywhere,
             ...(leaning?.notes ?? []),
             ...(goals.length === 0
               ? []
@@ -424,7 +483,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
           ...(kind === 'counter' ? { computer: own.deleting.counterComputer } : {}),
         };
       },
-      documents: () => [scope.texts, scope.briefing],
+      documents: () => [scope.texts, scope.briefing, model.main.script, model.meta],
       forget: (thing) => form.forget?.(thing),
     };
   });

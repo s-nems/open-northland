@@ -207,6 +207,16 @@ export const check = {
         few: '{count} rules wait for themselves to hold: the game cannot judge them, so they never fire.',
         many: '{count} rules wait for themselves to hold: the game cannot judge them, so they never fire.',
       },
+      counterNeverChanges: {
+        one: '{count} condition compares a counter that no rule sets or changes: its answer never changes.',
+        few: '{count} conditions compare a counter that no rule sets or changes: their answer never changes.',
+        many: '{count} conditions compare a counter that no rule sets or changes: their answer never changes.',
+      },
+      sharedOnlyMain: {
+        one: "{count} shared counter is named by the main map's rules alone: no sub-map reads or changes it.",
+        few: "{count} shared counters are named by the main map's rules alone: no sub-map reads or changes them.",
+        many: "{count} shared counters are named by the main map's rules alone: no sub-map reads or changes them.",
+      },
       movedWithinArea: {
         one: '{count} move out of an area ends at a point inside that area: the game moves nobody there. Pick a point outside the area.',
         few: '{count} moves out of an area end at a point inside that area: the game moves nobody there. Pick points outside the areas.',

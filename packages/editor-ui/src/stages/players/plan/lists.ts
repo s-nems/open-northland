@@ -203,7 +203,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
       .find((made) => made !== undefined) ?? { profession: SOLDIER_PROFESSION };
     const good = deps.choices.goods[0]?.slug ?? '';
     const house = deps.choices.buildings[0]?.slug ?? '';
-    const counter = script.counters?.[0]?.id ?? null;
+    const counter = reading.counters()[0]?.id ?? null;
     const waited = signalForCondition(script, plan());
     return {
       row: { seat, other, figure, good, house, signal: waited?.signal ?? null, counter },

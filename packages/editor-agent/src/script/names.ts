@@ -1,6 +1,11 @@
 import type { PeopleIndex, SubMapId } from '@open-northland/data';
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
-import type { CountForms, ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
+import {
+  type CountForms,
+  countersInReach,
+  type ScriptIndex,
+  type SentenceNames,
+} from '@open-northland/editor/rules';
 import { idNumber, type RuleId, type TextId } from '@open-northland/map-format';
 import { oneLine, readText } from '../words/index.js';
 
@@ -35,7 +40,7 @@ export function agentNames(
   const groups = byId(script.groups);
   const tributes = byId(script.tributes);
   const signals = byId(script.signals);
-  const counters = byId(script.counters ?? []);
+  const counters = byId(countersInReach(script, map.main.script));
   const pages = byId(briefing.pages);
   const titles = byId(subMaps);
   const slotted = (found: { readonly id: string; readonly label?: string | undefined } | undefined) =>

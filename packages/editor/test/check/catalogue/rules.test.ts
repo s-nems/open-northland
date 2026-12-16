@@ -257,6 +257,29 @@ describe('the rule traps', () => {
     ]);
   });
 
+  it('names a condition on a counter nothing changes and a shared counter no sub-map names', () => {
+    const is = (counter: string) => ({ kind: 'counterIs', counter, comparison: 'atLeast', value: 1 });
+    const rows = trapRows(
+      [
+        rule('r1', { conditions: [is('ct1'), is('ct2'), is('sc1')] }),
+        rule('r2', { actions: [{ kind: 'addToCounter', counter: 'ct2', amount: 1 }] }),
+        rule('r3', { actions: [{ kind: 'setCounter', counter: 'sc1', value: 1 }] }),
+      ],
+      {
+        counters: [
+          { id: 'ct1', start: 0 },
+          { id: 'ct2', start: 0 },
+        ],
+        sharedCounters: [{ id: 'sc1', start: 0 }],
+      },
+    );
+    const at = (index: number) => ({ kind: 'rule', rule: 'r1', line: { list: 'conditions', index } });
+    expect(rows.map((row) => [row.check, row.to])).toEqual([
+      ['rules.counterNeverChanges', at(0)],
+      ['rules.sharedOnlyMain', at(2)],
+    ]);
+  });
+
   it('names a journey to another map only on a map listed for multiplayer', () => {
     const journey = (types: ListingType[]) => {
       const model = mapOf(scriptWith([rule('r1', { actions: [{ kind: 'returnToMainMap' }] })]));

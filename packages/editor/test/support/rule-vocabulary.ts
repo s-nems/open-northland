@@ -229,6 +229,7 @@ export function testVocabulary(): RuleVocabulary {
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'no. {number}',
+      sharedNumbered: 'shared no. {number}',
       density: '{percent}%',
       tint: '{colour}',
       noTint: 'no tint',

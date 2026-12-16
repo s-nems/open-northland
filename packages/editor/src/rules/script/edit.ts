@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data';
 import type { ScriptDocument, TextId, TextsDocument } from '@open-northland/map-format';
 import {
   commitDocumentEdit,
@@ -70,6 +71,9 @@ export type RuleStep =
   | 'signalLabel'
   | 'counterLabel'
   | 'counterStart'
+  | 'counterValues'
+  | 'shareCounter'
+  | 'unshareCounter'
   | 'objectiveCounter'
   | 'objectiveCountdown'
   | 'objectiveSeat'
@@ -140,6 +144,24 @@ export function ruleStep(step: RuleStep, params: CatalogueText['params'] = {}): 
 export function commitScriptEdit(model: MapModel, history: History, edit: ScriptEdit): void {
   const subMap = scopeOfDocument(edit.base);
   commitDocumentEdit(model, history, { stage: 'rules', subMap, step: edit.step, swaps: [scriptSwap(edit)] });
+}
+
+/** One change of several maps' scripts, each edit from the script its map holds, under one step. */
+export interface ScriptEdits {
+  readonly step: CatalogueText;
+  readonly edits: readonly ScriptEdit[];
+}
+
+/** Puts every script of `edits` in place as one undo step of the map `subMap`, the one the author works
+ *  in: an undo leaves the author there, whichever maps' scripts it changes. Refuses as
+ *  {@link commitScriptEdit} does. */
+export function commitScriptEdits(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  { step, edits }: ScriptEdits,
+): void {
+  commitDocumentEdit(model, history, { stage: 'rules', subMap, step, swaps: edits.map(scriptSwap) });
 }
 
 function scriptSwap({ base, script, parts }: ScriptEdit): DocumentSwap {

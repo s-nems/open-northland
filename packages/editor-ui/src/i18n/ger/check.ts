@@ -217,6 +217,16 @@ export const check = {
         few: '{count} Regeln warten darauf, dass sie selbst gelten: Das Spiel kann sie nicht beurteilen, also lösen sie nie aus.',
         many: '{count} Regeln warten darauf, dass sie selbst gelten: Das Spiel kann sie nicht beurteilen, also lösen sie nie aus.',
       },
+      counterNeverChanges: {
+        one: '{count} Bedingung vergleicht einen Zähler, den keine Regel setzt oder ändert: Ihre Antwort ändert sich nie.',
+        few: '{count} Bedingungen vergleichen einen Zähler, den keine Regel setzt oder ändert: Ihre Antwort ändert sich nie.',
+        many: '{count} Bedingungen vergleichen einen Zähler, den keine Regel setzt oder ändert: Ihre Antwort ändert sich nie.',
+      },
+      sharedOnlyMain: {
+        one: '{count} gemeinsamen Zähler nennen nur die Regeln der Hauptkarte: Keine Unterkarte liest oder ändert ihn.',
+        few: '{count} gemeinsame Zähler nennen nur die Regeln der Hauptkarte: Keine Unterkarte liest oder ändert sie.',
+        many: '{count} gemeinsame Zähler nennen nur die Regeln der Hauptkarte: Keine Unterkarte liest oder ändert sie.',
+      },
       movedWithinArea: {
         one: '{count} Versetzung aus einem Gebiet endet an einem Punkt in diesem Gebiet: Das Spiel versetzt dann niemanden. Wähle einen Punkt außerhalb des Gebiets.',
         few: '{count} Versetzungen aus einem Gebiet enden an einem Punkt in diesem Gebiet: Das Spiel versetzt dann niemanden. Wähle Punkte außerhalb der Gebiete.',

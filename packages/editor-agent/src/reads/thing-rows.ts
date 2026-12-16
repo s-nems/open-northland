@@ -1,7 +1,7 @@
 import { isLanguage, type Language, type Seat, textReadingOrder } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import type { BuildingHouse } from '@open-northland/editor/objects';
-import { groupMembers, signalLines } from '@open-northland/editor/rules';
+import { type AnyCounter, groupMembers, isSharedCounter, signalLines } from '@open-northland/editor/rules';
 import { textUses } from '@open-northland/editor/texts';
 import {
   type ConvertedBlock,
@@ -12,6 +12,7 @@ import {
   type PageView,
   type Person,
   type Place,
+  type SharedCounter,
   type TextId,
   type Unit,
 } from '@open-northland/map-format';
@@ -84,6 +85,8 @@ export interface FullThing {
 const alone = (head: string): FullThing => ({ head, rows: [] });
 
 export interface ThingContext {
+  /** The counters the main script shares with every scope. */
+  readonly shared: readonly SharedCounter[];
   readonly reading: RuleReading;
   readonly scope: MapScopeModel;
   readonly main: Language;
@@ -299,11 +302,18 @@ export function tributes(context: ThingContext): Found[] {
   });
 }
 
-export function counters({ reading, scope }: ThingContext): Found[] {
-  return (scope.script.counters ?? []).map((counter) => {
+/** `shared counter "Gold" starting at 3, values 1 "sword", 2 "shield"`. */
+export function counterText({ id, label, start, values = [] }: AnyCounter): string {
+  const named = values.map((each) => `${each.value} ${JSON.stringify(each.label)}`).join(', ');
+  const kind = isSharedCounter(id) ? 'shared counter' : 'counter';
+  return `${kind}${labelText(label)} starting at ${start}${named === '' ? '' : `, values ${named}`}`;
+}
+
+export function counters({ reading, scope, shared }: ThingContext): Found[] {
+  return [...(scope.script.counters ?? []), ...shared].map((counter) => {
     const users = scriptUsers(reading.index, counter.id);
     const row = () =>
-      `${reading.qualified(counter.id)} counter${labelText(counter.label)} starting at ${counter.start}. ${usedByText(users, reading.qualified)}`;
+      `${reading.qualified(counter.id)} ${counterText(counter)}. ${usedByText(users, reading.qualified)}`;
     return {
       id: counter.id,
       kind: 'counter',

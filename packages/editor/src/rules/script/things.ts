@@ -1,7 +1,6 @@
 import { KEEP_GROUP_NUMBER, MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import {
   type AreaId,
-  type CounterId,
   GROUP_ID_PREFIXES,
   type Group,
   type GroupId,
@@ -48,7 +47,10 @@ const edit = (base: ScriptDocument, script: ScriptDocument, step: RuleStep): Scr
   ruleEdit(base, script, ruleStep(step));
 
 /** `row` with `label` as its name; an empty label leaves it unnamed. */
-function named<Row extends object>(row: Row, label: string | undefined): Row & { readonly label?: string } {
+export function named<Row extends object>(
+  row: Row,
+  label: string | undefined,
+): Row & { readonly label?: string } {
   const name = storedLabel(label);
   return name === undefined ? row : { ...row, label: name };
 }
@@ -72,7 +74,7 @@ function lowestFree(taken: Iterable<number>, first: number): number {
 
 /** The edit that adds row `row` of id `id` at the end of `rows`, which takes at most `max`, through
  *  `put`; refused once the id or the room ran out. */
-function appended<Id extends string, Row>(
+export function appended<Id extends string, Row>(
   script: ScriptDocument,
   rows: readonly Row[],
   max: number,
@@ -168,38 +170,6 @@ export function hasFreeSlot(script: ScriptDocument, list: 'tributes' | 'signals'
   );
 }
 
-/** The prefix of a counter's id. */
-const COUNTER_PREFIX = 'ct';
-/** Where a new counter starts: at nothing counted. Editor design value. */
-export const NEW_COUNTER_START = 0;
-
-/** The script with a new counter named `label` starting at `start`, under the next free id. */
-export function addCounter(
-  script: ScriptDocument,
-  label: string | undefined,
-  start = NEW_COUNTER_START,
-): NewThing<CounterId> {
-  const counters = script.counters ?? [];
-  const id = freeId(
-    COUNTER_PREFIX,
-    counters.map((counter) => counter.id),
-  ) as CounterId | null;
-  const row = (free: CounterId) => named({ id: free, start }, label);
-  const put = (rows: NonNullable<ScriptDocument['counters']>) => ({ ...script, counters: rows });
-  return appended(script, counters, MAX_LIST_ENTRIES, id, row, put, 'newCounter');
-}
-
-/** The script with counter `id` starting at `start`; the same script when it starts there already. */
-export function setCounterStart(script: ScriptDocument, id: CounterId, start: number): ScriptEdit {
-  const counters = script.counters ?? [];
-  const at = counters.findIndex((counter) => counter.id === id);
-  const counter = counters[at];
-  if (counter === undefined) throw new Error(`rules: the script has no counter ${id}`);
-  if (counter.start === start) return edit(script, script, 'counterStart');
-  const next = counters.map((each, index) => (index === at ? { ...each, start } : each));
-  return edit(script, { ...script, counters: next }, 'counterStart');
-}
-
 /** The script with a new tribute named `label` at the lowest free slot of the game's 40. */
 export function addTribute(script: ScriptDocument, label: string | undefined): NewThing<TributeId> {
   const slot = freeSlot(script.tributes, MISSION_TRIBUTE_SLOTS);
@@ -278,12 +248,14 @@ export function setThingLabel(
   label: string,
 ): ScriptEdit & { readonly refused: LabelRefusal | null } {
   const counters = script.counters ?? [];
+  const shared = script.sharedCounters ?? [];
   const lists = [
     ['places', 'placeLabel', script.places, renamed(script.places, id, label, sameKind)],
     ['groups', 'groupLabel', script.groups, renamed(script.groups, id, label, sameKind)],
     ['tributes', 'tributeLabel', script.tributes, renamed(script.tributes, id, label, anyRow)],
     ['signals', 'signalLabel', script.signals, renamed(script.signals, id, label, anyRow)],
     ['counters', 'counterLabel', counters, renamed(counters, id, label, anyRow)],
+    ['sharedCounters', 'counterLabel', shared, renamed(shared, id, label, anyRow)],
   ] as const;
   for (const [list, step, before, rows] of lists) {
     if (rows === null) continue;

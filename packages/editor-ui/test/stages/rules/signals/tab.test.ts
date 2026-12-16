@@ -3,6 +3,7 @@
 import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { SHOWN_LINES } from '../../../../src/stages/rules/things/uses.js';
 import {
@@ -640,5 +641,56 @@ describe('the Liczniki tab', () => {
     click(buttonNamed('Usuń licznik'));
     expect(model.main.script.computer[0]?.conditions[1]).toMatchObject({ kind: 'counterIs', counter: null });
     expect(rulesOf(model)[3]?.objectiveCounter).toBeUndefined();
+  });
+
+  it('shares a counter from a sub-map, lists the other maps’ rules that name it and names its values', async () => {
+    const base = rulesScript();
+    const script = (subMap: boolean): ScriptDocument =>
+      ScriptSchema.parse({
+        ...base,
+        ...(subMap ? { header: { ...base.header, subMap: SUB_MAP } } : {}),
+        counters: [{ id: 'ct1', label: subMap ? 'Fale' : 'Ludzie', start: 0 }],
+        ...(subMap ? {} : { sharedCounters: [{ id: 'sc1', label: 'Broń', start: 1 }] }),
+        folders: base.folders.map((folder) => ({
+          ...folder,
+          rules: folder.rules.map((rule) =>
+            rule.id === 'r4'
+              ? {
+                  ...rule,
+                  actions: [{ kind: 'setCounter', counter: subMap ? 'ct1' : 'sc1', value: 1 }],
+                }
+              : rule,
+          ),
+        })),
+      });
+    const { model, history, opens } = await openRulesStage(
+      script(false),
+      GOODS,
+      SUB_MAP,
+      undefined,
+      undefined,
+      script(true),
+    );
+    showTab('Liczniki');
+    expect(rows().map(([name, detail]) => [name, detail])).toEqual([
+      ['Fale', 'nr 1'],
+      ['Broń', 'wspólny, nr 1'],
+    ]);
+    click(row('Broń'));
+    expect(form().textContent).toContain('Używają go inne mapy');
+    const elsewhere = form().querySelector('.editor-thing__waits .editor-thing__link');
+    if (elsewhere === null) throw new Error('no rule of another map listed');
+    click(elsewhere);
+    expect(opens).toEqual(['rule:main:r4']);
+    click(buttonNamed('Nazwij wartość'));
+    expect(model.main.script.sharedCounters?.[0]?.values).toEqual([{ value: 0, label: 'Wartość 1' }]);
+    expect(document.activeElement).toBe(keyed('counter.values.0.label'));
+
+    click(row('Fale'));
+    click(keyed('counter.shared'));
+    expect(model.main.script.sharedCounters?.[1]).toEqual({ id: 'sc2', label: 'Fale', start: 0 });
+    expect(model.subMaps.get(SUB_MAP)?.script.counters).toBeUndefined();
+    expect(history.nextUndo).toMatchObject({ subMap: SUB_MAP, name: { key: 'rules.steps.shareCounter' } });
+    expect(document.querySelector('.editor-things__row[aria-current="true"] b')?.textContent).toBe('Fale');
   });
 });

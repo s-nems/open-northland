@@ -9,6 +9,7 @@ import {
 } from '@open-northland/editor/model';
 import {
   type ActionKind,
+  countersInReach,
   type GroupKind,
   ownGroups,
   type ScriptIndex,
@@ -293,7 +294,7 @@ export function createBatch(
       case 'signal':
         return script.signals;
       case 'counter':
-        return script.counters ?? [];
+        return countersInReach(script, map.main.script);
       case 'page':
         return briefing.pages;
       case 'text':

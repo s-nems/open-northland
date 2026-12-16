@@ -1,7 +1,11 @@
 import type { ModelPart } from '@open-northland/editor/model';
-import { deleteFromScript, type ScriptThing, setThingLabel } from '@open-northland/editor/rules';
 import {
-  type Counter,
+  type AnyCounter,
+  deleteFromScript,
+  type ScriptThing,
+  setThingLabel,
+} from '@open-northland/editor/rules';
+import {
   type Group,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
@@ -20,7 +24,7 @@ import { inUseProblem, lineRulesOf, removeNamingLines, scriptUsers, type User } 
 export type ThingType = 'point' | 'area' | 'square' | 'group' | 'signal' | 'tribute' | 'counter';
 type Signal = ScriptDocument['signals'][number];
 type Tribute = ScriptDocument['tributes'][number];
-export type ThingRow = Place | Group | Signal | Tribute | Counter;
+export type ThingRow = Place | Group | Signal | Tribute | AnyCounter;
 
 export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingRow[] {
   switch (type) {
@@ -35,7 +39,7 @@ export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingR
     case 'tribute':
       return script.tributes;
     case 'counter':
-      return script.counters ?? [];
+      return [...(script.counters ?? []), ...(script.sharedCounters ?? [])];
   }
 }
 
@@ -164,9 +168,12 @@ export function claimLabel(
 }
 
 /** The list a new thing or folder joins, which a batch's creates may fill. */
-type RoomList = 'places' | 'groups' | 'signals' | 'tributes' | 'counters' | 'folders';
+type RoomList = 'places' | 'groups' | 'signals' | 'tributes' | 'counters' | 'sharedCounters' | 'folders';
 
-const ROOM_LIST: Readonly<Record<ThingType | 'folder', RoomList>> = {
+/** What a create may add to a list. */
+type RoomType = ThingType | 'sharedCounter' | 'folder';
+
+const ROOM_LIST: Readonly<Record<RoomType, RoomList>> = {
   point: 'places',
   area: 'places',
   square: 'places',
@@ -174,6 +181,7 @@ const ROOM_LIST: Readonly<Record<ThingType | 'folder', RoomList>> = {
   signal: 'signals',
   tribute: 'tributes',
   counter: 'counters',
+  sharedCounter: 'sharedCounters',
   folder: 'folders',
 };
 
@@ -185,12 +193,13 @@ const ROOMS: Readonly<Record<RoomList, number>> = {
   signals: MAX_LIST_ENTRIES,
   tributes: MAX_LIST_ENTRIES,
   counters: MAX_LIST_ENTRIES,
+  sharedCounters: MAX_LIST_ENTRIES,
   folders: MAX_LIST_ENTRIES,
 };
 
 /** Why one more create of `type` does not fit: its list is full. Deletions of the same batch apply
  *  after its creates, so they free nothing for them. */
-export function roomProblem(batch: Batch, type: ThingType | 'folder', index: number): Problem | null {
+export function roomProblem(batch: Batch, type: RoomType, index: number): Problem | null {
   const list = ROOM_LIST[type];
   const counts = createsOf.get(batch) ?? new Map<string, number>();
   createsOf.set(batch, counts);
@@ -274,6 +283,7 @@ export interface ThingSpec {
   /** How a create numbers its id: `prefix` past the largest id of the type, or as `newId` says. */
   readonly ids: { readonly prefix: string } | { readonly newId: EntityHandler['newId'] };
   readonly named?: EntityHandler['named'];
+  readonly missing?: EntityHandler['missing'];
   /** The thing as a stale refusal prints it to retry with. */
   view(row: ThingRow): Readonly<Record<string, unknown>>;
   /** `area "Beach" at 3,2 range 4`: the thing as the result prints it after its id. */
@@ -302,6 +312,7 @@ export function thingHandler(spec: ThingSpec): EntityHandler {
   return {
     target: spec.target,
     ...(spec.named === undefined ? {} : { named: spec.named }),
+    ...(spec.missing === undefined ? {} : { missing: spec.missing }),
     newId: newIdOf(spec.ids, type),
     stored: (documents) => new Map(rowsOf(documents.script, type).map((row) => [row.id, row])),
     etag(documents, id) {

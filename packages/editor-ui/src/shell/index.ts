@@ -537,6 +537,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     undo: () => travel('undo'),
     openStage: (next) => openStage(next),
     ...links.rules,
+    openRuleIn: (subMap, rule) => showScope(subMap, null, { kind: 'rule', rule }),
     scale: () => root.currentScale(),
     sounds,
     housePicture: deps.objects.housePicture,

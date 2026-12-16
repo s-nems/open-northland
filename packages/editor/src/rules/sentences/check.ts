@@ -57,6 +57,7 @@ const EXPECTED: Expected = {
     female: ['figure'],
     male: ['figure'],
     numbered: ['number'],
+    sharedNumbered: ['number'],
     density: ['percent'],
     tint: ['colour'],
     noTint: [],

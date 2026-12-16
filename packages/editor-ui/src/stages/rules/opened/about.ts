@@ -20,7 +20,6 @@ import {
 import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
   CounterRef,
-  idNumber,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -33,7 +32,7 @@ import { formatCountdown } from '@open-northland/world/game/map/countdown';
 import { GOAL_EMPHASIS_MARK } from '@open-northland/world/game/map/mission-brief';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
-import { shownLabel } from '../../../reading/names.js';
+import { counterChoices } from '../../../reading/counters.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { field, numberControl, selectControl, textControl } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
@@ -215,11 +214,9 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     read: (rule) => rule.objectiveCounter ?? NO_COUNTER,
     choices: () => [
       { id: NO_COUNTER, label: opened.goalCounterNone },
-      ...(deps.script().counters ?? []).map(({ id, label }) => ({
+      ...counterChoices(deps.reading.counters(), deps.words.rules.slots).map(({ id, label, detail }) => ({
         id,
-        label:
-          shownLabel(label) ??
-          `${deps.words.rules.slots.counterUnnamed} ${formatMessage(deps.words.rules.slots.slot, { slot: idNumber(id) })}`,
+        label: `${label} (${detail})`,
       })),
     ],
     write(id) {
@@ -296,7 +293,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       counter.show(rule, true);
       setHidden(
         counterField,
-        !asked || ((deps.script().counters ?? []).length === 0 && rule.objectiveCounter === undefined),
+        !asked || (deps.reading.counters().length === 0 && rule.objectiveCounter === undefined),
       );
       countdown.show(rule, true);
       setHidden(numbers, !asked);

@@ -1,30 +1,41 @@
 import { INT32_MAX, INT32_MIN } from '@open-northland/data';
 import {
+  type AnyCounter,
   COUNTER_ROLES,
   type CounterRole,
   counterLines,
   goalUses,
+  isSharedCounter,
   type LabelRefusal,
   type PlanUse,
   rulesNaming,
   type ScriptIndex,
   type ThingLine,
 } from '@open-northland/editor/rules';
-import { formatMessage } from '@open-northland/i18n';
-import { type Counter, type CounterId, idNumber, type RuleId } from '@open-northland/map-format';
-import { element, write } from '@open-northland/ui/parts/dom';
+import type {
+  CounterId,
+  CounterRef,
+  CounterValueName,
+  RuleId,
+  SharedCounterId,
+} from '@open-northland/map-format';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
+import { counterNumber } from '../../../reading/counters.js';
 import type { RuleReading } from '../../../reading/reading.js';
-import { HOME_ATTRIBUTE, numberControl } from '../form/fields.js';
+import { HOME_ATTRIBUTE, numberControl, switchControl } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { createPlanUses, createUsesView } from '../things/uses.js';
+import { createCounterValues } from './counter-values.js';
 
 /** The role a goal text that prints the counter stands under. */
 const SHOWS: CounterRole = 'shows';
 /** The focus key of the start value's field. */
 const START_KEY = 'counter.start';
+/** The focus key of the switch that shares the counter. */
+const SHARED_KEY = 'counter.shared';
 /** The start values the field takes: any whole number the format holds. */
 const START_BOUNDS = { min: INT32_MIN, max: INT32_MAX } as const;
 
@@ -32,31 +43,40 @@ export interface CounterFormDeps {
   readonly words: EditorMessages['rules'];
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
-  readonly rename: (id: CounterId, typed: string) => LabelRefusal | null;
-  readonly delete: (id: CounterId) => void;
+  readonly rename: (id: CounterRef, typed: string) => LabelRefusal | null;
+  readonly delete: (id: CounterRef) => void;
   /** Start counter `id` at `start`. */
-  readonly start: (id: CounterId, start: number) => void;
+  readonly start: (id: CounterRef, start: number) => void;
+  /** Name `values` of counter `id`. */
+  readonly values: (id: CounterRef, values: readonly CounterValueName[]) => void;
+  /** Whether a counter may be shared: the map has sub-maps. */
+  readonly sharable: () => boolean;
+  /** Share counter `id` with every map, or give each map that names it one of its own. */
+  readonly share: (id: CounterId) => void;
+  readonly unshare: (id: SharedCounterId) => void;
+  /** The rules of other maps that name a shared counter. */
+  readonly elsewhere: { readonly element: HTMLElement; show(id: string | null): void };
   readonly open: (line: ThingLine) => void;
   /** Open rule `rule` on the Reguły tab, the keyboard on its goal text. */
   readonly openGoal: (rule: RuleId) => void;
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
-  readonly showAll: (counter: Counter) => void;
+  readonly showAll: (counter: AnyCounter) => void;
 }
 
 export interface CounterForm {
   readonly element: HTMLElement;
-  show(counter: Counter): void;
+  show(counter: AnyCounter): void;
   focusName(): void;
   /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
   focusRule(rule: RuleId): boolean;
 }
 
 /**
- * A counter's form: its name and number, what a counter is, the value it starts the map at, the lines
+ * A counter's form: its name and number, what a counter is, whether every map shares it, the value it starts the map at, its named values, the lines
  * of the rules that set it, add to it, compare it and show it, a goal text that shows it among them,
- * each a link, and the computer plans that compare it.
+ * each a link, the computer plans that compare it and the rules of other maps that name a shared one.
  */
 export function createCounterForm(deps: CounterFormDeps): CounterForm {
   const { words, reading, index } = deps;
@@ -64,7 +84,7 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   const root = element('article', 'editor-thing');
   root.tabIndex = -1;
   root.setAttribute(HOME_ATTRIBUTE, '');
-  let shown: Counter | null = null;
+  let shown: AnyCounter | null = null;
   const head = createThingHead({
     deleteLabel: words.things.delete,
     empty: words.things.nameEmpty,
@@ -82,7 +102,7 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   write(startHeading, own.counterStart);
   // One field for every counter shown, so a confirmed value keeps the keyboard in it.
   const startNote = createNote();
-  const start = numberControl<Counter>({
+  const start = numberControl<AnyCounter>({
     key: START_KEY,
     label: own.counterStart,
     read: (counter) => counter.start,
@@ -98,6 +118,31 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   startLine.append(start.element);
   startSection.append(startHeading, startLine, startNote.element, noteLine(own.counterStartNote));
   startNote.clearsOnLeaving(startSection);
+  const shared = switchControl<AnyCounter>({
+    key: SHARED_KEY,
+    label: own.shared,
+    read: (counter) => isSharedCounter(counter.id),
+    write() {
+      if (shown === null) return;
+      const { id } = shown;
+      if (isSharedCounter(id)) deps.unshare(id);
+      else deps.share(id);
+    },
+  });
+  const sharedRow = element('label', 'editor-form__switch');
+  const sharedText = element('span', '');
+  write(sharedText, own.shared);
+  sharedRow.append(sharedText, shared.element);
+  const sharedNote = noteLine('');
+  const sharedSection = element('section', 'editor-thing__waits');
+  sharedSection.append(sharedRow, sharedNote);
+  const values = createCounterValues({
+    words,
+    bounds: START_BOUNDS,
+    write: (next) => {
+      if (shown !== null) deps.values(shown.id, next);
+    },
+  });
   const uses = createUsesView({
     words,
     heading: own.usedBy,
@@ -116,21 +161,34 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
     computer: own.counterComputer,
     openPlan: deps.openPlan,
   });
-  root.append(head.element, lead, startSection, uses.element, plans.element);
+  root.append(
+    head.element,
+    lead,
+    sharedSection,
+    startSection,
+    values.element,
+    uses.element,
+    plans.element,
+    deps.elsewhere.element,
+  );
 
   return {
     element: root,
     show(counter) {
       shown = counter;
-      const number = idNumber(counter.id);
+      const isShared = isSharedCounter(counter.id);
       head.show({
         field: own.counterName,
         label: counter.label,
         unnamed: words.slots.counterUnnamed,
-        number: formatMessage(words.slots.slot, { slot: number }),
+        number: counterNumber(counter.id, words.slots),
         about: own.aboutCounter,
       });
+      setHidden(sharedSection, !isShared && !deps.sharable());
+      shared.show(counter, true);
+      write(sharedNote, isShared ? own.sharedNote : own.ownNote);
       start.show(counter, true);
+      values.show(counter);
       const lines = counterLines(index, counter.id);
       const goals = goalUses(index, counter.id);
       uses.show(
@@ -139,9 +197,10 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
           lines: role === SHOWS ? [...(lines.get(role) ?? []), ...goals] : (lines.get(role) ?? []),
         })),
         rulesNaming(index, counter.id),
-        own.unusedCounter,
+        isShared ? own.unusedHere : own.unusedCounter,
       );
       plans.show(counter.id);
+      deps.elsewhere.show(isShared ? counter.id : null);
     },
     focusName: () => head.focusName(),
     focusRule: (rule) => uses.focusRule(rule),

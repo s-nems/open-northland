@@ -1,5 +1,7 @@
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
+  type AnyCounter,
+  countersInReach,
   dividerTitle,
   GAP,
   goalSentence,
@@ -111,6 +113,8 @@ export interface RuleReading {
   readonly names: MapNames;
   /** What a line's sentence is rendered with. */
   readonly context: SentenceContext;
+  /** The counters the scope's rules may name, its own before the shared ones. */
+  counters(): readonly AnyCounter[];
   /** The whole sentence of `rule`, an unfilled slot read as a gap. */
   sentence(rule: Rule): string;
   /** The pause of a repeating rule as its sentence reads it, or null without one. */
@@ -232,6 +236,7 @@ export function ruleReading(
 
   return {
     names,
+    counters: () => countersInReach(scope.script, model.main.script),
     context,
     sentence: (rule) => texts(rule).plain,
     pause: pauseOf,

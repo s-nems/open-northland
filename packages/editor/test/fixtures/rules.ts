@@ -298,9 +298,12 @@ export function largeScript(): ScriptDocument {
 }
 
 /** The fixture map with `script` as its main script, open in a model, and the store holding it. */
-export function openWithScript(script: ScriptDocument) {
+export function openWithScript(script: ScriptDocument, subScript?: ScriptDocument) {
   const { map, stored } = openedFixture();
-  const model = openMapModel({ ...map, main: { ...map.main, script } });
+  const subMaps = new Map(
+    [...map.subMaps].map(([id, scope]) => [id, { ...scope, script: subScript ?? scope.script }]),
+  );
+  const model = openMapModel({ ...map, main: { ...map.main, script }, subMaps });
   const documents = { ...stored.documents, script: writeMapDocument(ScriptDocument, script) };
   return { model, stored: { ...stored, documents } };
 }

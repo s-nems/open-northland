@@ -4,7 +4,7 @@ import {
   type AreaId,
   type ComputerSeat,
   type ConditionLine,
-  type CounterId,
+  type CounterRef,
   computerReferences,
   type FolderId,
   GOAL_FIELDS,
@@ -34,7 +34,7 @@ import { folderAt, removedAt, rewritten } from './rules.js';
 export type DeletedLines = 'clear' | 'remove';
 
 /** A thing of the script that lines name and that can be deleted on its own. */
-export type ScriptThing = PointId | AreaId | SquareId | GroupId | TributeId | SignalId | CounterId;
+export type ScriptThing = PointId | AreaId | SquareId | GroupId | TributeId | SignalId | CounterRef;
 
 /** Deleted rules, and the rules the deletion left without a condition. */
 type DeletedRules = ScriptEdit & {
@@ -95,19 +95,18 @@ export function deleteFromScript(script: ScriptDocument, id: ScriptThing): Scrip
     const kept = rows.filter((row) => row.id !== id);
     return kept.length === rows.length ? rows : kept;
   };
-  const counters = script.counters === undefined ? undefined : keep(script.counters);
-  const { counters: _, ...uncounted } = script;
-  const without: ScriptDocument = {
-    ...uncounted,
-    places: keep(script.places),
-    groups: keep(script.groups),
-    tributes: keep(script.tributes),
-    signals: keep(script.signals),
-    // The format holds no empty list of counters.
-    ...(counters === undefined || counters.length === 0 ? {} : { counters }),
-  };
+  const without: ScriptDocument = withoutCounter(
+    {
+      ...script,
+      places: keep(script.places),
+      groups: keep(script.groups),
+      tributes: keep(script.tributes),
+      signals: keep(script.signals),
+    },
+    id,
+  );
   const step =
-    counters !== script.counters
+    without.counters !== script.counters || without.sharedCounters !== script.sharedCounters
       ? 'deleteCounter'
       : DELETED.find(([list]) => without[list] !== script[list])?.[1];
   if (step === undefined)
@@ -135,6 +134,23 @@ export function withoutPlaces(
   const places = script.places.filter((place) => !ids.has(place.id));
   if (places.length === script.places.length) return { script, parts: [] };
   return clearReferences({ ...script, places }, ids, 'clear');
+}
+
+/** The lists of counters a script holds. */
+const COUNTER_LISTS = ['counters', 'sharedCounters'] as const;
+
+/** The script without counter `id` in its lists, which the format never holds empty; the fields that
+ *  name it stay. The same script when it lists none. */
+export function withoutCounter(script: ScriptDocument, id: string): ScriptDocument {
+  let next = script;
+  for (const list of COUNTER_LISTS) {
+    const { [list]: rows, ...rest } = next;
+    const kept = rows?.filter((row) => row.id !== id);
+    if (rows === undefined || kept === undefined || kept.length === rows.length) continue;
+    // The rows left are of the list they came from.
+    next = (kept.length === 0 ? rest : { ...next, [list]: kept }) as ScriptDocument;
+  }
+  return next;
 }
 
 const DELETED: readonly (readonly ['places' | 'groups' | 'tributes' | 'signals', RuleStep])[] = [
@@ -169,6 +185,16 @@ export function clearSeat(script: ScriptDocument, seat: Seat): Pick<ScriptEdit, 
  */
 export function clearSubMap(script: ScriptDocument, id: SubMapId): Pick<ScriptEdit, 'script' | 'parts'> {
   return clearReferences(script, new Set([id]), 'clear');
+}
+
+/** The script with every field that names counter `id` emptied, for a shared counter that goes: the lines
+ *  stay with that field empty, and a goal text prints no counter. The same script when none names it. */
+export function clearCounter(script: ScriptDocument, id: CounterRef): ScriptEdit {
+  return {
+    base: script,
+    step: ruleStep('deleteCounter'),
+    ...clearReferences(script, new Set([id]), 'clear'),
+  };
 }
 
 /** The script with every field that names one of `gone` emptied, or its line gone, and the parts of
@@ -258,7 +284,7 @@ function withoutPatrolPoints(seat: ComputerSeat, gone: ReadonlySet<Referent>): C
 }
 
 /** `root` with the value at `path` replaced; each object on the way is copied. */
-function replacedAt(root: unknown, path: readonly (string | number)[], value: unknown): unknown {
+export function replacedAt(root: unknown, path: readonly (string | number)[], value: unknown): unknown {
   const [key, ...rest] = path;
   if (key === undefined) return value;
   if (Array.isArray(root)) return root.map((item, at) => (at === key ? replacedAt(item, rest, value) : item));
