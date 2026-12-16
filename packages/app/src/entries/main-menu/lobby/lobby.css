@@ -1,6 +1,18 @@
 /* Lobby. Shared tokens and controls live in menu.css; the map details card in
    the side column is styled in map-select.css (its shared-component home). */
 
+/* The side column cannot scroll its Start button into view, so the unit also yields to the window's
+   height; the slot grid beside that column needs a frame 1840 design px wide. */
+.main-menu__screen.main-menu__lobby {
+  --u-lobby-height: 1080;
+  --u: min(calc(var(--u-base) * 0.8), calc(100vw / 1840), calc(100vh / var(--u-lobby-height)));
+}
+
+/* The game type and the peace choice make the options card taller. */
+.main-menu__screen.main-menu__lobby.has-match-options {
+  --u-lobby-height: 1300;
+}
+
 .main-menu__kicker {
   margin-left: auto;
   align-self: center;

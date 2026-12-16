@@ -213,12 +213,23 @@ export function mountNewsPanel(
   let timer: ReturnType<typeof setInterval> | undefined;
   let shown: HTMLElement | null = null;
   let shownKeys = '';
-  // A window resize changes the columns' room. The panel covers the screen, so a new fit never
-  // resizes what is observed.
   const refit = (): void => {
     if (!disposed && shown !== null) fitPanel(shown);
   };
-  const resizes = new ResizeObserver(refit);
+  const anchors = (): HTMLElement[] => [
+    ...host.querySelectorAll<HTMLElement>('.main-menu__brand, .main-menu__nav'),
+  ];
+  // The columns' room: the panel covers the screen, the brand block and the nav bound it from below.
+  // A fit changes none of them. A hovered nav item animates the nav's width, which is no new room.
+  const room = (): string =>
+    [shown?.clientWidth, shown?.clientHeight, ...anchors().map((anchor) => anchor.offsetHeight)].join();
+  let fittedRoom = '';
+  const resizes = new ResizeObserver(() => {
+    const next = room();
+    if (next === fittedRoom) return;
+    fittedRoom = next;
+    refit();
+  });
   const modelAt = (data: MenuNews, nowMs: number): NewsPanelModel =>
     newsPanelModel(data, nowMs, currentLocale(), { version: GAME_VERSION, browser: servedByBrowser() });
   const render = (data: MenuNews): void => {
@@ -238,12 +249,8 @@ export function mountNewsPanel(
     shown?.remove();
     if (next !== null) {
       host.append(next);
-      fitPanel(next);
-      resizes.observe(next);
-      for (const selector of ['.main-menu__brand', '.main-menu__nav']) {
-        const anchor = host.querySelector<HTMLElement>(selector);
-        if (anchor !== null) resizes.observe(anchor);
-      }
+      fittedRoom = '';
+      for (const bound of [next, ...anchors()]) resizes.observe(bound);
     }
     shown = next;
     shownKeys = keys;

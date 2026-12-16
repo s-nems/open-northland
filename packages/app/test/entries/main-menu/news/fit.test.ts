@@ -54,3 +54,21 @@ describe('news panel fit', () => {
     expect(fitNow()).toBe(1);
   });
 });
+
+describe('news column room', () => {
+  it('ends each column above the measured top of the brand block or the nav below it', () => {
+    const { panel } = panelOf(200, () => 50, [50]);
+    const host = document.createElement('div');
+    const block = (className: string, top: number): HTMLElement => {
+      const element = document.createElement('div');
+      element.className = className;
+      element.getBoundingClientRect = () => DOMRect.fromRect({ y: top, height: 900 - top });
+      return element;
+    };
+    panel.getBoundingClientRect = () => DOMRect.fromRect({ height: 1000 });
+    host.append(block('main-menu__brand', 500), block('main-menu__nav', 300), panel);
+    fitPanel(panel);
+    expect(panel.style.getPropertyValue('--news-entries-anchor')).toBe('500px');
+    expect(panel.style.getPropertyValue('--news-versions-anchor')).toBe('700px');
+  });
+});

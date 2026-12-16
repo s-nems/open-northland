@@ -141,6 +141,7 @@ export function lobbyScreen(
   });
   launchPanel.append(optionsCard.element, start);
   side.classList.toggle('has-mode-panel', modePanel !== null);
+  section.classList.toggle('has-match-options', modePanel !== null || isMultiplayerMapType(item.types));
   side.append(card.root, launchPanel);
 
   body.append(main, side);

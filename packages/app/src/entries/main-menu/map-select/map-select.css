@@ -1,6 +1,16 @@
 /* Map select. Shared tokens and controls live in menu.css; the details card at
    the bottom is the shared component the lobby's right column reuses (map-card.ts). */
 
+/* The details card cannot scroll its actions into view, so the unit also yields to the window's height;
+   the list and the card share a frame 1600 design px wide, and a narrower head wraps its tools. */
+.main-menu__screen.main-menu__map-select {
+  --u: min(calc(var(--u-base) * 0.8), calc(100vw / 1600), calc(100vh / 1080));
+}
+
+.main-menu__map-select .main-menu__screen-head {
+  flex-wrap: wrap;
+}
+
 .main-menu__head-tools {
   margin-left: auto;
   display: flex;
