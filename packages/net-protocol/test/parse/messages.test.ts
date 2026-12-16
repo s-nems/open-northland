@@ -465,6 +465,18 @@ describe('client messages', () => {
     expect(() => parseClientMessage(value)).toThrow(reason);
   });
 
+  it('refuses map options no map could offer', () => {
+    const many = Object.fromEntries(Array.from({ length: 17 }, (_, at) => [`ct${at}`, 0]));
+    const picked = { ct1: 1 };
+    const frame = (options: unknown) => ({
+      kind: 'setSettings',
+      settings: { name: 'a', seed: 1, rules: settings.rules, speed: 1, options },
+    });
+    expect(() => parseClientMessage(frame(picked))).not.toThrow();
+    for (const options of [{ x1: 2 }, JSON.parse('{"__proto__":1}'), { ct1: 1.5 }, { ct1: 2 ** 31 }, many])
+      expect(() => parseClientMessage(frame(options))).toThrow();
+  });
+
   it('names the kind of a message it refuses, when it claims one', () => {
     expect(clientMessageKind({ kind: 'chat', text: '' })).toBe('chat');
     expect(clientMessageKind({ kind: 'teleport' })).toBeNull();

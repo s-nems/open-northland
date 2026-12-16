@@ -23,7 +23,6 @@ import {
   type ScriptEdit,
   type ScriptEdits,
   type ScriptIndex,
-  setCounterOption,
   setCounterStart,
   setCounterValues,
   setThingLabel,
@@ -361,11 +360,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
     }
     /** Give counter `id` the option typed, or none; said in a toast once the text ids ran out. */
     function writeOption(id: CounterRef, option: OptionDraft | null): void {
-      if (option === null) {
-        deps.commit(setCounterOption(main(), id, null));
-        return;
-      }
-      const edit = writeCounterOption(main(), scope.texts, id, model.meta.language, option);
+      const edit = writeCounterOption(model.main, id, model.meta.language, option);
       if (edit.refused === null) deps.commitText(edit);
       else deps.toast(ruleRefusalText(words, edit.refused));
     }

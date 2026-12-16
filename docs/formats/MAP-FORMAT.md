@@ -1020,7 +1020,7 @@ MISSIONS.md's goal and result tables give.
 34. **A place that moves** is read as its line is judged or run, as a number is (clause 33). A group
     stands where its member longest on the map stands; one aboard a vehicle or a ship stands where the
     carrier does. While no member of the group stands on the map, a condition that names the place does
-    not hold, an action that names it does nothing, and `movePlace` leaves its place where it was. What
+    not hold, so the same condition under `not` does, an action that names it does nothing, and `movePlace` leaves its place where it was. What
     a line made or set at a place stays there when the place moves on. A save keeps where `movePlace`
     put each place.
 

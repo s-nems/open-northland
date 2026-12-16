@@ -9,6 +9,7 @@ export const slots = {
   numberSources: 'Or a number of the game, read as the rule runs',
   placeFollows: 'follows a group, so it moves by itself',
   placeMoved: 'a rule moves it',
+  placePlanned: 'a computer plan needs it to stay',
   leaveOut: 'Remove this part from the sentence',
   controls: { human: 'human', computer: 'computer', none: 'closed' },
   noSeats: 'The map has no players yet.',

@@ -1,5 +1,6 @@
 import {
   blockTexts,
+  type CounterOption,
   type CounterRef,
   type GroupId,
   LINE_TARGETS,
@@ -40,6 +41,10 @@ export type TextBlock = Extract<PageBlock, { readonly text: TextId }>;
 export function isTextBlock(block: PageBlock | undefined): block is TextBlock {
   return block !== undefined && block.kind !== 'picture' && block.kind !== 'voice' && block.kind !== 'blank';
 }
+
+/** The texts `option` names: its title, then each choice's. */
+export const optionTexts = (option: CounterOption): readonly TextId[] =>
+  [option, ...option.choices].map(({ title }) => title);
 
 /** Whether the game shows a text where `use` names it: a skipped rule plays as an empty rule, and the
  *  game reads a seat's short name nowhere. */
@@ -99,7 +104,7 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
   }
   for (const { id, option } of listedCounters(script)) {
     if (option === undefined) continue;
-    for (const { title } of [option, ...option.choices]) add(title, { kind: 'option', counter: id });
+    for (const text of optionTexts(option)) add(text, { kind: 'option', counter: id });
   }
   for (const page of briefing.pages) {
     if (!('layout' in page)) continue;

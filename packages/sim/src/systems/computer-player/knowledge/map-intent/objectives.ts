@@ -256,7 +256,10 @@ function suppliersOf(
   return missionsWhere(script, (r) => {
     if (!isGoodsGrant(r) || r.good !== objective.good) return false;
     if (r.opcode === 'AddGoodsToMapArea' && objective.area !== null) {
-      return hexDistance(r.point, objective.area.point) <= objective.area.range + r.range;
+      // Where an area that moves will stand, the static script does not say.
+      return (
+        r.at === undefined && hexDistance(r.point, objective.area.point) <= objective.area.range + r.range
+      );
     }
     return r.opcode !== 'AddGoodsToAnyStock' || objective.player === null || r.player === objective.player;
   });

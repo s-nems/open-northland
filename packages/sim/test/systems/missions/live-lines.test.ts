@@ -171,10 +171,16 @@ describe('a place that moves', () => {
 
   it('fails its condition and does nothing in its action while the group has nobody on the map', () => {
     const near = { opcode: 'FindPosByPlayersMapMoveable', player: OWNER, point: POINT, range: 9 } as const;
-    const sim = counting([goalMission({ ...near, ...atGroup }), firingMission([countsAround])], [0]);
+    const missions = [
+      goalMission({ ...near, ...atGroup }),
+      firingMission([countsAround]),
+      goalMission({ ...near, ...atGroup, negated: true }),
+    ];
+    const sim = counting(missions, [0]);
     spawn(sim, { player: OWNER });
     sim.run(LOAD_PASS);
-    expect(missionRecords(sim.world)[0]?.evaluated).toBe(false);
+    // „Not near the group” holds of a group that is nowhere, as it does of one far away.
+    expect(missionRecords(sim.world).map(({ evaluated }) => evaluated)).toEqual([false, true, true]);
     expect(missionCounters(sim.world)).toEqual([0]);
   });
 

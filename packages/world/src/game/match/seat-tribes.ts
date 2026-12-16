@@ -167,9 +167,12 @@ function seatedMapScript(
   };
 }
 
-/** A spawn line's thing: its seat, its id and its point. */
-function spawned(player: number, missionId: number, at: FlowingThing['at']): FlowingThing {
-  return { owner: player, missionId, at };
+/** A spawn line's thing: its seat, its id and its point, none for a point that moves. */
+function spawned(
+  op: Pick<Extract<MissionResultOp, { opcode: 'SetHuman' }>, 'player' | 'point' | 'at'>,
+  missionId: number,
+): FlowingThing {
+  return { owner: op.player, missionId, at: op.at === undefined ? op.point : undefined };
 }
 
 /** A resolved spawn line takes the tribe its thing will end with; any other line naming a player and a
@@ -179,16 +182,16 @@ function seatedResult(op: MissionResultOp, remap: SeatTribeRemap): MissionResult
     case 'SetHuman':
     case 'SetHumanX': {
       const person = seatedPerson(op.pinned, op.hero);
-      const tribe = remap.human(spawned(op.player, op.humanId, op.point), person, op.tribe);
+      const tribe = remap.human(spawned(op, op.humanId), person, op.tribe);
       return tribe === op.tribe ? op : { ...op, tribe };
     }
     case 'SetVehicle': {
-      const tribe = remap.vehicle(spawned(op.player, op.vehicleId, op.point), op.tribe);
+      const tribe = remap.vehicle(spawned(op, op.vehicleId), op.tribe);
       return tribe === op.tribe ? op : { ...op, tribe };
     }
     case 'SetHouse': {
       const house = op.houseName;
-      const look = remap.building(spawned(op.player, op.objectId, op.point), house.look);
+      const look = remap.building(spawned(op, op.objectId), house.look);
       return look === house.look ? op : { ...op, houseName: { ...house, look } };
     }
     default:

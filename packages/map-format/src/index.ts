@@ -315,7 +315,7 @@ export {
   type NumberSourceKind,
   numberSourceOf,
 } from './script/numbers.js';
-export { followingPlaces, movedPlaces } from './script/places.js';
+export { followingPlaces, movedPlaces, plannedPlaces } from './script/places.js';
 export {
   type DecodedTerrain,
   decodeTerrain,

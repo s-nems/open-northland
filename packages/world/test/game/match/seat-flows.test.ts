@@ -116,6 +116,19 @@ describe('seatFlows', () => {
     expect(flowOf(flows, 'human', { owner: 4, at: { hx: 90, hy: 90 } }, VIKING)).toEqual(CHANGE);
   });
 
+  it('stages nothing for an area that moves, which has no place before the game', () => {
+    const authored = script(line('ChangePlayerIdInArea', 6, 0, 40, 40, 3));
+    const follows = {
+      at: [{ params: ['point'], kind: 'group', group: 9, groupKind: 'people' }],
+    } as const;
+    const missions = authored.missions.map((mission) => ({
+      ...mission,
+      results: mission.results.map((op) => ({ ...op, ...follows })),
+    }));
+    const flows = seatFlows({ seats: SEATS }, { ...authored, missions } as LoweredMapScript);
+    expect(flowOf(flows, 'house', { owner: 6, at: { hx: 41, hy: 40 } }, VIKING)).toBeUndefined();
+  });
+
   it("hands each thing to the first re-tribed seat of its own people, a computer seat's included", () => {
     const BYZANTINE = 3;
     const computer = (player: number, tribe: number): SessionSeat => ({

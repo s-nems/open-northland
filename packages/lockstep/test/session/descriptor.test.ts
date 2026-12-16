@@ -229,6 +229,21 @@ describe('game session descriptor', () => {
     }
   });
 
+  it('reads what was picked of the map’s options, and refuses what no map could offer', () => {
+    const options = { ct1: 2, sc3: -1 };
+    expect(roundTrip(session({ options })).options).toEqual(options);
+    const many = Object.fromEntries(Array.from({ length: 17 }, (_, at) => [`ct${at}`, 0]));
+    for (const refused of [
+      { x1: 2 },
+      JSON.parse('{"__proto__":1}'),
+      { ct1: 1.5 },
+      { ct1: 2 ** 31 },
+      many,
+      [1],
+    ])
+      expect(() => parseGameSession({ ...session(), options: refused })).toThrow(/options/);
+  });
+
   it('reads the roster the way the entry consumes it', () => {
     const colourOf = seatColourOf(session());
     expect(colourOf(1)).toBe(4);

@@ -10,6 +10,7 @@ export const slots = {
   numberSources: '或取自遊戲的數值，在規則執行時讀取',
   placeFollows: '跟隨群組，會自行移動',
   placeMoved: '有規則會移動它',
+  placePlanned: '電腦計劃需要它固定不動',
   leaveOut: '從句子中去掉這一部分',
   controls: { human: '真人', computer: '電腦', none: '已關閉' },
   noSeats: '地圖還沒有玩家。',

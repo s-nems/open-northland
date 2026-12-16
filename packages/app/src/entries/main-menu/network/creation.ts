@@ -13,6 +13,7 @@ import type { ComputerDifficulty, SessionSeat } from '@open-northland/lockstep';
 import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
+import { roomMapOptions } from '@open-northland/world/game/match/map-options';
 import { ROOM_ALLIED_VISION, withMapOreYield } from '@open-northland/world/game/match/session-rules';
 import {
   DEFAULT_SESSION_SPEED,
@@ -100,7 +101,7 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
     world,
     seed: save?.header.seed ?? drawSessionSeed(),
     rules,
-    ...(save === null ? {} : savedMapOptions(save)),
+    ...(save === null ? roomMapOptions(script, params) : savedMapOptions(save)),
     speed: savedSession?.descriptor.speed ?? DEFAULT_SESSION_SPEED,
     kickedSeatMode: 'idle',
     // An installed catalogue map is announced by reference, so members fetch it from the catalogue.

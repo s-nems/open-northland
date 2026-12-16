@@ -1,3 +1,4 @@
+import { computerReferences } from './computer.js';
 import type { ScriptDocument } from './document.js';
 
 type ScriptPlaces = Pick<ScriptDocument, 'places' | 'folders'>;
@@ -14,4 +15,13 @@ export function movedPlaces({ folders }: Pick<ScriptPlaces, 'folders'>): Readonl
     for (const { actions } of rules)
       for (const line of actions) if (line.kind === 'movePlace' && line.place !== null) moved.add(line.place);
   return moved;
+}
+
+/** The places a computer plan of `script` names, by id, which stay where they are. */
+export function plannedPlaces({ computer }: Pick<ScriptDocument, 'computer'>): ReadonlySet<string> {
+  const planned = new Set<string>();
+  for (const seat of computer)
+    for (const { names, value } of computerReferences(seat))
+      if (names === 'place' && typeof value === 'string') planned.add(value);
+  return planned;
 }

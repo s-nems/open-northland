@@ -6,6 +6,7 @@ import {
   initialMapOptions,
   mapOptionsParam,
   optionCounterStarts,
+  roomMapOptions,
   writeMapOptionsParam,
 } from '../../../src/game/match/map-options.js';
 
@@ -35,6 +36,15 @@ describe('the options of a map', () => {
     expect(initialMapOptions(options, { ct1: 2, ct8: 1 })).toEqual({ ct1: 2 });
     expect(initialMapOptions(options, { ct1: 9 })).toEqual({ ct1: 0 });
     expect(initialMapOptions([], { ct1: 2 })).toBeUndefined();
+  });
+
+  it('are written into a new room, so the game starts at what the room shows', () => {
+    const named = { ...script, counters: [7, 9] };
+    expect(roomMapOptions(named, new URLSearchParams())).toEqual({ options: { ct1: 0 } });
+    expect(roomMapOptions(script, new URLSearchParams({ options: 'ct1:2' }))).toEqual({
+      options: { ct1: 2 },
+    });
+    expect(roomMapOptions(null, new URLSearchParams())).toEqual({});
   });
 
   it('are as many in a session as a map may give', () => {

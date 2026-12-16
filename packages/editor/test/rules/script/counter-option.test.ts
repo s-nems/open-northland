@@ -2,11 +2,7 @@ import { ScriptDocument, type TextId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { scopeOf } from '../../../src/model/index.js';
-import {
-  proposedOption,
-  setCounterOption,
-  writeCounterOption,
-} from '../../../src/rules/script/counter-option.js';
+import { proposedOption, writeCounterOption } from '../../../src/rules/script/counter-option.js';
 import { listedCounters, unshareCounter } from '../../../src/rules/script/counters.js';
 import { commitScriptAndTextsEdit, commitScriptEdits } from '../../../src/rules/script/edit.js';
 import { textUses } from '../../../src/texts/uses.js';
@@ -25,11 +21,7 @@ function withOption() {
   if (counter === undefined) throw new Error('the script shares a counter');
   const draft = proposedOption(counter, 'Potwory', (number) => `Wybór ${number}`);
   const { language } = model.meta;
-  commitScriptAndTextsEdit(
-    model,
-    history,
-    writeCounterOption(model.main.script, model.main.texts, 'sc1', language, draft),
-  );
+  commitScriptAndTextsEdit(model, history, writeCounterOption(model.main, 'sc1', language, draft));
   const option = model.main.script.sharedCounters?.[0]?.option;
   if (option === undefined) throw new Error('the option is written');
   const words = (id: TextId) => model.main.texts.texts[id]?.[language];
@@ -52,7 +44,7 @@ describe('the option of a counter', () => {
 
   it('keeps its other texts as one is typed again', () => {
     const { model, option, words } = withOption();
-    const edit = writeCounterOption(model.main.script, model.main.texts, 'sc1', model.meta.language, {
+    const edit = writeCounterOption(model.main, 'sc1', model.meta.language, {
       ...option,
       title: { id: option.title, words: 'Siła potworów' },
     });
@@ -71,8 +63,17 @@ describe('the option of a counter', () => {
     expect(listedCounters(model.main.script).some((each) => each.option === option)).toBe(false);
   });
 
-  it('goes whole', () => {
-    const { model, counter } = withOption();
-    expect(setCounterOption(model.main.script, 'sc1', null).script.sharedCounters).toEqual([counter]);
+  it('takes the texts nothing else names with it, a choice’s alone or all of them', () => {
+    const { model, option, counter } = withOption();
+    const { language } = model.meta;
+    const [first, second] = option.choices;
+    if (first === undefined || second === undefined) throw new Error('two choices are proposed');
+    // The title's text stays, as the choice left names it too.
+    const shared = { title: option.title, choices: [{ value: 1, title: option.title }, second] };
+    const fewer = writeCounterOption(model.main, 'sc1', language, shared);
+    expect([...fewer.records].map(([id, { after }]) => [id, after])).toEqual([[first.title, undefined]]);
+    const none = writeCounterOption(model.main, 'sc1', language, null);
+    expect(none.script.sharedCounters).toEqual([counter]);
+    expect([...none.records.keys()]).toEqual([option.title, first.title, second.title]);
   });
 });

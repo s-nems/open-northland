@@ -1,4 +1,4 @@
-import { MissionState } from '../components/index.js';
+import { MISSION_STATE } from '../components/index.js';
 import { isPlainRecord } from '../core/plain-value.js';
 import type { ComponentSection, SaveGame, SaveGameSection } from './format.js';
 
@@ -32,12 +32,12 @@ export function withMissionCounters(save: SaveGame, values: readonly number[]): 
 }
 
 function isMissionState(section: SaveGameSection): section is ComponentSection {
-  return section.id === 'component' && section.name === MissionState.name;
+  return section.id === 'component' && section.name === MISSION_STATE;
 }
 
 function countersOf(state: unknown): readonly number[] {
   const counters = isPlainRecord(state) ? state.counters : undefined;
   if (!Array.isArray(counters) || !counters.every((value) => Number.isSafeInteger(value)))
-    throw new Error(`component:${MissionState.name}: counters is no list of integers`);
+    throw new Error(`component:${MISSION_STATE}: counters is no list of integers`);
   return counters;
 }

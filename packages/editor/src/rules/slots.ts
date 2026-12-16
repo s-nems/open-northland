@@ -155,8 +155,9 @@ export type SlotPick =
       readonly kind: 'place';
       /** The kinds of place the slot takes. */
       readonly places: readonly PlaceKind[];
-      /** Which places the slot refuses: one that follows a group, or any that moves. */
-      readonly refuses?: 'following' | 'moving';
+      /** Which places the slot refuses: one that may not be moved, as it follows a group or a computer plan
+       *  names it, or any that moves. */
+      readonly refuses?: 'fixed' | 'moving';
       readonly named: 'wholeMap' | 'clear' | 'anywhere' | 'everywhere' | null;
     }
   // A closed choice of more than two values in field `field`, each entry the sentence its value reads.
@@ -292,7 +293,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'square':
       return { kind: 'place', places: [field.value], named: null };
     case 'movedPlace':
-      return { kind: 'place', places: ['point', 'area'], named: null, refuses: 'following' };
+      return { kind: 'place', places: ['point', 'area'], named: null, refuses: 'fixed' };
     case 'pointOrClear':
       return { kind: 'place', places: ['point'], named: 'clear' };
     case 'pointOrAnywhere':

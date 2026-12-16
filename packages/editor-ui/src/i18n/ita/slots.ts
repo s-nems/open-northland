@@ -10,6 +10,7 @@ export const slots = {
   numberSources: 'Oppure un numero della partita, letto quando la regola agisce',
   placeFollows: 'segue un gruppo, quindi si sposta da solo',
   placeMoved: 'una regola lo sposta',
+  placePlanned: 'un piano del computer lo vuole fermo',
   leaveOut: 'Togli questa parte dalla frase',
   controls: { human: 'umano', computer: 'computer', none: 'chiuso' },
   noSeats: 'La mappa non ha ancora giocatori.',

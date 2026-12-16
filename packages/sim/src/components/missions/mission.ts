@@ -114,8 +114,11 @@ export interface MovedPlace {
   hy: number;
 }
 
+/** The component's name, by which a save names its section. */
+export const MISSION_STATE = 'MissionState';
+
 const missionState = defineWorldSingleton<MissionStateValue>(
-  'MissionState',
+  MISSION_STATE,
   'players',
   () => ({
     loadTick: 0,
@@ -127,7 +130,7 @@ const missionState = defineWorldSingleton<MissionStateValue>(
 
 /** The per-mission state of the world's script, materialized on the mission system's first tick and
  *  saved and hashed from there on. Absent for every world that runs no script. */
-export const MissionState: Component<MissionStateValue> = missionState.component;
+const MissionState: Component<MissionStateValue> = missionState.component;
 
 /** The script clock at load: missions active from the start carry it as their activation. */
 export const MISSION_LOAD_CLOCK = 1;

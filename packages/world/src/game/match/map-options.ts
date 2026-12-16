@@ -49,6 +49,24 @@ export interface OfferedOption {
   readonly choices: readonly { readonly value: number }[];
 }
 
+/** The options of a lowered script as a menu reads them, its opening value the one the map index gives. */
+export function scriptOptions(script: LoweredMapScript | null): readonly OfferedOption[] {
+  return (script?.options ?? []).flatMap(({ counter, index, values }) => {
+    const start = script?.counters?.[index];
+    const initial = start !== undefined && values.includes(start) ? start : values[0];
+    return initial === undefined ? [] : [{ counter, initial, choices: values.map((value) => ({ value })) }];
+  });
+}
+
+/** The choices a room opens with, written into its settings so the game starts at what the room shows. */
+export function roomMapOptions(
+  script: LoweredMapScript | null,
+  params: URLSearchParams,
+): { readonly options?: MapOptionChoices } {
+  const options = initialMapOptions(scriptOptions(script), mapOptionsParam(params));
+  return options === undefined ? {} : { options };
+}
+
 /** The choices a menu opens with: `kept` where the map offers it, else the author's own. */
 export function initialMapOptions(
   options: readonly OfferedOption[],

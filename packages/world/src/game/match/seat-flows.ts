@@ -169,6 +169,8 @@ function handAreas(flows: FlowBuilder, lines: readonly MissionResult[]): void {
   };
   const ALL: readonly FlowKind[] = ['human', 'house', 'vehicle'];
   for (const op of lines) {
+    // An area that moves has no place before the game, so its handover decides for itself.
+    if (op.at !== undefined) continue;
     switch (op.opcode) {
       case 'ChangePlayerIdInArea':
         add(op.player, ALL, op.point, op.range, seatsOf(flows.seats.get(op.otherPlayer)));

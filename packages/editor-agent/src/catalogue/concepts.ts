@@ -84,7 +84,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'A point or an area with "follows": "<group id>" stands where that group stands each time a line reads it, so an action can happen round a walking hero; movePlace puts a point or an area where a group stands now and leaves it there, so a later rule can act where something happened.',
       facts: [
         'A group stands where its member longest on the map stands, a carried one where its carrier is.',
-        'While the group has no member on the map, a condition on its place does not hold and an action on it does nothing.',
+        'While the group has no member on the map, a condition on its place does not hold (under not it does) and an action on it does nothing.',
         "What an action made stays where it ran. A computer seat's plan takes only places that stay, and movePlace only places that follow no group.",
       ],
       terms: ['follow', 'moving', 'position', 'coordinates', 'where', 'hero', 'remember', 'place', 'x', 'y'],

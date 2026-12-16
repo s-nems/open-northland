@@ -10,6 +10,7 @@ export const slots = {
   numberSources: '或取自游戏的数值，在规则运行时读取',
   placeFollows: '跟随群组，会自行移动',
   placeMoved: '有规则会移动它',
+  placePlanned: '电脑计划需要它固定不动',
   leaveOut: '从句子中去掉这一部分',
   controls: { human: '人类', computer: '电脑', none: '已关闭' },
   noSeats: '地图还没有玩家。',

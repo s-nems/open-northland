@@ -41,6 +41,7 @@ import {
   idNumber,
   movedPlaces,
   type Place,
+  plannedPlaces,
   type ScriptDocument,
   storedIn,
   UNARMED_FIGURE_LINES,
@@ -266,15 +267,18 @@ function places(source: ChoiceSource, { places: kinds, named, refuses }: PlacePi
   const { slots } = source.words;
   const following = refuses === undefined ? NO_PLACES : followingPlaces(source.script);
   const moved = refuses === 'moving' ? movedPlaces(source.script) : NO_PLACES;
+  const planned = refuses === 'fixed' ? plannedPlaces(source.script) : NO_PLACES;
   const listed: SlotChoice[] = source.script.places
     .filter((place) => kinds.includes(place.kind))
     .map((place) => {
       const where = placeWhere(place, source);
       const refused = following.has(place.id)
         ? slots.placeFollows
-        : refuses === 'moving' && moved.has(place.id)
+        : moved.has(place.id)
           ? slots.placeMoved
-          : undefined;
+          : planned.has(place.id)
+            ? slots.placePlanned
+            : undefined;
       return {
         ...(place.label === undefined
           ? { label: where }
