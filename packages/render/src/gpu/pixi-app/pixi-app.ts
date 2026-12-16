@@ -9,6 +9,28 @@ import { registerWrittenPageUploader } from '../textures/written-page-source.js'
 import { holdGcClockToWholeMilliseconds } from './gc-clock.js';
 import { inheritParentGroupUniforms } from './inherited-group-uniforms.js';
 
+const POWER_PREFERENCE = 'high-performance';
+
+/** What Pixi asks of the context it opens itself for an opaque, unantialiased renderer. */
+const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
+  alpha: false,
+  premultipliedAlpha: true,
+  antialias: false,
+  stencil: true,
+  powerPreference: POWER_PREFERENCE,
+};
+
+/**
+ * `canvas`'s context, throwing when it is lost: Pixi halves its shader probe until one compiles, which
+ * on a lost context never ends. A canvas answers every request with its first context, so one whose
+ * renderer was destroyed stays lost. Null without WebGL 2, which Pixi then falls back from itself.
+ */
+function usableContext(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
+  const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+  if (gl?.isContextLost()) throw new Error('the canvas has lost its WebGL context');
+  return gl;
+}
+
 /**
  * The shared one-time GPU options. WebGL preference and antialias-off cut cross-machine pixel variance.
  * `resolution: 1` + `autoDensity: false` keep the backing store in CSS pixels, so one world pixel is one
@@ -23,7 +45,7 @@ const APP_OPTIONS = {
   background: 0x000000,
   antialias: false,
   // A request for a dual-GPU machine's discrete adapter; Chrome on Windows decides by its own rules.
-  powerPreference: 'high-performance',
+  powerPreference: POWER_PREFERENCE,
   preference: 'webgl',
   autoDensity: false,
   resolution: 1,
@@ -50,7 +72,7 @@ export async function createPixiApp(
   registerRecolouredPageUploader();
   registerGroundPageArrayUploader();
   const app = new Application();
-  await app.init({ canvas, width, height, ...APP_OPTIONS });
+  await app.init({ canvas, context: usableContext(canvas), width, height, ...APP_OPTIONS });
   inheritParentGroupUniforms(app.renderer);
   holdGcClockToWholeMilliseconds(app.renderer);
   enableShaderExtensions(app.renderer);
@@ -222,6 +244,7 @@ export async function createWindowPixiApp(
   const app = new Application();
   await app.init({
     canvas,
+    context: usableContext(canvas),
     // `resizeTo` already sizes the renderer during init; these guard against that ever becoming deferred.
     width: window.innerWidth,
     height: window.innerHeight,

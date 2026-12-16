@@ -19,10 +19,14 @@ let cursorConfineInstalled = false;
 /** Leaves the running entry for the one `search` names. */
 export type LaunchEntry = (search: string) => void;
 
-function gameCanvas(): HTMLCanvasElement {
+/** A canvas no renderer has drawn on, in place of the last entry's. An entry that halted or failed
+ *  before its view stood leaves its canvas behind, whose WebGL context went with the renderer for good. */
+function freshGameCanvas(): HTMLCanvasElement {
   const canvas = document.getElementById('game');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('missing #game canvas');
-  return canvas;
+  const fresh = canvas.cloneNode(false) as HTMLCanvasElement;
+  canvas.replaceWith(fresh);
+  return fresh;
 }
 
 /** `locale`'s original tribe names. They are optional: a failed load keeps the authored ones and never
@@ -36,7 +40,7 @@ function loadTribeNames(locale: Locale): Promise<NameOverlay> {
     });
 }
 
-/** Boots the entry `params` selects into the shared canvas. */
+/** Boots the entry `params` selects into a fresh game canvas. */
 export async function runEntry(
   params: URLSearchParams,
   // Runs once the entry's module is in and before it draws, so the screen it replaces holds the frame
@@ -74,7 +78,7 @@ export async function runEntry(
     installNameOverlay(locale, tribeNames);
     guardEntry(route.id);
     guarded = true;
-    await run(gameCanvas(), params);
+    await run(freshGameCanvas(), params);
   } catch (err) {
     // A boot that throws never reaches its own `finish()`, so the progress card would sit there for
     // good, covering the crash banner.

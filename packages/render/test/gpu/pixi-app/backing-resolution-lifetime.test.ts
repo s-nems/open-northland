@@ -1,6 +1,6 @@
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
 
-const mocks = { resize: vi.fn(), destroys: [] as Array<{ destroy(): void }> };
+const mocks = { init: vi.fn(), resize: vi.fn(), destroys: [] as Array<{ destroy(): void }> };
 class FakeApplication {
   renderer = {
     resolution: 1,
@@ -9,7 +9,13 @@ class FakeApplication {
     renderPipes: { renderGroup: { execute: () => undefined } },
     gc: { now: 0 },
   };
-  async init() {}
+  async init() {
+    mocks.init();
+  }
+}
+
+function canvasWith(lost: boolean): HTMLCanvasElement {
+  return { getContext: () => ({ isContextLost: () => lost }) } as unknown as HTMLCanvasElement;
 }
 
 // Test files share one module registry, so a module evaluated against a fake `pixi.js` would reach
@@ -36,7 +42,7 @@ it('releases resize and DPR listeners when the renderer is destroyed', async () 
     matchMedia: vi.fn(() => media),
   });
   vi.stubGlobal('window', win);
-  await createWindowPixiApp({} as HTMLCanvasElement);
+  await createWindowPixiApp(canvasWith(false));
   win.dispatchEvent(new Event('resize'));
   expect(mocks.resize).toHaveBeenCalledOnce();
   for (const hook of mocks.destroys) hook.destroy();
@@ -44,4 +50,11 @@ it('releases resize and DPR listeners when the renderer is destroyed', async () 
   media.dispatchEvent(new Event('change'));
   expect(mocks.resize).toHaveBeenCalledOnce();
   expect(win.matchMedia).toHaveBeenCalledOnce();
+});
+
+it('refuses a canvas whose context is lost, on which the Pixi shader probe never ends', async () => {
+  mocks.init.mockClear();
+  vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600, devicePixelRatio: 1 });
+  await expect(createWindowPixiApp(canvasWith(true))).rejects.toThrow('lost its WebGL context');
+  expect(mocks.init).not.toHaveBeenCalled();
 });
