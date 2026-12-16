@@ -85,6 +85,12 @@ export const itNetwork = {
   saveInvalid: 'Questo salvataggio non può essere usato per questa mappa multiplayer.',
   mapFilesDamaged:
     'Nella tua copia di questa mappa un file manca o è danneggiato: la stanza invierà la mappa senza immagini e registrazioni.',
+  mapFilmsDamaged:
+    'Nella tua copia di questa mappa un video manca o è danneggiato: la stanza invierà la mappa senza quel video.',
+  mapFilmsTooLarge:
+    'Non tutti i video di questa mappa rientrano in ciò che la stanza può inviare: chi riceve la mappa dalla stanza giocherà senza quelli che non rientrano.',
+  mapFilmsNotReceived:
+    'La mappa della stanza è arrivata senza alcuni o tutti i suoi video: in questa partita non li vedrai.',
   mapNotDelivered: 'Il creatore della stanza non ha inviato la mappa entro {minutes} minuti.',
   missingMap: 'Questa mappa non è disponibile. Il creatore può inviare solo mappe degli utenti e delle mod.',
   mapLostOnReturn: 'Questo browser non ha più la mappa della stanza e la stanza non può inviarla.',

@@ -2,7 +2,8 @@ import { gzipSync } from 'node:zlib';
 import { bytesToBase64 } from '@open-northland/data';
 import { encodeTerrain, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { heldMapAssets } from '../../src/transfer/documents.js';
+import { webmFilm } from '../../../formats/test/fixtures/webm.js';
+import { heldMapAssets, missingFilms } from '../../src/transfer/documents.js';
 import {
   decodeMapTransfer,
   deliveredMapFiles,
@@ -19,6 +20,8 @@ import {
   FILES,
   file,
   filesMeta,
+  filmAsset,
+  filmOf,
   islandHandle as handle,
   MAP,
   ORIGIN as origin,
@@ -30,6 +33,8 @@ import {
   recordingAsset,
   SCRIPT,
   storedMap,
+  subtitlesAsset,
+  subtitlesOf,
   wire,
 } from '../support/map-envelope.js';
 import { silentOggOpus } from '../support/ogg-opus.js';
@@ -137,7 +142,12 @@ describe('verified map documents and bounded transfer', () => {
     ]) {
       await expect(decodeMapTransfer(wire(value), expected())).rejects.toThrow();
     }
-    for (const header of [{ version: 7 }, { version: 9 }, { magic: [0x7b, 0x22, 0x76, 0x65] }, { length: 1 }])
+    for (const header of [
+      { version: 8 },
+      { version: 10 },
+      { magic: [0x7b, 0x22, 0x76, 0x65] },
+      { length: 1 },
+    ])
       await expect(decodeMapTransfer(wire(documents(), [], header), expected())).rejects.toThrow();
     const plain = bytesToBase64(payload(documents()));
     await expect(decodeMapTransfer(plain, expected())).rejects.toThrow(/not gzip/);
@@ -223,7 +233,7 @@ describe("a room envelope's asset files", () => {
       const local = await loadVerifiedMapDocuments('island', storedMap(filesMeta(listing), stored));
       if (local === null) throw new Error('no local map');
       const heard: unknown[] = [];
-      const blob = await encodeMapTransfer(local, origin, { filesLeftOut: (reason) => heard.push(reason) });
+      const blob = await encodeMapTransfer(local, origin, { leftOut: (left) => heard.push(left.leftOut) });
       expect(heard).toEqual([{ kind: 'damaged', problem: 'assets do not match their listing' }]);
       const received = await decodeMapTransfer(blob, expected());
       expect(readVerifiedMapDocuments(received).meta?.assets).toEqual(listing);
@@ -337,5 +347,117 @@ describe("a room envelope's asset files", () => {
     await expect(decodeMapTransfer(forged, { ...expected(), fingerprint: 'e'.repeat(64) })).rejects.toThrow(
       /fingerprint/,
     );
+  });
+});
+
+describe("a room envelope's films", () => {
+  const FILM = filmOf(4096, 1);
+  const SECOND = filmOf(5000, 2);
+  const VTT = subtitlesOf('Wyspa');
+  const film = filmAsset(FILM, PICTURE, { pol: VTT });
+  const second = filmAsset(SECOND, PICTURE);
+  // The films listed among the other files, which travel ahead of them.
+  const listing = [pictureAsset(PICTURE), film, subtitlesAsset(VTT), second, recordingAsset(RECORDING)];
+  const stored = [
+    { asset: pictureAsset(PICTURE), bytes: PICTURE },
+    { asset: film, bytes: FILM },
+    { asset: subtitlesAsset(VTT), bytes: VTT },
+    { asset: second, bytes: SECOND },
+    { asset: recordingAsset(RECORDING), bytes: RECORDING },
+  ];
+  const others = [file(PICTURE), file(VTT), file(RECORDING)];
+
+  it('carries every film that fits after the other files, in listing order', async () => {
+    const local = await loadVerifiedMapDocuments('island', storedMap(filesMeta(listing), stored));
+    if (local === null) throw new Error('no local map');
+    const heard: unknown[] = [];
+    const blob = await encodeMapTransfer(local, origin, { leftOut: (left) => heard.push(left) });
+    expect(heard).toEqual([]);
+    // The receiver takes the films only after the other files.
+    const received = await decodeMapTransfer(blob, expected());
+    expect([...((await heldMapAssets(received))?.keys() ?? [])]).toEqual(listing.map((asset) => asset.id));
+    expect(missingFilms(received)).toEqual([]);
+    expect(await bytesAt(deliveredMapFiles(received), `/maps/island.asset-${film.id}.webm`)).toEqual(FILM);
+  });
+
+  it('leaves a damaged or missing film behind alone, and a copy without it sends the rest again', async () => {
+    const damaged = FILM.map((byte, at) => (at === FILM.length - 1 ? byte ^ 1 : byte));
+    const withoutSecond = stored
+      .filter((each) => each.asset !== second)
+      .map((each) => (each.asset === film ? { ...each, bytes: damaged } : each));
+    const local = await loadVerifiedMapDocuments('island', storedMap(filesMeta(listing), withoutSecond));
+    if (local === null) throw new Error('no local map');
+    const heard: unknown[] = [];
+    const blob = await encodeMapTransfer(local, origin, { leftOut: (left) => heard.push(left) });
+    const films = [
+      { id: film.id, reason: 'damaged' },
+      { id: second.id, reason: 'damaged' },
+    ];
+    expect(heard).toEqual([{ leftOut: null, filmsLeftOut: films }]);
+    const received = await decodeMapTransfer(blob, expected());
+    expect(missingFilms(received)).toEqual([film.id, second.id]);
+    expect(received.fingerprint).toBe(local.fingerprint);
+    const files = deliveredMapFiles(received);
+    expect(await bytesAt(files, `/maps/island.asset-${pictureAsset(PICTURE).id}.png`)).toEqual(PICTURE);
+    expect(await bytesAt(files, `/maps/island.asset-${film.id}.webm`)).toBeNull();
+    // The member who received it hosts it again: the rest travels, the films are said to be missing.
+    heard.length = 0;
+    const again = await decodeMapTransfer(
+      await encodeMapTransfer(received, origin, { leftOut: (left) => heard.push(left) }),
+      expected(),
+    );
+    expect(heard).toEqual([{ leftOut: null, filmsLeftOut: films }]);
+    expect(new Set((await heldMapAssets(again))?.keys())).toEqual(new Set(others.map((each) => each.id)));
+  });
+
+  it('says every film stays behind with the files when a file but a film is damaged', async () => {
+    const local = await loadVerifiedMapDocuments(
+      'island',
+      storedMap(
+        filesMeta(listing),
+        stored.filter((each) => each.bytes !== RECORDING),
+      ),
+    );
+    if (local === null) throw new Error('no local map');
+    const heard: unknown[] = [];
+    const received = await decodeMapTransfer(
+      await encodeMapTransfer(local, origin, { leftOut: (left) => heard.push(left) }),
+      expected(),
+    );
+    expect(heard).toEqual([
+      {
+        leftOut: { kind: 'damaged', problem: 'assets do not match their listing' },
+        filmsLeftOut: [
+          { id: film.id, reason: 'withFiles' },
+          { id: second.id, reason: 'withFiles' },
+        ],
+      },
+    ]);
+    expect(deliveredMapFiles(received)).toBeNull();
+    expect(missingFilms(received)).toEqual([film.id, second.id]);
+  });
+
+  it('accepts any films in order after every other file, and refuses anything else missing or out of place', async () => {
+    const [filmFile, secondFile] = [file(FILM), file(SECOND)];
+    for (const films of [[], [filmFile], [secondFile], [filmFile, secondFile]]) {
+      const received = await decodeMapTransfer(withFiles(listing, [...others, ...films]), expected());
+      expect(missingFilms(received)).toHaveLength(2 - films.length);
+    }
+    const refusals: [Parameters<typeof withFiles>[1], RegExp][] = [
+      [[...others, secondFile, filmFile], /order/],
+      [[filmFile, ...others], /order/],
+      [[file(PICTURE), file(RECORDING), filmFile], /order/],
+      [[file(PICTURE), file(VTT)], /match their listing/],
+      [[...others, filmFile, filmFile], /twice/],
+      [[...others, file(filmOf(4096, 3))], /does not list/],
+      [[...others, { ...filmFile, length: FILM.length + 1 }], /listed length/],
+      [[...others, file(filmOf(FILM.length, 4), film.id)], /match their listing/],
+    ];
+    for (const [files, refusal] of refusals)
+      await expect(decodeMapTransfer(withFiles(listing, files), expected())).rejects.toThrow(refusal);
+    const wide = webmFilm({ width: 1280, height: 720 });
+    await expect(
+      decodeMapTransfer(withFiles([filmAsset(wide, PICTURE)], [file(wide)]), expected()),
+    ).rejects.toThrow(/film the game does not play/);
   });
 });

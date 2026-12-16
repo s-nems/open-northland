@@ -16,10 +16,12 @@ import {
   decodeMapTransfer,
   encodeMapTransfer,
   isDeliverableMapOrigin,
+  type LeftOut,
   mapDeliveryAllowed,
 } from './codec.js';
 import {
   loadVerifiedMapDocuments,
+  missingFilms,
   readVerifiedMapDocuments,
   type VerifiedMapDocuments,
 } from './documents.js';
@@ -62,6 +64,24 @@ export class MapFilesDamagedError extends Error {
     super(`The room's map ${problem}; it goes without its files`);
     this.name = 'MapFilesDamagedError';
   }
+}
+
+/** Films of the room's map that do not reach a member, while the game starts all the same: the
+ *  creator's copy of one is damaged or missing, they find no room within the relay limit, or this
+ *  member's copy came without them. */
+export class MapFilmsLeftOutError extends Error {
+  constructor(readonly reason: 'damaged' | 'tooLarge' | 'notReceived') {
+    super(`Films of the room's map stay behind: ${reason}`);
+    this.name = 'MapFilmsLeftOutError';
+  }
+}
+
+/** What the creator hears of the files its upload left behind: a damaged file but a film leaves them
+ *  all, which says enough; else a damaged film before films too large to travel. */
+function leftOutError({ leftOut, filmsLeftOut }: LeftOut): Error | null {
+  if (leftOut?.kind === 'damaged') return new MapFilesDamagedError(leftOut.problem);
+  if (filmsLeftOut.some((film) => film.reason === 'damaged')) return new MapFilmsLeftOutError('damaged');
+  return filmsLeftOut.length > 0 ? new MapFilmsLeftOutError('tooLarge') : null;
 }
 
 /** The room's creator sent no map within `MAP_DELIVERY_PATIENCE_MS` of this member's first ask. */
@@ -114,9 +134,11 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   let uploaded = false;
   /** The first member who asked for the map before this load's documents went up. */
   let asker: string | null = null;
-  /** What the creator uploaded in this room: the map's fingerprint, and whether nothing was left out.
-   *  It outlives a load, so „Sprawdź pliki ponownie” sends no second copy the relay already keeps. */
-  let sent: { readonly roomId: string; readonly fingerprint: string; readonly whole: boolean } | null = null;
+  /** What the creator uploaded in this room: the map's fingerprint, and whether no file of its copy
+   *  was left behind damaged. It outlives a load, so „Sprawdź pliki ponownie” sends no second copy the
+   *  relay already keeps unless a repaired file could now go with it. */
+  let sent: { readonly roomId: string; readonly fingerprint: string; readonly undamaged: boolean } | null =
+    null;
   /** The relay refused a copy for a member who had left: from then on the creator deposits, which the
    *  relay cannot refuse, so a member who joins, asks and leaves again costs it no further upload. */
   let depositOnly = false;
@@ -136,6 +158,10 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   }
   const reportError = (error: unknown) =>
     options.onError(error instanceof Error ? error : new Error(String(error)));
+  /** Tells a member whose copy came from the room, now or kept from an earlier room, without films. */
+  function reportMissingFilms(handle: VerifiedMapDocuments): void {
+    if (missingFilms(handle).length > 0) reportError(new MapFilmsLeftOutError('notReceived'));
+  }
   function expectedFingerprint(): string | null {
     return room?.members.find((member) => member.nick === room?.creator)?.compatibility?.map ?? null;
   }
@@ -212,7 +238,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     uploaded = true;
     const roomId = room.id;
     const fingerprint = documents.fingerprint;
-    if (sent?.roomId === roomId && sent.fingerprint === fingerprint && sent.whole) return;
+    if (sent?.roomId === roomId && sent.fingerprint === fingerprint && sent.undamaged) return;
     const to =
       !depositOnly && room.members.some((member) => member.nick === asker && member.connected)
         ? (asker ?? options.client.nick)
@@ -220,21 +246,23 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     const encoded = documents;
     const active = generation;
     const current = () => !disposed && generation === active;
-    let whole = true;
+    let undamaged = true;
     encodeMapTransfer(
       encoded,
       { kind: deliveryOrigin },
       {
         ...(options.envelopes === undefined ? {} : { envelopes: options.envelopes }),
-        filesLeftOut: (reason) => {
-          whole = false;
-          if (reason.kind === 'damaged' && current()) reportError(new MapFilesDamagedError(reason.problem));
+        leftOut: (left) => {
+          undamaged =
+            left.leftOut?.kind !== 'damaged' && left.filmsLeftOut.every((film) => film.reason !== 'damaged');
+          const error = leftOutError(left);
+          if (error !== null && current()) reportError(error);
         },
       },
     ).then(
       (bytes) => {
         if (!current() || documents !== encoded || room?.state !== 'lobby') return;
-        sent = { roomId, fingerprint, whole };
+        sent = { roomId, fingerprint, undamaged };
         options.client.sendBlob({ type: 'map', to, tick: null, bytes });
       },
       (error: unknown) => {
@@ -337,6 +365,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       }
       documents = resolved;
       loaded = true;
+      if (!creator && resolved !== null) reportMissingFilms(resolved);
       options.onVerified(resolved);
       requestMissing();
       upload();
@@ -448,7 +477,9 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
             if (!current() || documents !== null) return;
             documents = handle;
             await (options.cacheWrite ?? persistVerifiedMap)(handle, allowedOrigin, message.bytes);
-            if (current() && documents === handle) options.onVerified(handle);
+            if (!current() || documents !== handle) return;
+            reportMissingFilms(handle);
+            options.onVerified(handle);
           })
           .catch((error: unknown) => {
             if (current()) reportError(error);

@@ -2,11 +2,12 @@ import { gzipSync } from 'node:zlib';
 import { bytesToBase64 } from '@open-northland/data';
 import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES, MAX_MAP_ASSETS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { heldMapAssets } from '../../src/transfer/documents.js';
+import { heldMapAssets, missingFilms, rawVerifiedMapDocuments } from '../../src/transfer/documents.js';
 import {
   decodeMapTransfer,
   deliveredMapFiles,
   encodeMapTransfer,
+  IN_THREAD_ENVELOPES,
   loadVerifiedMapDocuments,
   MAX_MAP_TRANSFER_BYTES,
   readVerifiedMapDocuments,
@@ -18,9 +19,12 @@ import {
   expected,
   file,
   filesMeta,
+  filmAsset,
+  filmOf,
   MAP,
   ORIGIN as origin,
   PICTURE,
+  payload,
   pictureAsset,
   pictureOf,
   storedMap,
@@ -32,8 +36,9 @@ import { incompressibleText } from '../support/noise.js';
  *  1 KiB of the JSON's own keys. */
 const DOCUMENTS_JSON_BOUND = 134_218_752;
 /** The most bytes a received envelope inflates to, computed by hand: its 12-byte header, the documents
- *  JSON at its bound, the 24 MiB of a map's files and a 20-byte header for each of 512 files. */
-const ENVELOPE_INFLATE_BOUND = 159_394_828;
+ *  JSON at its bound, the 24 MiB of a map's files but its films, the 32 MiB of films one envelope
+ *  carries and a 20-byte header for each of 512 files. */
+const ENVELOPE_INFLATE_BOUND = 192_949_260;
 /** Where a gzip member's trailer declares its inflated size (RFC 1952 ISIZE), from its end. */
 const GZIP_ISIZE_FROM_END = 4;
 /** How far past the bound a lying member inflates, more than the last chunks the trailer check sees. */
@@ -111,12 +116,57 @@ describe('a room envelope at its caps', () => {
     const local = await loadVerifiedMapDocuments('island', storedMap(meta, files, script));
     if (local === null) throw new Error('no local map');
     const heard: unknown[] = [];
-    const blob = await encodeMapTransfer(local, origin, { filesLeftOut: (reason) => heard.push(reason) });
+    const blob = await encodeMapTransfer(local, origin, { leftOut: (left) => heard.push(left.leftOut) });
     expect(heard).toEqual([{ kind: 'tooLarge' }]);
     const received = await decodeMapTransfer(blob, { ...expected(), fingerprint: local.fingerprint });
     expect(readVerifiedMapDocuments(received).meta?.assets).toHaveLength(pictures.length);
     expect(deliveredMapFiles(received)).toBeNull();
   }, 60_000);
+
+  it('sends the films that fit beside the other files in listing order, as the measure says', async () => {
+    // Films gzip cannot shrink: the first fits, the second not beside it, the third after it does.
+    const films = [filmOf(20 * MIB, 1), filmOf(20 * MIB, 2), filmOf(5 * MIB, 3)];
+    const listing = [pictureAsset(PICTURE), ...films.map((film) => filmAsset(film, PICTURE))];
+    const stored = [
+      { asset: pictureAsset(PICTURE), bytes: PICTURE },
+      ...films.map((film) => ({ asset: filmAsset(film, PICTURE), bytes: film })),
+    ];
+    const local = await loadVerifiedMapDocuments('island', storedMap(filesMeta(listing), stored));
+    if (local === null) throw new Error('no local map');
+    const [, fits, tooLarge, after] = listing;
+    if (fits === undefined || tooLarge === undefined || after === undefined) throw new Error('fixture');
+    const heard: unknown[] = [];
+    const blob = await encodeMapTransfer(local, origin, { leftOut: (left) => heard.push(left) });
+    expect(heard).toEqual([{ leftOut: null, filmsLeftOut: [{ id: tooLarge.id, reason: 'tooLarge' }] }]);
+    expect(blob.length).toBeLessThanOrEqual(Math.ceil(MAX_MAP_TRANSFER_BYTES / 3) * 4);
+    const received = await decodeMapTransfer(blob, expected());
+    expect(missingFilms(received)).toEqual([tooLarge.id]);
+    expect((await heldMapAssets(received))?.size).toBe(3);
+    const files = new Map(stored.map(({ asset, bytes }) => [asset.id, { type: asset.type, bytes }]));
+    const measure = await IN_THREAD_ENVELOPES.measure(
+      'island',
+      rawVerifiedMapDocuments(local),
+      listing,
+      files,
+    );
+    expect(measure?.filmsLeftOut).toEqual([tooLarge.id]);
+  }, 60_000);
+
+  it('reads at most the relay limit of films from one envelope before a byte of them is checked', async () => {
+    // Two films the format holds, which together pass what one envelope carries.
+    const half = 17 * MIB;
+    const ids = ['0123456789abcdef', 'fedcba9876543210'];
+    const poster = '00000000000000ff';
+    const listing = ids.map((id) => ({ id, type: 'video/webm', bytes: half, poster }) as const);
+    const zeros = new Uint8Array(half);
+    const text = payload(
+      documents({ meta: filesMeta(listing) }),
+      ids.map((id) => ({ id, bytes: zeros })),
+    );
+    await expect(decodeMapTransfer(bytesToBase64(gzipSync(text)), expected())).rejects.toThrow(
+      /exceed their size limit/,
+    );
+  }, 30_000);
 
   it('can retain a large local document while refusing its relay envelope', async () => {
     const script = wordyScriptDocument(

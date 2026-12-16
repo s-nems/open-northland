@@ -3,6 +3,7 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   assetOfSuffix,
+  assetShareOf,
   type BriefingDocument,
   decodeTerrain,
   type LoweredScript,
@@ -121,8 +122,9 @@ export function verifyMapDocuments(
   return verified(mapId, map, script, words, NO_ASSETS);
 }
 
-/** `handle` with the asset files a room `delivered` beside it, by asset id, once they are exactly the
- *  meta document's files and pass the checks of an installed map's files. Throws otherwise. */
+/** `handle` with the asset files a room `delivered` beside it, by asset id, once they are the meta
+ *  document's files, any film but no other file missing, and pass the checks of an installed map's
+ *  files. Throws otherwise. */
 export function deliveredMapAssets(
   handle: VerifiedMapDocuments,
   delivered: ReadonlyMap<AssetId, Uint8Array>,
@@ -134,7 +136,9 @@ export function deliveredMapAssets(
     const bytes = delivered.get(id);
     if (bytes !== undefined) files.set(id, { type, bytes });
   }
-  const problem = files.size === delivered.size ? mapAssetsProblem(listing, files) : 'holds an unlisted file';
+  const expected = listing.filter((asset) => assetShareOf(asset.type) !== 'films' || files.has(asset.id));
+  const problem =
+    files.size === delivered.size ? mapAssetsProblem(expected, files) : 'holds an unlisted file';
   if (problem !== null) throw new Error(`Map files refused: ${problem}`);
   const copy = Object.freeze({ mapId: handle.mapId, fingerprint: handle.fingerprint });
   retained.set(copy, { ...own, assets: { kind: 'delivered', files } });
@@ -239,6 +243,17 @@ async function storedAsset(mapId: string, asset: Asset, fetchImpl: ContentFetch)
   const response = await fetchImpl(mapFilePath(mapId, assetFileSuffix(asset)));
   if (!response.ok) return null;
   return readBodyCapped(response, ASSET_MAX_BYTES[asset.type]);
+}
+
+/** The films the meta document of a room copy lists that the copy came without: those a room left
+ *  behind, every one of a copy that came without files. A copy read from its own store lacks none. */
+export function missingFilms(handle: VerifiedMapDocuments): readonly AssetId[] {
+  const { assets, parsed } = retainedOf(handle);
+  if (assets.kind === 'stored') return [];
+  return (parsed.meta?.assets ?? [])
+    .filter((asset) => assetShareOf(asset.type) === 'films')
+    .filter((film) => assets.kind === 'none' || !assets.files.has(film.id))
+    .map((film) => film.id);
 }
 
 /** Where the mission book reads the files a room delivered with `handle`; null for a copy whose files,

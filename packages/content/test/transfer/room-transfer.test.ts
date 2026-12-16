@@ -11,9 +11,20 @@ import {
 import {
   MAP_DELIVERY_PATIENCE_MS,
   MapFilesDamagedError,
+  MapFilmsLeftOutError,
   MapNotDeliveredError,
 } from '../../src/transfer/room.js';
 import { metaDocument, TINY_FINGERPRINT } from '../support/catalog-maps.js';
+import {
+  documents,
+  file,
+  filesMeta,
+  filmAsset,
+  filmOf,
+  PICTURE,
+  pictureAsset,
+  wire,
+} from '../support/map-envelope.js';
 import { tinyTerrainDocument } from '../support/world-maps.js';
 
 const MAP = tinyTerrainDocument();
@@ -395,5 +406,59 @@ it('tells the creator when its own copy of the map has a damaged or missing file
   s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
   expect(s.onError).toHaveBeenCalledWith(expect.any(MapFilesDamagedError));
+  s.transfer.dispose();
+});
+
+/** A creator whose envelope writer leaves a film behind for each of `reasons`. */
+function filmsLeftBehind(reasons: readonly ('damaged' | 'tooLarge')[]) {
+  const envelopes: EnvelopeWriter = {
+    ...IN_THREAD_ENVELOPES,
+    write: async (...args) => ({
+      ...(await IN_THREAD_ENVELOPES.write(...args)),
+      filmsLeftOut: reasons.map((reason, at) => ({ id: String(at).padStart(16, '0'), reason })),
+    }),
+  };
+  const client = { nick: 'Host', sendBlob: vi.fn(), requestMap: vi.fn() };
+  const onError = vi.fn();
+  const transfer = createRoomMapTransfer({
+    client,
+    onVerified: vi.fn(),
+    onError,
+    fetchImpl: transport(true),
+    cacheRead: async () => null,
+    cacheWrite: async () => undefined,
+    envelopes,
+  });
+  return { client, onError, transfer };
+}
+
+it('tells the creator that films stay behind, a damaged one before those too large, and sends the map', async () => {
+  for (const [reasons, said] of [
+    [['tooLarge'], 'tooLarge'],
+    [['tooLarge', 'damaged'], 'damaged'],
+  ] as const) {
+    const s = filmsLeftBehind(reasons);
+    s.transfer.observe(room());
+    await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull());
+    s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+    await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
+    expect(s.onError).toHaveBeenCalledOnce();
+    expect(s.onError).toHaveBeenCalledWith(expect.objectContaining({ reason: said }));
+    expect(s.onError.mock.calls[0]?.[0]).toBeInstanceOf(MapFilmsLeftOutError);
+    s.transfer.dispose();
+  }
+});
+
+it('tells a member whose copy came without films, and takes the copy', async () => {
+  const film = filmOf(4096);
+  const meta = filesMeta([pictureAsset(PICTURE), filmAsset(film, PICTURE)]);
+  const s = setup();
+  s.transfer.observe(room());
+  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce());
+  s.transfer.observeBlob({ ...blob, bytes: wire(documents({ script: null, meta }), [file(PICTURE)]) });
+  await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull());
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenLastCalledWith(s.transfer.verified()));
+  expect(s.onError).toHaveBeenCalledOnce();
+  expect(s.onError).toHaveBeenCalledWith(new MapFilmsLeftOutError('notReceived'));
   s.transfer.dispose();
 });

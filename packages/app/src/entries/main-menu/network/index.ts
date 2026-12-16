@@ -5,6 +5,7 @@ import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-s
 import {
   MAP_DELIVERY_PATIENCE_MINUTES,
   MapFilesDamagedError,
+  MapFilmsLeftOutError,
   MapNotDeliveredError,
   type MapVerifyNotice,
 } from '@open-northland/content/transfer/index';
@@ -114,16 +115,23 @@ export function networkScreen(
     room?.notice(text);
     status.hidden = room !== null;
   };
+  const filmsLeftOut = {
+    damaged: copy.mapFilmsDamaged,
+    tooLarge: copy.mapFilmsTooLarge,
+    notReceived: copy.mapFilmsNotReceived,
+  } as const satisfies Record<MapFilmsLeftOutError['reason'], string>;
   const failure = (error: unknown): void =>
     notice(
       error instanceof MapFilesDamagedError
         ? copy.mapFilesDamaged
-        : formatMessage(copy.failed, {
-            reason:
-              error instanceof MapNotDeliveredError
-                ? formatMessage(copy.mapNotDelivered, { minutes: MAP_DELIVERY_PATIENCE_MINUTES })
-                : relayFailureText(error),
-          }),
+        : error instanceof MapFilmsLeftOutError
+          ? filmsLeftOut[error.reason]
+          : formatMessage(copy.failed, {
+              reason:
+                error instanceof MapNotDeliveredError
+                  ? formatMessage(copy.mapNotDelivered, { minutes: MAP_DELIVERY_PATIENCE_MINUTES })
+                  : relayFailureText(error),
+            }),
     );
   const verifyNotice: MapVerifyNotice = {
     async show() {

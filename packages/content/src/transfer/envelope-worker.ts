@@ -1,4 +1,4 @@
-import { mapEnvelopeBytes, writeRoomEnvelope } from './envelope.js';
+import { measureRoomEnvelope, writeRoomEnvelope } from './envelope.js';
 import type { EnvelopeRequest, EnvelopeResponse } from './envelopes.js';
 
 const port = globalThis as unknown as {
@@ -6,16 +6,16 @@ const port = globalThis as unknown as {
   postMessage(message: EnvelopeResponse, transfer?: Transferable[]): void;
 };
 port.onmessage = ({ data }) => {
-  const { id, mapId, documents } = data;
+  const { id, mapId, documents, listing } = data;
   const failed = (error: unknown) => port.postMessage({ id, kind: 'failed', error: String(error) });
   if (data.kind === 'measure') {
-    mapEnvelopeBytes(mapId, documents, data.files).then(
-      (bytes) => port.postMessage({ id, kind: 'measured', bytes }),
-      () => port.postMessage({ id, kind: 'measured', bytes: null }),
+    measureRoomEnvelope(mapId, documents, listing, data.files, new Set(data.heldFilms)).then(
+      (measure) => port.postMessage({ id, kind: 'measured', measure }),
+      () => port.postMessage({ id, kind: 'measured', measure: null }),
     );
     return;
   }
-  writeRoomEnvelope(mapId, documents, data.listing, data.files).then(
+  writeRoomEnvelope(mapId, documents, listing, data.files).then(
     (envelope) => port.postMessage({ id, kind: 'written', envelope }, [envelope.compressed.buffer]),
     failed,
   );

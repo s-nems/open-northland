@@ -24,12 +24,14 @@ export {
   validMapId,
   verifyMapDocuments,
 } from './documents.js';
+export type { EnvelopeMeasure } from './envelope.js';
 export { type EnvelopeWriter, IN_THREAD_ENVELOPES, workerEnvelopes } from './envelopes.js';
 export { loadRoomMapDocuments } from './reload.js';
 export {
   createRoomMapTransfer,
   MAP_DELIVERY_PATIENCE_MINUTES,
   MapFilesDamagedError,
+  MapFilmsLeftOutError,
   MapNotDeliveredError,
   type MapVerifyNotice,
   type RoomMapTransferOptions,

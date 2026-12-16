@@ -1285,8 +1285,10 @@ player never sees. Equal bytes are one asset.
   nothing else uses. "Validation" stage 9 checks the files.
 - A room sends a joiner the main map's five documents and assets in one gzip envelope within the
   32 MiB relay limit ([NETWORK.md](../NETWORK.md#maps)). Sub-map documents never travel: sub-maps are
-  single-player only. If the whole does not fit, the documents go alone and the joiner plays without
-  pictures and recordings. Estimate: a synthetic 1500 x 1500 terrain of 600 ground patterns with an
+  single-player only. If the documents and every asset but the films do not fit, the documents go alone
+  and the joiner plays without any asset. Films go after the other assets, each while the envelope
+  stays within the limit; a joiner plays without those left behind, and a copy without them keeps its
+  fingerprint. Estimate: a synthetic 1500 x 1500 terrain of 600 ground patterns with an
   object on one node in twenty gzips to about 11 MiB, so a map of that size leaves about 20 MiB for its
   other documents and assets. A map whose documents alone pass the limit cannot be played in a room. A delivered asset passes the installed-asset checks before it is stored or shown.
 

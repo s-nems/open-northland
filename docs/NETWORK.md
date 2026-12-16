@@ -634,43 +634,60 @@ It never has more than two copy-bearing asks out, the two `BYTE_BURST` holds. A 
 creator-reported map restarts the schedule. At the end of the patience it says the creator did not send
 the map. A refused request shows nothing in the lobby. A client returning to a started game retries a `retryTooSoon` refusal once after the cooldown.
 
-A map's bytes are the clients' contract: gzip of envelope version 8. `MAX_BLOB_BYTES` bounds the
+A map's bytes are the clients' contract: gzip of envelope version 9. `MAX_BLOB_BYTES` bounds the
 compressed map. Integers are 32-bit little-endian.
 
 | Part | Layout |
 | --- | --- |
 | Header, 12 bytes | ASCII magic `ONRM`, version, byte length of the documents. |
 | Documents | UTF-8 JSON `{ mapId, map, script, texts, briefing, meta }`. No file passes through it. |
-| Files | Each picture and recording `meta.assets` lists, in its order: id as 16 ASCII hex digits, byte length, bytes. |
+| Files | Every file `meta.assets` lists but its films, in its order, then any of its films, in theirs: each as id in 16 ASCII hex digits, byte length, bytes. |
 
 The fingerprint (`roomRulesFingerprint`) covers `map`, `script` and the ordered ids of `meta`'s sub-maps.
 The rest of `meta`, `texts` and `briefing` are the map's words. Words are schema-checked and `null` when
 absent. A member holding the map under the same fingerprint keeps its own copy's words and files.
 
-The sender writes the envelope in a worker. It sends the documents alone when:
+The sender writes the envelope in a worker. It sends the documents alone, without any file, when:
 
 - the map lists no file;
-- documents and files together pass `MAX_BLOB_BYTES`;
-- a listed file of its copy is missing or fails the receiver's checks. Its player sees this in the lobby.
+- documents and files but the films together pass `MAX_BLOB_BYTES`;
+- a listed file but a film of its copy is missing or fails the receiver's checks. Its player sees this in
+  the lobby.
 
-The sender logs the reason in its diagnostics. The joiner then plays without pictures and recordings.
-Rooms refuse maps that start a sub-mission, and the envelope carries no sub-map documents. Assets are
-map-wide: every listed file travels, a sub-map page's included.
+Otherwise the films its copy holds and that pass those checks go after the other files, each while the
+whole stays within `MAX_BLOB_BYTES`. The sender gzips documents and files once to measure them, counts
+each film at its size plus zlib's bound on what gzip adds to bytes it cannot shrink, skips a film that
+does not fit and tries the next, and gzips the whole once. A whole that still passes the limit loses its
+last film and is gzipped again; a picture or recording never stays behind for a film. A film missing or
+damaged in the sender's copy stays behind alone. The lobby tells the sender's player that films stay
+behind, damaged or too large, apart from the message about the other files, and tells a member whose
+copy, delivered or cached, lacks a listed film that it came without films. Nobody is kept from starting.
+
+The sender logs what stayed behind in its diagnostics, and the joiner plays without it. Rooms refuse
+maps that start a sub-mission, and the envelope carries no sub-map documents. Assets are map-wide:
+every listed file travels, a sub-map page's included.
 
 A receiver reads only the room creator's `map` blob. It:
 
 - refuses anything but a gzip stream;
-- stops inflating past the header, `MAX_MAP_DOCUMENT_BYTES` plus 1 KiB of JSON, `MAX_MAP_ASSET_BYTES`
-  and a file header for each of `MAX_MAP_ASSETS`;
+- stops inflating past the header, `MAX_MAP_DOCUMENT_BYTES` plus 1 KiB of JSON, `MAX_MAP_ASSET_BYTES`,
+  `MAX_BLOB_BYTES` of films and a file header for each of `MAX_MAP_ASSETS`;
 - parses at most the documents' bound as JSON;
 - checks the room's fingerprint before it reads a file;
 - reads at most `MAX_MAP_ASSETS` files;
-- reads a file's bytes only when its id is well-formed and unique, listed at its header's length, and
-  within `MAX_MAP_ASSET_BYTES` with the files before it;
+- reads a file's bytes only when its id is well-formed and unique, listed at its header's length, in the
+  envelope's order with no file but a film passed over, and within its share's bound with the files
+  before it: `MAX_MAP_ASSET_BYTES` for the files but films, `MAX_BLOB_BYTES` for the films;
 - accepts a file when its SHA-256 starts with the listed id and it passes an installed map's file checks:
-  listed length and type, picture header within caps, recording mono and within its length cap;
-- refuses the whole envelope on an unlisted file, a missing listed one or a failed check, as on a
-  fingerprint mismatch: nothing is stored or shown, and the member sees the delivery fail.
+  listed length and type, picture header within caps, PNG whole, recording within its profile's length,
+  film a WebM the map format stores, subtitles UTF-8 WebVTT;
+- refuses the whole envelope on an unlisted file, a missing listed one but a film, a file out of order
+  or twice, or a failed check, as on a fingerprint mismatch: nothing is stored or shown, and the member
+  sees the delivery fail.
+
+A copy without some films keeps its fingerprint, which covers no file. It is cached, played, and played
+again after a return as it came, and a member who hosts it sends what it holds, its films reported as
+missing. Rooms keep such copies in their cache alone: none becomes one of the player's own maps.
 
 A client keeps its verified custom maps in browser storage:
 
@@ -892,7 +909,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. The re-ask at half of it lets a map at `MAX_BLOB_BYTES` arrive at about 2.4 Mbit/s. |
 | `MAP_ASK_LAPSE_MS` [server] | 30 s | The creator's time to start sending an asked-for copy before the next request asks again. |
 | `MAX_CACHED_MAPS` [app] | 4 | Verified custom maps in browser storage, each a transfer text of at most `MAX_BLOB_BYTES` (about 170.7 MiB together). |
-| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 128 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the headers and the JSON's keys, 159,394,828 bytes of inflated map envelope. A deposit with 24 MiB of files holds Start back about 28 s at 10 Mbit/s (measured wire size). |
+| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 128 MiB, 24 MiB, 512 | A map's documents, its files but films and their count; with `MAX_BLOB_BYTES` of films, the headers and the JSON's keys, 192,949,260 bytes of inflated map envelope. A deposit with 24 MiB of files holds Start back about 28 s at 10 Mbit/s (measured wire size). |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |
 | `MESSAGES_PER_SECOND`, `MESSAGE_BURST`, `BYTES_PER_SECOND`, `BYTE_BURST` [server] | 256, 512, 1 MiB, two blob messages | Traffic per connection. |
 | `RECOVERY_BURST` [server] | 4, one more every 2 s | `loaded`, `saveOrders`, `requestInitialSave`, `requestMap` per connection. |

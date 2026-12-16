@@ -1,11 +1,13 @@
 import { AssetId, base64ToBytes, bytesToBase64, type MapProvenance } from '@open-northland/data';
 import {
   type Asset,
+  assetShareOf,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_MAP_DOCUMENT_BYTES,
 } from '@open-northland/map-format';
 import { inflateBytes } from '@open-northland/net-client';
+import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
 import { diag } from '@open-northland/platform/log';
 import {
   deliveredMapAssets,
@@ -23,8 +25,8 @@ import {
   ENVELOPE_VERSION_AT,
   FILE_HEADER_BYTES,
   FILE_LENGTH_AT,
-  type FilesLeftOut,
   MAP_ENVELOPE_VERSION,
+  type WrittenEnvelope,
 } from './envelope.js';
 import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from './envelopes.js';
 
@@ -48,10 +50,18 @@ const DOCUMENT_KEYS = ['mapId', 'map', 'script', 'texts', 'briefing', 'meta'];
 const ENVELOPE_OVERHEAD_BYTES = 1024;
 /** The longest documents JSON a received envelope holds, as long as the documents alone may be. */
 const MAX_DOCUMENTS_JSON_BYTES = MAX_MAP_DOCUMENT_BYTES + ENVELOPE_OVERHEAD_BYTES;
-/** The most bytes a received envelope inflates to, about 152 MiB: its header, the documents JSON at its
- *  bound, and a map's files at their cap, each with its header. */
+/** The most bytes of films one envelope carries: a film gzip cannot shrink, so no more than the relay
+ *  limit of them travels, however many the map holds. */
+const MAX_ENVELOPE_FILM_BYTES = MAX_BLOB_BYTES;
+/** The most bytes a received envelope inflates to, about 184 MiB: its header, the documents JSON at its
+ *  bound, a map's files but its films at their cap, the films one envelope carries, and a header for
+ *  each file. */
 const MAX_INFLATED_MAP_ENVELOPE_BYTES =
-  ENVELOPE_HEADER_BYTES + MAX_DOCUMENTS_JSON_BYTES + MAX_MAP_ASSET_BYTES + MAX_MAP_ASSETS * FILE_HEADER_BYTES;
+  ENVELOPE_HEADER_BYTES +
+  MAX_DOCUMENTS_JSON_BYTES +
+  MAX_MAP_ASSET_BYTES +
+  MAX_ENVELOPE_FILM_BYTES +
+  MAX_MAP_ASSETS * FILE_HEADER_BYTES;
 const BASE64_GROUP_BYTES = 3;
 const BASE64_GROUP_CHARS = 4;
 const isBase64 = (text: string): boolean =>
@@ -62,15 +72,19 @@ export const MAX_MAP_TRANSFER_TEXT_LENGTH =
 /** RFC 1952's two identification bytes, which open every gzip member. */
 const GZIP_ID = [0x1f, 0x8b] as const;
 
-/** How `encodeMapTransfer` writes, and who hears that the files stayed behind. */
+/** What stayed behind of a written envelope: every file, or some films. */
+export type LeftOut = Pick<WrittenEnvelope, 'leftOut' | 'filmsLeftOut'>;
+
+/** How `encodeMapTransfer` writes, and who hears that files stayed behind. */
 export interface EncodeOptions {
   readonly envelopes?: EnvelopeWriter;
-  readonly filesLeftOut?: (reason: FilesLeftOut) => void;
+  readonly leftOut?: (left: LeftOut) => void;
 }
 
-/** The documents with the asset files the handle holds, or without them when the files fail the
- *  checks every receiver runs or the two pass the relay limit together: the joiner then plays without
- *  pictures and recordings. */
+/** The documents with the asset files the handle holds, as `writeRoomEnvelope` chooses them: without
+ *  any when one but a film fails the checks every receiver runs or they pass the relay limit, the
+ *  joiner then playing without pictures, recordings and films; without a film that fails them or finds
+ *  no room left. */
 export async function encodeMapTransfer(
   handle: VerifiedMapDocuments,
   provenance: Pick<MapProvenance, 'kind'>,
@@ -81,11 +95,17 @@ export async function encodeMapTransfer(
   const listing = readVerifiedMapDocuments(handle).meta?.assets ?? [];
   const files = await heldMapAssets(handle);
   const envelopes = options.envelopes ?? IN_THREAD_ENVELOPES;
-  const { compressed, leftOut } = await envelopes.write(handle.mapId, documents, listing, files);
-  if (leftOut !== null) {
+  const { compressed, leftOut, filmsLeftOut } = await envelopes.write(
+    handle.mapId,
+    documents,
+    listing,
+    files,
+  );
+  if (leftOut !== null)
     diag.warn('content', 'room map sent without its files', { mapId: handle.mapId, ...leftOut });
-    options.filesLeftOut?.(leftOut);
-  }
+  else if (filmsLeftOut.length > 0)
+    diag.warn('content', 'room map sent without some films', { mapId: handle.mapId, films: filmsLeftOut });
+  if (leftOut !== null || filmsLeftOut.length > 0) options.leftOut?.({ leftOut, filmsLeftOut });
   return bytesToBase64(compressed);
 }
 
@@ -109,11 +129,16 @@ function envelopeDocuments(payload: Uint8Array): { readonly text: string; readon
   return { text, filesAt };
 }
 
+/** The most bytes the files of each share an envelope carries hold together. */
+const ENVELOPE_SHARE_BYTES = { files: MAX_MAP_ASSET_BYTES, films: MAX_ENVELOPE_FILM_BYTES } as const;
+
 /**
  * The files after the documents, by asset id, null when none travels. Each is read in the order of the
  * checks: at most `MAX_MAP_ASSETS` of them, each id of the format's form and once, listed by the meta
- * document and in its order, at the length its header gives, before its bytes are read, and all of
- * them within `MAX_MAP_ASSET_BYTES`. Hash and type are `deliveredMapAssets`'s to check.
+ * document, in the envelope's order (every file but the films in listing order, then films in theirs,
+ * any of which may be missing), at the length its header gives, before its bytes are read, and each
+ * share within its bound. Hash and type are `deliveredMapAssets`'s to check, and so is a missing file
+ * but a film.
  */
 function envelopeFiles(
   payload: Uint8Array,
@@ -121,9 +146,15 @@ function envelopeFiles(
   listing: readonly Asset[],
 ): ReadonlyMap<AssetId, Uint8Array> | null {
   const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
-  const listed = new Map(listing.map((asset) => [asset.id, asset]));
+  const order = [
+    ...listing.filter((asset) => assetShareOf(asset.type) === 'files'),
+    ...listing.filter((asset) => assetShareOf(asset.type) === 'films'),
+  ];
+  const placeOf = new Map(order.map((asset, place) => [asset.id, place]));
   const files = new Map<AssetId, Uint8Array>();
-  let total = 0;
+  const shares = { files: 0, films: 0 };
+  /** The place in `order` the next file may take at the earliest. */
+  let next = 0;
   for (let at = filesAt; at < payload.byteLength; ) {
     if (files.size === MAX_MAP_ASSETS) throw new Error('Map envelope holds too many files');
     if (at + FILE_HEADER_BYTES > payload.byteLength) throw new Error('Invalid map file');
@@ -131,13 +162,20 @@ function envelopeFiles(
     if (!parsed.success) throw new Error('Invalid map file');
     const id = parsed.data;
     if (files.has(id)) throw new Error('Map envelope holds one file twice');
-    const asset = listed.get(id);
-    if (asset === undefined) throw new Error('Map files include one the meta document does not list');
-    if (listing[files.size]?.id !== id) throw new Error('Map files are not in the order the meta lists');
+    const place = placeOf.get(id);
+    const asset = place === undefined ? undefined : order[place];
+    if (place === undefined || asset === undefined)
+      throw new Error('Map files include one the meta document does not list');
+    // Only a film may be passed over; the files before the films all travel.
+    const passedOver = order.slice(next, place);
+    if (place < next || passedOver.some((skipped) => assetShareOf(skipped.type) !== 'films'))
+      throw new Error('Map files are not in the order the meta lists');
+    next = place + 1;
     const length = view.getUint32(at + FILE_LENGTH_AT, true);
     if (length !== asset.bytes) throw new Error('Map file is not its listed length');
-    total += length;
-    if (total > MAX_MAP_ASSET_BYTES) throw new Error('Map files exceed their size limit');
+    const share = assetShareOf(asset.type);
+    shares[share] += length;
+    if (shares[share] > ENVELOPE_SHARE_BYTES[share]) throw new Error('Map files exceed their size limit');
     const start = at + FILE_HEADER_BYTES;
     if (start + length > payload.byteLength) throw new Error('Map file runs past the envelope');
     files.set(id, payload.slice(start, start + length));

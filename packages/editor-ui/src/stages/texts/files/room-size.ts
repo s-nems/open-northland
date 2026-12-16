@@ -57,7 +57,7 @@ export function createRoomSize(
         briefing: main.briefing,
         meta,
       };
-      bytes = await room.measure(meta.header.map, documents, files);
+      bytes = (await room.measure(meta.header.map, documents, meta.assets, files))?.bytes ?? null;
     } catch (error) {
       diag.warn('content', 'room size not measured', { error: String(error) });
     }

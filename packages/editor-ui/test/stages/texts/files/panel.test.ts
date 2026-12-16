@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
-import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '@open-northland/content/transfer/index';
+import {
+  type EnvelopeMeasure,
+  type EnvelopeWriter,
+  IN_THREAD_ENVELOPES,
+} from '@open-northland/content/transfer/index';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { Page, RecordingProfile } from '@open-northland/map-format';
@@ -384,9 +388,9 @@ describe('the „Pliki” tab', () => {
     const measured: number[] = [];
     const { answers } = await open(false, {
       ...IN_THREAD_ENVELOPES,
-      measure: (mapId, documents, files) => {
+      measure: (mapId, documents, listing, files) => {
         measured.push(files.size);
-        return IN_THREAD_ENVELOPES.measure(mapId, documents, files);
+        return IN_THREAD_ENVELOPES.measure(mapId, documents, listing, files);
       },
     });
     click(tabNamed('Pliki'));
@@ -412,7 +416,7 @@ describe('the „Pliki” tab', () => {
   });
 
   it('keeps the „Podgląd” a preview gives the keyboard back to when a measure lands while it is open', async () => {
-    let land = (_: number | null) => {};
+    let land = (_: EnvelopeMeasure | null) => {};
     await open(true, {
       ...IN_THREAD_ENVELOPES,
       measure: () =>
@@ -426,7 +430,7 @@ describe('the „Pliki” tab', () => {
     look.focus();
     click(look);
     expect(document.querySelector('.editor-files__preview')).not.toBeNull();
-    land(MIB);
+    land({ bytes: MIB, filmsLeftOut: [] });
     await vi.waitFor(() => expect(line()).toBe('Pokój: 1,0 MiB z 32,0 MiB po kompresji'));
     expect(look.isConnected).toBe(true);
   });

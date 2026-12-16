@@ -85,6 +85,12 @@ export const deNetwork = {
   saveInvalid: 'Dieser Spielstand kann für diese Mehrspielerkarte nicht verwendet werden.',
   mapFilesDamaged:
     'In deiner Kopie dieser Karte fehlt eine Datei oder sie ist beschädigt: Der Raum sendet die Karte ohne Bilder und Aufnahmen.',
+  mapFilmsDamaged:
+    'In deiner Kopie dieser Karte fehlt ein Video oder es ist beschädigt: Der Raum sendet die Karte ohne dieses Video.',
+  mapFilmsTooLarge:
+    'Nicht alle Videos dieser Karte passen in das, was der Raum senden kann: Wer die Karte vom Raum erhält, spielt ohne die Videos, die nicht passen.',
+  mapFilmsNotReceived:
+    'Die Karte des Raums kam ohne einige oder alle ihrer Videos an: In diesem Spiel wirst du sie nicht sehen.',
   mapNotDelivered: 'Der Ersteller des Raums hat die Karte nicht innerhalb von {minutes} Minuten gesendet.',
   missingMap:
     'Diese Karte fehlt. Der Raumersteller kann nur benutzererstellte Karten und Mod-Karten bereitstellen.',

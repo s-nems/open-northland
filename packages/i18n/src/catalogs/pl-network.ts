@@ -82,6 +82,11 @@ export const plNetwork = {
   saveInvalid: 'Tego zapisu nie można użyć do gry wieloosobowej na tej mapie.',
   mapFilesDamaged:
     'W twojej kopii tej mapy brakuje pliku albo jest uszkodzony: pokój wyśle mapę bez obrazów i nagrań.',
+  mapFilmsDamaged: 'W twojej kopii tej mapy brakuje filmu albo jest uszkodzony: pokój wyśle mapę bez niego.',
+  mapFilmsTooLarge:
+    'Nie wszystkie filmy tej mapy zmieszczą się w tym, co pokój może wysłać: gracze, którzy dostaną mapę od pokoju, zagrają bez tych, które się nie zmieszczą.',
+  mapFilmsNotReceived:
+    'Mapa pokoju dotarła bez niektórych albo wszystkich filmów: w tej grze ich nie zobaczysz.',
   mapNotDelivered: 'Twórca pokoju nie przysłał mapy w ciągu {minutes} minut.',
   missingMap: 'Brakuje tej mapy. Twórca może przesłać tylko mapy użytkownika i moda.',
   mapLostOnReturn: 'Ta przeglądarka nie ma już mapy pokoju, a pokój nie może jej przesłać.',
