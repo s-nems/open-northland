@@ -332,7 +332,7 @@ export abstract class TerrainLattice {
     return (this.flagsAt(node) & BUILDABLE) !== 0;
   }
 
-  /** Whether a road or palisade may be placed on this node. Placement only; navigation reads
+  /** Whether a road, palisade or signpost may be placed on this node. Placement only; navigation reads
    *  {@link isWalkable}. A bridge deck walks, but it already carries its own crossing. */
   allowsRoadOrWall(node: NodeId): boolean {
     return this.noRoadsOrWalls?.[node] !== 1;

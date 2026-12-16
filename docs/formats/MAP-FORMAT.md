@@ -421,8 +421,8 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
   walk-blocking parapet outline encloses, so its deck is walkable even over open water. The piers and
   abutment stonework the build block also covers outside the parapets stay unbuildable and, over
   water, unwalkable, so the deck never widens past the railings. The map need not paint walkable
-  ground under a bridge. The deck itself takes no road or palisade: the crossing is the bridge, so a
-  road or wall command on a deck node is refused while the banks beside it keep both.
+  ground under a bridge. The deck itself takes no road, palisade or signpost: the crossing is the
+  bridge, so such a command on a deck node is refused while the banks beside it keep all three.
 - **Owners**: only walls and gates have one; the loader ignores others.
 - **Roads** draw one of two texture variants per node by a fixed hash of the node.
 - **`materials`** is required: the materials an author painted are authored data the ground bake does

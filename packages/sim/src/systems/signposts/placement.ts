@@ -32,8 +32,8 @@ import { plannedSignposts, type SignpostSpot } from './planned.js';
  * The signpost's ground test, resolved once for a decision that asks it per node: the work-flag rule,
  * except that a work flag, or a mushroom, a crop, herbs or another resource a road clears, does not refuse
  * it, while a tree or a stone does (`onlyLineGroundBlocksAt`). Erecting clears the resource and pushes the
- * flag aside. Signposts do not block walking, so walkability is a ground-quality gate only. Live views, as
- * in `workFlagPlacementTest`.
+ * flag aside. Signposts do not block walking, so walkability is a ground-quality gate only. A bridge deck
+ * takes no signpost, as it takes no road. Live views, as in `workFlagPlacementTest`.
  */
 function signpostGroundTest(
   world: World,
@@ -44,16 +44,17 @@ function signpostGroundTest(
   const landscape = landscapeBlocks(world, terrain).walk;
   const blockers = workFlagBlockerCounts(world, content, terrain);
   return (node) =>
-    flagGround(node) ||
-    (terrain.isWalkable(node) &&
-      !landscape.has(node) &&
-      onlyLineGroundBlocksAt(
-        world,
-        content,
-        terrain.xOf(node),
-        terrain.yOf(node),
-        blockers.total(node) - blockers.markers(node),
-      ));
+    terrain.allowsRoadOrWall(node) &&
+    (flagGround(node) ||
+      (terrain.isWalkable(node) &&
+        !landscape.has(node) &&
+        onlyLineGroundBlocksAt(
+          world,
+          content,
+          terrain.xOf(node),
+          terrain.yOf(node),
+          blockers.total(node) - blockers.markers(node),
+        )));
 }
 
 /**
