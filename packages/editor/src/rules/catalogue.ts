@@ -416,7 +416,8 @@ export const RESULT_ROWS = {
   },
   returnToMainMap: { category: 'ending', aliases: ['submission', 'sub-mission', 'return'] },
   unlockMap: { category: 'ending', aliases: ['campaign', 'unlock'] },
-  endMapWithFilm: { category: 'ending', aliases: ['video', 'film', 'movie'] },
+  // The words of a film find the map's own film first (`playVideo`); this line finds them in its text.
+  endMapWithFilm: { category: 'ending', aliases: ['campaign', 'ending', 'finale'] },
 
   setStance: { category: 'players', aliases: ['diplomacy', 'alliance', 'war', 'peace'] },
   setStanceLocked: { category: 'players', readings: byFlag('locked'), aliases: ['diplomacy'] },
@@ -880,7 +881,7 @@ export const RESULT_ROWS = {
   playVideo: {
     category: 'messages',
     readings: bySeat('seat', 'every'),
-    aliases: ['cutscene', 'cinematic', 'clip', 'scene'],
+    aliases: ['film', 'video', 'movie', 'cutscene', 'cinematic', 'clip', 'scene'],
   },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };
 

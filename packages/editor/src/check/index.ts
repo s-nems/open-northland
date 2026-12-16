@@ -7,6 +7,7 @@ export {
   mapGround,
 } from './catalogue/ground.js';
 export { type CheckContent, mapChecks } from './catalogue/index.js';
+export { filmsInRoom } from './catalogue/texts.js';
 export { type Check, createProblemChecker, type Finding } from './checker.js';
 export {
   type ConversionChange,

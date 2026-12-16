@@ -1,7 +1,9 @@
+import type { AssetId } from '@open-northland/data';
+import { assetKindOf, listedForMultiplayer } from '@open-northland/map-format';
 import type { MapModel } from '../../model/index.js';
 import { mapTexts } from '../../texts/map-texts.js';
 import type { Check, Finding } from '../checker.js';
-import { finding, MAP_SUBJECT } from './finding.js';
+import { finding, MAP_SUBJECT, mainSubject } from './finding.js';
 
 /** The description the game's map list shows, a step before the first game while the map has none. */
 export const description: Check<MapModel> = {
@@ -40,6 +42,30 @@ export function missingTranslations(model: MapModel): Check<MapModel> {
         );
       }
       return findings;
+    },
+  };
+}
+
+/**
+ * The films a room leaves behind for a player who joins it, on a map listed for multiplayer: one
+ * finding each, in the order the map lists them. `leftBehind` answers them for the map as it stands,
+ * null while it does not know yet; the app measures what a room sends.
+ */
+export function filmsInRoom(leftBehind: (model: MapModel) => readonly AssetId[] | null): Check<MapModel> {
+  return {
+    ids: ['texts.filmsStayBehind'],
+    run(model) {
+      if (!listedForMultiplayer(model.meta.listing.types)) return [];
+      if (!model.meta.assets.some((asset) => assetKindOf(asset.type) === 'film')) return [];
+      const films = leftBehind(model) ?? [];
+      // One message for all, so they fold into one row that counts them.
+      const message = { key: 'texts.filmsStayBehind', params: { count: films.length } };
+      return films.map((asset) =>
+        finding(model, 'texts.filmsStayBehind', mainSubject({ kind: 'asset', asset }), message, {
+          kind: 'file',
+          asset,
+        }),
+      );
     },
   };
 }

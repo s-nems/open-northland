@@ -325,6 +325,29 @@ export function setBlockPicture(
 }
 
 /**
+ * The map with film `film` in the film block of the editor page at `where`, the block gone for null;
+ * with `adds`, a new film block takes it before the block at `where`. The step names the film `name`.
+ * Null without the page or the block, and for a converted page, which holds no films.
+ */
+export function setBlockFilm(
+  map: MapContent,
+  where: BlockAt,
+  film: AssetId | null,
+  adds: boolean,
+  name: string,
+): TextEdit | null {
+  const layout = (blocks: readonly PageBlock[]): readonly PageBlock[] | null => {
+    if (adds)
+      return film === null ? null : inserted<PageBlock>(blocks, where.at, { kind: 'film', asset: film });
+    const held = blocks[where.at];
+    if (held?.kind !== 'film') return null;
+    if (film === null) return removedAt(blocks, where.at);
+    return held.asset === film ? blocks : changedAt(blocks, where.at, () => ({ kind: 'film', asset: film }));
+  };
+  return relaid(map, where, 'pageFilm', { layout, converted: () => null }, undefined, { name });
+}
+
+/**
  * The map with recording `voice`, one of the map's recordings, playing in `language` from the voice
  * block of the editor page at `where`, or no recording there for null: a block left with none goes,
  * since a voice block plays in at least one language. With `adds`, a new voice block takes it before

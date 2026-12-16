@@ -75,6 +75,7 @@ export const CHECKS = {
   'texts.missingTranslations': { severity: 'warning', reads: ['texts', 'rules', 'seats'], aboutMap: true },
   'texts.missingMainLanguage': { severity: 'warning', reads: WHOLE_MAP },
   'texts.unusedFile': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
+  'texts.filmsStayBehind': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
   'terrain.unknownMaterial': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
   'terrain.unknownPattern': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },
   'terrain.unknownTransition': { severity: 'warning', reads: WHOLE_MAP, aboutMap: true },

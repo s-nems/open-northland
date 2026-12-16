@@ -1,4 +1,8 @@
+import type { AssetId } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import { filmsInRoom } from '../../../src/check/catalogue/texts.js';
+import { createProblemChecker } from '../../../src/check/checker.js';
+import { subjectKey } from '../../../src/check/subject.js';
 import { mapTexts } from '../../../src/texts/map-texts.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
 import { checked, mapOf } from '../../support/check-findings.js';
@@ -44,5 +48,36 @@ describe('the text checks', () => {
         to: { kind: 'missingTexts', language: 'ger' },
       },
     ]);
+  });
+
+  it('names each film a room leaves behind on a map played in rooms, folded under one count', () => {
+    const model = mapOf(script);
+    const films = ['1111111111111111', '2222222222222222'] as AssetId[];
+    const poster = '3333333333333333' as AssetId;
+    model.setMeta(
+      {
+        ...model.meta,
+        assets: [
+          ...films.map((id) => ({ id, type: 'video/webm' as const, bytes: 9, poster })),
+          { id: poster, type: 'image/png', bytes: 9, width: 8, height: 8 },
+        ],
+      },
+      ['assets'],
+    );
+    let behind: readonly AssetId[] | null = null;
+    const found = () =>
+      createProblemChecker([filmsInRoom(() => behind)])
+        .refresh(model)
+        .map((finding) => ({ subject: subjectKey(finding.subject), params: finding.message.params }));
+    behind = films;
+    // A map no room plays leaves nothing behind.
+    expect(found()).toEqual([]);
+    model.setMeta({ ...model.meta, listing: { ...model.meta.listing, types: ['userMultiplayer'] } }, [
+      'texts',
+    ]);
+    behind = null;
+    expect(found()).toEqual([]);
+    behind = [films[1] as AssetId];
+    expect(found()).toEqual([{ subject: `/${films[1]}`, params: { count: 1 } }]);
   });
 });

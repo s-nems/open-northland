@@ -2,8 +2,10 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   BriefingDocument,
+  MAX_FILM_BYTES,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
+  MAX_MAP_FILM_BYTES,
   type MetaDocument,
   type Page,
   ScriptDocument,
@@ -17,6 +19,7 @@ import {
   removeUnusedAssets,
   renameAsset,
   replaceAsset,
+  setFilmSubtitles,
 } from '../../src/assets/index.js';
 import { commitDocumentEdit, createHistory, type DocumentEdit } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
@@ -37,7 +40,9 @@ function opened() {
   return { model: openMapModel(map), stored, history: createHistory() };
 }
 
-function accepted(result: ReturnType<typeof addAsset | typeof removeAsset>): DocumentEdit {
+function accepted(
+  result: ReturnType<typeof addAsset | typeof removeAsset | typeof setFilmSubtitles>,
+): DocumentEdit {
   if ('refused' in result) throw new Error(`refused: ${JSON.stringify(result.refused)}`);
   return result.edit;
 }
@@ -99,7 +104,7 @@ describe('adding a file', () => {
 
   it('puts a file on a page in the same step, named for the page, and refuses the other type', () => {
     const { model, history, stored: files } = opened();
-    const page = { kind: 'page', at: 1, lead: 'pol', adds: false } as const;
+    const page = { kind: 'page', at: 1, lead: 'pol', adds: false, film: false } as const;
     const picturePlace = { ...page, subMap: SUB_MAP, page: 'pg1', adds: true, language: null } as const;
     const voicePlace = { ...page, subMap: null, page: 'pg1', at: 3, language: 'ger' } as const;
     const picture = stored(model, new Uint8Array([9]), 'image/png');
@@ -143,6 +148,7 @@ describe('adding a file', () => {
       lead: 'pol',
       adds: true,
       language: 'pol',
+      film: false,
     } as const;
     const edit = accepted(addAsset(model, recording, gone, 'lektor.wav'));
     expect(edit.step).toEqual({ key: 'texts.steps.newFile', params: { name: 'lektor.wav' } });
@@ -417,6 +423,110 @@ describe('a film’s files', () => {
     expect(filmLine(model)).toMatchObject({ film: next.id });
     commitDocumentEdit(model, history, accepted(removeAsset(model, next.id, 'film')));
     expect(filmLine(model)).toMatchObject({ film: null });
+  });
+
+  /** A film of `bytes` and its poster, both kept in the model's files. */
+  function uploaded(model: MapModel, bytes: number[]): { readonly film: Asset; readonly poster: Asset } {
+    const poster = stored(model, new Uint8Array([...bytes, 1]), 'image/webp');
+    const film = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...bytes]);
+    const id = model.assetFiles.put({ type: 'video/webm', bytes: film });
+    return { film: { id, type: 'video/webm', bytes: film.length, poster: poster.id }, poster };
+  }
+
+  it('enters a film with its poster in one step, on a page as a film block', () => {
+    const { model, history, stored: files } = opened();
+    const { film, poster } = uploaded(model, [7]);
+    const place = {
+      kind: 'page',
+      subMap: null,
+      page: 'pg1',
+      at: 0,
+      lead: 'pol',
+      adds: true,
+      language: null,
+      film: true,
+    } as const;
+    expect(addAsset(model, poster, place, 'a.png')).toEqual({
+      refused: { kind: 'otherType', expected: 'film' },
+    });
+    const edit = accepted(addAsset(model, film, place, 'intro.mp4', [poster]));
+    expect(edit.step).toEqual({ key: 'texts.steps.pageFilm', params: { name: 'intro.mp4' } });
+    commitDocumentEdit(model, history, edit);
+    expect(ids(model.meta).slice(-2)).toEqual([film.id, poster.id]);
+    expect(blocks(model.main.briefing.pages[0])[0]).toEqual({ kind: 'film', asset: film.id });
+    expect(revalidated(model, files).ok).toBe(true);
+    history.undo();
+    expect(ids(model.meta)).not.toContain(poster.id);
+  });
+
+  it('refuses films past their own share of the map, whatever the other files hold', () => {
+    const { model } = opened();
+    const { film, poster } = uploaded(model, [7]);
+    const heavy: Asset = {
+      id: 'f00000000000000c',
+      type: 'video/webm',
+      bytes: MAX_FILM_BYTES,
+      poster: POSTER,
+    };
+    const full = openMapModel({
+      ...textsFixture().map,
+      meta: {
+        ...model.meta,
+        assets: [
+          heavy,
+          { ...heavy, id: 'f00000000000000d' },
+          { id: POSTER, type: 'image/png', bytes: 1, width: SIDE, height: SIDE },
+        ],
+      },
+    });
+    expect(addAsset(full, film, LIST, 'intro.mp4', [poster])).toEqual({
+      refused: { kind: 'budget', used: MAX_MAP_FILM_BYTES, bytes: film.bytes, max: MAX_MAP_FILM_BYTES },
+    });
+  });
+
+  it('removes a film with the poster and subtitles nothing else uses', () => {
+    const { model, history } = opened();
+    withFilm(model);
+    commitDocumentEdit(model, history, accepted(removeAsset(model, FILM, 'film')));
+    expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL, VOICE_EN]);
+    expect(filmLine(model)).toMatchObject({ film: null });
+  });
+
+  it('replaces a film keeping its subtitles, and lets the old poster go', () => {
+    const { model, history } = opened();
+    withFilm(model);
+    const { film: next, poster } = uploaded(model, [8]);
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, FILM, next, 'film', [poster])));
+    expect(film(model)).toBeUndefined();
+    expect(model.meta.assets.find((asset) => asset.id === next.id)).toEqual({
+      ...next,
+      subtitles: { eng: SUBTITLES_EN, pol: SUBTITLES_PL },
+    });
+    expect(ids(model.meta)).not.toContain(POSTER);
+    expect(ids(model.meta)).toContain(poster.id);
+    expect(filmLine(model)).toMatchObject({ film: next.id });
+  });
+
+  it('gives a film subtitles in a language, replaces and removes them, dropping the ones it gave up', () => {
+    const { model, history } = opened();
+    withFilm(model);
+    const names = { name: 'film', language: 'niemiecki' };
+    const german: Asset = { id: 'f00000000000000e', type: 'text/vtt', bytes: 3 };
+    const added = accepted(setFilmSubtitles(model, FILM, 'ger', german, names));
+    expect(added.step).toEqual({ key: 'texts.steps.filmSubtitles', params: names });
+    commitDocumentEdit(model, history, added);
+    expect(film(model)).toMatchObject({
+      subtitles: { pol: SUBTITLES_PL, eng: SUBTITLES_EN, ger: german.id },
+    });
+    const english: Asset = { id: 'f00000000000000f', type: 'text/vtt', bytes: 4 };
+    commitDocumentEdit(model, history, accepted(setFilmSubtitles(model, FILM, 'eng', english, names)));
+    expect(ids(model.meta)).not.toContain(SUBTITLES_EN);
+    commitDocumentEdit(model, history, accepted(setFilmSubtitles(model, FILM, 'ger', null, names)));
+    expect(film(model)).toMatchObject({ subtitles: { pol: SUBTITLES_PL, eng: english.id } });
+    expect(ids(model.meta)).not.toContain(german.id);
+    expect(setFilmSubtitles(model, FILM, 'ger', { ...german, type: 'audio/ogg' }, names)).toEqual({
+      refused: { kind: 'otherType', expected: 'subtitles' },
+    });
   });
 
   it('removes a film nothing plays together with the poster and subtitles only it used', () => {

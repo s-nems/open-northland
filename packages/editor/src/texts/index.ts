@@ -1,6 +1,7 @@
 export {
   type BlockAt,
   laidLike,
+  setBlockFilm,
   setBlockPicture,
   setBlockVoice,
   setTextLook,

@@ -61,6 +61,16 @@ describe('catalogue search', () => {
     expect(found('results', 'zachowanie').slice(0, 2)).toEqual(['addGoodsToStock', 'spawnPeople']);
   });
 
+  it("finds the map's own film before the campaign's ending film by the words of a film", () => {
+    for (const query of ['film', 'video', 'movie']) {
+      const kinds = found('results', query);
+      expect(kinds.indexOf('playVideo'), query).toBeGreaterThanOrEqual(0);
+      const ending = kinds.indexOf('endMapWithFilm');
+      if (ending >= 0) expect(kinds.indexOf('playVideo'), query).toBeLessThan(ending);
+    }
+    expect(found('results', 'film')).toContain('endMapWithFilm');
+  });
+
   it('finds a longer word by a keyword that is its stem, and a keyword by its beginning', () => {
     expect(found('goals', 'minutach')).toEqual(['timePassed']);
     expect(found('results', 'żołn')).toEqual(['spawnPeople']);

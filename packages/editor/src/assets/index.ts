@@ -12,6 +12,7 @@ export {
   removeUnusedAssets,
   renameAsset,
   replaceAsset,
+  setFilmSubtitles,
   setMapPicture,
 } from './edit.js';
 export { fitPicture, type PictureEncoder, type PictureEncoding, type PictureSides } from './picture-fit.js';

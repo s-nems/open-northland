@@ -68,6 +68,7 @@ export type TextStep =
   | 'blockColor'
   | 'blankLines'
   | 'pagePicture'
+  | 'pageFilm'
   | 'pageVoice'
   | 'pageView'
   | 'pageMove'
