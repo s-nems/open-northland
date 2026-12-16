@@ -1,6 +1,6 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { CLIENT_BUILD, GAME_VERSION } from '../../../build-version.js';
-import { findMapSource } from '../../../content/map-source/index.js';
+import { loadMapSources } from '../../../content/map-source/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button } from '../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
@@ -23,6 +23,14 @@ import { node } from '../dom.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { menuSavesPanel } from './panel.js';
+
+/** Whether the game holds no map `mapId`. A shipped list that did not load settles nothing: the boot
+ *  finds out then. */
+async function lacksMap(mapId: string): Promise<boolean> {
+  const sources = await loadMapSources();
+  const shippedListed = sources.some(({ catalog, local }) => catalog === undefined && local === undefined);
+  return shippedListed && !sources.some(({ entry }) => entry.id.toLowerCase() === mapId.toLowerCase());
+}
 
 /** The main menu's replay screen: the replay store's recordings, played back on the map entry. */
 export function replaysScreen(open: (screen: MenuScreen) => void, launch: LaunchEntry): MountedScreen {
@@ -98,7 +106,7 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
       // A recording names its map by id alone: the author may have removed it since, and a member of a
       // network room never installs the map the room sent.
       const { world } = document.descriptor;
-      if (world.kind === 'map' && (await findMapSource(world.mapId)) === null) return copy.replayNoMap;
+      if (world.kind === 'map' && (await lacksMap(world.mapId))) return copy.replayNoMap;
       if (handedOff) return null;
       try {
         await storePendingReplay(bytes);

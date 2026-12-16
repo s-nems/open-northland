@@ -68,7 +68,8 @@ export type UpdateOffer =
   /** A reload into this build already happened and still left the old one here. */
   | { readonly kind: 'manual' }
   /** A module of this build failed to download while the host still serves the build, or the host
-   *  did not say what it serves: a reload fetches it again, except over an unsaved map. */
+   *  did not say what it serves: a reload fetches it again, except over an unsaved map or out of a
+   *  relayed game. */
   | { readonly kind: 'downloadFailed'; readonly reload: boolean };
 
 export interface UpdateSituation {
@@ -87,7 +88,7 @@ export type DownloadFailedOffer = Extract<UpdateOffer, { readonly kind: 'downloa
 
 /** What a module that failed to download offers when no other build is to be had. */
 export function downloadFailedOffer(place: UpdatePlace): DownloadFailedOffer {
-  return { kind: 'downloadFailed', reload: place !== 'editor' };
+  return { kind: 'downloadFailed', reload: place === 'menu' || place === 'localGame' };
 }
 
 export function updateOffer(situation: UpdateSituation): UpdateOffer {

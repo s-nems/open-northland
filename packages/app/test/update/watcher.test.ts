@@ -34,11 +34,11 @@ async function watcherOver(
   return (await import('../../src/i18n/index.js')).messages().updateNotice;
 }
 
-function failToFetchModule(): void {
+function failToFetchModule(origin = location.origin): void {
   const event = new Event('unhandledrejection') as Event & { reason: unknown };
-  event.reason = new TypeError(
-    `Failed to fetch dynamically imported module: ${location.origin}/assets/a-x1.js`,
-  );
+  const message = `Failed to fetch dynamically imported module: ${origin}/assets/a-x1.js`;
+  // A browser gives a failed import no frames.
+  event.reason = Object.assign(new TypeError(message), { stack: `TypeError: ${message}` });
   window.dispatchEvent(event);
 }
 
@@ -62,6 +62,7 @@ describe('update watcher after a module failed to download', () => {
   afterEach(() => {
     for (const end of pageEnd.splice(0)) end();
     vi.unstubAllGlobals();
+    window.history.replaceState(null, '', '/');
     for (const banner of document.body.querySelectorAll('[role="status"]')) banner.remove();
   });
 
@@ -74,11 +75,27 @@ describe('update watcher after a module failed to download', () => {
     expect(await bannerAfterCheck()).toEqual([copy.downloadFailed, copy.reload, copy.dismiss]);
   });
 
-  it('says nothing of a failed load its caller recovered from, until one escapes', async () => {
+  it('offers to carry a running local game over the reload', async () => {
+    const copy = await watcherOver(null);
+    window.history.replaceState(null, '', '?map=forest');
+    const { setUpdateContinuation } = await import('../../src/update/watcher.js');
+    const stage = vi.fn().mockRejectedValue(new Error('storage full'));
+    setUpdateContinuation(stage);
+    failToFetchModule();
+    expect(await bannerAfterCheck()).toEqual([copy.downloadFailed, copy.reloadAndContinue, copy.dismiss]);
+
+    document.body.querySelector<HTMLButtonElement>('[role="status"] button')?.click();
+    await settled();
+    expect(stage).toHaveBeenCalledOnce();
+    expect(await bannerAfterCheck()).toEqual([copy.downloadFailed, copy.dismiss]);
+  });
+
+  it('says nothing of a load a browser extension failed or a caller recovered from, until one escapes', async () => {
     const asked = vi.fn();
     const copy = await watcherOver({ version: '1.0.0', build: RUNNING, restore: null }, asked);
     await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
     await settled();
+    failToFetchModule('chrome-extension://abcdef');
     window.dispatchEvent(new Event('vite:preloadError'));
     await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
     await settled();

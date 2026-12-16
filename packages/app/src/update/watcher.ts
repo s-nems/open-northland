@@ -1,6 +1,6 @@
 import { GAME_VERSION, RESTORE_IDENTITY } from '../build-version.js';
 import { onContentMovedOn } from '../content/url.js';
-import { moduleLoadFailure } from '../diag/capture/foreign-error.js';
+import { moduleLoadFailure, thrownElsewhere } from '../diag/capture/foreign-error.js';
 import { diag } from '../diag/index.js';
 import { formatMessage, messages } from '../i18n/index.js';
 import { routeFor } from '../routes.js';
@@ -35,6 +35,8 @@ const RELAY_RESTART_RETRY_MS: readonly number[] = [3000, 10_000];
 const COUNTDOWN_SECONDS = 10;
 /** Long enough to read why the page is about to go. */
 const RELOAD_NOTICE_MS = 3000;
+/** A stalled connection counts as no answer, so a failed load still gets its notice. */
+const ANSWER_TIMEOUT_MS = 5000;
 const MS_PER_SECOND = 1000;
 /** The build this tab last reloaded itself for. Never cleared: a host still serving the old page, or
  *  replicas of two builds, would otherwise reload the tab over and over. */
@@ -107,6 +109,7 @@ export function installUpdateWatcher(): void {
   onContentMovedOn(() => requestUpdateCheck('routine'));
   // The crash capture leaves these unreported: this check tells the player what to do.
   const loadFailed = (error: unknown, message: string): boolean =>
+    !thrownElsewhere(error, window.location.origin) &&
     moduleLoadFailure(error instanceof Error ? error : { name: 'Error', message });
   window.addEventListener('error', (event) => {
     if (loadFailed(event.error, event.message)) requestUpdateCheck('lostModule');
@@ -140,12 +143,10 @@ export function requestUpdateCheck(cause: CheckCause, retry = 0): void {
   void fetchServedBuild()
     .then((served) => {
       if (leaving) return;
-      // A host that does not answer after a failed load still leaves the player a reload.
-      const offered =
-        served !== null
-          ? offer(served, cause)
-          : cause === 'lostModule' &&
-            (shown === 'downloadFailed' || showDownloadFailed(downloadFailedOffer(currentPlace())));
+      const offered = served !== null && offer(served, cause);
+      // A host that does not answer after a failed load still leaves the player a notice.
+      if (served === null && cause === 'lostModule' && shown === null)
+        showDownloadFailed(downloadFailedOffer(currentPlace()));
       const wait = RELAY_RESTART_RETRY_MS[retry];
       if (cause === 'relayRestart' && !offered && wait !== undefined)
         setTimeout(() => requestUpdateCheck('relayRestart', retry + 1), wait);
@@ -165,7 +166,10 @@ export function requestUpdateCheck(cause: CheckCause, retry = 0): void {
 
 async function fetchServedBuild(): Promise<ServedBuild | null> {
   try {
-    const response = await fetch(VERSION_URL, { cache: 'no-store' });
+    const response = await fetch(VERSION_URL, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
+    });
     if (!response.ok) return null;
     return parseServedBuild(await response.json());
   } catch {
@@ -241,22 +245,34 @@ function show(choice: UpdateOffer, served: ServedBuild, cause: CheckCause): void
   }
 }
 
-/** The host serves this build or did not answer: a reload fetches what failed, unless it would take
- *  an unsaved map with it. Always true: the player was told. */
-function showDownloadFailed(choice: DownloadFailedOffer): true {
+/** The host serves this build or did not answer: a reload fetches what failed, carrying a running local
+ *  game over. */
+function showDownloadFailed(choice: DownloadFailedOffer): void {
   const copy = messages().updateNotice;
   stopCountdown();
   shown = choice.kind;
   const dismiss: BannerAction = { label: copy.dismiss, run: closeBanner };
   const reload: BannerAction = {
-    label: copy.reload,
-    run: () => {
-      leaving = true;
-      reloadDocument();
-    },
+    label: continuation === null ? copy.reload : copy.reloadAndContinue,
+    run: () => void reloadSameBuild(),
   };
   showUpdateBanner(copy.downloadFailed, choice.reload ? [reload, dismiss] : [dismiss]);
-  return true;
+}
+
+/** A game that cannot be staged keeps running behind the notice, which then leaves the reload to the
+ *  browser's own, with its leave prompt. */
+async function reloadSameBuild(): Promise<void> {
+  if (leaving) return;
+  leaving = true;
+  try {
+    await continuation?.();
+  } catch (error) {
+    leaving = false;
+    diag.warn('update', `staging the game for the reload failed: ${String(error)}`);
+    showDownloadFailed({ kind: 'downloadFailed', reload: false });
+    return;
+  }
+  reloadDocument();
 }
 
 function startCountdown(

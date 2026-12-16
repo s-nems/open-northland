@@ -336,19 +336,24 @@ describe('WebAudioEngine context creation', () => {
     const shared = { createContext: () => ctx as unknown as AudioContext, sharedContext: true };
     const first = new WebAudioEngine(shared);
     await first.resume();
-    const firstOutput = ctx.created.find((node) => node.connectedTo.includes(ctx.destination));
+    const outputs = () => ctx.created.filter((node) => node.connectedTo.includes(ctx.destination));
+    const [firstOutput] = outputs();
+    // The next entry's engine starts while the menu's still fades out.
+    const next = new WebAudioEngine(shared);
     vi.useFakeTimers();
     try {
       first.close();
+      await next.resume();
+      const nextHandler = ctx.onstatechange;
       vi.advanceTimersByTime(CLOSE_GRACE_S * 1000);
+      expect(nextHandler).not.toBeNull();
+      expect(ctx.onstatechange).toBe(nextHandler);
     } finally {
       vi.useRealTimers();
     }
     expect(ctx.state).toBe('running');
     expect(firstOutput?.disconnected).toBe(true);
-    expect(ctx.onstatechange).toBeNull();
-    const next = new WebAudioEngine(shared);
-    await next.resume();
+    expect(outputs().some((node) => node !== firstOutput && !node.disconnected)).toBe(true);
     expect(next.audible).toBe(true);
     expect(ctx.resumes).toBe(1);
   });

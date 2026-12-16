@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   devServerModuleFault,
   ignoredWindowError,
+  thrownElsewhere,
   webDownloadFault,
 } from '../../../src/diag/capture/foreign-error.js';
 
@@ -67,6 +68,16 @@ describe('ignoredWindowError', () => {
       ),
     ];
     expect(verdicts).toEqual(['foreign', 'foreign', 'foreign']);
+  });
+
+  it("tells another origin's failed import from the page's by the module it names", () => {
+    // A browser gives a failed import no frames.
+    const failed = (origin: string) => {
+      const message = `Failed to fetch dynamically imported module: ${origin}/assets/a-x1.js`;
+      return { name: 'TypeError', message, stack: `TypeError: ${message}` };
+    };
+    expect(thrownElsewhere(failed('chrome-extension://id'), ORIGIN)).toBe(true);
+    expect(thrownElsewhere(failed(ORIGIN), ORIGIN)).toBe(false);
   });
 
   it("drops the ResizeObserver's loop notices", () => {

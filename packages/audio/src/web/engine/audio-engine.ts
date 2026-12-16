@@ -320,6 +320,7 @@ export class WebAudioEngine {
    * thread, which has blocked it for seconds on some machines.
    */
   async resume(): Promise<void> {
+    if (this.closed) return;
     if (!this.enabled && this.ctx === null) {
       this.startOnUnmute = true;
       return;

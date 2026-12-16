@@ -47,10 +47,20 @@ function topFrameUrl(error: unknown): string | null {
   return frames.match(STACK_URL)?.[0] ?? null;
 }
 
-/** The error was thrown in another origin's script: its stack's top frame is not the page's. Frames
- *  below may be the page's, as when the game calls a function an extension wrapped. */
+/** The module a failed import names in its message, its only trace: such an error has no frames. */
+function failedModuleUrl(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || !('message' in error)) return null;
+  const { message } = error;
+  return typeof message === 'string' && isStaleCodeError(message)
+    ? (message.match(STACK_URL)?.[0] ?? null)
+    : null;
+}
+
+/** The error was thrown in another origin's script, as its stack's top frame tells, or by that script's
+ *  failed import. Frames below may be the page's, as when the game calls a function an extension
+ *  wrapped. */
 export function thrownElsewhere(error: unknown, pageOrigin: string): boolean {
-  const url = topFrameUrl(error);
+  const url = topFrameUrl(error) ?? failedModuleUrl(error);
   return url !== null && !fromOrigin(url, pageOrigin);
 }
 
@@ -95,7 +105,7 @@ export function devServerModuleFault(error: { readonly name: string; readonly me
  * A release a browser serves that could not load a module of its own: a download the network or the
  * host lost, or a build the host no longer serves. No fault of the game, so no report: the update
  * check reloads into the new build or offers the reload. The desktop shell reads its files from disk,
- * where a missing one stays a report.
+ * where a missing one that stops an entry stays a report.
  */
 export function webDownloadFault(
   error: { readonly name: string; readonly message: string },
