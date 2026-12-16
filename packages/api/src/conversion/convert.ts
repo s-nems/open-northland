@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { CATALOG_MAP_ID, type CatalogConvertedMap } from '@open-northland/data';
+import { CATALOG_MAP_ID, type CatalogConvertedMap, type MapsIndexEntry } from '@open-northland/data';
 import { lazyOggOpusEncoder, OGG_OPUS_WASM, type OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   assetRefusals,
@@ -123,10 +123,11 @@ async function convertEditorArchive(
     parsed.main,
     [...parsed.subMaps].map(([id, scope]) => ({ id, ...scope })),
   );
-  const index = ownMapsIndexRow(
-    { script: main.scriptDocument, documents, content: tables.lowering },
-    fingerprint,
-  );
+  // The row lists it as a catalogue map under the name its author's zip gave it, like a converted one.
+  const index: MapsIndexEntry = {
+    ...ownMapsIndexRow({ script: main.scriptDocument, documents, content: tables.lowering }, fingerprint),
+    provenance: { kind: 'catalog', folder: zip.mapId },
+  };
   const files = new Map<string, Uint8Array>();
   for (const [name, file] of mapFiles({
     id: mapId,
