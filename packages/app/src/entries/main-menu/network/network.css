@@ -3,11 +3,14 @@
 /* A bounded workspace; large displays gain breathing room instead of longer fields. */
 .main-menu__screen.network-menu {
   --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);
+  /* The entry card needs about 625 units of height, so a taller interface scale yields to the
+     window's height instead of clipping the connection settings below the fold. */
+  --u-dense-height-cap: calc(100vh / 650);
   --u: clamp(
     var(--u-dense-floor),
     var(--u-unscaled) *
     var(--ui-factor),
-    max(var(--u-dense-width-cap), var(--u-unscaled))
+    max(min(var(--u-dense-width-cap), var(--u-dense-height-cap)), var(--u-unscaled))
   );
   --accent: var(--bronze);
   --accent-bright: var(--bronze-hi);

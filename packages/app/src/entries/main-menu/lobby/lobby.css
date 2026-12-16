@@ -470,7 +470,8 @@
  * design height - the slot list already shows every seat and tribe. */
 .main-menu__lobby-side .main-menu__map-card {
   margin: 0;
-  flex: none;
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .main-menu__lobby-side .main-menu__map-seats,
@@ -491,6 +492,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 20);
+  flex: none;
 }
 
 .main-menu__lobby-card {
@@ -570,6 +572,7 @@
 }
 
 .main-menu__lobby-start {
+  flex: none;
   width: 100%;
   box-sizing: border-box;
   text-align: center;

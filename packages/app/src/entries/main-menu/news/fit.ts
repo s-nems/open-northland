@@ -26,10 +26,24 @@ function retireHiddenBlocks(column: HTMLElement): void {
   }
 }
 
+/** Places each column's bottom limit above the actual brand block or nav, whatever its height. */
+function syncAnchors(panel: HTMLElement): void {
+  const host = panel.parentElement;
+  if (host === null) return;
+  const panelBottom = panel.getBoundingClientRect().bottom;
+  const brand = host.querySelector<HTMLElement>('.main-menu__brand');
+  const nav = host.querySelector<HTMLElement>('.main-menu__nav');
+  if (brand !== null)
+    panel.style.setProperty('--news-entries-anchor', `${panelBottom - brand.getBoundingClientRect().top}px`);
+  if (nav !== null)
+    panel.style.setProperty('--news-versions-anchor', `${panelBottom - nav.getBoundingClientRect().top}px`);
+}
+
 /** Shrinks the panel's content and its margins step by step while a column overflows its room, the
  *  same in both columns, until everything fits or news.css's floors hold; then drops the blocks that
  *  still reach past their column. */
 export function fitPanel(panel: HTMLElement): void {
+  syncAnchors(panel);
   const columns = childElements(panel);
   const sizes = (): string => columns.map((column) => `${column.scrollHeight}/${column.clientHeight}`).join();
   panel.style.removeProperty(FIT_PROPERTY);

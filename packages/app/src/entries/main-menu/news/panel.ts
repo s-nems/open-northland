@@ -238,7 +238,12 @@ export function mountNewsPanel(
     shown?.remove();
     if (next !== null) {
       host.append(next);
+      fitPanel(next);
       resizes.observe(next);
+      for (const selector of ['.main-menu__brand', '.main-menu__nav']) {
+        const anchor = host.querySelector<HTMLElement>(selector);
+        if (anchor !== null) resizes.observe(anchor);
+      }
     }
     shown = next;
     shownKeys = keys;

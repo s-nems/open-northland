@@ -9,10 +9,11 @@
   /* menu.css .main-menu__home stands this far from the screen's bottom and sides. */
   --news-home-edge: 96;
   --news-side: 120;
-  /* The brand block's height in design units: eyebrow 19 + 20, logo 336, version 28 + 18. */
+  /* Fallback anchors; fit.ts replaces them with the measured tops of the brand block and nav. */
   --news-brand-height: 421;
-  /* The desktop's eight nav items, its tallest nav: 8 x (30 + 2 x 6) + 7 x 22 gaps. */
-  --news-nav-height: 490;
+  --news-nav-height: 563;
+  --news-entries-anchor: calc(var(--u) * (var(--news-home-edge) + var(--news-brand-height)));
+  --news-versions-anchor: calc(var(--u) * (var(--news-home-edge) + var(--news-nav-height)));
   /* The content's design unit: 0.8 of the menu's, the density of the sub-screens (menu.css
      .main-menu__screen), times fit.ts's --news-fit. The floor keeps the smallest labels at about
      10 px; a unit a small window already holds lower keeps its size. */
@@ -40,23 +41,13 @@
 }
 
 .main-menu__news-entries {
-  bottom: calc(
-    var(--u) *
-    (var(--news-home-edge) + var(--news-brand-height)) +
-    var(--u-edge) *
-    var(--news-floor-gap)
-  );
+  bottom: calc(var(--news-entries-anchor) + var(--u-edge) * var(--news-floor-gap));
   left: calc(var(--u) * var(--news-side));
   width: calc(var(--news-u) * 460);
 }
 
 .main-menu__news-versions {
-  bottom: calc(
-    var(--u) *
-    (var(--news-home-edge) + var(--news-nav-height)) +
-    var(--u-edge) *
-    var(--news-floor-gap)
-  );
+  bottom: calc(var(--news-versions-anchor) + var(--u-edge) * var(--news-floor-gap));
   right: calc(var(--u) * var(--news-side));
   max-width: calc(var(--news-u) * 460);
   align-items: flex-end;
