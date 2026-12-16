@@ -58,9 +58,8 @@ const reviewedBinaryAssets = new Set([
   // transparent gutter: generated for this project with gpt-image-1.5 from a text description alone,
   // reduced to the game's sprite scale.
   'packages/content/src/assets/markers/map-ping-pin.png',
-  // A construction site's trampled earth: generated for this project with gpt-image-1.5 from a text
-  // description alone, cross-blended with its half-shifted copy so it tiles, and reduced to the game's
-  // sprite scale and 48 colours.
+  // A construction site's trampled earth: darker soil with pale stones, generated for this project
+  // and reduced to the game's 128 px sprite scale.
   'packages/content/src/assets/markers/site-earth.png',
   // The barracks' rally banner in three cells, each in a transparent gutter: the pole and its arm, the
   // cloth's trim and emblem, and the cloth in grey for tinting. Generated for this project with
