@@ -67,7 +67,7 @@ export const ASSISTANT_DECISION_PERIOD_TICKS = TICKS_PER_SECOND;
 
 /** The tick within each period the assistant decides on (authored, a performance trade): the computer
  *  seats' decision slots put an even seat's workforce allocator, its dearest module, on the period's first
- *  tick, and on this one only its population module, the lightest. */
+ *  tick. This one carries their light population and colony modules, and past ten seats a build order. */
 export const ASSISTANT_DECISION_TICK = POPULATION_PHASE;
 
 /** Drill orders and arming bookings issued per player per beat, the trickle brake: an infinite counter

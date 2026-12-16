@@ -49,7 +49,7 @@ function indexTree(tree: CallTree): Indexed {
   return { frames, systemOf };
 }
 
-/** A schedule name (`planner`) or the system function's own (`plannerSystem`). */
+/** The system function's name (`plannerSystem`), or that name without its ending (`planner`). */
 function namesSystem(functionName: string, wanted: string): boolean {
   return functionName === wanted || functionName === `${wanted}System`;
 }

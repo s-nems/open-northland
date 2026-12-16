@@ -122,17 +122,20 @@ async function profiled<T>(
   }
 }
 
-/** The tables of a sampled profile, narrowed to `ON_BENCH_PROFILE_SYSTEM` when set. */
+/** The tables of a sampled profile, narrowed to `ON_BENCH_PROFILE_SYSTEM` when set. The focus splits by
+ *  system itself, so it always reads the whole profile. */
 function sampledTables(tree: CallTree, ticks: number): readonly string[] {
   const system = stringEnv('ON_BENCH_PROFILE_SYSTEM', '');
   const focus = stringEnv('ON_BENCH_PROFILE_FOCUS', '');
   const scoped = system === '' ? tree : narrowToSystem(tree, system);
   const summary = summarizeCallTree(scoped);
   return [
-    ...(system === '' ? [] : [`narrowed to system '${system}': the tables below hold its subtree only`]),
+    ...(system === ''
+      ? []
+      : [`narrowed to system '${system}': the self, total and file tables hold its subtree only`]),
     formatProfile(summary, ticks),
     ...(system === '' ? [formatSystemBreakdown(systemBreakdown(tree), tree.unit)] : []),
-    ...(focus === '' ? [] : [formatFocus(focusAttribution(scoped, parseFocus(focus)), tree.unit)]),
+    ...(focus === '' ? [] : [formatFocus(focusAttribution(tree, parseFocus(focus)), tree.unit)]),
   ];
 }
 

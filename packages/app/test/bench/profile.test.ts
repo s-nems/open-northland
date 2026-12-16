@@ -1,6 +1,6 @@
 import type { HeapProfiler } from 'node:inspector';
 import { describe, expect, it } from 'vitest';
-import { summarizeAllocations } from '../../bench/profile.js';
+import { allocationCallTree, type ProfileSummary, summarizeCallTree } from '../../bench/profile.js';
 
 /** A native frame: no url, so the location resolves without a source map on disk. */
 function node(
@@ -17,11 +17,15 @@ function node(
 
 const KB = 1024;
 
-describe('summarizeAllocations', () => {
+function summarizeAllocations(head: HeapProfiler.SamplingHeapProfileNode): ProfileSummary {
+  return summarizeCallTree(allocationCallTree({ head }));
+}
+
+describe('the summary of an allocation call tree', () => {
   it('ranks allocation sites by self and total kilobytes', () => {
-    const summary = summarizeAllocations({
-      head: node('(root)', 0, [node('step', 2 * KB, [node('route', 6 * KB)]), node('apply', 4 * KB)]),
-    });
+    const summary = summarizeAllocations(
+      node('(root)', 0, [node('step', 2 * KB, [node('route', 6 * KB)]), node('apply', 4 * KB)]),
+    );
 
     expect(summary.unit).toBe('KB');
     expect(summary.sampled).toBe(12);
@@ -38,9 +42,7 @@ describe('summarizeAllocations', () => {
   });
 
   it('counts a recursive allocator once per stack', () => {
-    const summary = summarizeAllocations({
-      head: node('(root)', 0, [node('walk', 1 * KB, [node('walk', 3 * KB)])]),
-    });
+    const summary = summarizeAllocations(node('(root)', 0, [node('walk', 1 * KB, [node('walk', 3 * KB)])]));
 
     const walk = summary.functions.find((f) => f.name === 'walk');
     expect(walk?.self).toBe(4);

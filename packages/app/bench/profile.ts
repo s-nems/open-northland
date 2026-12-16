@@ -147,7 +147,7 @@ export function displayName(callFrame: Runtime.CallFrame): string {
   return callFrame.functionName === '' ? ANONYMOUS : callFrame.functionName;
 }
 
-export function keyOf(node: CallTreeNode): string {
+function keyOf(node: CallTreeNode): string {
   const { functionName, url, lineNumber } = node.callFrame;
   return `${functionName}\u0000${url}\u0000${lineNumber}`;
 }
@@ -223,10 +223,6 @@ export function cpuSelfTree(nodes: readonly CallTreeNode[], selfUs: ReadonlyMap<
   return { nodes, self: selfUs, unit: 'ms', perUnit: US_PER_MS };
 }
 
-export function summarizeProfile(profile: Profiler.Profile): ProfileSummary {
-  return summarizeCallTree(cpuCallTree(profile));
-}
-
 /** The summary of any part of a CPU profile: `selfUs` holds the self microseconds to count per node. */
 export function summarizeCpuSelf(
   nodes: readonly CallTreeNode[],
@@ -251,10 +247,6 @@ export function allocationCallTree(profile: HeapProfiler.SamplingHeapProfile): C
     for (const child of entry.node.children) stack.push({ node: child, parent: id });
   }
   return { nodes, self: selfBytes, unit: 'KB', perUnit: BYTES_PER_KB };
-}
-
-export function summarizeAllocations(profile: HeapProfiler.SamplingHeapProfile): ProfileSummary {
-  return summarizeCallTree(allocationCallTree(profile));
 }
 
 export function summarizeCallTree(tree: CallTree): ProfileSummary {

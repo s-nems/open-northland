@@ -90,7 +90,7 @@ function pairingKey(report: BenchReport): string {
 function storedReports(dir: string): readonly StoredReport[] {
   const stored: StoredReport[] = [];
   for (const name of readdirSync(dir)) {
-    if (!name.endsWith('.json')) continue;
+    if (!name.endsWith(REPORT_EXT) || name.endsWith(PROFILE_EXT.calls)) continue;
     const path = join(dir, name);
     try {
       stored.push({ path, report: readReport(JSON.parse(readFileSync(path, 'utf8')), path) });

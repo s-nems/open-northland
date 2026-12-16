@@ -1,5 +1,5 @@
 import { PathFollow, Position } from '../components/index.js';
-import { type Fixed, ONE } from '../core/fixed.js';
+import { type Fixed, ONE, ZERO } from '../core/fixed.js';
 import type { ChangeFeed, Entity, World } from '../ecs/world.js';
 import { stepWalkLeg, type WalkLegRule } from '../systems/movement/stepping.js';
 
@@ -197,7 +197,7 @@ interface Derived {
 }
 
 const derivations = new WeakMap<object, Derived>();
-const stepped = { x: 0 as Fixed, y: 0 as Fixed };
+const stepped = { x: ZERO, y: ZERO };
 
 /**
  * The position a snapshot's `Position` read view stands for at `tick`: a walker's derived along its leg

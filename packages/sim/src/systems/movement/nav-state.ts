@@ -10,7 +10,7 @@ import {
   stopPoint,
   WalkFacing,
 } from '../../components/index.js';
-import type { Fixed } from '../../core/fixed.js';
+import { ZERO } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import {
   nodeHxOfPosition,
@@ -76,7 +76,7 @@ export function restartLeg(world: World, e: Entity): void {
 }
 
 /** {@link restartLeg}'s turn target, reused so a restart allocates none. */
-const turnTarget = { x: 0 as Fixed, y: 0 as Fixed };
+const turnTarget = { x: ZERO, y: ZERO };
 
 /** Re-aim `e`'s live route at `dest`. PathFollow survives so the routing splice carries the gait through
  *  the turn; clearing it would reset the gait to zero on every re-aim. An unchanged goal is left alone so

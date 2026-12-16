@@ -1,6 +1,6 @@
 import { hexDistanceBetween } from '@open-northland/data';
 import { PathFollow, PathRoute, Position, stopPoint } from '../../components/index.js';
-import { type Fixed, fx } from '../../core/fixed.js';
+import { type Fixed, fx, ZERO } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
@@ -72,7 +72,7 @@ export function leadPoint(
 }
 
 /** {@link leadPoint}'s next stop, reused so a lead allocates none per stop. */
-const leadStop = { x: 0 as Fixed, y: 0 as Fixed };
+const leadStop = { x: ZERO, y: ZERO };
 
 /** A shot's scatter reaches up to a quarter of its range. Original behavior. */
 const SCATTER_RANGE_DIVISOR = 4;

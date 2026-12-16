@@ -24,7 +24,7 @@ import {
   stopY,
   WalkFacing,
 } from '../../components/index.js';
-import { type Fixed, fx } from '../../core/fixed.js';
+import { type Fixed, fx, ZERO } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { positionXOfNode, positionYOfNode } from '../../nav/halfcell.js';
@@ -857,7 +857,7 @@ function startIsAhead(width: number, position: { x: Fixed; y: Fixed }, nodes: re
 }
 
 /** {@link beginWalkTurn}'s target point, reused so an install allocates none. */
-const turnTarget = { x: 0 as Fixed, y: 0 as Fixed };
+const turnTarget = { x: ZERO, y: ZERO };
 
 /** Run A* for a request, a land refusal through the sealed pockets; an off-grid `start` or `goal` reads as
  *  no route. */

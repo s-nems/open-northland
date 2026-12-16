@@ -45,6 +45,7 @@ const INPUTS: readonly Component<unknown>[] = [
 const UNDERIVED = -1;
 /** The flags column: the age class's index in {@link AGE_CLASSES} in the low bits, then the script bits. */
 const AGE_CLASSES: readonly AgeClass[] = ['adult', 'baby', 'child'];
+const AGE_INDEX: Readonly<Record<AgeClass, number>> = { adult: 0, baby: 1, child: 2 };
 const AGE_MASK = 3;
 const WALKS_SLOWLY = 4;
 const WALKS_FAST = 8;
@@ -71,7 +72,14 @@ class WalkTraitsTable implements HeldColumns {
 
   read(e: Entity, out: WalkTraits): void {
     let cell = this.cells.cellOf(e);
-    if (this.saved[cell] === UNDERIVED) cell = this.derive(e);
+    if (this.saved[cell] === UNDERIVED) {
+      // A walker that is no person may carry none of the inputs, so nothing would ever forget its cell.
+      if (!this.world.has(e, Settler)) {
+        Object.assign(out, deriveTraits(this.world, this.content, e));
+        return;
+      }
+      cell = this.derive(e);
+    }
     const flags = this.flags[cell] as number;
     out.stepTicksSaved = this.saved[cell] as number;
     out.equipmentWeight = this.weights[cell] as number;
@@ -124,9 +132,7 @@ class WalkTraitsTable implements HeldColumns {
 
 function packedFlags(traits: WalkTraits): number {
   return (
-    AGE_CLASSES.indexOf(traits.age) |
-    (traits.walksSlowly ? WALKS_SLOWLY : 0) |
-    (traits.walksFast ? WALKS_FAST : 0)
+    AGE_INDEX[traits.age] | (traits.walksSlowly ? WALKS_SLOWLY : 0) | (traits.walksFast ? WALKS_FAST : 0)
   );
 }
 
