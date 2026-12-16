@@ -46,6 +46,15 @@ function previousPage(): PreviousPage | null {
 
 let installed = false;
 let watchdog: ReturnType<typeof openWatchdog> = null;
+let markNow: (() => void) | null = null;
+
+/**
+ * Write this page's session marker and log tail now, as an entry takes the document: a boot that
+ * hangs at once would otherwise leave the previous entry's route and lines behind.
+ */
+export function markEntryStarted(): void {
+  markNow?.();
+}
 
 /**
  * A prompt the browser or the desktop shell shows over the page, such as the leave prompt, blocks the
@@ -101,6 +110,10 @@ export function installFailureCapture(): void {
   };
   beat();
   setInterval(beat, WATCHDOG_BEAT_MS);
+  markNow = () => {
+    markedVisible = null;
+    beat();
+  };
   document.addEventListener('visibilitychange', beat);
   // Also on the way into the back-forward cache, from which `pageshow` brings the page back.
   window.addEventListener('pagehide', () => {

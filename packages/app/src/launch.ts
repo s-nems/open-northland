@@ -1,3 +1,4 @@
+import { markEntryStarted } from './diag/capture/install.js';
 import { diag } from './diag/index.js';
 import {
   installNameOverlay,
@@ -95,6 +96,8 @@ export async function runEntry(
       colorBlindInstalled = filter !== null;
     }
     onLoaded();
+    diag.info('boot', 'entry', { entry: route.id });
+    markEntryStarted();
     // Only now: the screen this replaces, a world with its full overlay, draws until `onLoaded`.
     installNameOverlay(locale, tribeNames);
     guardEntry(route.id);
