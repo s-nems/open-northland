@@ -164,9 +164,11 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
       script,
       entities,
     };
+    const last = worlds.newest();
     const held = worlds.find(documents);
     if (held !== null) {
-      newest = { documents, sim: null };
+      // The newest world asked for again, as a view built anew in place does, keeps its simulation.
+      newest = { documents, sim: held === last && newest !== null ? newest.sim : null };
       back = null;
       return held;
     }

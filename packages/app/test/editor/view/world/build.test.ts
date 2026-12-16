@@ -146,6 +146,14 @@ describe('the builder of one opened map', () => {
     );
   });
 
+  it('keeps the simulation of its newest world when that world is asked for again', () => {
+    const build = createEditorWorldBuilder({ ir: IR, content: null });
+    build({ ...request, terrain: whole() });
+    const sim = build.simulation();
+    build(request);
+    expect(build.simulation()).toBe(sim);
+  });
+
   it('builds on its terrain with the rows a patch carries written into it', () => {
     const build = createEditorWorldBuilder({ ir: IR, content: null });
     build({ ...request, terrain: whole() });
