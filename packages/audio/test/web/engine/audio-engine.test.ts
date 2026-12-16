@@ -317,6 +317,43 @@ describe('WebAudioEngine context interruption', () => {
   });
 });
 
+describe('WebAudioEngine context creation', () => {
+  it('creates no context while muted, and starts one once unmuted after a start was asked', async () => {
+    const ctx = new FakeContext();
+    const createContext = vi.fn(() => ctx as unknown as AudioContext);
+    const engine = new WebAudioEngine({ createContext });
+    engine.setEnabled(false);
+    await engine.resume();
+    expect(createContext).not.toHaveBeenCalled();
+    engine.setEnabled(true);
+    await flush();
+    expect(createContext).toHaveBeenCalledTimes(1);
+    expect(engine.audible).toBe(true);
+  });
+
+  it('leaves a shared context running for the next engine, taking only its own mix off it', async () => {
+    const ctx = new FakeContext();
+    const shared = { createContext: () => ctx as unknown as AudioContext, sharedContext: true };
+    const first = new WebAudioEngine(shared);
+    await first.resume();
+    const firstOutput = ctx.created.find((node) => node.connectedTo.includes(ctx.destination));
+    vi.useFakeTimers();
+    try {
+      first.close();
+      vi.advanceTimersByTime(CLOSE_GRACE_S * 1000);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(ctx.state).toBe('running');
+    expect(firstOutput?.disconnected).toBe(true);
+    expect(ctx.onstatechange).toBeNull();
+    const next = new WebAudioEngine(shared);
+    await next.resume();
+    expect(next.audible).toBe(true);
+    expect(ctx.resumes).toBe(1);
+  });
+});
+
 describe('WebAudioEngine ambient reconciliation', () => {
   const bed = (gain: number, pan = 0) => ({ name: 'Meadow Green', file: 'ambient/meadow1.wav', gain, pan });
   /** A running bed's gain, behind its panner. */

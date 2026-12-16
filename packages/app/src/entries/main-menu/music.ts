@@ -52,8 +52,8 @@ export interface MenuSound {
 /**
  * The menu's soundtrack: its own engine playing the curated tracks one at a time in a shuffled order,
  * following the audio settings live because the screen that changes them is in this menu. A checkout
- * without rendered music stays silent. `signal` fades the music out and releases the context on
- * handover to a game. The returned handle fires the menu's own cues through the same engine.
+ * without rendered music stays silent. `signal` fades the music out and closes the engine on handover
+ * to a game. The returned handle fires the menu's own cues through the same engine.
  */
 export function startMenuMusic(signal: AbortSignal): MenuSound {
   const settings = menuSettings();

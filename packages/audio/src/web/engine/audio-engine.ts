@@ -93,6 +93,9 @@ export interface AudioEngineOptions {
   readonly volumes?: MixerVolumes;
   /** Creates the `AudioContext` - override in tests with a fake. Default the real Web Audio context. */
   readonly createContext?: ContextFactory;
+  /** `createContext` answers one context that outlives this engine, for every engine of the page:
+   *  {@link WebAudioEngine.close} then takes this engine's mix off it instead of closing it. */
+  readonly sharedContext?: boolean;
   /** Loads a wav's bytes by URL - override in tests with a stub. Default HTTP `fetch`. */
   readonly fetchBytes?: FetchBytes;
   /** Wall clock the preload timing and the stalled-clock check read - override in tests. Default
@@ -210,12 +213,19 @@ export class WebAudioEngine {
   private readonly baseUrl: string;
   private readonly musicBaseUrl: string;
   private readonly createContext: ContextFactory;
+  private readonly sharedContext: boolean;
   private readonly fetchBytes: FetchBytes;
   private readonly soundQuality: SoundQuality;
   private readonly now: WallClock;
   private readonly random: RandomFn;
   private readonly oggOpusDecoder: (() => Promise<OggOpusDecoder>) | null;
   private ctx: AudioContext | null = null;
+  /** The node the mix leaves through into the context's destination. */
+  private output: AudioNode | null = null;
+  /** This engine's `statechange` handler on its context. */
+  private stateHandler: (() => void) | null = null;
+  /** A start was asked for while muted; unmuting creates and starts the context. */
+  private startOnUnmute = false;
   private master: GainNode | null = null;
   private buses: Readonly<Record<SoundBus, GainNode>> | null = null;
   private layers: LayerGains | null = null;
@@ -279,6 +289,7 @@ export class WebAudioEngine {
     this.musicBaseUrl = options.musicBaseUrl ?? DEFAULT_MUSIC_BASE_URL;
     this.volumes = clampedVolumes(options.volumes ?? DEFAULT_VOLUMES);
     this.createContext = options.createContext ?? webAudioContextFactory;
+    this.sharedContext = options.sharedContext ?? false;
     this.fetchBytes = options.fetchBytes ?? httpFetchBytes;
     this.now = options.now ?? performanceNow;
     this.random = options.random ?? Math.random;
@@ -305,8 +316,14 @@ export class WebAudioEngine {
   /**
    * Start (or resume) the audio context - must be called from within a user gesture the first time,
    * or the browser keeps it suspended. Creates the context lazily on first call. Safe to call repeatedly.
+   * A muted engine creates none until it is unmuted: creating one opens the output device on the main
+   * thread, which has blocked it for seconds on some machines.
    */
   async resume(): Promise<void> {
+    if (!this.enabled && this.ctx === null) {
+      this.startOnUnmute = true;
+      return;
+    }
     const ctx = this.ensureContext();
     if (ctx === null) return;
     const stalled = ctx.state === 'running' && this.clockStalled(ctx);
@@ -334,6 +351,8 @@ export class WebAudioEngine {
       this.music?.stop();
       this.weather?.stop();
       this.stopNarration();
+    } else if (this.startOnUnmute && this.ctx === null) {
+      void this.resume();
     } else {
       this.assertMusic();
     }
@@ -388,7 +407,8 @@ export class WebAudioEngine {
 
   /**
    * Release the audio context and go permanently silent. A view that hands over to another one closes
-   * its engine, so a page never accumulates contexts past the browser's cap.
+   * its engine, so a page never accumulates contexts past the browser's cap. A shared context stays
+   * open for the page's next engine; only this engine's mix leaves it.
    */
   close(): void {
     if (this.closed) return;
@@ -403,8 +423,15 @@ export class WebAudioEngine {
     // Fade the master first: closing a context cuts whatever still sounds mid-wave.
     this.rampChannel('master', CLICK_FREE_RAMP_S);
     setTimeout(() => {
-      void ctx.close().catch(() => undefined); // a context already closed elsewhere rejects
+      if (this.sharedContext) this.leaveContext(ctx);
+      else void ctx.close().catch(() => undefined); // a context already closed elsewhere rejects
     }, CLOSE_GRACE_S * 1000);
+  }
+
+  /** Take this engine's mix and state handler off a context the page's other engines go on using. */
+  private leaveContext(ctx: AudioContext): void {
+    this.output?.disconnect();
+    if (ctx.onstatechange === this.stateHandler) ctx.onstatechange = null;
   }
 
   /** Which music should be playing (null = none); takes effect once playback is live. With `crossfade`
@@ -655,8 +682,10 @@ export class WebAudioEngine {
     master.gain.value = this.channelGain('master');
     foldMaster(master, this.mono);
     const limiter = createPeakLimiter(ctx);
-    if (limiter === null) master.connect(ctx.destination);
-    else master.connect(limiter).connect(ctx.destination);
+    const output = limiter ?? master;
+    if (limiter !== null) master.connect(limiter);
+    output.connect(ctx.destination);
+    this.output = output;
     const buses: Record<SoundBus, GainNode> = {
       music: ctx.createGain(),
       responses: ctx.createGain(),
@@ -714,7 +743,9 @@ export class WebAudioEngine {
     // Weather rides the ambient bed layer beside the terrain beds, so the same slider and zoom set it.
     this.weather = new WeatherSoundscape(ctx, layers.bed);
     this.weather.setEnabled(this.weatherEnabled);
-    ctx.onstatechange = () => this.onStateChange(ctx);
+    const stateHandler = (): void => this.onStateChange(ctx);
+    ctx.onstatechange = stateHandler;
+    this.stateHandler = stateHandler;
     return ctx;
   }
 

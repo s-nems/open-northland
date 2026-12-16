@@ -28,9 +28,27 @@ const CONTENT_AUDIO_URLS = {
   musicBaseUrl: contentUrl(DEFAULT_MUSIC_BASE_URL),
 } as const satisfies AudioEngineOptions;
 
-/** The engine options of this page's content tree, loading its sound banks at `soundQuality`. */
+/** The engine options of this page's content tree, loading its sound banks at `soundQuality`. Every
+ *  engine plays on the page's one context. */
 export function contentAudioOptions(soundQuality: SoundQuality): AudioEngineOptions {
-  return { ...CONTENT_AUDIO_URLS, soundQuality, createContext: timedAudioContext(), oggOpusDecoder };
+  return {
+    ...CONTENT_AUDIO_URLS,
+    soundQuality,
+    createContext: pageAudioContext,
+    sharedContext: true,
+    oggOpusDecoder,
+  };
+}
+
+const createAudioContext = timedAudioContext();
+let pageContext: AudioContext | null = null;
+
+/** The page's audio context, created by the first engine that starts and kept for the menu, game and
+ *  editor engines after it: creating one opens the output device on the main thread, which has blocked
+ *  it for seconds on some machines, so a page pays that once. */
+function pageAudioContext(): AudioContext | null {
+  if (pageContext === null || pageContext.state === 'closed') pageContext = createAudioContext();
+  return pageContext;
 }
 
 let oggOpusLoad: Promise<OggOpusDecoder> | null = null;
