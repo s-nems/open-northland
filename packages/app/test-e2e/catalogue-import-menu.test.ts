@@ -1,0 +1,46 @@
+import { type Browser, chromium } from 'playwright';
+import type { ViteDevServer } from 'vite';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { startAppDevServer } from './dev-server.js';
+import { PAST_THE_GATE, seedSettings } from './settings.js';
+
+/** The map catalogue's import panel, in Chromium over the app's dev server: a mouse press moves focus
+ *  between its choices, which only a real browser orders against the panel's own focus handling. */
+
+const MENU_QUERY = '?lang=eng&sound=off&fullscreen=off';
+/** A cold dev server transforms the whole menu on the first load. */
+const SCREEN_TIMEOUT_MS = 90_000;
+/** A picker opens in the click's own task, or not at all. */
+const PICKER_TIMEOUT_MS = 3_000;
+
+let server: ViteDevServer | undefined;
+let browser: Browser | undefined;
+let origin = '';
+
+beforeAll(async () => {
+  ({ server, origin } = await startAppDevServer());
+  browser = await chromium.launch({ args: ['--mute-audio'] });
+});
+
+afterAll(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+it('opens the folder picker from the panel that focused the file choice', async () => {
+  if (browser === undefined) throw new Error('the browser did not launch');
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await seedSettings(context, PAST_THE_GATE);
+  const page = await context.newPage();
+  await page.goto(`${origin}/${MENU_QUERY}`, { waitUntil: 'commit' });
+  await page.getByRole('button', { name: 'Map catalogue' }).first().click({ timeout: SCREEN_TIMEOUT_MS });
+  await page.getByRole('button', { name: 'Load map…' }).click({ timeout: SCREEN_TIMEOUT_MS });
+  const chooser = page.waitForEvent('filechooser', { timeout: PICKER_TIMEOUT_MS }).catch(() => null);
+  await page.getByRole('button', { name: 'Load folder', exact: true }).click();
+  const picker = await chooser;
+  const folderPicker = await picker
+    ?.element()
+    .evaluate((input) => input instanceof HTMLInputElement && input.webkitdirectory);
+  expect(folderPicker).toBe(true);
+  await context.close();
+});
