@@ -689,9 +689,12 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       const ownRows = view.pending.filter((upload) => upload.row);
       const jobKeys = new Set(view.filmJobs.map((job) => job.key));
       for (const key of [...jobRows.keys()]) if (!jobKeys.has(key)) jobRows.delete(key);
+      const startedJobs: HTMLTableRowElement[] = [];
       const filmRows = [
         ...view.filmJobs.map((job) => {
-          const kept = jobRows.get(job.key) ?? createFilmJobRow(job, context(), filmEvents(null));
+          const held = jobRows.get(job.key);
+          const kept = held ?? createFilmJobRow(job, context(), filmEvents(null));
+          if (held === undefined) startedJobs.push(kept.tr);
           jobRows.set(job.key, kept);
           kept.show(job);
           return kept.tr;
@@ -770,6 +773,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         shownPending.add(upload.key);
         body.querySelector(`tr[data-pending="${upload.key}"]`)?.scrollIntoView({ block: 'nearest' });
       }
+      for (const row of startedJobs) row.scrollIntoView({ block: 'nearest' });
 
       const unused = view.rows.filter((row) => row.uses.length === 0).length;
       setHidden(unusedLine, unused === 0);

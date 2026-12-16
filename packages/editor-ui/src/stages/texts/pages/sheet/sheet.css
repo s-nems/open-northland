@@ -593,3 +593,32 @@
     padding: 4px 0;
   }
 }
+
+/* ---------- a film: its poster with the book's play mark ---------- */
+.on-hud .editor-sheet__figure--film {
+  cursor: pointer;
+}
+.on-hud .editor-sheet__figure--film .on-book__plate {
+  position: relative;
+}
+.on-hud .editor-sheet__filmmark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 1px 3px #000a);
+  pointer-events: none;
+}
+.on-hud .editor-sheet__filmmark circle {
+  fill: #1a1510c8;
+  stroke: var(--bronze-hi);
+  stroke-width: 2;
+}
+.on-hud .editor-sheet__filmmark path {
+  fill: #fff4dc;
+}
+.on-hud .editor-sheet__figure--film:hover .editor-sheet__filmmark circle {
+  fill: var(--wood);
+}

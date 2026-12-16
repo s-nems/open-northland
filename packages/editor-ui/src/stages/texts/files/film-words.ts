@@ -7,9 +7,9 @@ import { type FileWordsContext, fileSize } from './words.js';
 const SECONDS_PER_MINUTE = 60;
 const PERCENT = 100;
 
-/** A length in whole minutes and seconds, rounded up to the second. */
+/** A length in whole minutes and seconds, rounded to the nearest second. */
 export function lengthText(seconds: number, { words }: FileWordsContext): string {
-  const whole = Math.ceil(seconds);
+  const whole = Math.round(seconds);
   return formatMessage(words.duration, {
     minutes: Math.floor(whole / SECONDS_PER_MINUTE),
     seconds: whole % SECONDS_PER_MINUTE,

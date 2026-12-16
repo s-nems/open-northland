@@ -18,6 +18,9 @@ type TextsWords = EditorMessages['texts'];
 
 /** The key a film's slot is kept under beside the picture's and the recordings'. */
 const FILM_SLOT = 'film';
+/** The play mark over a film's poster: a dark disc with a light triangle, as the book draws it. */
+const FILM_MARK =
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M19 14.5v19l15-9.5z"/></svg>';
 
 export interface SheetObjectEvents {
   /** What a slot asks for: the picture's for a null `language`, else that language's recording's. */
@@ -118,7 +121,7 @@ function figure(
     image.width = w;
     image.height = h;
     const plate = element('span', 'on-book__plate');
-    plate.append(image, element('span', 'editor-sheet__filmmark', SHELL_GLYPH.play));
+    plate.append(image, element('span', 'editor-sheet__filmmark', FILM_MARK));
     host.replaceChildren(plate);
     return;
   }
