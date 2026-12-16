@@ -1,6 +1,6 @@
 import { parseRelayBuild } from '@open-northland/net-protocol';
 import { DEFAULT_MAX_ROOMS } from '../relay/relay.js';
-import { DEFAULT_MAX_CONNECTIONS } from './socket-budget.js';
+import { DEFAULT_ADMISSIONS_PER_SECOND, DEFAULT_MAX_CONNECTIONS } from './socket-budget.js';
 
 export const DEFAULT_PORT = 8765;
 const MAX_PORT = 65535;
@@ -17,6 +17,8 @@ export interface RelayConfig {
   readonly publicUrl: string | null;
   readonly maxRooms: number;
   readonly maxConnections: number;
+  /** New WebSockets admitted per second across the process once a full `maxConnections` burst is spent. */
+  readonly admissionsPerSecond: number;
   /** The build this image came from, for the health endpoint. */
   readonly build: string | null;
   /** Where the hall's chat and recent players survive a restart; null keeps them in memory only. */
@@ -66,6 +68,13 @@ export function relayConfigFromEnvironment(env: Environment): RelayConfig {
     publicUrl: urlSetting(env, 'RELAY_PUBLIC_URL'),
     maxRooms: integerSetting(env, 'RELAY_MAX_ROOMS', DEFAULT_MAX_ROOMS, 1, Number.MAX_SAFE_INTEGER),
     maxConnections: integerSetting(env, 'RELAY_MAX_CONNECTIONS', DEFAULT_MAX_CONNECTIONS, 1, 65535),
+    admissionsPerSecond: integerSetting(
+      env,
+      'RELAY_ADMISSIONS_PER_SECOND',
+      DEFAULT_ADMISSIONS_PER_SECOND,
+      1,
+      65535,
+    ),
     build: buildSetting(env, 'RELAY_BUILD'),
     hallFile: setting(env, 'RELAY_HALL_FILE'),
   };

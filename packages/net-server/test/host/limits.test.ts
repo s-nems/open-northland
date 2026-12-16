@@ -79,6 +79,37 @@ describe('host resource limits', () => {
     admitted.terminate();
   });
 
+  it('refuses a reconnect past the admission budget while an admitted client plays on', async () => {
+    // A burst of two, refilled too slowly to matter within the test.
+    host = await startRelayHost({ port: 0, maxConnections: 2, admissionsPerSecond: 0.001 });
+    const admitted = await introduced(host.port, 'admission-budget-token');
+    const churned = new WebSocket(`ws://127.0.0.1:${host.port}`);
+    await once(churned, 'open');
+    churned.close();
+    await once(churned, 'close');
+    const relay = host.relay;
+    await vi.waitFor(() => expect(relay.clientCount).toBe(1));
+    const reconnect = new WebSocket(`ws://127.0.0.1:${host.port}`);
+    reconnect.on('error', () => undefined);
+    const status = await new Promise<number | undefined>((resolve) => {
+      reconnect.on('unexpected-response', (_request, response) => {
+        response.resume();
+        reconnect.terminate();
+        resolve(response.statusCode);
+      });
+      reconnect.on('open', () => {
+        reconnect.terminate();
+        resolve(101);
+      });
+    });
+    expect(status).toBe(503);
+    const answered = once(admitted, 'pong');
+    admitted.ping('still served');
+    await answered;
+    expect(relay.clientCount).toBe(1);
+    admitted.terminate();
+  });
+
   it.each(['ping', 'pong'] as const)('bounds WebSocket %s floods before automatic replies', async (kind) => {
     host = await startRelayHost({ port: 0 });
     const socket = new WebSocket(`ws://127.0.0.1:${host.port}`);

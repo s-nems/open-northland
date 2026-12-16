@@ -1090,6 +1090,9 @@ read-only filesystem and drop capabilities. The host takes the last `X-Forwarded
 address, so the proxy must overwrite the header: a client that reaches the relay directly can forge it and
 escape the hall chat and password allowances and a room's address ban, leaving only the token ban.
 Connection and upgrade limits per address belong at the proxy with a correctly configured trusted-proxy
-chain. Reconnecting creates a new
-socket budget, so edge limits must also cover connection churn. Bandwidth DDoS protection belongs
-upstream.
+chain. Reconnecting creates a new socket budget, so the relay also admits new WebSockets from one
+process-wide budget before it allocates any client state: `RELAY_MAX_CONNECTIONS` at once, so every
+client can reconnect together after an outage, then `RELAY_ADMISSIONS_PER_SECOND` (default 16). An
+upgrade past it is answered `503` like one past the connection cap, and admitted clients play on. The
+budget is shared by everyone, so it bounds the churn the process accepts but lets one address crowd out
+the others: per-address limits at the proxy stay required. Bandwidth DDoS protection belongs upstream.

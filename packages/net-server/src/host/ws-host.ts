@@ -16,7 +16,9 @@ import { type Connection, type ConnectionEnd, DEFAULT_MAX_ROOMS, Relay } from '.
 import { faultFields, printable, type RelayLog } from '../relay/relay-log.js';
 import { type HallFile, hallFile } from './hall-file.js';
 import {
+  AdmissionBudget,
   ControlPings,
+  DEFAULT_ADMISSIONS_PER_SECOND,
   DEFAULT_MAX_CONNECTIONS,
   type EncodedMessage,
   encodeText,
@@ -68,6 +70,8 @@ export interface RelayHostOptions {
   readonly log?: RelayLog;
   readonly maxRooms?: number;
   readonly maxConnections?: number;
+  /** New WebSockets admitted per second once `maxConnections` of them have been admitted at once. */
+  readonly admissionsPerSecond?: number;
   readonly publicUrl?: string | null;
   readonly build?: string | null;
   /** The file the hall is kept in across restarts; absent or null keeps it in memory only. */
@@ -194,8 +198,13 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
   const lastHeardAt = new Map<WebSocket, number>();
   /** Sockets the host terminated, which close as a dropped link would, and why. */
   const terminated = new WeakMap<WebSocket, string>();
+  const admissions = new AdmissionBudget(
+    maxConnections,
+    options.admissionsPerSecond ?? DEFAULT_ADMISSIONS_PER_SECOND,
+    performance.now(),
+  );
   server.on('upgrade', (request, socket, head) => {
-    if (sockets.clients.size >= maxConnections) {
+    if (sockets.clients.size >= maxConnections || !admissions.take(performance.now())) {
       relay.connectionRefused();
       socket.on('error', () => socket.destroy());
       socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');

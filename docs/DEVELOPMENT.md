@@ -264,10 +264,10 @@ PORT=9000 npm run relay
 Builds the workspace and serves the multiplayer relay over WebSockets on `PORT`, with its health
 check at `/healthz` on the same port. It loads no content and runs no simulation; the protocol it
 speaks is [`NETWORK.md`](NETWORK.md). `HOST` binds one address, `RELAY_MAX_ROOMS` and
-`RELAY_MAX_CONNECTIONS` cap the rooms and the open sockets, `RELAY_PUBLIC_URL` and `RELAY_BUILD`
-are what the health check reports as the address and the build, and `RELAY_HALL_FILE` names the file
-the server chat and recently seen players survive a restart in; the log is one JSON record per
-line, a failed start included.
+`RELAY_MAX_CONNECTIONS` cap the rooms and the open sockets, `RELAY_ADMISSIONS_PER_SECOND` the new
+ones, `RELAY_PUBLIC_URL` and `RELAY_BUILD` are what the health check reports as the address and the
+build, and `RELAY_HALL_FILE` names the file the server chat and recently seen players survive a
+restart in; the log is one JSON record per line, a failed start included.
 
 The log is meant to be read after the fact by someone holding only the file. Beside joins,
 departures and each room's life, it says why a game froze, slowed or ended. `held`, `governed` and
@@ -280,8 +280,8 @@ closes each refresh with its donor, size, time from the first request and the re
 outlasted `SNAPSHOT_UPLOAD_MAX_MS` with what of it had arrived (`receivingKib`), and `snapshot refused` an upload of
 no use. Every five minutes `status` counts clients, rooms, players, the sockets that closed without
 `hello` (`anonymous`; they get no line of their own) and those turned away at `RELAY_MAX_CONNECTIONS`
-(`refusedConnections`), with the longest gap between the relay's own polls (`pollMaxMs`) and the
-process memory (`rssMib`). `room status` sums up the interval for each
+or `RELAY_ADMISSIONS_PER_SECOND` (`refusedConnections`), with the longest gap between the relay's own
+polls (`pollMaxMs`) and the process memory (`rssMib`). `room status` sums up the interval for each
 running room: time held by reason, governed and paused time, who set the speed or paused, a hold or a
 snapshot request still open (`waitingFor` and `waitingMs`, `snapshotPending`), and for each member the
 mean and highest round trip of the interval's samples, highest input delay, ticks behind, tick cost

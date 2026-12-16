@@ -2,6 +2,7 @@ import { MAX_BLOB_MESSAGE_BYTES } from '@open-northland/net-protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
+  AdmissionBudget,
   BYTE_BURST,
   BYTES_PER_SECOND,
   ControlPings,
@@ -87,6 +88,19 @@ describe('socket traffic budgets', () => {
     expect(budget.take(1, 0)).toBe(false);
     for (let i = 0; i < MESSAGES_PER_SECOND; i++) expect(budget.take(1, 1000)).toBe(true);
     expect(budget.take(1, 1000)).toBe(false);
+  });
+
+  it('admits a whole relay reconnecting at once, then new sockets at the admission rate', () => {
+    const connections = 8;
+    const perSecond = 2;
+    const admissions = new AdmissionBudget(connections, perSecond, 0);
+    for (let i = 0; i < connections; i++) expect(admissions.take(0)).toBe(true);
+    expect(admissions.take(100)).toBe(false);
+    expect(admissions.take(500)).toBe(true);
+    expect(admissions.take(500)).toBe(false);
+    // An idle relay refills to the whole burst and no further.
+    for (let i = 0; i < connections; i++) expect(admissions.take(60_000)).toBe(true);
+    expect(admissions.take(60_000)).toBe(false);
   });
 
   it('allows two maximum snapshots but bounds repeated blob uploads independently of message count', () => {
