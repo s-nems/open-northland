@@ -136,9 +136,10 @@ records; a `sinceActivation` casualty goal's baseline is recorded on activation,
 that holds one, so neither costs a pass anything. A group health goal goes through `someMissionMember`
 and stops at the first member at or below its share; for id 0 that is the walk of the kind's store
 above, as for the other untagged-group goals. A number a line reads
-from the map (`live-numbers.ts`) costs what the goal counting the same costs, once per judging or
-run; `withLiveNumbers` is the one reader, so no evaluator or executor tells a read number from a
-written one. The area lines of ours walk what they act on
+from the map (`live-lines.ts`) costs what the goal counting the same costs, once per judging or run,
+and a place that follows a group costs the id index's first member on the map; an untagged group may
+not be followed, as finding its first member would walk the kind. `lineNow` is the one reader, so no
+evaluator or executor tells a read number or a moved place from a written one. The area lines of ours walk what they act on
 once per firing, as `HealHumansInArea` does: people through the person store, fish through the swarm
 region index and the area's rings, the rings only until every fish has a place and only those that
 cross the map, so a firing costs at most the map's node count however far off its point lies.

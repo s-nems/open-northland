@@ -77,7 +77,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
     const ids =
       group === undefined
         ? untaggedCounters(deps.scope.script, unit.seat)
-        : index.usesOf(group).flatMap((use) => (use.where === 'computer' ? [] : [use.rule]));
+        : index.usesOf(group).flatMap((use) => ('rule' in use ? [use.rule] : []));
     return [...new Set(ids)].sort(
       (a, b) =>
         (index.rule(a)?.run ?? Number.POSITIVE_INFINITY) - (index.rule(b)?.run ?? Number.POSITIVE_INFINITY),

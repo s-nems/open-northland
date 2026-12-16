@@ -1,7 +1,7 @@
 import type { MapAiCondition, MapAiSeat } from '@open-northland/data';
 import { TICKS_PER_SECOND } from '../../../../core/loop.js';
 import type { MissionGoalOp, MissionScript } from '../../../missions/script.js';
-import { SUCCESSFUL_IF } from '../../../missions/script.js';
+import { readsLive, SUCCESSFUL_IF } from '../../../missions/script.js';
 
 /** A half-cell node, the unit both a mission point and a map-AI position are written in. */
 export interface IntentPoint {
@@ -369,6 +369,7 @@ function flagKey(player: number, slot: number): string {
 
 /** A world-state goal as the condition a trigger waits on. */
 function conditionOfGoal(goal: MissionGoalOp): TriggerCondition {
+  if (readsLive(goal)) return { kind: 'goal', opcode: goal.opcode };
   switch (goal.opcode) {
     case 'FindPosByPlayersMapMoveable':
       return {

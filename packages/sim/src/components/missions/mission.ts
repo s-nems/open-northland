@@ -103,6 +103,15 @@ interface MissionStateValue {
   missions: MissionRecord[];
   /** Each of the script's counters by its index, a 32-bit signed value. */
   counters: number[];
+  /** The places the script moved, ascending by place; absent until it moves one. */
+  movedPlaces?: MovedPlace[] | undefined;
+}
+
+/** Where the script last moved place `place`, by its index in the script's places. */
+export interface MovedPlace {
+  place: number;
+  hx: number;
+  hy: number;
 }
 
 const missionState = defineWorldSingleton<MissionStateValue>(
@@ -142,6 +151,11 @@ export function missionCounters(world: World): readonly number[] {
   return missionState.read(world).counters;
 }
 
+/** The places the script moved, ascending by place. */
+export function movedPlaces(world: World): readonly DeepReadonly<MovedPlace>[] {
+  return missionState.read(world).movedPlaces ?? [];
+}
+
 /** Load the script's records and counters on `tick`, which starts the {@link missionClock} at
  *  {@link MISSION_LOAD_CLOCK}. */
 export function createMissionState(
@@ -176,10 +190,12 @@ export function missionTickOfClock(world: World, clock: number): number {
  *  store logs one value write per pass rather than one per record. */
 export function writeMissionState(
   world: World,
-  apply: (missions: MissionRecord[], counters: number[]) => void,
+  apply: (missions: MissionRecord[], counters: number[], movedPlaces: MovedPlace[]) => void,
 ): void {
   missionState.write(world, (state) => {
-    apply(state.missions, state.counters);
+    const moved = state.movedPlaces ?? [];
+    apply(state.missions, state.counters, moved);
+    if (moved.length > 0) state.movedPlaces = moved;
   });
 }
 

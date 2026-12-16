@@ -1,18 +1,28 @@
 import {
   type Bounds,
+  computerUsers,
   coversMap,
+  groupText,
   PLACE_SIZE,
   type PlaceSpot,
   type PlanUse,
+  placeAtStart,
   placeSize,
   type ScriptEdit,
   type ScriptIndex,
+  setPlaceFollows,
   setPlaceSpot,
   type ThingLine,
   wholeMapSize,
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
-import type { Place, RuleId, ScriptDocument } from '@open-northland/map-format';
+import {
+  GroupId,
+  movedPlaces,
+  type Place,
+  type RuleId,
+  type ScriptDocument,
+} from '@open-northland/map-format';
 import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { createSwitch } from '@open-northland/ui/parts/switch';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
@@ -25,7 +35,7 @@ import { typedNumber } from '../../../rule-lines/inputs.js';
 import { CLICKED_SIZE, DRAGS, MIN_SIZE, previewOf } from '../../../rule-lines/map-picks.js';
 import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { field, HOME_ATTRIBUTE, numberControl } from '../form/fields.js';
+import { field, HOME_ATTRIBUTE, numberControl, selectControl } from '../form/fields.js';
 import { rangedLabel, typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import type { ThingActions } from '../things/tab.js';
@@ -68,6 +78,10 @@ export interface PlaceForm {
   focusChanged(was: Place | undefined, place: Place): void;
   focusRule(rule: RuleId): boolean;
 }
+
+/** The choice of a place that follows no group. */
+const STANDS = 'none';
+const followed = (place: Place): string | undefined => (place.kind === 'square' ? undefined : place.follows);
 
 /** Whether a place lies on the map's lattice. */
 export function onMap(place: { readonly hx: number; readonly hy: number }, nodes: NodeGrid): boolean {
@@ -203,7 +217,10 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   /** The place drawn as typed; a position off the map draws nothing and says so beside the fields. */
   function preview(): void {
     if (shown === null) return;
-    const at = typed(shown);
+    const { size } = typed(shown);
+    const { hx, hy } =
+      followed(shown) === undefined ? typed(shown) : placeAtStart(shown, deps.script().units);
+    const at = { hx, hy, size };
     const inside = onMap(at, nodes);
     setHidden(offMap, inside);
     deps.marks.preview(
@@ -239,6 +256,24 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     });
   }
 
+  // ---------- the group it follows ----------
+  const follows = selectControl<Place>({
+    key: 'place.follows',
+    label: own.follows.label,
+    read: (place) => followed(place) ?? STANDS,
+    choices: () => [
+      { id: STANDS, label: own.follows.none },
+      ...deps.script().groups.map(({ id }) => ({ id, label: groupText(id, reading.context) })),
+    ],
+    write(id) {
+      if (shown === null || shown.kind === 'square') return;
+      const group = GroupId.safeParse(id);
+      deps.commit(setPlaceFollows(deps.script(), shown.id, group.success ? group.data : null));
+    },
+  });
+  const followsField = field(own.follows.label, follows.element, null, createNote());
+  const followsNote = noteLine(own.follows.off);
+
   // ---------- who uses it ----------
   const uses = createLineUses({
     words,
@@ -254,7 +289,19 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     home: () => root,
   });
 
-  root.append(head.element, lead, offMap, grid, wholeRow, centreOnly, hint, spotTools, uses.element);
+  root.append(
+    head.element,
+    lead,
+    offMap,
+    grid,
+    wholeRow,
+    centreOnly,
+    followsField.element,
+    followsNote,
+    hint,
+    spotTools,
+    uses.element,
+  );
 
   const focusSpot = (spot: Spot): void => {
     const input = root.querySelector<HTMLInputElement>(`[${KEY_ATTRIBUTE}="place.${spot}"]`);
@@ -277,8 +324,9 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         about: own.about,
       });
       write(lead, own.leads[kind]);
-      setHidden(offMap, onMap(place, nodes));
-      show.set(() => deps.map.showPlace(mapPlaceOf(place, nodes)), deps.label(place));
+      setHidden(offMap, followed(place) !== undefined || onMap(place, nodes));
+      const standing = placeAtStart(place, deps.script().units);
+      show.set(() => deps.map.showPlace(mapPlaceOf(standing, nodes)), deps.label(place));
       x.control.show(place, true);
       y.control.show(place, true);
       if (kind !== 'point') {
@@ -294,11 +342,23 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       whole.update(covers, true);
       setHidden(wholeRow, kind === 'point');
       setHidden(centreOnly, kind !== 'area' || placeSize(place) !== 0);
+      const group = followed(place);
+      // A place a rule moves or a plan names stays on its own node until then.
+      const taken =
+        group === undefined &&
+        (movedPlaces(deps.script()).has(place.id) || computerUsers(index, place.id).length > 0);
+      setHidden(followsField.element, kind === 'square');
+      setHidden(followsNote, kind === 'square');
+      follows.show(place, !taken);
+      write(followsNote, taken ? own.follows.taken : group === undefined ? own.follows.off : own.follows.on);
+      // While it follows a group, its own node says nothing.
+      for (const spot of [x.element, y.element, hint, repick]) setHidden(spot, group !== undefined);
       uses.show(place.id, own.unused[kind]);
     },
     focusName: () => head.focusName(),
     focusChanged(was, place) {
       if (was === undefined || was.label !== place.label) head.focusName();
+      else if (followed(was) !== followed(place)) follows.button.focus();
       else if (was.hx !== place.hx || was.hy !== place.hy) focusSpot('hx');
       else if (coversMap(place, nodes) || coversMap(was, nodes)) whole.element.focus();
       else focusSpot('size');

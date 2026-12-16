@@ -27,8 +27,9 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
-counter's `values` and numbers read from the map ("Numbers read from the map"); its step changes the
-headers alone. The editor writes exactly what the game reads.
+counter's `values`, numbers read from the map ("Numbers read from the map") and places that move
+("Places that move"); its step changes the headers alone. The editor writes exactly what the game
+reads.
 
 ## A minimal map
 
@@ -546,6 +547,16 @@ other seat a person may take).
 Place coordinates are 32-bit integers; a node off the lattice warns. Rules and computer tasks name
 locations only through places. Pages and weather rectangles hold nodes inline.
 
+#### Places that move
+
+A point or an area may hold `follows`, a group id: it then stands where that group stands, and its own
+`hx` and `hy` are never read. `movePlace` puts a point or an area that follows no group where a group
+stands when the line runs, and it stays there until the next `movePlace`; before the first it stands on
+its own node. "Rule semantics" 34 says where a group stands. A computer plan takes neither
+(`references.placeMoves`), nor does `movePlace` one that follows a group. Lowered, a line and a number
+source keep the place's own node in their parameters, and `at` lists each place that moves: the
+`params` its point stands in, and `{ kind: 'group', group, groupKind }` or `{ kind: 'moved', place }`.
+
 | Group field | Rule |
 | --- | --- |
 | `id` | `gp<n>`, `gv<n>`, `gb<n>` or `ga<n>` by `kind`, each kind numbering apart as the game does: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as an untagged group or `'none'`, nor 12345, which a count's `'keep'` lowers to |
@@ -712,8 +723,10 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `point`; `pointOrClear`; `pointOrAnywhere`; `pointOrEverywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place); or `'everywhere'` (a sound with no place) | its node; `'anywhere'` picks the result that reads none; `'everywhere'` leaves the point out |
 | `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the only way to reveal everything | node and range |
 | `square` | square id | node and range |
+| `movedPlace` | id of a point or an area that follows no group | its index in `places` |
 | `people`, `vehicles`, `buildings`, `animals` | group id, or the untagged group of the kind: `'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'` ("Rule semantics" 12) | group number; 0 |
 | `group` | group id, or untagged group, of a kind the field takes (`LineField.groups`) | group number; its kind picks the goal or result |
+| `namedGroup` | group id of any kind, never an untagged group | group number, its kind as `groupKind` |
 | `newPeople`, `newVehicles`, `newBuildings`, `newAnimals` | group id receiving what the line makes, counts or renumbers, or `'none'`: no group, removed from any | group number; 0 |
 | `newPeopleOrKeep`, `newVehiclesOrKeep`, `newBuildingsOrKeep` | as `newPeople`, `newVehicles`, `newBuildings`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
 | `buildingsOrNone` | buildings group id, `'untaggedBuildings'`, or `'none'`: no building spared | group number; 0; `'none'` picks the result that spares none |
@@ -995,6 +1008,12 @@ MISSIONS.md's goal and result tables give.
 33. **A number read from the map** is read as its line is judged or run, after every earlier line of
     the pass (clause 3), and holds for that line alone: what the line changes does not change it. A
     line that hands out or makes a number below none does nothing.
+34. **A place that moves** is read as its line is judged or run, as a number is (clause 33). A group
+    stands where its member longest on the map stands; one aboard a vehicle or a ship stands where the
+    carrier does. While no member of the group stands on the map, a condition that names the place does
+    not hold, an action that names it does nothing, and `movePlace` leaves its place where it was. What
+    a line made or set at a place stays there when the place moves on. A save keeps where `movePlace`
+    put each place.
 
 ### Computer seats
 

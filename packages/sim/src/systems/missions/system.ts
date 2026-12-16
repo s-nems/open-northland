@@ -51,8 +51,8 @@ export const missionSystem: System = (world, ctx) => {
   // A script with nothing active has no pass to run, and taking the write seam anyway would dirty the
   // world - and every cache derived from it - every three seconds for the rest of a finished map.
   if (!missionRecords(world).some((record) => record.active)) return;
-  writeMissionState(world, (records, counters) => {
-    runPass(world, ctx, script, { records, counters }, clock);
+  writeMissionState(world, (records, counters, movedPlaces) => {
+    runPass(world, ctx, script, { records, counters, movedPlaces }, clock);
   });
 };
 
@@ -86,7 +86,7 @@ function runPass(
   world: World,
   ctx: SystemContext,
   script: MissionScript,
-  { records, counters }: { readonly records: MissionRecord[]; readonly counters: number[] },
+  { records, counters, movedPlaces }: Pick<MissionPass, 'records' | 'counters' | 'movedPlaces'>,
   clock: number,
 ): void {
   const pass: MissionPass = {
@@ -95,6 +95,7 @@ function runPass(
     script,
     records,
     counters,
+    movedPlaces,
     clock,
     report: (mission, opcode) => report(world, ctx, 'missionUnsupported', mission, opcode),
     reportFailed: (mission, opcode) => report(world, ctx, 'missionResultFailed', mission, opcode),

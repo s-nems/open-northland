@@ -153,7 +153,10 @@ export type SlotPick =
   | (Bounds & { readonly kind: 'density'; readonly step: number })
   | {
       readonly kind: 'place';
-      readonly place: PlaceKind;
+      /** The kinds of place the slot takes. */
+      readonly places: readonly PlaceKind[];
+      /** Which places the slot refuses: one that follows a group, or any that moves. */
+      readonly refuses?: 'following' | 'moving';
       readonly named: 'wholeMap' | 'clear' | 'anywhere' | 'everywhere' | null;
     }
   // A closed choice of more than two values in field `field`, each entry the sentence its value reads.
@@ -287,15 +290,17 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'point':
     case 'area':
     case 'square':
-      return { kind: 'place', place: field.value, named: null };
+      return { kind: 'place', places: [field.value], named: null };
+    case 'movedPlace':
+      return { kind: 'place', places: ['point', 'area'], named: null, refuses: 'following' };
     case 'pointOrClear':
-      return { kind: 'place', place: 'point', named: 'clear' };
+      return { kind: 'place', places: ['point'], named: 'clear' };
     case 'pointOrAnywhere':
-      return { kind: 'place', place: 'point', named: 'anywhere' };
+      return { kind: 'place', places: ['point'], named: 'anywhere' };
     case 'pointOrEverywhere':
-      return { kind: 'place', place: 'point', named: 'everywhere' };
+      return { kind: 'place', places: ['point'], named: 'everywhere' };
     case 'areaOrWholeMap':
-      return { kind: 'place', place: 'area', named: 'wholeMap' };
+      return { kind: 'place', places: ['area'], named: 'wholeMap' };
     case 'range':
       return { kind: 'range', min: 0, max: RANGE_MAX };
     case 'seconds':
@@ -317,6 +322,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'group', ...GROUP_PICKS[field.value] };
     case 'group':
       return { kind: 'group', groups: field.groups ?? [], keep: false, noGroup: null, untagged: true };
+    case 'namedGroup':
+      return { kind: 'group', groups: field.groups ?? [], keep: false, noGroup: null, untagged: false };
     case 'textOrNone':
       return { kind: 'text' };
     case 'rule':
@@ -539,7 +546,8 @@ function withValues<Slot extends SlotLine>(slot: Slot, values: Readonly<Record<s
 /** Whether two slots offer the same things: the same pick, of the same content or kind of place. */
 function samePick(a: SlotPick, b: SlotPick): boolean {
   if (a.kind === 'content' && b.kind === 'content') return a.content === b.content;
-  if (a.kind === 'place' && b.kind === 'place') return a.place === b.place;
+  if (a.kind === 'place' && b.kind === 'place')
+    return a.places.length === b.places.length && a.places.every((each) => b.places.includes(each));
   return a.kind === b.kind;
 }
 

@@ -65,6 +65,13 @@ export const places = {
     square:
       'Click the new centre, or drag from it to set the half side too. The rules that use this square follow it.',
   },
+  follows: {
+    label: 'Follows a group',
+    none: 'stays where it is',
+    on: 'The place is always where the member of this group longest on the map is. While nobody of it is on the map, an effect does nothing and a condition does not hold.',
+    off: 'Pick a group to let the place move with it.',
+    taken: 'A rule moves this place or a computer plan uses it, so it cannot follow a group.',
+  },
   usedBy: 'Rules that use it',
   unused: {
     point: 'No rule uses this point.',

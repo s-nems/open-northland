@@ -1,7 +1,7 @@
 import { INT32_MAX } from '@open-northland/data';
-import type { AreaId, Place, PointId, ScriptDocument, SquareId } from '@open-northland/map-format';
+import type { AreaId, GroupId, Place, PointId, ScriptDocument, SquareId } from '@open-northland/map-format';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { ruleEdit } from './rules.js';
+import { rewritten, ruleEdit } from './rules.js';
 import type { PlaceKind } from './things.js';
 
 /** Where a place lies: its node and, for an area or a square, its size in hexes. */
@@ -72,4 +72,31 @@ export function setPlaceSpot(
   const next: Place = place.kind === 'point' ? { ...place, hx, hy } : { ...place, hx, hy, range: size };
   const places = script.places.map((each, index) => (index === at ? next : each));
   return ruleEdit(script, { ...script, places }, ruleStep(step));
+}
+
+/** Place `id` standing where group `group` stands, or on its own node again for null; the script as it was
+ *  where nothing changes. A square follows none. */
+export function setPlaceFollows(
+  script: ScriptDocument,
+  id: PointId | AreaId,
+  group: GroupId | null,
+): ScriptEdit {
+  const places = rewritten(script.places, (place) => {
+    if (place.kind === 'square' || place.id !== id || (place.follows ?? null) === group) return place;
+    const { follows: _, ...standing } = place;
+    return group === null ? standing : { ...place, follows: group };
+  });
+  return ruleEdit(
+    script,
+    places === script.places ? script : { ...script, places },
+    ruleStep('placeFollows'),
+  );
+}
+
+/** `place` as it stands when the map starts: one that follows a group where the group's first placed
+ *  member stands; on its own node while the group has none placed. */
+export function placeAtStart(place: Place, units: ScriptDocument['units']): Place {
+  if (place.kind === 'square' || place.follows === undefined) return place;
+  const leader = units.find((unit) => 'group' in unit && unit.group === place.follows);
+  return leader === undefined ? place : { ...place, hx: leader.hx, hy: leader.hy };
 }

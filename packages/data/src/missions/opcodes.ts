@@ -246,6 +246,12 @@ export interface OwnResultArgs {
   readonly SetHumansFightExperience: { readonly humanId: number; readonly fightPoints: number };
   readonly SetCounter: { readonly counter: number; readonly value: number };
   readonly AddToCounter: { readonly counter: number; readonly amount: number };
+  /** Place `place`, by its index in the script's places, stands where the group stands from now on. */
+  readonly MovePlace: {
+    readonly place: number;
+    readonly group: number;
+    readonly groupKind: MissionGroupKindName;
+  };
   /** An info line whose first `%d` prints counter `counter`, its second `extra`. */
   readonly ShowInfoCounter: {
     readonly player: number;
@@ -357,6 +363,7 @@ export const OWN_RESULT_NAMES = [
   'SetHumansFightExperience',
   'SetCounter',
   'AddToCounter',
+  'MovePlace',
   'ShowInfoCounter',
   'ActivateRandomMissions',
   'ShowInfoCountdown',
@@ -391,7 +398,7 @@ export interface AddedGoalParams {
 }
 
 /** Where a number source counts: the whole map, or within `range` of `point`. */
-interface CountedIn {
+interface CountedIn extends PlacesNow {
   readonly player: number;
   readonly point: MissionPoint;
   readonly range: number;
@@ -410,12 +417,30 @@ export type MissionNumberSource =
   | {
       readonly kind: 'group';
       readonly group: number;
-      readonly groupKind: 'people' | 'vehicles' | 'buildings' | 'animals';
+      readonly groupKind: MissionGroupKindName;
     };
+
+/** The kind of a group a place or a counted number follows. */
+export type MissionGroupKindName = 'people' | 'vehicles' | 'buildings' | 'animals';
+
+/** Where a place of a line stands now, in place of the point its parameters hold: where a group stands,
+ *  or where the script last moved place `place`, by its index in the script's places. The parameters are
+ *  the point's one, or its two coordinates' each. */
+export type MissionPlaceNow = {
+  readonly params: readonly [point: string] | readonly [hx: string, hy: string];
+} & (
+  | { readonly kind: 'group'; readonly group: number; readonly groupKind: MissionGroupKindName }
+  | { readonly kind: 'moved'; readonly place: number }
+);
+
+/** What names a place by parameters may carry beside them: where each of its places that moves stands. */
+export interface PlacesNow {
+  readonly at?: readonly MissionPlaceNow[];
+}
 
 /** What a goal or result of any opcode may carry beside its parameters, ours alone: `live` gives a
  *  parameter by name the source its number is read from, in place of the number it holds. */
-export interface LiveParams {
+export interface LiveParams extends PlacesNow {
   readonly live?: Readonly<Record<string, MissionNumberSource>>;
 }
 

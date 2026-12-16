@@ -963,6 +963,11 @@
               "value": null
             },
             {
+              "kind": "movePlace",
+              "place": null,
+              "group": null
+            },
+            {
               "kind": "addToCounter",
               "counter": null,
               "amount": null

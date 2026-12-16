@@ -66,6 +66,13 @@ export const places = {
     square:
       'Fai clic sul nuovo centro o trascina da esso per impostare anche il mezzo lato. Le regole che usano questo quadrato lo seguono.',
   },
+  follows: {
+    label: 'Segue un gruppo',
+    none: 'resta fermo',
+    on: "Il luogo è sempre dov'è il membro di questo gruppo da più tempo sulla mappa. Finché nessuno del gruppo è sulla mappa, un effetto non fa nulla e una condizione non vale.",
+    off: 'Scegli un gruppo perché il luogo si muova con esso.',
+    taken: 'Una regola sposta questo luogo o un piano del computer lo usa, quindi non può seguire un gruppo.',
+  },
   usedBy: 'Usato dalle regole',
   unused: {
     point: 'Nessuna regola usa questo punto.',

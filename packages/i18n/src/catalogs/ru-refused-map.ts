@@ -20,6 +20,8 @@ export const ruRefusedMap = {
     dangling: 'Карта ссылается на то, чего в ней уже нет.',
     wrongGroupKind: 'Правило карты называет группу {found} там, где нужна группа {expected}.',
     groupKinds: { people: 'людей', vehicles: 'машин', buildings: 'зданий', animals: 'животных' },
+    placeMoves:
+      'План компьютерного игрока или правило использует место, которое перемещается, там, где нужно неподвижное.',
     subMapStartsItself: 'Вложенная карта запускает саму себя.',
     subMapCycle: 'Вложенные карты бесконечно запускают друг друга.',
     missingNames: {

@@ -8,6 +8,8 @@ export const slots = {
   shownOf: '{shown} von {count} sichtbar. Tippe weiter, um die Liste einzugrenzen.',
   namedValues: 'Benannte Werte des Zählers',
   numberSources: 'Oder eine Zahl aus dem Spiel, gelesen, wenn die Regel läuft',
+  placeFollows: 'folgt einer Gruppe und wandert von selbst',
+  placeMoved: 'eine Regel verlegt ihn',
   leaveOut: 'Diesen Teil aus dem Satz nehmen',
   controls: { human: 'Mensch', computer: 'Computer', none: 'geschlossen' },
   noSeats: 'Die Karte hat noch keine Spieler.',

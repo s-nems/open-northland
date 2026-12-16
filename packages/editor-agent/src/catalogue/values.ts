@@ -91,6 +91,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   area: 'an area id "a<n>": the hexes within its range of its node',
   areaOrWholeMap: 'an area id "a<n>", or "wholeMap"',
   square: 'a square id "sq<n>"',
+  movedPlace: 'a point id "p<n>" or an area id "a<n>" that follows no group',
   range: 'hexes, 0 or more',
   seconds: 'seconds of game time, 0 or more; a sentence shows 90 as "1 min 30 s"',
   people: GROUP('people'),
@@ -107,6 +108,8 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   buildingsOrNone: `${GROUP('buildings')}; or "none": no building`,
   group:
     'a group of a kind its field lists, group(people|vehicles) taking "gp<n>" or "gv<n>", or that kind\'s untagged form ("untaggedPeople"); the kind picks what the line does',
+  namedGroup:
+    'a group id of any kind ("gp<n>", "gv<n>", "gb<n>", "ga<n>"), which stands where its member longest on the map stands',
   rule: 'a rule id "r<n>"',
   rules: 'a list of rule ids ["r<n>", ...], each once',
   counter:

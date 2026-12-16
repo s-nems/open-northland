@@ -49,6 +49,8 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
     'Another op of the batch took it away or never made it: keep it, or change the reference in the same batch.',
   'references.wrongKind': () =>
     'Another op of the batch took it away or never made it: keep it, or change the reference in the same batch.',
+  'references.placeMoves': () =>
+    'This place follows a group or a movePlace action moves it: name another place, or let the place stay.',
   'references.subMapStartsItself': () =>
     'A sub-map cannot start itself: start another sub-map, or go back with returnToMainMap.',
   'references.subMapCycle': () =>

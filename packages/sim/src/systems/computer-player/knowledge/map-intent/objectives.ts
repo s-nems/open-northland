@@ -3,6 +3,7 @@ import {
   type MissionGoalOp,
   type MissionResultOp,
   type MissionScript,
+  readsLive,
   SUCCESSFUL_IF,
 } from '../../../missions/script.js';
 import type { IntentPoint, MissionTiming, Trigger } from './triggers.js';
@@ -273,6 +274,8 @@ export function objectiveOfGoal(
   timing: MissionTiming,
   mission: number,
 ): Objective | null {
+  // Where it stands or how much it asks is the running map's to say, which the static script does not.
+  if (readsLive(goal)) return { kind: 'unknown', opcode: goal.opcode };
   switch (goal.opcode) {
     case 'True':
     case 'IsMissionDone':

@@ -157,6 +157,7 @@ function passOf(sim: Simulation): MissionPass {
     script: { missions: [] },
     records: [],
     counters: [],
+    movedPlaces: [],
     clock: 0,
     report: () => {},
     reportFailed: () => {},

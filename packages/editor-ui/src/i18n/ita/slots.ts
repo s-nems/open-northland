@@ -8,6 +8,8 @@ export const slots = {
   shownOf: "Mostrati {shown} su {count}. Scrivi altro per restringere l'elenco.",
   namedValues: 'Valori con nome del contatore',
   numberSources: 'Oppure un numero della partita, letto quando la regola agisce',
+  placeFollows: 'segue un gruppo, quindi si sposta da solo',
+  placeMoved: 'una regola lo sposta',
   leaveOut: 'Togli questa parte dalla frase',
   controls: { human: 'umano', computer: 'computer', none: 'chiuso' },
   noSeats: 'La mappa non ha ancora giocatori.',

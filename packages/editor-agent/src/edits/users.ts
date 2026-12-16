@@ -70,7 +70,9 @@ export function scriptUsers(id: string, batch: Batch): User[] {
   const seats = new Set<number>();
   for (const use of batch.index().usesOf(id)) {
     if (use.where === 'computer') seats.add(use.seat);
-    else rules.add(use.rule);
+    else if ('rule' in use) rules.add(use.rule);
+    else if (!batch.deleted.has(use.place))
+      users.push({ text: `place ${use.place}, which follows it`, line: false });
   }
   for (const [seat, plan] of writtenPlans(batch)) {
     if (planNames(plan, id)) seats.add(seat);

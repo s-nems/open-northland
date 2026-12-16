@@ -8,6 +8,8 @@ export const slots = {
   shownOf: 'Widać {shown} z {count}. Wpisz więcej, żeby zawęzić listę.',
   namedValues: 'Nazwane wartości licznika',
   numberSources: 'Albo liczba z gry, odczytana w chwili działania reguły',
+  placeFollows: 'idzie za grupą, więc samo się przesuwa',
+  placeMoved: 'przesuwa je reguła',
   leaveOut: 'Usuń to pole ze zdania',
   controls: { human: 'człowiek', computer: 'komputer', none: 'zamknięty' },
   noSeats: 'Mapa nie ma jeszcze graczy.',

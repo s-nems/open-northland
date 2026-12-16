@@ -8,7 +8,7 @@ import {
 } from '@open-northland/editor/rules';
 import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
-import { button, element, setAttribute, setDisabled, write } from '@open-northland/ui/parts/dom';
+import { button, element, setAttribute, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
 import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { type MapPickDeps, pickMembers } from '../../../rule-lines/map-picks.js';
@@ -39,6 +39,8 @@ export interface GroupFormDeps {
   readonly picks: Pick<MapPickDeps, 'words' | 'map' | 'marks'>;
   /** The placed members of group `group`. */
   readonly members: (group: Group) => readonly Unit[];
+  /** The places that follow a group, named; null for none. */
+  readonly followers: (group: Group) => string | null;
   /** A group as running text names it: „„Bjarni””, or its number without a name. */
   readonly name: (group: Group) => string;
   /** A people group's „Strój”. */
@@ -89,6 +91,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
   write(clear, own.emptyGroup);
   const tools = element('div', 'editor-group__tools');
   tools.append(pick, clear);
+  const followers = element('p', 'editor-note');
   const pickNote = element('p', 'editor-note');
 
   pick.addEventListener('click', () => {
@@ -132,7 +135,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     home: () => root,
   });
 
-  root.append(head.element, lead, count, tools, pickNote, deps.clothing.element, uses.element);
+  root.append(head.element, lead, count, tools, pickNote, deps.clothing.element, followers, uses.element);
 
   return {
     element: root,
@@ -165,6 +168,9 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
       setDisabled(clear, placed === 0);
       setAttribute(pick, 'aria-pressed', String(picking));
       deps.clothing.show(group);
+      const followed = deps.followers(group);
+      setHidden(followers, followed === null);
+      write(followers, followed === null ? '' : formatMessage(own.followed, { places: followed }));
       uses.show(group.id, own.unused);
     },
     focusName: () => head.focusName(),

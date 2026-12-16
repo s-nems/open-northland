@@ -233,6 +233,7 @@ export function testVocabulary(): RuleVocabulary {
       tint: '{colour}',
       noTint: 'no tint',
       emptyChest: 'an empty chest',
+      following: 'where {group} is',
       wholeMap: 'the whole map',
       everywhere: 'everywhere',
       mapMusic: 'the map music',

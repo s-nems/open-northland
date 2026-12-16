@@ -165,10 +165,24 @@ export const RELATION_FLAG_ROW_KINDS = {
   detailsHidden: 'hideDetails',
 } as const satisfies Readonly<Record<z.infer<typeof RelationFlagKind>, MapRelationFlag['kind']>>;
 
-/** Every location a rule or a computer task names; `range` is hexes, a square's to each side. */
+/** Every location a rule or a computer task names; `range` is hexes, a square's to each side. A place
+ *  that follows a group stands where the group stands, whatever its own node. */
 const Place = z.discriminatedUnion('kind', [
-  z.strictObject({ id: PointId, kind: z.literal('point'), ...node, label: Label.optional() }),
-  z.strictObject({ id: AreaId, kind: z.literal('area'), ...node, range: Count, label: Label.optional() }),
+  z.strictObject({
+    id: PointId,
+    kind: z.literal('point'),
+    ...node,
+    follows: GroupId.optional(),
+    label: Label.optional(),
+  }),
+  z.strictObject({
+    id: AreaId,
+    kind: z.literal('area'),
+    ...node,
+    range: Count,
+    follows: GroupId.optional(),
+    label: Label.optional(),
+  }),
   z.strictObject({ id: SquareId, kind: z.literal('square'), ...node, range: Count, label: Label.optional() }),
 ]);
 

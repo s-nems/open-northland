@@ -24,6 +24,7 @@ export const enRefusedMap = {
     /** A group of another kind than a rule's field takes; each kind as `{found}` and `{expected}` read it. */
     wrongGroupKind: 'A rule of the map names a group of {found} where it takes a group of {expected}.',
     groupKinds: { people: 'people', vehicles: 'vehicles', buildings: 'buildings', animals: 'animals' },
+    placeMoves: 'A computer player’s plan or a rule uses a place that moves where one that stays is needed.',
     subMapStartsItself: 'A sub-map of the map starts itself.',
     subMapCycle: 'The map’s sub-maps start one another without end.',
     missingNames: {

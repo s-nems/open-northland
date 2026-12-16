@@ -401,6 +401,7 @@ export const RESULT_ROWS = {
   },
   setCounter: { category: 'flow', aliases: ['counter', 'variable', 'set', 'score', 'reset'] },
   addToCounter: { category: 'flow', aliases: ['counter', 'variable', 'add', 'increment', 'score'] },
+  movePlace: { category: 'flow', aliases: ['place', 'position', 'remember', 'coordinates', 'where'] },
   nothing: { category: 'flow', aliases: ['nothing', 'empty'] },
 
   winMatch: { category: 'ending', aliases: ['win', 'victory'] },

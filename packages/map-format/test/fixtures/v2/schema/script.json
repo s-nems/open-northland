@@ -516,6 +516,9 @@
               "hy": {
                 "$ref": "#/$defs/Int32"
               },
+              "follows": {
+                "$ref": "#/$defs/GroupId"
+              },
               "label": {
                 "$ref": "#/$defs/Label"
               }
@@ -541,6 +544,9 @@
               },
               "range": {
                 "$ref": "#/$defs/Count"
+              },
+              "follows": {
+                "$ref": "#/$defs/GroupId"
               },
               "label": {
                 "$ref": "#/$defs/Label"
@@ -6075,6 +6081,37 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "movePlace"
+                          },
+                          "place": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.movedPlace"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "group": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/GroupId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "place", "group"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "showInfoCounter"
                           },
                           "seat": {
@@ -9642,6 +9679,16 @@
     "line.markerStyle": {
       "type": "string",
       "enum": ["plain", "magicCircle"]
+    },
+    "line.movedPlace": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PointId"
+        },
+        {
+          "$ref": "#/$defs/AreaId"
+        }
+      ]
     },
     "line.music": {
       "anyOf": [

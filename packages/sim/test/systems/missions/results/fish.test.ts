@@ -51,6 +51,7 @@ function run(sim: Simulation, op: MissionResultOp): void {
     script: { missions: [] },
     records: [],
     counters: [],
+    movedPlaces: [],
     clock: 0,
     report: () => {},
     reportFailed: () => {},

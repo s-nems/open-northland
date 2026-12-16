@@ -8,7 +8,7 @@ export const MAX_NAMED_USERS = 8;
 /** What names a thing: a rule (its lines or its objective), a seat's plan, a seat's name, a group's
  *  name or a briefing page. */
 export type User =
-  | { readonly kind: 'rule' | 'group' | 'page'; readonly id: string }
+  | { readonly kind: 'rule' | 'group' | 'place' | 'page'; readonly id: string }
   | { readonly kind: 'plan' | 'seat'; readonly seat: number };
 
 const userKey = (user: User): string => ('id' in user ? user.id : `${user.kind}${user.seat}`);
@@ -22,12 +22,10 @@ function unique(users: readonly User[]): readonly User[] {
 /** The rules and seat plans that name `id`, each once, rules in run order. */
 export function scriptUsers(index: ScriptIndex, id: string): readonly User[] {
   return unique(
-    index
-      .usesOf(id)
-      .map(
-        (use): User =>
-          use.where === 'computer' ? { kind: 'plan', seat: use.seat } : { kind: 'rule', id: use.rule },
-      ),
+    index.usesOf(id).map((use): User => {
+      if (use.where === 'computer') return { kind: 'plan', seat: use.seat };
+      return 'rule' in use ? { kind: 'rule', id: use.rule } : { kind: 'place', id: use.place };
+    }),
   );
 }
 
@@ -85,6 +83,8 @@ function userText(user: User, qualified: (id: string) => string): string {
       return `group ${qualified(user.id)} name`;
     case 'page':
       return `page ${qualified(user.id)}`;
+    case 'place':
+      return `place ${qualified(user.id)}`;
     case 'plan':
       return `seat ${user.seat} plan`;
     case 'seat':

@@ -47,6 +47,11 @@ export type MissionGoalOp = ResolvedOp<MissionGoal>;
 
 export type MissionResultOp = ResolvedOp<MissionResult>;
 
+/** Whether `op` reads a place or a number from the running map, so its parameters alone do not say where
+ *  it acts or how much it takes. */
+export const readsLive = (op: MissionGoalOp | MissionResultOp): boolean =>
+  op.at !== undefined || op.live !== undefined;
+
 /** How many of a mission's goals must hold for its results to fire (`successfullif`). */
 export const SUCCESSFUL_IF = {
   all: 0,

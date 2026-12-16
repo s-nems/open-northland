@@ -33,7 +33,7 @@ export function lineOf(use: LineUse): ThingLine {
 /** The rules that name `id` in their lines or their goal text. */
 export function namingRules(index: ScriptIndex, id: string): ReadonlySet<RuleId> {
   const rules = new Set<RuleId>();
-  for (const use of index.usesOf(id)) if (use.where !== 'computer') rules.add(use.rule);
+  for (const use of index.usesOf(id)) if ('rule' in use) rules.add(use.rule);
   return rules;
 }
 

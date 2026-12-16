@@ -259,6 +259,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   SetHumansFrostBlows: { opcode: 'SetHumansFrostBlows', humanId: 7, active: true },
   SetHumansFightExperience: { opcode: 'SetHumansFightExperience', humanId: 7, fightPoints: 100 },
   SetCounter: { opcode: 'SetCounter', counter: 0, value: 3 },
+  MovePlace: { opcode: 'MovePlace', place: 0, group: 7, groupKind: 'people' },
   AddToCounter: { opcode: 'AddToCounter', counter: 0, amount: -1 },
   ShowInfoCounter: { opcode: 'ShowInfoCounter', player: 0, index: 0, stringId: 1, counter: 0, extra: 0 },
   ActivateRandomMissions: { opcode: 'ActivateRandomMissions', missionIndexes: [0], count: 1 },

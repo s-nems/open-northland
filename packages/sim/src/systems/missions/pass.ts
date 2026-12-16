@@ -1,5 +1,6 @@
 import {
   type MissionRecord,
+  type MovedPlace,
   missionClock,
   missionRecords,
   missionStateExists,
@@ -22,6 +23,8 @@ export interface MissionPass {
   readonly records: MissionRecord[];
   /** The script's counters by index, which the counter results write. */
   readonly counters: number[];
+  /** The places the script moved, ascending by place, which `MovePlace` writes. */
+  readonly movedPlaces: MovedPlace[];
   /** The script clock (`missionClock`) of this pass, which activations record and `TimeGone` compares. */
   readonly clock: number;
   /** Report a goal or result opcode this build cannot run; deduplicated by the caller. */

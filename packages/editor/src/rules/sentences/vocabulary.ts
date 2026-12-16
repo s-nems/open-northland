@@ -161,6 +161,8 @@ export interface RuleVocabulary {
     readonly noTint: string;
     /** A chest's contents type that hands out nothing. */
     readonly emptyChest: string;
+    /** A place without a name that follows `{group}`. */
+    readonly following: string;
     /** The whole map, in the place of an area a source counts in. */
     readonly wholeMap: string;
     /** A sound that has no place: it sounds alike wherever the view stands. */

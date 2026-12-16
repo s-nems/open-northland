@@ -64,6 +64,7 @@ export type RuleStep =
   | 'newSignal'
   | 'newCounter'
   | 'placeLabel'
+  | 'placeFollows'
   | 'groupLabel'
   | 'tributeLabel'
   | 'signalLabel'

@@ -82,6 +82,7 @@ export const groups = {
   usedBy: 'Von Regeln verwendet',
   unused: 'Keine Regel verwendet diese Gruppe.',
   computer: 'Auch ein Computerplan verwendet sie: {seats}.',
+  followed: 'Orte, die ihr folgen: {places}.',
   deleting: {
     title: 'Gruppe {name} löschen?',
     confirm: 'Gruppe löschen',
@@ -99,6 +100,7 @@ export const groups = {
       '{count} Kameraschwenk in den Einleitungen führt zu dieser Gruppe: Er verschwindet mit ihr.',
       '{count} Kameraschwenks in den Einleitungen führen zu dieser Gruppe: Sie verschwinden mit ihr.',
     ),
+    followed: 'Die Orte, die ihr folgen ({places}), bleiben auf ihren eigenen Knoten.',
     computer: 'Der Computerplan ({seats}) verliert diese Gruppe.',
   },
 } as const satisfies EditorMessages['rules']['groups'];

@@ -177,7 +177,9 @@ export {
   coversMap,
   PLACE_SIZE,
   type PlaceSpot,
+  placeAtStart,
   placeSize,
+  setPlaceFollows,
   setPlaceSpot,
   wholeMapSize,
 } from './script/places.js';

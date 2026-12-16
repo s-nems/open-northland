@@ -69,6 +69,7 @@ export const groups = {
   usedBy: '使用它的規則',
   unused: '沒有規則使用這個群組。',
   computer: '電腦計畫也使用它：{seats}。',
+  followed: '跟隨它的地點：{places}。',
   deleting: {
     title: '刪除群組 {name}？',
     confirm: '刪除群組',
@@ -77,6 +78,7 @@ export const groups = {
     members: plural('地圖上的 {count} 個成員將不再屬於任何群組。'),
     views: plural('簡報中有 {count} 個地圖視圖顯示這個群組：它們會隨之消失。'),
     moves: plural('簡報中有 {count} 個視角移動指向這個群組：它們會一併刪除。'),
+    followed: '跟隨它的地點（{places}）會留在各自的節點上。',
     computer: '電腦計畫（{seats}）將失去這個群組。',
   },
 } as const satisfies EditorMessages['rules']['groups'];

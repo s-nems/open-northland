@@ -289,7 +289,8 @@ export function slotListing(
       return listing([...others, ...seats], held, { wide: true });
     }
     case 'place': {
-      const places = slotChoices({ kind: 'place', place: pick.place, named: null }, source()) ?? [];
+      const places =
+        slotChoices({ kind: 'place', places: [pick.place], named: null, refuses: 'moving' }, source()) ?? [];
       const shown = { ...listing(places, held, { peeks: true }), buttons: [pickNew(pick.place)] };
       // A patrol walking through more than the fewest points lets one go.
       const point = patrolPointIndex(target.field);

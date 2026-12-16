@@ -70,6 +70,7 @@ export const rules = {
     tributeLabel: 'rinomina di un tributo',
     signalLabel: 'rinomina di un segnale',
     counterLabel: 'rinomina di un contatore',
+    placeFollows: 'un luogo che segue un gruppo',
     counterStart: 'valore iniziale di un contatore',
     objectiveCounter: "contatore nel testo dell'obiettivo",
     objectiveCountdown: "conto alla rovescia nel testo dell'obiettivo",
@@ -516,6 +517,7 @@ export const rules = {
       actions: 'azione {number}',
     },
     slots: {
+      place: 'luogo',
       amount: 'quanti',
       area: 'area',
       behavior: 'comportamento',
@@ -1040,6 +1042,7 @@ export const rules = {
       setPeopleFightExperience:
         "imposta l'esperienza in combattimento del gruppo {people} a {fightPoints} punti",
       setCounter: 'imposta il contatore {counter} a {value}',
+      movePlace: 'sposta il luogo {place} dove si trova ora il gruppo {group}',
       addToCounter: 'aggiungi {amount} al contatore {counter} (un numero negativo sottrae)',
       switchOnRandomRules: plural(
         'attiva {count} regola estratta a sorte tra: {rules}',
@@ -1310,6 +1313,7 @@ export const rules = {
       tint: '{colour}',
       noTint: 'nessuna, il colore proprio del suolo',
       emptyChest: 'niente (una cassa vuota)',
+      following: "dov'è il gruppo {group}",
       wholeMap: 'tutta la mappa',
       everywhere: 'ovunque',
       mapMusic: 'la musica propria della mappa',
@@ -1468,6 +1472,7 @@ export const rules = {
         setPeopleFrostBlows: 'gelo ghiaccio congelare freddo colpi',
         setPeopleFightExperience: 'esperienza combattimento veterano addestramento xp',
         setCounter: 'contatore variabile punteggio azzera imposta',
+        movePlace: 'luogo posizione coordinate ricorda dove sposta',
         addToCounter: 'contatore variabile punteggio aumenta diminuisci conta',
         switchOnRandomRules: 'casuale caso evento estrai scegli',
         showInfoCounter: 'contatore punteggio messaggio schermo',

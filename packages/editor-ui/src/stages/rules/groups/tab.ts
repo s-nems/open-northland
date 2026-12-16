@@ -89,6 +89,13 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       : formatMessage(values.quoted, { text: shownMapText(group.label) });
   const members = membersByGroup();
   const membersOf = (group: Group): readonly Unit[] => members(script().units).get(group.id) ?? NO_MEMBERS;
+  const followersOf = (group: Group): string | null => {
+    const places = script().places.filter((place) => place.kind !== 'square' && place.follows === group.id);
+    if (places.length === 0) return null;
+    return places
+      .map((place) => shownLabel(place.label) ?? words.rules.places.unnamed[place.kind])
+      .join(', ');
+  };
   /** Why „Dodaj” makes nothing now, in words, or null. */
   const refusalOf = (of: ScriptDocument): string | null => {
     const refused = groupRefusal(of);
@@ -144,6 +151,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       picks,
       members: membersOf,
       name: nameOf,
+      followers: followersOf,
       clothing,
     });
     detail.append(intro, form.element);
@@ -211,6 +219,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         const name = nameOf(group);
         const said = own.deleting;
         const placed = membersOf(group).length;
+        const followed = followersOf(group);
         const gone = groupViewsGone(deps.model, scope.subMap, group);
         const counted = (count: number, forms: typeof said.members): string[] =>
           count === 0 ? [] : [countText(forms, count, tag)];
@@ -223,6 +232,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
             ...counted(placed, said.members),
             ...counted(gone?.views ?? 0, said.views),
             ...counted(gone?.moves ?? 0, said.moves),
+            ...(followed === null ? [] : [formatMessage(said.followed, { places: followed })]),
           ],
           computer: said.computer,
         };

@@ -102,6 +102,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'lobby.fixedColors': 'none',
   'victory[kind=inhabitants].soldiers': 'none',
   ...absent('places', ['point', 'area', 'square'], 'label'),
+  ...absent('places', ['point', 'area'], 'follows'),
   ...absent('groups', ['people', 'vehicles', 'buildings', 'animals'], 'label'),
   'groups[kind=people].name': 'none',
   'groups[kind=people].palettes': 'none',

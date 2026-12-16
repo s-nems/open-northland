@@ -20,6 +20,7 @@ export const chsRefusedMap = {
     dangling: '地图指向了其中已不存在的内容。',
     wrongGroupKind: '地图的一条规则在需要{expected}群组的地方指定了{found}群组。',
     groupKinds: { people: '人员', vehicles: '载具', buildings: '建筑', animals: '动物' },
+    placeMoves: '电脑玩家的计划或某条规则在需要固定地点之处使用了会移动的地点。',
     subMapStartsItself: '某张子地图会启动它自己。',
     subMapCycle: '子地图相互启动，永无止境。',
     missingNames: {

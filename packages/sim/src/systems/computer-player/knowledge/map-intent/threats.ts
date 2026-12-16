@@ -168,6 +168,8 @@ function missionThreats(content: ContentSet, script: MissionScript, timing: Miss
       );
     }
     for (const result of mission.results) {
+      // A line at a place that moves says nothing of where it strikes until it runs.
+      if (result.at !== undefined) continue;
       if (result.opcode === 'SendHuman') {
         const own = groups.filter((g) => g.humanId === result.humanId);
         const sent = own.length > 0 ? own : (spawnsById.get(result.humanId) ?? []);
@@ -221,8 +223,9 @@ function missionThreat(
 function spawnGroups(content: ContentSet, results: readonly MissionResultOp[]): SpawnGroup[] {
   const groups: SpawnGroup[] = [];
   for (const result of results) {
-    if (!isSpawn(result) || !fights(content, result.job, result.species)) continue;
-    const count = result.opcode === 'SetHumanX' ? result.amount : 1;
+    if (!isSpawn(result) || result.at !== undefined || !fights(content, result.job, result.species)) continue;
+    // A number read from the running map is at least someone, as far as the script says.
+    const count = result.opcode === 'SetHumanX' && result.live === undefined ? result.amount : 1;
     let group = groups.find(
       (g) =>
         g.player === result.player &&

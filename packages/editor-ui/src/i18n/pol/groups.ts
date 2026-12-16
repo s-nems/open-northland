@@ -85,6 +85,7 @@ export const groups = {
   usedBy: 'Używają jej reguły',
   unused: 'Żadna reguła nie używa tej grupy.',
   computer: 'Używa jej też plan komputera: {seats}.',
+  followed: 'Idą za nią miejsca: {places}.',
   deleting: {
     title: 'Usunąć grupę {name}?',
     confirm: 'Usuń grupę',
@@ -109,6 +110,7 @@ export const groups = {
       '{count} przesunięcia widoku gry w odprawach prowadzą do tej grupy: znikną razem z nią.',
       '{count} przesunięć widoku gry w odprawach prowadzi do tej grupy: znikną razem z nią.',
     ),
+    followed: 'Idące za nią miejsca ({places}) zostaną na swoich węzłach.',
     computer: 'Plan komputera ({seats}) straci tę grupę.',
   },
 } as const satisfies EditorMessages['rules']['groups'];

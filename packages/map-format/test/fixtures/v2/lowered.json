@@ -6638,6 +6638,103 @@
             },
             {
               "active": false,
+              "debugName": "movePlace",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "at": [
+                    {
+                      "group": 3,
+                      "groupKind": "vehicles",
+                      "kind": "group",
+                      "params": ["point"]
+                    }
+                  ],
+                  "opcode": "FindPosByPlayersMapMoveable",
+                  "player": 0,
+                  "point": {
+                    "hx": 2,
+                    "hy": 2
+                  },
+                  "range": 3
+                },
+                {
+                  "at": [
+                    {
+                      "kind": "moved",
+                      "params": ["point"],
+                      "place": 6
+                    }
+                  ],
+                  "opcode": "FindPosByPlayersMapMoveable",
+                  "player": 0,
+                  "point": {
+                    "hx": 3,
+                    "hy": 3
+                  },
+                  "range": 3
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "group": 1,
+                  "groupKind": "people",
+                  "opcode": "MovePlace",
+                  "place": 6
+                },
+                {
+                  "group": 2,
+                  "groupKind": "buildings",
+                  "opcode": "MovePlace",
+                  "place": 5
+                },
+                {
+                  "at": [
+                    {
+                      "group": 1,
+                      "groupKind": "people",
+                      "kind": "group",
+                      "params": ["point"]
+                    }
+                  ],
+                  "opcode": "SetCameraPosition",
+                  "point": {
+                    "hx": 2,
+                    "hy": 2
+                  }
+                },
+                {
+                  "amount": 0,
+                  "counter": 0,
+                  "live": {
+                    "amount": {
+                      "at": [
+                        {
+                          "group": 3,
+                          "groupKind": "vehicles",
+                          "kind": "group",
+                          "params": ["point"]
+                        }
+                      ],
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 2,
+                        "hy": 2
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "AddToCounter"
+                }
+              ],
+              "successfullIf": 1,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "counterIs",
               "descriptionCounter": 0,
               "descriptionStringId": 1,
@@ -6708,7 +6805,7 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 140,
+                  "missionIndex": 141,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -10534,6 +10631,41 @@
                   "negated": true,
                   "opcode": "CounterIs",
                   "value": 0
+                },
+                {
+                  "at": [
+                    {
+                      "group": 3,
+                      "groupKind": "vehicles",
+                      "kind": "group",
+                      "params": ["point"]
+                    }
+                  ],
+                  "negated": true,
+                  "opcode": "FindPosByPlayersMapMoveable",
+                  "player": 0,
+                  "point": {
+                    "hx": 2,
+                    "hy": 2
+                  },
+                  "range": 3
+                },
+                {
+                  "at": [
+                    {
+                      "kind": "moved",
+                      "params": ["point"],
+                      "place": 6
+                    }
+                  ],
+                  "negated": true,
+                  "opcode": "FindPosByPlayersMapMoveable",
+                  "player": 0,
+                  "point": {
+                    "hx": 3,
+                    "hy": 3
+                  },
+                  "range": 3
                 },
                 {
                   "comparison": "atLeast",

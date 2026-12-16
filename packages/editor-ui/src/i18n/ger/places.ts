@@ -66,6 +66,14 @@ export const places = {
     square:
       'Klicke die neue Mitte an oder ziehe von ihr aus, um auch die halbe Seite festzulegen. Die Regeln, die dieses Quadrat verwenden, folgen ihm.',
   },
+  follows: {
+    label: 'Folgt einer Gruppe',
+    none: 'bleibt stehen',
+    on: 'Der Ort ist immer dort, wo das am längsten auf der Karte stehende Mitglied dieser Gruppe ist. Ist niemand aus ihr auf der Karte, tut eine Wirkung nichts und eine Bedingung gilt nicht.',
+    off: 'Wähle eine Gruppe, damit der Ort mit ihr wandert.',
+    taken:
+      'Eine Regel verlegt diesen Ort oder ein Computerplan nutzt ihn, also kann er keiner Gruppe folgen.',
+  },
   usedBy: 'Von Regeln verwendet',
   unused: {
     point: 'Keine Regel verwendet diesen Punkt.',

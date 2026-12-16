@@ -28,6 +28,7 @@ import {
   seatTribes,
   VICTORY_ROW_KINDS,
 } from '../script/document.js';
+import { movedPlaces } from '../script/places.js';
 import type { TextsDocument } from '../texts/document.js';
 import { lowerComputerSeat } from './computer.js';
 import { type LineScope, lowerGoal, lowerResult } from './lines.js';
@@ -258,7 +259,7 @@ function lowerRules(
   const { places, groups, counters, signals, tributes, seats } = document;
   const beside: RuleSurroundings = {
     held: [places, groups, shared, counters, signals, tributes, seats, names],
-    listed: [subMaps, recordings, rules.map((rule) => rule.id)],
+    listed: [subMaps, recordings, rules.map((rule) => rule.id), [...scope.movedPlaces.keys()]],
   };
   if (!sameSurroundings(kept.beside, beside)) kept.rules = new WeakMap();
   // Set once every rule lowered: a refused lowering keeps nothing of the surroundings it read.
@@ -313,7 +314,7 @@ interface KeptLowering {
 interface RuleSurroundings {
   /** Documents and the names, by identity. */
   readonly held: readonly unknown[];
-  /** The sub-maps, the recordings and the rules' ids in run order, by value. */
+  /** The sub-maps, the recordings, the rules' ids in run order and the places rules move, by value. */
   readonly listed: readonly (readonly string[])[];
 }
 
@@ -355,8 +356,12 @@ function lowerKept(
     (document.header.subMap === undefined ? document.sharedCounters : surroundings.sharedCounters) ??
     NO_SHARED_COUNTERS;
   const counters = [...shared, ...(document.counters ?? [])];
+  const places = byId(document.places, 'places');
+  const moved = movedPlaces(document);
+  const placeIndex = [...places.keys()].map((id, index) => [id, index] as const);
   const scope: LineScope = {
-    places: byId(document.places, 'places'),
+    places,
+    movedPlaces: new Map(placeIndex.filter(([id]) => moved.has(id))),
     groups,
     rules: new Map([...byId(rules, 'rules').keys()].map((id, index) => [id, index])),
     counters: new Map([...byId(counters, 'counters').keys()].map((id, index) => [id, index])),

@@ -7,6 +7,7 @@ import type {
   MissionGoal,
   MissionLookRef,
   MissionNameRef,
+  MissionPlaceNow,
   MissionPoint,
   MissionResult,
   PersonIdentity,
@@ -41,6 +42,7 @@ import {
   type LineValue,
   linePick,
   NAMED_FORMS,
+  picksByKind,
   RESULT_FIELDS,
   RESULT_PICKS,
   SEAT_VALUES,
@@ -66,6 +68,8 @@ import { filled, named, ScriptNotLowered } from './refusal.js';
 /** What the lines of a script name by id. */
 export interface LineScope {
   readonly places: ReadonlyMap<string, Place>;
+  /** The index among the script's places of each place a rule moves. */
+  readonly movedPlaces: ReadonlyMap<string, number>;
   readonly groups: ReadonlyMap<string, Group>;
   /** Each rule's index in run order. */
   readonly rules: ReadonlyMap<string, number>;
@@ -111,7 +115,9 @@ const JOB_PARAM = 'job';
 const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
 /** The parameter of ours that holds what the game reads from the map, by the parameter it stands for. */
 const LIVE_PARAM = 'live';
-/** The parameter of ours that names the kind of a counted group. */
+/** The parameter of ours that says where the places of a line that move stand. */
+const AT_PARAM = 'at';
+/** The parameter of ours that names the kind of a group a line reads of any kind. */
 const GROUP_KIND_PARAM = 'groupKind';
 /** The parameter of ours that pins what a line makes to the people it names (`figureMembership`). */
 const PINNED_PARAM = 'pinned';
@@ -139,9 +145,33 @@ function groupNumber(scope: LineScope, value: string, where: string): number {
   return idNumber(named(scope.groups, value, where).id);
 }
 
-function pointOf(scope: LineScope, id: string, where: string): MissionPoint {
-  const { hx, hy } = placeOf(scope, id, 'point', where);
-  return { hx, hy };
+/**
+ * The point of place `id`, whose parameters are `into`: its node, with where it stands now beside it in
+ * `params` for a place that follows a group or that a rule moves.
+ */
+function pointOf<Kind extends PlaceKind>(
+  scope: LineScope,
+  id: string,
+  kind: Kind,
+  where: string,
+  params: Params,
+  into: MissionPlaceNow['params'],
+): Extract<Place, { kind: Kind }> {
+  const place = placeOf(scope, id, kind, where);
+  const now = placeNow(scope, place, where);
+  if (now !== null) params[AT_PARAM] = [...((params[AT_PARAM] as unknown[]) ?? []), { params: into, ...now }];
+  return place;
+}
+
+/** Where `place` stands as the game asks: where the group it follows stands, or where a rule last moved
+ *  it; null for one that stays on its node. */
+function placeNow(scope: LineScope, place: Place, where: string) {
+  if ('follows' in place && place.follows !== undefined) {
+    const { id, kind } = named(scope.groups, place.follows, `${where}.follows`);
+    return { kind: 'group', group: idNumber(id), groupKind: kind };
+  }
+  const moved = scope.movedPlaces.get(place.id);
+  return moved === undefined ? null : { kind: 'moved', place: moved };
 }
 
 /** The place of recording `id` among the map's recordings. */
@@ -237,14 +267,18 @@ function lowerField(
       return;
     case 'pointOrEverywhere':
       // `everywhere` leaves the point out: the sound has no place.
-      if (value !== 'everywhere') params[first] = pointOf(scope, String(value), where);
+      if (value !== 'everywhere') {
+        const { hx, hy } = pointOf(scope, String(value), 'point', where, params, [first]);
+        params[first] = { hx, hy };
+      }
       return;
     case 'point':
     case 'pointOrClear':
     case 'pointOrAnywhere': {
       // `anywhere` picks an opcode that reads no point (`LINE_PICKS`).
       const clear = value === 'clear';
-      const { hx, hy } = clear ? ORIGIN : placeOf(scope, String(value), 'point', where);
+      const into = field.into.length > 1 ? ([first, second] as const) : ([first] as const);
+      const { hx, hy } = clear ? ORIGIN : pointOf(scope, String(value), 'point', where, params, into);
       // A point of two number parameters gives each its coordinate.
       if (field.into.length > 1) {
         params[first] = hx;
@@ -256,7 +290,9 @@ function lowerField(
     case 'area':
     case 'areaOrWholeMap': {
       const whole = value === 'wholeMap';
-      const place = whole ? { ...ORIGIN, range: 0 } : placeOf(scope, String(value), 'area', where);
+      const place = whole
+        ? { ...ORIGIN, range: 0 }
+        : pointOf(scope, String(value), 'area', where, params, [first]);
       params[first] = { hx: place.hx, hy: place.hy };
       params[second] = place.range;
       if (field.value === 'areaOrWholeMap') params[WHOLE_MAP_PARAM] = whole;
@@ -282,6 +318,15 @@ function lowerField(
     case 'buildingsOrNone':
     case 'group':
       params[first] = groupNumber(scope, String(value), where);
+      return;
+    case 'namedGroup': {
+      const group = named(scope.groups, String(value), where);
+      params[first] = idNumber(group.id);
+      params[GROUP_KIND_PARAM] = group.kind;
+      return;
+    }
+    case 'movedPlace':
+      params[first] = named(scope.movedPlaces, String(value), where);
       return;
     case 'rule':
       params[first] = named(scope.rules, String(value), where);
@@ -434,10 +479,10 @@ const asParams = (value: unknown): Params => (typeof value === 'object' ? (value
 
 /** A number source as the game reads it. */
 function lowerSource(scope: LineScope, source: NumberSource, where: string): Params {
-  const params = lowerFields(scope, NUMBER_SOURCE_FIELDS[source.kind], source, where, false);
-  if (source.kind === 'group')
-    params[GROUP_KIND_PARAM] = named(scope.groups, String(source.group), `${where}.group`).kind;
-  return { kind: source.kind, ...params };
+  return {
+    kind: source.kind,
+    ...lowerFields(scope, NUMBER_SOURCE_FIELDS[source.kind], source, where, false),
+  };
 }
 
 /**
@@ -513,14 +558,14 @@ function refusedPick(
   where: string,
 ): never {
   const picking = fields.filter(
-    (field) => field.groups !== undefined || picks.some((pick) => field.name in pick.values),
+    (field) => picksByKind(field) || picks.some((pick) => field.name in pick.values),
   );
   for (const field of picking) {
     const value = filled(line[field.name] ?? null, `${where}.${field.name}`);
-    if (field.groups !== undefined && !NAMED_FORMS.has(value))
+    if (picksByKind(field) && !NAMED_FORMS.has(value))
       named(scope.groups, String(value), `${where}.${field.name}`);
   }
-  const [grouped] = picking.filter((field) => field.groups !== undefined);
+  const [grouped] = picking.filter(picksByKind);
   const at = grouped === undefined ? where : `${where}.${grouped.name} (${String(line[grouped.name])})`;
   throw new ScriptNotLowered('danglingReference', at);
 }

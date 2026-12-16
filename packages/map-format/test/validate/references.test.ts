@@ -358,6 +358,42 @@ describe('references stage', () => {
   });
 });
 
+describe('places that move', () => {
+  const places = [
+    { id: 'p1', kind: 'point', hx: 1, hy: 1, follows: 'gp1' },
+    { id: 'p2', kind: 'point', hx: 1, hy: 1 },
+    { id: 'p3', kind: 'point', hx: 1, hy: 1, follows: 'gp9' },
+  ];
+  const groups = [{ id: 'gp1', kind: 'people' }];
+  const moves = (place: string) => ({ kind: 'movePlace', place, group: 'gp1' });
+
+  it('follow a group the script has, are moved only while they follow none, and never in a plan', () => {
+    const patrol = {
+      kind: 'patrol',
+      condition: 'always',
+      weight: 1,
+      soldiers: { min: 1, max: 2 },
+      points: ['p1', 'p2'],
+      orders: 'none',
+    };
+    const lines = refusalsOf(
+      draft({
+        script: scriptWithRules([rule('r1', [], [moves('p1'), moves('p2')])], {
+          places,
+          groups,
+          computer: [{ seat: 0, conditions: [], tasks: [patrol] }],
+        }),
+      }),
+    );
+    expect(lines).toEqual([
+      'references.dangling @ script places.2.follows',
+      'references.placeMoves @ script folders.0.rules.0.actions.0.place',
+      'references.placeMoves @ script computer.0.tasks.0.points.0',
+      'references.placeMoves @ script computer.0.tasks.0.points.1',
+    ]);
+  });
+});
+
 describe('the references of counters and lists of rules', () => {
   const counters = [{ id: 'ct1', start: 0 }];
 

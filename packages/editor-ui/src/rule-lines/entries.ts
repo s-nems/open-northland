@@ -24,6 +24,7 @@ import {
   doneAtStart,
   GAP,
   goalSentence,
+  groupText,
   lineSeatTribe,
   monsterText,
   resultSentence,
@@ -36,7 +37,9 @@ import { formatMessage } from '@open-northland/i18n';
 import {
   type ActionLine,
   type ConditionLine,
+  followingPlaces,
   idNumber,
+  movedPlaces,
   type Place,
   type ScriptDocument,
   storedIn,
@@ -216,9 +219,12 @@ function identities(source: ChoiceSource, own: string | undefined): SlotChoice[]
   );
 }
 
-/** Where a place lies, as a sentence names a place without a name: „10, 12 (zasięg 5 hexów)”. */
+/** Where a place lies, as a sentence names a place without a name: „10, 12 (zasięg 5 hexów)”, or the
+ *  group it follows. */
 export function placeWhere(place: Place, source: Pick<ChoiceSource, 'reading' | 'words'>): string {
   const { values } = source.words.vocabulary;
+  if ('follows' in place && place.follows !== undefined)
+    return formatMessage(values.following, { group: groupText(place.follows, source.reading.context) });
   const { plural } = source.reading.context;
   const hexes = (count: number) => formatMessage(plural(count, values.hexes), { count });
   const at = { x: place.hx, y: place.hy };
@@ -252,17 +258,30 @@ function seats(source: ChoiceSource, form: 'wild' | 'every' | null): SlotChoice[
 type PlacePick = Extract<SlotPick, { readonly kind: 'place' }>;
 type GroupPick = Extract<SlotPick, { readonly kind: 'group' }>;
 
-/** The places of a kind, then the named form the slot takes in a place's stead. */
-function places(source: ChoiceSource, kind: Place['kind'], named: PlacePick['named']): SlotChoice[] {
+const NO_PLACES: ReadonlySet<string> = new Set();
+
+/** The places of the kinds the slot takes, one it refuses with its reason, then the named form the slot takes in a place's stead. */
+function places(source: ChoiceSource, { places: kinds, named, refuses }: PlacePick): SlotChoice[] {
+  const { slots } = source.words;
+  const following = refuses === undefined ? NO_PLACES : followingPlaces(source.script);
+  const moved = refuses === 'moving' ? movedPlaces(source.script) : NO_PLACES;
   const listed: SlotChoice[] = source.script.places
-    .filter((place) => place.kind === kind)
+    .filter((place) => kinds.includes(place.kind))
     .map((place) => {
       const where = placeWhere(place, source);
-      return place.label === undefined
-        ? { label: where, value: place.id }
-        : { label: shownMapText(place.label), detail: where, value: place.id };
+      const refused = following.has(place.id)
+        ? slots.placeFollows
+        : refuses === 'moving' && moved.has(place.id)
+          ? slots.placeMoved
+          : undefined;
+      return {
+        ...(place.label === undefined
+          ? { label: where }
+          : { label: shownMapText(place.label), detail: where }),
+        value: place.id,
+        ...(refused === undefined ? {} : { refused }),
+      };
     });
-  const { slots } = source.words;
   if (named === null) return listed;
   const label = {
     wholeMap: slots.wholeMap,
@@ -442,7 +461,7 @@ export function slotChoices(
       }));
     }
     case 'place':
-      return places(source, pick.place, pick.named);
+      return places(source, pick);
     case 'group':
       return groups(source, pick);
     case 'limit':

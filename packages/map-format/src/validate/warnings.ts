@@ -154,7 +154,9 @@ function scriptWarnings(
     warnings.push(warning('script.victoryOffMultiplayer', at, ['victory'], {}));
   }
   for (const [row, place] of script.places.entries()) {
-    if (!mapHoldsNode(size, place.hx, place.hy)) {
+    // A place that follows a group never stands on its own node.
+    const follows = place.kind !== 'square' && place.follows !== undefined;
+    if (!follows && !mapHoldsNode(size, place.hx, place.hy)) {
       warnings.push(warning('script.placeOffMap', at, ['places', row], { id: place.id }));
     }
   }

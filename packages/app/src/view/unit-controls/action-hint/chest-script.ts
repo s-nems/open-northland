@@ -37,7 +37,8 @@ function chestTriggers(script: MissionScript): readonly ChestTrigger[] {
     for (const mission of script.missions) {
       if (mission.successfullIf !== SUCCESSFUL_IF.none) continue;
       for (const goal of mission.goals) {
-        if (goal.opcode === 'ChestNearPos' && goal.range >= 0)
+        // A place that moves names no chest until the goal is judged.
+        if (goal.opcode === 'ChestNearPos' && goal.range >= 0 && goal.at === undefined)
           list.push({ point: goal.point, range: goal.range, results: mission.results });
       }
     }
@@ -93,6 +94,8 @@ export function chestScriptParts(naming: ChestScriptNaming, node: HalfCellNode):
     if (hexDistanceBetween(node.hx, node.hy, trigger.point.hx, trigger.point.hy) > trigger.range) continue;
     triggered = true;
     for (const result of trigger.results) {
+      // How much a line takes from the running map is not known before it runs.
+      if (result.live !== undefined) continue;
       switch (result.opcode) {
         case 'SetPlayerBehaviourFlag':
           if (result.flag) {

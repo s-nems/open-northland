@@ -134,6 +134,7 @@ export const SUPPORTED_RESULTS = [
   'SetHumansFightExperience',
   'SetCounter',
   'AddToCounter',
+  'MovePlace',
   'ShowInfoCounter',
   'ActivateRandomMissions',
   'ShowInfoCountdown',

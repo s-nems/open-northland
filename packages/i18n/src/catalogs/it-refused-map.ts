@@ -21,6 +21,8 @@ export const itRefusedMap = {
     dangling: 'La mappa rimanda a qualcosa che non contiene più.',
     wrongGroupKind: 'Una regola della mappa indica un gruppo di {found} dove serve un gruppo di {expected}.',
     groupKinds: { people: 'persone', vehicles: 'veicoli', buildings: 'edifici', animals: 'animali' },
+    placeMoves:
+      'Il piano di un giocatore computer o una regola usa un luogo che si sposta dove serve uno fermo.',
     subMapStartsItself: 'Una sottomappa avvia se stessa.',
     subMapCycle: 'Le sottomappe si avviano a vicenda senza fine.',
     missingNames: {

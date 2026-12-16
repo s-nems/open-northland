@@ -67,6 +67,7 @@ import {
   PERSON_TRAITS,
 } from './masks.js';
 import {
+  ANY_GROUP,
   NUMBER_SOURCE_FIELDS,
   type NumberSource,
   numberSourceOf,
@@ -206,6 +207,7 @@ export const LINE_VALUES = {
   /** An area, or `wholeMap`: the one way to reveal everything. */
   areaOrWholeMap: z.union([AreaId, z.literal('wholeMap')]),
   square: SquareId,
+  movedPlace: z.union([PointId, AreaId]),
   /** Hexes. */
   range: Count,
   seconds: Count,
@@ -225,6 +227,7 @@ export const LINE_VALUES = {
   /** A group of a kind its field takes (`LineField.groups`), or the untagged of such a kind; the kind
    *  picks the opcode. */
   group: ReadGroup,
+  namedGroup: GroupId,
   rule: RuleId,
   /** Rules a line draws among, each once ("Validation" stage 5). */
   rules: z.array(RuleId).min(1),
@@ -370,6 +373,7 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   area: 'place',
   areaOrWholeMap: 'place',
   square: 'place',
+  movedPlace: 'place',
   people: 'people',
   vehicles: 'vehicles',
   buildings: 'buildings',
@@ -383,6 +387,7 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   newAnimals: 'animals',
   buildingsOrNone: 'buildings',
   group: 'group',
+  namedGroup: 'group',
   rule: 'rule',
   rules: 'rule',
   counter: 'counter',
@@ -715,6 +720,8 @@ type FormatKind = (typeof KIND_NAMES)[keyof typeof KIND_NAMES];
 /** A field of a line of our own, or one we add to a kind: it names the parameter the game reads it as,
  *  or the two an area's node and range are read as. */
 interface OwnField extends FieldSpec {
+  /** The kinds of group a field of any of several takes. */
+  readonly groups?: LineField['groups'];
   readonly into: string | readonly [string, string];
 }
 /** A field added to a kind that maps already hold: absent, it reads as `default`, which reproduces
@@ -772,6 +779,10 @@ const OWN_RESULT_FIELDS = {
   ],
   SetCounter: [COUNTER, { field: 'value', value: 'counterValue', into: 'value' }],
   AddToCounter: [COUNTER, { field: 'amount', value: 'counterValue', into: 'amount' }],
+  MovePlace: [
+    { field: 'place', value: 'movedPlace', into: 'place' },
+    { field: 'group', value: 'namedGroup', into: 'group', groups: ANY_GROUP },
+  ],
   ShowInfoCounter: [
     OWN_EVERY_SEAT,
     { field: 'infoLine', value: 'infoLine', into: 'index' },
@@ -1088,8 +1099,10 @@ function specField({ field, value, ...rest }: FieldSpec, into: readonly string[]
   };
 }
 
-const ownField = ({ into, ...spec }: OwnField): LineField =>
-  specField(spec, typeof into === 'string' ? [into] : [...into]);
+const ownField = ({ into, groups, ...spec }: OwnField): LineField => ({
+  ...specField(spec, typeof into === 'string' ? [into] : [...into]),
+  ...(groups === undefined ? {} : { groups }),
+});
 
 /** The fields an opcode's row stores, and the parameters it does not read with what each lowers as. */
 interface RowFields {
@@ -1158,6 +1171,10 @@ function storedField(kind: string, field: LineField, read: readonly (readonly Li
   return { ...field, value: 'group', groups };
 }
 
+/** Whether the kind of the group `field` holds picks the opcode a line runs; a `namedGroup` is read of any
+ *  kind by one. */
+export const picksByKind = (field: LineField): boolean => field.value === 'group';
+
 /** One pick of a kind before it is checked against what the kind stores. */
 interface DraftPick extends PickRule {
   /** The fields of the opcode, a swap's under each other's names. */
@@ -1183,10 +1200,10 @@ function pickOf(
     if (own === undefined)
       throw new Error(`${kind}: ${opcode} reads ${field.name}, which the kind does not store`);
     const reads = groupKindOf(field.value);
-    if (own.groups === undefined) {
+    if (!picksByKind(own)) {
       if (own.value !== field.value)
         throw new Error(`${kind}: ${opcode} reads ${field.name} as ${field.value}, stored as ${own.value}`);
-    } else if (reads === undefined || !own.groups.includes(reads)) {
+    } else if (reads === undefined || own.groups?.includes(reads) !== true) {
       throw new Error(`${kind}: ${opcode} reads ${field.name} as no kind of group it stores`);
     } else groupKinds[field.name] = reads;
   }
@@ -1197,8 +1214,7 @@ function pickOf(
       `${kind}: ${opcode} gives a value to ${unread.map((own) => own.name).join(', ') || 'no field'}`,
     );
   for (const own of unread) {
-    if (own.groups !== undefined)
-      throw new Error(`${kind}: ${opcode} reads no ${own.name}, which picks by kind`);
+    if (picksByKind(own)) throw new Error(`${kind}: ${opcode} reads no ${own.name}, which picks by kind`);
     if (!holds(own.value, values[own.name]))
       throw new Error(`${kind}: ${opcode} gives ${own.name} no value it holds`);
   }
@@ -1246,7 +1262,7 @@ function checkPicks(kind: string, stored: readonly LineField[], picks: readonly 
       ),
     ]),
     ...stored.flatMap((field): [string, readonly unknown[]][] =>
-      field.groups === undefined ? [] : [[field.name, field.groups]],
+      picksByKind(field) && field.groups !== undefined ? [[field.name, field.groups]] : [],
     ),
   ];
   let lines: Readonly<Record<string, unknown>>[] = [{}];

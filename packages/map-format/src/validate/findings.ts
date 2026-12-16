@@ -115,6 +115,9 @@ export interface RefusalParams {
   'references.emptyField': None;
   'references.dangling': OfId;
   'references.wrongKind': OfId & Mismatch;
+  /** A field that takes a place that stays where it is names place `id`, which follows a group or is
+   *  moved by a rule: a computer seat's plan, or for one that follows a group, a line that moves it. */
+  'references.placeMoves': OfId;
   /** A sub-map's script starts its own sub-map. */
   'references.subMapStartsItself': None;
   /** A sub-map's script starts sub-map `id`, whose starts lead back to it. */
@@ -219,6 +222,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'references.emptyField': true,
   'references.dangling': true,
   'references.wrongKind': true,
+  'references.placeMoves': true,
   'references.subMapStartsItself': true,
   'references.subMapCycle': true,
   'references.noSeatTribe': true,

@@ -153,6 +153,17 @@ export function carriedPoint(world: World, e: Entity): HalfCellNode | undefined 
   return undefined;
 }
 
+/** Where the group `id` of `kind` stands: the map point of the member longest on the map, one carried
+ *  standing where its carrier does; undefined while no member stands on the map. */
+export function groupPoint(world: World, kind: MissionKind, id: number): HalfCellNode | undefined {
+  const members = kind === 'vehicle' ? vehicleIndex(world).withMissionId(id) : missionObjects(world, id);
+  for (const e of members) {
+    const at = IS_KIND[kind](world, e) ? carriedPoint(world, e) : undefined;
+    if (at !== undefined) return at;
+  }
+  return undefined;
+}
+
 /** Where a mission goal finds `e`: a human aboard counts where its carrier stands, as the original's
  *  human position, commander included; anything else only where it stands itself. */
 export function missionPoint(world: World, e: Entity): HalfCellNode | undefined {

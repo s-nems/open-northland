@@ -1,5 +1,11 @@
 import { hexDistanceBetween, NAMED_SEAT_PLAYER } from '@open-northland/data';
-import { groupMembers, placeSize, type ScriptIndex, usedThings } from '@open-northland/editor/rules';
+import {
+  groupMembers,
+  placeAtStart,
+  placeSize,
+  type ScriptIndex,
+  usedThings,
+} from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import {
   type Group,
@@ -309,6 +315,8 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     });
   };
 
+  /** A place as it stands when the map starts, which is where it is drawn. */
+  const standing = (place: Place): Place => placeAtStart(place, deps.script().units);
   const placeLabel = (place: Place): string => shownLabel(place.label) ?? deps.where(place);
   /** The marks of `shown`, a tab's own. */
   const tabMarks = (shown: TabMarks): MapMarks => {
@@ -316,7 +324,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       case 'places':
         return shown.places.length === 0 ? NO_MARKS : { places: shown.places, members: [] };
       case 'place':
-        return { places: [placeMark(shown.place, placeLabel(shown.place), true)], members: [] };
+        return { places: [placeMark(standing(shown.place), placeLabel(shown.place), true)], members: [] };
       case 'group':
         return { places: [], members: members([shown.group], shown.group.id) };
       case 'none':
@@ -346,7 +354,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     if (from.every((each, at) => each === drawnFrom[at])) return;
     drawnFrom = from;
     if (tab !== null && hovering === null) {
-      drawnPlaces = tab.kind === 'place' ? [tab.place] : [];
+      drawnPlaces = tab.kind === 'place' ? [standing(tab.place)] : [];
       deps.map.show(tabMarks(tab));
       return;
     }
@@ -361,8 +369,8 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     for (const thing of things) {
       if (thing.kind === 'group') groups.push(thing.group);
       else {
-        places.push(placeMark(thing.place, placeLabel(thing.place), hovering !== null));
-        named.push(thing.place);
+        places.push(placeMark(standing(thing.place), placeLabel(thing.place), hovering !== null));
+        named.push(standing(thing.place));
       }
     }
     drawnPlaces = named;
@@ -396,7 +404,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       const byGroup = membersOf(deps.script().units);
       const boxes = usedThings(deps.index, deps.names, id).flatMap((thing) =>
         thing.kind === 'place'
-          ? [placeBox(thing.place, deps.nodes)]
+          ? [placeBox(standing(thing.place), deps.nodes)]
           : (byGroup.get(thing.group.id) ?? []).map((unit) => nodeBox(unit.hx, unit.hy, deps.nodes)),
       );
       // The marks of a rule can lie all over the map: one in view is enough, else the first its lines
@@ -412,14 +420,15 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     peek(id) {
       const place = id === null ? undefined : deps.names.place(id);
       const group = id === null ? undefined : deps.names.group(id);
-      deps.map.preview(place === undefined ? null : placeMark(place, placeLabel(place), true));
+      deps.map.preview(place === undefined ? null : placeMark(standing(place), placeLabel(place), true));
       peeked = group?.id ?? null;
       draw();
     },
     bring(id) {
       const group = deps.names.group(id);
       const first = group === undefined ? undefined : membersOf(deps.script().units).get(group.id)?.[0];
-      const at = deps.names.place(id) ?? first;
+      const place = deps.names.place(id);
+      const at = place === undefined ? first : standing(place);
       if (at !== undefined) revealNode(deps.map, deps.nodes, at.hx, at.hy);
     },
     showTab(marks) {
@@ -429,7 +438,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     shower(id) {
       if (typeof id !== 'string') return null;
       const place = deps.names.place(id);
-      if (place !== undefined) return () => deps.map.showPlace(mapPlaceOf(place, deps.nodes));
+      if (place !== undefined) return () => deps.map.showPlace(mapPlaceOf(standing(place), deps.nodes));
       const group = deps.names.group(id);
       const members = group === undefined ? undefined : membersOf(deps.script().units).get(group.id);
       const shown = members === undefined ? null : placeAround(members);

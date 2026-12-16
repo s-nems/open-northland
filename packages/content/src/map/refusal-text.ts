@@ -165,6 +165,8 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     // A tribe written where it is left out says what the map without it says.
     case 'references.ownTribeNamed':
       return reasons.damaged;
+    case 'references.placeMoves':
+      return reasons.placeMoves;
     case 'references.subMapStartsItself':
       return reasons.subMapStartsItself;
     case 'references.subMapCycle':

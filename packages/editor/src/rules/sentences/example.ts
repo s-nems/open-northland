@@ -59,6 +59,7 @@ const EXAMPLE_VALUES = {
   area: AREA,
   areaOrWholeMap: AREA,
   square: SQUARE,
+  movedPlace: POINT,
   range: 6,
   seconds: 600,
   people: GROUPS.people,
@@ -75,6 +76,7 @@ const EXAMPLE_VALUES = {
   buildingsOrNone: GROUPS.buildings,
   // A field of several kinds of group holds one of its first kind (`exampleValue`).
   group: GROUPS.people,
+  namedGroup: GROUPS.people,
   rule: 'r1',
   rules: ['r1', 'r2'],
   counter: 'ct1',

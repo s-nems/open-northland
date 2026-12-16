@@ -52,6 +52,7 @@ const DUSK = '#675e57';
 const NO_PARTS = { overrides: {}, names: {}, own: {}, added: {}, picks: {} };
 const NOTHING: LineScope = {
   places: new Map(),
+  movedPlaces: new Map(),
   groups: new Map(),
   rules: new Map(),
   counters: new Map(),
@@ -704,6 +705,7 @@ describe('lowering a typed line', () => {
       ['a1', { id: 'a1', kind: 'area', hx: 7, hy: 7, range: 7 }],
       ['sq1', { id: 'sq1', kind: 'square', hx: 7, hy: 7, range: 7 }],
     ]),
+    movedPlaces: new Map(),
     groups: new Map(
       (['people', 'vehicles', 'buildings', 'animals'] as const).map((kind) => [
         `g-${kind}`,

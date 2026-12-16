@@ -2,6 +2,7 @@ import type { Seat } from '@open-northland/data';
 import {
   computerReferences,
   type GroupId,
+  type Place,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -13,7 +14,8 @@ import { ownGroups } from './people.js';
 import { forEachTypedLine, type Referent, referentsIn } from './references.js';
 import { computerUsers } from './thing-lines.js';
 
-/** Where a script names a referent: a field of a rule's line, a rule's goal text, or a field of a
+/** Where a script names a referent: a field of a rule's line, a rule's goal text, a place that follows
+ *  a group, or a field of a
  *  computer seat's program that names a place, group, signal, counter or rule. `skipped` marks a use in a rule „Pomiń w grze”, which the game
  *  plays as an empty rule. */
 export type Use =
@@ -27,6 +29,7 @@ export type Use =
       readonly field: string;
     }
   | { readonly where: 'objective'; readonly rule: RuleId; readonly skipped: boolean }
+  | { readonly where: 'place'; readonly place: Place['id'] }
   | { readonly where: 'computer'; readonly seat: Seat; readonly path: readonly (string | number)[] };
 
 /** What the sentence of a rule needs to know about the rest of the script. */
@@ -79,7 +82,9 @@ export const ASK: ConditionKind = 'ruleHolds';
 const ASKS: ReadonlySet<ConditionKind> = new Set([ASK]);
 /** The holder of every use in the computer seats. */
 const COMPUTER = Symbol('computer seats');
-type Holder = RuleId | typeof COMPUTER;
+/** The holder of every use in the places. */
+const PLACES = Symbol('places');
+type Holder = RuleId | typeof COMPUTER | typeof PLACES;
 type Held = readonly (readonly [Referent, Use])[];
 
 /**
@@ -90,6 +95,8 @@ type Held = readonly (readonly [Referent, Use])[];
 export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptIndex {
   let indexed: ScriptDocument | undefined;
   let folders: ScriptDocument['folders'] | undefined;
+  let places: ScriptDocument['places'] | undefined;
+  let placeUses: Held = [];
   let computer: ScriptDocument['computer'] | undefined;
   const rules = new Map<RuleId, { readonly rule: Rule; readonly uses: Held }>();
   let order: readonly RuleId[] = [];
@@ -149,6 +156,12 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
       folders = next.folders;
       catchUpRules(next.folders);
     }
+    if (next.places !== places) {
+      places = next.places;
+      unlink(PLACES, placeUses);
+      placeUses = next.places.flatMap(placeUse);
+      link(PLACES, placeUses);
+    }
     if (next.computer !== computer) {
       computer = next.computer;
       unlink(COMPUTER, computerUses);
@@ -157,8 +170,11 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
     }
   };
 
-  const runOf = (holder: Holder): number =>
-    holder === COMPUTER ? Number.POSITIVE_INFINITY : (runs.get(holder) ?? Number.POSITIVE_INFINITY);
+  const runOf = (holder: Holder): number => {
+    // The places come after every rule, the computer seats last.
+    if (holder === PLACES) return Number.MAX_SAFE_INTEGER;
+    return holder === COMPUTER ? Number.POSITIVE_INFINITY : (runs.get(holder) ?? Number.POSITIVE_INFINITY);
+  };
 
   return {
     script: () => scope.script,
@@ -211,6 +227,12 @@ export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
   const byPlan = planSwitchers(index, rule.id).length > 0;
   return !byOthers(SWITCH_ON) && !byPlan && (rule.actions.length > 0 || !byOthers(ASKS));
 }
+
+/** The group `place` follows, as a use. */
+const placeUse = (place: Place): Held =>
+  place.kind === 'square' || place.follows === undefined
+    ? []
+    : [[place.follows, { where: 'place', place: place.id }]];
 
 function ruleUses(rule: Rule): Held {
   const held: [Referent, Use][] = [];

@@ -326,7 +326,9 @@
       "lobby": "none",
       "lobby.fixedColors": "none",
       "lobby.hidden": "none",
+      "places[kind=area].follows": "none",
       "places[kind=area].label": "none",
+      "places[kind=point].follows": "none",
       "places[kind=point].label": "none",
       "places[kind=square].label": "none",
       "seats.name": "none",
@@ -523,6 +525,7 @@
       "highlightPeople": ["seat: everySeat", "people: people", "text: textOrNone"],
       "loseMatch": ["seat: seat"],
       "moveCamera": ["point: point"],
+      "movePlace": ["place: movedPlace", "group: namedGroup"],
       "namePerson": ["people: people", "text: text"],
       "nothing": [],
       "openTribute": ["tribute: tribute", "from: seat", "to: seat", "text: text"],
@@ -690,7 +693,7 @@
       "civilians": ["seat: seat", "area: areaOrWholeMap"],
       "counter": ["counter: counter"],
       "goods": ["seat: seat", "area: areaOrWholeMap", "good: good"],
-      "group": ["group: group"],
+      "group": ["group: namedGroup"],
       "people": ["seat: seat", "area: areaOrWholeMap"],
       "soldiers": ["seat: seat", "area: areaOrWholeMap"],
       "vehicles": ["seat: seat", "area: areaOrWholeMap", "vehicleType: vehicleType"]
@@ -757,10 +760,10 @@
     "parse.tooManySubMaps", "parse.unlistedSubMap", "parse.unreadableHeader", "parse.wrongDocument",
     "parse.wrongMap", "parse.wrongSubMap", "playable.noPersonSeat", "playable.personSeatWithoutUnit",
     "references.dangling", "references.emptyField", "references.noSeatTribe",
-    "references.ownTribeNamed", "references.subMapCycle", "references.subMapStartsItself",
-    "references.wrongKind", "shape.editorOnly", "shape.invalid", "shape.lane", "shape.listTooLong",
-    "shape.uncheckedRest", "size.assetTooLarge", "size.documentsTooLarge", "version.mixed",
-    "version.newer", "version.unliftable"
+    "references.ownTribeNamed", "references.placeMoves", "references.subMapCycle",
+    "references.subMapStartsItself", "references.wrongKind", "shape.editorOnly", "shape.invalid",
+    "shape.lane", "shape.listTooLong", "shape.uncheckedRest", "size.assetTooLarge",
+    "size.documentsTooLarge", "version.mixed", "version.newer", "version.unliftable"
   ],
   "validationStages": [
     "size", "version", "parse", "shape", "identity", "references", "contentNames", "fit", "assets",

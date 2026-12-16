@@ -22,6 +22,7 @@ import {
   type Group,
   idNumber,
   type PageId,
+  type Place,
   type RuleId,
   type ScriptDocument,
   type TextId,
@@ -240,30 +241,32 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         ];
       }
       case 'place': {
-        const { place } = pick;
-        const proposed = freeLabel(
-          scope.script.places.filter((each) => each.kind === place),
-          (number) => formatMessage(slots.proposedPlaces[place], { number }),
-        );
-        const made = (spot: NewPlace, name: string): void => {
-          const added = addPlace(scope.script, spot, name);
-          if (added.id === null) {
-            deps.toast(refusal(added.refused));
-            return;
-          }
-          editing.put({ [target.field]: added.id }, added);
-          // A place made off the part of the map in view is brought into it.
-          deps.map.reveal(spot.hx, spot.hy);
+        const newPlace = (place: Place['kind']) => {
+          const proposed = freeLabel(
+            scope.script.places.filter((each) => each.kind === place),
+            (number) => formatMessage(slots.proposedPlaces[place], { number }),
+          );
+          const made = (spot: NewPlace, name: string): void => {
+            const added = addPlace(scope.script, spot, name);
+            if (added.id === null) {
+              deps.toast(refusal(added.refused));
+              return;
+            }
+            editing.put({ [target.field]: added.id }, added);
+            // A place made off the part of the map in view is brought into it.
+            deps.map.reveal(spot.hx, spot.hy);
+          };
+          const texts = {
+            purpose: formatMessage(slots.banners.place, { slot: target.noun }),
+            detail: formatMessage(slots.bannerTips[place], { sentence: sentenceOf(editing) }),
+            proposed,
+          };
+          const run = () => pickPlace(pickDeps, place, texts, made, target.refocus);
+          return wide(slots.picks[place], () => editing.leaveFor(run), true);
         };
         const shownPlace = lead(editing, pick);
         const shown = shownPlace === null ? [] : [wide(slots.openPlace, shownPlace)];
-        const texts = {
-          purpose: formatMessage(slots.banners.place, { slot: target.noun }),
-          detail: formatMessage(slots.bannerTips[place], { sentence: sentenceOf(editing) }),
-          proposed,
-        };
-        const run = () => pickPlace(pickDeps, place, texts, made, target.refocus);
-        return [wide(slots.picks[place], () => editing.leaveFor(run), true), ...shown];
+        return [...pick.places.map(newPlace), ...shown];
       }
       case 'group': {
         const held = typeof value === 'string' ? reading.names.group(value) : undefined;

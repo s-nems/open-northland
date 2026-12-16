@@ -1,4 +1,10 @@
-import { GOAL_FIELDS, type Group, type GroupId, RESULT_FIELDS } from '@open-northland/map-format';
+import {
+  GOAL_FIELDS,
+  type Group,
+  type GroupId,
+  picksByKind,
+  RESULT_FIELDS,
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   entryFacts,
@@ -54,7 +60,8 @@ describe('rule catalogue', () => {
     ] as const;
     const wrong = tables.flatMap(([rows, fields]) =>
       Object.entries(fields).flatMap(([kind, list]) => {
-        const groups = list.find((field) => field.name === 'group')?.groups;
+        // A field read of any kind by one opcode reads in one sentence.
+        const groups = list.find((field) => field.name === 'group' && picksByKind(field))?.groups;
         if (groups === undefined || kind === NEAR) return [];
         const row = (
           rows as Readonly<Record<string, { readonly readings?: { readonly names: readonly string[] } }>>

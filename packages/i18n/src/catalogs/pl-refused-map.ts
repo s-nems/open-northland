@@ -20,6 +20,8 @@ export const plRefusedMap = {
     dangling: 'Mapa wskazuje coś, czego już w niej nie ma.',
     wrongGroupKind: 'Reguła mapy wskazuje grupę {found} tam, gdzie przyjmuje grupę {expected}.',
     groupKinds: { people: 'ludzi', vehicles: 'wehikułów', buildings: 'budynków', animals: 'zwierząt' },
+    placeMoves:
+      'Plan gracza komputerowego albo reguła używa miejsca, które się przesuwa, tam, gdzie potrzebne jest stałe.',
     subMapStartsItself: 'Mapa podrzędna uruchamia samą siebie.',
     subMapCycle: 'Mapy podrzędne uruchamiają się nawzajem bez końca.',
     missingNames: {

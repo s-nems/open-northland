@@ -54,6 +54,7 @@ function dockWithOpening(distance: number) {
       script: { missions: [] },
       records: [],
       counters: [],
+      movedPlaces: [],
       clock: 0,
       report: () => {},
       reportFailed: () => {},

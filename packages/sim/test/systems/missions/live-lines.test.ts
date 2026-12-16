@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { missionCounters, missionRecords, Person } from '../../../src/components/index.js';
+import { missionCounters, missionRecords, movedPlaces, Person } from '../../../src/components/index.js';
 import { Simulation } from '../../../src/index.js';
+import { hexDistance } from '../../../src/nav/halfcell.js';
 import type { MissionDefinition, MissionResultOp } from '../../../src/systems/missions/index.js';
-import { SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
+import { missionObjects, SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
 import type { NumberSourceOp } from '../../../src/systems/missions/script.js';
+import { entityPoint } from '../../../src/systems/missions/targets.js';
 import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import {
   enableMissions,
   firingMission,
+  goalMission,
   HUT,
   houseContent,
   LOAD_PASS,
   MAP_NODES,
   POINT,
+  roundTrip,
   SOLDIER,
   spawn,
   VIKING,
@@ -125,5 +129,66 @@ describe('a number a line reads from the map', () => {
     const sim = counting([firingMission([people(0), people(1)])], [-3, 2]);
     sim.run(LOAD_PASS);
     expect([...sim.world.query(Person)]).toHaveLength(2);
+  });
+});
+
+describe('a place that moves', () => {
+  const LEADER = 70;
+  const THERE = { hx: POINT.hx + 12, hy: POINT.hy };
+  const NOWHERE = { hx: 0, hy: 0 };
+  const atGroup = {
+    at: [{ params: ['point'], kind: 'group', group: LEADER, groupKind: 'people' }],
+  } as const;
+  /** Adds the owner's people within 2 of the group to counter 0. */
+  const countsAround: MissionResultOp = {
+    opcode: 'AddToCounter',
+    counter: 0,
+    amount: 0,
+    live: {
+      amount: { kind: 'people', player: OWNER, point: NOWHERE, range: 2, wholeMap: false, ...atGroup },
+    },
+  };
+  const movesPlace: MissionResultOp = { opcode: 'MovePlace', place: 3, group: LEADER, groupKind: 'people' };
+  const spawnsAtPlace: MissionResultOp = {
+    opcode: 'SetHuman',
+    player: OWNER,
+    tribe: VIKING,
+    job: SOLDIER,
+    point: FAR,
+    humanId: GROUP,
+    behaviour: 0,
+    at: [{ params: ['point'], kind: 'moved', place: 3 }],
+  };
+
+  it('stands where the member of its group longest on the map stands, each time a line reads it', () => {
+    const sim = counting([{ ...firingMission([countsAround]), goals: [] }], [0]);
+    spawn(sim, { player: OWNER, missionId: LEADER, at: THERE });
+    spawn(sim, { player: OWNER, missionId: LEADER, at: FAR });
+    spawn(sim, { player: OWNER, at: THERE });
+    sim.run(LOAD_PASS);
+    expect(missionCounters(sim.world)).toEqual([2]);
+  });
+
+  it('fails its condition and does nothing in its action while the group has nobody on the map', () => {
+    const near = { opcode: 'FindPosByPlayersMapMoveable', player: OWNER, point: POINT, range: 9 } as const;
+    const sim = counting([goalMission({ ...near, ...atGroup }), firingMission([countsAround])], [0]);
+    spawn(sim, { player: OWNER });
+    sim.run(LOAD_PASS);
+    expect(missionRecords(sim.world)[0]?.evaluated).toBe(false);
+    expect(missionCounters(sim.world)).toEqual([0]);
+  });
+
+  it('stays where a rule moved it, through a save, and on its own node before', () => {
+    const later: MissionDefinition = { ...firingMission([spawnsAtPlace]), active: false };
+    const sim = counting(
+      [firingMission([spawnsAtPlace, movesPlace, { opcode: 'ActivateMission', missionIndex: 1 }]), later],
+      [],
+    );
+    spawn(sim, { player: OWNER, missionId: LEADER, at: THERE });
+    sim.run(LOAD_PASS);
+    const [first, second] = missionObjects(sim.world, GROUP).map((e) => entityPoint(sim.world, e));
+    expect(first).toEqual(FAR);
+    expect(hexDistance(second ?? NOWHERE, THERE)).toBeLessThanOrEqual(1);
+    expect(movedPlaces(roundTrip(sim).world)).toEqual([{ place: 3, ...THERE }]);
   });
 });

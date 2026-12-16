@@ -104,6 +104,10 @@ const script = {
     { id: 'p1', kind: 'point', hx: 4, hy: 4 },
     { id: 'a1', kind: 'area', hx: 8, hy: 8, range: SAMPLE_RANGE },
     { id: 'sq1', kind: 'square', hx: 6, hy: 6, range: 1 },
+    { id: 'p2', kind: 'point', hx: 2, hy: 2, follows: 'gp1' },
+    { id: 'a2', kind: 'area', hx: 2, hy: 2, range: SAMPLE_RANGE, follows: 'gv3', label: 'Wokół wozu' },
+    { id: 'p3', kind: 'point', hx: 3, hy: 3 },
+    { id: 'a3', kind: 'area', hx: 3, hy: 3, range: SAMPLE_RANGE },
   ],
   groups: [
     { id: 'gp1', kind: 'people' },

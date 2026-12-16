@@ -64,7 +64,29 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'casualtyCount with "since": "activation" counts only the casualties since its rule was last switched on.',
         'chance holds with chancePct in 100 at each judging, a ruleHolds probe included; switchOnRandomRules switches on count distinct listed rules drawn at random, every one when count is at least the list.',
       ],
-      terms: ['counter', 'variable', 'score', 'not', 'negate', 'chance', 'random', 'since', 'activation'],
+      terms: [
+        'number',
+        'counter',
+        'variable',
+        'score',
+        'not',
+        'negate',
+        'chance',
+        'random',
+        'since',
+        'activation',
+      ],
+    },
+    {
+      name: 'moving places',
+      sentence:
+        'A point or an area with "follows": "<group id>" stands where that group stands each time a line reads it, so an action can happen round a walking hero; movePlace puts a point or an area where a group stands now and leaves it there, so a later rule can act where something happened.',
+      facts: [
+        'A group stands where its member longest on the map stands, a carried one where its carrier is.',
+        'While the group has no member on the map, a condition on its place does not hold and an action on it does nothing.',
+        "What an action made stays where it ran. A computer seat's plan takes only places that stay, and movePlace only places that follow no group.",
+      ],
+      terms: ['follow', 'moving', 'position', 'coordinates', 'where', 'hero', 'remember', 'place', 'x', 'y'],
     },
     {
       name: 'hitpoints',

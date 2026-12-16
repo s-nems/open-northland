@@ -4,6 +4,7 @@ import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-north
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { watchFieldTyping } from '../../../../src/shell/keys.js';
+import { openList } from '../../../support/dropdown.js';
 import {
   addEntry,
   addThing,
@@ -139,6 +140,33 @@ describe('the Miejsca tab', () => {
     history.redo();
     stage.travelled();
     expect([document.activeElement, nameField().value]).toEqual([nameField(), 'Obszar 3']);
+  });
+
+  it('lets an area follow a group, its own node then neither shown nor typed, and refuses one a rule moves', async () => {
+    const { model } = await openTab({
+      ...placed(),
+      folders: placed().folders.map((folder, at) => ({
+        ...folder,
+        rules: folder.rules.map((rule, run) =>
+          at === 0 && run === 0
+            ? { ...rule, actions: [...rule.actions, { kind: 'movePlace', place: 'p1', group: 'gp200' }] }
+            : rule,
+        ),
+      })),
+    });
+    const follows = () => {
+      const found = form().querySelector<HTMLButtonElement>('[data-key="place.follows"]');
+      if (found === null) throw new Error('no group to follow');
+      return found;
+    };
+    click(row('Wioska'));
+    openList(follows());
+    click(buttonNamed('„Bjarni”'));
+    expect(model.main.script.places[1]).toMatchObject({ id: 'a1', follows: 'gp200' });
+    expect(keyed('place.hx').closest('[hidden]')).not.toBeNull();
+    expect(row('Wioska').textContent).toContain('tam, gdzie grupa „Bjarni”');
+    click(row('Plaża'));
+    expect(follows().disabled).toBe(true);
   });
 
   it('renames a place in one step, refusing an empty name and one another place of its kind has', async () => {

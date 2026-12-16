@@ -167,8 +167,12 @@ export function places(context: ThingContext, list: readonly Place[]): Found[] {
     const users = scriptUsers(reading.index, place.id);
     const whole = coversWholeMap(place, context.scope) ? ` (${WHOLE_MAP})` : '';
     const range = place.kind === 'point' ? '' : ` range ${place.range}${whole}`;
+    const follows =
+      place.kind === 'square' || place.follows === undefined
+        ? ''
+        : `, following ${reading.qualified(place.follows)}`;
     const row = () =>
-      `${reading.qualified(place.id)} ${place.kind}${labelText(place.label)} at ${nodeText(place)}${range}. ${usedByText(users, reading.qualified)}`;
+      `${reading.qualified(place.id)} ${place.kind}${labelText(place.label)} at ${nodeText(place)}${range}${follows}. ${usedByText(users, reading.qualified)}`;
     return {
       id: place.id,
       kind: place.kind,

@@ -452,7 +452,8 @@ of each.
 Goals and results outside the original's tables, defined by their fields (`OwnGoalArgs`,
 `OwnResultArgs`, `packages/data/src/missions/opcodes.ts`). The importer does not read them from an
 original script. Any goal or result of a map of ours may also carry `live`: by parameter name, the
-number it reads from the running map in place of the one it holds (`LiveParams`).
+number it reads from the running map in place of the one it holds, and `at`, where each of its places
+that moves stands now (`LiveParams`).
 
 | Goal | Kind | Parameters | Holds | Layer |
 | --- | --- | --- | --- | --- |
@@ -480,6 +481,7 @@ never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveH
 | `SetHumansFightExperience` | `setPeopleFightExperience` | 10, points | set each living member's one fight counter to that many points of the full 100, as a placed person's `fight` experience; 0 takes it away. Heroes keep their own, as a map gives a placed hero none | sim |
 | `SetCounter` | `setCounter` | counter, value | set the script counter to the value | sim |
 | `AddToCounter` | `addToCounter` | counter, amount | add the amount, of either sign, to the counter; a sum past the 32-bit range stops at its end | sim |
+| `MovePlace` | `movePlace` | place, group, groupKind | put the script's place, by its index, where the group stands now; nothing while no member stands on the map | sim |
 | `ShowInfoCounter` | `showInfoCounter` | 1, index, string, counter, extra | set an info line as `InfoShowString` does whose first `%d` prints the counter's live value, the second `extra` | both |
 | `ActivateRandomMissions` | `switchOnRandomRules` | mission indexes, count | switch on `count` of the listed missions, each drawn once from the match's generator among those not drawn yet; a count of at least the list switches all on without a draw | sim |
 | `ShowInfoCountdown` | `showInfoCountdown` | 1, index, string, seconds | set an info line as `InfoShowString` does whose first `%t` prints the time left of the seconds from the tick it ran, as `mm:ss`; the line stores the tick it runs out on | both |

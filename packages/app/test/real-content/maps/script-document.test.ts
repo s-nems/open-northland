@@ -339,9 +339,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
         for (const [run, rule] of rulesOf(map.script).entries()) {
           if (index.rule(rule.id)?.run !== run) missing.push(`${map.id} ${rule.id}: run`);
           for (const referent of index.namedBy(rule.id)) {
-            const used = index
-              .usesOf(referent)
-              .some((use) => use.where !== 'computer' && use.rule === rule.id);
+            const used = index.usesOf(referent).some((use) => 'rule' in use && use.rule === rule.id);
             if (!used) missing.push(`${map.id} ${rule.id}: ${JSON.stringify(referent)}`);
           }
         }

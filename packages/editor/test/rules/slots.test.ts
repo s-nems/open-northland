@@ -91,16 +91,16 @@ describe('what a slot takes', () => {
   it('reads the place, group and seat kinds the field holds', () => {
     expect(slotPick(action(blankResult('revealArea')), 'area')).toEqual({
       kind: 'place',
-      place: 'area',
+      places: ['area'],
       named: 'wholeMap',
     });
     expect(slotPick(action(blankResult('setScreenMarker')), 'point')).toEqual({
       kind: 'place',
-      place: 'point',
+      places: ['point'],
       named: 'clear',
     });
     expect(slotPick(action(blankResult('dropChest')), 'point')).toMatchObject({ named: 'anywhere' });
-    expect(slotPick(action(blankResult('setWeather')), 'square')).toMatchObject({ place: 'square' });
+    expect(slotPick(action(blankResult('setWeather')), 'square')).toMatchObject({ places: ['square'] });
     expect(slotPick(condition(blankGoal('personCount')), 'into')).toEqual({
       kind: 'group',
       groups: ['people'],

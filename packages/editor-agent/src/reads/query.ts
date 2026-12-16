@@ -59,9 +59,7 @@ export function readQuery(
     }
     const bare = bareId(scope, token);
     if (bare.ok && known.has(bare.id)) {
-      const rules = reading.index
-        .usesOf(bare.id)
-        .flatMap((use) => (use.where === 'computer' ? [] : [use.rule]));
+      const rules = reading.index.usesOf(bare.id).flatMap((use) => ('rule' in use ? [use.rule] : []));
       terms.push({ kind: 'id', written: token, rules: new Set(rules) });
       continue;
     }

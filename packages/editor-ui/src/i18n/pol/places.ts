@@ -65,6 +65,13 @@ export const places = {
     square:
       'Kliknij nowy środek albo przeciągnij od niego, żeby ustawić też pół boku. Reguły, które używają tego kwadratu, pójdą za nim.',
   },
+  follows: {
+    label: 'Idzie za grupą',
+    none: 'stoi w miejscu',
+    on: 'Miejsce jest zawsze tam, gdzie najdłużej będący na mapie członek tej grupy. Gdy nikogo z niej nie ma na mapie, skutek nic nie robi, a warunek nie zachodzi.',
+    off: 'Wybierz grupę, żeby miejsce poruszało się razem z nią.',
+    taken: 'To miejsce przesuwa reguła albo używa go plan komputera, więc nie może iść za grupą.',
+  },
   usedBy: 'Używają go reguły',
   unused: {
     point: 'Żadna reguła nie używa tego punktu.',

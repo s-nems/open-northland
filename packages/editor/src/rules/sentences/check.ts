@@ -61,6 +61,7 @@ const EXPECTED: Expected = {
     tint: ['colour'],
     noTint: [],
     emptyChest: [],
+    following: ['group'],
     wholeMap: [],
     everywhere: [],
     mapMusic: [],

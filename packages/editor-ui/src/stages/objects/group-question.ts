@@ -92,8 +92,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
       group?.label === undefined
         ? formatMessage(words.numbered, { number: idNumber(id) })
         : formatMessage(words.labelled, { label: shownMapText(group.label) });
-    const rules = new Set(index.usesOf(id).flatMap((use) => (use.where === 'computer' ? [] : [use.rule])))
-      .size;
+    const rules = new Set(index.usesOf(id).flatMap((use) => ('rule' in use ? [use.rule] : []))).size;
     named ||= rules > 0;
     const used = rules === 0 ? words.noRules : countText(words.rules, rules, tag);
     const total = members.get(id) ?? held;

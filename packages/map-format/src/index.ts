@@ -274,6 +274,7 @@ export {
   linePick,
   type MarkerStyle,
   NAMED_FORMS,
+  picksByKind,
   RESULT_FIELDS,
   RESULT_IMPORTS,
   RESULT_KINDS,
@@ -311,6 +312,7 @@ export {
   type NumberSourceKind,
   numberSourceOf,
 } from './script/numbers.js';
+export { followingPlaces, movedPlaces } from './script/places.js';
 export {
   type DecodedTerrain,
   decodeTerrain,

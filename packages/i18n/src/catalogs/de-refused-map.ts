@@ -22,6 +22,8 @@ export const deRefusedMap = {
     wrongGroupKind:
       'Eine Regel der Karte nennt eine Gruppe von {found}, wo sie eine Gruppe von {expected} verlangt.',
     groupKinds: { people: 'Menschen', vehicles: 'Fahrzeugen', buildings: 'Gebäuden', animals: 'Tieren' },
+    placeMoves:
+      'Der Plan eines Computerspielers oder eine Regel nutzt einen wandernden Ort, wo ein fester nötig ist.',
     subMapStartsItself: 'Eine Unterkarte startet sich selbst.',
     subMapCycle: 'Die Unterkarten starten sich gegenseitig ohne Ende.',
     missingNames: {

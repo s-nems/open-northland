@@ -90,6 +90,7 @@ export const ACTION_KINDS = {
   ActivateRandomMissions: 'switchOnRandomRules',
   SetCounter: 'setCounter',
   AddToCounter: 'addToCounter',
+  MovePlace: 'movePlace',
   SetVisible: 'setRuleVisible',
   MissionWon: 'winMatch',
   MissionFailed: 'loseMatch',

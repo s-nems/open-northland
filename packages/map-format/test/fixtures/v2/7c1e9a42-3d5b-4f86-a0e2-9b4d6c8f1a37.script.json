@@ -158,6 +158,35 @@
       "hx": 6,
       "hy": 6,
       "range": 1
+    },
+    {
+      "id": "p2",
+      "kind": "point",
+      "hx": 2,
+      "hy": 2,
+      "follows": "gp1"
+    },
+    {
+      "id": "a2",
+      "kind": "area",
+      "hx": 2,
+      "hy": 2,
+      "range": 3,
+      "follows": "gv3",
+      "label": "Wokół wozu"
+    },
+    {
+      "id": "p3",
+      "kind": "point",
+      "hx": 3,
+      "hy": 3
+    },
+    {
+      "id": "a3",
+      "kind": "area",
+      "hx": 3,
+      "hy": 3,
+      "range": 3
     }
   ],
   "groups": [
@@ -3256,6 +3285,48 @@
           ]
         },
         {
+          "id": "r211",
+          "label": "movePlace",
+          "require": "any",
+          "conditions": [
+            {
+              "kind": "seatInArea",
+              "seat": 0,
+              "area": "a2"
+            },
+            {
+              "kind": "seatInArea",
+              "seat": 0,
+              "area": "a3"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "movePlace",
+              "place": "a3",
+              "group": "gp1"
+            },
+            {
+              "kind": "movePlace",
+              "place": "p3",
+              "group": "gb2"
+            },
+            {
+              "kind": "moveCamera",
+              "point": "p2"
+            },
+            {
+              "kind": "addToCounter",
+              "counter": "ct1",
+              "amount": {
+                "kind": "people",
+                "seat": 0,
+                "area": "a2"
+              }
+            }
+          ]
+        },
+        {
           "id": "r171",
           "label": "counterIs",
           "visible": true,
@@ -6104,6 +6175,18 @@
                 "kind": "group",
                 "group": "gb2"
               }
+            },
+            {
+              "kind": "seatInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a2"
+            },
+            {
+              "kind": "seatInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a3"
             },
             {
               "kind": "counterIs",

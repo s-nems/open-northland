@@ -189,10 +189,20 @@ function clearReferences(
     return ungrouped;
   });
   if (units !== script.units) parts.add('units');
+  const places = rewritten(script.places, (place) => {
+    if (place.kind === 'square' || !isGone(place.follows, gone)) return place;
+    // A place whose group goes stands on its own node again.
+    const { follows: _, ...standing } = place;
+    return standing;
+  });
   const computer = rewritten(script.computer, (seat) => withoutComputerReferences(seat, gone));
   if (computer !== script.computer) parts.add('seats');
-  const same = folders === script.folders && units === script.units && computer === script.computer;
-  return { script: same ? script : { ...script, folders, units, computer }, parts: [...parts] };
+  const same =
+    folders === script.folders &&
+    units === script.units &&
+    places === script.places &&
+    computer === script.computer;
+  return { script: same ? script : { ...script, folders, units, places, computer }, parts: [...parts] };
 }
 
 /** `rule` with the fields that name one of `gone` emptied, or their lines gone. A list that draws

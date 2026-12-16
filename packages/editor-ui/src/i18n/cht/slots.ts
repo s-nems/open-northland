@@ -8,6 +8,8 @@ export const slots = {
   shownOf: '顯示 {count} 項中的 {shown} 項。繼續輸入以縮小清單。',
   namedValues: '計數器的命名值',
   numberSources: '或取自遊戲的數值，在規則執行時讀取',
+  placeFollows: '跟隨群組，會自行移動',
+  placeMoved: '有規則會移動它',
   leaveOut: '從句子中去掉這一部分',
   controls: { human: '真人', computer: '電腦', none: '已關閉' },
   noSeats: '地圖還沒有玩家。',

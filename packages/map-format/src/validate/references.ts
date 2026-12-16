@@ -11,6 +11,7 @@ import {
   storedIn,
   untaggedKind,
 } from '../script/lines.js';
+import { followingPlaces, movedPlaces } from '../script/places.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
 import { computerFigures, lineFigures, type ScriptFigure, unitFigure } from './figures.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
@@ -111,6 +112,9 @@ export function referenceRefusals(
     for (const [index, group] of script.groups.entries()) {
       if (group.kind === 'people') known(['groups', index, 'name'], group.name, ids.texts);
     }
+    for (const [index, place] of script.places.entries()) {
+      if (place.kind !== 'square') known(['places', index, 'follows'], place.follows, ids.groups);
+    }
     unitReferences(script, unit, (path, id, kind) =>
       ofKind(path, id, ids.groups, (found) => found === kind, kind),
     );
@@ -206,6 +210,12 @@ export function referenceRefusals(
         );
       }
     }
+    const following = followingPlaces(script);
+    forEachRuleLine(script, ({ path, line }) => {
+      if (line.kind !== 'movePlace' || line.place === null || !following.has(line.place)) return;
+      refusals.push(refusal('references.placeMoves', at, [...path, 'place'], { id: line.place }));
+    });
+    const moving = new Set([...following, ...movedPlaces(script)]);
     for (const [index, computer] of script.computer.entries()) {
       const conditions = new Set<string>(computer.conditions.map(conditionRef));
       for (const reference of computerReferences(computer)) {
@@ -218,7 +228,11 @@ export function referenceRefusals(
           });
         else {
           const target = reference.names;
-          filled(path, reference.value, (id) => named(path, target, id));
+          filled(path, reference.value, (id) => {
+            named(path, target, id);
+            if (target === 'place' && moving.has(id))
+              refusals.push(refusal('references.placeMoves', at, path, { id }));
+          });
         }
       }
     }

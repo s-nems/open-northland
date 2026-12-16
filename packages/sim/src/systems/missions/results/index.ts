@@ -1,4 +1,5 @@
 import { isSeatUnplayed } from '../../../components/index.js';
+import { movePlace } from '../live-lines.js';
 import { type MissionPass, reportUnhandled, setMissionActive } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import {
@@ -158,6 +159,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'ActivateRandomMissions':
       switchOnRandomMissions(pass, result.missionIndexes, result.count);
+      return;
+    case 'MovePlace':
+      movePlace(pass, result);
       return;
     case 'SetCounter':
     case 'AddToCounter':

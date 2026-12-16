@@ -79,6 +79,7 @@ export const groups = {
   usedBy: 'Rules that use it',
   unused: 'No rule uses this group.',
   computer: 'A computer plan uses it too: {seats}.',
+  followed: 'Places that follow it: {places}.',
   deleting: {
     title: 'Delete group {name}?',
     confirm: 'Delete group',
@@ -96,6 +97,7 @@ export const groups = {
       '{count} camera move in the briefings goes to this group: it goes with it.',
       '{count} camera moves in the briefings go to this group: they go with it.',
     ),
+    followed: 'The places that follow it ({places}) stay on their own nodes.',
     computer: 'The computer plan ({seats}) loses this group.',
   },
 } as const;
