@@ -37,6 +37,7 @@
     "@open-northland/ui": "*",
     "@open-northland/world": "*",
     "@open-northland/world-view": "*",
+    "mediabunny": "1.66.8",
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {

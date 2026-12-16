@@ -46,16 +46,19 @@ async function writesWebp(): Promise<boolean> {
 
 /**
  * The picture `bytes` hold as the browser decodes it (`createImageBitmap`: its first frame, turned
- * as its EXIF says), written by one `OffscreenCanvas` at each size asked for: as PNG, and where the
- * browser writes WebP also as lossy and lossless WebP; null when no decoder reads it.
+ * as its EXIF says), written as {@link bitmapPicture} writes it; null when no decoder reads it.
  */
 export async function browserPicture(bytes: Uint8Array<ArrayBuffer>): Promise<DecodedPicture | null> {
-  let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(new Blob([bytes]));
+    return await bitmapPicture(await createImageBitmap(new Blob([bytes])));
   } catch {
     return null;
   }
+}
+
+/** `bitmap` written by one `OffscreenCanvas` at each size asked for: as PNG, and where the browser
+ *  writes WebP also as lossy and lossless WebP. The picture owns the bitmap and closes it. */
+export async function bitmapPicture(bitmap: ImageBitmap): Promise<DecodedPicture> {
   const webp = await writesWebp();
   // Sized at each write, so it never holds the whole decoded picture a second time.
   const canvas = new OffscreenCanvas(1, 1);

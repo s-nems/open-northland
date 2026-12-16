@@ -40,6 +40,13 @@ Firefox Translations models (the on-device map-text translation data)
   Upstream: https://github.com/mozilla/translations
   License: MPL-2.0.txt beside this notice.
 
+mediabunny 1.66.8 (reads the films an author uploads in the map editor and writes them as a map's
+WebM films, bundled in the editor's film conversion worker, https://github.com/Vanilagy/mediabunny)
+  Copyright (c) 2026-present, Vanilagy and contributors.
+  Distributed under the Mozilla Public License 2.0, unmodified; its Source Code Form is the upstream
+  repository above and the mediabunny 1.66.8 package on npm.
+  License: MPL-2.0.txt beside this notice.
+
 @evan/opus (the encoder that converts an imported map's briefing recordings to Ogg Opus and the
 decoder that plays them where a browser cannot, bundled as its libopus WebAssembly builds,
 https://github.com/evanwashere/opus)

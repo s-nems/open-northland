@@ -150,6 +150,10 @@ Jianrong Yu, MIT license; UnRAR under RARLAB's own license for use and distribut
 RAR archives maps are imported from.
 Their notices and license texts are in `packages/app/public/licenses/THIRD-PARTY-NOTICES.txt`.
 
+The map editor's film conversion bundles `mediabunny` (Copyright (c) 2026-present Vanilagy and
+contributors, Mozilla Public License 2.0) unmodified, in a worker that loads only when an author
+uploads a film. Its notice is in the same file and the license text in `MPL-2.0.txt` beside it.
+
 ## Names and trademarks
 
 *Cultures*, *Cultures - 8th Wonder of the World*, *Cultures: Northland*, and related names and logos
