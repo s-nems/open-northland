@@ -225,7 +225,13 @@ describe('construction plot picking', () => {
     const layer = new ConstructionPlotLayer(Texture.WHITE);
     layer.set([{ ref: 7, foundation: true, cells: [{ col: 4, row: 4 }] }], FLAT);
     const actions = decalsOf(layer).map((decal) => decal.context.instructions.map((entry) => entry.action));
-    expect(actions.at(-1)).toEqual(['fill']);
+    // The shipped edge is soft: the earth, the wash over it, then the rim's bands and the light thread
+    // inside it as thin strokes, all in the fill pass - no contour is ever a line of its own.
+    const fillPass = actions.at(-1) ?? [];
+    expect(fillPass[0]).toBe('fill');
+    expect(fillPass[1]).toBe('fill');
+    expect(fillPass.length).toBeGreaterThan(2);
+    expect(fillPass.slice(2).every((action) => action === 'stroke')).toBe(true);
     expect(actions.slice(0, -1).every(([action, more]) => action === 'stroke' && more === undefined)).toBe(
       true,
     );
@@ -234,6 +240,29 @@ describe('construction plot picking', () => {
     const body = layer.boundsOf(7, undefined);
     expect(layer.container.getLocalBounds().minX).toBeLessThan(body?.minX ?? Number.NaN);
     layer.destroy();
+  });
+
+  it('washes the earth with the beach sand tone, and no other', () => {
+    const layer = new ConstructionPlotLayer(Texture.WHITE);
+    const plots: ConstructionPlotFrame[] = [{ ref: 7, foundation: true, cells: [{ col: 4, row: 4 }] }];
+    /** The wash the fill pass adds over the earth. */
+    const wash = (): { color: number; alpha: number } | undefined => {
+      const fills = (decalsOf(layer).at(-1)?.context.instructions ?? []).flatMap((entry) =>
+        entry.action === 'fill' ? [{ color: entry.data.style.color, alpha: entry.data.style.alpha }] : [],
+      );
+      return fills.length > 1 ? fills.at(-1) : undefined;
+    };
+    try {
+      layer.set(plots, FLAT);
+      expect(wash()).toEqual({ color: 0x1b140d, alpha: 0.34 });
+      // A fresh list of the same plot is no reason to redraw it.
+      const before = decalsOf(layer).at(-1);
+      layer.set([...plots], FLAT);
+      expect(decalsOf(layer).at(-1)).toBe(before);
+      expect(wash()).toEqual({ color: 0x1b140d, alpha: 0.34 });
+    } finally {
+      layer.destroy();
+    }
   });
 
   it('draws no earth for a vehicle yard, which is still picked by its body outline', () => {
