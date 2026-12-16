@@ -38,9 +38,9 @@ import { claimSite, releaseSiteClaim } from '../../../src/systems/economy/site-c
 import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { palisadePlacementProbe as palisadeProbe } from '../../../src/systems/palisades/index.js';
 import { openRoadSites } from '../../../src/systems/roads/site-index.js';
-import { signpostProbe } from '../../../src/systems/signposts/placement.js';
 import { roadSitePlan } from '../../../src/systems/roads/site-plan.js';
 import { roadSitePlacementProbe } from '../../../src/systems/roads/sites.js';
+import { signpostProbe } from '../../../src/systems/signposts/placement.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
