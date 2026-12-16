@@ -1,12 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AtlasSheetRef } from '../../../../src/content/atlas-sheet/index.js';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import * as atlasSheet from '../../../../src/content/atlas-sheet/index.js';
 import { ColouredPages, filmStep, layoutFilm } from '../../../../src/hud/dom/knowledge/motion.js';
-
-const decode = vi.hoisted(() => vi.fn());
-vi.mock('../../../../src/content/atlas-sheet/index.js', () => ({
-  palettedSheetBitmap: decode,
-  pictureSheetUrl: () => null,
-}));
 
 const STEP_MS = 100;
 
@@ -50,16 +44,23 @@ describe('layoutFilm', () => {
 
 describe('ColouredPages', () => {
   const IDLE_MS = 20_000;
-  const sheet = { image: 'sheet.png', palette: 'skin' } as unknown as AtlasSheetRef;
+  const sheet = { image: 'sheet.png', palette: 'skin' } as unknown as atlasSheet.AtlasSheetRef;
   let close: ReturnType<typeof vi.fn>;
+  let decode: MockInstance<typeof atlasSheet.palettedSheetBitmap>;
 
   beforeEach(() => {
     vi.useFakeTimers();
     close = vi.fn();
-    decode.mockReset();
-    decode.mockImplementation(() => Promise.resolve({ close } as unknown as ImageBitmap));
+    // Spies, not `vi.mock`: another file may have loaded these modules first.
+    vi.spyOn(atlasSheet, 'pictureSheetUrl').mockReturnValue(null);
+    decode = vi
+      .spyOn(atlasSheet, 'palettedSheetBitmap')
+      .mockImplementation(() => Promise.resolve({ close } as unknown as ImageBitmap));
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it('decodes a page once for every film drawing it, and closes it only after the last one idles', async () => {
     const pages = new ColouredPages();
