@@ -78,6 +78,86 @@ class BiquadState {
 const blockLoudness = (meanSquare: number): number => LOUDNESS_OFFSET + 10 * Math.log10(meanSquare);
 
 /**
+ * Integrated loudness and sample peak measured as audio arrives, in pieces of any length: the same
+ * filters, hops and sums in the same order as one pass over the whole, so the result equals
+ * {@link integratedLoudness} and {@link samplePeakDb} of the joined audio to the bit. It holds one
+ * number per 100 ms hop, never the samples.
+ */
+export class LoudnessMeter {
+  private readonly hop: number;
+  private readonly filters: readonly (readonly [BiquadState, BiquadState])[];
+  /** Each channel's K-weighted squares of the hop in progress. */
+  private readonly partial: Float64Array;
+  /** Per-hop sum of K-weighted squares over every channel; a block is the sum of four hops. */
+  private readonly hopEnergy: number[] = [];
+  private frames = 0;
+  private peak = 0;
+
+  constructor(channelCount: number, sampleRate: number) {
+    this.hop = Math.round((BLOCK_S * sampleRate) / HOPS_PER_BLOCK);
+    this.filters = Array.from({ length: channelCount }, () => {
+      const [shelfStage, highpassStage] = kWeighting(sampleRate);
+      return [new BiquadState(shelfStage), new BiquadState(highpassStage)] as const;
+    });
+    this.partial = new Float64Array(channelCount);
+  }
+
+  /** The next `frames` frames of every channel; a channel shorter than that reads as silence. */
+  push(channels: readonly Float32Array[], frames: number): void {
+    const { hop, hopEnergy, partial } = this;
+    for (const [c, [first, second]] of this.filters.entries()) {
+      const channel = channels[c];
+      let sum = partial[c] ?? 0;
+      let peak = this.peak;
+      // Runs that end at a hop's end or the piece's.
+      for (let i = 0, at = this.frames; i < frames; ) {
+        const end = i + Math.min(frames - i, hop - (at % hop));
+        at += end - i;
+        for (; i < end; i++) {
+          const x = channel?.[i] ?? 0;
+          peak = Math.max(peak, Math.abs(x));
+          const y = second.step(first.step(x));
+          sum += y * y;
+        }
+        if (at % hop === 0) {
+          const h = at / hop - 1;
+          hopEnergy[h] = (hopEnergy[h] ?? 0) + sum;
+          sum = 0;
+        }
+      }
+      partial[c] = sum;
+      this.peak = peak;
+    }
+    this.frames += frames;
+  }
+
+  /** Gated integrated loudness of the frames pushed so far, in LUFS; `-Infinity` when no block clears
+   *  the absolute gate (silence, or audio shorter than one block). */
+  integrated(): number {
+    const hops = Math.floor(this.frames / this.hop);
+    const blockFrames = this.hop * HOPS_PER_BLOCK;
+    const blocks: number[] = [];
+    for (let h = 0; h + HOPS_PER_BLOCK <= hops; h++) {
+      let sum = 0;
+      for (let j = 0; j < HOPS_PER_BLOCK; j++) sum += this.hopEnergy[h + j] ?? 0;
+      blocks.push(sum / blockFrames);
+    }
+    const mean = (values: readonly number[]): number =>
+      values.reduce((total, value) => total + value, 0) / values.length;
+    const audible = blocks.filter((z) => blockLoudness(z) > ABSOLUTE_GATE_LKFS);
+    if (audible.length === 0) return Number.NEGATIVE_INFINITY;
+    const relativeGate = blockLoudness(mean(audible)) + RELATIVE_GATE_LU;
+    const gated = audible.filter((z) => blockLoudness(z) > relativeGate);
+    return blockLoudness(mean(gated));
+  }
+
+  /** Highest absolute sample pushed so far over every channel, in dBFS (see {@link samplePeakDb}). */
+  peakDb(): number {
+    return 20 * Math.log10(this.peak);
+  }
+}
+
+/**
  * Gated integrated loudness of the first `frames` frames, in LUFS; `-Infinity` when no block clears
  * the absolute gate (silence, or audio shorter than one block).
  */
@@ -86,38 +166,9 @@ export function integratedLoudness(
   frames: number,
   sampleRate: number,
 ): number {
-  const hop = Math.round((BLOCK_S * sampleRate) / HOPS_PER_BLOCK);
-  const hops = Math.floor(frames / hop);
-  // Per-hop sum of K-weighted squares over every channel; a block is the sum of four hops.
-  const hopEnergy = new Float64Array(hops);
-  for (const channel of channels) {
-    const [first, second] = kWeighting(sampleRate).map((f) => new BiquadState(f)) as [
-      BiquadState,
-      BiquadState,
-    ];
-    for (let h = 0; h < hops; h++) {
-      let sum = 0;
-      for (let i = h * hop, end = i + hop; i < end; i++) {
-        const y = second.step(first.step(channel[i] ?? 0));
-        sum += y * y;
-      }
-      hopEnergy[h] = (hopEnergy[h] ?? 0) + sum;
-    }
-  }
-  const blockFrames = hop * HOPS_PER_BLOCK;
-  const blocks: number[] = [];
-  for (let h = 0; h + HOPS_PER_BLOCK <= hops; h++) {
-    let sum = 0;
-    for (let j = 0; j < HOPS_PER_BLOCK; j++) sum += hopEnergy[h + j] ?? 0;
-    blocks.push(sum / blockFrames);
-  }
-  const mean = (values: readonly number[]): number =>
-    values.reduce((total, value) => total + value, 0) / values.length;
-  const audible = blocks.filter((z) => blockLoudness(z) > ABSOLUTE_GATE_LKFS);
-  if (audible.length === 0) return Number.NEGATIVE_INFINITY;
-  const relativeGate = blockLoudness(mean(audible)) + RELATIVE_GATE_LU;
-  const gated = audible.filter((z) => blockLoudness(z) > relativeGate);
-  return blockLoudness(mean(gated));
+  const meter = new LoudnessMeter(channels.length, sampleRate);
+  meter.push(channels, frames);
+  return meter.integrated();
 }
 
 /** Highest absolute sample over every channel's first `frames` frames, in dBFS. Sample peak, not true

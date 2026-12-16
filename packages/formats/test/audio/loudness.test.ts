@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   integratedLoudness,
   kWeighting,
+  LoudnessMeter,
   levellingGainDb,
   MUSIC_BOOST_PEAK_CEILING_DBFS,
   MUSIC_LOUDNESS_TARGET_LUFS,
@@ -68,6 +69,26 @@ describe('integrated loudness', () => {
       [-10, 20],
     ]);
     expect(integratedLoudness(tone, RATE * 20, RATE)).toBeCloseTo(-23, 1);
+  });
+
+  it('measures audio pushed in pieces of any length exactly as the whole at once', () => {
+    const tone = stereoTone([
+      [-36, 3],
+      [-18, 4.3],
+      [-6, 0.05],
+    ]);
+    const frames = tone[0]?.length ?? 0;
+    const meter = new LoudnessMeter(tone.length, RATE);
+    // Pieces that straddle hop and block boundaries, the last one shorter than a hop.
+    for (let at = 0, piece = 1; at < frames; at += piece, piece = (piece * 7 + 1013) % 9001) {
+      const length = Math.min(piece, frames - at);
+      meter.push(
+        tone.map((channel) => channel.subarray(at, at + length)),
+        length,
+      );
+    }
+    expect(meter.integrated()).toBe(integratedLoudness(tone, frames, RATE));
+    expect(meter.peakDb()).toBe(samplePeakDb(tone, frames));
   });
 });
 

@@ -29,6 +29,23 @@ export function recordingProfileOf(channels: number): RecordingProfile | null {
   if (channels === RECORDING_PROFILES.music.channels) return 'music';
   return null;
 }
+/** The most bytes one film file holds, a design value: as large as a room's largest transfer
+ *  (`MAX_BLOB_BYTES` of the net protocol). A film is WebM with one VP9 picture and at most one Opus
+ *  sound track. */
+export const MAX_FILM_BYTES = 32 * MIB;
+/** A film's largest picture in px, a design value: 480 lines, as wide as 16:9 makes them to an even
+ *  width. */
+export const MAX_FILM_WIDTH = 854;
+export const MAX_FILM_HEIGHT = 480;
+/** The video bitrate in bit/s a film is encoded at when its length leaves room, a design value for
+ *  VP9 at the largest picture; a longer film gets less so it fits `MAX_FILM_BYTES`. */
+export const FILM_VIDEO_BITRATE = 1_000_000;
+/** A film's sound bitrate in bit/s, Opus at 48 kHz in mono or stereo: a design value between a voice
+ *  recording's and music's (`RECORDING_PROFILES`). */
+export const FILM_SOUND_BITRATE = 80_000;
+/** The lowest video bitrate a film is encoded at, a design value; a film that would need less to fit
+ *  `MAX_FILM_BYTES` is refused as too long, which with sound is one of about 16 minutes. */
+export const MIN_FILM_VIDEO_BITRATE = 200_000;
 /** The cap on one recording file of either profile. */
 const MAX_RECORDING_BYTES = Math.max(RECORDING_PROFILES.voice.maxBytes, RECORDING_PROFILES.music.maxBytes);
 /** The most assets one map lists. */
