@@ -1,3 +1,5 @@
+import type { Language, SubMapId } from '@open-northland/data';
+import type { AssetUse } from '@open-northland/editor/assets';
 import type { ScriptIndex } from '@open-northland/editor/rules';
 import type { TextUse } from '@open-northland/editor/texts';
 import type { ConvertedView, Page } from '@open-northland/map-format';
@@ -6,12 +8,35 @@ import type { ConvertedView, Page } from '@open-northland/map-format';
 export const MAX_NAMED_USERS = 8;
 
 /** What names a thing: a rule (its lines or its objective), a seat's plan, a seat's name, a group's
- *  name, a counter's option or a briefing page. */
+ *  name, a counter's option or a briefing page; a file also the map's picture, the music of the main
+ *  map (`subMap` null) or a sub-map, and a film as its poster (`language` null) or its subtitles in a
+ *  language. */
 export type User =
   | { readonly kind: 'rule' | 'group' | 'place' | 'page' | 'counter'; readonly id: string }
-  | { readonly kind: 'plan' | 'seat'; readonly seat: number };
+  | { readonly kind: 'plan' | 'seat'; readonly seat: number }
+  | { readonly kind: 'mapPicture' }
+  | { readonly kind: 'music'; readonly subMap: string | null }
+  | { readonly kind: 'film'; readonly film: string; readonly language: Language | null };
 
-const userKey = (user: User): string => ('id' in user ? user.id : `${user.kind}${user.seat}`);
+function userKey(user: User): string {
+  switch (user.kind) {
+    case 'rule':
+    case 'group':
+    case 'place':
+    case 'page':
+    case 'counter':
+      return user.id;
+    case 'plan':
+    case 'seat':
+      return `${user.kind}${user.seat}`;
+    case 'mapPicture':
+      return user.kind;
+    case 'music':
+      return `${user.kind}${user.subMap ?? ''}`;
+    case 'film':
+      return `${user.kind}${user.film}${user.language ?? ''}`;
+  }
+}
 
 function unique(users: readonly User[]): readonly User[] {
   const seen = new Map<string, User>();
@@ -45,6 +70,26 @@ function textUser(use: TextUse): User {
       return { kind: 'page', id: use.page };
   }
 }
+
+type ScopedId = (scope: SubMapId | null, id: string) => string;
+
+function fileUser(use: AssetUse, qualified: ScopedId): User {
+  switch (use.kind) {
+    case 'mapPicture':
+    case 'music':
+    case 'film':
+      return use;
+    case 'rule':
+      return { kind: 'rule', id: qualified(use.subMap, use.rule) };
+    case 'page':
+      return { kind: 'page', id: qualified(use.subMap, use.page) };
+  }
+}
+
+/** What uses a file, each once, in the order the format reads them: a rule or a page by its id in its
+ *  own scope, as `qualified` prints it, since a file belongs to the whole map. */
+export const fileUsers = (uses: readonly AssetUse[], qualified: ScopedId): readonly User[] =>
+  unique(uses.map((use) => fileUser(use, qualified)));
 
 /** What names a text, each once, in the order the documents hold them. */
 export const textUsers = (uses: readonly TextUse[]): readonly User[] => unique(uses.map(textUser));
@@ -93,6 +138,14 @@ function userText(user: User, qualified: (id: string) => string): string {
       return `seat ${user.seat} plan`;
     case 'seat':
       return `seat ${user.seat} name`;
+    case 'mapPicture':
+      return 'the map picture';
+    case 'music':
+      return user.subMap === null ? "the map's music" : `sub-map ${user.subMap}'s music`;
+    case 'film':
+      return user.language === null
+        ? `film ${user.film}'s poster`
+        : `film ${user.film}'s ${user.language} subtitles`;
   }
 }
 

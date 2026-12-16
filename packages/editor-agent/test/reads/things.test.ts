@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { largeScript, rulesScript, thingsScript } from '../../../editor/test/fixtures/rules.js';
 import { findThings, MAX_UNIT_ROWS } from '../../src/reads/things.js';
 import { createAgentSession } from '../../src/session/index.js';
-import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
+import { agentMapPort, agentModel, agentPorts, FILES, withFilms } from '../support/agent-map.js';
 
 const find = (args: unknown, ports = agentPorts()) => findThings(ports, createAgentSession(), args);
 /** The rows of an answer, past its header and count. */
@@ -237,6 +237,41 @@ describe('find_things', () => {
       'main:gv1 vehicles group, 0 members. used by page main:pg3',
     ]);
     expect(rowsOf({ scope: 'main', kinds: ['group'], unused: true }, ports)).toEqual([]);
+  });
+
+  it("lists the map's files from any scope, with what each scope uses them for, and a page's film by name", () => {
+    const base = rulesScript();
+    const play = {
+      id: 'r9',
+      require: 'all',
+      conditions: [],
+      actions: [{ kind: 'playVideo', seat: 'every', film: FILES.film }],
+    };
+    const folders = base.folders.map((folder, at) =>
+      at === 0 ? { ...folder, rules: [...folder.rules, play] } : folder,
+    );
+    const model = withFilms(agentModel(ScriptDocument.parse({ ...base, folders })));
+    const { briefing } = model.main;
+    const pages = briefing.pages.map((page) =>
+      'layout' in page ? { ...page, layout: [...page.layout, { kind: 'film', asset: FILES.film }] } : page,
+    );
+    model.setDocument(null, 'briefing', BriefingDocument.parse({ ...briefing, pages }), ['assets']);
+    const ports = agentPorts(agentMapPort(model));
+    const film = `${FILES.film} film "Intro", 1.5 MiB, poster ${FILES.poster}, subtitles eng. used by page main:pg1, main:r9`;
+    const unnamed = `${FILES.unnamedFilm} film no. 4, 1.5 MiB, poster ${FILES.poster}, no subtitles. used by nothing`;
+
+    expect(rowsOf({ scope: 's1', kinds: ['file'] }, ports)).toEqual([
+      film,
+      `${FILES.poster} picture no. 2, 2.0 KiB, 320x180 px. used by film ${FILES.film}'s poster, film ${FILES.unnamedFilm}'s poster`,
+      `${FILES.subtitles} subtitles no. 3, 300 B. used by film ${FILES.film}'s eng subtitles`,
+      unnamed,
+    ]);
+    expect(rowsOf({ scope: 'main', uses_of: 'r9' }, ports)).toEqual([film]);
+    expect(rowsOf({ scope: 'main', kinds: ['file'], unused: true }, ports)).toEqual([unnamed]);
+    expect(rowsOf({ scope: 'main', ids: [FILES.unnamedFilm] }, ports)).toEqual([unnamed]);
+    expect(rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full' }, ports).at(-1)).toBe(
+      `  [1] film "Intro" (${FILES.film})`,
+    );
   });
 
   it('counts units by seat and kind past its threshold and says how to narrow', () => {

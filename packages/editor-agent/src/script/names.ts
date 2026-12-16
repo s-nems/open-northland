@@ -8,6 +8,7 @@ import {
 } from '@open-northland/editor/rules';
 import { idNumber, type RuleId, type TextId } from '@open-northland/map-format';
 import { oneLine, readText } from '../words/index.js';
+import { fileName } from './files.js';
 
 /** The most characters of a text a sentence quotes. An agent design value: the text's id beside it
  *  leads to the whole text. */
@@ -25,7 +26,8 @@ const byId = <Row extends { readonly id: string }>(rows: readonly Row[]): Readon
 /**
  * What the sentences of `scope`'s rules name, as the agent writes it: a content name, a stance and a
  * sound as stored, a seat by its number alone, the map's things by their labels and its texts in the
- * map's main language, a text without it marked by the language it is read in. A rule without a label
+ * map's main language, a text without it marked by the language it is read in, a recording and a film
+ * by the label of its file, else its kind and place among the map's files. A rule without a label
  * reads as its id: its run number is in no JSON. A figure reads as the job `people` plays it as.
  */
 export function agentNames(
@@ -51,8 +53,8 @@ export function agentNames(
     content: (_kind, name) => name,
     stance: (stance) => stance,
     sound: () => undefined,
-    recording: () => undefined,
-    film: () => undefined,
+    recording: (id) => fileName(map.meta.assets, id),
+    film: (id) => fileName(map.meta.assets, id),
     music: (piece) => piece,
     chestType: (contents) => contents,
     people,

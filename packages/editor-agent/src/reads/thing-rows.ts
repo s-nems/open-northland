@@ -4,6 +4,7 @@ import type { BuildingHouse } from '@open-northland/editor/objects';
 import { type AnyCounter, groupMembers, isSharedCounter, signalLines } from '@open-northland/editor/rules';
 import { textUses } from '@open-northland/editor/texts';
 import {
+  type Asset,
   type ConvertedBlock,
   type Group,
   idNumber,
@@ -16,7 +17,7 @@ import {
   type TextId,
   type Unit,
 } from '@open-northland/map-format';
-import { coversWholeMap, etagOf, type RuleReading, WHOLE_MAP } from '../script/index.js';
+import { coversWholeMap, etagOf, mapFile, type RuleReading, WHOLE_MAP } from '../script/index.js';
 import { oneLine, type ReadText, readText, writtenIn } from '../words/index.js';
 import type { Node } from './args.js';
 import { tributeRules, tributeText, tributeWords } from './tributes.js';
@@ -34,6 +35,7 @@ export const FOUND_KINDS = [
   'counter',
   'text',
   'page',
+  'file',
 ] as const;
 export type FoundKind = (typeof FOUND_KINDS)[number];
 
@@ -54,6 +56,8 @@ export interface Found {
   readonly words: string;
   /** Null for a unit, which no line names. */
   readonly users: readonly User[] | null;
+  /** The rules of the scope read that play a file, which `uses_of` finds it by: no rule names it. */
+  readonly playedBy?: readonly string[];
   readonly members: number;
   row(): string;
   /** The JSON a replace of it takes and its etag, for a page; null for other kinds. */
@@ -90,6 +94,8 @@ export interface ThingContext {
   /** An id of the main map as a response prints it. */
   readonly mainId: (id: string) => string;
   readonly reading: RuleReading;
+  /** The map's files, which a page's blocks name. */
+  readonly assets: readonly Asset[];
   readonly scope: MapScopeModel;
   readonly main: Language;
   readonly languages: readonly Language[];
@@ -444,9 +450,8 @@ function blockText(block: PageBlock, context: ThingContext): string {
     case 'speech':
       return `speech by ${words(block.speaker)}: ${words(block.text)}`;
     case 'picture':
-      return `picture ${block.asset}`;
     case 'film':
-      return `film ${block.asset}`;
+      return `${block.kind} ${fileText(context.assets, block.asset)}`;
     case 'voice':
       return `voice in ${Object.keys(block.assets).join(', ')}`;
     case 'blank':
@@ -456,14 +461,23 @@ function blockText(block: PageBlock, context: ThingContext): string {
   }
 }
 
-function convertedText(block: ConvertedBlock, reading: RuleReading): string {
+/** `"Intro" (<id>)`, or `no. 3 (<id>)` for a file without a label, by its place among the map's files;
+ *  the id alone for one the map lacks. */
+function fileText(assets: readonly Asset[], id: string): string {
+  const found = mapFile(assets, id);
+  if (found === undefined) return id;
+  const { label } = found.asset;
+  return `${label === undefined ? `no. ${found.number}` : JSON.stringify(label)} (${id})`;
+}
+
+function convertedText(block: ConvertedBlock, { reading, assets }: ThingContext): string {
   switch (block.kind) {
     case 'paragraph':
       return `${block.style} ${JSON.stringify(block.words)}`;
     case 'blank':
       return `${block.lines} blank line${block.lines === 1 ? '' : 's'}`;
     case 'picture':
-      return `picture ${block.asset}`;
+      return `picture ${fileText(assets, block.asset)}`;
     case 'voice':
       return block.asset === undefined ? 'voice the map lacks' : `voice ${block.asset}`;
     case 'lookAt':
@@ -502,7 +516,7 @@ function pageContent(page: Page, context: ThingContext): readonly string[] {
   const printed = printedLanguages(page, context);
   const blocksOf = (language: Language) =>
     (page.converted[language] ?? []).flatMap((block, index) =>
-      shown(index) ? [`[${index}] ${convertedText(block, context.reading)}`] : [],
+      shown(index) ? [`[${index}] ${convertedText(block, context)}`] : [],
     );
   const [only] = printed;
   if (printed.length === 1 && only !== undefined) return blocksOf(only).map((block) => `${INDENT}${block}`);

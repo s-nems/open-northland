@@ -1,4 +1,4 @@
-import { hexDistanceBetween, type Seat } from '@open-northland/data';
+import { hexDistanceBetween, type Seat, type SubMapId } from '@open-northland/data';
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import type { RuleId, Unit } from '@open-northland/map-format';
 import { z } from 'zod';
@@ -9,6 +9,7 @@ import { type RuleReading, ruleReading } from '../script/index.js';
 import { type AgentSession, qualifiedId } from '../session/index.js';
 import { mapLanguages } from '../words/index.js';
 import { filled, type Node, NodeArg, nodeOf, parseArgs } from './args.js';
+import { files } from './file-rows.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
 import { answered, listRoom } from './reply.js';
 import {
@@ -83,7 +84,12 @@ const CLIPPED = '…';
 const RULE_KINDS: ReadonlySet<ThingKind> = new Set(['rule']);
 const THING_KINDS: ReadonlySet<ThingKind> = new Set(FOUND_KINDS);
 
-function allThings(context: ThingContext, kinds: ReadonlySet<FoundKind>): Found[] {
+function allThings(
+  context: ThingContext,
+  kinds: ReadonlySet<FoundKind>,
+  map: MapModel,
+  scope: SubMapId | null,
+): Found[] {
   const { script } = context.scope;
   const found: Found[] = [];
   const wanted = (kind: FoundKind) => kinds.has(kind);
@@ -100,6 +106,7 @@ function allThings(context: ThingContext, kinds: ReadonlySet<FoundKind>): Found[
   if (wanted('counter')) found.push(...counters(context));
   if (wanted('text')) found.push(...texts(context));
   if (wanted('page')) found.push(...pages(context));
+  if (wanted('file')) found.push(...files(map, scope));
   return found;
 }
 
@@ -195,8 +202,8 @@ function blockMatches(page: Found, part: string, reading: RuleReading): string |
   return rows.length === 0 ? null : rows.join('\n');
 }
 
-/** `find_things`: places, groups, units, signals, tributes, counters, texts and pages, filtered and
- *  paged. */
+/** `find_things`: places, groups, units, signals, tributes, counters, texts, pages and the map's files,
+ *  filtered and paged. */
 export function findThings(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
   const parsed = parseArgs(FindThingsArgs, args, ['filters']);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
@@ -212,7 +219,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     cursor,
     blocks,
   } = parsed.args;
-  const ids = filled(parsed.args.ids);
+  const written = filled(parsed.args.ids);
   const kinds = filled(parsed.args.kinds);
   const opened = openCall(ports, session, scope, 'read');
   if (!opened.ok) return opened.reply;
@@ -220,14 +227,13 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   const { model } = call.map;
   const documents = scopeOf(model, call.scope);
   const reading = ruleReading(ports, model, call.scope);
-  const idContext = {
-    map: model,
-    scope: call.scope,
-    ids: scopeIds(documents, model.main.script),
-    qualified: reading.qualified,
-  };
+  const ids = new Map<string, ThingKind>([
+    ...scopeIds(documents, model.main.script),
+    ...model.meta.assets.map((asset) => [asset.id, 'file'] as const),
+  ]);
+  const idContext = { map: model, scope: call.scope, ids, qualified: reading.qualified };
   const named = usesOf === undefined ? null : knownIds([usesOf], idContext, RULE_KINDS);
-  const picked = ids === undefined ? null : knownIds(ids, idContext, THING_KINDS);
+  const picked = written === undefined ? null : knownIds(written, idContext, THING_KINDS);
   const languages = mapLanguages(model);
   const asked = language === undefined || language === ALL_LANGUAGES ? null : language;
   const shown = asked === null ? undefined : languages.find((each) => each === asked);
@@ -253,6 +259,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     reading,
     shared: model.main.script.sharedCounters ?? [],
     mainId: (id) => qualifiedId(model, null, id),
+    assets: model.meta.assets,
     scope: documents,
     main: model.meta.language,
     languages,
@@ -261,7 +268,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     blocks: blocksOf(blocks),
   };
   const wantedKinds = (kinds ?? FOUND_KINDS).filter((kind) => textLike === undefined || BODY_KINDS.has(kind));
-  let found = allThings(context, new Set(wantedKinds));
+  let found = allThings(context, new Set(wantedKinds), model, call.scope);
   if (picked?.ok) {
     const wanted = new Set(picked.ids);
     found = found.filter((thing) => wanted.has(thing.id));
@@ -269,7 +276,10 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   if (named?.ok) {
     // `knownIds` let only a rule's id through.
     const things = new Set(named.ids.flatMap((rule) => reading.index.namedBy(rule as RuleId)));
-    found = found.filter((thing) => things.has(thing.id));
+    const rules = new Set(named.ids);
+    found = found.filter(
+      (thing) => things.has(thing.id) || thing.playedBy?.some((rule) => rules.has(rule)) === true,
+    );
   }
   if (seat !== undefined) found = found.filter((thing) => thing.seats?.includes(seat) === true);
   const notes: string[] = [];

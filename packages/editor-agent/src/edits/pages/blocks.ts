@@ -1,18 +1,10 @@
 import { isLanguage, type Language } from '@open-northland/data';
-import {
-  type AssetKind,
-  assetKindOf,
-  ConvertedBlock,
-  MAX_TEXT_CHARS,
-  PageBlock,
-  type PageView,
-  TextId,
-} from '@open-northland/map-format';
+import { ConvertedBlock, MAX_TEXT_CHARS, PageBlock, type PageView, TextId } from '@open-northland/map-format';
 import type { z } from 'zod';
 import { VALUE_TEXTS } from '../../catalogue/values.js';
-import { nearestWords } from '../../words/index.js';
 import type { Batch } from '../batch.js';
 import { isRecord } from '../envelope.js';
+import { fileProblem } from '../files.js';
 import { type JsonPath, type Problem, problem, sent } from '../problems.js';
 import { labelProblem } from '../rule-value.js';
 import { inlineText, type TextWrite } from '../texts.js';
@@ -112,19 +104,6 @@ const viewProblem = (shows: PageView | { readonly kind: 'empty' }, path: JsonPat
     ? groupProblem(shows.group, false, [...path, 'group'], batch)
     : null;
 
-/** Why an asset a block names is not a file of the map of the kind it takes, with the nearest ones. */
-function assetProblem(id: string, kind: AssetKind, path: JsonPath, batch: Batch): Problem | null {
-  const fitting = batch.map.meta.assets
-    .filter((asset) => assetKindOf(asset.type) === kind)
-    .map((asset) => asset.id);
-  if (fitting.includes(id)) return null;
-  const hint =
-    fitting.length === 0
-      ? `The map has no ${kind} file.`
-      : `Nearest ${kind} files: ${nearestWords(id, fitting).join(', ')}.`;
-  return problem(path, 'unknownId', `got "${id}". ${hint}`);
-}
-
 /** The problems of the groups and files a layout block names, as the format checks a page's
  *  references. */
 function layoutReferences(block: PageBlock, at: JsonPath, batch: Batch): Problem[] {
@@ -133,11 +112,11 @@ function layoutReferences(block: PageBlock, at: JsonPath, batch: Batch): Problem
       return [viewProblem(block.shows, [...at, 'shows'], batch)].filter((each) => each !== null);
     case 'picture':
     case 'film':
-      return [assetProblem(block.asset, block.kind, [...at, 'asset'], batch)].filter((each) => each !== null);
+      return [fileProblem(block.asset, block.kind, [...at, 'asset'], batch)].filter((each) => each !== null);
     case 'voice':
       return Object.entries(block.assets).flatMap(([language, id]) => {
         const found =
-          id === undefined ? null : assetProblem(id, 'recording', [...at, 'assets', language], batch);
+          id === undefined ? null : fileProblem(id, 'recording', [...at, 'assets', language], batch);
         return found === null ? [] : [found];
       });
     default:
@@ -152,9 +131,9 @@ function convertedReferences(block: ConvertedBlock, at: JsonPath, batch: Batch):
   if (block.kind === 'views')
     for (const [viewAt, shows] of block.views.entries())
       found.push(viewProblem(shows, [...at, 'views', viewAt], batch));
-  if (block.kind === 'picture') found.push(assetProblem(block.asset, 'picture', [...at, 'asset'], batch));
+  if (block.kind === 'picture') found.push(fileProblem(block.asset, 'picture', [...at, 'asset'], batch));
   if (block.kind === 'voice' && block.asset !== undefined)
-    found.push(assetProblem(block.asset, 'recording', [...at, 'asset'], batch));
+    found.push(fileProblem(block.asset, 'recording', [...at, 'asset'], batch));
   return found.filter((each) => each !== null);
 }
 

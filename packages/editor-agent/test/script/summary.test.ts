@@ -2,7 +2,7 @@ import { type ActionLine, type Rule, ScriptDocument } from '@open-northland/map-
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { ruleLabels, ruleReading, ruleSummary } from '../../src/script/summary.js';
-import { agentModel, agentPorts } from '../support/agent-map.js';
+import { agentModel, agentPorts, FILES, withFilms } from '../support/agent-map.js';
 
 const stance = (from: number, to: number): ActionLine => ({ kind: 'setStance', from, to, stance: 'enemy' });
 
@@ -160,6 +160,20 @@ describe('the rule summary', () => {
     const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
     expect(summary).toContain('level=1 ("level": 0)');
     expect(summary).toMatch(/seat=\S+ \(every player\) \("seat": "every"\)/);
+  });
+
+  it('names a film a line plays by its label, else its kind and place among the files, then its id', () => {
+    const play = (film: string): ActionLine => ({ kind: 'playVideo', seat: 'every', film });
+    const rule: Rule = {
+      id: 'r8',
+      require: 'all',
+      conditions: [],
+      actions: [play(FILES.film), play(FILES.unnamedFilm)],
+    };
+    const model = withFilms(agentModel(goldenScript(), { subMaps: false }));
+    const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
+    expect(summary).toContain(`film="Intro" (${FILES.film})`);
+    expect(summary).toContain(`film="film no. 4" (${FILES.unnamedFilm})`);
   });
 
   it('reads a divider as one, and a rule a never condition blocks as never firing', () => {

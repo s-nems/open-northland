@@ -151,13 +151,13 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   marker: `a screen marker slot 0..${MISSION_GUI_MARKERS - 1}`,
   infoLine: `an info line 0..${MISSION_INFO_LINES - 1}, from the top; a sentence counts it from 1, so 0 reads "info line 1"`,
   sound:
-    'a sound name (search in "sound"), or {"recording": "<asset id>"}: a recording of the map, the 16-hex-digit asset id of one of its "audio/ogg" files',
+    'a sound name (search in "sound"), or {"recording": "<asset id>"}: a recording of the map, the asset id of one of its recording files (find_things kinds ["file"])',
   music: `${choices(MAP_MUSIC_NAMES)}: a piece of the original's music; {"recording": "<asset id>"}: a recording of the map, which loops; or "mapMusic": the music the map or sub-map lists`,
   uiControl: `${choices(UI_CONTROLS)}: a control of the game's interface, highlighted while it is on screen`,
   effect: `${choices(SCRIPT_EFFECTS)}: an effect applied to living bodies`,
   effectShare: '1..100, percent of a full effect (100 freezes solid for frost)',
   mapFilm:
-    'a film of the map: the 16-hex-digit asset id of one of its "video/webm" files, which the line plays with its subtitles',
+    'a film of the map: the asset id of one of its film files (find_things kinds ["file"]), which the line plays with its subtitles',
   film: `a film of the map's campaign 0..${CAMPAIGN_FILM_SLOTS - 1}, which only ends the map`,
   overlay: `an overlay slot of the building's graphics 0..${HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1}`,
   tint: `a colour "#rrggbb", lowercase, each channel / 128 multiplying the ground; "${NEUTRAL_TINT_COLOUR}" takes the tint off`,

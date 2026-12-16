@@ -13,7 +13,7 @@ import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { catalogueIndex } from '../../src/catalogue/index.js';
 import { type BatchName, createBatch } from '../../src/edits/batch.js';
 import { checkLine, type LineList } from '../../src/edits/lines.js';
-import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
+import { agentMapPort, agentModel, agentPorts, FILES, withFilms } from '../support/agent-map.js';
 
 /** The closed chest graphic of the test's pack. */
 const CHEST = 'chest wooden';
@@ -63,14 +63,14 @@ function documented(signature: string, field: LineField, fields: readonly LineFi
   return signature.slice(from, end);
 }
 
-/** A batch of no ops on the fixture map with `script`, its creates' names `batchNames`. */
+/** A batch of no ops on `model`, the fixture map with `script`, its creates' names `batchNames`. */
 function emptyBatch(
   written: ScriptDocument = script(),
   batchNames: ReadonlyMap<string, BatchName> = new Map(),
+  model = agentModel(written),
 ) {
-  const map = agentMapPort(agentModel(written));
+  const map = agentMapPort(model);
   const ports = { ...agentPorts(map), content: { ...agentPorts(map).content, names: NAMES } };
-  const { model } = map;
   const { texts, briefing } = scopeOf(model, null);
   const documents = { script: model.main.script, texts, briefing };
   return createBatch(
@@ -181,6 +181,23 @@ describe('a line an agent writes', () => {
     ]);
   });
 
+  it('takes a film of the map and refuses any other file, naming the nearest films', () => {
+    const batch = emptyBatch(script(), new Map(), withFilms(agentModel(script())));
+    const play = (film: string) =>
+      checkLine(
+        { raw: { kind: 'playVideo', seat: 'every', film }, path: ['actions', 0], list: 'actions' },
+        batch,
+      ).problems;
+    expect(play(FILES.film)).toEqual([]);
+    expect(play(FILES.poster)).toEqual([
+      {
+        path: ['actions', 0, 'film'],
+        code: 'unknownId',
+        message: `got "${FILES.poster}". Nearest film files: ${FILES.unnamedFilm}, ${FILES.film} "Intro"; find_things kinds ["file"] lists them.`,
+      },
+    ]);
+  });
+
   it('reports a misnamed field once, at the key that was meant for it', () => {
     const batch = emptyBatch();
     const problems = checkLine(
@@ -210,7 +227,7 @@ describe('a line an agent writes', () => {
   });
 
   it('may leave out every optional field of a catalogue example and then holds the documented value', () => {
-    const map = agentMapPort(agentModel(script()));
+    const map = agentMapPort(withFilms(agentModel(script())));
     const ports = { ...agentPorts(map), content: { ...agentPorts(map).content, names: NAMES } };
     const { model } = map;
     const { texts, briefing } = scopeOf(model, null);

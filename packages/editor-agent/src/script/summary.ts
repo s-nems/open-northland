@@ -30,6 +30,7 @@ import {
 import type { AgentPorts } from '../ports/index.js';
 import { qualifiedId } from '../session/index.js';
 import { type AgentRepeat, foldedRepeat } from './agent-rule.js';
+import { playedFile } from './files.js';
 import { agentNames, englishPlural } from './names.js';
 import { ruleTrigger, triggerText } from './trigger.js';
 import { agentVocabulary, unnamedBitsText } from './vocabulary.js';
@@ -97,11 +98,12 @@ const MASK_VALUES: ReadonlySet<string> = new Set([
   'buildingTrait',
 ]);
 
-/** A slot's text with the id of what its field names after it, and the stored value after a text that
- *  does not hold it as written: an info line or a level counted from one, a density as a percent, a
- *  sound by its name, traits by their words, a named form ("wild", "untaggedPeople") by the number the
- *  game keeps for it. Seconds read as minutes keep their unit. A sub-map's id belongs to the whole map;
- *  a seat reads as its number, and a thing named by its id alone as that id qualified. */
+/** A slot's text with the id of what its field names after it, a file's asset id among them, and the
+ *  stored value after a text that does not hold it as written: an info line or a level counted from
+ *  one, a density as a percent, a sound by its name, traits by their words, a named form ("wild",
+ *  "untaggedPeople") by the number the game keeps for it. Seconds read as minutes keep their unit. A
+ *  sub-map's id belongs to the whole map; a seat reads as its number, and a thing named by its id alone
+ *  as that id qualified. */
 function withId(text: string, name: string, held: HeldLine, reading: RuleReading): string {
   const field = fieldOf(held.line, name);
   if (field === undefined) return text;
@@ -115,6 +117,8 @@ function withId(text: string, name: string, held: HeldLine, reading: RuleReading
     return field.value === 'seconds' || numbers.includes(String(stored)) ? text : raw;
   const named = typeof stored === 'string' && (NAMED_FORMS.has(stored) || SEAT_VALUES.has(field.value));
   if (named) return numbers.length === 0 ? text : raw;
+  const file = playedFile(field, stored);
+  if (file !== undefined) return text === file.id ? text : `${text} (${file.id})`;
   const referent = referentIn(field, stored);
   if (typeof referent !== 'string') return text;
   const target = LINE_TARGETS[field.value];

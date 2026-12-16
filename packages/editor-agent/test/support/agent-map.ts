@@ -23,6 +23,34 @@ export function agentModel(script: ScriptDocument = rulesScript(), { subMaps = t
   return openMapModel({ ...map, meta: { ...map.meta, subMaps: [] }, main, subMaps: new Map() });
 }
 
+/** The files {@link withFilms} adds, by asset id; the film's is the one the catalogue's examples name. */
+export const FILES = {
+  film: '0123456789abcdef',
+  poster: 'f000000000000001',
+  subtitles: 'f000000000000002',
+  unnamedFilm: 'f000000000000003',
+} as const;
+
+/** `model` holding a film "Intro" with its poster and English subtitles, then an unlabelled film nothing
+ *  uses that shares the poster. */
+export function withFilms(model: MapModel): MapModel {
+  const film = { type: 'video/webm', bytes: 1_572_864, poster: FILES.poster } as const;
+  model.setMeta(
+    {
+      ...model.meta,
+      assets: [
+        ...model.meta.assets,
+        { ...film, id: FILES.film, subtitles: { eng: FILES.subtitles }, label: 'Intro' },
+        { id: FILES.poster, type: 'image/png', bytes: 2048, width: 320, height: 180 },
+        { id: FILES.subtitles, type: 'text/vtt', bytes: 300 },
+        { ...film, id: FILES.unnamedFilm },
+      ],
+    },
+    [],
+  );
+  return model;
+}
+
 /** `model` open with a history of its own; its problems are the editor's checks and the game's
  *  stages, as the host's page and worker find them. */
 export function agentMapPort(model: MapModel = agentModel()): MapPort {

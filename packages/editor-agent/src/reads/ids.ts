@@ -6,7 +6,8 @@ import { refusalLine } from '../call/index.js';
 import { bareId, type IdAnswer, unknownQualifier } from '../session/index.js';
 import { nearestIds } from '../words/index.js';
 
-/** What an id of a scope names, after the document shape that holds it. */
+/** What an id of a scope names, after the document shape that holds it; a file is the map's, read
+ *  from every scope. */
 export type ThingKind =
   | 'folder'
   | 'rule'
@@ -19,7 +20,8 @@ export type ThingKind =
   | 'tribute'
   | 'counter'
   | 'text'
-  | 'page';
+  | 'page'
+  | 'file';
 
 /** The call that reads an id of each kind, which a refusal of an id of a kind a tool does not take
  *  names. */
@@ -36,6 +38,7 @@ const READ_BY: { readonly [Kind in ThingKind]: string } = {
   counter: 'find_things ids',
   text: 'find_things ids',
   page: 'find_things ids',
+  file: 'find_things ids',
 };
 
 /** How many kinds a refusal of an id of another kind names; past it, it says the call does not take

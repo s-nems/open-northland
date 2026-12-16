@@ -28,10 +28,12 @@ import {
 import { optionalFields, templateContext } from '../catalogue/template.js';
 import { VALUE_TEXTS } from '../catalogue/values.js';
 import type { DisplayedContent } from '../ports/index.js';
+import { playedFile } from '../script/index.js';
 import { nearestWords } from '../words/index.js';
 import { type Batch, isGroupKind, type Resolved } from './batch.js';
 import { nearestNames, whoNameProblem } from './content-names.js';
 import { isRecord } from './envelope.js';
+import { fileProblem } from './files.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import { TEXT_SHORTCUT } from './rule-value.js';
 import { inlineText, type TextHome, type TextWrite } from './texts.js';
@@ -283,6 +285,18 @@ function contentProblem(
   return problem(path, 'contentNames.missing', `got "${value}". ${hint}`);
 }
 
+/** Why the film or the recording a field plays is no file of the map of that kind. */
+function playedFileProblem(
+  field: LineField,
+  line: Readonly<Record<string, unknown>>,
+  path: JsonPath,
+  batch: Batch,
+): Problem | null {
+  const file = playedFile(field, valueIn(line, field));
+  if (file === undefined) return null;
+  return fileProblem(file.id, file.kind, file.kind === 'film' ? path : [...path, 'recording'], batch);
+}
+
 /** The fields holding a figure or an identity, whose parts name content. */
 const WHO_VALUES: ReadonlySet<LineValue> = new Set(['figure', 'identity']);
 
@@ -342,9 +356,9 @@ function misnamedFields(
  * A line as the agent wrote it, checked field by field: its kind one of the list's, every key a field of
  * the kind, an unwritten optional field at its neutral value (a tribe beside a seat at the seat's
  * tribe), no null but where `previous` leaves the field unfilled, every value of its field's type,
- * every seat one the map lists, every content name one of the pack's and every referent a thing of the
- * scope once the batch is applied. A text field may hold the words inline, which write a record
- * ({@link inlineText}). A value `previous` already holds stays, as the check list reports it. Every
+ * every seat one the map lists, every content name one of the pack's, every file it plays one of the
+ * map's of its kind and every referent a thing of the scope once the batch is applied. A text field may
+ * hold the words inline, which write a record ({@link inlineText}). A value `previous` already holds stays, as the check list reports it. Every
  * problem is reported: a field refused for its form is not checked further, the others are.
  */
 export function checkLine(write: LineWrite, batch: Batch): LineCheck {
@@ -456,7 +470,10 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
     const at = [...path, field.name];
     const content =
       contentProblem(field, filled, at, batch) ??
-      (WHO_VALUES.has(field.value) ? whoNameProblem(valueIn(filled, field), at, batch.ports.content) : null);
+      (WHO_VALUES.has(field.value)
+        ? whoNameProblem(valueIn(filled, field), at, batch.ports.content)
+        : null) ??
+      playedFileProblem(field, filled, at, batch);
     problems.push(...(content === null ? referenceProblems(field, filled, at, batch) : [content]));
   }
   if (!parsed.success || problems.length > 0) return { line: null, problems };

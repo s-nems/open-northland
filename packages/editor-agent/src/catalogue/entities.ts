@@ -128,7 +128,7 @@ const ENTITIES: readonly EntityText[] = [
   {
     name: 'page',
     value:
-      '{label, layout: [blocks]}, blocks from index 0 as find_things detail "json" prints a page: title and body {text, align?: "justify" | "center" | "right", color?: "dark" | "red" | "white" | "dimmed"}, signature {text}, speech {speaker, text}, picture {asset}, voice {assets: {"<language>": asset}}, blank {lines}, view {shows: {kind: "node", hx, hy} | {kind: "person" | "portrait", group: a people group}}; a text field takes a text id, $name or {"<language>": "words"}',
+      '{label, layout: [blocks]}, blocks from index 0 as find_things detail "json" prints a page: title and body {text, align?: "justify" | "center" | "right", color?: "dark" | "red" | "white" | "dimmed"}, signature {text}, speech {speaker, text}, picture {asset}, film {asset}, voice {assets: {"<language>": asset}}, blank {lines}, view {shows: {kind: "node", hx, hy} | {kind: "person" | "portrait", group: a people group}}; a text field takes a text id, $name or {"<language>": "words"}',
     sentence: 'a briefing page',
     example: {
       op: 'create',
@@ -144,13 +144,14 @@ const ENTITIES: readonly EntityText[] = [
           { kind: 'view', shows: { kind: 'node', hx: 40, hy: 22 } },
           { kind: 'view', shows: { kind: 'portrait', group: 'gp1' } },
           { kind: 'picture', asset: '<asset id>' },
+          { kind: 'film', asset: '<asset id>' },
           { kind: 'voice', assets: { eng: '<asset id>' } },
           { kind: 'signature', text: { eng: 'Your jarl' } },
         ],
       },
     },
     notes: [
-      'picture and voice take asset ids a page of the map already shows (find_things detail "json"): apply_edits adds no files. A view node comes from find_spots.',
+      'picture, film and voice take the asset id of a file of the map of that kind: a picture, a film (the book shows its poster) or a recording, as find_things kinds ["file"] lists them. apply_edits adds no files: the author adds them in the editor. A view node comes from find_spots.',
       'A converted page holds converted ({"<language>": [blocks]}) instead of layout; a replace keeps its form.',
       'A patch takes label and blocks: [{"index", "language"?, "field"?, "expect", "words"}], one block\'s words in one language; expect is its words now unless if_match is sent (find_things text_like prints them exactly).',
     ],
