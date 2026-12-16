@@ -2,7 +2,12 @@ import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { HOIX_MARKER } from '@open-northland/formats/mapdat/container';
 import { MAP_ID_LENGTH, MapId, type MetaDocument } from '@open-northland/map-format';
-import { DEFAULT_ROOT_NAME, MAP_DAT_FILE, mapIdFromFolderName } from '@open-northland/map-import/input';
+import {
+  DEFAULT_ROOT_NAME,
+  MAP_DAT_FILE,
+  MapImportError,
+  mapIdFromFolderName,
+} from '@open-northland/map-import/input';
 import type { LocalImportOptions } from '../../content/local-import/client.js';
 import type { PreparedLocalImport } from '../../content/local-import/convert.js';
 import type { LocalMapInput } from '../../content/local-import/input.js';
@@ -92,6 +97,8 @@ export async function loadOriginal(
 ): Promise<OriginalLoad> {
   const prepared = await deps.convert(input, options);
   options.signal?.throwIfAborted();
+  // A map of the editor has no converted source: the library's own file reader takes it instead.
+  if (prepared.source === null) throw new MapImportError('no-map', 'the file holds an editor map');
   const chosen = prepared.maps.length > 1 ? await deps.choose(prepared) : prepared.maps.map((_, at) => at);
   if (chosen.length === 0) return { kind: 'none' };
   deps.saving();
@@ -103,7 +110,7 @@ export async function loadOriginal(
     if (map === undefined || report === undefined) continue;
     const converted = { mapId: map.record.mapId, files: map.files, report };
     const outcome = await deps.store(converted, deps.copyStamp(), taken);
-    const folder = prepared.source.record.maps[at]?.folder ?? map.record.mapId;
+    const folder = prepared.source?.record.maps[at]?.folder ?? map.record.mapId;
     if (outcome.imported) {
       taken.push(outcome.map.title);
       loaded.push({ kind: 'stored', map: outcome.map, notes: outcome.notes });

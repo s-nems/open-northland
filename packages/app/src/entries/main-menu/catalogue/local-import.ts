@@ -109,7 +109,8 @@ export function localImportControls(options: LocalImportControlsOptions) {
         count: prepared.maps.filter((map) => isImportedMainMap(map.record.index)).length,
         skipped: prepared.skipped.length,
       });
-      await options.changed(prepared.source.record.entryId);
+      const entryId = prepared.source?.record.entryId ?? prepared.maps[0]?.record.entryId;
+      if (entryId !== undefined) await options.changed(entryId);
     } catch (error) {
       if (disposed) return;
       if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError'))

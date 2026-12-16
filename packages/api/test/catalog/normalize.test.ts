@@ -106,6 +106,18 @@ describe('normalizeRecords', () => {
     expect(Object.keys(entry('Frozen Fjord').entry)).not.toContain('fileUrl');
   });
 
+  it('takes a newer upload whose file is in the media field and fileUrl is empty', () => {
+    expect(entry('Black Forest').entry.file).toEqual({ kind: 'archive' });
+    expect(entry('Black Forest').fileUrl).toBe(`${UPSTREAM}/uploads/Black_Forest.zip`);
+  });
+
+  it('skips a record with neither a download URL nor an uploaded file', () => {
+    const bare = { ...ACCEPTED_RECORDS[0], fileUrl: '', file: null };
+    const result = normalizeRecords([bare], UPSTREAM);
+    expect(result.records).toEqual([]);
+    expect(result.skipped).toEqual([{ upstreamId: 11, reason: 'fileUrl ' }]);
+  });
+
   it('skips a record the catalogue schema refuses instead of failing the whole catalogue', () => {
     const farFuture = { ...ACCEPTED_RECORDS[0], updatedAt: '+010000-01-01T00:00:00.000Z' };
     const result = normalizeRecords([farFuture], UPSTREAM);

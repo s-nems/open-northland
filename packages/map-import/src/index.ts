@@ -20,6 +20,7 @@ export {
   type MapPosition,
   type MapProvenanceKind,
   type MapTreeConversion,
+  reheadedSubMap,
   renamedMap,
   type SkippedMap,
 } from './convert.js';

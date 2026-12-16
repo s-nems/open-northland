@@ -39,6 +39,14 @@ export async function installLocalMap(input: LocalMapInput, options: LocalInstal
   );
   options.signal?.throwIfAborted();
   options.onSaving?.();
+  if (prepared.source === null) {
+    const [map] = prepared.maps;
+    if (map === undefined) throw new Error('A map import stored no map');
+    await options.store.install(map.record.entryId, prepared.maps);
+    // The store makes the map's listing row and check again against the running content.
+    const record = await options.store.fresh(map.record.mapId);
+    return record === null ? prepared : { ...prepared, maps: [{ ...map, record }] };
+  }
   await options.store.install(prepared.source.record.entryId, prepared.maps, prepared.source);
   return prepared;
 }
@@ -59,6 +67,7 @@ export async function reconvertLocalMap(entryId: string, options: LocalInstallOp
   );
   options.signal?.throwIfAborted();
   options.onSaving?.();
+  if (prepared.source === null) throw new Error('A retained map was read as an editor map');
   await options.store.install(entryId, prepared.maps, prepared.source, source.record);
   return prepared;
 }
