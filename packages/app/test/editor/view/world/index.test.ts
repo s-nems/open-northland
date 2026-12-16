@@ -283,6 +283,27 @@ describe("the editor world's host", () => {
     }
   });
 
+  it('tells the next host the failure of a worker that failed while it was parked', async () => {
+    const parked = hostOf([]).host.park();
+    if (parked === null) throw new Error('an idle host parks its worker');
+    const [worker] = FakeWorker.made;
+    if (worker === undefined) throw new Error('the host starts a worker');
+    worker.failToLoad();
+    const failures: Error[] = [];
+    createEditorWorldHost(
+      {
+        ir: IR,
+        content: null,
+        read: () => ({ terrain: null, script: null, entities: null }),
+        onWorld: () => {},
+        onFailure: (error) => failures.push(error),
+      },
+      parked,
+    );
+    await Promise.resolve();
+    expect(failures.map((error) => error.message)).toEqual(['the sim worker failed to load']);
+  });
+
   it('ends a worker parked while it builds, and one parked for other content', () => {
     const building = hostOf([{ terrain: null, script: SCRIPT, entities: null }]);
     building.host.request();

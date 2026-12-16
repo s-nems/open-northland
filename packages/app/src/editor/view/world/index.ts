@@ -113,12 +113,13 @@ let spare: SwitchingPort | null = null;
 function startWorker(): SwitchingPort {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   const port = endpointPort(worker, () => worker.terminate());
-  let early: Error | null = null;
+  // Kept past the listener of its moment: a parked worker's listener belongs to a host that is gone.
+  let failure: Error | null = null;
   let failListener: ((error: Error) => void) | null = null;
   let listener: ((message: unknown, receiveMs: number) => void) | null = null;
   port.listenFailure((error) => {
-    if (failListener === null) early ??= error;
-    else failListener(error);
+    failure ??= error;
+    failListener?.(error);
   });
   port.listen((message, receiveMs) => listener?.(message, receiveMs));
   return {
@@ -128,7 +129,7 @@ function startWorker(): SwitchingPort {
     },
     listenFailure(fail) {
       failListener = fail;
-      const failed = early;
+      const failed = failure;
       // Told as the event would have been, after the host's own start.
       if (failed !== null) queueMicrotask(() => fail(failed));
     },
