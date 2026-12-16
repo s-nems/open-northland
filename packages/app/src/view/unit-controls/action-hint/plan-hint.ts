@@ -1,6 +1,5 @@
 import { entityById, systems } from '@open-northland/sim';
 import {
-  buildingTypeOf,
   isAdult,
   isFemale,
   num,
@@ -12,8 +11,8 @@ import {
 import type { Tile } from '../../picking.js';
 import { homeHasFamilyRoom, staffingOf } from '../highlights/index.js';
 import { schoolStudents } from '../panels/school-dialog.js';
-import type { BuildingIntent, BuildingWorker } from '../right-click/building-rungs.js';
-import { contentLookups, type DockLanding, type RightClickContext } from '../right-click/context.js';
+import { type BuildingIntent, type BuildingWorker, definitionOf } from '../right-click/building-rungs.js';
+import type { DockLanding, RightClickContext } from '../right-click/context.js';
 import {
   type BoardOrOrdersPlan,
   type RightClickInput,
@@ -340,7 +339,7 @@ function buildingParts(ctx: HintContext, intent: BuildingIntent, count: number):
   }
   // A building none of the selection takes gets no order at all; a barracks refuses in its own words.
   if (parts.length > 0) return parts;
-  const def = buildingDefOf(ctx, intent.kind === 'site' ? intent.site : intent.building);
+  const def = definitionOf(ctx, intent.kind === 'site' ? intent.site : intent.building);
   const barracks = def !== undefined && systems.isBarracksType(def);
   return [{ count, hint: refusal(barracks ? 'cannotTrainHere' : 'cannotWorkHere') }];
 }
@@ -351,7 +350,7 @@ function householdHint(
   house: number,
   household: readonly { readonly ref: number }[],
 ): PlanHint {
-  const def = buildingDefOf(ctx, house);
+  const def = definitionOf(ctx, house);
   const moving = household.filter((unit) => {
     const self = entityById(ctx.snapshot, unit.ref);
     return self === undefined || residenceHomeOf(self) !== house;
@@ -359,12 +358,6 @@ function householdHint(
   const full =
     def !== undefined && moving.length > 0 && !homeHasFamilyRoom(ctx.snapshot, house, def, ctx.content.goods);
   return full ? refusal('noFreePlaces') : action('live');
-}
-
-function buildingDefOf(ctx: HintContext, building: number) {
-  const entity = entityById(ctx.snapshot, building);
-  const type = entity === undefined ? undefined : buildingTypeOf(entity);
-  return type === undefined ? undefined : contentLookups(ctx.content).buildings.get(type);
 }
 
 /**
@@ -376,7 +369,7 @@ function buildingDefOf(ctx: HintContext, building: number) {
  * post.
  */
 function workersHint(ctx: HintContext, building: number, workers: readonly BuildingWorker[]): PlanHint {
-  const def = buildingDefOf(ctx, building);
+  const def = definitionOf(ctx, building);
   const slots = def?.workers ?? [];
   const placed = (worker: BuildingWorker): number | undefined => {
     const self = entityById(ctx.snapshot, worker.unit.ref);

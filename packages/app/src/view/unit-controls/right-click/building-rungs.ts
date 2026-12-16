@@ -71,8 +71,8 @@ export type BuildingIntent =
     };
 
 /** The house `building` stands as, its posts as the jobs their holders are drawn as, which a settler's
- *  played job matches. */
-function definitionOf(ctx: BuildingContext, building: number) {
+ *  played job matches. The rungs and the hint naming their order read a house's posts only through it. */
+export function definitionOf(ctx: BuildingContext, building: number) {
   const entity = entityById(ctx.snapshot, building);
   const type = entity !== undefined ? buildingTypeOf(entity) : undefined;
   const def = type !== undefined ? contentLookups(ctx.content).buildings.get(type) : undefined;

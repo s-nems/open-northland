@@ -1,10 +1,13 @@
 import { ONE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { JOB_COLLECTOR, JOB_IDLE, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
   BUILDING_HOME_00,
+  BUILDING_WATCHTOWER,
+  GOOD_BOW_SHORT,
+  GOOD_SWORD_SHORT,
   rebaseSlotJob,
   sandboxContent,
   VEHICLE_HANDCART,
@@ -250,6 +253,35 @@ describe('the right-click hint', () => {
     expect(hintOf([soldier, house(BUILDING_BARRACKS)], [1], ON_BUILDING)).toEqual({
       tone: 'refusal',
       refusal: 'cannotTrainHere',
+    });
+  });
+
+  it('sends archers into a tower with a free post of their bow, and refuses a full one or other soldiers', () => {
+    /** A soldier of the primary tribe holding `weapon`, played as the class it arms. */
+    const armed = (id: number, weapon: number, extra: Record<string, unknown> = {}): Ent =>
+      settler(id, JOB_SOLDIER, {
+        Settler: { tribe: PRIMARY_TRIBE, jobType: JOB_SOLDIER },
+        Equipment: { weapon: { goodType: weapon, degreeOfUse: 0 } },
+        ...extra,
+      });
+    const tower = house(BUILDING_WATCHTOWER);
+    const work = { tone: 'action', action: 'work' };
+    expect(hintOf([armed(1, GOOD_BOW_SHORT), tower], [1], ON_BUILDING)).toMatchObject(work);
+    // A swordsman takes no post there; beside an archer he leaves the archer's order standing.
+    expect(
+      hintOf([armed(1, GOOD_BOW_SHORT), armed(2, GOOD_SWORD_SHORT), tower], [1, 2], ON_BUILDING),
+    ).toMatchObject(work);
+    expect(hintOf([armed(2, GOOD_SWORD_SHORT), tower], [2], ON_BUILDING)).toEqual({
+      tone: 'refusal',
+      refusal: 'cannotWorkHere',
+    });
+    // Every short-bow post manned: the next short bow is refused.
+    const garrison = [STAFF, STAFF + 1, STAFF + 2].map((id) =>
+      armed(id, GOOD_BOW_SHORT, { JobAssignment: { workplace: BUILDING } }),
+    );
+    expect(hintOf([armed(1, GOOD_BOW_SHORT), ...garrison, tower], [1], ON_BUILDING)).toEqual({
+      tone: 'refusal',
+      refusal: 'noFreePlaces',
     });
   });
 
