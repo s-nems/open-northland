@@ -148,6 +148,7 @@ async function stoodUnits(model: MapModel, ir: ContentIr): Promise<Set<string>> 
   const lowered = lowerMapScript(ScriptDocument.parse(JSON.parse(texts.script)), ir, {
     texts: model.main.texts,
     meta: model.meta,
+    mainScript: null,
   });
   const { sim } = buildMapWorldFromInputs({
     map: lowerMapTerrain(decodeTerrainDocument(JSON.parse(texts.terrain)), ir),

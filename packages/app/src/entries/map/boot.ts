@@ -362,7 +362,12 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const lowered =
       scriptDocument === null || ir === null
         ? null
-        : lowerMapScript(scriptDocument, ir, { texts, meta, room: plan.multiplayer === true });
+        : lowerMapScript(scriptDocument, ir, {
+            texts,
+            meta,
+            room: plan.multiplayer === true,
+            mainScript: subMapId === null ? null : (opened?.main.script ?? null),
+          });
     const script = lowered?.script ?? null;
     if (plan.multiplayer) assertMultiplayerMap(script);
     const session = plan.sessionFor(script === null ? [] : mapLobbySlots(script));

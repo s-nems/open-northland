@@ -117,6 +117,7 @@ async function matchUnits(
   const lowered = lowerMapScript(read(ScriptDocument.parse(JSON.parse(texts.script))), ir, {
     texts: model.main.texts,
     meta: model.meta,
+    mainScript: null,
   });
   const { sim } = buildMapWorldFromInputs({
     map: lowerMapTerrain(decodeTerrainDocument(JSON.parse(texts.terrain)), ir),

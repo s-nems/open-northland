@@ -48,6 +48,7 @@ describe('mapOptionsPanel', () => {
     );
     hard?.click();
     expect(picked).toEqual([{ ct1: 2 }]);
+    expect(button?.textContent).toContain('Hard');
     panel.update(MAP, { ct1: 2 }, true);
     expect(button?.textContent).toContain('Hard');
     panel.update({ options: [] }, undefined, false);

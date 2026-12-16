@@ -48,7 +48,7 @@ export const signals = {
   elsewhere: 'Used by other maps',
   counterOption: {
     title: 'Choice before the game',
-    lead: 'Let the player pick the value of this counter before the map starts: the game menu shows a title and the choices, such as "Monsters": "calm", "hard". Translate the texts in the Texts stage.',
+    lead: 'Let the player pick the value of this counter before the map starts: the game menu shows a title and the choices, such as "Monsters": "calm", "hard". Translations are added in the Texts and files stage.',
     opens:
       'The menu opens at the choice equal to the value at the start, or at the first one when there is none.',
     give: 'Add a choice before the game',

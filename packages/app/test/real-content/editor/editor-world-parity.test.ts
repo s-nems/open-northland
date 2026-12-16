@@ -61,7 +61,11 @@ describe.skipIf(!hasRealIr())('the editor world as the view gets it', () => {
       const { merge } = await loadContentUnderTest();
       const content = { ir, content: merge.content };
       const lowered = () =>
-        lowerMapScript(drawnScript(model.main.script), ir, { texts: model.main.texts, meta: model.meta });
+        lowerMapScript(drawnScript(model.main.script), ir, {
+          texts: model.main.texts,
+          meta: model.meta,
+          mainScript: null,
+        });
       const outbox = createTerrainOutbox(model, null);
       const build = createEditorWorldBuilder(content);
       // The worker gets a structured clone of each request, never the model's own lanes.

@@ -157,16 +157,16 @@ describe('loadScriptDocument and lowerMapScript', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const seated = (tribe: string) =>
       scriptDocument('cn_1', { seats: [{ seat: 0, control: 'human', tribe, color: 'blue' }] });
-    expect(lowerMapScript(seated('viking'), IR).script.players).toEqual([
+    expect(lowerMapScript(seated('viking'), IR, { mainScript: null }).script.players).toEqual([
       { player: 0, type: 'human', tribeId: 1, colorId: 0 },
     ]);
-    expect(() => lowerMapScript(seated('goths'), IR)).toThrow(MapScriptUnreadable);
+    expect(() => lowerMapScript(seated('goths'), IR, { mainScript: null })).toThrow(MapScriptUnreadable);
   });
 
   it('plays a room map as multiplayer only where its listing says so, or where no meta lists it', () => {
     const script = scriptDocument('cn_1');
     const multiplayer = (meta: ReturnType<typeof metaDocument> | null) =>
-      lowerMapScript(script, IR, { meta, room: true }).script.multiplayer !== undefined;
+      lowerMapScript(script, IR, { meta, room: true, mainScript: null }).script.multiplayer !== undefined;
     expect(multiplayer(metaDocument('cn_1', { listing: { types: ['multiplayer'] } }))).toBe(true);
     expect(multiplayer(metaDocument('cn_1', { listing: { types: ['singlePlayer'] } }))).toBe(false);
     expect(multiplayer(null)).toBe(true);

@@ -48,7 +48,7 @@ export const signals = {
   elsewhere: 'Von anderen Karten verwendet',
   counterOption: {
     title: 'Wahl vor dem Spiel',
-    lead: 'Lass den Spieler den Wert dieses Zählers wählen, bevor die Karte beginnt: Das Spielmenü zeigt einen Titel und die Auswahl, zum Beispiel „Monster“: „ruhig“, „schwer“. Übersetze die Texte im Schritt Texte.',
+    lead: 'Lass den Spieler den Wert dieses Zählers wählen, bevor die Karte beginnt: Das Spielmenü zeigt einen Titel und die Auswahl, zum Beispiel „Monster“: „ruhig“, „schwer“. Übersetzungen fügst du im Arbeitsschritt „Texte und Dateien“ hinzu.',
     opens: 'Das Menü öffnet sich mit der Auswahl, die dem Wert am Anfang entspricht, sonst mit der ersten.',
     give: 'Wahl vor dem Spiel hinzufügen',
     take: 'Wahl vor dem Spiel entfernen',

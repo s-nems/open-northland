@@ -46,7 +46,7 @@ export const signals = {
   elsewhere: 'Używają go inne mapy',
   counterOption: {
     title: 'Wybór przed grą',
-    lead: 'Daj graczowi wybrać wartość licznika, zanim zacznie mapę: menu gry pokaże tytuł i wybory, na przykład „Poziom potworów”: „spokojnie”, „ciężko”. Teksty przetłumaczysz na etapie Teksty.',
+    lead: 'Daj graczowi wybrać wartość licznika, zanim zacznie mapę: menu gry pokaże tytuł i wybory, na przykład „Poziom potworów”: „spokojnie”, „ciężko”. Tłumaczenia dodasz w etapie Teksty i pliki.',
     opens: 'Menu otwiera się na wyborze równym wartości na początku, a gdy takiego nie ma, na pierwszym.',
     give: 'Dodaj wybór przed grą',
     take: 'Usuń wybór przed grą',

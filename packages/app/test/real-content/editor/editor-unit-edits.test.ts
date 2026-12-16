@@ -65,6 +65,7 @@ describe.skipIf(!hasRealIr())('the unit edits drawn before the editor world is r
         lowerMapScript(drawnScript({ ...model.main.script, units: [...units] }), ir, {
           texts: model.main.texts,
           meta: model.meta,
+          mainScript: null,
         });
       const before = model.main.script.units;
       const documentsOf = (units: readonly Unit[]) => ({

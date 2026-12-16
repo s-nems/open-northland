@@ -102,9 +102,11 @@ export function realLoweredScript(
   if (served === null) return null;
   const document = edit(served);
   const ir = rawIrUnderTest() as ContentIr;
+  const map = mapIdOfStem(stem);
   return lowerMapScript(document, ir, {
     texts: servedDocument(stem, 'texts', TextsDocument),
-    meta: realMapMeta(mapIdOfStem(stem)),
+    meta: realMapMeta(map),
+    mainScript: stem === map ? null : servedDocument(map, 'script', ScriptDocument),
   });
 }
 

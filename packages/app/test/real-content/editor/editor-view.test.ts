@@ -217,7 +217,11 @@ async function openSample(mapId: string): Promise<Sample> {
   const loaded = await loadMapDocuments(mapId, names, await mapFetch(mapId), false);
   if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
   const model = openMapModel(loaded.map, loaded.assets);
-  const lowered = lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
+  const lowered = lowerMapScript(model.main.script, ir, {
+    texts: model.main.texts,
+    meta: model.meta,
+    mainScript: null,
+  });
   return { ir, model, script: lowered.script, entities: lowered.entities };
 }
 
@@ -425,7 +429,11 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
     async (mapId) => {
       const { ir, model } = await openSample(mapId);
       const { merge } = await loadContentUnderTest();
-      const lowered = lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
+      const lowered = lowerMapScript(model.main.script, ir, {
+        texts: model.main.texts,
+        meta: model.meta,
+        mainScript: null,
+      });
       const worldOf = (terrain: EditorTerrain): EditorWorld =>
         createEditorWorldBuilder({ ir, content: merge.content })({
           terrain: { kind: 'whole', terrain },
@@ -449,7 +457,11 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const { merge } = await loadContentUnderTest();
       const content = { ir, content: merge.content };
       const lowered = () =>
-        lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
+        lowerMapScript(model.main.script, ir, {
+          texts: model.main.texts,
+          meta: model.meta,
+          mainScript: null,
+        });
       const build = createEditorWorldBuilder(content);
       const opened = build({ terrain: { kind: 'whole', terrain }, ...lowered() });
 
@@ -634,7 +646,11 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       });
       const original = texts();
       const lowered = () =>
-        lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
+        lowerMapScript(model.main.script, ir, {
+          texts: model.main.texts,
+          meta: model.meta,
+          mainScript: null,
+        });
       // The view's world: the whole terrain once, then what each edit changed, as its worker gets them.
       const outbox = createTerrainOutbox(model, null);
       const build = createEditorWorldBuilder(content);
@@ -683,6 +699,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const script = lowerMapScript(ScriptDocument.parse(JSON.parse(edited.script)), ir, {
         texts: model.main.texts,
         meta: model.meta,
+        mainScript: null,
       });
       const loaded = buildEditorWorld({ map, ...script, ir, content: merge.content }).world;
       const shown = posted();
@@ -753,7 +770,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       // The game's full load of the documents, as it reads their text: a rule field the deletion emptied
       // refuses the map until the author fills it or drops the rule.
-      const neighbours = { texts: model.main.texts, meta: model.meta };
+      const neighbours = { texts: model.main.texts, meta: model.meta, mainScript: null };
       const text = (edited: ScriptDocument) =>
         ScriptDocument.parse(JSON.parse(writeMapDocument(ScriptDocument, edited)));
       expect(emptied.size).toBeGreaterThan(0);
@@ -801,7 +818,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const terrain = model.main.terrain;
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });
-      const neighbours = { texts: model.main.texts, meta: model.meta };
+      const neighbours = { texts: model.main.texts, meta: model.meta, mainScript: null };
       const choices = playerChoices(merge.content, {
         content: (_kind, slug) => slug,
         stance: (stance) => stance,
@@ -906,7 +923,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });
       const lowered = (script: ScriptDocument) =>
-        lowerMapScript(script, ir, { texts: model.main.texts, meta: model.meta });
+        lowerMapScript(script, ir, { texts: model.main.texts, meta: model.meta, mainScript: null });
       const opened = build({ terrain: { kind: 'whole', terrain }, ...lowered(model.main.script) });
       const choices = playerChoices(merge.content, {
         content: (_kind, slug) => slug,

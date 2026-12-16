@@ -40,8 +40,10 @@ export async function loweredScript(mapId) {
   // A map id holds no dot, so a sub-map's name starts with its map's.
   const [map] = mapId.split('.');
   const meta = await servedDocument(map, 'meta');
+  const main = map === mapId ? undefined : await servedDocument(map, 'script');
   return lowerScript(ScriptDocument.parse(raw), contentRows(), {
     ...(texts === undefined ? {} : { texts }),
+    ...(main?.sharedCounters === undefined ? {} : { sharedCounters: main.sharedCounters }),
     ...(meta === undefined
       ? {}
       : {

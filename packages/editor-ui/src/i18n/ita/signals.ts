@@ -48,7 +48,7 @@ export const signals = {
   elsewhere: 'Usato da altre mappe',
   counterOption: {
     title: 'Scelta prima della partita',
-    lead: 'Lascia che il giocatore scelga il valore di questo contatore prima che la mappa inizi: il menu mostra un titolo e le scelte, per esempio «Mostri»: «calmo», «difficile». Traduci i testi nella fase Testi.',
+    lead: 'Lascia che il giocatore scelga il valore di questo contatore prima che la mappa inizi: il menu mostra un titolo e le scelte, per esempio «Mostri»: «calmo», «difficile». Le traduzioni si aggiungono nella fase «Testi e file».',
     opens: 'Il menu si apre sulla scelta uguale al valore iniziale, o sulla prima se non ce n’è una.',
     give: 'Aggiungi una scelta prima della partita',
     take: 'Togli la scelta prima della partita',

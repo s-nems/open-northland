@@ -187,8 +187,9 @@ interface ScriptNeighbours {
   /** A network room plays the map: without a meta document to list it, its main script plays as
    *  multiplayer. A listing present decides alone, so an unlisted map stays single-player. */
   readonly room?: boolean;
-  /** The map's main script, beside a sub-map's: the counters it shares are the sub-map's too. */
-  readonly mainScript?: ScriptDocument | null;
+  /** The map's main script, beside a sub-map's: the counters it shares are the sub-map's too. Null for a
+   *  main script itself. Required, so no caller lowers a sub-map without them. */
+  readonly mainScript: ScriptDocument | null;
   /** Lowers the script, by default whole: a lowerer of the scripts before it keeps their rules. */
   readonly lower?: ScriptLowerer;
 }
@@ -201,7 +202,7 @@ interface ScriptNeighbours {
 export function lowerMapScript(
   document: ScriptDocument,
   ir: ContentIr,
-  { texts, meta, room = false, mainScript, lower = lowerScript }: ScriptNeighbours = {},
+  { texts, meta, room = false, mainScript, lower = lowerScript }: ScriptNeighbours,
 ): LoweredScript {
   const listed = meta != null ? listedForMultiplayer(meta.listing.types) : room;
   try {

@@ -487,7 +487,7 @@ export function journeyWorld(
 /** The world the game builds from the main map `model` holds, its documents lowered as they stand. */
 export function modelWorld(model: MapModel, played: PlayedContent): Simulation {
   const { terrain, script, texts } = model.main;
-  const lowered = lowerMapScript(script, played.ir, { texts, meta: model.meta });
+  const lowered = lowerMapScript(script, played.ir, { texts, meta: model.meta, mainScript: null });
   return journeyWorld(decodedTerrainOf(terrain), lowered, played);
 }
 

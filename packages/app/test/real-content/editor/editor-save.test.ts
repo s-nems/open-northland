@@ -194,7 +194,11 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         .flatMap((folder) => folder.rules)
         .find(({ id }) => id === edited.rule);
       expect(rule?.actions).toHaveLength(edited.actions);
-      const fresh = lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
+      const fresh = lowerMapScript(model.main.script, ir, {
+        texts: model.main.texts,
+        meta: model.meta,
+        mainScript: null,
+      });
       expect(lowered).toEqual(fresh);
       // The model's terrain as its document holds it: an untinted map stores no tint lane.
       const document = decodeTerrain(encodeTerrain(decodedTerrainOf(model.main.terrain)));
@@ -246,7 +250,11 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         if (subTerrain === null || subLowered === null) throw new Error('the saved sub-map does not load');
         expect(subTerrain.elevation[subCell]).toBe(RAISED_TO);
         const scope = scopeOf(model, subMap);
-        const subFresh = lowerMapScript(scope.script, ir, { texts: scope.texts, meta: model.meta });
+        const subFresh = lowerMapScript(scope.script, ir, {
+          texts: scope.texts,
+          meta: model.meta,
+          mainScript: model.main.script,
+        });
         expect(subLowered).toEqual(subFresh);
         expect(lowerMapTerrain(subTerrain, ir)).toEqual(lowerMapTerrain(rules(scope).terrain, ir));
       }

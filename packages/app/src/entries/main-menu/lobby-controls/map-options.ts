@@ -25,12 +25,17 @@ export function mapOptionsPanel(change: (choices: MapOptionChoices) => void) {
         choices.map(({ value, label }) => ({ id: String(value), label })),
         (id) => {
           chosen = { ...chosen, [counter]: Number(id) };
+          paint(false);
           change(chosen);
         },
         'main-menu__map-options-row',
       ),
     );
     rows.replaceChildren(...controls.map((control) => control.root));
+  };
+  const paint = (disabled: boolean): void => {
+    for (const [at, { counter }] of options.entries())
+      controls[at]?.update(String(chosen[counter]), disabled);
   };
   return {
     root: panel,
@@ -47,8 +52,7 @@ export function mapOptionsPanel(change: (choices: MapOptionChoices) => void) {
       }
       chosen = initialMapOptions(options, choices) ?? {};
       panel.hidden = options.length === 0;
-      for (const [at, { counter }] of options.entries())
-        controls[at]?.update(String(chosen[counter]), disabled);
+      paint(disabled);
     },
   };
 }
