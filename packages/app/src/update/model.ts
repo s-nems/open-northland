@@ -12,11 +12,13 @@ export interface ServedBuild {
  *  modules (the host dropped the build it came from), or after the relay closed for a restart. */
 export type CheckCause = 'routine' | 'staleCode' | 'relayRestart';
 
-/** How Chromium, Firefox and Safari word a module the page asked for and could not load. */
+/** How Chromium, Firefox and Safari word a module the page asked for and could not load, and how
+ *  Vite's preload words a module's stylesheet that did not load. */
 const MODULE_LOAD_FAILURES: readonly RegExp[] = [
   /Failed to fetch dynamically imported module/i,
   /error loading dynamically imported module/i,
   /Importing a module script failed/i,
+  /Unable to preload CSS for/i,
 ];
 
 /** An uncaught error says this build is gone from the host only when a module of it failed to load. */

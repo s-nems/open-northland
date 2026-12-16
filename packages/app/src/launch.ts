@@ -6,7 +6,8 @@ import {
   type NameOverlay,
   setActiveLocale,
 } from './i18n/index.js';
-import { routeFor } from './routes.js';
+import { type EntryRunner, type Route, routeFor } from './routes.js';
+import { isStaleCodeError } from './update/model.js';
 import { dismissBootProgress } from './view/boot/progress.js';
 import { installCursorConfine } from './view/platform/cursor-confine.js';
 import { guardEntry, pushEntryUrl, releaseDocument } from './view/platform/navigation-guard.js';
@@ -29,15 +30,31 @@ function freshGameCanvas(): HTMLCanvasElement {
   return fresh;
 }
 
-/** `locale`'s original tribe names. They are optional: a failed load keeps the authored ones and never
- *  fails the entry. */
-function loadTribeNames(locale: Locale): Promise<NameOverlay> {
-  return import('./content/gui/original-names.js')
-    .then((names) => names.originalTribeNameOverlay(locale))
-    .catch((err: unknown) => {
-      diag.warn('content', 'launch: original tribe names failed to load; the authored names stay', err);
-      return {};
-    });
+/** Loads an optional part of the screen: a file that fails to download costs that part, never the
+ *  entry. Null after a failure, which the log keeps. */
+function loadOptional<T>(what: string, load: () => Promise<T>): Promise<T | null> {
+  return load().catch((err: unknown) => {
+    diag.warn('content', `launch: an optional part did not load, the entry runs without it: ${what}`, err);
+    return null;
+  });
+}
+
+/** `locale`'s original tribe names; the authored ones stay when they fail to load. */
+async function loadTribeNames(locale: Locale): Promise<NameOverlay> {
+  const names = await loadOptional('the original tribe names', async () =>
+    (await import('./content/gui/original-names.js')).originalTribeNameOverlay(locale),
+  );
+  return names ?? {};
+}
+
+/** The entry's own module. A download that failed is asked for once more: a dropped connection
+ *  costs one request, not the entry. A module that loaded and threw is not retried. */
+function loadEntry(route: Route): Promise<EntryRunner> {
+  return route.load().catch((err: unknown) => {
+    if (!isStaleCodeError(err instanceof Error ? err.message : String(err))) throw err;
+    diag.warn('content', `launch: the ${route.id} entry failed to load; retrying once`, err);
+    return route.load();
+  });
 }
 
 /** Boots the entry `params` selects into a fresh game canvas. */
@@ -58,20 +75,24 @@ export async function runEntry(
     }
     const locale = localeParam(params);
     setActiveLocale(locale);
-    const [run, tribeNames] = await Promise.all([route.load(), loadTribeNames(locale)]);
+    const [run, tribeNames] = await Promise.all([loadEntry(route), loadTribeNames(locale)]);
+    // A cursor theme or filter that failed to load is asked for again by the next entry.
     if (!cursorsInstalled) {
-      const { installCursorTheme } = await import('./view/cursors/theme.js');
-      installCursorTheme();
-      cursorsInstalled = true;
+      const cursors = await loadOptional('the cursor theme', () => import('./view/cursors/theme.js'));
+      cursors?.installCursorTheme();
+      cursorsInstalled = cursors !== null;
     }
     if (!cursorConfineInstalled) {
       installCursorConfine();
       cursorConfineInstalled = true;
     }
     if (!colorBlindInstalled) {
-      const { installColorBlindFilter } = await import('./view/accessibility/colorblind-filter.js');
-      installColorBlindFilter();
-      colorBlindInstalled = true;
+      const filter = await loadOptional(
+        'the colour-blind filter',
+        () => import('./view/accessibility/colorblind-filter.js'),
+      );
+      filter?.installColorBlindFilter();
+      colorBlindInstalled = filter !== null;
     }
     onLoaded();
     // Only now: the screen this replaces, a world with its full overlay, draws until `onLoaded`.

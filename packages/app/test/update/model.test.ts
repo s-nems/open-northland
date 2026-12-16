@@ -109,6 +109,7 @@ describe('isStaleCodeError', () => {
       true,
     );
     expect(isStaleCodeError('Importing a module script failed.')).toBe(true);
+    expect(isStaleCodeError('Unable to preload CSS for https://x/assets/map-A.css')).toBe(true);
     expect(isStaleCodeError('ResizeObserver loop completed with undelivered notifications.')).toBe(false);
     expect(isStaleCodeError("Cannot read properties of undefined (reading 'tick')")).toBe(false);
   });
