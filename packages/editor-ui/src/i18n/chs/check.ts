@@ -239,6 +239,11 @@ export const check = {
         many: '地图的 {count} 个文件没有在任何地方使用，但仍计入文件上限。',
       },
       writeDescription: '为地图列表添加一段简短的地图简介。',
+      filmsStayBehind: {
+        one: '{count} 个视频放不进多人房间可发送的内容：从房间获得地图的玩家将看不到放不下的视频。',
+        few: '{count} 个视频放不进多人房间可发送的内容：从房间获得地图的玩家将看不到放不下的视频。',
+        many: '{count} 个视频放不进多人房间可发送的内容：从房间获得地图的玩家将看不到放不下的视频。',
+      },
       missingTranslations: {
         one: '缺少 {count} 条{language}文本：玩家会看到{fallback}版本。',
         few: '缺少 {count} 条{language}文本：玩家会看到{fallback}版本。',

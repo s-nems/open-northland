@@ -260,6 +260,11 @@ export const check = {
         many: '{count} Dateien der Karte werden nirgends genutzt und zählen dennoch zum Dateilimit.',
       },
       writeDescription: 'Füge eine kurze Beschreibung der Karte für die Kartenliste hinzu.',
+      filmsStayBehind: {
+        one: '{count} Film passt nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne ihn.',
+        few: '{count} Filme passen nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne sie.',
+        many: '{count} Filme passen nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne sie.',
+      },
       missingTranslations: {
         one: '{count} Text fehlt {language}: Der Spieler sieht ihn {fallback}.',
         few: '{count} Texte fehlen {language}: Der Spieler sieht sie {fallback}.',

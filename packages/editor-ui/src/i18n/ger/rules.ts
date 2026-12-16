@@ -935,7 +935,7 @@ export const rules = {
         on: 'öffne das Tor von Spieler {seat} am Punkt {point}',
         off: 'schließe das Tor von Spieler {seat} am Punkt {point}',
       },
-      endMapWithFilm: 'beende die Karte und spiele Film {film} ab',
+      endMapWithFilm: 'beende die Karte und spiele den Abschlussfilm der Kampagne {film} ab',
       setSeatPeopleBehavior: {
         on: 'die Menschen, die Spieler {seat} jetzt auf der Karte hat, erhalten das Verhalten: {behavior}',
         off: 'die Menschen, die Spieler {seat} jetzt auf der Karte hat, verlieren das Verhalten: {behavior}',
@@ -1494,7 +1494,7 @@ export const rules = {
         setRuleVisible: 'zeigen verbergen Ziel',
         playSound: 'Geräusch Klang Ton Aufnahme Stimme Datei Horn',
         playMusic: 'Musik Lied Soundtrack Stück einmal Schleife',
-        playVideo: 'Video Clip Filmsequenz Intro Outro ansehen',
+        playVideo: 'Film Video Clip Filmsequenz Intro Outro ansehen',
         removeObject: 'Weg öffnen Felsen Durchgang entfernen',
         transferGroup: 'übernehmen Verrat',
         setWeather: 'Wetter Regen Schnee',

@@ -249,6 +249,11 @@ export const check = {
         many: '{count} plików mapy nie jest nigdzie używanych, a liczą się do limitu plików.',
       },
       writeDescription: 'Dodaj krótki opis mapy na listę map.',
+      filmsStayBehind: {
+        one: '{count} film nie zmieści się w tym, co pokój gry wieloosobowej może wysłać: gracze, którzy dostaną mapę od pokoju, zagrają bez niego.',
+        few: '{count} filmy nie zmieszczą się w tym, co pokój gry wieloosobowej może wysłać: gracze, którzy dostaną mapę od pokoju, zagrają bez nich.',
+        many: '{count} filmów nie zmieści się w tym, co pokój gry wieloosobowej może wysłać: gracze, którzy dostaną mapę od pokoju, zagrają bez nich.',
+      },
       missingTranslations: {
         one: 'Brakuje {count} tekstu {language}: gracz zobaczy go {fallback}.',
         few: 'Brakuje {count} tekstów {language}: gracz zobaczy je {fallback}.',

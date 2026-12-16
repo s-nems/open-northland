@@ -45,6 +45,8 @@ export const texts = {
     renameFile: 'renaming the file "{name}"',
     mapPicture: 'map picture: {name}',
     pagePicture: 'briefing picture: {name}',
+    pageFilm: 'briefing film: {name}',
+    filmSubtitles: 'subtitles of "{name}": {language}',
     pageVoice: 'narrator recording: {name}',
     pageView: 'briefing map view',
     pageMove: 'briefing camera move',
@@ -119,6 +121,7 @@ export const texts = {
     deleteTip: 'Delete this page from the map',
     deleted: 'Deleted the page "{label}".',
     picture: 'Picture',
+    film: 'Film',
     voiceIn: 'Narrator recording, {language}',
     uses: 'Rules that show it',
     usesNone:
@@ -176,9 +179,10 @@ export const texts = {
       colour: 'Text colour',
       colours: { ink: 'Book ink', red: 'Red', dimmed: 'Muted' },
       insert: 'Insert',
-      inserts: { picture: 'Picture', voice: 'Recording', view: 'Map view', move: 'Camera' },
+      inserts: { picture: 'Picture', film: 'Film', voice: 'Recording', view: 'Map view', move: 'Camera' },
       insertTips: {
         picture: 'Insert a picture under the paragraph the cursor is in',
+        film: 'Insert a film under the paragraph the cursor is in. The book shows its still with a play mark, and a click plays it.',
         voice: 'Insert a narrator recording under the paragraph the cursor is in',
         view: 'Insert a map view under the paragraph the cursor is in',
         move: 'Insert a move of the game camera under the paragraph the cursor is in',
@@ -199,6 +203,7 @@ export const texts = {
         fixed: 'The book sets a spoken line and a signature its own way.',
         titleLook: "The book gives a page's title one look.",
         voiceConverted: 'You insert a narrator recording on a page made in the editor.',
+        filmConverted: 'You insert a film on a page made in the editor.',
         moveMade:
           'On a page made in the editor, the rule that shows the page moves the camera: add the result "move the camera to point" there.',
       },
@@ -207,8 +212,17 @@ export const texts = {
       who: 'Who speaks',
       whoPlaceholder: 'Who speaks',
       handle: 'Drag to move. Alt with the up or down arrow moves it too.',
-      kinds: { picture: 'Picture', voice: 'Narrator recording', view: 'Map view', move: 'Camera move' },
+      kinds: {
+        picture: 'Picture',
+        film: 'Film',
+        voice: 'Narrator recording',
+        view: 'Map view',
+        move: 'Camera move',
+      },
+      filmNamed: 'Film: {name}',
+      playFilm: 'Play the film',
       pictureWaits: 'Choose a picture below',
+      filmWaits: 'Choose a film below',
       voiceWaits: 'Choose a recording below',
       viewWaits: 'Pick a spot on the map or choose a people group below',
       moveWaits: 'Pick a spot on the map or choose a group below',
@@ -415,7 +429,7 @@ export const texts = {
     drop: 'Drop files here or',
     add: 'Add file',
     rights:
-      "Add only recordings you made yourself or ones under a free licence that allows sharing (for example CC0 or CC BY), never music or sounds under someone else's copyright.",
+      "Add only recordings and films you made yourself or ones under a free licence that allows sharing (for example CC0 or CC BY), never music, sounds or films under someone else's copyright.",
     caps: {
       picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
       recording:
@@ -423,13 +437,13 @@ export const texts = {
       minimap: 'The minimap is never uploaded: the editor makes it from the terrain.',
     },
     supported:
-      'Supported files: picture PNG, JPG, GIF, BMP, WEBP; recording WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+      'Supported files: picture PNG, JPG, GIF, BMP, WEBP; recording WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; film MP4, MOV, MKV, WEBM. Subtitles (SRT, VTT) go on the row of their film.',
     dismiss: 'Got it',
     empty: {
       title: 'This map has no files yet',
       skirmish: 'A skirmish needs a map picture at most, and not even that.',
       scenario:
-        'The map picture, briefing pictures and voice recordings come here. You can add the map picture from the Map tab too.',
+        'The map picture, briefing pictures, voice recordings and films come here. You can add the map picture from the Map tab too.',
     },
     columns: { name: 'File', kind: 'Kind', size: 'Size', uses: 'Used in' },
     nameField: 'File name',
@@ -545,9 +559,70 @@ export const texts = {
     slot: {
       none: 'no picture',
       noRecording: 'no recording',
+      noFilm: 'no film',
       unavailable: 'no preview',
       entry: '{name} · {size}',
       converting: 'Converting…',
+    },
+    films: {
+      budget: 'Films: {used} of {max}',
+      budgetLabel: "Space the map's films take",
+      budgetTip:
+        'Films have room of their own beside the other files. Past it the game does not load the map.',
+      budgetNote: "Films do not count towards the other files' limit.",
+      caps: 'A film: MP4, MOV, MKV or WEBM. The editor makes it at most {width} × {height} px and saves it as WebM of at most {size} MiB; longer films get a lower quality. The editor levels their sound as it does music.',
+      waiting: 'Waiting to convert…',
+      progress: '{step}… {percent} %',
+      steps: {
+        level: 'Measuring the sound',
+        encode: 'Converting',
+        encodeAgain: 'Converting again, smaller',
+        poster: 'Taking a still',
+      },
+      cancel: 'Cancel',
+      cancelTip: 'Stop converting this film. Nothing enters the map.',
+      posterNeeded:
+        'This computer could not take a still from the film. Choose a picture the player sees before the film plays.',
+      posterChoose: 'Choose picture',
+      posterDrop: 'Leave the film out',
+      watch: 'Watch',
+      subtitles: 'Subtitles, one SRT or VTT file per language of the map',
+      subtitlesNone: 'none',
+      subtitlesAdd: 'Add subtitles',
+      subtitlesReplace: 'Replace',
+      subtitlesRemove: 'Remove',
+      subtitlesAddTip: 'Choose an SRT or VTT file with the subtitles in this language: {language}',
+      roomBehind:
+        'Films that do not fit stay behind: {names}. Players who get the map from the room do not see them.',
+      toasts: {
+        converted: 'The film "{name}" was saved as WebM: {width} × {height} px, {length}, {size}.',
+        kept: 'The film "{name}" was already in the map\'s format, so it was kept as it is: {size}.',
+        subtitles: {
+          one: 'Subtitles for "{name}" ({language}) from "{file}": {count} line.',
+          few: 'Subtitles for "{name}" ({language}) from "{file}": {count} lines.',
+          many: 'Subtitles for "{name}" ({language}) from "{file}": {count} lines.',
+        },
+        subtitlesRemoved: 'Removed the subtitles of "{name}": {language}.',
+      },
+      refusals: {
+        notFilm: 'The editor cannot read the film "{name}". Save it as MP4 (H.264) or WebM.',
+        noPicture: 'The file "{name}" has no picture, so it is not a film. Only a film fits here.',
+        pictureCodec:
+          'This computer cannot decode the picture of "{name}" ({codec}). Save the film as MP4 with H.264 video.',
+        soundCodec:
+          'This computer cannot decode the sound of "{name}" ({codec}). Save the film with AAC or Opus sound.',
+        truncated:
+          'The film "{name}" looks cut short or damaged. Save it again from the program it was made in.',
+        long: 'The film "{name}" lasts {length}, and a film may last about {max} at most. Shorten it or split it into parts.',
+        noEncoder:
+          "This browser cannot save films in the map's format (VP9). Add the film in the desktop version of the game, or in Chrome or Edge.",
+        failed: 'The film "{name}" could not be converted. Try again.',
+        subtitlesTooBig: 'The subtitles "{name}" are {size}, and subtitles may take {max} at most.',
+        subtitlesNoLines:
+          'The file "{name}" holds no timed subtitle line. Check that it is an SRT or VTT file.',
+        subtitlesHere:
+          'The file "{name}" holds subtitles. Add them on the row of their film, beside the language they are written in.',
+      },
     },
   },
   /** The tab "Rule texts". */

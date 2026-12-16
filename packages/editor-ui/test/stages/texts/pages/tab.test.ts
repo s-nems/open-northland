@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { MapModel } from '@open-northland/editor/model';
-import type { MapDocuments, Page, PageId, Rule } from '@open-northland/map-format';
+import { assetIdOf, type MapDocuments, type Page, type PageId, type Rule } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { editorDocument } from '../../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
@@ -799,6 +799,50 @@ describe('the sheet of a page', () => {
       'voice',
     ]);
     expect(document.querySelector('.editor-sheet__object[data-pending="true"]')).toBeNull();
+  });
+
+  it('inserts a film under the caret`s paragraph, drawn as the book draws it, by its poster, which plays it', async () => {
+    const posterBytes = new Uint8Array([9, 8, 7]);
+    const filmBytes = new Uint8Array([1, 2, 3, 4, 5]);
+    const poster = assetIdOf(posterBytes);
+    const film = assetIdOf(filmBytes);
+    const map = documents();
+    const opened = await openTextsStage({
+      ...map,
+      meta: {
+        ...map.meta,
+        assets: [
+          ...map.meta.assets,
+          { id: film, type: 'video/webm', bytes: filmBytes.length, poster, label: 'Intro' },
+          { id: poster, type: 'image/png', bytes: posterBytes.length, width: 64, height: 36 },
+        ],
+      },
+    });
+    opened.model.assetFiles.put({ type: 'video/webm', bytes: filmBytes });
+    opened.model.assetFiles.put({ type: 'image/png', bytes: posterBytes });
+    click(tabNamed('Odprawy'));
+    caret(fields()[1] as HTMLElement, 0);
+    click(tool(opened.words.texts.pages.sheet.insertTips.film));
+    const waiting = document.querySelector<HTMLElement>('.editor-sheet__object[data-pending="true"]');
+    const option = [...(waiting?.querySelectorAll('[role="option"]') ?? [])].find((each) =>
+      each.textContent?.startsWith('Intro'),
+    );
+    click(option as Element);
+    expect(layoutOf(opened.model)).toEqual([
+      'title:Wstęp',
+      'picture',
+      'body:Eryk przybił do brzegu.',
+      'film',
+      'voice',
+    ]);
+    expect(stepName(opened.history.nextUndo)).toEqual({
+      key: 'texts.steps.pageFilm',
+      params: { name: 'Intro' },
+    });
+    const shown = document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="film"]');
+    expect(shown?.querySelector('.editor-sheet__filmmark')).not.toBeNull();
+    click(shown?.querySelector('.editor-sheet__figure') as Element);
+    expect(opened.watched).toEqual([{ id: film, title: 'Intro' }]);
   });
 });
 

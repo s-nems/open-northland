@@ -3,6 +3,7 @@
 .on-hud
   :is(
     .editor-files__converting,
+    .editor-files__budget,
     .editor-files__error,
     .editor-files__empty,
     .editor-files__table,
@@ -358,4 +359,49 @@
     width: auto;
     white-space: normal;
   }
+}
+
+/* ---------- films ---------- */
+.on-hud .editor-files__progress {
+  display: grid;
+  gap: 3px;
+  min-width: 150px;
+}
+.on-hud .editor-files__progressbar {
+  display: block;
+  height: 6px;
+  border: 1px solid #0d0a07;
+  border-radius: 3px;
+  background: #0b0d0b;
+  overflow: hidden;
+}
+.on-hud .editor-files__progressfill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#cfe0b8, #8fae6a);
+}
+.on-hud .editor-files__subtitlescell {
+  padding: 0 8px 8px 44px;
+}
+.on-hud .editor-files__subtitleshead {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text);
+  font-size: 13px;
+}
+.on-hud .editor-files__subtitleslist {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-files__subtitlesline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-files__slot .on-button[hidden] {
+  display: none;
 }

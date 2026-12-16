@@ -920,7 +920,7 @@ export const rules = {
         on: 'open the gate of player {seat} at point {point}',
         off: 'close the gate of player {seat} at point {point}',
       },
-      endMapWithFilm: 'end the map and play film {film}',
+      endMapWithFilm: "end the map and play the campaign's ending film {film}",
       setSeatPeopleBehavior: {
         on: 'the people player {seat} has on the map now get the behaviour: {behavior}',
         off: 'the people player {seat} has on the map now lose the behaviour: {behavior}',

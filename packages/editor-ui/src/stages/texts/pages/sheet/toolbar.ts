@@ -17,10 +17,11 @@ const ALIGNS: readonly AlignChoice[] = [null, 'center', 'right', 'justify'];
 /** The inks the book draws a paragraph in, its own first, which a block holds as none. */
 export type ColourChoice = 'ink' | 'red' | 'dimmed';
 const COLOURS: readonly ColourChoice[] = ['ink', 'red', 'dimmed'];
-export type InsertChoice = 'picture' | 'voice' | 'view' | 'move';
-const INSERTS: readonly InsertChoice[] = ['picture', 'voice', 'view', 'move'];
+export type InsertChoice = 'picture' | 'film' | 'voice' | 'view' | 'move';
+const INSERTS: readonly InsertChoice[] = ['picture', 'film', 'voice', 'view', 'move'];
 const INSERT_GLYPHS = {
   picture: SHELL_GLYPH.picture,
+  film: SHELL_GLYPH.film,
   voice: SHELL_GLYPH.sound,
   view: GLYPH.map,
   move: GLYPH.center,

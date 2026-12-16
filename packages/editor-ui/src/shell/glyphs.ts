@@ -12,6 +12,8 @@ export const SHELL_GLYPH = {
   play: lineGlyph('<path d="M8 5l11 7-11 7z"/>'),
   picture: lineGlyph('<path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5"/><circle cx="15.5" cy="9" r="1.5"/>'),
   sound: lineGlyph('<path d="M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  /* A strip of film: a frame between two rows of perforations. */
+  film: lineGlyph('<path d="M4 4h16v16H4zM8 4v16M16 4v16M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4"/>'),
   /* A folder with a plus on its face, for a new folder. */
   newFolder: lineGlyph('<path d="M3 6h6l2 2h10v11H3ZM12 11v6M9 14h6"/>'),
   /* The plain pointer: an arrow cursor. */

@@ -240,6 +240,11 @@ export const check = {
         many: '地圖的 {count} 個檔案沒有在任何地方使用，但仍計入檔案上限。',
       },
       writeDescription: '為地圖清單新增一段簡短的地圖簡介。',
+      filmsStayBehind: {
+        one: '{count} 段影片放不進多人房間可傳送的內容：從房間取得地圖的玩家將看不到放不下的影片。',
+        few: '{count} 段影片放不進多人房間可傳送的內容：從房間取得地圖的玩家將看不到放不下的影片。',
+        many: '{count} 段影片放不進多人房間可傳送的內容：從房間取得地圖的玩家將看不到放不下的影片。',
+      },
       missingTranslations: {
         one: '缺少 {count} 條{language}文字：玩家會看到{fallback}版本。',
         few: '缺少 {count} 條{language}文字：玩家會看到{fallback}版本。',

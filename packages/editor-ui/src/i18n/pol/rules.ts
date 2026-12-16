@@ -960,7 +960,7 @@ export const rules = {
         on: 'otwórz bramę gracza {seat} w punkcie {point}',
         off: 'zamknij bramę gracza {seat} w punkcie {point}',
       },
-      endMapWithFilm: 'zakończ mapę i odtwórz film {film}',
+      endMapWithFilm: 'zakończ mapę i odtwórz końcowy film kampanii {film}',
       setSeatPeopleBehavior: {
         on: 'ludzie gracza {seat}, którzy są teraz na mapie, dostają zachowanie: {behavior}',
         off: 'ludzie gracza {seat}, którzy są teraz na mapie, tracą zachowanie: {behavior}',
@@ -1507,7 +1507,7 @@ export const rules = {
         setRuleVisible: 'pokaż ukryj cel',
         playSound: 'dźwięk odgłos nagranie głos plik róg',
         playMusic: 'muzyka utwór piosenka ścieżka raz pętla jednorazowo',
-        playVideo: 'wideo filmik klip scenka intro outro oglądanie',
+        playVideo: 'film wideo filmik klip scenka intro outro oglądanie',
         removeObject: 'otwórz przejście głaz usuń',
         transferGroup: 'przejmij przejęcie zdrada',
         setWeather: 'pogoda deszcz śnieg',

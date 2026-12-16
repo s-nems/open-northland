@@ -86,6 +86,8 @@ export const slots = {
   singlePlayer: '子地圖只在單人遊戲中進行。其他地圖用戰役編號和地圖編號來指定。',
   pair: { campaign: '戰役', mission: '地圖' },
   sizes: '大小 0 到 {largest}',
+  addFilms: '地圖還沒有影片。請在「文字和檔案」→「檔案」中新增。',
+  watchFilm: '觀看影片「{name}」',
   addRecordings: '在「文字和檔案」→「檔案」中新增你自己的錄音。',
   soundSilent: '遊戲中這個音效沒有聲音：遊戲資料裡沒有它的錄音。',
   mapOnly: '僅地圖',

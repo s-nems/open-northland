@@ -99,6 +99,8 @@ export const help = {
     clock: "A rule's clock counts from when it was enabled, not from the start of the game.",
     balance:
       'The strength of units and buildings and how well the computer plays change between releases of the game. Do not tune a map to exact army strength.',
+    films:
+      'Films go in "Texts and files" → "Files" and play from a briefing page or from a rule. They have {filmSpace} MiB of their own beside the other files; players who get the map from a multiplayer room may get it without a large film.',
     clipboard: 'The clipboard stays when you open another map.',
     mac: 'On a Mac press Cmd instead of Ctrl.',
   },

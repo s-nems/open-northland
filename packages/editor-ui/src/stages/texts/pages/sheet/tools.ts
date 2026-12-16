@@ -31,6 +31,7 @@ export function toolbarView(
   const { offs } = words;
   const insert = {
     picture: view.editable ? null : offs.absent,
+    film: !view.editable ? offs.absent : view.made ? null : offs.filmConverted,
     view: view.editable ? null : offs.absent,
     voice: !view.editable ? offs.absent : view.made ? null : offs.voiceConverted,
     move: !view.editable ? offs.absent : view.made ? offs.moveMade : null,

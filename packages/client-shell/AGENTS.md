@@ -4,11 +4,12 @@
 the crash banner and bug reports (`diag/`), the player's settings with their page and the stored
 types they read (`settings/`, `system/`, the minimap's choices in `minimap/`, named rule presets in
 `match-rules/`), the graphics profile a machine starts with (`graphics/`), update checks
-(`update/`), the page's route, navigation guard, fullscreen, cursor confinement, ownership check and
-editor agent (`page/`), the map editor's addresses (`address/`), the boot card and menu backdrops
-(`boot/`), the film player the menu, the game and the map editor share, at full size or in a HUD
-window (`film/`), cursors, accessibility filters, the frame loop, an entry's exit and the save store
-(`runtime/`). The root [`AGENTS.md`](../../AGENTS.md) applies.
+(`update/`), the page's route, navigation guard, fullscreen, cursor confinement, ownership check,
+editor agent, and when its sound starts and hears the page go to the background (`page/`), the map
+editor's addresses (`address/`), the boot card and menu backdrops (`boot/`), the film player the
+menu, the game and the map editor share, at full size or in a HUD window (`film/`), cursors,
+accessibility filters, the frame loop, an entry's exit and the save store (`runtime/`). The root
+[`AGENTS.md`](../../AGENTS.md) applies.
 
 ## Boundary
 

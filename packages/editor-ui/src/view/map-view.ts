@@ -433,6 +433,8 @@ function mountMapView(
     clothing: createClothing(ir, scene.content, choices, words.objects.clothing),
     regionClipboard: session.regionClipboard,
     objectClipboard: session.objectClipboard,
+    films: session.films,
+    room: session.room,
     problems,
     world: () => shellWorld,
     units,

@@ -7,6 +7,7 @@ import { placeKey } from '../../rows.js';
 import { convertedSheet } from './converted-sheet.js';
 import { viewBlock, viewObject, viewShows } from './map-rows.js';
 import {
+  filmRow,
   type PageSheet,
   PENDING_KEY,
   type PendingObject,
@@ -32,7 +33,7 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
   const shown = [required, ...(beside === null ? [] : [beside])];
   const list = rowList();
   const targets = new Map<string, RowTarget>();
-  const seen = { picture: 0, voice: 0, view: 0 };
+  const seen = { picture: 0, film: 0, voice: 0, view: 0 };
   const texts = new Map<TextId, number>();
   const table = words.table;
   for (const [at, block] of layout.entries()) {
@@ -105,7 +106,13 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
       case 'picture': {
         const key = `picture/${++seen.picture}`;
         list.push(pictureRow(deps, key, at, block.asset, place(null)));
-        targets.set(key, { kind: 'file', at, adds: false });
+        targets.set(key, { kind: 'file', at, adds: false, film: false });
+        break;
+      }
+      case 'film': {
+        const key = `film/${++seen.film}`;
+        list.push(filmRow(deps, key, at, block.asset, slotPlace(row, required, at, false, null, true)));
+        targets.set(key, { kind: 'file', at, adds: false, film: true });
         break;
       }
       case 'voice': {
@@ -120,7 +127,7 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
           ),
           block: null,
         });
-        targets.set(key, { kind: 'file', at, adds: false });
+        targets.set(key, { kind: 'file', at, adds: false, film: false });
         break;
       }
       case 'view': {
@@ -144,11 +151,17 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
   if (pending !== null && pending.at >= layout.length)
     list.push(pendingRow(row, deps, required, { ...pending, at: layout.length }, shown));
   if (pending !== null)
-    targets.set(PENDING_KEY, {
-      kind: pending.kind === 'view' ? 'view' : 'file',
-      at: Math.min(pending.at, layout.length),
-      adds: true,
-    });
+    targets.set(
+      PENDING_KEY,
+      pending.kind === 'view'
+        ? { kind: 'view', at: Math.min(pending.at, layout.length), adds: true }
+        : {
+            kind: 'file',
+            at: Math.min(pending.at, layout.length),
+            adds: true,
+            film: pending.kind === 'film',
+          },
+    );
   return {
     view: {
       rows: list.rows,

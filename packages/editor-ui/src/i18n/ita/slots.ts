@@ -89,6 +89,8 @@ export const slots = {
     "Le sottomappe si giocano solo in giocatore singolo. Un'altra mappa si indica con il numero della campagna e il suo numero.",
   pair: { campaign: 'Campagna', mission: 'Mappa' },
   sizes: 'dimensione da 0 a {largest}',
+  addFilms: 'La mappa non ha ancora filmati. Aggiungine uno in «Testi e file» → «File».',
+  watchFilm: 'Guarda il filmato «{name}»',
   addRecordings: 'Aggiungi le tue registrazioni in «Testi e file» → «File».',
   soundSilent: 'Nel gioco questo suono è muto: i dati non gli danno una registrazione.',
   mapOnly: 'solo mappa',

@@ -5,6 +5,7 @@ import {
   type MapTextEntry,
   moveRowTo,
   removeRows,
+  setBlockFilm,
   setBlockPicture,
   setBlockVoice,
   setConvertedText,
@@ -42,7 +43,16 @@ export interface SheetEditsDeps
 
 export type SheetEdits = Omit<
   PageEditorEvents['sheet'],
-  'view' | 'moveView' | 'pickPlace' | 'toggle' | 'openFile' | 'showOnMap' | 'openRule' | 'leave'
+  | 'view'
+  | 'moveView'
+  | 'pickPlace'
+  | 'toggle'
+  | 'watch'
+  | 'films'
+  | 'openFile'
+  | 'showOnMap'
+  | 'openRule'
+  | 'leave'
 >;
 
 export interface PageSheetEdits {
@@ -60,7 +70,7 @@ export function createSheetEdits(deps: SheetEditsDeps): PageSheetEdits {
     const target = page.targetOf(key);
     const lead = page.lead();
     if (row === undefined || target?.kind !== 'file' || lead === null) return null;
-    return slotPlace(row, lead, target.at, target.adds, language);
+    return slotPlace(row, lead, target.at, target.adds, language, target.film);
   };
   /** A new empty paragraph before block `at`, the caret in it. */
   const addAt = (at: number): void => {
@@ -227,8 +237,9 @@ export function createSheetEdits(deps: SheetEditsDeps): PageSheetEdits {
       const name = deps.files.pickName(place, id);
       stopPlaying(key, language, id);
       const picture = model.meta.assets.find((asset) => asset.id === id);
-      const edit =
-        language === null
+      const edit = place.film
+        ? setBlockFilm(model, place, id, place.adds, name)
+        : language === null
           ? setBlockPicture(
               model,
               place,

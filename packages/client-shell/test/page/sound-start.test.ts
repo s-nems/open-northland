@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type GestureSource, startSound } from '../../src/view/sound-start.js';
+import { type GestureSource, startSound } from '../../src/page/sound-start.js';
 
 class FakeGestures implements GestureSource {
   readonly listeners = new Map<string, Set<() => void>>();

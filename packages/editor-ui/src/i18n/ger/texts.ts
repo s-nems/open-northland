@@ -42,6 +42,8 @@ export const texts = {
     renameFile: 'Umbenennen der Datei „{name}“',
     mapPicture: 'Kartenbild: {name}',
     pagePicture: 'Bild der Einleitung: {name}',
+    pageFilm: 'Film der Einleitung: {name}',
+    filmSubtitles: 'Untertitel von „{name}“: {language}',
     pageVoice: 'Sprecheraufnahme: {name}',
     pageView: 'Kartenansicht der Einleitung',
     pageMove: 'Kameraschwenk in der Einleitung',
@@ -112,6 +114,7 @@ export const texts = {
     deleteTip: 'Diese Seite aus der Karte löschen',
     deleted: 'Die Seite „{label}“ wurde gelöscht.',
     picture: 'Bild',
+    film: 'Film',
     voiceIn: 'Sprecheraufnahme, {language}',
     uses: 'Regeln, die sie zeigen',
     usesNone:
@@ -168,9 +171,10 @@ export const texts = {
       colour: 'Textfarbe',
       colours: { ink: 'Tinte des Buchs', red: 'Rot', dimmed: 'Gedämpft' },
       insert: 'Einfügen',
-      inserts: { picture: 'Bild', voice: 'Aufnahme', view: 'Kartenansicht', move: 'Kamera' },
+      inserts: { picture: 'Bild', film: 'Film', voice: 'Aufnahme', view: 'Kartenansicht', move: 'Kamera' },
       insertTips: {
         picture: 'Ein Bild unter dem Absatz einfügen, in dem der Cursor steht',
+        film: 'Einen Film unter dem Absatz einfügen, in dem der Cursor steht. Das Buch zeigt sein Standbild mit einem Abspielzeichen, ein Klick spielt ihn ab.',
         voice: 'Eine Sprecheraufnahme unter dem Absatz einfügen, in dem der Cursor steht',
         view: 'Eine Kartenansicht unter dem Absatz einfügen, in dem der Cursor steht',
         move: 'Einen Schwenk der Spielkamera unter dem Absatz einfügen, in dem der Cursor steht',
@@ -192,6 +196,7 @@ export const texts = {
         fixed: 'Eine Rede und eine Unterschrift setzt das Buch auf seine Weise.',
         titleLook: 'Der Titel einer Seite hat im Buch nur ein Aussehen.',
         voiceConverted: 'Eine Sprecheraufnahme fügst du auf einer im Editor erstellten Seite ein.',
+        filmConverted: 'Einen Film fügst du auf einer im Editor erstellten Seite ein.',
         moveMade:
           'Auf einer im Editor erstellten Seite bewegt die Regel, die die Seite zeigt, die Kamera: Füge dort die Aktion „bewege die Kamera zum Punkt“ hinzu.',
       },
@@ -200,8 +205,17 @@ export const texts = {
       who: 'Wer spricht',
       whoPlaceholder: 'Wer spricht',
       handle: 'Zum Verschieben ziehen. Auch Alt mit Pfeil nach oben oder unten verschiebt.',
-      kinds: { picture: 'Bild', voice: 'Sprecheraufnahme', view: 'Kartenansicht', move: 'Kameraschwenk' },
+      kinds: {
+        picture: 'Bild',
+        film: 'Film',
+        voice: 'Sprecheraufnahme',
+        view: 'Kartenansicht',
+        move: 'Kameraschwenk',
+      },
+      filmNamed: 'Film: {name}',
+      playFilm: 'Film abspielen',
       pictureWaits: 'Wähle unten ein Bild',
+      filmWaits: 'Wähle unten einen Film',
       voiceWaits: 'Wähle unten eine Aufnahme',
       viewWaits: 'Wähle einen Ort auf der Karte oder unten eine Gruppe von Leuten',
       moveWaits: 'Wähle einen Ort auf der Karte oder unten eine Gruppe',
@@ -412,7 +426,7 @@ export const texts = {
     drop: 'Dateien hierher ziehen oder',
     add: 'Datei hinzufügen',
     rights:
-      'Füge nur eigene Aufnahmen hinzu oder solche unter einer freien Lizenz, die das Teilen erlaubt (zum Beispiel CC0 oder CC BY), niemals Musik oder Geräusche, an denen jemand anderes die Rechte hält.',
+      'Füge nur eigene Aufnahmen und Filme hinzu oder solche unter einer freien Lizenz, die das Teilen erlaubt (zum Beispiel CC0 oder CC BY), niemals Musik, Geräusche oder Filme, an denen jemand anderes die Rechte hält.',
     caps: {
       picture: 'Ein Bild: höchstens {size} MiB und {side} px je Seite; ein größeres wird verkleinert.',
       recording:
@@ -420,13 +434,13 @@ export const texts = {
       minimap: 'Die Minikarte lädst du nie hoch: Der Editor macht sie aus dem Gelände.',
     },
     supported:
-      'Unterstützte Dateien: Bild PNG, JPG, GIF, BMP, WEBP; Aufnahme WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+      'Unterstützte Dateien: Bild PNG, JPG, GIF, BMP, WEBP; Aufnahme WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; Film MP4, MOV, MKV, WEBM. Untertitel (SRT, VTT) fügst du in der Zeile ihres Films hinzu.',
     dismiss: 'Verstanden',
     empty: {
       title: 'Diese Karte hat noch keine Dateien',
       skirmish: 'Einem Gefecht genügt ein Kartenbild, und selbst das ist nicht nötig.',
       scenario:
-        'Hierher kommen das Kartenbild, die Bilder der Einleitungen und die Sprecheraufnahmen. Das Kartenbild fügst du auch direkt im Reiter Karte hinzu.',
+        'Hierher kommen das Kartenbild, die Bilder der Einleitungen, die Sprecheraufnahmen und die Filme. Das Kartenbild fügst du auch direkt im Reiter Karte hinzu.',
     },
     columns: { name: 'Datei', kind: 'Art', size: 'Größe', uses: 'Verwendet in' },
     nameField: 'Dateiname',
@@ -546,9 +560,70 @@ export const texts = {
     slot: {
       none: 'kein Bild',
       noRecording: 'keine Aufnahme',
+      noFilm: 'kein Film',
       unavailable: 'keine Vorschau',
       entry: '{name} · {size}',
       converting: 'Wandle um…',
+    },
+    films: {
+      budget: 'Filme: {used} von {max}',
+      budgetLabel: 'Platz, den die Filme der Karte belegen',
+      budgetTip:
+        'Filme haben neben den anderen Dateien eigenen Platz. Darüber lädt das Spiel die Karte nicht.',
+      budgetNote: 'Filme zählen nicht zum Limit der anderen Dateien.',
+      caps: 'Ein Film: MP4, MOV, MKV oder WEBM. Der Editor bringt ihn auf höchstens {width} × {height} px und speichert ihn als WebM mit höchstens {size} MiB; längere Filme bekommen eine geringere Qualität. Die Lautstärke gleicht er wie bei Musik an.',
+      waiting: 'Wartet auf die Umwandlung…',
+      progress: '{step}… {percent} %',
+      steps: {
+        level: 'Messe die Lautstärke',
+        encode: 'Wandle um',
+        encodeAgain: 'Wandle noch einmal um, kleiner',
+        poster: 'Erstelle ein Standbild',
+      },
+      cancel: 'Abbrechen',
+      cancelTip: 'Die Umwandlung dieses Films abbrechen. Nichts kommt in die Karte.',
+      posterNeeded:
+        'Dieser Computer konnte dem Film kein Standbild entnehmen. Wähle ein Bild, das der Spieler sieht, bevor der Film läuft.',
+      posterChoose: 'Bild wählen',
+      posterDrop: 'Film weglassen',
+      watch: 'Ansehen',
+      subtitles: 'Untertitel, eine SRT- oder VTT-Datei je Sprache der Karte',
+      subtitlesNone: 'keine',
+      subtitlesAdd: 'Untertitel hinzufügen',
+      subtitlesReplace: 'Ersetzen',
+      subtitlesRemove: 'Entfernen',
+      subtitlesAddTip: 'Wähle eine SRT- oder VTT-Datei mit den Untertiteln in dieser Sprache: {language}',
+      roomBehind:
+        'Filme, die nicht hineinpassen, bleiben zurück: {names}. Wer die Karte vom Raum erhält, sieht sie nicht.',
+      toasts: {
+        converted: 'Der Film „{name}“ wurde als WebM gespeichert: {width} × {height} px, {length}, {size}.',
+        kept: 'Der Film „{name}“ hatte schon das Format der Karte und wurde unverändert übernommen: {size}.',
+        subtitles: {
+          one: 'Untertitel für „{name}“ ({language}) aus „{file}“: {count} Zeile.',
+          few: 'Untertitel für „{name}“ ({language}) aus „{file}“: {count} Zeilen.',
+          many: 'Untertitel für „{name}“ ({language}) aus „{file}“: {count} Zeilen.',
+        },
+        subtitlesRemoved: 'Die Untertitel von „{name}“ wurden entfernt: {language}.',
+      },
+      refusals: {
+        notFilm: 'Der Editor kann den Film „{name}“ nicht lesen. Speichere ihn als MP4 (H.264) oder WebM.',
+        noPicture: 'Die Datei „{name}“ hat kein Bild, ist also kein Film. Hierher passt nur ein Film.',
+        pictureCodec:
+          'Dieser Computer kann das Bild von „{name}“ nicht lesen ({codec}). Speichere den Film als MP4 mit H.264-Video.',
+        soundCodec:
+          'Dieser Computer kann den Ton von „{name}“ nicht lesen ({codec}). Speichere den Film mit AAC- oder Opus-Ton.',
+        truncated:
+          'Der Film „{name}“ scheint abgeschnitten oder beschädigt. Speichere ihn noch einmal in dem Programm, in dem er entstanden ist.',
+        long: 'Der Film „{name}“ dauert {length}, ein Film darf höchstens etwa {max} dauern. Kürze ihn oder teile ihn auf.',
+        noEncoder:
+          'Dieser Browser kann Filme nicht im Format der Karte (VP9) speichern. Füge den Film in der Desktop-Version des Spiels hinzu oder in Chrome oder Edge.',
+        failed: 'Der Film „{name}“ ließ sich nicht umwandeln. Versuche es noch einmal.',
+        subtitlesTooBig: 'Die Untertitel „{name}“ haben {size}, Untertitel dürfen höchstens {max} haben.',
+        subtitlesNoLines:
+          'Die Datei „{name}“ enthält keine Untertitelzeile mit Zeitangabe. Prüfe, ob es eine SRT- oder VTT-Datei ist.',
+        subtitlesHere:
+          'Die Datei „{name}“ enthält Untertitel. Füge sie in der Zeile ihres Films hinzu, bei der Sprache, in der sie geschrieben sind.',
+      },
     },
   },
   table: {

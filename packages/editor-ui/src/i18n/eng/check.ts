@@ -250,6 +250,11 @@ export const check = {
         many: '{count} files of the map are used nowhere and still count towards the file limit.',
       },
       writeDescription: 'Add a short description of the map for the map list.',
+      filmsStayBehind: {
+        one: '{count} film does not fit in what a multiplayer room can send: players who get the map from the room play without it.',
+        few: '{count} films do not fit in what a multiplayer room can send: players who get the map from the room play without them.',
+        many: '{count} films do not fit in what a multiplayer room can send: players who get the map from the room play without them.',
+      },
       missingTranslations: {
         one: '{count} text is missing {language}: the player sees it {fallback}.',
         few: '{count} texts are missing {language}: the player sees them {fallback}.',

@@ -945,7 +945,7 @@ export const rules = {
         on: 'apri la porta del giocatore {seat} nel punto {point}',
         off: 'chiudi la porta del giocatore {seat} nel punto {point}',
       },
-      endMapWithFilm: 'termina la mappa e riproduci il filmato {film}',
+      endMapWithFilm: 'termina la mappa e riproduci il filmato finale della campagna {film}',
       setSeatPeopleBehavior: {
         on: 'le persone che il giocatore {seat} ha ora sulla mappa ricevono il comportamento: {behavior}',
         off: 'le persone che il giocatore {seat} ha ora sulla mappa perdono il comportamento: {behavior}',
@@ -1510,7 +1510,7 @@ export const rules = {
         setRuleVisible: 'mostra nascondi obiettivo',
         playSound: 'suono audio registrazione voce file corno',
         playMusic: 'musica canzone colonna sonora brano una volta ripetizione',
-        playVideo: 'video clip sequenza intro outro guarda',
+        playVideo: 'filmato film video clip sequenza intro outro guarda',
         removeObject: 'apri passaggio masso rimuovi',
         transferGroup: 'passa tradimento',
         setWeather: 'meteo pioggia neve',

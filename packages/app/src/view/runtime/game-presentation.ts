@@ -1,4 +1,6 @@
 import type { SoundDriver } from '@open-northland/audio';
+import { followPageFocus } from '@open-northland/client-shell/page/sound-background';
+import { startSound } from '@open-northland/client-shell/page/sound-start';
 import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { loadMusicManifest } from '@open-northland/content/audio/music';
 import { createSoundDriver } from '@open-northland/content/audio/sound-driver';
@@ -15,8 +17,6 @@ import { diag } from '@open-northland/platform/log';
 import type { WorldRenderer } from '@open-northland/render';
 import { presentationPack } from '../../presentation/pack.js';
 import type { MapSoundtrack } from '../script/music.js';
-import { followPageFocus } from '../sound-background.js';
-import { startSound } from '../sound-start.js';
 import { gameSoundEnabled } from './game-settings.js';
 
 /** Hand the driver the map's recordings, then its music and the rendered-music manifest, after which

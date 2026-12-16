@@ -43,7 +43,8 @@ import {
   type TributeId,
   tintColour,
 } from '@open-northland/map-format';
-import { element, write } from '@open-northland/ui/parts/dom';
+import { button, element, setAttribute, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
+import type { FilmPreview } from '../../../controls/film-preview.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
 import { revealWithin } from '../../../controls/scroll.js';
@@ -63,6 +64,7 @@ import {
   type GameSoundPlayer,
   type PreviewButtons,
 } from '../../../shell/game-sound.js';
+import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { tintName, tintSwatches } from '../../../tints/tint-effect.js';
 import { FALLBACK_SAMPLE } from '../../../tints/tint-palette.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
@@ -119,6 +121,8 @@ export interface SlotMenuDeps {
   readonly area: () => HTMLElement;
   /** The player a sound's list plays its entries through. */
   readonly sounds: GameSoundPlayer;
+  /** Plays a film of a film's list in a window. */
+  readonly filmPreview: FilmPreview;
   /** Paints the picture of a building's look, which a building's list shows. */
   readonly housePicture: HousePicture;
   /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
@@ -281,6 +285,22 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     return true;
   }
 
+  /** The button beside a film of a film's list, which plays it in a window. */
+  const watchButton = (id: string, name: string) => (): HTMLElement => {
+    const control = button('on-medallion editor-preview', SHELL_GLYPH.play);
+    const label = formatMessage(slots.watchFilm, { name });
+    const held = model.meta.assets.find(
+      (asset) => asset.id === id && model.assetFiles.get(asset.id) !== undefined,
+    );
+    setAttribute(control, 'aria-label', label);
+    setDisabled(control, held === undefined);
+    setTip(control, held === undefined ? words.texts.files.noBytes : label);
+    control.addEventListener('click', () => {
+      if (held !== undefined) deps.filmPreview.play(held.id, name);
+    });
+    return control;
+  };
+
   /** The list of a list kind, its chosen entry the one the slot holds; an entry that sounds, a sound,
    *  a recording or a music piece, with a play button and, under the list, the line that says a sound
    *  could not play. */
@@ -308,6 +328,9 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           : { picture: (image: HTMLImageElement) => deps.housePicture(image, house, CHOICE_ART_PX) }),
         chosen: holds(entry),
         pick: () => editing.put({ [target.field]: entry.value, ...entry.with }),
+        ...(pick.kind === 'mapFilm' && typeof entry.value === 'string'
+          ? { beside: watchButton(entry.value, entry.label) }
+          : {}),
         ...(played === null || sound === null
           ? {}
           : {
@@ -343,7 +366,12 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     if (pick.kind === 'rule') list.classList.add('editor-choices--stacked');
     // A list of recordings the map has none of yet says where they are added.
     const recorded = entries.some((entry) => soundOf(pick.kind, entry.value)?.kind === 'recording');
-    const hint = SOUNDING_PICKS.has(pick.kind) && !recorded ? [noteLine(slots.addRecordings)] : [];
+    const hint =
+      SOUNDING_PICKS.has(pick.kind) && !recorded
+        ? [noteLine(slots.addRecordings)]
+        : pick.kind === 'mapFilm' && entries.length === 0
+          ? [noteLine(slots.addFilms)]
+          : [];
     return played === null ? [list, ...hint] : [list, ...hint, failed];
   };
 

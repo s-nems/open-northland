@@ -1,6 +1,7 @@
 import { lobbySeatNumber } from '@open-northland/content/map/refusal-text';
 import { STAGES, type StageId } from '@open-northland/editor/model';
 import { formatMessage } from '@open-northland/i18n';
+import { MAX_MAP_FILM_BYTES } from '@open-northland/map-format';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { searchWords } from '@open-northland/ui/parts/name-search';
 import { createSearchField } from '../controls/search-field.js';
@@ -50,6 +51,8 @@ import { KEPT_AUTO_VERSIONS } from '../versions/store.js';
 import { ACTUAL_SIZE_KEY, EDITOR_ZOOM_RANGE, ZOOM_IN_KEYS, ZOOM_OUT_KEYS } from '../view/camera.js';
 import './help.css';
 
+/** Bytes in the MiB the help counts a map's space for films in. */
+const MIB = 1024 * 1024;
 /** A zoom scale as the help prints it, in percent. */
 const PERCENT = 100;
 const CTRL = 'Ctrl';
@@ -72,6 +75,7 @@ const NOTES = [
   'once',
   'clock',
   'balance',
+  'films',
   'clipboard',
   'mac',
 ] as const;
@@ -307,6 +311,7 @@ export function fillHelp(
     versions: words.versions.open,
     kept: KEPT_AUTO_VERSIONS,
     showFolder: words.library.action.showFolder,
+    filmSpace: MAX_MAP_FILM_BYTES / MIB,
   };
   for (const note of NOTES) {
     if (!desktop && DESKTOP_NOTES.has(note)) continue;

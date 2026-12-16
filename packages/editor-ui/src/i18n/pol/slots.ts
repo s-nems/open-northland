@@ -87,6 +87,8 @@ export const slots = {
     'Mapy podrzędne działają tylko w grze jednoosobowej. Inną mapę podaje się numerem kampanii i numerem mapy.',
   pair: { campaign: 'Kampania', mission: 'Mapa' },
   sizes: 'rozmiar od 0 do {largest}',
+  addFilms: 'Mapa nie ma jeszcze filmów. Film dodasz w „Teksty i pliki” → „Pliki”.',
+  watchFilm: 'Obejrzyj film „{name}”',
   addRecordings: 'Własne nagrania dodasz w „Teksty i pliki” → „Pliki”.',
   soundSilent: 'W grze ten dźwięk jest cichy: dane nie dają mu nagrania.',
   mapOnly: 'tylko mapa',

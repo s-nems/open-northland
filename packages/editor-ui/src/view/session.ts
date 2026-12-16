@@ -1,10 +1,12 @@
 import { desktopEditorAgent } from '@open-northland/client-shell/page/editor-agent';
 import { holdDocument, replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import { holdEditorPlace } from '@open-northland/client-shell/update/watcher';
+import { workerEnvelopes } from '@open-northland/content/transfer/index';
 import {
   type CheckContent,
   type ConversionNotes,
   conversionCheck,
+  filmsInRoom,
   type GroundContent,
   headquartersKeys,
   housesInWater,
@@ -27,6 +29,9 @@ import { copyStamp, type OpenedMap, saveStamp } from '../save/open.js';
 import { keepLibrary } from '../save/persist.js';
 import { createMapSaver, type MapSaver, workerSaveLink } from '../save/saver.js';
 import { createObjectClipboard, type ObjectClipboard } from '../stages/objects/select/clipboard.js';
+import { createRoomSize, type RoomSize } from '../stages/texts/files/room-size.js';
+import { createFilmConverter } from '../uploads/film/converter.js';
+import { createFilmJobs, type FilmJobs } from '../uploads/film/jobs.js';
 import { createOpenMapVersions, type OpenMapVersions, pageMapVersionStore } from '../versions/open-map.js';
 import { settlingHistory } from './bridge.js';
 import { installEditorDebugHandle, type UnitsDrawnAt } from './debug-handle.js';
@@ -69,6 +74,10 @@ export interface EditorSession {
   readonly regionClipboard: RegionClipboard;
   /** The objects „Zaznacz” of Obiekty copied, the tab's, which outlasts the session. */
   readonly objectClipboard: ObjectClipboard;
+  /** The films that convert, which outlast a view and end with the session. */
+  readonly films: FilmJobs;
+  /** What a room sends a joining player, which „Pliki” shows and the check reads. */
+  readonly room: RoomSize;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
   /** The titles a copy keeps clear of: every map the game lists and every map in the editor's bin. */
@@ -116,6 +125,8 @@ export function openEditorSession(
     copyTitle(title, await listedTitles());
   /** Made by the first view, with the content it loaded. */
   let problems: MapProblems | null = null;
+  const films = createFilmJobs(createFilmConverter());
+  const room = createRoomSize(model, workerEnvelopes());
   const saver = createMapSaver({
     model,
     stored,
@@ -224,7 +235,12 @@ export function openEditorSession(
       problems ??= createMapProblems({
         model,
         history,
-        checks: [...mapChecks(model, content), ...(conversion === null ? [] : [conversionCheck(conversion)])],
+        checks: [
+          ...mapChecks(model, content),
+          filmsInRoom(() => room.leftBehind()),
+          ...(conversion === null ? [] : [conversionCheck(conversion)]),
+        ],
+        measures: room,
         game: createGameStageCheck(
           model,
           {
@@ -242,6 +258,8 @@ export function openEditorSession(
     versions,
     regionClipboard: tabClipboard,
     objectClipboard: tabObjectClipboard,
+    films,
+    room,
     revision,
     takenTitles: listedTitles,
     show(next) {
@@ -267,6 +285,8 @@ export function openEditorSession(
       stopFollowingSaves();
       releaseUpdatePlace();
       problems?.dispose();
+      films.dispose();
+      room.dispose();
       versions.dispose();
       saver.dispose();
       library.dispose();

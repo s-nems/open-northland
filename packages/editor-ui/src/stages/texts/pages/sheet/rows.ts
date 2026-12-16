@@ -28,13 +28,13 @@ import {
 
 type TextsWords = EditorMessages['texts'];
 
-/** A picture, a recording or a map view the toolbar added, waiting for its file or what it shows
- *  before the block at `at`. */
+/** A picture, a film, a recording or a map view the toolbar added, waiting for its file or what it
+ *  shows before the block at `at`. */
 export interface PendingObject {
   /** The page it waits on. */
   readonly page: string;
   readonly at: number;
-  readonly kind: 'picture' | 'voice' | 'view' | 'move';
+  readonly kind: 'picture' | 'film' | 'voice' | 'view' | 'move';
 }
 
 /** The key of the row that waits for its file. */
@@ -52,8 +52,8 @@ export type RowTarget =
       readonly at: number | null;
       readonly cells: Readonly<Partial<Record<Language, number>>>;
     }
-  /** A picture or a recording, or one waiting for its file. */
-  | { readonly kind: 'file'; readonly at: number; readonly adds: boolean }
+  /** A picture, a film or a recording, or one waiting for its file. */
+  | { readonly kind: 'file'; readonly at: number; readonly adds: boolean; readonly film: boolean }
   /** A map view, or one waiting for what it shows. */
   | { readonly kind: 'view'; readonly at: number; readonly adds: boolean }
   /** A converted page's move of the game's view, or one waiting for where it goes. */
@@ -101,6 +101,15 @@ export type SheetObject =
       /** The picture's own size in px, null while it waits for its file. */
       readonly size: { readonly width: number; readonly height: number } | null;
       readonly slot: FileSlotView;
+    }
+  /** A film, which the book shows as its poster with a play mark. */
+  | {
+      readonly kind: 'film';
+      /** The poster's own size in px, null while it waits for its file. */
+      readonly size: { readonly width: number; readonly height: number } | null;
+      readonly slot: FileSlotView;
+      /** The film's name among the map's files, null without one. */
+      readonly name: string | null;
     }
   | { readonly kind: 'voice'; readonly slots: readonly SheetVoiceSlot[] }
   | {
@@ -197,15 +206,16 @@ export interface SheetRowsDeps {
   readonly groupName: (group: Group) => string;
 }
 
-/** Where a slot of block `at` of `row` uploads into, read in `lead`. */
+/** Where a slot of block `at` of `row` uploads into, read in `lead`: a film block's for `film`. */
 export function slotPlace(
   row: PageRow,
   lead: Language,
   at: number,
   adds: boolean,
   language: Language | null,
+  film = false,
 ): PageSlotPlace {
-  return { kind: 'page', subMap: row.subMap, page: row.id, at, lead, adds, language };
+  return { kind: 'page', subMap: row.subMap, page: row.id, at, lead, adds, language, film };
 }
 
 /** Collects rows top down, each taking the empty lines read since the last. */
@@ -245,10 +255,13 @@ export function pendingRow(
   pending: PendingObject,
   shown: readonly Language[],
 ): Ungapped {
-  const place = (language: Language | null) => slotPlace(row, lead, pending.at, true, language);
+  const film = pending.kind === 'film';
+  const place = (language: Language | null) => slotPlace(row, lead, pending.at, true, language, film);
   const base = { key: PENDING_KEY, at: pending.at, pending: true, block: null };
   if (pending.kind === 'view') return { ...base, ...viewObject(deps, row.subMap, null) };
   if (pending.kind === 'move') return { ...base, ...moveObject(deps, row.subMap, null) };
+  if (film)
+    return { ...base, kind: 'film', size: null, slot: deps.files.view(null, place(null)), name: null };
   return pending.kind === 'picture'
     ? { ...base, kind: 'picture', size: null, slot: deps.files.view(null, place(null)) }
     : {
@@ -282,13 +295,46 @@ export function pictureRow(
   };
 }
 
+/** A film's row: the film the map lists under `asset`, drawn as the book draws it, by its poster. */
+export function filmRow(
+  deps: SheetRowsDeps,
+  key: string,
+  at: number,
+  asset: AssetId,
+  place: PageSlotPlace,
+): Ungapped {
+  const listed = deps.model.meta.assets.find((each) => each.id === asset);
+  const film = listed?.type === 'video/webm' ? listed : null;
+  const shown = deps.model.meta.assets.find((each) => each.id === film?.poster);
+  const poster = shown !== undefined && isPictureAsset(shown) ? shown : null;
+  return {
+    key,
+    at,
+    pending: false,
+    kind: 'film',
+    size: poster === null ? null : { width: poster.width, height: poster.height },
+    slot: deps.files.view(asset, place),
+    name: film === null ? null : deps.files.name(asset),
+    block:
+      film === null || poster === null
+        ? null
+        : {
+            kind: 'picture',
+            file: bookPictureFile(poster),
+            width: poster.width,
+            height: poster.height,
+            film: film.id,
+          },
+  };
+}
+
 /** The place of the first block of `page` that shows or plays `use`'s file: among an editor page's
  *  blocks, or among a converted page's blocks in `lead`; null where none does. */
 export function fileBlockAt(page: Page, use: PageFileUse, lead: Language | null): number | null {
   if ('layout' in page) {
     const at = page.layout.findIndex((block) =>
       use.language === null
-        ? block.kind === 'picture' && block.asset === use.asset
+        ? (block.kind === 'picture' || block.kind === 'film') && block.asset === use.asset
         : block.kind === 'voice' && block.assets[use.language] === use.asset,
     );
     return at < 0 ? null : at;

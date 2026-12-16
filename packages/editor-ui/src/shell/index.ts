@@ -1,7 +1,6 @@
 import type { EditorReturn } from '@open-northland/client-shell/address/editor-address';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { localizedMapText } from '@open-northland/content/map/strings';
-import { workerEnvelopes } from '@open-northland/content/transfer/index';
 import type { SubMapId } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
@@ -38,6 +37,7 @@ import { createExportFoot } from '../check/export-foot.js';
 import type { MapProblems } from '../check/problems.js';
 import { editorSeats, rowScope, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
+import { createFilmPreview } from '../controls/film-preview.js';
 import { createToasts } from '../controls/toast.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
@@ -67,12 +67,14 @@ import type { FlowPresence } from '../stages/rules/flow/window.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import type { GroundPlay } from '../stages/terrain/ground-play.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
+import type { RoomSize } from '../stages/texts/files/room-size.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createSubMapActions } from '../sub-maps/actions.js';
 import { createMapsMenu } from '../sub-maps/menu.js';
 import type { PlayerChoices } from '../units/choices.js';
 import type { Clothing } from '../units/clothing.js';
 import { createUploadConverter } from '../uploads/convert.js';
+import type { FilmJobs } from '../uploads/film/jobs.js';
 import type { OpenMapVersions } from '../versions/open-map.js';
 import { createVersionsPanel } from '../versions/panel.js';
 import type { GroundArt } from '../view/ground-art.js';
@@ -191,6 +193,10 @@ export interface EditorShellDeps {
   readonly regionClipboard: RegionClipboard;
   /** The objects copied in Obiekty, which another map pastes too. */
   readonly objectClipboard: ObjectClipboard;
+  /** The films the session converts. */
+  readonly films: FilmJobs;
+  /** What a room sends a joining player. */
+  readonly room: RoomSize;
   /** The map's problems, which the Check stage lists. */
   readonly problems: MapProblems;
   /** The editor world as the view now shows it. */
@@ -521,6 +527,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     clips: (sound) => soundClips.get(sound) ?? [],
     recordings: (asset) => deps.model.assetFiles.get(asset),
   });
+  const filmPreview = createFilmPreview({
+    model: deps.model,
+    scale: () => root.currentScale(),
+    language: currentLocale,
+  });
   const rules = createRulesStage({
     words,
     model: deps.model,
@@ -540,6 +551,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openRuleIn: (subMap, rule) => showScope(subMap, null, { kind: 'rule', rule }),
     scale: () => root.currentScale(),
     sounds,
+    filmPreview,
     housePicture: deps.objects.housePicture,
     trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
     map: mapOver(overlays.marks),
@@ -621,7 +633,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     release: () => armed.release(),
     toast: (text, action) => toasts.show(text, action),
     uploads: createUploadConverter(),
-    envelopes: workerEnvelopes(),
+    films: deps.films,
+    filmPreview,
+    room: deps.room,
     sounds,
     maps: deps.ruleMaps,
   });
@@ -1356,6 +1370,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       texts.dispose();
       objects.dispose();
       sounds.dispose();
+      filmPreview.dispose();
       players.dispose();
       armed.dispose();
       // Last of what draws on the map: a stage or an armed tool ending a stroke draws its outline.

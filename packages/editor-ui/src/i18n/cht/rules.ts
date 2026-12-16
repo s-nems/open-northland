@@ -777,7 +777,7 @@ export const rules = {
         on: '開啟玩家 {seat} 位於點 {point} 的柵門',
         off: '關閉玩家 {seat} 位於點 {point} 的柵門',
       },
-      endMapWithFilm: '結束本地圖並播放影片 {film}',
+      endMapWithFilm: '結束本地圖並播放戰役結尾影片 {film}',
       setSeatPeopleBehavior: {
         on: '玩家 {seat} 目前在地圖上的人獲得行為：{behavior}',
         off: '玩家 {seat} 目前在地圖上的人失去行為：{behavior}',
@@ -1281,7 +1281,7 @@ export const rules = {
         setRuleVisible: '顯示 隱藏 目標',
         playSound: '聲音 音訊 錄音 語音 檔案 號角',
         playMusic: '音樂 歌曲 配樂 曲目 一遍 循環',
-        playVideo: '短片 片頭 片尾 動畫 觀看',
+        playVideo: '影片 視頻 電影 短片 片頭 片尾 動畫 觀看',
         removeObject: '開啟 通道 巨石 移除',
         transferGroup: '投靠 背叛',
         setWeather: '天氣 下雨 下雪',

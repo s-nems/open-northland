@@ -23,6 +23,8 @@ type ObjectEvents = Pick<
   | 'pickPlace'
   | 'remove'
   | 'toggle'
+  | 'watch'
+  | 'films'
   | 'openFile'
   | 'showOnMap'
   | 'openRule'
@@ -106,6 +108,8 @@ export function createSheetParts(
       pickPlace: () => events.pickPlace(key()),
       remove: () => events.remove([key()]),
       toggle: events.toggle,
+      watch: events.watch,
+      films: events.films,
       openFile: events.openFile,
       showOnMap: events.showOnMap,
       openRule: events.openRule,

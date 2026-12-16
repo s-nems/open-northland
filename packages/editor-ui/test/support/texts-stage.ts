@@ -4,10 +4,12 @@ import { type EditorDocument, type MapModel, openMapModel } from '@open-northlan
 import type { MapDocuments, PictureType, RecordingProfile } from '@open-northland/map-format';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../editor/test/fixtures/texts.js';
+import type { FilmPreview } from '../../src/controls/film-preview.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
 import type { MapChoice } from '../../src/reading/map-choices.js';
 import type { GameSoundPlayer } from '../../src/shell/game-sound.js';
 import type { MapPick } from '../../src/shell/map/armed.js';
+import { createRoomSize } from '../../src/stages/texts/files/room-size.js';
 import {
   createTextsStage,
   type RuleOpening,
@@ -15,6 +17,9 @@ import {
   type TextsStage,
 } from '../../src/stages/texts/stage.js';
 import type { UploadConverter, UploadOutcome } from '../../src/uploads/convert.js';
+import type { FilmConversion, FilmConverter } from '../../src/uploads/film/converter.js';
+import { createFilmJobs } from '../../src/uploads/film/jobs.js';
+import type { FilmOutcome, FilmStep } from '../../src/uploads/film/protocol.js';
 import { testSoundPlayer } from './game-sounds.js';
 
 /** Design px the table's view is tall: every row of the fixture fits. */
@@ -64,6 +69,8 @@ export interface OpenedTexts {
   readonly picks: readonly MapPick[];
   /** The pick the map waits on now, null once it landed, was cancelled or was released. */
   readonly armed: () => MapPick | null;
+  /** Each film the stage played, by id and title. */
+  readonly watched: readonly { readonly id: string; readonly title: string }[];
 }
 
 /** A converter for tests no upload reaches. */
@@ -86,6 +93,61 @@ export function fakeUploads() {
   };
   return { answers, converter, profiles };
 }
+
+/** A film converter for tests no film reaches. */
+export const NO_FILMS: FilmConverter = {
+  convert: () => Promise.reject(new Error('no film in this test')),
+  dispose: () => {},
+};
+
+/** A film converter that answers each film by its file's name, as the test sets it in `answers`;
+ *  `progress` moves the conversion of a name on, and `cancelled` names the conversions aborted. */
+export function fakeFilms() {
+  const answers = new Map<string, Promise<FilmOutcome>>();
+  const conversions = new Map<string, FilmConversion | undefined>();
+  const cancelled: string[] = [];
+  const converter: FilmConverter = {
+    convert: (file, conversion) => {
+      const name = file instanceof File ? file.name : '';
+      conversions.set(name, conversion);
+      conversion?.signal?.addEventListener('abort', () => cancelled.push(name));
+      return answers.get(name) ?? Promise.reject(new Error(`no answer for ${name}`));
+    },
+    dispose: () => {},
+  };
+  const progress = (name: string, step: FilmStep, share: number): void =>
+    conversions.get(name)?.onProgress?.(step, share);
+  return { answers, converter, progress, cancelled };
+}
+
+/** A converted film of `bytes` bytes, kept as uploaded, with a picture of `width` by `height` px as
+ *  its poster, or none for `noPoster`. */
+export const film = (
+  bytes: number,
+  poster: { readonly width: number; readonly height: number } | 'noPoster' = { width: 64, height: 36 },
+): FilmOutcome => {
+  const converted = {
+    bytes: new Uint8Array(bytes).fill(bytes % 251),
+    width: 854,
+    height: 480,
+    seconds: 12,
+    sound: true,
+    kept: false,
+  };
+  if (poster === 'noPoster') return { kind: 'noPoster', film: converted };
+  return {
+    kind: 'converted',
+    film: converted,
+    poster: {
+      kind: 'picture',
+      type: 'image/png',
+      bytes: new Uint8Array([poster.width, poster.height, 7]),
+      width: poster.width,
+      height: poster.height,
+      source: poster,
+    },
+  };
+};
 
 /** A converted picture of `width` by `height` px, scaled from `source`, stored as `type`. */
 export const picture = (
@@ -135,6 +197,7 @@ export async function openTextsStage(
   uploads: UploadConverter = NO_UPLOADS,
   sounds: GameSoundPlayer = testSoundPlayer(),
   maps: readonly MapChoice[] = [],
+  films: FilmConverter = NO_FILMS,
 ): Promise<OpenedTexts> {
   const words = await loadEditorMessages('pol');
   const model = openMapModel(documents);
@@ -146,6 +209,14 @@ export async function openTextsStage(
   const openedPlayers: number[] = [];
   const toasts: string[] = [];
   const picks: MapPick[] = [];
+  const watched: { id: string; title: string }[] = [];
+  const filmPreview: FilmPreview = {
+    play: (id, title) => {
+      watched.push({ id, title });
+      return true;
+    },
+    dispose: () => {},
+  };
   let armed: MapPick | null = null;
   // As the shell's armed map: arming again cancels the pick before, and a pick that does not stay ends
   // as it lands.
@@ -191,7 +262,9 @@ export async function openTextsStage(
     openPlayer: (seat) => openedPlayers.push(seat),
     toast: (text) => toasts.push(text),
     uploads,
-    envelopes: IN_THREAD_ENVELOPES,
+    films: createFilmJobs(films),
+    filmPreview,
+    room: createRoomSize(model, IN_THREAD_ENVELOPES),
     sounds,
     maps,
   });
@@ -211,6 +284,7 @@ export async function openTextsStage(
     toasts,
     picks,
     armed: () => armed,
+    watched,
   };
 }
 

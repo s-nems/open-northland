@@ -3,6 +3,7 @@ import type { MoveTarget } from '@open-northland/editor/texts';
 import type { PageView } from '@open-northland/map-format';
 import { element, setChildren, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/index.js';
+import type { SlotFilms } from '../../files/slot.js';
 import type { FileWordsContext } from '../../files/words.js';
 import type { CellMode, CellPart } from './cell.js';
 import { handleSheetKeys } from './keyboard.js';
@@ -48,6 +49,9 @@ export interface SheetEvents {
   /** Arm the map for the place the map view of row `key` shows or its move goes to. */
   pickPlace(key: string): void;
   toggle(id: AssetId): void;
+  /** Plays a film in a window. */
+  watch(id: AssetId): void;
+  readonly films: SlotFilms;
   openFile(id: AssetId): void;
   readonly showOnMap: SheetShowOnMap;
   openRule(from: HTMLElement): void;

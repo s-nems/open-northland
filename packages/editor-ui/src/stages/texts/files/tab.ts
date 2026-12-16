@@ -1,4 +1,4 @@
-import type { AssetId } from '@open-northland/data';
+import type { AssetId, Language } from '@open-northland/data';
 import type { AssetUse } from '@open-northland/editor/assets';
 import type { EditorDocument } from '@open-northland/editor/model';
 import { countText, formatMessage } from '@open-northland/i18n';
@@ -19,6 +19,20 @@ import { createFlash } from '../../../controls/flash.js';
 import { noteLine } from '../../../controls/note.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
+import {
+  cancelButton,
+  createFilmJobRow,
+  FILM_ACCEPT,
+  type FilmJobView,
+  type FilmRowEvents,
+  posterWaitRow,
+  progressLine,
+  SUBTITLES_ACCEPT,
+  type SubtitlesLine,
+  subtitlesRow,
+} from './film-rows.js';
+import type { PosterWait } from './film-uploads.js';
+import { lengthText } from './film-words.js';
 import type { RoomSizeState } from './room-size.js';
 import type { PendingUpload } from './session.js';
 import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
@@ -28,7 +42,7 @@ import './files.css';
 const KIND_GLYPH: Readonly<Record<AssetKind, string>> = {
   picture: SHELL_GLYPH.picture,
   recording: SHELL_GLYPH.sound,
-  film: SHELL_GLYPH.play,
+  film: SHELL_GLYPH.film,
   subtitles: SHELL_GLYPH.alignLeft,
 };
 
@@ -43,7 +57,9 @@ const RECORDING_TYPES = ['audio/*', '.wav', '.mp3', '.m4a', '.flac', '.ogg', '.o
 export const UPLOAD_ACCEPT = {
   picture: PICTURE_TYPES.join(','),
   recording: RECORDING_TYPES.join(','),
-  any: [...PICTURE_TYPES, ...RECORDING_TYPES].join(','),
+  film: FILM_ACCEPT,
+  subtitles: SUBTITLES_ACCEPT,
+  any: [...PICTURE_TYPES, ...RECORDING_TYPES, FILM_ACCEPT].join(','),
 } as const;
 
 /** One file of the map as the table lists it. */
@@ -64,6 +80,14 @@ export interface FileRow {
   readonly held: boolean;
   /** A replacement for it still converts. */
   readonly replacing: boolean;
+  /** A film that converts to take its place: the job and its step in words. */
+  readonly progress: { readonly key: number; readonly text: string } | null;
+  /** A film's poster, its length in seconds where its bytes tell it, and its subtitles. */
+  readonly film: {
+    readonly poster: AssetId;
+    readonly seconds: number | null;
+    readonly subtitles: readonly SubtitlesLine[];
+  } | null;
   /** Why a replacement for it was refused. */
   readonly refusal: string | null;
 }
@@ -76,22 +100,49 @@ export interface FilesTabView {
     readonly count: number;
     readonly maxCount: number;
   };
-  /** What a room sends a joining player, against the relay's limit, and the name of a listed file
-   *  the editor lacks, for which the room sends the documents alone. */
-  readonly room: { readonly size: RoomSizeState; readonly maxBytes: number; readonly missing: string | null };
+  /** The bytes the films hold against their own cap; null while the map has none and none converts. */
+  readonly films: { readonly bytes: number; readonly maxBytes: number } | null;
+  /** What a room sends a joining player, films that travel included, against the relay's limit; the
+   *  name of a listed file the editor lacks, for which the room sends the documents alone; and the
+   *  films that stay behind. */
+  readonly room: {
+    readonly size: RoomSizeState;
+    readonly maxBytes: number;
+    readonly missing: string | null;
+    readonly behind: readonly string[];
+  };
   readonly rows: readonly FileRow[];
   readonly pending: readonly PendingUpload[];
+  /** The films that convert for the list. */
+  readonly filmJobs: readonly FilmJobView[];
+  /** The films that wait for a picture to show before they play. */
+  readonly posterWaits: readonly PosterWait[];
   /** The refusals of the last batch shown under the drop area. */
   readonly refusals: readonly string[];
   readonly playing: AssetId | null;
-  /** The caps a picture and a recording keep, for the drop area's lines. */
-  readonly caps: { readonly picture: number; readonly side: number; readonly recording: number };
+  /** The caps a picture, a recording and a film keep, for the drop area's lines. */
+  readonly caps: {
+    readonly picture: number;
+    readonly side: number;
+    readonly recording: number;
+    readonly film: number;
+    readonly filmSides: { readonly width: number; readonly height: number };
+  };
 }
 
 export interface FilesTabEvents {
   add(files: readonly File[]): void;
   dismiss(): void;
   preview(row: FileRow): void;
+  /** Plays a film in a window. */
+  watch(row: FileRow): void;
+  /** Stops the film that converts under `key`. */
+  cancelFilm(key: number): void;
+  /** Takes `file` as the poster of the film that waits under `key`. */
+  poster(key: number, file: File): void;
+  dropPoster(key: number): void;
+  /** Gives `row`'s film the subtitles of `file` in `language`, or takes them off for null. */
+  subtitles(row: FileRow, language: Language, file: File | null): void;
   play(id: AssetId): void;
   stop(): void;
   rename(row: FileRow, label: string): void;
@@ -137,8 +188,12 @@ interface MeterView {
 }
 
 /** A bar that fills plain, striped gold from `BUDGET_WARN_SHARE` and striped red at its limit. */
-function createMeter(): { readonly root: HTMLElement; show(view: MeterView): void } {
+function createMeter(meter: 'files' | 'films' | 'room'): {
+  readonly root: HTMLElement;
+  show(view: MeterView): void;
+} {
   const root = element('div', 'editor-files__budget');
+  root.dataset.meter = meter;
   const line = element('p', 'editor-files__budgetline');
   const bar = element('div', 'editor-files__bar');
   bar.setAttribute('role', 'progressbar');
@@ -170,8 +225,9 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const box = element('div', 'editor-files__box');
   root.append(box);
 
-  const budget = createMeter();
-  const room = createMeter();
+  const budget = createMeter('files');
+  const filmBudget = createMeter('films');
+  const room = createMeter('room');
 
   const filePicker = (multiple: boolean, picked: (files: readonly File[]) => void): HTMLInputElement => {
     const input = element('input', '');
@@ -192,6 +248,39 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     if (file !== undefined && replacing !== null) events.replace(replacing, file);
     replacing = null;
   });
+  /** The film waiting for a poster, and the film and language subtitles are picked for. */
+  let posterFor: number | null = null;
+  const posterPicker = filePicker(false, ([file]) => {
+    if (file !== undefined && posterFor !== null) events.poster(posterFor, file);
+    posterFor = null;
+  });
+  posterPicker.accept = UPLOAD_ACCEPT.picture;
+  posterPicker.dataset.pick = 'poster';
+  let subtitlesFor: { readonly row: FileRow; readonly language: Language } | null = null;
+  const subtitlesPicker = filePicker(false, ([file]) => {
+    if (file !== undefined && subtitlesFor !== null)
+      events.subtitles(subtitlesFor.row, subtitlesFor.language, file);
+    subtitlesFor = null;
+  });
+  subtitlesPicker.accept = UPLOAD_ACCEPT.subtitles;
+  subtitlesPicker.dataset.pick = 'subtitles';
+  /** What a film's rows ask of the tab, for the film of `row` or none. */
+  const filmEvents = (row: FileRow | null): FilmRowEvents => ({
+    cancel: (key) => events.cancelFilm(key),
+    pickPoster(key) {
+      posterFor = key;
+      posterPicker.click();
+    },
+    dropPoster: (key) => events.dropPoster(key),
+    pickSubtitles(language) {
+      if (row === null) return;
+      subtitlesFor = { row, language };
+      subtitlesPicker.click();
+    },
+    removeSubtitles(language) {
+      if (row !== null) events.subtitles(row, language, null);
+    },
+  });
 
   const drop = element('div', 'editor-files__drop');
   const dropLead = element('div', 'editor-files__droplead');
@@ -207,7 +296,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   dropLead.append(dropText, add, converting);
   const caps = element('ul', 'editor-files__caps');
   const supported = element('p', 'editor-note editor-files__supported');
-  drop.append(dropLead, caps, supported, picker, replacer);
+  drop.append(dropLead, caps, supported, picker, replacer, posterPicker, subtitlesPicker);
   drop.addEventListener('dragover', (event) => {
     event.preventDefault();
     drop.dataset.over = 'true';
@@ -241,7 +330,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const removeUnused = button('editor-texts__link');
   removeUnused.addEventListener('click', () => events.removeUnused());
   unusedLine.append(unusedText, removeUnused);
-  box.append(budget.root, room.root, drop, error.node, empty, table, unusedLine);
+  box.append(budget.root, filmBudget.root, room.root, drop, error.node, empty, table, unusedLine);
 
   const cell = (text: string, className = ''): HTMLTableCellElement => {
     const node = element('td', className);
@@ -294,6 +383,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     readonly sizeCell: HTMLTableCellElement;
     readonly usesCell: HTMLTableCellElement;
     readonly actionsCell: HTMLTableCellElement;
+    /** A film's line of subtitles, kept while its lines stay the same so the keyboard stays in it. */
+    subtitles: { readonly key: string; readonly tr: HTMLTableRowElement } | null;
   }
   /** Kept per listed asset while it stays in the table, so typing in its name field survives redraws. */
   const heldRows = new Map<AssetId, HeldRow>();
@@ -306,10 +397,11 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     const nameCellNode = element('td', '');
     const labelWrap = element('span', 'editor-files__name', KIND_GLYPH[kind]);
     let thumb: HTMLImageElement | null = null;
-    if (kind === 'picture') {
+    if (kind === 'picture' || kind === 'film') {
       thumb = element('img', 'editor-files__rowthumb');
       thumb.alt = '';
-      thumb.dataset.thumb = row.asset.id;
+      // A film shows its poster.
+      thumb.dataset.thumb = row.film?.poster ?? row.asset.id;
       labelWrap.prepend(thumb);
     }
     const names = element('span', 'editor-files__names');
@@ -341,6 +433,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       sizeCell,
       usesCell,
       actionsCell,
+      subtitles: null,
     };
     const commitName = (): void => {
       events.rename(held.row, nameInput.value);
@@ -381,7 +474,14 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
 
     write(held.kindCell, words.kinds[kind]);
     write(held.sizeCell, row.replacing ? words.converting : fileSize(row.asset.bytes, context()));
-    if (row.source !== null && !row.replacing) {
+    const seconds = row.film?.seconds ?? null;
+    if (row.progress !== null) held.sizeCell.replaceChildren(progressLine(row.progress.text, 0));
+    else if (seconds !== null) {
+      const length = element('small', '');
+      write(length, lengthText(seconds, context()));
+      held.sizeCell.append(length);
+    }
+    if (row.source !== null && !row.replacing && row.progress === null) {
       const before = element('small', '');
       write(before, row.source);
       held.sizeCell.append(before);
@@ -404,10 +504,13 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
 
     const remove = (): HTMLElement =>
       action(words.remove, () => events.remove(held.row), 'on-button editor-files__remove');
-    if (row.replacing) {
+    const { progress } = row;
+    if (progress !== null) {
+      held.actionsCell.replaceChildren(cancelButton(context(), () => events.cancelFilm(progress.key)));
+    } else if (row.replacing) {
       held.actionsCell.replaceChildren();
-    } else if (kind === 'film' || kind === 'subtitles') {
-      // The editor shows and replaces pictures and recordings; a film or subtitles file only leaves.
+    } else if (kind === 'subtitles') {
+      // Subtitles stand on their film's row; a file of them no film names only leaves.
       held.actionsCell.replaceChildren(remove());
     } else {
       const playing = view.playing === row.asset.id;
@@ -416,7 +519,9 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
           ? action(playing ? words.stop : words.play, () =>
               playing ? events.stop() : events.play(row.asset.id),
             )
-          : action(words.preview, () => events.preview(held.row));
+          : kind === 'film'
+            ? action(words.films.watch, () => events.watch(held.row))
+            : action(words.preview, () => events.preview(held.row));
       setDisabled(look, !row.held);
       if (!row.held) setTip(look, words.noBytes);
       const replace = action(words.replace, () => {
@@ -429,7 +534,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       held.actionsCell.replaceChildren(look, replace, remove());
     }
 
-    if (row.refusal === null) return [held.tr];
+    const trs = [held.tr, ...filmLines(held, row)];
+    if (row.refusal === null) return trs;
     const note = element('tr', 'editor-files__rowrefusal');
     note.dataset.refused = row.asset.id;
     const td = element('td', '');
@@ -439,7 +545,19 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     write(refused.dismiss, words.dismiss);
     td.append(refused.node);
     note.append(td);
-    return [held.tr, note];
+    return [...trs, note];
+  }
+
+  /** The line of a film's subtitles under its row, made again only when its lines change. */
+  function filmLines(held: HeldRow, row: FileRow): HTMLTableRowElement[] {
+    if (row.film === null) return [];
+    const key = JSON.stringify(row.film.subtitles);
+    if (held.subtitles?.key !== key)
+      held.subtitles = {
+        key,
+        tr: subtitlesRow(row.film.subtitles, heads().length, context(), filmEvents(row)),
+      };
+    return [held.subtitles.tr];
   }
 
   function nameCell(glyph: string, name: string): HTMLTableCellElement {
@@ -475,6 +593,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
 
   const fileRows = () => [...body.querySelectorAll<HTMLTableRowElement>('tr[data-asset]')];
   const flash = createFlash();
+  /** The rows of the films that convert for the list, by job. */
+  const jobRows = new Map<number, ReturnType<typeof createFilmJobRow>>();
   /** The pending rows already shown, so a new one is scrolled into view once. */
   const shownPending = new Set<number>();
 
@@ -492,7 +612,12 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
             : words.roomMeasuring,
       tip: null,
       label: words.roomLabel,
-      note: view.missing === null ? words.roomNote : formatMessage(words.roomMissing, { name: view.missing }),
+      note: [
+        view.missing === null ? words.roomNote : formatMessage(words.roomMissing, { name: view.missing }),
+        ...(view.behind.length === 0
+          ? []
+          : [formatMessage(words.films.roomBehind, { names: view.behind.join(context().listJoiner) })]),
+      ].join(' '),
     });
   }
 
@@ -509,11 +634,21 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         label: words.budgetLabel,
         note: formatMessage(words.count, { count: view.budget.count, max: view.budget.maxCount }),
       });
+      const { films } = view;
+      setHidden(filmBudget.root, films === null);
+      if (films !== null)
+        filmBudget.show({
+          share: films.bytes / films.maxBytes,
+          line: formatMessage(words.films.budget, { used: size(films.bytes), max: size(films.maxBytes) }),
+          tip: words.films.budgetTip,
+          label: words.films.budgetLabel,
+          note: words.films.budgetNote,
+        });
       showRoom(view.room);
 
       write(dropText, words.drop);
       write(addLabel, words.add);
-      const count = view.pending.length;
+      const count = view.pending.length + view.filmJobs.length;
       setHidden(converting, count === 0);
       write(convertingText, countText(words.convertingCount, count, localeTag));
       const line = (text: string): HTMLLIElement => {
@@ -535,6 +670,13 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
             musicMinutes: recordingMinutes('music'),
           }),
         ),
+        line(
+          formatMessage(words.films.caps, {
+            size: mib(view.caps.film),
+            width: view.caps.filmSides.width,
+            height: view.caps.filmSides.height,
+          }),
+        ),
         line(words.caps.minimap),
         line(words.rights),
       );
@@ -545,7 +687,18 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       write(error.dismiss, words.dismiss);
 
       const ownRows = view.pending.filter((upload) => upload.row);
-      const nothing = view.rows.length === 0 && ownRows.length === 0;
+      const jobKeys = new Set(view.filmJobs.map((job) => job.key));
+      for (const key of [...jobRows.keys()]) if (!jobKeys.has(key)) jobRows.delete(key);
+      const filmRows = [
+        ...view.filmJobs.map((job) => {
+          const kept = jobRows.get(job.key) ?? createFilmJobRow(job, context(), filmEvents(null));
+          jobRows.set(job.key, kept);
+          kept.show(job);
+          return kept.tr;
+        }),
+        ...view.posterWaits.map((wait) => posterWaitRow(wait, context(), filmEvents(null))),
+      ];
+      const nothing = view.rows.length === 0 && ownRows.length === 0 && filmRows.length === 0;
       setHidden(empty, !nothing);
       setHidden(table, nothing);
       if (nothing) {
@@ -586,6 +739,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
           return updateHeldRow(held, row, view);
         }),
         ...ownRows.map(pendingRow),
+        ...filmRows,
       ];
       const selection =
         inRow && focused instanceof HTMLInputElement

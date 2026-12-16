@@ -34,6 +34,7 @@ import {
 } from '@open-northland/map-format';
 import { element, setHidden, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import { nodeBounds } from '@open-northland/world-view/picking';
+import type { FilmPreview } from '../../controls/film-preview.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';
 import type { EditorMessages } from '../../i18n/index.js';
@@ -112,6 +113,8 @@ export interface RulesStageDeps {
   readonly map: RulesMap;
   /** The player of the game's sounds, which a sound slot's list plays through. */
   readonly sounds: GameSoundPlayer;
+  /** Plays a film of the map in a window, which a film slot's list offers. */
+  readonly filmPreview: FilmPreview;
   /** Paints the picture of a building's look, which a building slot's list shows. */
   readonly housePicture: HousePicture;
   /** The Gracze stage's plan editor, which „Przebieg” holds in its pane to edit a plan there. */
@@ -311,6 +314,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     marks,
     area: () => flowWindow.formArea() ?? right,
     sounds: deps.sounds,
+    filmPreview: deps.filmPreview,
     housePicture: deps.housePicture,
     nothingOpen,
     equipment: deps.equipment,

@@ -154,7 +154,7 @@ export function convertedSheet(
       case 'picture': {
         const key = `picture/${each.at}`;
         list.push(pictureRow(deps, key, each.at, each.asset, slotPlace(row, lead, each.at, false, null)));
-        targets.set(key, { kind: 'file', at: each.at, adds: false });
+        targets.set(key, { kind: 'file', at: each.at, adds: false, film: false });
         break;
       }
       case 'mark': {
@@ -188,12 +188,15 @@ export function convertedSheet(
   }
   if (pending !== null && pending.at >= blocks.length)
     list.push(pendingRow(row, deps, lead, { ...pending, at: blocks.length }, []));
-  if (pending !== null)
-    targets.set(PENDING_KEY, {
-      kind: pending.kind === 'view' || pending.kind === 'move' ? pending.kind : 'file',
-      at: Math.min(pending.at, blocks.length),
-      adds: true,
-    });
+  if (pending !== null) {
+    const at = Math.min(pending.at, blocks.length);
+    targets.set(
+      PENDING_KEY,
+      pending.kind === 'view' || pending.kind === 'move'
+        ? { kind: pending.kind, at, adds: true }
+        : { kind: 'file', at, adds: true, film: false },
+    );
+  }
   // A language laid out otherwise keeps its blocks as they are when the author adds, moves or removes one.
   const laid = new Set(laidLike(page, lead));
   const otherwise = LANGUAGES.filter(

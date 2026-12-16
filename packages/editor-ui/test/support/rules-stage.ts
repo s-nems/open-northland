@@ -208,6 +208,8 @@ export interface OpenedStage {
   readonly map: FakeMap;
   /** The player of the game's sounds over the content's sound choices. */
   readonly sounds: GameSoundPlayer;
+  /** Each film a film's list played, by id and title. */
+  readonly watched: { readonly id: string; readonly title: string }[];
   /** Every trail the stage left, its label, its way back and whether the stage took it away. */
   readonly trails: {
     readonly label: string;
@@ -285,6 +287,7 @@ export async function openRulesStage(
   const travels: OpenedStage['travels'] = [];
   const map = fakeMap();
   const sounds = testSoundPlayer(choices.sounds);
+  const watched: OpenedStage['watched'] = [];
   const trails: OpenedStage['trails'] = [];
   const presences: FlowPresence[] = [];
   const stage = createRulesStage({
@@ -315,6 +318,13 @@ export async function openRulesStage(
     openRuleIn: (into, rule) => opens.push(`rule:${into ?? 'main'}:${rule}`),
     map,
     sounds,
+    filmPreview: {
+      play: (id, title) => {
+        watched.push({ id, title });
+        return true;
+      },
+      dispose: () => {},
+    },
     housePicture: () => false,
     trail(label, back) {
       const entry = { label, back, left: false };
@@ -333,7 +343,7 @@ export async function openRulesStage(
   // Shown, as the shell opens it.
   stage.opened();
   stage.showProblems([]);
-  return { words, model, history, stage, toasts, opens, travels, map, sounds, trails, presences };
+  return { words, model, history, stage, toasts, opens, travels, map, sounds, watched, trails, presences };
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];

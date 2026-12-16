@@ -102,6 +102,8 @@ export const help = {
     clock: "L'orologio di una regola conta da quando si attiva, non dall'inizio della partita.",
     balance:
       'La forza di unità ed edifici e l’abilità del computer cambiano da una versione del gioco all’altra. Non tarare una mappa sulla forza esatta delle truppe.',
+    films:
+      'I filmati si aggiungono in «Testi e file» → «File» e partono da una pagina di briefing o da una regola. Hanno {filmSpace} MiB tutti loro accanto agli altri file; chi riceve la mappa da una stanza multigiocatore può riceverla senza un filmato grande.',
     clipboard: "Gli appunti restano quando apri un'altra mappa.",
     mac: 'Su Mac premi Cmd al posto di Ctrl.',
   },

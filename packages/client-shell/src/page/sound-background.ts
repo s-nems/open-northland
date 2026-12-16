@@ -1,5 +1,5 @@
-import type { FilmSoundSource } from '@open-northland/client-shell/film/sound';
-import type { MenuSettings } from '@open-northland/client-shell/settings/store';
+import type { FilmSoundSource } from '../film/sound.js';
+import type { MenuSettings } from '../settings/store.js';
 import type { GestureSource, ResumableAudio } from './sound-start.js';
 
 /** The page state the audio follows: `document` in the browser. */

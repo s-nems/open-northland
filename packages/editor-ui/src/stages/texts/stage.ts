@@ -1,4 +1,3 @@
-import type { EnvelopeWriter } from '@open-northland/content/transfer/index';
 import type { AssetId, SubMapId } from '@open-northland/data';
 import { LANGUAGES, type Language } from '@open-northland/data';
 import type { AssetStep } from '@open-northland/editor/assets';
@@ -32,6 +31,7 @@ import {
 } from '@open-northland/map-format';
 import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorDialog } from '../../controls/dialog.js';
+import type { FilmPreview } from '../../controls/film-preview.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastAction } from '../../controls/toast.js';
 import type { EditorMessages } from '../../i18n/index.js';
@@ -40,8 +40,10 @@ import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import type { MapPick } from '../../shell/map/armed.js';
 import { typedMapName } from '../../shell/map-text.js';
 import type { UploadConverter } from '../../uploads/convert.js';
+import type { FilmJobs } from '../../uploads/film/jobs.js';
 import type { RecipeId } from '../rules/recipes/view.js';
 import { createFilesPanel } from './files/panel.js';
+import type { RoomSize } from './files/room-size.js';
 import { openKindDialog } from './kind-dialog.js';
 import { createLanguages } from './languages/languages.js';
 import { createMapTab, mapTabView } from './map-tab.js';
@@ -56,9 +58,16 @@ import './texts.css';
 const TEXTS_TABS = ['map', 'ruleTexts', 'pages', 'files'] as const;
 /** The steps of the list of files: a file added there, removed, renamed or put in another's place. */
 const FILE_STEPS: ReadonlySet<string> = new Set(
-  (['newFile', 'removeFile', 'removeUnused', 'replaceFile', 'renameFile'] satisfies readonly AssetStep[]).map(
-    (step) => `texts.steps.${step}`,
-  ),
+  (
+    [
+      'newFile',
+      'removeFile',
+      'removeUnused',
+      'replaceFile',
+      'renameFile',
+      'filmSubtitles',
+    ] satisfies readonly AssetStep[]
+  ).map((step) => `texts.steps.${step}`),
 );
 type TextsTab = (typeof TEXTS_TABS)[number];
 
@@ -97,8 +106,12 @@ export interface TextsStageDeps {
   readonly toast: (text: string, action?: ToastAction) => void;
   /** Converts the files the author uploads; the stage stops it when it goes. */
   readonly uploads: UploadConverter;
-  /** Measures what a room sends a joining player; the stage stops it when it goes. */
-  readonly envelopes: EnvelopeWriter;
+  /** What a room sends a joining player, the session's. */
+  readonly room: RoomSize;
+  /** The films the session converts. */
+  readonly films: FilmJobs;
+  /** Plays a film of the map in a window, the one player of every stage. */
+  readonly filmPreview: FilmPreview;
   /** The player of the game's sounds, which the music piece plays through. */
   readonly sounds: GameSoundPlayer;
   /** The maps the game lists, which this map may be a mode of. */
@@ -215,7 +228,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     model,
     history,
     uploads: deps.uploads,
-    envelopes: deps.envelopes,
+    room: deps.room,
+    films: deps.films,
+    filmPreview: deps.filmPreview,
+    languages: () => [required(), ...languages.optional()],
     scale: deps.scale,
     toast: (text) => deps.toast(text),
     open(next) {

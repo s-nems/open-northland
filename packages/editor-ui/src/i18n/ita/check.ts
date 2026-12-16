@@ -253,6 +253,11 @@ export const check = {
         many: '{count} file della mappa non sono usati da nessuna parte, ma contano nel limite dei file.',
       },
       writeDescription: "Aggiungi una breve descrizione della mappa per l'elenco delle mappe.",
+      filmsStayBehind: {
+        one: '{count} filmato non rientra in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quel filmato.',
+        few: '{count} filmati non rientrano in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quei filmati.',
+        many: '{count} filmati non rientrano in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quei filmati.',
+      },
       missingTranslations: {
         one: 'Manca {count} testo {language}: il giocatore lo vede {fallback}.',
         few: 'Mancano {count} testi {language}: il giocatore li vede {fallback}.',

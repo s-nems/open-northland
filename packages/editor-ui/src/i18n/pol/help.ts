@@ -100,6 +100,8 @@ export const help = {
     clock: 'Zegar reguły liczy od jej włączenia, nie od startu gry.',
     balance:
       'Siła jednostek i budynków oraz to, jak dobrze gra komputer, zmieniają się między wersjami gry. Nie dostrajaj mapy do dokładnej siły wojsk.',
+    films:
+      'Filmy dodajesz w „Teksty i pliki” → „Pliki”, a odtwarzasz je ze strony odprawy albo z reguły. Mają własne {filmSpace} MiB obok pozostałych plików; gracze, którzy dostaną mapę od pokoju gry wieloosobowej, mogą ją dostać bez dużego filmu.',
     clipboard: 'Schowek zostaje po otwarciu innej mapy.',
     mac: 'Na Macu zamiast Ctrl naciśnij Cmd.',
   },

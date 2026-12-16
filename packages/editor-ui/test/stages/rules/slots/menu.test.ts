@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
 import { NEUTRAL_TINT, UINT32_MAX } from '@open-northland/data';
-import { CHEST_CONTENTS, maskNames, NEUTRAL_TINT_COLOUR, tintColour } from '@open-northland/map-format';
+import {
+  assetIdOf,
+  CHEST_CONTENTS,
+  maskNames,
+  NEUTRAL_TINT_COLOUR,
+  tintColour,
+} from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import type { SoundChoice } from '../../../../src/reading/choices.js';
@@ -617,6 +623,40 @@ describe('a slot of the opened rule', () => {
       'true',
       words.texts.files.noBytes,
     ]);
+  });
+
+  it('gives each film of the film list a button that plays it, and says where films are added while there are none', async () => {
+    const { model, words, stage, watched } = await openRulesStage(
+      withActions({ kind: 'playVideo', seat: 0, film: null }),
+    );
+    const hint = () =>
+      [...(menu()?.querySelectorAll('.editor-note') ?? [])].some(
+        (note) => note.textContent === words.rules.slots.addFilms,
+      );
+    click(ruleRow(1));
+    click(control('actions:3:slot:film'));
+    expect(hint()).toBe(true);
+    stage.openPopover()?.close();
+    const filmBytes = new Uint8Array([1, 2, 3]);
+    const film = assetIdOf(filmBytes);
+    const poster = '3333333333333333';
+    model.setMeta(
+      {
+        ...model.meta,
+        assets: [
+          { id: film, type: 'video/webm', bytes: 3, poster, label: 'Intro' },
+          { id: poster, type: 'image/png', bytes: 3, width: 64, height: 36 },
+        ],
+      },
+      [],
+    );
+    model.assetFiles.put({ type: 'video/webm', bytes: filmBytes });
+    click(control('actions:3:slot:film'));
+    expect(hint()).toBe(false);
+    const watch = entry('Intro').parentElement?.querySelector<HTMLButtonElement>('.editor-preview');
+    expect(watch?.dataset.tip).toBe('Obejrzyj film „Intro”');
+    click(watch as Element);
+    expect(watched).toEqual([{ id: film, title: 'Intro' }]);
   });
 
   it('lists the map recordings first in the sound list, and keeps the line and its point when one is picked', async () => {

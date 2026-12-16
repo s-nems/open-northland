@@ -229,6 +229,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       ...edits.events,
       ...picks.events,
       toggle: (id) => deps.files.media.toggle(id),
+      watch: (id) => {
+        deps.files.watch(id);
+      },
+      films: deps.files.films,
       openFile: (id) => deps.openFile(id),
       showOnMap: {
         words: words.shell,
@@ -372,7 +376,14 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   function editorView(row: PageRow): PageEditorView {
     // A picture or a recording that converted into its waiting row holds it now: the row goes.
     if (pending?.uploading !== undefined) {
-      const place = slotPlace(row, sheet?.lead ?? required(), pending.at, true, pending.uploading.language);
+      const place = slotPlace(
+        row,
+        sheet?.lead ?? required(),
+        pending.at,
+        true,
+        pending.uploading.language,
+        pending.kind === 'film',
+      );
       const slot = deps.files.view(null, place);
       if (!slot.converting && slot.refusals.length === 0) pending = null;
     }

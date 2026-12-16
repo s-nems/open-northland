@@ -1,7 +1,7 @@
 import { DEFAULT_VOLUMES } from '@open-northland/audio';
 import { describe, expect, it, vi } from 'vitest';
-import { filmSoundSource, followPageFocus, type PageFocus } from '../../src/view/sound-background.js';
-import type { GestureSource } from '../../src/view/sound-start.js';
+import { filmSoundSource, followPageFocus, type PageFocus } from '../../src/page/sound-background.js';
+import type { GestureSource } from '../../src/page/sound-start.js';
 
 class FakeEvents implements GestureSource {
   readonly listeners = new Map<string, Set<() => void>>();

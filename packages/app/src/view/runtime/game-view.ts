@@ -4,6 +4,7 @@ import { clearCanvasCursors } from '@open-northland/client-shell/cursors/element
 import { FrameStats } from '@open-northland/client-shell/diag/frame-stats';
 import { setReportGameView } from '@open-northland/client-shell/diag/report/view';
 import { playFilm } from '@open-northland/client-shell/film/player';
+import { filmSoundSource } from '@open-northland/client-shell/page/sound-background';
 import {
   createEntryExit,
   createExitLatch,
@@ -201,7 +202,6 @@ import { createScriptMarkers } from '../script/markers.js';
 import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
 import { mountScriptNotices } from '../script/notices.js';
 import { createScriptPresentation } from '../script/presentation.js';
-import { filmSoundSource } from '../sound-background.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
 import { type ControlGroupMembers, isControlGroupMember } from '../unit-controls/control-groups.js';

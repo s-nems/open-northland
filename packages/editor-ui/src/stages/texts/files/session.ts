@@ -23,7 +23,9 @@ import {
 } from '@open-northland/map-format';
 import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
+import type { FilmJobs } from '../../../uploads/film/jobs.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
+import { createFilmUploads, type FilmUploads, isFilmFile, isSubtitlesFile } from './film-uploads.js';
 import { convertedText, type FileWordsContext, refusalText } from './words.js';
 
 /** An upload that still converts: a row of „Pliki” for a recording, the row it replaces, or the slot. */
@@ -36,6 +38,8 @@ export interface PendingUpload {
   /** Whether it shows as a row of its own: a new recording uploaded on „Pliki”. */
   readonly row: boolean;
 }
+
+const LIST: RefusalAnchor = { kind: 'list' };
 
 /** A place a file slot uploads into, and of those a page's. */
 export type SlotPlace = Exclude<AssetPlace, { readonly kind: 'list' }>;
@@ -73,7 +77,7 @@ function replacedProfile(uses: readonly AssetUse[] | undefined): RecordingProfil
 }
 
 /** Whether two places are one: the same kind, for a map's music the same map, and for a page the same
- *  block of the same page, both adding one or neither, and the same language. */
+ *  block of the same page, both adding one or neither, and the same language or film. */
 export function samePlace(a: AssetPlace, b: AssetPlace): boolean {
   if (a.kind === 'music' || b.kind === 'music')
     return a.kind === 'music' && b.kind === 'music' && a.subMap === b.subMap;
@@ -83,7 +87,8 @@ export function samePlace(a: AssetPlace, b: AssetPlace): boolean {
     a.page === b.page &&
     a.at === b.at &&
     a.adds === b.adds &&
-    a.language === b.language
+    a.language === b.language &&
+    a.film === b.film
   );
 }
 
@@ -121,12 +126,18 @@ export interface FileSession {
   dismiss(place: SlotPlace | null): void;
   /** Dismisses every slot's refusals, as an undo or redo does. */
   dismissSlots(): void;
+  /** The films that convert, wait for a poster, and take subtitles. */
+  readonly films: FilmUploads;
+  dispose(): void;
 }
 
 export interface FileSessionDeps {
   readonly model: MapModel;
   readonly history: History;
   readonly converter: UploadConverter;
+  readonly films: FilmJobs;
+  /** The seconds each film lasts, where a conversion or the film's bytes told it. */
+  readonly lengths: Map<AssetId, number | null>;
   readonly words: () => FileWordsContext;
   readonly shell: EditorMessages['shell'];
   /** How a file of the map is named where the author reads it. */
@@ -134,6 +145,8 @@ export interface FileSessionDeps {
   readonly toast: (text: string) => void;
   /** The pending uploads or the refusals changed. */
   readonly changed: () => void;
+  /** A film that converts moved on. */
+  readonly progressed: () => void;
   /** A batch left refusals anchored at `anchor`. */
   readonly refused: (anchor: RefusalAnchor) => void;
   /** A file entered the list or took another's place: the keyboard goes to its row. */
@@ -178,6 +191,24 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
   const forget = (place: SlotPlace | null): void => {
     refusals = refusals.filter((note) => !shownAt(note.anchor, place));
   };
+
+  const films = createFilmUploads({
+    model,
+    history: deps.history,
+    jobs: deps.films,
+    pictures: deps.converter,
+    words: deps.words,
+    nameOf,
+    sources,
+    lengths: deps.lengths,
+    toast: deps.toast,
+    refuse,
+    changed: deps.changed,
+    progressed: deps.progressed,
+    refused: deps.refused,
+    landed: deps.landed,
+    asRecording: (file, place) => startUploads([file], place),
+  });
 
   /** Puts a converted file in the map through `enter`, which makes the edit from the entry; its bytes
    *  join the session's files only once the map took it. A refusal speaks for a slot taking files of
@@ -355,12 +386,30 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     },
     source: (id) => sources.get(id),
     upload(files, place) {
-      if (files.length === 0) return;
-      startUploads(files, place);
+      const kind = placeKind(place);
+      // A film converts on its own; „Pliki” and a film's place take one.
+      const asFilm = (file: File) => kind === 'film' || (kind === null && isFilmFile(file));
+      const subtitles = kind === null ? files.filter(isSubtitlesFile) : [];
+      const others = files.filter((file) => !asFilm(file) && !subtitles.includes(file));
+      // A batch's uploads forget the refusals before them, so subtitles refused here come after.
+      if (others.length > 0) startUploads(others, place);
+      else if (subtitles.length > 0) forget(null);
+      for (const file of files) if (asFilm(file)) films.start(file, { kind: 'add', place });
+      if (subtitles.length === 0) return;
+      const { refusals } = deps.words().words.films;
+      for (const file of subtitles) refuse(formatMessage(refusals.subtitlesHere, { name: file.name }), LIST);
+      deps.changed();
+      deps.refused(LIST);
     },
     replace(id, file) {
-      startReplace(id, file);
+      const old = model.meta.assets.find((each) => each.id === id);
+      if (old?.type === 'video/webm') {
+        forget(null);
+        films.start(file, { kind: 'replace', film: id });
+      } else startReplace(id, file);
     },
+    films,
+    dispose: () => films.dispose(),
     dismiss(place) {
       forget(place);
       deps.changed();

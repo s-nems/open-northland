@@ -79,7 +79,7 @@ export function createToolbarEdits(deps: ToolbarEditsDeps): PageEditorEvents['to
       deps.wait({ page: row.key, at: under === null ? drawn.view.length : under + 1, kind });
       deps.show();
       if (kind !== 'view' && kind !== 'move') {
-        sheet.focusSlot(PENDING_KEY, kind === 'picture' ? null : page.lead(), 'near');
+        sheet.focusSlot(PENDING_KEY, kind === 'picture' || kind === 'film' ? null : page.lead(), 'near');
         return;
       }
       // A new view or move starts with its place, picked on the map; its panel offers a group instead.

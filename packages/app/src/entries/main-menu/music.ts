@@ -10,10 +10,10 @@ import {
   WebAudioEngine,
 } from '@open-northland/audio';
 import { rotationOrder } from '@open-northland/client-shell/boot/rotation';
+import { followPageFocus } from '@open-northland/client-shell/page/sound-background';
+import { startSound } from '@open-northland/client-shell/page/sound-start';
 import { loadMusicManifest } from '@open-northland/content/audio/music';
 import { contentAudioOptions } from '@open-northland/content/audio/sound-driver';
-import { followPageFocus } from '../../view/sound-background.js';
-import { startSound } from '../../view/sound-start.js';
 import { menuSettings, onSettingsChange } from './settings/state.js';
 
 /**

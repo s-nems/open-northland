@@ -12,14 +12,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noise } from '../../../../../content/test/support/noise.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/index.js';
+import { createRoomSize } from '../../../../src/stages/texts/files/room-size.js';
 import { createTextsStage, type TextsStage } from '../../../../src/stages/texts/stage.js';
 import type { UploadOutcome } from '../../../../src/uploads/convert.js';
+import { createFilmJobs } from '../../../../src/uploads/film/jobs.js';
 import { testSoundPlayer } from '../../../support/game-sounds.js';
 import { buttonNamed, click, stubRulesLayout } from '../../../support/rules-stage.js';
 import {
   choose as chooseFile,
   fakeUploads,
   later,
+  NO_FILMS,
   picture,
   recording,
   stepName,
@@ -69,7 +72,9 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     openPlayer: () => {},
     toast: (text) => toasts.push(text),
     uploads: converter,
-    envelopes,
+    films: createFilmJobs(NO_FILMS),
+    filmPreview: { play: () => true, dispose: () => {} },
+    room: createRoomSize(model, envelopes),
     sounds: testSoundPlayer(),
     maps: [],
   });
@@ -368,8 +373,8 @@ describe('the „Pliki” tab', () => {
   it('measures what a room sends a joining player, again once a file enters', async () => {
     const { answers } = await open(true);
     click(tabNamed('Pliki'));
-    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
-    const note = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('.editor-note');
+    const line = () => document.querySelector('[data-meter="room"]')?.querySelector('p')?.textContent;
+    const note = () => document.querySelector('[data-meter="room"]')?.querySelector('.editor-note');
     expect(line()).toBe('Pokój: liczę rozmiar po kompresji…');
     // The fixture's documents and its three held files gzip to a few KiB.
     await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
@@ -394,8 +399,8 @@ describe('the „Pliki” tab', () => {
       },
     });
     click(tabNamed('Pliki'));
-    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
-    const note = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('.editor-note');
+    const line = () => document.querySelector('[data-meter="room"]')?.querySelector('p')?.textContent;
+    const note = () => document.querySelector('[data-meter="room"]')?.querySelector('.editor-note');
     await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
     expect(note()?.textContent).toBe('Brakuje pliku „Wstęp: obraz”: pokój wyśle mapę bez obrazów i nagrań.');
     // The room would send no file, so a held recording added beside the missing ones is not measured.
@@ -411,7 +416,7 @@ describe('the „Pliki” tab', () => {
   it('says the size could not be measured when the measure fails before any ended', async () => {
     await open(false, { ...IN_THREAD_ENVELOPES, measure: async () => null });
     click(tabNamed('Pliki'));
-    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    const line = () => document.querySelector('[data-meter="room"]')?.querySelector('p')?.textContent;
     await vi.waitFor(() => expect(line()).toBe('Pokój: nie udało się policzyć rozmiaru po kompresji.'));
   });
 
@@ -425,7 +430,7 @@ describe('the „Pliki” tab', () => {
         }),
     });
     click(tabNamed('Pliki'));
-    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    const line = () => document.querySelector('[data-meter="room"]')?.querySelector('p')?.textContent;
     const look = rowButton('Wstęp: obraz', 'Podgląd');
     look.focus();
     click(look);

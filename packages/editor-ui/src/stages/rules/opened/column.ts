@@ -22,6 +22,7 @@ import type { PageId, Rule, RuleId, TextId, TributeId } from '@open-northland/ma
 import { element, setHidden } from '@open-northland/ui/parts/dom';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { editorSeats, rowScope, rowSentence } from '../../../check/sentence.js';
+import type { FilmPreview } from '../../../controls/film-preview.js';
 import { type EditorMessages, loadEditorMessages } from '../../../i18n/index.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
@@ -96,6 +97,7 @@ export interface RuleColumnDeps {
   readonly area: () => HTMLElement;
   /** The player a sound slot's list plays its entries through. */
   readonly sounds: GameSoundPlayer;
+  readonly filmPreview: FilmPreview;
   /** Paints the picture of a building's look, which a building slot's list shows. */
   readonly housePicture: HousePicture;
   /** What the column shows while no rule is open: „Gotowe reguły”. */
@@ -161,6 +163,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     nodes: nodeBounds(scope.terrain),
     area: deps.area,
     sounds: deps.sounds,
+    filmPreview: deps.filmPreview,
     housePicture: deps.housePicture,
     equipment: deps.equipment,
   });

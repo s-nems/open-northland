@@ -1,6 +1,7 @@
 import { playFilm } from '@open-northland/client-shell/film/player';
 import type { MusicSilencer } from '@open-northland/client-shell/film/sound';
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
+import { filmSoundSource } from '@open-northland/client-shell/page/sound-background';
 import { missionTargetSearch } from '@open-northland/client-shell/target-search';
 import { loadMapList } from '@open-northland/content/map/maps-index';
 import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
@@ -26,7 +27,6 @@ import {
   skipCampaignStage,
 } from '../../../campaign/progress.js';
 import type { LaunchEntry } from '../../../launch.js';
-import { filmSoundSource } from '../../../view/sound-background.js';
 import { node } from '../dom.js';
 import { menuHudScale } from '../hud-scale.js';
 import { lobbyRules } from '../lobby/model.js';

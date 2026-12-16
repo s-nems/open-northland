@@ -41,6 +41,8 @@ export const texts = {
     renameFile: 'zmiana nazwy pliku „{name}”',
     mapPicture: 'obraz mapy: {name}',
     pagePicture: 'obraz odprawy: {name}',
+    pageFilm: 'film odprawy: {name}',
+    filmSubtitles: 'napisy filmu „{name}”: {language}',
     pageVoice: 'nagranie lektora: {name}',
     pageView: 'widok mapy odprawy',
     pageMove: 'przesunięcie widoku gry w odprawie',
@@ -116,6 +118,7 @@ export const texts = {
     deleteTip: 'Usuń tę stronę z mapy',
     deleted: 'Usunięto stronę „{label}”.',
     picture: 'Obraz',
+    film: 'Film',
     voiceIn: 'Nagranie lektora, {language}',
     uses: 'Używają jej reguły',
     usesNone:
@@ -174,9 +177,10 @@ export const texts = {
       colour: 'Kolor tekstu',
       colours: { ink: 'Atrament księgi', red: 'Czerwony', dimmed: 'Przygaszony' },
       insert: 'Wstaw',
-      inserts: { picture: 'Obraz', voice: 'Nagranie', view: 'Widok mapy', move: 'Kamera' },
+      inserts: { picture: 'Obraz', film: 'Film', voice: 'Nagranie', view: 'Widok mapy', move: 'Kamera' },
       insertTips: {
         picture: 'Wstaw obraz pod akapitem, w którym stoi kursor',
+        film: 'Wstaw film pod akapitem, w którym stoi kursor. Księga pokaże jego kadr ze znakiem odtwarzania, a kliknięcie go odtworzy.',
         voice: 'Wstaw nagranie lektora pod akapitem, w którym stoi kursor',
         view: 'Wstaw widok mapy pod akapitem, w którym stoi kursor',
         move: 'Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor',
@@ -197,6 +201,7 @@ export const texts = {
         fixed: 'Kwestię i podpis księga składa po swojemu.',
         titleLook: 'Tytuł strony ma w księdze jeden wygląd.',
         voiceConverted: 'Nagranie lektora wstawisz na stronie zrobionej w edytorze.',
+        filmConverted: 'Film wstawisz na stronie zrobionej w edytorze.',
         moveMade:
           'Na stronie zrobionej w edytorze kamerę przesuwa reguła, która ją pokazuje: dodaj w niej skutek „przesuń kamerę do punktu”.',
       },
@@ -205,8 +210,17 @@ export const texts = {
       who: 'Kto mówi',
       whoPlaceholder: 'Kto mówi',
       handle: 'Przeciągnij, żeby przenieść. Alt ze strzałką w górę lub w dół też przesuwa.',
-      kinds: { picture: 'Obraz', voice: 'Nagranie lektora', view: 'Widok mapy', move: 'Przesunięcie kamery' },
+      kinds: {
+        picture: 'Obraz',
+        film: 'Film',
+        voice: 'Nagranie lektora',
+        view: 'Widok mapy',
+        move: 'Przesunięcie kamery',
+      },
+      filmNamed: 'Film: {name}',
+      playFilm: 'Odtwórz film',
       pictureWaits: 'Wybierz obraz poniżej',
+      filmWaits: 'Wybierz film poniżej',
       voiceWaits: 'Wybierz nagranie poniżej',
       viewWaits: 'Wskaż miejsce na mapie albo wybierz grupę ludzi poniżej',
       moveWaits: 'Wskaż miejsce na mapie albo wybierz grupę poniżej',
@@ -412,7 +426,7 @@ export const texts = {
     drop: 'Przeciągnij tu pliki albo',
     add: 'Dodaj plik',
     rights:
-      'Dodawaj tylko nagrania własne albo na wolnej licencji, która pozwala je udostępniać (na przykład CC0 albo CC BY). Nigdy muzyki ani dźwięków, do których prawa ma ktoś inny.',
+      'Dodawaj tylko nagrania i filmy własne albo na wolnej licencji, która pozwala je udostępniać (na przykład CC0 albo CC BY). Nigdy muzyki, dźwięków ani filmów, do których prawa ma ktoś inny.',
     caps: {
       picture: 'Obraz: najwyżej {size} MiB i {side} px z każdej strony; większy edytor zmniejszy.',
       recording:
@@ -420,13 +434,13 @@ export const texts = {
       minimap: 'Minimapy nie dodajesz: edytor robi ją z terenu.',
     },
     supported:
-      'Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP; nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+      'Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP; nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; film MP4, MOV, MKV, WEBM. Napisy (SRT, VTT) dodajesz w wierszu ich filmu.',
     dismiss: 'Rozumiem',
     empty: {
       title: 'Ta mapa nie ma jeszcze plików',
       skirmish: 'Potyczce wystarczy obraz mapy, a i on nie jest konieczny.',
       scenario:
-        'Tu trafią obraz mapy, obrazy odpraw i nagrania lektora. Obraz mapy dodasz też prosto z zakładki Mapa.',
+        'Tu trafią obraz mapy, obrazy odpraw, nagrania lektora i filmy. Obraz mapy dodasz też prosto z zakładki Mapa.',
     },
     columns: { name: 'Plik', kind: 'Rodzaj', size: 'Rozmiar', uses: 'Gdzie używany' },
     nameField: 'Nazwa pliku',
@@ -552,9 +566,68 @@ export const texts = {
     slot: {
       none: 'bez obrazu',
       noRecording: 'bez nagrania',
+      noFilm: 'bez filmu',
       unavailable: 'bez podglądu',
       entry: '{name} · {size}',
       converting: 'Konwertuję…',
+    },
+    films: {
+      budget: 'Filmy: {used} z {max}',
+      budgetLabel: 'Miejsce zajęte przez filmy mapy',
+      budgetTip: 'Filmy mają własne miejsce obok pozostałych plików. Ponad limit gra nie wczyta mapy.',
+      budgetNote: 'Filmy nie liczą się do limitu pozostałych plików.',
+      caps: 'Film: MP4, MOV, MKV albo WEBM. Edytor zmniejszy go najwyżej do {width} × {height} px i zapisze jako WebM, najwyżej {size} MiB; dłuższy film dostanie niższą jakość. Głośność dźwięku wyrówna jak w muzyce.',
+      waiting: 'Czeka na konwersję…',
+      progress: '{step}… {percent} %',
+      steps: {
+        level: 'Mierzę głośność dźwięku',
+        encode: 'Konwertuję',
+        encodeAgain: 'Konwertuję jeszcze raz, mniejszy',
+        poster: 'Wybieram kadr',
+      },
+      cancel: 'Anuluj',
+      cancelTip: 'Przerwij konwersję tego filmu. Nic nie trafi do mapy.',
+      posterNeeded:
+        'Ten komputer nie umie wyjąć kadru z filmu. Wybierz obraz, który gracz zobaczy, zanim film ruszy.',
+      posterChoose: 'Wybierz obraz',
+      posterDrop: 'Nie dodawaj filmu',
+      watch: 'Obejrzyj',
+      subtitles: 'Napisy: jeden plik SRT albo VTT na każdy język mapy',
+      subtitlesNone: 'brak',
+      subtitlesAdd: 'Dodaj napisy',
+      subtitlesReplace: 'Zastąp',
+      subtitlesRemove: 'Usuń',
+      subtitlesAddTip: 'Wybierz plik SRT albo VTT z napisami w tym języku: {language}',
+      roomBehind: 'Nie zmieszczą się filmy: {names}. Gracze, którzy dostaną mapę od pokoju, ich nie zobaczą.',
+      toasts: {
+        converted: 'Film „{name}” zapisano jako WebM: {width} × {height} px, {length}, {size}.',
+        kept: 'Film „{name}” był już w formacie mapy, więc został bez zmian: {size}.',
+        subtitles: {
+          one: 'Napisy filmu „{name}” ({language}) z pliku „{file}”: {count} linia.',
+          few: 'Napisy filmu „{name}” ({language}) z pliku „{file}”: {count} linie.',
+          many: 'Napisy filmu „{name}” ({language}) z pliku „{file}”: {count} linii.',
+        },
+        subtitlesRemoved: 'Usunięto napisy filmu „{name}”: {language}.',
+      },
+      refusals: {
+        notFilm: 'Nie umiem odczytać filmu „{name}”. Zapisz go jako MP4 (H.264) albo WebM.',
+        noPicture: 'Plik „{name}” nie ma obrazu, więc to nie film. Tu pasuje tylko film.',
+        pictureCodec:
+          'Ten komputer nie odczyta obrazu filmu „{name}” ({codec}). Zapisz film jako MP4 z obrazem H.264.',
+        soundCodec:
+          'Ten komputer nie odczyta dźwięku filmu „{name}” ({codec}). Zapisz film z dźwiękiem AAC albo Opus.',
+        truncated:
+          'Film „{name}” wygląda na ucięty albo uszkodzony. Zapisz go jeszcze raz w programie, w którym powstał.',
+        long: 'Film „{name}” trwa {length}, a film może trwać najwyżej około {max}. Skróć go albo podziel na części.',
+        noEncoder:
+          'Ta przeglądarka nie umie zapisać filmu w formacie mapy (VP9). Dodaj film w wersji gry na komputer albo w przeglądarce Chrome lub Edge.',
+        failed: 'Nie udało się przekonwertować filmu „{name}”. Spróbuj jeszcze raz.',
+        subtitlesTooBig: 'Napisy „{name}” mają {size}, a napisy mogą mieć najwyżej {max}.',
+        subtitlesNoLines:
+          'Plik „{name}” nie ma ani jednej linii napisów z czasem. Sprawdź, czy to plik SRT albo VTT.',
+        subtitlesHere:
+          'Plik „{name}” to napisy. Dodaj je w wierszu ich filmu, przy języku, w którym są napisane.',
+      },
     },
   },
   table: {

@@ -48,6 +48,9 @@ export interface MapProblemsDeps {
   /** The editor's own checks, run on the page. */
   readonly checks: readonly Check<MapModel>[];
   readonly game: GameStageCheck;
+  /** Measures an editor check reads beside the map, such as what a room sends: each new one runs the
+   *  checks of the map's files again. */
+  readonly measures?: { listen(measured: () => void): () => void };
 }
 
 /**
@@ -83,6 +86,11 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
     checker.markChanged(change.parts);
     clearTimeout(due);
     due = setTimeout(() => void check(), SETTLE_MS);
+  });
+  const stopMeasures = deps.measures?.listen(() => {
+    checker.markChanged(['assets']);
+    built = null;
+    for (const listener of listeners) listener();
   });
   void check();
 
@@ -126,6 +134,7 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
     dispose() {
       clearTimeout(due);
       stopModel();
+      stopMeasures?.();
       listeners.clear();
       game.dispose();
     },
