@@ -11,8 +11,8 @@ import {
   SubMissionRefused,
   validateSavedMap,
 } from '../../../src/entries/map/sub-missions.js';
-import { buildMapWorld } from '../../../src/entries/map/world.js';
-import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/evaluate.js';
+import { buildMapWorld } from '../../../src/game/world/map-world.js';
+import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/map-rules.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { metaDocument, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 import { loweredScript } from '../../support/lowered-script.js';

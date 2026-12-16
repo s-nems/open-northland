@@ -3,11 +3,11 @@ import type { SignpostPanelModel, UnitPanelModel } from '../details-panel/model/
 import type { NetworkStockRow } from '../details-panel/model/signpost.js';
 import { stockTabLabels } from '../good-categories.js';
 import { createGoodLine, type GoodLine, syncLines } from './building-panel/good-line.js';
-import type { GoodIconPainter } from './good-art.js';
 import { GLYPH, STOCK_TAB_GLYPHS } from './icons.js';
 import { stockAmount } from './parts/amount.js';
 import { createCategoryTabs } from './parts/category-tabs.js';
 import { element, setHidden, setTip, write } from './parts/dom.js';
+import type { GoodIconPainter } from './parts/good-slot.js';
 import { createSection } from './parts/section.js';
 import { keptRanking, stockStripGlyphs, stockTabRows } from './parts/stock-browser.js';
 import type { TipChip } from './parts/tip-layer.js';

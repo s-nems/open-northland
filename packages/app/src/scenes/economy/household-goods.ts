@@ -1,7 +1,6 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, fx } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_DRUID_HUT,
   BUILDING_HOME_00,
@@ -9,6 +8,9 @@ import {
   BUILDING_HOME_02,
   BUILDING_JOINERY_01,
   BUILDING_POTTERY_02,
+} from '../../catalog/ids/index.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import {
   CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,

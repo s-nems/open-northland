@@ -2,6 +2,13 @@ import type { ContentSet } from '@open-northland/data';
 import type { EntityBounds } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import {
+  GOOD_BOW_LONG,
+  GOOD_BOW_SHORT,
+  GOOD_SPEAR_IRON,
+  GOOD_SWORD_LONG,
+  GOOD_SWORD_SHORT,
+} from '../../../src/catalog/ids/index.js';
+import {
   JOB_BUILDER,
   JOB_CIVILIST,
   JOB_COLLECTOR,
@@ -9,14 +16,7 @@ import {
   JOB_HEROINE_BOW,
   JOB_HUNTER,
 } from '../../../src/catalog/jobs.js';
-import {
-  GOOD_BOW_LONG,
-  GOOD_BOW_SHORT,
-  GOOD_SPEAR_IRON,
-  GOOD_SWORD_LONG,
-  GOOD_SWORD_SHORT,
-  sandboxContent,
-} from '../../../src/game/sandbox/index.js';
+import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import type { Pickable } from '../../../src/view/picking.js';
 import { jobMateArea, jobMatesIn } from '../../../src/view/unit-controls/job-mates.js';
 import { hero, settler, snapshotOf, soldier } from '../../support/snapshot.js';

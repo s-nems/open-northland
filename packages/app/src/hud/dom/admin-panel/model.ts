@@ -1,4 +1,4 @@
-import type { GoodIconPainter } from '../good-art.js';
+import type { GoodIconPainter } from '../parts/good-slot.js';
 
 /** The debug tools' tabs: drop things on the map, act on what stands there, change the world's rules,
  *  read what each computer seat thinks. */

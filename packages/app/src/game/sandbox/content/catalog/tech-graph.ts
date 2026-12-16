@@ -1,5 +1,4 @@
 import type { JobEnables } from '@open-northland/data';
-import { JOB_BREEDER, JOB_COLLECTOR, JOB_HUNTER } from '../../../../catalog/jobs.js';
 import {
   BUILDING_BAKERY,
   BUILDING_FARM,
@@ -20,7 +19,8 @@ import {
   GOOD_STONE,
   GOOD_WOOD,
   rebaseSlotJob,
-} from '../../ids/index.js';
+} from '../../../../catalog/ids/index.js';
+import { JOB_BREEDER, JOB_COLLECTOR, JOB_HUNTER } from '../../../../catalog/jobs.js';
 
 /**
  * Each edge means a settler of `jobType` alive in the tribe unlocks `targetId`. Source basis: a faithful

@@ -1,14 +1,10 @@
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { FRANK, SARACEN } from '../../catalog/civilizations.js';
+import { BUILDING_WATCHTOWER } from '../../catalog/ids/index.js';
 import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  ARMED,
-  BUILDING_WATCHTOWER,
-  placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+import { ARMED, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Garrison } = components;

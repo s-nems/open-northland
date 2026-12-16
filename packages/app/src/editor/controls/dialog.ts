@@ -1,9 +1,9 @@
 import { button, element, isDisabled, write } from '../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../hud/dom/parts/tip-layer.js';
+import { createTooltip } from '../../hud/dom/parts/tooltip.js';
 import { createHudPlane } from '../../hud/dom/root.js';
 import { createHudWindow } from '../../hud/dom/window.js';
 import { messages } from '../../i18n/index.js';
-import { createTooltip } from '../../view/tooltip.js';
 import { LEFT_BUTTON } from './pointer-buttons.js';
 import './dialog.css';
 

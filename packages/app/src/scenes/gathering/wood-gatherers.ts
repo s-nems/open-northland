@@ -1,12 +1,7 @@
 import { cellAnchorNode, components, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  GATHERERS,
-  GOOD_WOOD,
-  placeFlag,
-  placeResourceNode,
-  resourceSpecFor,
-} from '../../game/sandbox/index.js';
+import { GATHERERS, GOOD_WOOD } from '../../catalog/ids/index.js';
+import { placeFlag, placeResourceNode, resourceSpecFor } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const CIVILIZATIONS = [1, 2, 3, 4, 7] as const;

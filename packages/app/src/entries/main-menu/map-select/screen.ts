@@ -1,4 +1,5 @@
 import type { MusicSilencer } from '../../../campaign/movie.js';
+import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { mapOreYield } from '../../../game/match/session-rules.js';
 import { drawSessionSeed } from '../../../game/match/session-url.js';
 import { messages } from '../../../i18n/index.js';
@@ -9,7 +10,7 @@ import { campaignTabBody } from '../campaign/screen.js';
 import { initialLobbyState, lobbyStartEntry, localLobbyOptions } from '../lobby/model.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
-import { type MapContentTab, type MapSelectItem, type MapSelectMemory, singlePlayerTabs } from './model.js';
+import { type MapContentTab, type MapSelectMemory, singlePlayerTabs } from './model.js';
 import { mapPicker } from './picker.js';
 
 /** Free-play maps continue to the lobby; tutorials and test scenes start with their safe defaults.

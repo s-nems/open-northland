@@ -6,8 +6,8 @@
  */
 import { REPORT_LIMITS, type ReportTrigger, type ReportUpload } from '@open-northland/data';
 import { bcp47Tag, formatMessage, type Messages, messages, pluralForm } from '../../i18n/index.js';
-import { isBrave } from '../../view/platform/browser-support.js';
-import { servedByBrowser } from '../../view/platform/host.js';
+import { isBrave } from '../../platform/browser-support.js';
+import { servedByBrowser } from '../../platform/host.js';
 import { diag } from '../log.js';
 import {
   type AttachmentKind,

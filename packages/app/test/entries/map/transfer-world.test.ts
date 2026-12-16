@@ -10,7 +10,7 @@ import {
   readVerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
-import { buildMapWorld } from '../../../src/entries/map/world.js';
+import { buildMapWorld } from '../../../src/game/world/map-world.js';
 import { AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { scriptDocument } from '../../support/catalog-maps.js';
 import { authoredTerrainDocument } from '../../support/world-maps.js';

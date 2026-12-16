@@ -1,4 +1,3 @@
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import {
   button,
@@ -10,6 +9,7 @@ import {
   setStyleVar,
   setTip,
 } from './dom.js';
+import { type GoodIconPainter, goodIconMarkup } from './good-slot.js';
 
 /** A worn item under half its life shows its wear fill amber, under a quarter red. */
 export const SOCKET_WEARING_BELOW_PCT = 50;

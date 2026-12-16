@@ -2,7 +2,7 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { lowerScript, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildMapWorld } from '../../../src/entries/map/world.js';
+import { buildMapWorld } from '../../../src/game/world/map-world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
 import { AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { scriptDocument } from '../../support/catalog-maps.js';

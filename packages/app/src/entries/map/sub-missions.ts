@@ -15,10 +15,10 @@ import { type SessionMapScript, sessionMapScript } from '../../game/match/seat-t
 import { onOffParam } from '../../game/match/session-rules.js';
 import { mapSession, withSubMapParam } from '../../game/match/session-url.js';
 import { sessionWorldOptions } from '../../game/match/session-world.js';
-import { listedMapChanged, MapChangedSinceSave } from '../../view/runtime/save-load/evaluate.js';
+import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from '../../game/world/map-world.js';
+import { listedMapChanged, MapChangedSinceSave } from '../../view/runtime/save-load/map-rules.js';
 import { relaunchSearch } from '../../view/runtime/save-load/relaunch.js';
 import { SCENE_TOKEN_PREFIX, worldTokenOf } from '../../view/runtime/save-load/world-names.js';
-import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from './world.js';
 
 type Inputs = Pick<MapWorldOptions, 'ir' | 'content'> & { readonly params: URLSearchParams };
 

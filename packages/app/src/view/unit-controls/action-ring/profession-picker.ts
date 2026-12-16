@@ -1,10 +1,10 @@
 import type { UiCue } from '@open-northland/audio';
 import type { PickerEntry } from '../../../catalog/professions.js';
+import type { CameraGestures } from '../../../hud/camera-gestures.js';
 import { type ChoiceGroup, createChoiceWindow } from '../../../hud/dom/choice-window.js';
-import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
+import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
 import { professionChoices } from '../../../hud/dom/profession-choices.js';
 import { messages, uiLabel } from '../../../i18n/index.js';
-import type { CameraGestures } from '../../camera/index.js';
 import type { JobGoodChoice } from './types.js';
 
 export interface ProfessionPickerOptions {

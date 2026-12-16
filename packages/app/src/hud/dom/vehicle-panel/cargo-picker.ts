@@ -1,10 +1,10 @@
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { VehicleCargoGood } from '../../details-panel/model/index.js';
 import { stockTabLabels } from '../../good-categories.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH, STOCK_TAB_GLYPHS } from '../icons.js';
 import { createCategoryTabs } from '../parts/category-tabs.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { createRoundButton } from '../parts/round-button.js';
 import type { VehiclePanelDeps } from './actions.js';
 

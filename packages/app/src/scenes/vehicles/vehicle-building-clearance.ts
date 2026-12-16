@@ -9,14 +9,14 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   BUILDING_HOME_00,
-  spawnVehicleDirect,
   VEHICLE_CATAPULT,
   VEHICLE_HANDCART,
   VEHICLE_OXCART,
-} from '../../game/sandbox/index.js';
+} from '../../catalog/ids/index.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import { spawnVehicleDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Position } = components;

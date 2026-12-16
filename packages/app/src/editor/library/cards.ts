@@ -6,6 +6,7 @@ import {
 } from '@open-northland/data';
 import type { MapKind } from '@open-northland/editor/players';
 import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/map-format';
+import { localizedMapText } from '../../content/map/strings.js';
 import { type InstalledMapRecord, inBin } from '../../content/map-source/installed.js';
 import {
   type MapsFolderListing,
@@ -14,7 +15,6 @@ import {
 } from '../../content/map-source/maps-folder.js';
 import { listedRefusal, type RunningContent } from '../../content/map-source/sources.js';
 import type { StoredInventory, UnreadableRecord } from '../../content/map-source/store.js';
-import { localizedMapText } from '../../game/map/strings.js';
 import { searchWords } from '../../hud/dom/parts/name-search.js';
 import { findsWords } from '../controls/search-words.js';
 

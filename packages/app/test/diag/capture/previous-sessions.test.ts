@@ -5,15 +5,15 @@ import { MARKER_STALE_MS } from '../../../src/diag/capture/marker-verdict.js';
 import type { FreezeRecord } from '../../../src/diag/capture/watchdog/freeze-records.js';
 import { BOOT_FREEZE_REPORT_MS, FREEZE_REPORT_MS } from '../../../src/diag/capture/watchdog/freeze-watch.js';
 import type { Problem } from '../../../src/diag/report/problem.js';
-import type { DesktopFault, DesktopFaults } from '../../../src/view/platform/desktop-faults.js';
+import type { DesktopFault, DesktopFaults } from '../../../src/platform/desktop-faults.js';
 
 const store = vi.hoisted(() => ({
   records: [] as unknown[],
   deleted: [] as string[],
   renderer: null as string | null,
 }));
-vi.mock('../../../src/view/graphics/hardware.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../src/view/graphics/hardware.js')>()),
+vi.mock('../../../src/platform/hardware.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/platform/hardware.js')>()),
   detectedWebglRenderer: () => store.renderer,
 }));
 vi.mock('../../../src/diag/capture/watchdog/freeze-records.js', () => ({

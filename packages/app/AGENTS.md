@@ -130,15 +130,19 @@ baked into that world, and apply the command log up to the target tick.
 - `entries/`: URL modes (`anim/`, `scene/`, `sound/`, `main-menu/`, `map/`, `relay/`, `shot.ts`).
 - `editor/`: map editor UI; see [`src/editor/AGENTS.md`](src/editor/AGENTS.md). Menu and match code
   build editor URLs only through `view/address/editor-address.ts`.
-- `session/`: `SessionHost`, inline host, worker host (`session/worker/`), and `LastAnswerCache`.
-- `view/runtime/` (frame loop, game view, `world/` bootstrap/events/teardown) and `view/<feature>/`
-  domain folders: `address`, `platform` (shell bridge and agent-call registration, free of `editor/`
-  imports), `boot`, `settings`, `match-rules`, `graphics`, `accessibility`, `script`, `placement`,
-  `map-objects`, `map-overlays`, `map-ping`, `net`, `unit-controls`, `admin-debug`, `assistant`,
-  `camera`, `cursors`, `projections`.
+- `session/`: `SessionHost`, inline host, worker host (`session/worker/`), `LastAnswerCache`, and the
+  save and replay file formats the hosts write (`save-files/`).
+- `view/runtime/` (frame loop, game view, `world/` bootstrap/halts/events/teardown) and
+  `view/<feature>/` domain folders: `address`, `platform` (the shell's window features and agent-call
+  registration, free of `editor/` imports), `boot`, `settings`, `match-rules`, `graphics`,
+  `accessibility`, `script`, `placement`, `map-objects`, `map-overlays`, `map-ping`, `net`,
+  `unit-controls`, `admin-debug`, `assistant`, `camera`, `cursors`, `projections`.
+- `platform/`: foundations below every other folder: URL parameters, IndexedDB, browser and WebGL
+  probes, and the desktop shell's bridge (`desktop-bridge.ts` declares `window.desktop`).
 - `content/`: loaders and pure joins (`map-source/`, `object-gfx`, `gui`, `audio`, `*-gfx`).
-- `catalog/` and `game/` (`sandbox/`, `snapshot/`, `map/`, `match/`, `world/`): fallback catalog,
-  snapshot readers, script facts, match/seat setup, and deterministic playable world builders.
+- `catalog/` (`ids/`) and `game/` (`sandbox/`, `snapshot/`, `map/`, `match/`, `world/`): fallback
+  catalog and its ids, snapshot readers, script facts, match/seat setup, and deterministic playable
+  world builders, the map world the editor previews included.
 - `hud/` and `hud/dom/`: HUD models, controllers (`match-rules/`, `highlights.ts`), and DOM panels.
 - `campaign/`, `net/`, `update/`, `i18n/`, `presentation/`, `assets/`: campaign progression, lobby
   networking helpers, update checks, localization catalogues, art-pack seam, and owned UI assets.

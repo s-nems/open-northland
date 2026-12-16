@@ -5,7 +5,7 @@
  * the page waits; the server's Retry-After holds through all of them.
  */
 import type { ReportPart } from '@open-northland/data';
-import { completed, openDb } from '../../view/runtime/save-load/idb.js';
+import { completed, openDb } from '../../platform/idb.js';
 import { diag } from '../log.js';
 import type { SendResult } from './send.js';
 

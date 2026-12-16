@@ -1,8 +1,8 @@
 import type { DiplomacyState } from '@open-northland/sim';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { button, element, setAttribute, setClass, setHidden, setTip, write } from '../parts/dom.js';
+import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import { createSection } from '../parts/section.js';
 import type { DiplomacyGood, DiplomacyOffer, TributePanelRow } from './model.js';
 

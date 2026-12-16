@@ -1,7 +1,6 @@
 import { messages } from '../../../../i18n/index.js';
+import type { Article, ArticleGroup } from '../../../../i18n/knowledge/article.js';
 import {
-  type Article,
-  type ArticleGroup,
   findArticle,
   type LoadedArticles,
   loadArticles,

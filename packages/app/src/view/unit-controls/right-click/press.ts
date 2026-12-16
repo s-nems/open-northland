@@ -1,15 +1,11 @@
 import { entityById, MAX_UNIT_ORDER_MEMBERS, ONE, systems } from '@open-northland/sim';
+import { contentLookups } from '../../../content/lookups.js';
 import { buildingTypeOf, isSettler, isVehicle, num, ownerPlayerOf } from '../../../game/snapshot/index.js';
 import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
 import type { Tile } from '../../picking.js';
 import type { DoorMarkerHit } from '../click-hits.js';
 import type { FormationUnit } from '../orders/formation.js';
-import {
-  contentLookups,
-  type RightClickContext,
-  type RightClickHit,
-  type RightClickMods,
-} from './context.js';
+import type { RightClickContext, RightClickHit, RightClickMods } from './context.js';
 import { type RiderPlan, resolveRiderTrade } from './riders.js';
 import { resolveSettlerRightClick, type SettlerPlan } from './settler-ladder.js';
 import {

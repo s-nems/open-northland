@@ -1,7 +1,8 @@
 import { components, type Entity, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { GATHERERS } from '../../../src/catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { GATHERERS, resourceSpecFor } from '../../../src/game/sandbox/index.js';
+import { resourceSpecFor } from '../../../src/game/sandbox/index.js';
 import { runAuthoredMap } from '../../../src/game/world/index.js';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
 

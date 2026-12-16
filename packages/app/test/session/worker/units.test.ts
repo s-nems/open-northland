@@ -2,6 +2,7 @@ import { MessageChannel } from 'node:worker_threads';
 import { FOG_MODE, type FogMaskAnswer, MS_PER_TICK } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
+import { decodeSaveText, type SaveFile } from '../../../src/session/save-files/codec.js';
 import { changedFacts, WorldFactsReader } from '../../../src/session/worker/facts.js';
 import { FogGroups, FogPosts } from '../../../src/session/worker/fog-posts.js';
 import type { SessionPort } from '../../../src/session/worker/port.js';
@@ -14,10 +15,8 @@ import {
   serveSession,
   type WorldBuilder,
 } from '../../../src/session/worker/serve.js';
-import { StallWatch } from '../../../src/session/worker/stall-watch.js';
 import { MAX_HELD_TICKS, TickOutbox } from '../../../src/session/worker/tick-outbox.js';
 import { DISPOSED_SESSION_MESSAGE, startWorkerSession } from '../../../src/session/worker/worker-session.js';
-import { decodeSaveText, type SaveFile } from '../../../src/view/runtime/save-load/codec.js';
 import { canonicalEntities } from '../../support/session-worker/canonical-entities.js';
 import { nodeParentPort } from '../../support/session-worker/node-ports.js';
 import { DEFAULT_TEST_OPTIONS, SILENT_STALL_REPORTS } from '../../support/session-worker/start-worker.js';
@@ -93,46 +92,6 @@ describe('tick outbox', () => {
     expect(outbox.mayStep()).toBe(true);
     outbox.delivered(1);
     expect(posted).toEqual([[0], [tick]]);
-  });
-});
-
-describe('stall watch', () => {
-  const TIMEOUT_MS = 500;
-  const HEARTBEAT_MS = 100;
-
-  function watched() {
-    const reports: string[] = [];
-    const watch = new StallWatch(
-      { stalled: (ms) => reports.push(`stalled ${ms}`), recovered: (ms) => reports.push(`recovered ${ms}`) },
-      TIMEOUT_MS,
-      HEARTBEAT_MS,
-      0,
-    );
-    return { watch, reports };
-  }
-
-  it('reports a silence past the timeout once, and its end', () => {
-    const { watch, reports } = watched();
-    for (let t = HEARTBEAT_MS; t <= 800; t += HEARTBEAT_MS) watch.check(t);
-    watch.heard(900);
-    expect(reports).toEqual(['stalled 600', 'recovered 900']);
-  });
-
-  it('charges nothing to the worker while this thread was blocked', () => {
-    const { watch, reports } = watched();
-    watch.check(HEARTBEAT_MS);
-    // The next check comes seconds late: the worker's answers sat unread in this thread's queue.
-    watch.check(3000);
-    watch.check(3000 + HEARTBEAT_MS);
-    expect(reports).toEqual([]);
-  });
-
-  it('reports the whole silence on recovery when a check came late after the stall', () => {
-    const { watch, reports } = watched();
-    for (let t = HEARTBEAT_MS; t <= 600; t += HEARTBEAT_MS) watch.check(t);
-    watch.check(1000);
-    watch.heard(1050);
-    expect(reports).toEqual(['stalled 600', 'recovered 1050']);
   });
 });
 

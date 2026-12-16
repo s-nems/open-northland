@@ -1,6 +1,6 @@
 import type { Entity } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { VEHICLE_HANDCART } from '../../../src/game/sandbox/ids/index.js';
+import { VEHICLE_HANDCART } from '../../../src/catalog/ids/index.js';
 import { formatMessage, messages } from '../../../src/i18n/index.js';
 import { DEBUG_ACTIONS, type DebugAction } from '../../../src/view/admin-debug/actions-catalog.js';
 import { createAdminLabels } from '../../../src/view/admin-debug/labels.js';

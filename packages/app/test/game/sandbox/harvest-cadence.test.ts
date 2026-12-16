@@ -1,11 +1,11 @@
 import { halfCellMapFromCells, Simulation, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
+import { GATHERERS, GOOD_MUD, GOOD_STONE, GOOD_WOOD } from '../../../src/catalog/ids/index.js';
 import { JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
 import { HARVEST_TICKS } from '../../../src/content/settler-gfx/index.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
-import { GATHERERS, GOOD_MUD, GOOD_STONE, GOOD_WOOD } from '../../../src/game/sandbox/ids/index.js';
 import { resourceCommand } from '../../../src/game/sandbox/place/index.js';
 
 /** Ticks the search gives a yield before calling the gatherer stuck. */

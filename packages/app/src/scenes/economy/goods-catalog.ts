@@ -1,12 +1,8 @@
 import type { Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { STORABLE_EXTENDED_GOODS } from '../../catalog/goods.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_WAREHOUSE_02,
-  buildingDef,
-  DISHES_KEPT_OUT_OF_STORES,
-  dropSandboxGood,
   GOOD_COIN,
   GOOD_GOLD,
   GOOD_IRON,
@@ -15,6 +11,12 @@ import {
   GOOD_PLANK,
   GOOD_STONE,
   GOOD_WOOD,
+} from '../../catalog/ids/index.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import {
+  buildingDef,
+  DISHES_KEPT_OUT_OF_STORES,
+  dropSandboxGood,
   placeSandboxBuilding,
 } from '../../game/sandbox/index.js';
 import { countGroundPiles } from '../sandbox-queries.js';

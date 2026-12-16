@@ -31,10 +31,10 @@ import {
   tradeOf,
   treeNodeOf,
 } from '../../../knowledge/tree-layout.js';
-import { goodIconMarkup } from '../../good-art.js';
 import type { KnowledgeContext } from '../context.js';
 import { createTreePane } from './pane.js';
 import './tree.css';
+import { goodIconMarkup } from '../../parts/good-slot.js';
 
 /** What outlives one mount of a tree: the scale of each, in percent. */
 export type TreeScales = Record<KnowledgeTree, number>;

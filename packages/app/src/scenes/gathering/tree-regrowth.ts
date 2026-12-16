@@ -1,8 +1,7 @@
 import { cellAnchorNode, components, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { GATHERERS, GOOD_WOOD } from '../../catalog/ids/index.js';
 import {
-  GATHERERS,
-  GOOD_WOOD,
   placeFlag,
   placeResourceNode,
   resourceSpecFor,

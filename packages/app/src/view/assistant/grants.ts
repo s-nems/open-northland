@@ -6,7 +6,6 @@ import {
   type GiveSwitchId,
   GRANT_IDS,
 } from '../../game/assistant-grant-ids.js';
-import type { WorldSetup } from '../../game/world/index.js';
 import type { AssistantSwitchesSeam } from '../../hud/dom/assistant-window/index.js';
 import type { SessionHost } from '../../session/index.js';
 
@@ -119,12 +118,4 @@ export function assistantGrantsSeam(
       return true;
     },
   };
-}
-
-/** A playable map's one departure from the sim's all-off assistant: the tool upgrade starts on, where it
- *  waits for the iron tools switch. Scenes keep the sim default throughout. */
-export function startAssistantSwitches(sim: WorldSetup, players: readonly number[]): void {
-  for (const player of new Set(players)) {
-    sim.enqueueSetup({ kind: 'setAssistantUpgradeTools', player, enabled: true });
-  }
 }

@@ -2,7 +2,7 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import type { OwnedUnit } from '@open-northland/editor/objects';
 import { setStock } from '@open-northland/editor/players';
 import type { ScriptDocument } from '@open-northland/map-format';
-import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
+import type { GoodIconPainter } from '../../../../hud/dom/parts/good-slot.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';

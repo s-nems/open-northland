@@ -48,8 +48,9 @@ import type { SessionRosterSlot } from '../../game/match/session-url.js';
 import { sandboxGoods } from '../../game/sandbox/index.js';
 import { terrainSceneFor } from '../../game/world/index.js';
 import { worldLooks } from '../../game/world-looks.js';
-import { authoredLooks, type WorldTribes, worldTribes } from '../../game/world-tribes.js';
+import { authoredLooks, worldTribes } from '../../game/world-tribes.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
+import { webglAvailable } from '../../platform/browser-support.js';
 import { type PresentationPack, presentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
 import { draftEntry } from '../../view/address/editor-address.js';
@@ -57,24 +58,28 @@ import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { type BootPhase, type BootProgress, mountBootProgress } from '../../view/boot/progress.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
 import { drawMapLandscape } from '../../view/map-objects/landscape.js';
-import { webglAvailable } from '../../view/platform/browser-support.js';
 import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
+  loadLocalizedRealContentOrHalt,
+} from '../../view/runtime/world/bootstrap.js';
+import {
   haltOnFailedRestore,
   haltOnMissingContent,
   haltOnMissingGraphics,
   haltOnUnknownSubMap,
   haltOnUnreadableScript,
-  loadLocalizedRealContentOrHalt,
-} from '../../view/runtime/world/bootstrap.js';
+} from '../../view/runtime/world/halt.js';
 import { loadWorldSpriteSheet, standingLooks } from '../../view/runtime/world/sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { haltOnRefusedMap } from './refused.js';
-import type { MapWorldDocuments, MapWorldPlacements } from './world-inputs.js';
+import type { MapWorldDocuments } from './world-inputs.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
+
+import type { WorldTribes } from '../../catalog/civilizations.js';
+import type { MapWorldPlacements } from '../../game/world/map-world-inputs.js';
 
 export const MAP_BOOT_PHASES = [
   'graphics',

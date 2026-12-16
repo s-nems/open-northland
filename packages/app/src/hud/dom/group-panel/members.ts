@@ -1,7 +1,6 @@
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { type GroupMemberModel, MEAD_GOOD_ID } from '../../details-panel/model/index.js';
 import type { FigureSlot } from '../../figures/live-figures.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { FIGURE, GLYPH } from '../icons.js';
 import { element, onPress, setClass, setStyleVar, setTip } from '../parts/dom.js';
 import { createFigureOverlay } from '../parts/figure-overlay.js';
@@ -13,6 +12,7 @@ import {
   showInWell,
   type WellFigureFit,
 } from '../parts/figure-well.js';
+import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 
 /** A roster well (foundation.css `.on-roster__well`, 32 x 46 design px) shows its person a little larger
  *  than a crew seat, feet above the two bars on its floor; a vehicle fits itself to its double-width well. */

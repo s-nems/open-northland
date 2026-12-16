@@ -3,7 +3,7 @@ import {
   detectedWebglRenderer,
   isSoftwareRenderer,
   probeWebglRenderer,
-} from '../../../src/view/graphics/hardware.js';
+} from '../../src/platform/hardware.js';
 
 afterEach(() => vi.unstubAllGlobals());
 

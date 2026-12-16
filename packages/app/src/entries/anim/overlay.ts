@@ -1,13 +1,9 @@
 import type { GalleryDirection } from '@open-northland/render';
-import {
-  characterLabel,
-  PLAYER_COLOR_COUNT,
-  VIKING_CHARACTERS,
-  type VikingCharacter,
-} from '../../catalog/roster.js';
+import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import { BUTTON_STYLE, el, navButton, PANEL_STYLE } from '../../view/overlay.js';
 import type { GalleryView } from './cells.js';
+import { characterLabel, VIKING_CHARACTERS, type VikingCharacter } from './characters.js';
 
 /**
  * The `?anim` gallery's control panel. The character and view buttons navigate, because they reload

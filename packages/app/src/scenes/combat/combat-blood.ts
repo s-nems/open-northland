@@ -1,14 +1,11 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { cellAnchorNode, components, positionOfNode, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_WAREHOUSE_02, GATHERERS, GOOD_STONE, GOOD_WOOD } from '../../catalog/ids/index.js';
 import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,
-  BUILDING_WAREHOUSE_02,
-  GATHERERS,
-  GOOD_STONE,
-  GOOD_WOOD,
   placeBuiltSandboxBuilding,
   placeResourceNode,
   placeSandboxBerryBush,

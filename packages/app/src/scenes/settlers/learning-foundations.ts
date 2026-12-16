@@ -1,15 +1,10 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_BARRACKS, BUILDING_WAREHOUSE_00 } from '../../catalog/ids/index.js';
 import { JOB_BUILDER, JOB_CIVILIST, JOB_COLLECTOR, JOB_JOINER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import {
-  BUILDING_BARRACKS,
-  BUILDING_WAREHOUSE_00,
-  placeSandboxSite,
-  spawnSandboxSettler,
-  spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+import { placeSandboxSite, spawnSandboxSettler, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 28;

@@ -14,20 +14,22 @@ import {
   subMapIdParam,
 } from '../game/match/session-url.js';
 import { formatMessage, messages } from '../i18n/index.js';
+import { formatSearch, introParam, SUB_MAP_PARAM } from '../platform/url-params.js';
+import { type ReplayDocument, replayRefusalOn, replaySessionOf } from '../session/save-files/replay.js';
 import { endpointPort } from '../session/worker/port.js';
 import { startWorkerSession, type WorkerSession } from '../session/worker/worker-session.js';
-import { formatSearch, introParam, SUB_MAP_PARAM } from '../view/address/params.js';
 import { bindDisplayMode } from '../view/platform/fullscreen.js';
 import { replaceEntryUrl } from '../view/platform/navigation-guard.js';
 import { type StagedSession, takeStagedSession } from '../view/runtime/save-load/index.js';
-import { type ReplayDocument, replayRefusalOn, replaySessionOf } from '../view/runtime/save-load/replay.js';
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
-import { haltOnFailedRestore, haltOnUnknownSubMap } from '../view/runtime/world/bootstrap.js';
+import { haltOnFailedRestore, haltOnUnknownSubMap } from '../view/runtime/world/halt.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
 import { workerReports } from './map/worker-reports.js';
-import type { MapWorkerBoot, MapWorldDocuments, MapWorldPlacements } from './map/world-inputs.js';
+import type { MapWorkerBoot, MapWorldDocuments } from './map/world-inputs.js';
 
 export { MAP_BOOT_PHASES, RELAYED_MAP_BOOT_PHASES } from './map/boot.js';
+
+import type { MapWorldPlacements } from '../game/world/map-world-inputs.js';
 
 /** A world whose sim, driver and clock run in the session worker. */
 interface WorkerMapWorld extends HostedMapWorld {

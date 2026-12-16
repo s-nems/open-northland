@@ -2,11 +2,11 @@ import { type ContentSet, IR_VERSION, PERSONAL_NAMES, parseContentSet } from '@o
 import { SANDBOX_SPECIES } from '../../../catalog/creatures.js';
 import { WHEAT_WORK_REPEATS } from '../../../catalog/farming.js';
 import { HUNTER_GENERAL_XP_TRACK } from '../../../catalog/hunting.js';
+import { GOOD_WHEAT, JOB_FARMER_SLOT } from '../../../catalog/ids/index.js';
 import { JOB_COLLECTOR } from '../../../catalog/jobs.js';
 import type { GoodRef } from '../../../content/settler-gfx/index.js';
 import { buildSandboxBuildings } from '../building-set.js';
 import { sandboxArmor, sandboxWeapons } from '../combat.js';
-import { GOOD_WHEAT, JOB_FARMER_SLOT } from '../ids/index.js';
 import {
   sandboxGatheringPipeline,
   sandboxLandscape,

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { compareReadback, webglAvailable } from '../../../src/view/platform/browser-support.js';
+import { compareReadback, webglAvailable } from '../../src/platform/browser-support.js';
 
 const WRITTEN = new Uint8ClampedArray([0, 7, 128, 255, 254, 13, 29, 255]);
 

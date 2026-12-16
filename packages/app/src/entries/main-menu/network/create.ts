@@ -1,4 +1,5 @@
-import { initialMapSelectMemory, type MapSelectItem } from '../map-select/model.js';
+import type { MapSelectItem } from '../../../content/map-source/listing.js';
+import { initialMapSelectMemory } from '../map-select/model.js';
 import { type CreateChoice, createRoomCard } from './create-card.js';
 import { cardMapOf, roomMapPick } from './map-pick.js';
 import { keptRoomSave, type RoomSave, roomSavePick } from './save-pick.js';

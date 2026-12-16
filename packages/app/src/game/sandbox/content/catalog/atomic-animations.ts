@@ -6,6 +6,13 @@ import {
   HUNTER_BOW_RELEASE_FRAME,
   HUNTER_HARVEST_CADAVER_LENGTH,
 } from '../../../../catalog/hunting.js';
+import {
+  GATHERERS,
+  type GatherMode,
+  GOOD_LEATHER,
+  GOOD_MEAT,
+  GOOD_WOOL,
+} from '../../../../catalog/ids/index.js';
 import { HARVEST_TICKS } from '../../../../content/settler-gfx/index.js';
 import {
   ATTACK_EVENT_TYPE,
@@ -27,7 +34,6 @@ import {
   SWORD_SWING_LENGTH,
   soldierSwingClip,
 } from '../../combat.js';
-import { GATHERERS, type GatherMode, GOOD_LEATHER, GOOD_MEAT, GOOD_WOOL } from '../../ids/index.js';
 import {
   NEED_CLIPS,
   SOLDIER_SWING_DRAIN_VALUE,

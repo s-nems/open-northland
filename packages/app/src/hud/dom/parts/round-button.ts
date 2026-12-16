@@ -1,4 +1,3 @@
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import {
   button,
   isDisabled,
@@ -9,6 +8,7 @@ import {
   setDisabled,
   setTip,
 } from './dom.js';
+import { type GoodIconPainter, goodIconMarkup } from './good-slot.js';
 
 /**
  * A round icon chip: a ledger row's assign or remove (18 px) or a product's good (22 px). The size is

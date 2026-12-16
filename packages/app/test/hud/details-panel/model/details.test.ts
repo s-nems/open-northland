@@ -10,22 +10,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { shelterCapacityById } from '../../../../src/catalog/defence.js';
 import {
-  JOB_BUILDER,
-  JOB_CIVILIST,
-  JOB_COLLECTOR,
-  JOB_HERO,
-  JOB_HERO_SABER,
-  JOB_HERO_SPEAR,
-  JOB_HERO_SWORD,
-  JOB_HERO_UNARMED,
-  JOB_HEROINE_BOW,
-  JOB_HUNTER,
-  JOB_SOLDIER,
-  JOB_TRADER,
-  JOB_WOMAN,
-} from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import {
   BUILDING_ANIMAL_FARM,
   BUILDING_BARRACKS,
   BUILDING_FARM,
@@ -64,7 +48,23 @@ import {
   GOOD_WOOD,
   GOOD_WOOL,
   JOB_FARMER_SLOT,
-} from '../../../../src/game/sandbox/ids/index.js';
+} from '../../../../src/catalog/ids/index.js';
+import {
+  JOB_BUILDER,
+  JOB_CIVILIST,
+  JOB_COLLECTOR,
+  JOB_HERO,
+  JOB_HERO_SABER,
+  JOB_HERO_SPEAR,
+  JOB_HERO_SWORD,
+  JOB_HERO_UNARMED,
+  JOB_HEROINE_BOW,
+  JOB_HUNTER,
+  JOB_SOLDIER,
+  JOB_TRADER,
+  JOB_WOMAN,
+} from '../../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { num } from '../../../../src/game/snapshot/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import {

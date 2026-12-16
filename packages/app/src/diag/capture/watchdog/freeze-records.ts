@@ -1,4 +1,4 @@
-import { completed, openDb } from '../../../view/runtime/save-load/idb.js';
+import { completed, openDb } from '../../../platform/idb.js';
 import type { CaptureContext } from '../context.js';
 
 /** A main-thread freeze the watchdog saw begin and not yet end. A record still here at the next start

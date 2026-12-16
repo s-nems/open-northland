@@ -14,9 +14,9 @@ import {
   type PeopleChange,
   pickedIdentity,
 } from '@open-northland/editor/objects';
-import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { setTip } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import type { GoodIconPainter } from '../../../../hud/dom/parts/good-slot.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';

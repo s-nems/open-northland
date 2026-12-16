@@ -1,6 +1,7 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, fx } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { VEHICLE_CATAPULT, VEHICLE_HANDCART } from '../../catalog/ids/index.js';
 import { JOB_BUILDER, JOB_CIVILIST } from '../../catalog/jobs.js';
 import {
   ARMED,
@@ -9,8 +10,6 @@ import {
   spawnFieldsOf,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_CATAPULT,
-  VEHICLE_HANDCART,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

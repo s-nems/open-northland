@@ -1,6 +1,6 @@
-import type { GoodIconPainter } from '../../hud/dom/good-art.js';
 import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
+import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../controls/control-key.js';

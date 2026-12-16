@@ -22,9 +22,9 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
-import type { WorldTerrain } from '../../../entries/map/world.js';
-import { buildMapWorldFromInputs } from '../../../entries/map/world-inputs.js';
 import { mapSession } from '../../../game/match/session-url.js';
+import type { WorldTerrain } from '../../../game/world/map-world.js';
+import { buildMapWorldFromInputs } from '../../../game/world/map-world-inputs.js';
 import { MINIMAP_OBJECT_TYPES } from '../../../hud/minimap/bake.js';
 import { minimapFeatureOfGoodTypes } from '../../../hud/minimap/live-objects.js';
 import { type EntityValues, NO_ENTITY_VALUE } from './entity-values.js';

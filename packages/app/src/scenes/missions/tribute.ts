@@ -1,15 +1,8 @@
 import { components, type MissionScript, type Simulation, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_WAREHOUSE_00, GOOD_COIN, GOOD_STONE, GOOD_WOOD } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  ARMED,
-  BUILDING_WAREHOUSE_00,
-  GOOD_COIN,
-  GOOD_STONE,
-  GOOD_WOOD,
-  placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+import { ARMED, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**

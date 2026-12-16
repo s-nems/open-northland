@@ -14,6 +14,7 @@ import {
 import { ANIMAL_PALETTE_BY_TRIBE } from '../../../../catalog/animal-roster.js';
 import type { UiString } from '../../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../../content/ir/rows.js';
+import { chestName, creatureName, goodLabel, resourceName } from '../../../../content/labels.js';
 import {
   CLOSED_GATE_LOGIC_ID,
   OPEN_GATE_LOGIC_ID,
@@ -26,12 +27,6 @@ import {
   harvestGoodByObjectName,
 } from '../../../../content/map/resources.js';
 import { compareLabels, formatMessage, messages } from '../../../../i18n/index.js';
-import { goodLabel } from '../../../../view/unit-controls/action-hint/counted-label.js';
-import {
-  chestName,
-  creatureName,
-  resourceName,
-} from '../../../../view/unit-controls/action-hint/nature-name.js';
 import { textWords } from '../../../controls/search-words.js';
 import type {
   HerdEntry,

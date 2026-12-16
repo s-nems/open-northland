@@ -1,6 +1,6 @@
 /**
  * The committed catalog of the extended goods: every `goodtypes.ini` ware beyond the six gathered goods
- * and coin the sandbox wires end-to-end in `game/sandbox/ids/`, so the one global content set names
+ * and coin the sandbox wires end-to-end in `catalog/ids/`, so the one global content set names
  * every good the original defines.
  *
  * Source basis: `id` and catalog order are transcribed verbatim from the extracted `content/ir.json`

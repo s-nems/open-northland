@@ -17,7 +17,6 @@ import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
 import type { GroundTable, GroupId, RuleId, TextId, UnitId } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
-import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { element, setHidden, setTip } from '../../../hud/dom/parts/dom.js';
 import { pictureSlot } from '../../../hud/dom/static-picture.js';
@@ -97,6 +96,7 @@ import { listenStageKeys, type PlaceMode, type ToolId } from './tools/keys.js';
 import { createModeStrip } from './tools/mode-strip.js';
 import { createToolRow } from './tools/tool-row.js';
 import './objects.css';
+import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
 
 /** The brush of „Barwa” as the stage opens: one object, as it colours things, not ground. An editor
  *  design value. */

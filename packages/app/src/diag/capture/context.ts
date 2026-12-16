@@ -1,6 +1,5 @@
+import { detectedWebglRenderer, isSoftwareRenderer } from '../../platform/hardware.js';
 import { routeFor } from '../../routes.js';
-import { bootCardShown } from '../../view/boot/progress.js';
-import { detectedWebglRenderer, isSoftwareRenderer } from '../../view/graphics/hardware.js';
 import { currentDiagGameSession } from '../session.js';
 import { BOOT_GRACE_MS } from './watchdog/freeze-watch.js';
 
@@ -22,11 +21,18 @@ let routedSearch: string | null = null;
 let routedEntry = '';
 /** `performance.now()` of the last context taken with the card up. */
 let bootSeenMs: number | null = null;
+/** A boot's progress card is up: the page is loading a world, not running one. */
+let bootCardUp = false;
+
+/** The boot progress card says whether it is up. */
+export function markBootCard(up: boolean): void {
+  bootCardUp = up;
+}
 
 /** Sampled with each context, so the grace is as precise as the page's heartbeat. */
 function booting(): boolean {
   const nowMs = performance.now();
-  if (bootCardShown()) bootSeenMs = nowMs;
+  if (bootCardUp) bootSeenMs = nowMs;
   return bootSeenMs !== null && nowMs - bootSeenMs <= BOOT_GRACE_MS;
 }
 

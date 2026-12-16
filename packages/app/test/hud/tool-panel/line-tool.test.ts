@@ -7,7 +7,7 @@ import {
   routedLine,
   screenLine,
   straightLine,
-} from '../../../src/view/placement/line-tool.js';
+} from '../../../src/hud/tool-panel/line-tool.js';
 
 const MAX_EDGES = 20;
 

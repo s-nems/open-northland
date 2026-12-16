@@ -7,16 +7,18 @@ import {
   type Simulation,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { JOB_TRADER } from '../../catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_WAREHOUSE_00,
   GOOD_WOOD,
+  VEHICLE_HANDCART,
+  VEHICLE_SHIP_SMALL,
+} from '../../catalog/ids/index.js';
+import { JOB_TRADER } from '../../catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import {
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_HANDCART,
-  VEHICLE_SHIP_SMALL,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 import { sceneTrader } from './trade.js';

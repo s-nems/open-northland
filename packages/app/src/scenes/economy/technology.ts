@@ -1,13 +1,9 @@
 import { components, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_HOME_00 } from '../../catalog/ids/index.js';
 import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
-import {
-  ARMED,
-  BUILDING_HOME_00,
-  placeBuiltSandboxBuilding,
-  spawnSandboxSettler,
-} from '../../game/sandbox/index.js';
+import { ARMED, placeBuiltSandboxBuilding, spawnSandboxSettler } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const WIDTH = 24;

@@ -13,7 +13,7 @@ import {
 import { FARMING_BALANCE_BY_ID } from '../../../../catalog/farming.js';
 import { GATHERING_BALANCE_BY_ID } from '../../../../catalog/gathering.js';
 import { EXTENDED_GOODS, PRODUCE_ATOMIC_BY_GOOD_ID } from '../../../../catalog/goods.js';
-import { EQUIP_CLASS_BY_TYPE } from '../../combat.js';
+import { EQUIP_CLASS_BY_TYPE } from '../../../../catalog/ids/economy/goods.js';
 import {
   BUILDING_CATAPULT_YARD,
   BUILDING_HANDCART_YARD,
@@ -33,7 +33,7 @@ import {
   GOOD_STONE,
   GOOD_WHEAT,
   GOOD_WOOD,
-} from '../../ids/index.js';
+} from '../../../../catalog/ids/index.js';
 
 /** The goods a cadaver yields, the extracted rows that carry the cadaver harvest atomic. */
 const CADAVER_GOOD_IDS: readonly string[] = ['leather', 'meat'];

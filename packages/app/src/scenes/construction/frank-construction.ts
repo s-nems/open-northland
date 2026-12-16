@@ -2,8 +2,6 @@ import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, ONE, systems } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { FRANK } from '../../catalog/civilizations.js';
-import { JOB_BUILDER } from '../../catalog/jobs.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   BUILDING_DRUID_HUT,
   BUILDING_DRUID_HUT_01,
@@ -12,6 +10,10 @@ import {
   BUILDING_MASON_HUT_01,
   BUILDING_POTTERY,
   BUILDING_POTTERY_01,
+} from '../../catalog/ids/index.js';
+import { JOB_BUILDER } from '../../catalog/jobs.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import {
   placeBuiltSandboxBuilding,
   placeSandboxSite,
   spawnSandboxSettler,

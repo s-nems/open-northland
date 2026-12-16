@@ -9,8 +9,8 @@ import type { LoweredScript } from '@open-northland/map-format';
 import { components, type Entity, type SimEvent, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import {
   hasRealIr,
   loadContentUnderTest,

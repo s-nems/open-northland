@@ -2,12 +2,12 @@ import type { UiCue } from '@open-northland/audio';
 import type { Camera } from '@open-northland/render';
 import type { PlayerCommand } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import {
   BUILDING_HEADQUARTERS,
   BUILDING_WAREHOUSE_00,
   BUILDING_WATCHTOWER,
-} from '../../../../src/game/sandbox/ids/index.js';
+} from '../../../../src/catalog/ids/index.js';
+import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import type { ActionOrderId } from '../../../../src/hud/action-ring/index.js';
 import { DEFAULT_KEY_BINDINGS } from '../../../../src/hud/keybindings.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';

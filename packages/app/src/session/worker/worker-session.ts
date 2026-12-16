@@ -12,12 +12,18 @@ import {
   type SimEvent,
   SnapshotMirror,
 } from '@open-northland/sim';
+import {
+  HEARTBEAT_INTERVAL_MS,
+  type StallReports,
+  StallWatch,
+  WORKER_STALL_TIMEOUT_MS,
+} from '../../diag/capture/watchdog/stall-watch.js';
 import { type DiagEntry, diag, relayWorkerLog } from '../../diag/log.js';
 import { diagCadenceAt } from '../../diag/session.js';
 import type { SystemProfileRow } from '../../diag/system-profile.js';
-import type { SaveFile } from '../../view/runtime/save-load/codec.js';
-import type { ReplayCaptureFile, ReplayCaptureOptions } from '../../view/runtime/save-load/replay.js';
 import type { OffThreadTickCost, SessionHost, StateHash, SystemSpanSink, TickDiagnostics } from '../host.js';
+import type { SaveFile } from '../save-files/codec.js';
+import type { ReplayCaptureFile, ReplayCaptureOptions } from '../save-files/replay.js';
 import { MirrorTruthWatch } from './mirror-truth-watch.js';
 import type { SessionPort } from './port.js';
 import {
@@ -36,12 +42,6 @@ import {
   type WorldFacts,
 } from './protocol.js';
 import { ArrivalAlpha } from './render-alpha.js';
-import {
-  HEARTBEAT_INTERVAL_MS,
-  type StallReports,
-  StallWatch,
-  WORKER_STALL_TIMEOUT_MS,
-} from './stall-watch.js';
 
 /** The runtime's side of a session whose sim runs in a worker. */
 export interface WorkerSession<E> {

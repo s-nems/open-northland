@@ -1,7 +1,7 @@
 /**
  * The committed catalog of `jobtypes.ini` job ids, transcribed verbatim from the original's `[jobtype]`
  * record numbers: the semantic job ids the sim stamps on a settler and the render and name reducers key
- * bodies off. The sandbox's own derived ids live with the rebase, in `game/sandbox/ids/economy/jobs.ts`.
+ * bodies off. The sandbox's own derived ids live with the rebase, in `catalog/ids/economy/jobs.ts`.
  */
 
 /** No trade: the settler stands idle until assigned one. */

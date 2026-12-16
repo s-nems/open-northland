@@ -9,16 +9,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { FRANK } from '../../../../src/catalog/civilizations.js';
 import {
-  JOB_ARCHER,
-  JOB_CARRIER,
-  JOB_COLLECTOR,
-  JOB_DRUID,
-  JOB_MILLER,
-  JOB_SOLDIER,
-  JOB_TRADER,
-} from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import {
   BUILDING_BARRACKS,
   BUILDING_DRUID_HUT_01,
   BUILDING_FARM,
@@ -45,7 +35,17 @@ import {
   GOOD_WHEAT,
   GOOD_WOOD,
   rebaseSlotJob,
-} from '../../../../src/game/sandbox/ids/index.js';
+} from '../../../../src/catalog/ids/index.js';
+import {
+  JOB_ARCHER,
+  JOB_CARRIER,
+  JOB_COLLECTOR,
+  JOB_DRUID,
+  JOB_MILLER,
+  JOB_SOLDIER,
+  JOB_TRADER,
+} from '../../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { workerRoleOf } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import { buildUnitPanelModel } from '../../../../src/hud/details-panel/index.js';

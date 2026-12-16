@@ -4,10 +4,11 @@ import type { ElevationField, EntityBounds, WorldRenderer } from '@open-northlan
 import type { Command, systems } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
 import { ANIMAL_PALETTE_BY_TRIBE } from '../../catalog/animal-roster.js';
+import { buildingLabelsFromContent } from '../../content/labels.js';
 import { hasDebugFlag, setDebugFlag } from '../../diag/index.js';
 import { bioGroundRuleWaived, seatInvulnerable } from '../../game/snapshot/base.js';
 import { vehicleLabel } from '../../game/technology.js';
-import type { GoodIconPainter } from '../../hud/dom/good-art.js';
+import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 import type { StandingStructure } from '../../hud/tool-panel/placement.js';
 import { bcp47Tag, compareLabels, currentLocale } from '../../i18n/index.js';
 import { createLastAnswerCache, type SessionHost, samePlainData } from '../../session/index.js';
@@ -17,7 +18,6 @@ import { type AdminDebugHandle, mountAdminDebug } from '../admin-debug/index.js'
 import { armorEntriesOf, everyJobExperience } from '../admin-debug/spawn-catalog.js';
 import type { BuildingEntry } from '../admin-debug/tools.js';
 import type { CameraController } from '../camera/index.js';
-import { buildingLabelsFromContent } from '../game-tool-panel.js';
 import { replaceEntryUrl } from '../platform/navigation-guard.js';
 import {
   createGeometryDebugOverlay,

@@ -4,14 +4,14 @@ import {
   type InstalledMapRecord,
   MAX_INSTALLED_MAP_BYTES,
 } from '../../../content/map-source/installed.js';
+import { listedIn, mapItem } from '../../../content/map-source/listing.js';
 import { listedRefusal, RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { desktopMaps } from '../../../platform/desktop-bridge.js';
 import { draftEntry, editorEntry } from '../../../view/address/editor-address.js';
-import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
 import { refusedReason } from '../map-select/card.js';
-import { listedIn, mapItem } from '../map-select/model.js';
 import {
   badge,
   type CatalogueContext,

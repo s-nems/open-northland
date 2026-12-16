@@ -1,10 +1,10 @@
+import type { LocalizedMapString } from '../../content/map/strings.js';
 import {
   type MissionBriefSource,
   type MissionBriefWorld,
   type MissionReader,
   missionReader,
 } from '../../game/map/mission-brief.js';
-import type { LocalizedMapString } from '../../game/map/strings.js';
 import type { MissionBookTranslation } from '../../hud/dom/mission-book/index.js';
 import { type Locale, messages } from '../../i18n/index.js';
 import { mapTextTranslator } from '../../map-translation/engine.js';

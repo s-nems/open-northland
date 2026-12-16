@@ -18,7 +18,7 @@ import {
   type PictureLayer,
 } from '../../knowledge/picture.js';
 import { type BuildingThumbs, THUMB_BACKING_SCALE, thumbFit } from '../building-thumb.js';
-import type { GoodIconPainter } from '../good-art.js';
+import type { GoodIconPainter } from '../parts/good-slot.js';
 import { createStaticPictures, type StaticPicture, showPicture } from '../static-picture.js';
 import type { KnowledgeArt } from './context.js';
 import { ColouredPages, createKnowledgeMotion, filmStill } from './motion.js';

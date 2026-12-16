@@ -1,7 +1,5 @@
 import type { EntitySnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HERO, JOB_SCOUT, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
   GOOD_AMULET_STRENGTH,
   GOOD_MEAD,
@@ -9,11 +7,13 @@ import {
   GOOD_POTION_HEAL_SMALL,
   GOOD_SHOES,
   GOOD_TOOL_IRON,
-} from '../../../src/game/sandbox/ids/economy/goods.js';
-import { createSceneSim } from '../../../src/scenes/index.js';
-import { sandboxScene } from '../../../src/scenes/sandbox/index.js';
-import { assistantShortagesOf, NO_SHORTAGES } from '../../../src/view/assistant/shortages.js';
-import { snapshotOf } from '../../support/sandbox.js';
+} from '../../src/catalog/ids/economy/goods.js';
+import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HERO, JOB_SCOUT, JOB_SOLDIER } from '../../src/catalog/jobs.js';
+import { assistantShortagesOf, NO_SHORTAGES } from '../../src/game/assistant-shortages.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../src/game/rules.js';
+import { createSceneSim } from '../../src/scenes/index.js';
+import { sandboxScene } from '../../src/scenes/sandbox/index.js';
+import { snapshotOf } from '../support/sandbox.js';
 
 /** How many of a seat's men each give switch would still dress, off the per-change gear tallies: the
  *  switch's pool (every grown man, the working trades for a tool) less the holders of any of its goods,

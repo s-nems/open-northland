@@ -1,5 +1,5 @@
-import { StallWatch } from '../../../session/worker/stall-watch.js';
 import type { CaptureContext } from '../context.js';
+import { StallWatch } from './stall-watch.js';
 
 /** How often the page's main thread beats, and the watchdog checks the silence. */
 export const WATCHDOG_BEAT_MS = 1000;

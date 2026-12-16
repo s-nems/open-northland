@@ -1,14 +1,14 @@
 import { MAX_UNIT_ORDER_MEMBERS, ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_CARRIER, JOB_COLLECTOR, JOB_TRADER } from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
-  sandboxContent,
   VEHICLE_CATAPULT,
   VEHICLE_HANDCART,
   VEHICLE_SHIP_SMALL,
-} from '../../../../src/game/sandbox/index.js';
+} from '../../../../src/catalog/ids/index.js';
+import { JOB_CARRIER, JOB_COLLECTOR, JOB_TRADER } from '../../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import type {
   RightClickAsks,

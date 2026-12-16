@@ -14,8 +14,8 @@ import {
   servedMap,
   unpackedForEditing,
 } from '../../../src/editor/save/open.js';
+import type { DesktopZipUnpack } from '../../../src/platform/desktop-bridge.js';
 import { editorEntry, editorReturnEntry } from '../../../src/view/address/editor-address.js';
-import type { DesktopZipUnpack } from '../../../src/view/platform/desktop-bridge.js';
 import { COPY_ID, MADE, PACK } from './support.js';
 
 /** Whether the library lists the served map as one the editor saved, whether the served map is a

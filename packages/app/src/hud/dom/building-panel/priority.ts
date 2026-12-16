@@ -1,7 +1,7 @@
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { StorePriorityModel } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { element, setHidden, setTip, write } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { createSwitch } from '../parts/switch.js';
 import type { BuildingPanelDeps } from './actions.js';
 import type { MinimumGood } from './minimum.js';

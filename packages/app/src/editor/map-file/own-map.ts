@@ -6,7 +6,7 @@ import { MAX_MAP_ZIP_BYTES, pickedFolderZip } from '@open-northland/map-import/m
 import type { LocalMapInput } from '../../content/local-import/input.js';
 import { pickedBytes } from '../../content/local-import/picked-bytes.js';
 import { refusalText } from '../../content/map/refusal-text.js';
-import { localizedMapText } from '../../game/map/strings.js';
+import { localizedMapText } from '../../content/map/strings.js';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import type { LibraryClient } from '../library/client.js';

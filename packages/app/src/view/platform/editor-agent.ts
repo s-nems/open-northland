@@ -1,49 +1,8 @@
-/** What a tool call answers an AI agent: its text and whether it is a refusal. */
-export interface EditorAgentReply {
-  readonly text: string;
-  readonly isError: boolean;
-}
-
-/** Why a server the player switched on holds no port: every port it tried was taken, or it failed. */
-export type EditorAgentFailure = 'portsTaken' | 'notStarted';
-
-/** The shell's switch for an agent's server, as `packages/desktop` reports it. */
-export interface EditorAgentStatus {
-  readonly enabled: boolean;
-  /** The port the server listens on; null while it holds none. */
-  readonly port: number | null;
-  /** The port the player's clients were told; a `port` beside it means the address changed. */
-  readonly defaultPort: number;
-  readonly failed?: EditorAgentFailure;
-}
-
-/** How saving the Claude Desktop extension ended: the file's name, the player's cancel, or a failure. */
-export type ClaudeExtensionSave =
-  | { readonly kind: 'saved'; readonly name: string }
-  | { readonly kind: 'cancelled' }
-  | { readonly kind: 'failed' };
-
-/** `window.desktop.editorAgent`: the shell's local server an AI agent calls the editor's tools through.
- *  The page serves every call; the shell sends one at a time. */
-export interface DesktopEditorAgent {
-  serve(handler: (name: string, args: unknown) => Promise<EditorAgentReply>): void;
-  status(): Promise<EditorAgentStatus>;
-  /** Switches the server on or off, remembered across launches; answers the new status. */
-  setEnabled(on: boolean): Promise<EditorAgentStatus>;
-  /** Calls `listener` with each new status; the answer stops it. */
-  subscribe(listener: (status: EditorAgentStatus) => void): () => void;
-  /** Asks the player where to save the extension that connects Claude Desktop, and saves it there. */
-  saveClaudeExtension(): Promise<ClaudeExtensionSave>;
-  /** Shows the extension this run last saved in the system file manager; false when there is none or
-   *  it is gone. The page never learns where it is. */
-  revealClaudeExtension(): Promise<boolean>;
-}
-
-/** `window.desktop.editorAgent` whole: what the popover uses, and whether this page has a map open in
- *  the editor, which the shell's server runs only for. */
-export interface ShellEditorAgent extends DesktopEditorAgent {
-  editorOpen(open: boolean): void;
-}
+import type {
+  DesktopEditorAgent,
+  EditorAgentReply,
+  ShellEditorAgent,
+} from '../../platform/desktop-bridge.js';
 
 /** What answers the agent's calls while a map is open in the editor. */
 export interface EditorAgentHost {

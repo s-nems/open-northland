@@ -8,7 +8,7 @@ import {
 } from '../../src/diag/gpu-context.js';
 import { DiagLog } from '../../src/diag/index.js';
 import type { Problem } from '../../src/diag/report/problem.js';
-import type { DesktopFault, DesktopFaults } from '../../src/view/platform/desktop-faults.js';
+import type { DesktopFault, DesktopFaults } from '../../src/platform/desktop-faults.js';
 
 const LOST_AT_TICK = 50_017;
 /** Chromium's exit code for a GPU process that quit because its driver lost the device. */

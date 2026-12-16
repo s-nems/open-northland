@@ -1,11 +1,10 @@
 import type { Simulation } from '@open-northland/sim';
 import { components, ONE, systems } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
+import { BUILDING_HEADQUARTERS, BUILDING_HOME_00 } from '../../catalog/ids/index.js';
 import { JOB_BUILDER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
-  BUILDING_HEADQUARTERS,
-  BUILDING_HOME_00,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
   spawnSandboxSettler,

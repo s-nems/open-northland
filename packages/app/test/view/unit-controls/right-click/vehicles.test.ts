@@ -1,12 +1,8 @@
 import { ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { VEHICLE_CATAPULT, VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '../../../../src/catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import {
-  sandboxContent,
-  VEHICLE_CATAPULT,
-  VEHICLE_HANDCART,
-  VEHICLE_SHIP_SMALL,
-} from '../../../../src/game/sandbox/index.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import type { DockLanding, RightClickHit } from '../../../../src/view/unit-controls/right-click/context.js';
 import {

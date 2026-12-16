@@ -1,6 +1,6 @@
-import { type GoodIconPainter, goodIconMarkup } from '../../hud/dom/good-art.js';
 import { element, write } from '../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../hud/dom/parts/dropdown.js';
+import { type GoodIconPainter, goodIconMarkup } from '../../hud/dom/parts/good-slot.js';
 import { KEY_ATTRIBUTE } from '../controls/control-key.js';
 import { createNote } from '../controls/note.js';
 

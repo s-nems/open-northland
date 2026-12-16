@@ -1,5 +1,5 @@
 import type { TierResult } from '@pmndrs/detect-gpu';
-import { detectedWebglRenderer } from './hardware.js';
+import { detectedWebglRenderer } from '../../platform/hardware.js';
 
 declare const __GPU_BENCHMARKS_URL__: string;
 

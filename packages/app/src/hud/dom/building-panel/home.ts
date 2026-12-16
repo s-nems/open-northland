@@ -1,8 +1,8 @@
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import type { BuildingPanelModel, HomeQualityRow } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { element, setHidden, setStyleVar, setTip, write } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { meterFill } from '../parts/meter-row.js';
 import { createRoundButton, type RoundButton } from '../parts/round-button.js';
 import { createSection } from '../parts/section.js';

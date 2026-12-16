@@ -1,7 +1,8 @@
 import { halfCellToScreen } from '@open-northland/render';
 import { type Entity, fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { sandboxContent, VEHICLE_CATAPULT } from '../../../../src/game/sandbox/index.js';
+import { VEHICLE_CATAPULT } from '../../../../src/catalog/ids/index.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import { DEFAULT_KEY_BINDINGS } from '../../../../src/hud/keybindings.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';

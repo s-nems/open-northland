@@ -1,7 +1,5 @@
 import { ONE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_COLLECTOR, JOB_IDLE, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
   BUILDING_HOME_00,
@@ -9,10 +7,12 @@ import {
   GOOD_BOW_SHORT,
   GOOD_SWORD_SHORT,
   rebaseSlotJob,
-  sandboxContent,
   VEHICLE_HANDCART,
   VEHICLE_SHIP_SMALL,
-} from '../../../../src/game/sandbox/index.js';
+} from '../../../../src/catalog/ids/index.js';
+import { JOB_COLLECTOR, JOB_IDLE, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';
 import {
   type HintAnswers,

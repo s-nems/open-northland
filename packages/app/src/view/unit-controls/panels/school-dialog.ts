@@ -22,10 +22,10 @@ import {
   trainingQueueOf,
 } from '../../../game/snapshot/index.js';
 import { technologyLabel } from '../../../game/technology.js';
+import type { CameraGestures } from '../../../hud/camera-gestures.js';
 import { createChoiceWindow } from '../../../hud/dom/choice-window.js';
-import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
+import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
 import { compareLabels, formatMessage, messages } from '../../../i18n/index.js';
-import type { CameraGestures } from '../../camera/index.js';
 import { orderRecipients } from '../action-ring/menu-state.js';
 import { enqueueUnitSelection } from '../orders/group.js';
 import type { TechnologyStatusRead } from '../types.js';

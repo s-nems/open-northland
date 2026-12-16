@@ -5,7 +5,6 @@ import { nickColor, seatColorOf } from '../../../../net/nick-color.js';
 import { compatibilityIssueText } from '../../../../net/relay-reason.js';
 import { node } from '../../dom.js';
 import { createMapDetailsCard } from '../../map-select/card.js';
-import type { MapSelectItem } from '../../map-select/model.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from './controls.js';
 import { roomMapItem, roomMapTitle, roomPermissions } from './model.js';
@@ -15,6 +14,8 @@ import { roomSettings } from './settings.js';
 import type { NetworkRoomDeps } from './types.js';
 
 export type { NetworkRoomCopy, NetworkRoomDeps } from './types.js';
+
+import type { MapSelectItem } from '../../../../content/map-source/listing.js';
 
 /** Chat lines kept on screen; older ones scroll away for good. */
 const CHAT_LOG_LINES = 80;

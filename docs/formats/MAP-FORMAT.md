@@ -1274,7 +1274,7 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
 (`lowerTerrain`); script to the decoded program and authored units (`lowerScript`: `LoweredMapScript`,
 `TerrainEntities`); pages to mission book blocks (`lowerBriefingPage`). `mapScriptWorld`,
 `resolveMissionScript` (`packages/app/src/game/world/mission-script.ts`) and `buildMapWorld`
-(`packages/app/src/entries/map/world.ts`) continue.
+(`packages/app/src/game/world/map-world.ts`) continue.
 
 1. **Rules**: folders flatten; index = position. Skipped rules become empty. Each line becomes the
    game's goal or result (`lowerGoal`, `lowerResult`). `repeat` appends `ActivateMission` of the

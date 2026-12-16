@@ -26,9 +26,9 @@ import { landscapeEntryLoader } from '../../view/map-objects/landscape.js';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
-  haltOnMissingContent,
   loadLocalizedRealContentOrHalt,
 } from '../../view/runtime/world/bootstrap.js';
+import { haltOnMissingContent } from '../../view/runtime/world/halt.js';
 import { loadWorldSpriteSheet } from '../../view/runtime/world/sheet.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import type { MinimapRoles } from '../shell/minimap/marks.js';

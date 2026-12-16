@@ -1,5 +1,5 @@
 import { scannedMapsFolder } from '../../content/map-source/maps-folder.js';
-import { desktopMaps } from '../../view/platform/desktop-bridge.js';
+import { desktopMaps } from '../../platform/desktop-bridge.js';
 import type { LibraryDeps } from './view.js';
 
 /** The desktop's folder of the author's maps as the library reaches it; null in a browser. */

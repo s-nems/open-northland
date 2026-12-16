@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapItem } from '../../../../src/entries/main-menu/map-select/model.js';
+import { mapItem } from '../../../../src/content/map-source/listing.js';
 import { cardMapOf } from '../../../../src/entries/main-menu/network/map-pick.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 

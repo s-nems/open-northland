@@ -7,19 +7,21 @@ import {
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import {
+  BUILDING_BARRACKS,
+  BUILDING_HEADQUARTERS,
+  BUILDING_WATCHTOWER,
+  VEHICLE_CATAPULT,
+} from '../../catalog/ids/index.js';
 import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,
-  BUILDING_BARRACKS,
-  BUILDING_HEADQUARTERS,
-  BUILDING_WATCHTOWER,
   isPlayedAs,
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_CATAPULT,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

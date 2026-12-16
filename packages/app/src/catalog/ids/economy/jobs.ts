@@ -1,11 +1,4 @@
-import {
-  JOB_CARRIER,
-  JOB_COLLECTOR,
-  JOB_FARMER,
-  JOB_FISHER,
-  JOB_HUNTER,
-  JOB_SOLDIER,
-} from '../../../../catalog/jobs.js';
+import { JOB_CARRIER, JOB_COLLECTOR, JOB_FARMER, JOB_FISHER, JOB_HUNTER, JOB_SOLDIER } from '../../jobs.js';
 
 /**
  * Offset lifting extracted worker-slot job ids clear of the sandbox's own functional band (idle 0,

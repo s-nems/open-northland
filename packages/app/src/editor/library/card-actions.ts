@@ -1,11 +1,11 @@
 import type { MapTextLanguage } from '@open-northland/data';
+import { localizedMapText } from '../../content/map/strings.js';
 import {
   InstalledMapChangedError,
   type InstalledMapRecord,
   MapNotTrashedError,
 } from '../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../content/map-source/store.js';
-import { localizedMapText } from '../../game/map/strings.js';
 import { joinSentences } from '../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../i18n/index.js';
 import { type DialogAction, openEditorDialog } from '../controls/dialog.js';

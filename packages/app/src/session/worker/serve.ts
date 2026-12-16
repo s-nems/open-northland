@@ -12,10 +12,11 @@ import {
 import { diag } from '../../diag/log.js';
 import { diagCadenceAt } from '../../diag/session.js';
 import { profiledInstrument, SystemProfile } from '../../diag/system-profile.js';
-import { compressSaveText, type SaveFile, saveFileOfDetached } from '../../view/runtime/save-load/codec.js';
-import { type ReplayCaptureFile, replayDocumentTextOf } from '../../view/runtime/save-load/replay.js';
+import type { BuiltWorld } from '../../game/world/setup.js';
 import type { SessionHost } from '../host.js';
 import { inlineSessionHost } from '../inline-host.js';
+import { compressSaveText, type SaveFile, saveFileOfDetached } from '../save-files/codec.js';
+import { type ReplayCaptureFile, replayDocumentTextOf } from '../save-files/replay.js';
 import { changedFacts, WorldFactsReader } from './facts.js';
 import { FogGroups } from './fog-posts.js';
 import type { SessionPort } from './port.js';
@@ -33,12 +34,6 @@ import {
   wireError,
 } from './protocol.js';
 import { TickOutbox } from './tick-outbox.js';
-
-/** A built world: the sim, and plain data the runtime reads once. */
-export interface BuiltWorld<E> {
-  readonly sim: Simulation;
-  readonly extras: E;
-}
 
 /** Stepping outside the session clock, which only a session that is its own authority can do. */
 export interface OffClockRun {

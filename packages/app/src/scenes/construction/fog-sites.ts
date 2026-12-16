@@ -10,14 +10,10 @@ import {
   type Simulation,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_BAKERY, BUILDING_HOME_00 } from '../../catalog/ids/index.js';
 import { JOB_SCOUT } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  BUILDING_BAKERY,
-  BUILDING_HOME_00,
-  placeSandboxSite,
-  spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+import { placeSandboxSite, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**

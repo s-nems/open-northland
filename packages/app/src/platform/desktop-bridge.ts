@@ -1,4 +1,111 @@
 import type { MapVersionEntry, VersionKind } from '@open-northland/map-import/map-versions';
+import type { DesktopFaults } from './desktop-faults.js';
+
+declare global {
+  interface Window {
+    /** The desktop shell's preload bridge; absent in a browser. */
+    readonly desktop?: {
+      readonly fullscreen: DesktopFullscreen;
+      /** Absent where the shell cannot hold the cursor inside its window. */
+      readonly cursorConfine?: DesktopCursorConfine;
+      readonly originalGame: DesktopOriginalGame;
+      /** Absent in a shell build without the installed-map store. */
+      readonly maps?: DesktopMaps;
+      /** Absent in a shell build without fault recording. */
+      readonly faults?: DesktopFaults;
+      /** Absent in a shell build without the editor agent's server. */
+      readonly editorAgent?: ShellEditorAgent;
+    };
+  }
+}
+
+/**
+ * The desktop shell's window fullscreen, exposed by its preload. The shell owns the mode and keeps it
+ * across documents and launches; a browser document holds only its own.
+ */
+export interface DesktopFullscreen {
+  isActive(): boolean;
+  set(active: boolean): Promise<void>;
+  /** Returns the unsubscribe call. */
+  subscribe(listener: () => void): () => void;
+}
+
+/**
+ * The desktop shell's hold on the system cursor, exposed by its preload where the shell has one. A
+ * browser page cannot keep the cursor inside its window.
+ */
+export interface DesktopCursorConfine {
+  set(mode: 'never' | 'fullscreen' | 'always'): Promise<void>;
+}
+
+export interface DesktopOriginalGameStatus {
+  /** False for a developer's unpackaged shell, which skips the check. */
+  readonly required: boolean;
+  readonly verified: boolean;
+  readonly label: string | null;
+  /** The remembered install folder; a browser never learns one. */
+  readonly path: string | null;
+}
+
+export interface DesktopOriginalGamePick {
+  readonly verified: boolean;
+  readonly label: string | null;
+  /** The player closed the shell's folder dialog without choosing. */
+  readonly cancelled: boolean;
+}
+
+/** `window.desktop.originalGame`: the shell's folder dialog runs the rule and records a pass itself. */
+export interface DesktopOriginalGame {
+  status(): Promise<DesktopOriginalGameStatus>;
+  pickFolder(): Promise<DesktopOriginalGamePick>;
+}
+
+/** What a tool call answers an AI agent: its text and whether it is a refusal. */
+export interface EditorAgentReply {
+  readonly text: string;
+  readonly isError: boolean;
+}
+
+/** Why a server the player switched on holds no port: every port it tried was taken, or it failed. */
+export type EditorAgentFailure = 'portsTaken' | 'notStarted';
+
+/** The shell's switch for an agent's server, as `packages/desktop` reports it. */
+export interface EditorAgentStatus {
+  readonly enabled: boolean;
+  /** The port the server listens on; null while it holds none. */
+  readonly port: number | null;
+  /** The port the player's clients were told; a `port` beside it means the address changed. */
+  readonly defaultPort: number;
+  readonly failed?: EditorAgentFailure;
+}
+
+/** How saving the Claude Desktop extension ended: the file's name, the player's cancel, or a failure. */
+export type ClaudeExtensionSave =
+  | { readonly kind: 'saved'; readonly name: string }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'failed' };
+
+/** `window.desktop.editorAgent`: the shell's local server an AI agent calls the editor's tools through.
+ *  The page serves every call; the shell sends one at a time. */
+export interface DesktopEditorAgent {
+  serve(handler: (name: string, args: unknown) => Promise<EditorAgentReply>): void;
+  status(): Promise<EditorAgentStatus>;
+  /** Switches the server on or off, remembered across launches; answers the new status. */
+  setEnabled(on: boolean): Promise<EditorAgentStatus>;
+  /** Calls `listener` with each new status; the answer stops it. */
+  subscribe(listener: (status: EditorAgentStatus) => void): () => void;
+  /** Asks the player where to save the extension that connects Claude Desktop, and saves it there. */
+  saveClaudeExtension(): Promise<ClaudeExtensionSave>;
+  /** Shows the extension this run last saved in the system file manager; false when there is none or
+   *  it is gone. The page never learns where it is. */
+  revealClaudeExtension(): Promise<boolean>;
+}
+
+/** `window.desktop.editorAgent` whole: what the popover uses, and whether this page has a map open in
+ *  the editor, which the shell's server runs only for. */
+export interface ShellEditorAgent extends DesktopEditorAgent {
+  editorOpen(open: boolean): void;
+}
 
 export type DesktopLocalMapInput =
   | { readonly kind: 'archive'; readonly name: string; readonly bytes: Uint8Array }

@@ -51,7 +51,6 @@ import { mapFetch } from '../../../src/content/map-source/index.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
 import { groundRulesOf } from '../../../src/editor/view/scene.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {
   isBuilding,
@@ -61,6 +60,7 @@ import {
   isWildlife,
   positionOf,
 } from '../../../src/game/snapshot/index.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**

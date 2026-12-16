@@ -7,13 +7,9 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { VEHICLE_SHIP_SMALL } from '../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../game/rules.js';
-import {
-  playedJobAs,
-  type SandboxPerson,
-  sandboxContent,
-  VEHICLE_SHIP_SMALL,
-} from '../game/sandbox/index.js';
+import { playedJobAs, type SandboxPerson, sandboxContent } from '../game/sandbox/index.js';
 import { ownerPlayerOf, playedJobType, positionOf, settlerTribeOf } from '../game/snapshot/base.js';
 
 const { Building, GroundDrop, Health, Owner, Position, Settler, Stockpile } = components;

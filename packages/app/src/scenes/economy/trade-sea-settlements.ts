@@ -5,12 +5,9 @@ import {
   type Simulation,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
+import { BUILDING_WAREHOUSE_00, VEHICLE_SHIP_SMALL } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  BUILDING_WAREHOUSE_00,
-  placeBuiltSandboxBuilding,
-  VEHICLE_SHIP_SMALL,
-} from '../../game/sandbox/index.js';
+import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 import { stampPost } from './signposts.js';

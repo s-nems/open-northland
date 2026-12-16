@@ -1,12 +1,11 @@
 import { hexDistanceBetween } from '@open-northland/data';
 import { components, type Entity, fx, nodeOfPosition, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_BARRACKS, BUILDING_HEADQUARTERS } from '../../catalog/ids/index.js';
 import { JOB_CIVILIST, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,
-  BUILDING_BARRACKS,
-  BUILDING_HEADQUARTERS,
   isPlayedAs,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,

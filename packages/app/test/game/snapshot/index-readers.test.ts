@@ -11,6 +11,7 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { gearTalliesOf } from '../../../src/game/assistant-shortages.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { workerRoleOf } from '../../../src/game/sandbox/worker-roles.js';
 import { entitiesUnder, idsGroupedBy, idsWhere } from '../../../src/game/snapshot/id-index.js';
@@ -46,7 +47,6 @@ import { DEFAULT_MINIMAP_FILTERS, withAllMinimapLayers } from '../../../src/hud/
 import { armyTalliesOf } from '../../../src/hud/summary/standings.js';
 import { restingBuildingsOf } from '../../../src/hud/tool-panel/messages/workshop-stalls.js';
 import { createSceneSim, getScene } from '../../../src/scenes/index.js';
-import { gearTalliesOf } from '../../../src/view/assistant/shortages.js';
 import { flagHoldingsOf } from '../../../src/view/foreign-flags.js';
 import { computeConstructionSigns } from '../../../src/view/projections/construction-signs.js';
 import {

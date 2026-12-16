@@ -1,7 +1,7 @@
 import { RESOURCE_YIELD_GOODS } from '@open-northland/data';
 import { components, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { GATHERERS } from '../../../src/game/sandbox/ids/index.js';
+import { GATHERERS } from '../../../src/catalog/ids/index.js';
 import { hasRealIr } from '../helpers.js';
 import { realMapSessionWorld } from '../real-map-world.js';
 

@@ -10,18 +10,15 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain, resolveVikingBuilding } from '../../catalog/buildings.js';
+import { GATHERERS, VEHICLE_CATAPULT, VEHICLE_HANDCART, VEHICLE_OXCART } from '../../catalog/ids/index.js';
 import { JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
-  GATHERERS,
   PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuildingAtNode,
   resourceSpecFor,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_CATAPULT,
-  VEHICLE_HANDCART,
-  VEHICLE_OXCART,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

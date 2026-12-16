@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   ARTICLE_MODULES,
-  type Article,
-  type ArticleBlock,
-  type ArticleGroup,
   articleStrings,
   parseInline,
   tokensOf,
 } from '../../../src/hud/knowledge/articles.js';
 import { FACTS } from '../../../src/hud/knowledge/facts/index.js';
 import type { Locale } from '../../../src/i18n/index.js';
+import type { Article, ArticleBlock, ArticleGroup } from '../../../src/i18n/knowledge/article.js';
 
 const REFERENCE: Locale = 'pol';
 const DECIMAL_COMMA = /(\d),(\d)/g;

@@ -1,4 +1,5 @@
 import { isMultiplayerMapType } from '@open-northland/data';
+import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { mapOreYield } from '../../../game/match/session-rules.js';
 import { drawSessionSeed } from '../../../game/match/session-url.js';
 import { messages } from '../../../i18n/index.js';
@@ -9,7 +10,6 @@ import { mapItemLineup, seatStanceReader } from '../lineup/model.js';
 import { lineupRoster, lineupTitle, relationLine } from '../lineup/view.js';
 import { mapModePanel } from '../lobby-controls/mode.js';
 import { createMapDetailsCard } from '../map-select/card.js';
-import type { MapSelectItem } from '../map-select/model.js';
 import { menuMapTexts } from '../map-text.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';

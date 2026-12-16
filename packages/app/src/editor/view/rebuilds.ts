@@ -2,13 +2,14 @@ import type { SubMapId } from '@open-northland/data';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CellShift, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { tileToScreen } from '@open-northland/render';
+import { localizedMapText } from '../../content/map/strings.js';
 import { diag } from '../../diag/index.js';
-import { localizedMapText } from '../../game/map/strings.js';
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../i18n/index.js';
 import { dismissBootProgress } from '../../view/boot/progress.js';
 import type { CameraController } from '../../view/camera/index.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
+import type { SwapEntry } from '../../view/runtime/entry-exit.js';
 import { withSubMap } from '../address.js';
 import { LANGUAGE_PARAM } from '../menu/settings.js';
 import { showEditorNotice } from '../notice.js';
@@ -27,6 +28,7 @@ export type ViewEnd =
 
 export interface ViewRebuildsDeps {
   readonly words: EditorMessages;
+  readonly swap: SwapEntry;
   /** The address's parameters the view was built with, which a view built anew reads too. */
   readonly params: URLSearchParams;
   /** The main map or the sub-map the view shows. */
@@ -134,7 +136,9 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
         },
         halt() {
           dismissBootProgress();
-          showEditorNotice(freshCanvas(canvas), built, [{ kind: 'note', text: built.subMaps.failed }]);
+          showEditorNotice(freshCanvas(canvas), built, deps.swap, [
+            { kind: 'note', text: built.subMaps.failed },
+          ]);
         },
         warn: (message) => diag.warn('content', message),
       },
@@ -180,7 +184,7 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
           },
           halt() {
             dismissBootProgress();
-            showEditorNotice(freshCanvas(canvas), words, [{ kind: 'note', text: failed }]);
+            showEditorNotice(freshCanvas(canvas), words, deps.swap, [{ kind: 'note', text: failed }]);
           },
           warn: (message) => diag.warn('content', message),
         },

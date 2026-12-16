@@ -9,14 +9,13 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_WAREHOUSE_00, GOOD_WOOD } from '../../catalog/ids/index.js';
 import { JOB_BUILDER, JOB_CIVILIST } from '../../catalog/jobs.js';
 import { WALL_HITPOINTS_PER_VALENCY } from '../../content/map/palisade-rows.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   ARMED,
-  BUILDING_WAREHOUSE_00,
   CIVILIAN,
-  GOOD_WOOD,
   isPlayedAs,
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,

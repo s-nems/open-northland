@@ -1,6 +1,6 @@
 import type { InfoLineView, MatchGoalProgress } from '@open-northland/sim';
+import { COUNT_PLACEHOLDER, withFirstPlaceholder } from '../../content/map/strings.js';
 import { secondsLeft, withCountdown } from './countdown.js';
-import { COUNT_PLACEHOLDER, withFirstPlaceholder } from './strings.js';
 
 /**
  * One info line's text: the map's string with its first `%d` replaced by the live count and the

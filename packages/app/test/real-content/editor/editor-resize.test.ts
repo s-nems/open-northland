@@ -29,7 +29,6 @@ import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { mapFetch } from '../../../src/content/map-source/index.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { groundRulesOf } from '../../../src/editor/view/scene.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {
   isBuilding,
@@ -40,6 +39,7 @@ import {
   ownerPlayerOf,
   positionOf,
 } from '../../../src/game/snapshot/index.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**

@@ -21,7 +21,7 @@ import {
 } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
-import { desktopMaps } from '../../view/platform/desktop-bridge.js';
+import { desktopMaps } from '../../platform/desktop-bridge.js';
 import type { LibraryClient } from '../library/client.js';
 import type { ImportedMap } from '../library/protocol.js';
 import { chooseConvertedMaps } from './choose-dialog.js';

@@ -1,5 +1,6 @@
+import type { DesktopFullscreen } from '../../platform/desktop-bridge.js';
+import { servedByBrowser } from '../../platform/host.js';
 import { type MenuSettings, persistSettings, readStoredSettings } from '../settings/store.js';
-import { servedByBrowser } from './host.js';
 
 /**
  * The page's window mode. A browser grants fullscreen only inside a user gesture and a document never
@@ -7,17 +8,6 @@ import { servedByBrowser } from './host.js';
  */
 
 type DisplayMode = MenuSettings['displayMode'];
-
-/**
- * The desktop shell's window fullscreen, exposed by its preload. The shell owns the mode and keeps it
- * across documents and launches; a browser document holds only its own.
- */
-export interface DesktopFullscreen {
-  isActive(): boolean;
-  set(active: boolean): Promise<void>;
-  /** Returns the unsubscribe call. */
-  subscribe(listener: () => void): () => void;
-}
 
 function desktopFullscreen(): DesktopFullscreen | null {
   return window.desktop?.fullscreen ?? null;

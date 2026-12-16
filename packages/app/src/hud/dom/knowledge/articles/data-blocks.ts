@@ -1,7 +1,7 @@
 import { systems } from '@open-northland/sim';
 import { JOB_HERO_UNARMED, SOLDIER_JOB_MAX, SOLDIER_JOB_MIN } from '../../../../catalog/jobs.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
-import type { ArticleDataBlock } from '../../../knowledge/articles.js';
+import type { ArticleDataBlock } from '../../../../i18n/knowledge/article.js';
 import { buildingHitpoints } from '../../../knowledge/base.js';
 import { weaponGroups, weaponLabel } from '../../../knowledge/calculator.js';
 import {
@@ -18,8 +18,8 @@ import {
 import { cadenceText, rangeText, requirementText } from '../../../knowledge/entry-format.js';
 import { formatFactNumber, lessonSeconds } from '../../../knowledge/facts/reader.js';
 import type { KnowledgeWeapon } from '../../../knowledge/model.js';
-import { goodIconMarkup } from '../../good-art.js';
 import { element, setStyleVar, write } from '../../parts/dom.js';
+import { goodIconMarkup } from '../../parts/good-slot.js';
 import { createSegmented } from '../../parts/segmented.js';
 import type { KnowledgeContext } from '../context.js';
 import { goLink, goodCell, plainTable } from './blocks.js';

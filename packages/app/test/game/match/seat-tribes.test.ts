@@ -9,7 +9,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { nationOf } from '../../../../sim/test/fixtures/buildings.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { seatFlows } from '../../../src/game/match/seat-flows.js';
 import {
   type SeatedPerson,
@@ -19,6 +18,7 @@ import {
   sessionMapScript,
 } from '../../../src/game/match/seat-tribes.js';
 import type { AuthoredWorldRows } from '../../../src/game/world/authored-houses.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { loweredScript } from '../../support/lowered-script.js';

@@ -2,7 +2,7 @@ import { LockstepDriver, LoopbackTransport, NO_RULE_OVERRIDES } from '@open-nort
 import { exportSaveGame, type MissionScript, type SimEvent, SUCCESSFUL_IF } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildMapWorld, restoreMapWorld } from '../../../src/entries/map/world.js';
+import { buildMapWorld, restoreMapWorld } from '../../../src/game/world/map-world.js';
 import { BRIEFING_PAGE, presentationScene } from '../../../src/scenes/missions/presentation.js';
 import { createSceneWorld, enableSceneScript } from '../../../src/scenes/runtime.js';
 import { meadowMap } from '../../support/world-maps.js';

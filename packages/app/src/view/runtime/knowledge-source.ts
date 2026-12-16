@@ -2,7 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import type { UnlockKind, UnlockStatus, WorldSnapshot } from '@open-northland/sim';
 import { loadObjectHelp } from '../../content/gui/gfx.js';
 import { discoveryProgressOf } from '../../game/technology.js';
-import type { GoodIconPainter } from '../../hud/dom/good-art.js';
+import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 import { createKnowledgeSettlement } from '../../hud/knowledge/settlement.js';
 import type { KnowledgeSource } from '../../hud/tool-panel/index.js';
 import { currentLocale } from '../../i18n/index.js';

@@ -1,8 +1,8 @@
 import { messages } from '../../../i18n/index.js';
 import type { SettlerPanelModel, SettlerStatusModel } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { button, element, setAttribute, setClass, setHidden, setTip, write } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { createSocket, type Socket } from '../parts/socket.js';
 import type { SettlerPanelDeps } from './actions.js';
 import { equipmentSockets, type SocketSpec, socketsKey } from './equipment.js';

@@ -2,9 +2,9 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, exportSaveGame, type Simulation, serializeSaveGame } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { nationOf } from '../../../../sim/test/fixtures/buildings.js';
-import { buildMapWorld, restoreMapWorld } from '../../../src/entries/map/world.js';
 import { PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { runDemoWorld } from '../../../src/game/world/index.js';
+import { buildMapWorld, restoreMapWorld } from '../../../src/game/world/map-world.js';
 
 const OTHER_TRIBE = 2;
 const BASE_OPTIONS = {

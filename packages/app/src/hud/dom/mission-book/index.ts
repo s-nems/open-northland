@@ -9,7 +9,6 @@ import {
 import type { MapViewTarget } from '@open-northland/render';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionBriefingAnswer, MissionReader } from '../../../game/map/mission-brief.js';
-import type { CameraGestures } from '../../../view/camera/index.js';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
 import {
   type BookReading,
@@ -30,6 +29,8 @@ export type { BriefingViewTarget } from '@open-northland/data';
 export type { BookView, MissionBookTranslation } from './book-window.js';
 export type { MissionHumanLookup } from './user-icons.js';
 export type { BriefingVoicePlayer, BriefingVoiceState } from './voice-row.js';
+
+import type { CameraGestures } from '../../camera-gestures.js';
 
 /** What a world without a mission reader shows: the book's empty page and no goals. */
 export const NO_MISSION: MissionReader = {

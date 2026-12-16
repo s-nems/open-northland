@@ -1,9 +1,6 @@
 import { cellAnchorNode, components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { JOB_CARRIER, JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { ANIMAL_TRIBE_SHEEP } from '../../../src/game/sandbox/content/catalog/animals.js';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_FARM,
@@ -11,6 +8,11 @@ import {
   BUILDING_MILL,
   BUILDING_WAREHOUSE_00,
   GATHERERS,
+} from '../../../src/catalog/ids/index.js';
+import { JOB_CARRIER, JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../../src/game/rules.js';
+import { ANIMAL_TRIBE_SHEEP } from '../../../src/game/sandbox/content/catalog/animals.js';
+import {
   placeBuiltSandboxBuilding,
   placeResourceNode,
   spawnWorkersAtDoor,

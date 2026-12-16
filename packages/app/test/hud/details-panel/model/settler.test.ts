@@ -1,6 +1,16 @@
 import { type EntitySnapshot, systems, TRADE_LIMIT_NONE, type TraderView } from '@open-northland/sim';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  BUILDING_FARM,
+  BUILDING_HOME_00,
+  BUILDING_JOINERY,
+  BUILDING_WAREHOUSE_00,
+  GOOD_IRON,
+  GOOD_WOOD,
+  JOB_FARMER_SLOT,
+  VEHICLE_HANDCART,
+} from '../../../../src/catalog/ids/index.js';
+import {
   JOB_BUILDER,
   JOB_CARRIER,
   JOB_CIVILIST,
@@ -15,16 +25,6 @@ import {
 } from '../../../../src/catalog/jobs.js';
 import { installPetNames, petNamesOf } from '../../../../src/game/character-names/pet-names.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import {
-  BUILDING_FARM,
-  BUILDING_HOME_00,
-  BUILDING_JOINERY,
-  BUILDING_WAREHOUSE_00,
-  GOOD_IRON,
-  GOOD_WOOD,
-  JOB_FARMER_SLOT,
-  VEHICLE_HANDCART,
-} from '../../../../src/game/sandbox/ids/index.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { postFlagTradeOf } from '../../../../src/game/snapshot/index.js';
 import { vehicleLabel } from '../../../../src/game/technology.js';

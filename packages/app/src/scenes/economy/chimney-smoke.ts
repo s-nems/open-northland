@@ -1,12 +1,7 @@
 import { components, type Entity, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  BUILDING_BAKERY,
-  BUILDING_POTTERY_01,
-  BUILDING_SMITHY,
-  placeBuiltSandboxBuilding,
-  spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+import { BUILDING_BAKERY, BUILDING_POTTERY_01, BUILDING_SMITHY } from '../../catalog/ids/index.js';
+import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 24;

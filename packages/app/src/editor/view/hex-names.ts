@@ -2,6 +2,14 @@ import type { ChestKind, ContentSet, LoweredMapScript } from '@open-northland/da
 import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/map-format';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import type { UiString } from '../../content/gui/gfx.js';
+import {
+  buildingLabelsFromContent,
+  chestName,
+  creatureName,
+  goodLabel,
+  resourceName,
+} from '../../content/labels.js';
+import { contentLookups } from '../../content/lookups.js';
 import { playerColour } from '../../game/map/roster.js';
 import {
   chestContentsOf,
@@ -18,17 +26,12 @@ import {
   type SnapshotEntity,
   settlerTribeOf,
 } from '../../game/snapshot/index.js';
-import { buildingTitleAndTier } from '../../hud/details-panel/model/building.js';
+import { chestRewardLabel } from '../../hud/chest-reward.js';
 import { liveAmounts } from '../../hud/details-panel/model/building-materials.js';
-import { jobDisplayName, vehicleTitle } from '../../hud/details-panel/model/context.js';
+import { buildingTitleAndTier, jobDisplayName, vehicleTitle } from '../../hud/details-panel/model/context.js';
 import { palisadeTitle } from '../../hud/hover-card/palisade.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../i18n/index.js';
-import { buildingLabelsFromContent } from '../../view/game-tool-panel.js';
-import { chestRewardLabel } from '../../view/unit-controls/action-hint/chest-contents.js';
-import { goodLabel } from '../../view/unit-controls/action-hint/counted-label.js';
-import { chestName, creatureName, resourceName } from '../../view/unit-controls/action-hint/nature-name.js';
-import { contentLookups } from '../../view/unit-controls/right-click/context.js';
 import type { HexTaker } from '../layers/hexes.js';
 import type { LabelKind, ThingLabel } from '../layers/label-layout.js';
 import { type EntityValues, entityValue } from './world/entity-values.js';

@@ -6,16 +6,16 @@ import {
   SUCCESSFUL_IF,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_WAREHOUSE_00,
   GOOD_COIN,
   GOOD_IRON,
   GOOD_WOOD,
-  placeBuiltSandboxBuilding,
   VEHICLE_HANDCART,
   VEHICLE_SHIP_BIG,
-} from '../../game/sandbox/index.js';
+} from '../../catalog/ids/index.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 import { POST_MISSION_ID, sceneTrader, stockOf, TRADER_NATION } from './trade.js';
 import {

@@ -22,6 +22,7 @@ import { sceneSession } from '../../game/match/session-url.js';
 import { ownerPlayerOf } from '../../game/snapshot/index.js';
 import { worldLooks } from '../../game/world-looks.js';
 import { messages, sceneCopy, scenePages, sceneStrings } from '../../i18n/index.js';
+import { swapToEntry } from '../../launch.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { routeFor } from '../../routes.js';
 import {
@@ -51,11 +52,10 @@ import { SCENE_TOKEN_PREFIX } from '../../view/runtime/save-load/world-names.js'
 import {
   CONTENT_HALTED,
   createWorldRenderer,
-  haltOnFailedRestore,
-  haltOnMissingContent,
   loadLocalizedRealContentOrHalt,
   terrainColourOption,
 } from '../../view/runtime/world/bootstrap.js';
+import { haltOnFailedRestore, haltOnMissingContent } from '../../view/runtime/world/halt.js';
 import {
   bindLookGrowth,
   loadWorldSpriteSheet,
@@ -253,6 +253,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
 
   await boot.begin('hud');
   const view = await startGameView({
+    swapEntry: swapToEntry,
     app,
     canvas,
     params,

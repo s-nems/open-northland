@@ -1,12 +1,12 @@
 import { apiBaseUrl, playableMapSources } from '../../../content/map-source/index.js';
+import { type MapSelectItem, mapSourceItem } from '../../../content/map-source/listing.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button } from '../../../hud/dom/parts/dom.js';
 import { messages } from '../../../i18n/index.js';
-import type { SaveBytes } from '../../../view/runtime/save-load/codec.js';
+import type { SaveBytes } from '../../../session/save-files/codec.js';
 import { pickSaveFile } from '../../../view/runtime/save-load/file-access.js';
 import type { SaveSlotInfo } from '../../../view/runtime/save-load/store.js';
 import { node } from '../dom.js';
-import { type MapSelectItem, mapSourceItem } from '../map-select/model.js';
 import { menuSavesPanel } from '../saves/panel.js';
 import { isRoomMap } from './map-pick.js';
 

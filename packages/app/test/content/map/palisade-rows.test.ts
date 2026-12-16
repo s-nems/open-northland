@@ -1,6 +1,7 @@
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
+import { GOOD_WOOD } from '../../../src/catalog/ids/index.js';
 import { JOB_BUILDER } from '../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {
@@ -10,7 +11,6 @@ import {
 } from '../../../src/content/map/palisade-rows.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
-  GOOD_WOOD,
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,
   spawnSandboxSettlerDirect,

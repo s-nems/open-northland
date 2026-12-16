@@ -1,5 +1,5 @@
 import { REPORT_ID } from '@open-northland/data';
-import { releaseServedByBrowser } from '../../view/platform/host.js';
+import { releaseServedByBrowser } from '../../platform/host.js';
 import { diag } from '../log.js';
 import { reportProblem } from '../report/problem.js';
 import {

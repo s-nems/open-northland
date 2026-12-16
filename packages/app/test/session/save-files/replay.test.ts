@@ -1,7 +1,7 @@
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { adminCommand, exportSaveGame, Simulation, serializeSaveGame } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { testContent } from '../../../../../sim/test/fixtures/content.js';
+import { testContent } from '../../../../sim/test/fixtures/content.js';
 import {
   parseReplayDocument,
   REPLAY_FORMAT_VERSION,
@@ -9,7 +9,7 @@ import {
   type ReplayDocument,
   replayDocumentTextOf,
   replaySessionOf,
-} from '../../../../src/view/runtime/save-load/replay.js';
+} from '../../../src/session/save-files/replay.js';
 
 /**
  * A replay document round-trips through the text its capture assembles, and a reader refuses any

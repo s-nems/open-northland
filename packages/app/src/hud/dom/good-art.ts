@@ -10,6 +10,7 @@ import {
 } from '../../content/sprite-good-icons.js';
 import { diag } from '../../diag/index.js';
 import type { GoodIconSource, PresentationPack } from '../../presentation/pack.js';
+import { GOOD_ICON_BOX_PX, type GoodIconPainter } from './parts/good-slot.js';
 import { createStaticPictures } from './static-picture.js';
 
 /**
@@ -131,14 +132,8 @@ export async function goodIconPicture(
  * visual mass: the sprite's square root of area lands on `mass` design px, capped so its longest side stays
  * inside the box with a margin.
  */
-export const GOOD_ICON_BOX_PX = 25;
 const GOOD_ICON_MASS_PX = 19.5;
 const GOOD_ICON_MARGIN_PX = 1;
-
-/** An empty icon slot: a `boxPx` box centring the frame element `goodIconStyle` fills. */
-export function goodIconMarkup(boxPx = GOOD_ICON_BOX_PX): string {
-  return `<span class="on-good" aria-hidden="true" style="width:${boxPx}px;height:${boxPx}px"><i class="on-good__frame"></i></span>`;
-}
 
 /** The frame element's inline style: sized to the scaled frame exactly, so the sheet shows nothing
  *  beside a thin sprite (a background the size of the box would leak the neighbouring frames in). A
@@ -153,10 +148,6 @@ export function goodIconStyle(source: GoodIconSource, boxPx = GOOD_ICON_BOX_PX):
   const px = (n: number): string => `${n.toFixed(2)}px`;
   return `width:${px(rect.width * scale)};height:${px(rect.height * scale)};background-image:url("${source.url}");background-size:${px(sheet.width * scale)} ${px(sheet.height * scale)};background-position:${px(-rect.x * scale)} ${px(-rect.y * scale)};`;
 }
-
-/** Fills a `goodIconMarkup` frame with a good's icon at `boxPx`; the frame's style is replaced once the
- *  source resolves, and a frame that left the document meanwhile is skipped. */
-export type GoodIconPainter = (frame: HTMLElement, goodId: string, boxPx: number) => void;
 
 /** One painter per game: the icon a good resolves to follows the pack and the content that game draws
  *  with, and a menu-to-game swap builds a new painter in the same document. */

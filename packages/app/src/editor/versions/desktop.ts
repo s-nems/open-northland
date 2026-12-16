@@ -1,4 +1,4 @@
-import type { DesktopMapVersions } from '../../view/platform/desktop-bridge.js';
+import type { DesktopMapVersions } from '../../platform/desktop-bridge.js';
 import { type MapVersionStore, newestFirst } from './store.js';
 
 /** The desktop build's versions: zips the shell keeps on disk, reached through `window.desktop.maps`

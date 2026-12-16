@@ -1,17 +1,17 @@
 import { withPlayedPosts } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  BUILDING_JOINERY,
+  BUILDING_WATCHTOWER,
+  WORKER_SLOT_JOB_BASE,
+} from '../../../src/catalog/ids/index.js';
+import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
   JOB_CARRIER,
   JOB_HUNTER,
   JOB_SOLDIER,
 } from '../../../src/catalog/jobs.js';
-import {
-  BUILDING_JOINERY,
-  BUILDING_WATCHTOWER,
-  WORKER_SLOT_JOB_BASE,
-} from '../../../src/game/sandbox/ids/index.js';
 import {
   assignmentPriority,
   assignmentPriorityFor,

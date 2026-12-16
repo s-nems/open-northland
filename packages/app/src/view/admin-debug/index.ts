@@ -14,7 +14,7 @@ import { HUMAN_PLAYER } from '../../game/rules.js';
 import { resourceCommand } from '../../game/sandbox/place/index.js';
 import { type AdminPanel, createAdminPanel } from '../../hud/dom/admin-panel/index.js';
 import type { AdminSkills, AdminWorldState, FogMapKey } from '../../hud/dom/admin-panel/model.js';
-import type { GoodIconPainter } from '../../hud/dom/good-art.js';
+import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 import { UNLIMITED_GAME_SPEED } from '../../hud/tool-panel/game-speed.js';
 import type { StandingStructure } from '../../hud/tool-panel/placement.js';
 import { formatMessage, messages } from '../../i18n/index.js';

@@ -5,10 +5,10 @@ import {
   type TradePanelModel,
   type TradeTransferModel,
 } from '../../details-panel/model/index.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { type Counter, createCounter } from '../parts/counter.js';
 import { element, setClass, setTip, write } from '../parts/dom.js';
+import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import { createRoundButton, type RoundButton } from '../parts/round-button.js';
 import { createSegmented, type Segmented } from '../parts/segmented.js';
 import { DIRECTIONS, KEEP_RANGE, type TransferLine, transferLine, UP_TO_RANGE } from './model.js';

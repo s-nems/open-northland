@@ -2,16 +2,13 @@ import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { exportSaveGame, Simulation, serializeSaveGame } from '@open-northland/sim';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
+import { compressSaveText } from '../../../../src/session/save-files/codec.js';
+import { REPLAY_FORMAT_VERSION, replayDocumentTextOf } from '../../../../src/session/save-files/replay.js';
 import { takeStagedSession } from '../../../../src/view/runtime/save-load/boot.js';
-import { compressSaveText } from '../../../../src/view/runtime/save-load/codec.js';
 import {
   storePendingLoad,
   storePendingReplay,
 } from '../../../../src/view/runtime/save-load/pending-store.js';
-import {
-  REPLAY_FORMAT_VERSION,
-  replayDocumentTextOf,
-} from '../../../../src/view/runtime/save-load/replay.js';
 import { installFakeIndexedDb, resetFakeIndexedDb } from '../../../support/fake-idb.js';
 
 /**

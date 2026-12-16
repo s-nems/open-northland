@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
-import { mapItem } from '../../../../src/entries/main-menu/map-select/model.js';
+import { mapItem } from '../../../../src/content/map-source/listing.js';
 import { type CreateChoice, createRoomCard } from '../../../../src/entries/main-menu/network/create-card.js';
 import { messages } from '../../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';

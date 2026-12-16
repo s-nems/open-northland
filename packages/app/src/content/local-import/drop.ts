@@ -1,4 +1,4 @@
-import { desktopMaps } from '../../view/platform/desktop-bridge.js';
+import { desktopMaps } from '../../platform/desktop-bridge.js';
 import { pickDesktopMap } from './desktop.js';
 import type { LocalMapInput } from './input.js';
 import { droppedLocalInput, LocalPickError } from './picker.js';

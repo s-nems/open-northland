@@ -1,5 +1,5 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
+import { desktopMaps } from '../../../platform/desktop-bridge.js';
 import { createAgentPanel } from '../../agent-panel/panel.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 import type { ToastActions } from '../../controls/toast.js';

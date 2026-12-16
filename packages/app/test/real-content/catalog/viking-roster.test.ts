@@ -2,21 +2,21 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { clipDirs, GALLERY_DIRS } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
+import type { BobSeqRow } from '../../../src/content/ir/rows.js';
 import {
   characterStem,
   characterStems,
   DEFAULT_CHARACTER_PALETTE,
   pickWalkRow,
   VIKING_CHARACTERS,
-} from '../../../src/catalog/roster.js';
-import type { BobSeqRow } from '../../../src/content/ir/rows.js';
+} from '../../../src/entries/anim/characters.js';
 import { contentDir, hasRealIr, rawIrUnderTest, servedAtlasExists, servedAtlasManifest } from '../helpers.js';
 
 /**
  * Pins that the decoded content actually carries every body imagelib + head/body atlas the roster
  * names, so a pipeline change that drops one is caught here, not by a headless cell or a 404 in the
  * browser. The roster's pure shape/transcription tests live with the fixture suite
- * (`test/catalog/roster.test.ts`); this is their real-content half.
+ * (`test/entries/anim/characters.test.ts`); this is their real-content half.
  */
 
 interface Ir {

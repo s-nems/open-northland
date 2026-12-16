@@ -18,12 +18,12 @@ import {
 import type { SaveGame, Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../src/content/ir/rows.js';
 import { lowerMapScript } from '../../src/content/map/loader.js';
-import { buildMapWorld, restoreMapWorld } from '../../src/entries/map/world.js';
-import { buildMapWorldFromInputs, type MapWorldInputs } from '../../src/entries/map/world-inputs.js';
 import { matchParticipants, neverDiesSeats } from '../../src/game/match/participants.js';
 import { onOffParam } from '../../src/game/match/session-rules.js';
 import { mapIdParam, mapSession } from '../../src/game/match/session-url.js';
 import { mapScriptWorld } from '../../src/game/world/index.js';
+import { buildMapWorld, restoreMapWorld } from '../../src/game/world/map-world.js';
+import { buildMapWorldFromInputs, type MapWorldInputs } from '../../src/game/world/map-world-inputs.js';
 import { contentDir, loadContentUnderTest, mapIds, rawIrUnderTest, servedTerrain } from './helpers.js';
 
 /**

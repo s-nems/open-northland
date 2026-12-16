@@ -7,7 +7,7 @@ import {
   type GroupWorker,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { canonicalJobType } from '../../../game/sandbox/ids/index.js';
+import { canonicalJobType } from '../../../catalog/ids/index.js';
 import {
   buildingTypeOf,
   isBuilding,

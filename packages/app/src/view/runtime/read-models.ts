@@ -16,12 +16,12 @@ import {
 import type { ViewerSeat } from '../../game/viewer-seat.js';
 import { goodName } from '../../i18n/index.js';
 import type { SessionHost } from '../../session/index.js';
-import type { PlacementProbeViews } from '../placement/gates.js';
 import {
   makeDockOverlaySource,
   makeLitOverlaySource,
   makeOverlayFrameSource,
   makeSignpostOverlaySource,
+  type PlacementProbeViews,
 } from '../placement/overlay.js';
 import {
   type BuildingDoorInfo,

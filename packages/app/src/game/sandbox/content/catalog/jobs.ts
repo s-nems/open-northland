@@ -16,6 +16,14 @@ import {
 } from '../../../../catalog/atomics.js';
 import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '../../../../catalog/goods.js';
 import {
+  canonicalJobType,
+  EXTRACTED_GATHERER_TRADES,
+  GATHERERS,
+  JOB_FARMER_SLOT,
+  JOB_VEHICLE_CATAPULT,
+  rebaseSlotJob,
+} from '../../../../catalog/ids/index.js';
+import {
   HOMELESS_JOBS,
   JOB_ARCHER,
   JOB_ARCHER_LONG,
@@ -45,14 +53,6 @@ import {
 import { PROFESSIONS } from '../../../../catalog/professions.js';
 import { ADULT_ANIMAL_JOB } from '../../../../content/animal-gfx/bindings.js';
 import { messages, professionLabel } from '../../../../i18n/index.js';
-import {
-  canonicalJobType,
-  EXTRACTED_GATHERER_TRADES,
-  GATHERERS,
-  JOB_FARMER_SLOT,
-  JOB_VEHICLE_CATAPULT,
-  rebaseSlotJob,
-} from '../../ids/index.js';
 import { BUILDING_WORKER_SLOTS, workerSlotName } from '../../worker-slots.js';
 import type { SandboxContentExtras } from '../types.js';
 

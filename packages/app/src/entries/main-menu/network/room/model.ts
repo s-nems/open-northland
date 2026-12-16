@@ -7,8 +7,8 @@ import {
   type RoomView,
 } from '@open-northland/net-protocol';
 import { mapVersionText } from '../../../../content/map/version-text.js';
+import type { MapSelectItem } from '../../../../content/map-source/listing.js';
 import { messages } from '../../../../i18n/index.js';
-import type { MapSelectItem } from '../../map-select/model.js';
 
 export function roomPermissions(room: RoomView, nick: string, connected: boolean) {
   const self = room.members.find((member) => member.nick === nick);

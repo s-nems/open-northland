@@ -9,7 +9,6 @@ import type { MapViewTarget } from '@open-northland/render';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionGoal, MissionPage } from '../../../game/map/mission-brief.js';
 import { bcp47Tag, formatMessage, isLocale, messages } from '../../../i18n/index.js';
-import type { CameraGestures } from '../../../view/camera/index.js';
 import { navBeamRect } from '../../nav-beam.js';
 import { NOTICE_COLUMN, TOP_BAR_HEIGHT } from '../../regions.js';
 import { GLYPH } from '../icons.js';
@@ -31,6 +30,8 @@ import { type BookView, createUnderlayCut, maskHoles, measureViews as viewsOn } 
 import { type BriefingVoicePlayer, chapterVoice, createVoiceRows, sameVoice } from './voice-row.js';
 
 export type { BookView } from './view-holes.js';
+
+import type { CameraGestures } from '../../camera-gestures.js';
 
 /** The book's own size in design px; a screen too small for it shrinks it whole. */
 const BOOK = { w: 990, h: 620 } as const;

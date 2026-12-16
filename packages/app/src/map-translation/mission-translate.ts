@@ -1,6 +1,6 @@
 import { type HypertextBlock, isLanguage, type MapTextLanguage } from '@open-northland/data';
+import type { LocalizedMapString } from '../content/map/strings.js';
 import { GOAL_EMPHASIS_MARK, type MissionPage, type MissionReader } from '../game/map/mission-brief.js';
-import type { LocalizedMapString } from '../game/map/strings.js';
 import { bcp47Tag, type Locale } from '../i18n/index.js';
 import { readsForeign, translateRoute } from './pairs.js';
 

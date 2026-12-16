@@ -1,7 +1,7 @@
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import type { WorldTribes } from '../../../src/catalog/civilizations.js';
 import { JOB_COLLECTOR, JOB_FARMER } from '../../../src/catalog/jobs.js';
-import type { WorldTribes } from '../../../src/game/world-tribes.js';
 import { characterTablesUnderTest, hasRealIr } from '../helpers.js';
 
 /**

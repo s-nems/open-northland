@@ -9,6 +9,7 @@ import {
   type Simulation,
   type VehicleView,
 } from '@open-northland/sim';
+import { VEHICLE_SHIP_SMALL } from '../../catalog/ids/index.js';
 import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
@@ -17,7 +18,6 @@ import {
   type SandboxPerson,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_SHIP_SMALL,
 } from '../../game/sandbox/index.js';
 import { smallShipDoorDistance } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

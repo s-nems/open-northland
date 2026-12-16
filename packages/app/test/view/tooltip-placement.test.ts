@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chipPlacement } from '../../src/view/tooltip.js';
+import { chipPlacement } from '../../src/hud/dom/parts/tooltip.js';
 
 const VIEWPORT_W = 1280;
 const VIEWPORT_H = 800;

@@ -3,11 +3,11 @@ import { loadIr } from '../../content/ir/load.js';
 import { mapContentNamesOf } from '../../content/map/content-names.js';
 import { installedMapStore, loadMapSources } from '../../content/map-source/index.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
+import { desktopMapsPort } from '../../platform/desktop-bridge.js';
+import { carriedParams, menuSearch } from '../../platform/url-params.js';
 import { matchStartEntry } from '../../view/address/editor-address.js';
-import { carriedParams, menuSearch } from '../../view/address/params.js';
-import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
-import { createEntryExit } from '../../view/runtime/entry-exit.js';
-import { haltOnMissingContent } from '../../view/runtime/world/bootstrap.js';
+import { createEntryExit, type SwapEntry } from '../../view/runtime/entry-exit.js';
+import { haltOnMissingContent } from '../../view/runtime/world/halt.js';
 import { targetSearch } from '../../view/target-search.js';
 import { newMapSearch, openingSearch, playedInPlace } from '../address.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
@@ -20,7 +20,11 @@ import { showFirstScreen } from './view.js';
 
 /** The first screen over the content it draws its pictures and dialogs from, with „Moje mapy”; each way
  *  to a map hands the page over to the editor on it. */
-export async function openFirstScreen(canvas: HTMLCanvasElement, words: EditorMessages): Promise<void> {
+export async function openFirstScreen(
+  canvas: HTMLCanvasElement,
+  words: EditorMessages,
+  swap: SwapEntry,
+): Promise<void> {
   const ir = await loadIr();
   const names = ir === null ? null : mapContentNamesOf(ir);
   if (ir === null || names === null) {
@@ -38,7 +42,7 @@ export async function openFirstScreen(canvas: HTMLCanvasElement, words: EditorMe
   const listed = loadMapSources().catch(() => []);
   const gameNames = new Map((await listed).map((source) => [source.entry.id, source.entry.name]));
   // The editor keeps no replay, so nothing waits before the handover.
-  const leave = createEntryExit({ teardown: () => screen.dispose(), before: () => Promise.resolve() });
+  const leave = createEntryExit({ teardown: () => screen.dispose(), before: () => Promise.resolve(), swap });
   const screen = showFirstScreen(canvas, {
     words,
     ir,

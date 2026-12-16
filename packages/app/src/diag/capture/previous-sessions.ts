@@ -1,5 +1,5 @@
 import { REPORT_ID } from '@open-northland/data';
-import type { DesktopFault } from '../../view/platform/desktop-faults.js';
+import type { DesktopFault } from '../../platform/desktop-faults.js';
 import { errorText } from '../error-text.js';
 import { diag } from '../log.js';
 import { reportProblem } from '../report/problem.js';

@@ -1,10 +1,11 @@
 import { components, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { GOOD_SHOES, GOOD_SWORD_SHORT } from '../../../src/catalog/ids/index.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { groundGoodByObjectName, mapGroundGoodsSpawns } from '../../../src/content/map/resources.js';
-import { scriptLandscapeTypes } from '../../../src/content/map/script-landscape.js';
-import { GOOD_SHOES, GOOD_SWORD_SHORT, sandboxContent } from '../../../src/game/sandbox/index.js';
+import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { harvestablePlacementOrdinals, spawnMapGroundGoods } from '../../../src/game/sandbox/map-spawn.js';
+import { scriptLandscapeTypes } from '../../../src/game/world/script-landscape.js';
 
 /**
  * The decoded-map → sim GROUND GOODS join: a map's placed goods objects (the landscape form of a good,

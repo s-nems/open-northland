@@ -2,7 +2,7 @@
  * The one home for `window.location.search` handling, shared by the app entries and the menu-to-game
  * launch, so no entry re-declares its own parser.
  */
-import { diag } from '../../diag/log.js';
+import { diag } from '../diag/log.js';
 
 /** The player-facing settings that survive a menu/game switch; every other param is dropped. The
  *  `?uiscale` diagnostic pin is deliberately not carried: sticky, it would mask the scale setting. */

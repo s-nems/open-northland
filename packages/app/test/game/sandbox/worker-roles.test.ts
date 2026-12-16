@@ -1,5 +1,6 @@
 import { BUILDING_KIND } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import { rebaseSlotJob } from '../../../src/catalog/ids/index.js';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
@@ -8,7 +9,6 @@ import {
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_UNARMED,
 } from '../../../src/catalog/jobs.js';
-import { rebaseSlotJob } from '../../../src/game/sandbox/ids/index.js';
 import {
   assignmentPriority,
   assignmentPriorityFor,

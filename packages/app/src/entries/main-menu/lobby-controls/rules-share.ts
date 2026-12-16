@@ -1,4 +1,4 @@
-import { CLIPBOARD_DONE_SHOWN_MS, readClipboard, writeClipboard } from '../../../view/clipboard.js';
+import { CLIPBOARD_DONE_SHOWN_MS, readClipboard, writeClipboard } from '../../../hud/dom/parts/clipboard.js';
 import type { PresetRules } from '../../../view/match-rules/presets.js';
 import {
   decodeSharedRules,

@@ -7,21 +7,12 @@ import {
   HumanPaletteLut,
   type SpriteLayer,
 } from '@open-northland/render';
-import {
-  characterLabel,
-  characterStems,
-  DEFAULT_CHARACTER_PALETTE,
-  findCharacter,
-  INDEXED_CHARACTER_PALETTE,
-  PLAYER_COLOR_COUNT,
-  VIKING_CHARACTERS,
-  type VikingCharacter,
-} from '../../catalog/roster.js';
+import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import { VIKING_TRIBE } from '../../content/building-gfx/index.js';
 import { loadBodyClips, loadGalleryLayers, loadIr, MissingAtlasError } from '../../content/ir/load.js';
 import { bodyCharacterPalette, humanPaletteBook } from '../../content/sprite-sheet/human-palettes.js';
 import { formatMessage, messages } from '../../i18n/index.js';
-import { floatParam, intParam } from '../../view/address/params.js';
+import { floatParam, intParam } from '../../platform/url-params.js';
 import { createCameraController, MIN_ZOOM } from '../../view/camera/index.js';
 import { mountMessage } from '../../view/overlay.js';
 import { readStoredSettings } from '../../view/settings/store.js';
@@ -36,6 +27,14 @@ import {
   parseView,
   type RosterLoad,
 } from './cells.js';
+import {
+  characterLabel,
+  characterStems,
+  DEFAULT_CHARACTER_PALETTE,
+  findCharacter,
+  VIKING_CHARACTERS,
+  type VikingCharacter,
+} from './characters.js';
 import { mountGalleryOverlay } from './overlay.js';
 
 /**

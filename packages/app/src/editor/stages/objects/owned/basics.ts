@@ -14,9 +14,9 @@ import {
   withHouse,
 } from '@open-northland/editor/objects';
 import { MAX_LABEL_CHARS, type ScriptDocument, seatTribes } from '@open-northland/map-format';
-import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import type { GoodIconPainter } from '../../../../hud/dom/parts/good-slot.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';

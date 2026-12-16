@@ -16,6 +16,7 @@ import {
   type TileBox,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { gearTalliesOf } from '../../game/assistant-shortages.js';
 import {
   actorIdsOf,
   fatherOf,
@@ -36,7 +37,6 @@ import { standingNodesRevision } from '../../hud/minimap/live-objects.js';
 import { armyTalliesOf, seatStandings } from '../../hud/summary/standings.js';
 import { restingBuildingsOf } from '../../hud/tool-panel/messages/workshop-stalls.js';
 import { assistantBookingsOf } from '../assistant/bookings.js';
-import { gearTalliesOf } from '../assistant/shortages.js';
 import { flagHoldingsOf } from '../foreign-flags.js';
 import { ownRoadSiteAt } from '../runtime/own-road-sites.js';
 import { builderSitesOf } from '../unit-controls/highlights/own-building-picks.js';

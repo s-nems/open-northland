@@ -8,9 +8,9 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
+import type { WeaponGoodLookup } from '../../../catalog/ids/index.js';
 import { JOB_CIVILIST, JOB_IDLE, JOB_SOLDIER } from '../../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../rules.js';
-import type { WeaponGoodLookup } from '../ids/index.js';
 
 interface SandboxSettlerOptions {
   readonly hitpoints?: number;

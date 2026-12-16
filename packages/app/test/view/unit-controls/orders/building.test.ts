@@ -5,8 +5,6 @@ import { components, fx, nodeOfPosition, ONE, playerCommand, Simulation, systems
 import { describe, expect, it } from 'vitest';
 import { retribeHouse, standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
 import { BUILD_HOUSE_ATOMIC } from '../../../../src/catalog/atomics.js';
-import { JOB_BUILDER, JOB_JOINER, JOB_SOLDIER, JOB_TRADER } from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import {
   BUILDING_BARRACKS,
   BUILDING_HOME_00,
@@ -14,11 +12,12 @@ import {
   GOOD_BOW_SHORT,
   GOOD_STONE,
   GOOD_WOOD,
-  sandboxContent,
-  spawnVehicleDirect,
   VEHICLE_HANDCART,
   VEHICLE_SHIP_SMALL,
-} from '../../../../src/game/sandbox/index.js';
+} from '../../../../src/catalog/ids/index.js';
+import { JOB_BUILDER, JOB_JOINER, JOB_SOLDIER, JOB_TRADER } from '../../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
+import { sandboxContent, spawnVehicleDirect } from '../../../../src/game/sandbox/index.js';
 import type { Pickable } from '../../../../src/view/picking.js';
 import { drillPick, sitePick } from '../../../../src/view/unit-controls/highlights/own-building-picks.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';

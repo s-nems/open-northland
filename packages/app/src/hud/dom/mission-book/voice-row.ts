@@ -1,9 +1,9 @@
 import { NARRATION_RATES, type NarrationRate, type NarrationState, type UiCue } from '@open-northland/audio';
 import { type BriefingVoice, callbackVoice } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
-import { createTooltip } from '../../../view/tooltip.js';
 import { escapeHtml, setAttribute, setStyleVar, setTip } from '../parts/dom.js';
 import { attachTipLayer } from '../parts/tip-layer.js';
+import { createTooltip } from '../parts/tooltip.js';
 import type { BookPage } from './page-segments.js';
 
 /** The narration line and the briefing clip it speaks; `waiting` also covers a clip still loading. */

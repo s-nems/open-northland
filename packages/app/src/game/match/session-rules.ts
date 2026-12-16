@@ -19,9 +19,9 @@ import {
 } from '@open-northland/lockstep';
 import type { Command } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
-import { choiceParam } from '../../view/address/params.js';
+import { choiceParam } from '../../platform/url-params.js';
 import { fogModeParam } from '../fog.js';
-import type { WorldSetup } from '../world/index.js';
+import type { WorldSetup } from '../world/setup.js';
 
 /** Parse an `on`/`off` rule URL flag; null for absent or unrecognized, which keeps the world's rule. */
 export function onOffParam(params: URLSearchParams, name: string): boolean | null {

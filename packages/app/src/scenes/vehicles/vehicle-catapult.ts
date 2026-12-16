@@ -7,17 +7,16 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { GATHERERS, VEHICLE_CATAPULT } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,
-  GATHERERS,
   placeBuiltSandboxBuilding,
   placeResourceNode,
   type SoldierSpawn,
   spawnSandboxSettler,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_CATAPULT,
 } from '../../game/sandbox/index.js';
 import { enemyBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

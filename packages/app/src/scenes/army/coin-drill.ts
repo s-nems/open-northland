@@ -1,9 +1,8 @@
 import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_BARRACKS, BUILDING_HEADQUARTERS } from '../../catalog/ids/index.js';
 import {
   ARMED,
-  BUILDING_BARRACKS,
-  BUILDING_HEADQUARTERS,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
   spawnSettlerDirect,

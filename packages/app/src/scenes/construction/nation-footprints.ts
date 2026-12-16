@@ -3,8 +3,6 @@ import type { Simulation } from '@open-northland/sim';
 import { buildingWalkBodyOf, components, nodeOfPosition, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { CIVILIZATIONS } from '../../catalog/civilizations.js';
-import { JOB_CIVILIST } from '../../catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_BAKERY,
   BUILDING_BARRACKS,
@@ -22,10 +20,10 @@ import {
   BUILDING_WAREHOUSE_02,
   BUILDING_WATCHTOWER,
   BUILDING_WELL,
-  CIVILIAN,
-  placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+} from '../../catalog/ids/index.js';
+import { JOB_CIVILIST } from '../../catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import { CIVILIAN, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Chat, Marriage, MoveGoal, PathFollow, PathRequest, Position, Resting, Settler } =

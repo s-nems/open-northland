@@ -1,15 +1,15 @@
 import { button, element, setTip, write } from '../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../hud/dom/parts/tip-layer.js';
+import { createTooltip } from '../hud/dom/parts/tooltip.js';
 import { mountHudDomRoot } from '../hud/dom/root.js';
 import { centralWindowPlacer, createHudWindow } from '../hud/dom/window.js';
 import { displayViewOf, uiScaleFor } from '../hud/ui-scale.js';
 import type { EditorMessages } from '../i18n/editor/index.js';
 import { messages } from '../i18n/index.js';
-import { swapToEntry } from '../launch.js';
-import { menuSearch } from '../view/address/params.js';
+import { menuSearch } from '../platform/url-params.js';
 import { mountMenuBackdrop } from '../view/boot/menu-backdrop.js';
+import type { SwapEntry } from '../view/runtime/entry-exit.js';
 import { readStoredSettings } from '../view/settings/store.js';
-import { createTooltip } from '../view/tooltip.js';
 
 /** Design px, an editor design value. */
 const NOTICE_WIDTH = 520;
@@ -37,6 +37,7 @@ export interface NoticeWay {
 export function showEditorNotice(
   canvas: HTMLCanvasElement,
   words: EditorMessages,
+  swap: SwapEntry,
   lines: readonly NoticeLine[],
   way?: NoticeWay,
 ): void {
@@ -74,7 +75,7 @@ export function showEditorNotice(
   const handOver = (search: string): void => {
     if (leaving) return;
     leaving = true;
-    void swapToEntry(search, teardown).catch((err: unknown) => {
+    void swap(search, teardown).catch((err: unknown) => {
       // The close medallion hid the window; without it a failed load would leave no way out.
       leaving = false;
       notice.open();

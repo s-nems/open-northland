@@ -1,9 +1,10 @@
 import type { GameSession, InitialSaveSeatSetup } from '@open-northland/lockstep';
 import { decodeSnapshot, type OpenedWorld, type WorldPort } from '@open-northland/net-client';
 import type { SaveGame, Simulation } from '@open-northland/sim';
+import type { BuiltWorld } from '../../game/world/setup.js';
 import type { FromNetWorker, RelayedWorldAnswer } from './net-protocol.js';
 import type { WorkerSessionOptions } from './protocol.js';
-import type { BuiltWorld, ReplaySource } from './serve.js';
+import type { ReplaySource } from './serve.js';
 
 /** A relayed world as built, with the generation its acknowledgements carry. Its driver is the relay
  *  client's, which `serve` supplies, so the build carries only the sim and its recording footing. */

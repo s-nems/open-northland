@@ -5,15 +5,15 @@ import {
   IRON_HARVEST_ATOMIC,
   MUSHROOM_HARVEST_ATOMIC,
   STONE_HARVEST_ATOMIC,
-} from '../../../../catalog/atomics.js';
-import { JOB_COLLECTOR } from '../../../../catalog/jobs.js';
+} from '../../atomics.js';
+import { JOB_COLLECTOR } from '../../jobs.js';
 import {
   CLAY_DEPOSIT_UNITS,
   GOLD_DEPOSIT_UNITS,
   IRON_DEPOSIT_UNITS,
   MINE_LEVELS,
   STONE_DEPOSIT_UNITS,
-} from '../../../../catalog/mining.js';
+} from '../../mining.js';
 import { GOOD_GOLD, GOOD_IRON, GOOD_MUD, GOOD_MUSHROOM, GOOD_STONE, GOOD_WOOD } from './goods.js';
 
 /** How a good leaves the landscape; only `mine` draws down a finite deposit. */

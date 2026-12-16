@@ -8,15 +8,17 @@ import {
 } from '@open-northland/sim';
 import { ANIMAL_TRIBE_HARES } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_COLLECTOR, JOB_FISHER, JOB_HUNTER } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE } from '../../catalog/terrain.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_HEADQUARTERS,
   GATHERERS,
   GOOD_FOOD_SIMPLE,
   GOOD_LEATHER,
   GOOD_WOOD,
+} from '../../catalog/ids/index.js';
+import { JOB_COLLECTOR, JOB_FISHER, JOB_HUNTER } from '../../catalog/jobs.js';
+import { TERRAIN_IMPASSABLE } from '../../catalog/terrain.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import {
   placeBuiltSandboxBuilding,
   placeResourceNode,
   resourceSpecFor,

@@ -8,9 +8,9 @@ import type {
   HoverOwner,
 } from '../hover-card/model.js';
 import { diplomacyStanceText, playerLabel } from './diplomacy-window/model.js';
-import { type GoodIconPainter, goodIconMarkup } from './good-art.js';
 import { stockAmount } from './parts/amount.js';
 import { setClass, setHidden, setStyleVar, write } from './parts/dom.js';
+import { type GoodIconPainter, goodIconMarkup } from './parts/good-slot.js';
 import { createMeterRow } from './parts/meter-row.js';
 
 /**

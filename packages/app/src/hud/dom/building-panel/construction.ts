@@ -1,7 +1,7 @@
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
-import type { GoodIconPainter } from '../good-art.js';
 import { element, setHidden, write } from '../parts/dom.js';
+import type { GoodIconPainter } from '../parts/good-slot.js';
 import { meterFill } from '../parts/meter-row.js';
 import { createSection } from '../parts/section.js';
 import { createGoodLine, type GoodLine, syncLines } from './good-line.js';

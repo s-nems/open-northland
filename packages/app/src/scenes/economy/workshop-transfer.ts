@@ -1,11 +1,11 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, PRODUCTION_UNLIMITED, productionCountOf } from '@open-northland/sim';
 import { grassTerrain, resolveVikingBuilding } from '../../catalog/buildings.js';
+import { BUILDING_HEADQUARTERS } from '../../catalog/ids/index.js';
 import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   assignmentPriority,
-  BUILDING_HEADQUARTERS,
   buildingDef,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,

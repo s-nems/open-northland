@@ -3,7 +3,7 @@ import type { ActionOrderId } from '../../action-ring/index.js';
 import type { GroupStance } from '../../details-panel/model/index.js';
 import type { HudControls } from '../../highlights.js';
 import type { KeybindingAction } from '../../keybindings.js';
-import type { GoodIconPainter } from '../good-art.js';
+import type { GoodIconPainter } from '../parts/good-slot.js';
 import type { TipChip } from '../parts/tip-layer.js';
 import type { OrdersPress } from '../selection-panel.js';
 

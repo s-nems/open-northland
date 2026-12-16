@@ -1,15 +1,16 @@
 import { apiBaseUrl, listedMapSources } from '../../content/map-source/index.js';
+import { lobbyItemOf, type MapSelectItem } from '../../content/map-source/listing.js';
 import { diag } from '../../diag/index.js';
 import { messages } from '../../i18n/index.js';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
+import { servedByBrowser } from '../../platform/host.js';
 import { editorReturnOf } from '../../view/address/editor-address.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
 import { mountMenuBackdrop } from '../../view/boot/menu-backdrop.js';
 import { warmGraphicsInBackground } from '../../view/graphics/shader-warmup.js';
 import { touchOnlyDevice } from '../../view/platform/device-notice.js';
 import { bindDisplayMode } from '../../view/platform/fullscreen.js';
-import { servedByBrowser } from '../../view/platform/host.js';
 import { originalGameCheckOwed } from '../../view/platform/original-game-check.js';
 import { clearPendingLoad } from '../../view/runtime/save-load/pending-store.js';
 import { initialSettingsMemory } from '../../view/settings/page.js';
@@ -22,7 +23,7 @@ import { mountFullscreenPrompt } from './fullscreen-prompt.js';
 import { knowledgeScreen } from './knowledge.js';
 import { lobbyScreen } from './lobby/index.js';
 import type { RosterState } from './lobby/roster-state.js';
-import { initialMapSelectMemory, lobbyItemOf, type MapSelectItem } from './map-select/model.js';
+import { initialMapSelectMemory } from './map-select/model.js';
 import { mapSelectScreen } from './map-select/screen.js';
 import {
   backTarget,

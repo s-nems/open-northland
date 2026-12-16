@@ -1,10 +1,10 @@
 import type { Entity, Fixed, Simulation } from '@open-northland/sim';
 import { components, fx, ONE, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { GATHERERS } from '../../catalog/ids/index.js';
 import { JOB_CIVILIST, JOB_COLLECTOR, JOB_SOLDIER } from '../../catalog/jobs.js';
 import {
   CIVILIAN,
-  GATHERERS,
   isPlayedAs,
   placeResourceNode,
   placeSandboxBerryBush,

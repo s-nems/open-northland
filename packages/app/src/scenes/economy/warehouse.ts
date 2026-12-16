@@ -1,12 +1,8 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CARRIER, JOB_COLLECTOR } from '../../catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_WAREHOUSE_00,
-  buildingDef,
-  dropSandboxGood,
   GOOD_COIN,
   GOOD_GOLD,
   GOOD_IRON,
@@ -15,6 +11,12 @@ import {
   GOOD_PLANK,
   GOOD_STONE,
   GOOD_WOOD,
+} from '../../catalog/ids/index.js';
+import { JOB_CARRIER, JOB_COLLECTOR } from '../../catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import {
+  buildingDef,
+  dropSandboxGood,
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
   staffBuildingFully,

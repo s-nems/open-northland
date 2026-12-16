@@ -1,6 +1,6 @@
 import { components } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { VEHICLE_HANDCART } from '../../../src/game/sandbox/index.js';
+import { VEHICLE_HANDCART } from '../../../src/catalog/ids/index.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import {
   haulingCartScene,

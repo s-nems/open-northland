@@ -20,7 +20,7 @@ import {
   intParam,
   SUB_MAP_PARAM,
   seatListParam,
-} from '../../view/address/params.js';
+} from '../../platform/url-params.js';
 import { fogModeName } from '../fog.js';
 import { playerColour } from '../map/roster.js';
 import { CUSTOM_RULE_PARAMS, RESOURCE_YIELD_PARAMS, sessionRuleOverrides } from './session-rules.js';

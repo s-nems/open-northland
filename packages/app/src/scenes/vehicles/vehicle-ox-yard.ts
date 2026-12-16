@@ -1,16 +1,18 @@
 import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { ANIMAL_TRIBE_CATTLE } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_JOINERY_02,
   BUILDING_WAREHOUSE_00,
+  VEHICLE_CART_NO_OX,
+  VEHICLE_OXCART,
+} from '../../catalog/ids/index.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
+import {
   placeBuiltSandboxBuilding,
   spawnAnimalHerdDirect,
   spawnWorkersAtDoor,
-  VEHICLE_CART_NO_OX,
-  VEHICLE_OXCART,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

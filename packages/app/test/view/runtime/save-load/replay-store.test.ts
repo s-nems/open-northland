@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { compressSaveText, type SaveBytes } from '../../../../src/view/runtime/save-load/codec.js';
+import { compressSaveText, type SaveBytes } from '../../../../src/session/save-files/codec.js';
 import {
   browserReplayStore,
   type ReplaySlotMeta,

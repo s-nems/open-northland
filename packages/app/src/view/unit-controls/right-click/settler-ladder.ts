@@ -1,5 +1,6 @@
 import type { EquipCategory } from '@open-northland/data';
 import { entityById, MAX_UNIT_ORDER_MEMBERS, nodeOfPosition, systems } from '@open-northland/sim';
+import { contentLookups } from '../../../content/lookups.js';
 import {
   canOpenChest,
   chestKindOf,
@@ -12,13 +13,12 @@ import type { Tile } from '../../picking.js';
 import { tradeHousePick } from '../highlights/index.js';
 import type { FormationUnit } from '../orders/formation.js';
 import { atBuilding, atSite, type BuildingIntent, queueAtBuilding } from './building-rungs.js';
-import {
-  contentLookups,
-  type PendingAnswer,
-  type RightClickAsks,
-  type RightClickContext,
-  type RightClickHit,
-  type RightClickMods,
+import type {
+  PendingAnswer,
+  RightClickAsks,
+  RightClickContext,
+  RightClickHit,
+  RightClickMods,
 } from './context.js';
 
 export type SettlerClickMods = Pick<RightClickMods, 'queued' | 'usesHeap'>;

@@ -5,8 +5,8 @@ import {
   TRADE_SLOT_B,
   type TradeTransferModel,
 } from '../../details-panel/model/index.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { button, element, setHidden, setTip, write } from '../parts/dom.js';
+import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import { oneWayStops, stopBadge, TRANSFER_ICON_PX } from '../trade-window/route.js';
 
 /** "A → B · up to 10 · keep 2", or "A ⇄ B" for a balanced good. */

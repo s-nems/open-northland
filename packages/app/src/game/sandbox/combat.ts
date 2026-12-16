@@ -1,19 +1,7 @@
-import type { ArmorType, EquipClass } from '@open-northland/data';
+import type { ArmorType } from '@open-northland/data';
 import { CIVILIZATIONS } from '../../catalog/civilizations.js';
 import { CREATURE_WEAPONS, NATURAL_WEAPON_TYPE } from '../../catalog/creatures.js';
 import {
-  JOB_ARCHER,
-  JOB_ARCHER_LONG,
-  JOB_HUNTER,
-  JOB_SOLDIER_BROADSWORD,
-  JOB_SOLDIER_SPEAR,
-  JOB_SOLDIER_SPEAR_WOODEN,
-  JOB_SOLDIER_SWORD,
-  JOB_SOLDIER_UNARMED,
-} from '../../catalog/jobs.js';
-import { PRIMARY_TRIBE } from '../rules.js';
-import {
-  EQUIP_GOODS,
   GOOD_ARMOR_CHAIN,
   GOOD_ARMOR_LEATHER,
   GOOD_ARMOR_PLATE,
@@ -35,7 +23,18 @@ import {
   WEAPON_SPEAR,
   WEAPON_SWORD,
   WEAPON_WOODEN_SPEAR,
-} from './ids/index.js';
+} from '../../catalog/ids/index.js';
+import {
+  JOB_ARCHER,
+  JOB_ARCHER_LONG,
+  JOB_HUNTER,
+  JOB_SOLDIER_BROADSWORD,
+  JOB_SOLDIER_SPEAR,
+  JOB_SOLDIER_SPEAR_WOODEN,
+  JOB_SOLDIER_SWORD,
+  JOB_SOLDIER_UNARMED,
+} from '../../catalog/jobs.js';
+import { PRIMARY_TRIBE } from '../rules.js';
 
 const ARROW_MUNITION = 1;
 const ROCK_MUNITION = 2;
@@ -196,16 +195,6 @@ const SWORD_VS_MATERIALS = { '1': 800, '2': 1200, '3': 400, '4': 400, '6': 40 };
 const BROADSWORD_VS_MATERIALS = { '1': 1900, '2': 2850, '3': 2090, '4': 950, '6': 125 };
 const SHORT_BOW_VS_MATERIALS = { '1': 128, '2': 400, '3': 100, '4': 100, '6': 32 };
 const LONG_BOW_VS_MATERIALS = { '1': 448, '2': 560, '3': 360, '4': 360, '6': 100 };
-
-export const EQUIP_CLASS_BY_TYPE: ReadonlyMap<number, EquipClass> = new Map(
-  EQUIP_GOODS.map(({ typeId, id: _id, ...equip }) => [typeId, equip]),
-);
-
-/** The same axis keyed by slug, because typeIds differ across id spaces (`shoes` is 130 here, 30 in
- *  real content). */
-export const EQUIP_CLASS_BY_SLUG: ReadonlyMap<string, EquipClass> = new Map(
-  EQUIP_GOODS.map(({ typeId: _typeId, id, ...equip }) => [id, equip]),
-);
 
 /** The four base tiers extracted from `armortypes.ini`, rebased onto the sandbox armor good ids. */
 export function sandboxArmor(): ArmorType[] {

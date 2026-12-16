@@ -4,7 +4,7 @@ import {
   type MapSeatStance,
   type MapsIndexPlayerSlot,
 } from '@open-northland/data';
-import type { MapSelectItem } from '../map-select/model.js';
+import type { MapSelectItem } from '../../../content/map-source/listing.js';
 
 /**
  * How a map lines its seats up at the start, read off its relations for the lobby. The seats a person

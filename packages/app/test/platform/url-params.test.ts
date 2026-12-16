@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { diag } from '../../../src/diag/log.js';
-import { entrySearch, menuSearch, weatherParam } from '../../../src/view/address/params.js';
+import { diag } from '../../src/diag/log.js';
+import { entrySearch, menuSearch, weatherParam } from '../../src/platform/url-params.js';
 
 describe('entrySearch', () => {
   it('records only the world and seat selection, dropping settings and diagnostic pins', () => {

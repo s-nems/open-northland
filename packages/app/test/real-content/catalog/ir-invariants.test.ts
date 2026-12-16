@@ -7,6 +7,7 @@ import {
   PLACED_GARRISON_MASTS,
   TOWER_FIRING_POSTS,
 } from '../../../src/catalog/building-tweaks.js';
+import { BUILDING_WATCHTOWER } from '../../../src/catalog/ids/index.js';
 import { NAV_LANDSCAPE_TYPES } from '../../../src/catalog/terrain.js';
 import { firingPostLookup, lookSignAnchors, lookSources } from '../../../src/content/building-gfx/index.js';
 import { resolveBuildingSignRefs } from '../../../src/content/building-gfx/signs.js';
@@ -14,7 +15,7 @@ import { playsOnceThenRests } from '../../../src/content/ir/joins.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { resolveFamilyEffects } from '../../../src/content/object-gfx/family-effects.js';
 import { WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG } from '../../../src/content/settler-gfx/index.js';
-import { ARMED, BUILDING_WATCHTOWER } from '../../../src/game/sandbox/index.js';
+import { ARMED } from '../../../src/game/sandbox/index.js';
 import { HIDDEN_GOODS, SUMMARY_CATEGORIES } from '../../../src/hud/summary/model.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';
 

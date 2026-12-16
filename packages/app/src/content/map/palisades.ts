@@ -1,6 +1,5 @@
 import type { TerrainObjects } from '@open-northland/data';
 import type { Command } from '@open-northland/sim';
-import type { WorldSetup } from '../../game/world/index.js';
 import type { ContentIr } from '../ir/rows.js';
 import { playerWallRows, wallLevelHitpoints, wallStrengthScales } from './palisade-rows.js';
 import { forEachPlacementOf, type PlacementLists, placementListOnce } from './placements.js';
@@ -61,7 +60,7 @@ function readPalisadeSpawns(objects: TerrainObjects, ir: ContentIr): MapPalisade
  * layer does not draw them as scenery.
  */
 export function spawnMapPalisades(
-  sim: WorldSetup,
+  sim: { enqueueSetup(command: Command): void },
   objects: TerrainObjects,
   ir: ContentIr,
   tribeForOwner: (owner: number | undefined) => number,

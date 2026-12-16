@@ -4,12 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../src/catalog/buildings.js';
 import { WOOD_YIELD_PER_NODE } from '../../src/catalog/felling.js';
 import {
-  CLAY_DEPOSIT_UNITS,
-  GOLD_DEPOSIT_UNITS,
-  IRON_DEPOSIT_UNITS,
-  STONE_DEPOSIT_UNITS,
-} from '../../src/catalog/mining.js';
-import {
   GATHERERS,
   GOOD_GOLD,
   GOOD_IRON,
@@ -17,10 +11,14 @@ import {
   GOOD_MUSHROOM,
   GOOD_STONE,
   GOOD_WOOD,
-  placeFlag,
-  placeResourceNode,
-  spawnBoundGatherer,
-} from '../../src/game/sandbox/index.js';
+} from '../../src/catalog/ids/index.js';
+import {
+  CLAY_DEPOSIT_UNITS,
+  GOLD_DEPOSIT_UNITS,
+  IRON_DEPOSIT_UNITS,
+  STONE_DEPOSIT_UNITS,
+} from '../../src/catalog/mining.js';
+import { placeFlag, placeResourceNode, spawnBoundGatherer } from '../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../src/scenes/index.js';
 import type { SceneDefinition } from '../../src/scenes/types.js';
 

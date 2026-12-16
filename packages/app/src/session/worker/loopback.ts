@@ -1,6 +1,7 @@
 import { LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
+import type { BuiltWorld } from '../../game/world/setup.js';
 import type { WorkerSessionOptions } from './protocol.js';
-import type { BuiltWorld, HostedBuild } from './serve.js';
+import type { HostedBuild } from './serve.js';
 
 /** A single-player world served as its own authority: the loopback driver clocks it, and `run` steps
  *  outside that clock with each tick's frame from the same transport. */

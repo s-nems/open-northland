@@ -1,7 +1,8 @@
 import { playerSwatchHex } from '../../../catalog/roster.js';
 import { refusalNaming, refusalText } from '../../../content/map/refusal-text.js';
+import type { LocalizedMapString } from '../../../content/map/strings.js';
 import { mapVersionText } from '../../../content/map/version-text.js';
-import type { LocalizedMapString } from '../../../game/map/strings.js';
+import { type MapSelectItem, mapCategory } from '../../../content/map-source/listing.js';
 import {
   type MapTextLanguageControl,
   mapTextLanguageMenu,
@@ -11,14 +12,7 @@ import { segControl } from '../../../view/settings/controls.js';
 import { mapItemLineup } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';
 import { gameSourceLabel } from './game-logo.js';
-import {
-  defaultMapPreview,
-  type MapPreviewView,
-  type MapSelectItem,
-  mapCategory,
-  mapPreviewUrl,
-  mapPreviewViews,
-} from './model.js';
+import { defaultMapPreview, type MapPreviewView, mapPreviewUrl, mapPreviewViews } from './model.js';
 
 /**
  * The map details card shown by both map select and the lobby. The owning screen appends its own

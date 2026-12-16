@@ -1,6 +1,6 @@
 import { drawableFrame, type MapObjectSprite } from '@open-northland/render';
 import { THUMB_BACKING_SCALE, thumbFit } from '../../../../hud/dom/building-thumb.js';
-import { goodIconMarkup } from '../../../../hud/dom/good-art.js';
+import { goodIconMarkup } from '../../../../hud/dom/parts/good-slot.js';
 import { createStaticPictures, showPicture } from '../../../../hud/dom/static-picture.js';
 
 /** A thumbnail's square in design px. An editor design value. */

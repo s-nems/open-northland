@@ -1,9 +1,10 @@
 import { lastByTypeId, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { ONE, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
+import { BUILDING_BARRACKS } from '../../../../src/catalog/ids/index.js';
 import { JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { BUILDING_BARRACKS, sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { coinDrillersAt } from '../../../../src/view/unit-controls/orders/coin-drill.js';
 import { type Ent, snapshotOf } from '../../../support/snapshot.js';
 

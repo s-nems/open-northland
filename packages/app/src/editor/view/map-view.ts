@@ -10,16 +10,16 @@ import { mountHudDomRoot } from '../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, mapTextLanguage } from '../../i18n/index.js';
+import { carriedParams, menuSearch } from '../../platform/url-params.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { asksToFix, matchStartEntry } from '../../view/address/editor-address.js';
-import { carriedParams, menuSearch } from '../../view/address/params.js';
 import type { BootProgress } from '../../view/boot/progress.js';
 import { linkWorldPrograms } from '../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
 import { nodeBounds } from '../../view/picking.js';
 import { makeGhostPlotAt } from '../../view/placement/ghost-plot.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
-import { createEntryExit } from '../../view/runtime/entry-exit.js';
+import { createEntryExit, type SwapEntry } from '../../view/runtime/entry-exit.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { targetSearch } from '../../view/target-search.js';
 import {
@@ -99,6 +99,7 @@ export interface MapViewSetup {
   readonly listed: Promise<ListedMaps>;
   /** The scope the view last left for another, which the way back shows again. */
   readonly scopes: KeptScopes<DrawnScope>;
+  readonly swap: SwapEntry;
 }
 
 /** What the shell over a drawn scope hears of its bridge. */
@@ -517,6 +518,7 @@ function mountMapView(
   });
   const rebuilds = followViewRebuilds({
     words,
+    swap: setup.swap,
     params,
     subMap,
     model,
@@ -610,6 +612,7 @@ function mountMapView(
     },
     // The editor keeps no replay, so nothing waits before the handover.
     before: () => Promise.resolve(),
+    swap: setup.swap,
   });
   return {
     showConverted() {

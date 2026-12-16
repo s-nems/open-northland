@@ -6,7 +6,7 @@ import type {
   KnowledgeTab,
   KnowledgeTree,
 } from '../../knowledge/model.js';
-import type { GoodIconPainter } from '../good-art.js';
+import type { GoodIconPainter } from '../parts/good-slot.js';
 
 /** Where a link, a contextual "?" or the menu sends the reader. */
 export type KnowledgeTarget =

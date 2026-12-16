@@ -6,7 +6,7 @@ import {
   type MapFileSuffix,
 } from '@open-northland/map-format';
 import { diag } from '../../diag/log.js';
-import { desktopMaps } from '../../view/platform/desktop-bridge.js';
+import { desktopMaps } from '../../platform/desktop-bridge.js';
 import { localInputBytes } from '../local-import/input.js';
 import {
   type LocalSourceRecord,

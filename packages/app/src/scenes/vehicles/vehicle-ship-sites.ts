@@ -1,16 +1,15 @@
 import type { Simulation } from '@open-northland/sim';
 import { type CellTerrainMap, components, fx } from '@open-northland/sim';
 import { CIVILIZATIONS } from '../../catalog/civilizations.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_SHIP_BIG_YARD,
   BUILDING_SHIP_SMALL_YARD,
-  placeSandboxSite,
-  spawnVehicleDirect,
   VEHICLE_SHIP_BIG,
   VEHICLE_SHIP_SMALL,
-} from '../../game/sandbox/index.js';
+} from '../../catalog/ids/index.js';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { placeSandboxSite, spawnVehicleDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Stockpile, UnderConstruction, Vehicle } = components;

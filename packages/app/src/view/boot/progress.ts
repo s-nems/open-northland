@@ -1,3 +1,4 @@
+import { markBootCard } from '../../diag/capture/context.js';
 import { diag } from '../../diag/log.js';
 import { messages } from '../../i18n/index.js';
 import { nextPaint } from '../next-paint.js';
@@ -95,6 +96,7 @@ export function mountBootProgress(
   if (tip !== null) root.append(tip);
   document.body.append(root);
   overlay = root;
+  markBootCard(true);
   for (const kind of KEY_EVENTS) window.addEventListener(kind, swallowKey, { capture: true });
   return {
     async begin(phase: BootPhase): Promise<void> {
@@ -146,11 +148,6 @@ export function mountBootNotice(
   return () => root.remove();
 }
 
-/** Whether a boot's progress card is up: the page is loading a world, not running one. */
-export function bootCardShown(): boolean {
-  return overlay !== null;
-}
-
 /** Remove the card if one is up. Idempotent. */
 export function dismissBootProgress(): void {
   if (overlay !== null) {
@@ -158,4 +155,5 @@ export function dismissBootProgress(): void {
   }
   overlay?.remove();
   overlay = null;
+  markBootCard(false);
 }

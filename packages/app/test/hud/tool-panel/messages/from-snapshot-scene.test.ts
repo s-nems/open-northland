@@ -10,11 +10,10 @@ import {
 import { describe, expect, it } from 'vitest';
 import { ANIMAL_TRIBE_HARES } from '../../../../src/catalog/animal-tribes.js';
 import { grassTerrain } from '../../../../src/catalog/buildings.js';
+import { BUILDING_FARM, BUILDING_WAREHOUSE_00 } from '../../../../src/catalog/ids/index.js';
 import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HUNTER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import {
-  BUILDING_FARM,
-  BUILDING_WAREHOUSE_00,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnWorkersAtDoor,

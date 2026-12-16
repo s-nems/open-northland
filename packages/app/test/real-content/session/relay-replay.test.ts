@@ -28,13 +28,13 @@ import {
   buildRelayedMapWorld,
   type MapWorkerBoot,
 } from '../../../src/entries/map/world-inputs.js';
-import type { WorkerSessionOptions } from '../../../src/session/worker/protocol.js';
-import type { ReplaySource } from '../../../src/session/worker/serve.js';
 import {
   parseReplayDocument,
   replayDocumentTextOf,
   replaySessionOf,
-} from '../../../src/view/runtime/save-load/replay.js';
+} from '../../../src/session/save-files/replay.js';
+import type { WorkerSessionOptions } from '../../../src/session/worker/protocol.js';
+import type { ReplaySource } from '../../../src/session/worker/serve.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript, realMapPath, realMapScript } from '../real-map-world.js';
 

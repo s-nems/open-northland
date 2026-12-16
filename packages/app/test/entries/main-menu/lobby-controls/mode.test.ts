@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { type MapSelectItem, mapItem } from '../../../../src/content/map-source/listing.js';
 import { mapModePanel } from '../../../../src/entries/main-menu/lobby-controls/mode.js';
-import { type MapSelectItem, mapItem } from '../../../../src/entries/main-menu/map-select/model.js';
 import { messages } from '../../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 

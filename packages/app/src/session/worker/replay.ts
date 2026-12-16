@@ -1,7 +1,8 @@
 import { ReplayDriver, ReplayTransport } from '@open-northland/lockstep';
 import type { LoggedCommand } from '@open-northland/sim';
+import type { BuiltWorld } from '../../game/world/setup.js';
 import type { WorkerSessionOptions } from './protocol.js';
-import type { BuiltWorld, HostedBuild } from './serve.js';
+import type { HostedBuild } from './serve.js';
 
 /** A recording the worker's world plays back: the commands its session applied, the last tick it
  *  covers and the state hash its capturing session took there, which the playback checks. */

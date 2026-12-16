@@ -12,6 +12,7 @@ import type {
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
+import { canonicalJobType } from '../../catalog/ids/index.js';
 import { professionDefForJob } from '../../catalog/professions.js';
 import {
   type GuiStrings,
@@ -24,13 +25,11 @@ import {
 import type { MissionInfoRow } from '../../game/map/info-lines.js';
 import type { MissionBriefingAnswer, MissionReader } from '../../game/map/mission-brief.js';
 import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';
-import { canonicalJobType } from '../../game/sandbox/index.js';
 import type { SnapshotEntity } from '../../game/snapshot/index.js';
 import type { ViewerSeat, WatchTarget } from '../../game/viewer-seat.js';
 import { messages, professionLabel } from '../../i18n/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
-import type { CameraGestures } from '../../view/camera/index.js';
-import type { ActiveLine, LineNode, LinePreviewNode, LitNodes } from '../../view/placement/line-tool.js';
+import type { CameraGestures } from '../camera-gestures.js';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
 import type { BuildingPanelWindows } from '../dom/building-panel/actions.js';
 import { type BuildingThumbs, createBuildingThumbs } from '../dom/building-thumb.js';
@@ -76,6 +75,7 @@ import type { PanelContext } from './context.js';
 import type { GameSpeedChangeCause, GameSpeedControl, GameSpeedStateSpec } from './game-speed.js';
 import { createHeldPaperController } from './held-paper.js';
 import { createToolPanelInput, type HeldMode, type ToolPanelInput } from './input.js';
+import type { ActiveLine, LineNode, LinePreviewNode, LitNodes } from './line-tool.js';
 import {
   createMessageCenter,
   type MessageTarget,

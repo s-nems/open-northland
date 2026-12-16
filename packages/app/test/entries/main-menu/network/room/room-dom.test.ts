@@ -4,7 +4,7 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { playerSwatchHex } from '../../../../../src/catalog/roster.js';
-import { type MapSelectItem, mapItem } from '../../../../../src/entries/main-menu/map-select/model.js';
+import { type MapSelectItem, mapItem } from '../../../../../src/content/map-source/listing.js';
 import { BAN_CONFIRM_MS } from '../../../../../src/entries/main-menu/network/room/ban-member.js';
 import {
   mountNetworkRoom,

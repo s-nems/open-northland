@@ -1,10 +1,11 @@
+import { listedIn, type MapSelectItem } from '../../../content/map-source/listing.js';
 import { installedMapStore } from '../../../content/map-source/store.js';
 import { messages } from '../../../i18n/index.js';
 import { localImportControls } from '../catalogue/local-import.js';
 import { type CatalogueView, catalogueView, initialCatalogueMemory } from '../catalogue/view.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
-import { listedIn, type MapSelectItem, type MapSelectMemory, ROOM_TABS } from '../map-select/model.js';
+import { type MapSelectMemory, ROOM_TABS } from '../map-select/model.js';
 import { mapPicker } from '../map-select/picker.js';
 
 interface MapPickOptions {

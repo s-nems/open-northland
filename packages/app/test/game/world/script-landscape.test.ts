@@ -16,7 +16,7 @@ import {
   buildScriptLandscapeTerrain,
   patchedScriptLandscapeTerrain,
   scriptLandscapeTypes,
-} from '../../../src/content/map/script-landscape.js';
+} from '../../../src/game/world/script-landscape.js';
 import { decodedTerrain, meadowMap } from '../../support/world-maps.js';
 
 const IR: ContentIr = {

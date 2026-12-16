@@ -6,9 +6,9 @@ import {
 } from '@open-northland/data';
 import type { InHouseProgramLookup, SpriteAtlas } from '@open-northland/render';
 import { ATTACK_ATOMIC } from '../../catalog/atomics.js';
+import { canonicalJobType } from '../../catalog/ids/index.js';
 import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
-import { canonicalJobType } from '../../game/sandbox/ids/index.js';
 import { playerWallRows } from '../map/palisade-rows.js';
 import type { GoodRef } from '../settler-gfx/index.js';
 import type { BobSeqRow, ContentIr, LandscapeGfxRow } from './rows.js';

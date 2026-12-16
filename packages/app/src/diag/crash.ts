@@ -4,8 +4,8 @@
  * that is no bug report yet; plain DOM, so it depends on nothing that may itself be the wedged part.
  */
 import { messages } from '../i18n/index.js';
-import { isBrave } from '../view/platform/browser-support.js';
-import { releaseServedByBrowser, servedByBrowser } from '../view/platform/host.js';
+import { isBrave } from '../platform/browser-support.js';
+import { releaseServedByBrowser, servedByBrowser } from '../platform/host.js';
 import { downloadDiagnosticsBundle } from './bundle.js';
 import {
   DEV_SERVER_FAULT_NOTE,

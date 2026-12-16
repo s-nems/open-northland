@@ -1,9 +1,9 @@
 import type { UiCue } from '@open-northland/audio';
 import { messages } from '../../i18n/index.js';
-import { dismissOnBackdropClick } from '../../view/backdrop-dismiss.js';
-import type { CameraGestures } from '../../view/camera/index.js';
-import { type GoodIconPainter, goodIconMarkup } from './good-art.js';
+import type { CameraGestures } from '../camera-gestures.js';
 import { GLYPH } from './icons.js';
+import { dismissOnBackdropClick } from './parts/backdrop-dismiss.js';
+import { type GoodIconPainter, goodIconMarkup } from './parts/good-slot.js';
 import { hasWords, searchWords } from './parts/name-search.js';
 import { quietTextField } from './parts/text-field.js';
 import { createHudPlane } from './root.js';

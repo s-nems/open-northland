@@ -6,11 +6,11 @@ import {
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
+import { countedLabel, goodLabel } from '../../../content/labels.js';
 import { vehicleLabel } from '../../../game/technology.js';
 import { jobDisplayName } from '../../../hud/details-panel/model/context.js';
 import { playerLabel } from '../../../hud/dom/diplomacy-window/model.js';
 import { type Messages, messages } from '../../../i18n/index.js';
-import { countedLabel, goodLabel } from './counted-label.js';
 
 /** A mission a chest's opening fires: it holds once no closed chest stands within `range` of `point`. */
 interface ChestTrigger {

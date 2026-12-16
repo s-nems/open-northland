@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../src/catalog/buildings.js';
+import { GOOD_WHEAT } from '../../src/catalog/ids/index.js';
 import { JOB_COLLECTOR, JOB_FARMER, JOB_IDLE } from '../../src/catalog/jobs.js';
-import { GOOD_WHEAT } from '../../src/game/sandbox/ids/index.js';
 import { sandboxContent } from '../../src/game/sandbox/index.js';
 import {
   discoveryProgressOf,

@@ -1,12 +1,11 @@
 import { type CellTerrainMap, cellAnchorNode, components, type Simulation } from '@open-northland/sim';
 import { ANIMAL_TRIBE_HARES, ANIMAL_TRIBE_SHEEP } from '../src/catalog/animal-tribes.js';
 import { grassTerrain } from '../src/catalog/buildings.js';
+import { GATHERERS, GOOD_WOOD } from '../src/catalog/ids/index.js';
 import { JOB_HUNTER } from '../src/catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../src/game/rules.js';
 import {
   ARMED,
-  GATHERERS,
-  GOOD_WOOD,
   placeResourceNode,
   type SoldierSpawn,
   spawnSandboxSettler,

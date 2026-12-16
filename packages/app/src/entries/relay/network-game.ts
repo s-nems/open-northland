@@ -25,8 +25,8 @@ import {
   worldFailureTitle,
 } from '../../net/relay-reason.js';
 import { networkSaveSession } from '../../net/save-session.js';
+import { menuSearch } from '../../platform/url-params.js';
 import type { LinkReport } from '../../session/worker/net-protocol.js';
-import { menuSearch } from '../../view/address/params.js';
 import { dismissBootProgress } from '../../view/boot/progress.js';
 import type { NetSignalSource } from '../../view/map-ping/pings.js';
 import type { NetReadout } from '../../view/net/readout.js';

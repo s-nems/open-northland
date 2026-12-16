@@ -1,8 +1,8 @@
 import { MapText } from '@open-northland/data';
 import { messages } from '../../../i18n/index.js';
+import { completed, openDb } from '../../../platform/idb.js';
+import { isSaveBytes, type SaveBytes } from '../../../session/save-files/codec.js';
 import { autosaveNumber } from './autosave-slots.js';
-import { isSaveBytes, type SaveBytes } from './codec.js';
-import { completed, openDb } from './idb.js';
 import { newestFirst, type SaveSlotInfo, type SaveSlotMeta, type SaveStore } from './store.js';
 
 const DB_NAME = 'open-northland-saves';

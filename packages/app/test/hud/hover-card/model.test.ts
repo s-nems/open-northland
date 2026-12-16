@@ -1,8 +1,5 @@
 import { ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_CIVILIST, JOB_COLLECTOR, JOB_JOINER } from '../../../src/catalog/jobs.js';
-import { playerSwatchHex } from '../../../src/catalog/roster.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
   BUILDING_JOINERY,
   BUILDING_JOINERY_01,
@@ -14,7 +11,10 @@ import {
   GOOD_MUSHROOM,
   GOOD_STONE,
   GOOD_WOOD,
-} from '../../../src/game/sandbox/ids/index.js';
+} from '../../../src/catalog/ids/index.js';
+import { JOB_CIVILIST, JOB_COLLECTOR, JOB_JOINER } from '../../../src/catalog/jobs.js';
+import { playerSwatchHex } from '../../../src/catalog/roster.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { fixedViewerSeat, switchableViewerSeat, type ViewerSeat } from '../../../src/game/viewer-seat.js';
 import { type BuildingHoverContext, buildingHoverModel } from '../../../src/hud/hover-card/building.js';
 import { palisadeHoverModel } from '../../../src/hud/hover-card/palisade.js';

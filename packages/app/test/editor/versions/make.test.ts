@@ -15,7 +15,7 @@ import { browserMapVersionStore } from '../../../src/editor/versions/browser.js'
 import { desktopMapVersionStore } from '../../../src/editor/versions/desktop.js';
 import { makeVersion } from '../../../src/editor/versions/make.js';
 import { KEPT_AUTO_VERSIONS, type MapVersionStore } from '../../../src/editor/versions/store.js';
-import { desktopMapStoreOver } from '../../../src/view/platform/desktop-bridge.js';
+import { desktopMapStoreOver } from '../../../src/platform/desktop-bridge.js';
 
 const PICTURE_ID = '0123456789abcdef';
 const PICTURE = `.asset-${PICTURE_ID}.png` as const;

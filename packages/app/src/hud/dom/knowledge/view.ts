@@ -1,10 +1,10 @@
 import { PRIMARY_TRIBE } from '../../../game/rules.js';
 import { messages } from '../../../i18n/index.js';
-import { type ArticleGroup, loadArticles } from '../../knowledge/articles.js';
+import type { ArticleGroup } from '../../../i18n/knowledge/article.js';
+import { loadArticles } from '../../knowledge/articles.js';
 import { treeHolds } from '../../knowledge/lanes.js';
 import type { EntryKind, EntryRef, KnowledgeTab, KnowledgeTree } from '../../knowledge/model.js';
 import { entrySearchItems, type SearchItem, searchItems } from '../../knowledge/search.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { button, element, write } from '../parts/dom.js';
 import { tribeEmblem } from '../tribe-emblems.js';
@@ -21,6 +21,7 @@ import {
   type TreeView,
 } from './tree/view.js';
 import './knowledge.css';
+import { goodIconMarkup } from '../parts/good-slot.js';
 
 const TABS: readonly KnowledgeTab[] = ['goods', 'buildings', 'encyclopedia', 'mechanics'];
 const ENTRY_KINDS: ReadonlySet<string> = new Set<EntryKind>([

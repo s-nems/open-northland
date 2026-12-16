@@ -10,8 +10,8 @@ import type {
   KnowledgeStatus,
   KnowledgeWeapon,
 } from '../../../knowledge/model.js';
-import { goodIconMarkup } from '../../good-art.js';
 import { button, element, setStyleVar, write } from '../../parts/dom.js';
+import { goodIconMarkup } from '../../parts/good-slot.js';
 import type { KnowledgeContext } from '../context.js';
 
 const LINK_ICON_PX = 22;

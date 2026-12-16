@@ -12,9 +12,9 @@ import {
   sharedAt,
 } from '@open-northland/editor/objects';
 import type { ScriptDocument } from '@open-northland/map-format';
-import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import type { GoodIconPainter } from '../../../../hud/dom/parts/good-slot.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';

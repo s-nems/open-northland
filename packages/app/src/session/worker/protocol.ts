@@ -20,8 +20,8 @@ import type {
   SnapshotDelta,
 } from '@open-northland/sim';
 import type { DiagEntry } from '../../diag/log.js';
-import type { ReplayCaptureOptions } from '../../view/runtime/save-load/replay.js';
 import type { SessionHost, TickDiagnostics } from '../host.js';
+import type { ReplayCaptureOptions } from '../save-files/replay.js';
 
 /**
  * The messages between the runtime and the worker that owns the sim. Everything crossing is plain

@@ -1,10 +1,8 @@
 import { withPlayedPosts } from '@open-northland/data';
 import { entityById, systems } from '@open-northland/sim';
-import {
-  assignmentPriorityFor,
-  canonicalJobType,
-  trainsRatherThanEmploys,
-} from '../../../game/sandbox/index.js';
+import { canonicalJobType } from '../../../catalog/ids/index.js';
+import { contentLookups } from '../../../content/lookups.js';
+import { assignmentPriorityFor, trainsRatherThanEmploys } from '../../../game/sandbox/index.js';
 import {
   builderCrewSize,
   buildingTypeOf,
@@ -17,7 +15,7 @@ import {
 import type { Tile } from '../../picking.js';
 import { coinDrillHouse, mayCoinDrillAtHouse, paidDrillers } from '../orders/coin-drill.js';
 import type { FormationUnit } from '../orders/formation.js';
-import { contentLookups, type RightClickContext } from './context.js';
+import type { RightClickContext } from './context.js';
 
 type BuildingContext = Pick<RightClickContext, 'snapshot' | 'content'>;
 

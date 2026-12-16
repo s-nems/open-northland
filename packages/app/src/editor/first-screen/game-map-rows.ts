@@ -1,9 +1,9 @@
 import { isMultiplayerMapType, type Language } from '@open-northland/data';
 import type { MapKind } from '@open-northland/editor/players';
+import { localizedMapText } from '../../content/map/strings.js';
+import { tutorialStepOf } from '../../content/map/tutorial.js';
 import { minimapUrl } from '../../content/map-source/files.js';
 import type { MapSource } from '../../content/map-source/sources.js';
-import { localizedMapText } from '../../game/map/strings.js';
-import { tutorialStepOf } from '../../game/map/tutorial.js';
 import { hasWords, searchWords } from '../../hud/dom/parts/name-search.js';
 
 /** The groups „Otwórz kopię mapy z gry” lists, in the order of the game's map list tabs: the maps

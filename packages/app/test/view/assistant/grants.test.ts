@@ -1,6 +1,6 @@
 import type { AssistantGrantGroup, Command } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { assistantGrantsSeam, startAssistantSwitches } from '../../../src/view/assistant/grants.js';
+import { assistantGrantsSeam } from '../../../src/view/assistant/grants.js';
 
 /** The seam translating the assistant window switches to `setAssistantGrant` and
  *  `setAssistantGrantAudience` commands and back - good ids resolved from the live content by slug, so the
@@ -180,16 +180,5 @@ describe('assistantGrantsSeam', () => {
     expect(seam.set('moveFlags', true)).toBe(false);
     expect(seam.setAudience('giveMead', ['soldiers'])).toBe(false);
     expect(sent).toEqual([]);
-  });
-});
-
-describe('startAssistantSwitches', () => {
-  it('switches only the tool upgrade on at world start, once per seat: every give switch and the flag follow start off', () => {
-    const sent: Command[] = [];
-    startAssistantSwitches({ enqueueSetup: (c) => sent.push(c) }, [0, 2, 0]);
-    expect(sent).toEqual([
-      { kind: 'setAssistantUpgradeTools', player: 0, enabled: true },
-      { kind: 'setAssistantUpgradeTools', player: 2, enabled: true },
-    ]);
   });
 });

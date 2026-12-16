@@ -3,7 +3,6 @@ import type { DiplomacyState } from '@open-northland/sim';
 import { seatNumber } from '../../../game/match/seat-names.js';
 import { formatMessage, messages, tribeName } from '../../../i18n/index.js';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
-import type { GoodIconPainter } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { createNoticeArt } from '../notices/art.js';
 import {
@@ -16,6 +15,7 @@ import {
   setTip,
   write,
 } from '../parts/dom.js';
+import type { GoodIconPainter } from '../parts/good-slot.js';
 import { createSection } from '../parts/section.js';
 import { attachTipLayer, type TipChip } from '../parts/tip-layer.js';
 import { pictureSlot } from '../static-picture.js';

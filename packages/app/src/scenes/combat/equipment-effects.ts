@@ -1,11 +1,10 @@
 import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, fx, ONE } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_MILL, GATHERERS } from '../../catalog/ids/index.js';
 import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
-  BUILDING_MILL,
-  GATHERERS,
   placeBuiltSandboxBuilding,
   placeResourceNode,
   spawnSandboxSettler,

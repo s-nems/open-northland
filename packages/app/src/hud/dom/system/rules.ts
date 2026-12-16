@@ -1,7 +1,7 @@
 import { messages } from '../../../i18n/index.js';
-import { CLIPBOARD_DONE_SHOWN_MS, writeClipboard } from '../../../view/clipboard.js';
 import type { RulesReadout } from '../../match-rules/model.js';
 import { GLYPH } from '../icons.js';
+import { CLIPBOARD_DONE_SHOWN_MS, writeClipboard } from '../parts/clipboard.js';
 import { button, element, setTip } from '../parts/dom.js';
 import type { MenuPageView } from '../save-window/frame.js';
 import { createHudWindow } from '../window.js';

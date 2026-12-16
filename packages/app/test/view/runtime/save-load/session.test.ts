@@ -14,28 +14,25 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runDemoWorld } from '../../../../src/game/world/index.js';
 import { inlineSessionHost } from '../../../../src/session/index.js';
-import { createExitLatch, type ExitLatch } from '../../../../src/view/runtime/entry-exit.js';
-import { createAutosave } from '../../../../src/view/runtime/save-load/autosave.js';
-import { autosaveSlots } from '../../../../src/view/runtime/save-load/autosave-slots.js';
-import { stagedSaveFrom } from '../../../../src/view/runtime/save-load/boot.js';
 import {
   compressSaveText,
   decodeSaveText,
   isGzipSave,
   type SaveBytes,
-} from '../../../../src/view/runtime/save-load/codec.js';
+} from '../../../../src/session/save-files/codec.js';
+import type { ReplayCaptureFile, ReplayCaptureOptions } from '../../../../src/session/save-files/replay.js';
+import { createExitLatch, type ExitLatch } from '../../../../src/view/runtime/entry-exit.js';
+import { createAutosave } from '../../../../src/view/runtime/save-load/autosave.js';
+import { autosaveSlots } from '../../../../src/view/runtime/save-load/autosave-slots.js';
+import { stagedSaveFrom } from '../../../../src/view/runtime/save-load/boot.js';
 import type { SaveLoadDeps } from '../../../../src/view/runtime/save-load/controller.js';
-import { MapChangedSinceSave } from '../../../../src/view/runtime/save-load/evaluate.js';
 import type { PickedSaveFile } from '../../../../src/view/runtime/save-load/file-access.js';
 import {
   evaluateSaveFile,
   type LiveWorldIdentity,
   saveLoadSession,
 } from '../../../../src/view/runtime/save-load/index.js';
-import type {
-  ReplayCaptureFile,
-  ReplayCaptureOptions,
-} from '../../../../src/view/runtime/save-load/replay.js';
+import { MapChangedSinceSave } from '../../../../src/view/runtime/save-load/map-rules.js';
 import { browserReplayStore, type ReplayStore } from '../../../../src/view/runtime/save-load/replay-store.js';
 import {
   restoredControlGroups,

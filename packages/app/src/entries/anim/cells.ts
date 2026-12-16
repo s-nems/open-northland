@@ -7,8 +7,8 @@ import {
   type SpriteAtlas,
   type SpriteLayer,
 } from '@open-northland/render';
-import { characterLabel, headLabel, pickWalkRow, type VikingCharacter } from '../../catalog/roster.js';
 import type { BobSeqRow } from '../../content/ir/rows.js';
+import { characterLabel, headLabel, pickWalkRow, type VikingCharacter } from './characters.js';
 
 /**
  * The browser-free data half of the `?anim` gallery: every function is pure over the loaded layers as

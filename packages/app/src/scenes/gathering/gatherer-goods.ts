@@ -1,7 +1,6 @@
 import { cellAnchorNode, components, nodeOfPosition, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { WOOD_YIELD_PER_NODE } from '../../catalog/felling.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_HEADQUARTERS,
   GATHERERS,
@@ -10,6 +9,9 @@ import {
   GOOD_MUD,
   GOOD_STONE,
   GOOD_WOOD,
+} from '../../catalog/ids/index.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import {
   placeBuiltSandboxBuilding,
   placeFlag,
   placeResourceNode,

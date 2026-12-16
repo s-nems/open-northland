@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { createTooltip } from '../../src/view/tooltip.js';
+import { createTooltip } from '../../src/hud/dom/parts/tooltip.js';
 
 /** jsdom lays nothing out, so the chip's box comes from these getters and each read is counted. */
 const CHIP_BOX = { width: 120, height: 24 };

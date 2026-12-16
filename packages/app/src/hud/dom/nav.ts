@@ -1,6 +1,6 @@
-import { createTooltip } from '../../view/tooltip.js';
 import { setTip } from './parts/dom.js';
 import { attachTipLayer } from './parts/tip-layer.js';
+import { createTooltip } from './parts/tooltip.js';
 
 export interface HudNavEntry<Id extends string> {
   readonly id: Id;

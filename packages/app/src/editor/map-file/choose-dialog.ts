@@ -1,6 +1,6 @@
 import type { MapTextLanguage } from '@open-northland/data';
 import type { PreparedLocalImport } from '../../content/local-import/convert.js';
-import { localizedMapText } from '../../game/map/strings.js';
+import { localizedMapText } from '../../content/map/strings.js';
 import { element, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../i18n/index.js';

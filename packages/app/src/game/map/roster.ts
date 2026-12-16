@@ -1,6 +1,6 @@
 import type { LoweredMapScript, MapPlayerSlot, MapTextLanguage } from '@open-northland/data';
+import { localizedMapText } from '../../content/map/strings.js';
 import { PRIMARY_TRIBE } from '../rules.js';
-import { localizedMapText } from './strings.js';
 
 /**
  * The seat's tribe (`MapPlayerSlot.tribeId`), which the entities it raises are stamped with, falling back

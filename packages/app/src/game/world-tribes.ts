@@ -1,15 +1,9 @@
 import { contentJoins, type LoweredMapScript, type TerrainEntities } from '@open-northland/data';
+import type { WorldTribes } from '../catalog/civilizations.js';
 import type { FlowingThing } from './match/seat-flows.js';
 import { MAP_TRIBES, type SeatedPerson, type SeatTribeRemap, seatedPerson } from './match/seat-tribes.js';
 import { PRIMARY_TRIBE } from './rules.js';
 import { type AuthoredWorldRows, authoredHouses } from './world/authored-houses.js';
-
-/**
- * The civilizations one world draws, the first of which is the base: it backs a building type or a
- * character look the other tribes do not skin, and an entity of a tribe whose art was never loaded.
- * Non-empty by construction, so a consumer never needs a fallback of its own.
- */
-export type WorldTribes = readonly [number, ...number[]];
 
 /** The looks of the map's authored buildings, as the session's seat choices move them. */
 export function authoredLooks(

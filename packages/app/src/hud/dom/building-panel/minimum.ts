@@ -1,9 +1,9 @@
 import { components } from '@open-northland/sim';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { StorageMinimumModel } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { createCounter } from '../parts/counter.js';
 import { element, setHidden, setTip, write } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import type { BuildingPanelDeps } from './actions.js';
 
 /** Design px of the good's icon in its well (foundation.css `.on-good-well`). */

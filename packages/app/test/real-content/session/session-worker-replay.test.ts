@@ -3,18 +3,15 @@ import { exportSaveGame, playerCommand, serializeSaveGame } from '@open-northlan
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CLIENT_BUILD, GAME_VERSION } from '../../../src/build-version.js';
 import { contentLobbyFingerprint } from '../../../src/content/lobby-identity.js';
-import {
-  buildMapWorldFromInputs,
-  type MapWorkerBoot,
-  type MapWorldInputs,
-} from '../../../src/entries/map/world-inputs.js';
-import type { WorkerSession } from '../../../src/session/worker/worker-session.js';
-import { decodeSaveText } from '../../../src/view/runtime/save-load/codec.js';
+import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
+import { buildMapWorldFromInputs, type MapWorldInputs } from '../../../src/game/world/map-world-inputs.js';
+import { decodeSaveText } from '../../../src/session/save-files/codec.js';
 import {
   parseReplayDocument,
   type ReplayDocument,
   replaySessionOf,
-} from '../../../src/view/runtime/save-load/replay.js';
+} from '../../../src/session/save-files/replay.js';
+import type { WorkerSession } from '../../../src/session/worker/worker-session.js';
 import {
   bundleTestWorker,
   pumpUntil,

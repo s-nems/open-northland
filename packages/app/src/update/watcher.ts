@@ -3,8 +3,8 @@ import { onContentMovedOn } from '../content/url.js';
 import { moduleLoadFailure, thrownElsewhere } from '../diag/capture/foreign-error.js';
 import { diag } from '../diag/index.js';
 import { formatMessage, messages } from '../i18n/index.js';
+import { releaseServedByBrowser } from '../platform/host.js';
 import { routeFor } from '../routes.js';
-import { releaseServedByBrowser } from '../view/platform/host.js';
 import { releaseDocument, reloadDocument } from '../view/platform/navigation-guard.js';
 import { type BannerAction, hideUpdateBanner, setUpdateBannerText, showUpdateBanner } from './banner.js';
 import {

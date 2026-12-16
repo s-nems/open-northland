@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import type { BriefingVoice, HypertextBlock, HypertextCallback } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CameraGestures } from '../../../../src/hud/camera-gestures.js';
 import {
   type BookReading,
   createBookWindow,
   type ShownCallback,
 } from '../../../../src/hud/dom/mission-book/book-window.js';
 import type { BriefingVoicePlayer } from '../../../../src/hud/dom/mission-book/voice-row.js';
-import type { CameraGestures } from '../../../../src/view/camera/index.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 /** Which of a briefing chapter's on-screen callbacks the book window hands on after a layout. The

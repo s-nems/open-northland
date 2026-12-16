@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
+import type { CameraGestures } from '../../../src/hud/camera-gestures.js';
 import { type ChoiceGroup, createChoiceWindow } from '../../../src/hud/dom/choice-window.js';
-import type { GoodIconPainter } from '../../../src/hud/dom/good-art.js';
 import { dropdownControl } from '../../../src/hud/dom/parts/dropdown.js';
-import type { CameraGestures } from '../../../src/view/camera/index.js';
+import type { GoodIconPainter } from '../../../src/hud/dom/parts/good-slot.js';
 import { STILL_CAMERA } from '../../support/still-camera.js';
 
 /** A painter that marks each frame with the good it was asked for, so a test reads what was drawn. */

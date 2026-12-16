@@ -8,8 +8,8 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import * as realContent from '../../../src/content/real-content.js';
 import { verifyMapDocuments } from '../../../src/content/transfer/documents.js';
 import { validateNetworkSave } from '../../../src/entries/main-menu/network/save.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';
 

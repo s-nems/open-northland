@@ -3,9 +3,6 @@ import { VIKING_BUILDINGS, type VikingBuilding } from '../../catalog/buildings.j
 import { shelterCapacityFor } from '../../catalog/defence.js';
 import { approximateFootprint } from '../../catalog/footprints.js';
 import { STORABLE_EXTENDED_GOODS } from '../../catalog/goods.js';
-import { JOB_COLLECTOR } from '../../catalog/jobs.js';
-import { buildingConstructionCost, buildingHitpoints, buildingUpgradeTarget } from './construction.js';
-import type { SandboxContentExtras } from './content/types.js';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_BAKERY,
@@ -76,7 +73,10 @@ import {
   VEHICLE_HANDCART,
   VEHICLE_SHIP_BIG,
   VEHICLE_SHIP_SMALL,
-} from './ids/index.js';
+} from '../../catalog/ids/index.js';
+import { JOB_COLLECTOR } from '../../catalog/jobs.js';
+import { buildingConstructionCost, buildingHitpoints, buildingUpgradeTarget } from './construction.js';
+import type { SandboxContentExtras } from './content/types.js';
 import { workerSlotsFor } from './worker-slots.js';
 
 // Extracted `logicstock 4 25 0` on the "work farm 00" block (`DataCnmd/types/houses.ini`).

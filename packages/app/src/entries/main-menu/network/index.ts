@@ -1,6 +1,7 @@
 import type { MapText } from '@open-northland/data';
 import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
 import { apiBaseUrl, loadMapSources } from '../../../content/map-source/index.js';
+import { type MapSelectItem, mapSourceItem } from '../../../content/map-source/listing.js';
 import {
   MAP_DELIVERY_PATIENCE_MINUTES,
   MapFilesDamagedError,
@@ -22,7 +23,6 @@ import { nextPaint } from '../../../view/next-paint.js';
 import { relayIdentity, rememberFlag } from '../../relay/identity.js';
 import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
-import { type MapSelectItem, mapSourceItem } from '../map-select/model.js';
 import type { MenuScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
 import { screenHead } from '../screen-head.js';

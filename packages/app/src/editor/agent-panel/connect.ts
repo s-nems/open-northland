@@ -1,7 +1,7 @@
 import { button, element, setAttribute, setHidden, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
-import type { ClaudeExtensionSave, DesktopEditorAgent } from '../../view/platform/editor-agent.js';
+import type { ClaudeExtensionSave, DesktopEditorAgent } from '../../platform/desktop-bridge.js';
 import { noteLine } from '../controls/note.js';
 import { keyboardFocusWithin, rowWalk } from '../controls/walk.js';
 import { readAgentClient, storeAgentClient } from './client-memory.js';

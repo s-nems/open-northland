@@ -3,14 +3,6 @@ import { fullscreenOptedOut, isFullscreen } from './fullscreen.js';
 
 export type CursorConfineMode = MenuSettings['cursorConfine'];
 
-/**
- * The desktop shell's hold on the system cursor, exposed by its preload where the shell has one. A
- * browser page cannot keep the cursor inside its window.
- */
-export interface DesktopCursorConfine {
-  set(mode: CursorConfineMode): Promise<void>;
-}
-
 export function cursorConfineAvailable(): boolean {
   return window.desktop?.cursorConfine !== undefined;
 }

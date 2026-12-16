@@ -1,13 +1,9 @@
 import { cellAnchorNode, components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_HEADQUARTERS } from '../../catalog/ids/index.js';
 import { JOB_SCOUT } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  ARMED,
-  BUILDING_HEADQUARTERS,
-  placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+import { ARMED, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

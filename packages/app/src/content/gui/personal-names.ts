@@ -1,8 +1,8 @@
 import { isSourceLanguage, PersonalNamesFile } from '@open-northland/data';
 import { diag } from '../../diag/index.js';
-import { installLocalizedNames, type LocalizedNames } from '../../game/character-names/localized-names.js';
 import type { Locale } from '../../i18n/index.js';
 import { fetchJsonOrNull } from '../net.js';
+import { installLocalizedNames, type LocalizedNames } from './localized-names.js';
 
 /**
  * The localized personal names, which the pipeline writes beside the strings from the `names`

@@ -29,9 +29,10 @@ import { type PaperCard, paperCards, paperCardsKey, plansCount } from '../tool-p
 import type { HouseLook } from '../tool-panel/placement.js';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
 import type { BuildingThumbs } from './building-thumb.js';
-import { goodIconMarkup, goodIconPicture, goodIconStyle } from './good-art.js';
+import { goodIconPicture, goodIconStyle } from './good-art.js';
 import { GLYPH, paintedIcon } from './icons.js';
 import { escapeHtml } from './parts/dom.js';
+import { goodIconMarkup } from './parts/good-slot.js';
 import { hasWords, searchWords } from './parts/name-search.js';
 import { quietTextField } from './parts/text-field.js';
 import { PICTURE_SLOT } from './static-picture.js';

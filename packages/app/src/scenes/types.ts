@@ -6,9 +6,9 @@ import type {
   Simulation,
   WorldSnapshot,
 } from '@open-northland/sim';
+import type { WorldTribes } from '../catalog/civilizations.js';
 import type { FogModeName } from '../game/fog.js';
 import type { SandboxContentExtras } from '../game/sandbox/index.js';
-import type { WorldTribes } from '../game/world-tribes.js';
 
 export interface SceneCheck {
   readonly label: string;

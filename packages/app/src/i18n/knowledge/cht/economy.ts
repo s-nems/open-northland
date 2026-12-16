@@ -1,4 +1,4 @@
-import type { ArticleGroup } from '../../../hud/knowledge/articles.js';
+import type { ArticleGroup } from '../article.js';
 
 export const ECONOMY: ArticleGroup = {
   group: '經濟',

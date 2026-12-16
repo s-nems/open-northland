@@ -24,8 +24,8 @@ import {
   positionOf,
   workplaceOf,
 } from '../../../game/snapshot/index.js';
-import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
-import type { CameraGestures } from '../../camera/index.js';
+import type { CameraGestures } from '../../../hud/camera-gestures.js';
+import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
 import { clampTile, nodeBounds, type Tile } from '../../picking.js';
 import { selectionEquipCommands } from '../panels/equip-picker.js';
 import { openSchoolDialog, type SchoolDialog } from '../panels/school-dialog.js';

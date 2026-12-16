@@ -43,7 +43,7 @@ import { openMapForEditing } from '../../../src/editor/save/open.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
 import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
 import { desktopMapVersionStore } from '../../../src/editor/versions/desktop.js';
-import { desktopMapStoreOver } from '../../../src/view/platform/desktop-bridge.js';
+import { desktopMapStoreOver } from '../../../src/platform/desktop-bridge.js';
 import { libraryClientOver } from '../library/support.js';
 import {
   COPY_ID,

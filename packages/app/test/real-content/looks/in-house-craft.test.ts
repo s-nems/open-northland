@@ -1,9 +1,9 @@
 import { subClipKey } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
+import { rebaseSlotJob } from '../../../src/catalog/ids/index.js';
 import { inHouseProgramLookup, sequencesFor } from '../../../src/content/ir/joins.js';
 import { BODY_IMAGELIB, type ContentIr } from '../../../src/content/ir/rows.js';
 import { CHARACTER_SPECS, characterBinding } from '../../../src/content/settler-gfx/index.js';
-import { rebaseSlotJob } from '../../../src/game/sandbox/ids/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
 /**

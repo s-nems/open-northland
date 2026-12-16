@@ -11,25 +11,25 @@ import {
   type ScriptLandscapeType,
   type TerrainMap,
 } from '@open-northland/sim';
-import { GATHERERS } from '../../game/sandbox/ids/index.js';
-import { withRecordDeposit } from '../../game/sandbox/map-spawn.js';
-import { resourceSpecFor } from '../../game/sandbox/place/index.js';
-import type { ContentIr } from '../ir/rows.js';
-import { buildCollisionTerrain, listsBridge, patchedCollisionTerrain } from './collision.js';
+import { GATHERERS } from '../../catalog/ids/index.js';
+import type { ContentIr } from '../../content/ir/rows.js';
+import { buildCollisionTerrain, listsBridge, patchedCollisionTerrain } from '../../content/map/collision.js';
 import {
   gateCounterpartName,
   OPEN_GATE_LOGIC_ID,
   playerWallRows,
   scaledWallRules,
   wallStrengthScales,
-} from './palisade-rows.js';
-import { forEachPlacement } from './placements.js';
+} from '../../content/map/palisade-rows.js';
+import { forEachPlacement } from '../../content/map/placements.js';
 import {
   berryBushRecordByName,
   chestKindByLogicType,
   groundGoodByObjectName,
   harvestGoodByObjectName,
-} from './resources.js';
+} from '../../content/map/resources.js';
+import { withRecordDeposit } from '../sandbox/map-spawn.js';
+import { resourceSpecFor } from '../sandbox/place/index.js';
 
 // Original behavior: each group removal matches these exact GfxLandscape EditNames. The shipped result
 // reference lists FX1 with small fire and smoke and Smoke without small fire or land waves; the original

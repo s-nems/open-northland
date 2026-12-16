@@ -1,15 +1,6 @@
 import type { EntitySnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
-  JOB_BUILDER,
-  JOB_CIVILIST,
-  JOB_COLLECTOR,
-  JOB_HERO,
-  JOB_SCOUT,
-  JOB_SOLDIER,
-} from '../../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import {
   BUILDING_JOINERY,
   BUILDING_WATCHTOWER,
   GOOD_ARMOR_LEATHER,
@@ -27,7 +18,16 @@ import {
   GOOD_TOOL_WOODEN,
   GOOD_WOOD,
   VEHICLE_CATAPULT,
-} from '../../../../src/game/sandbox/ids/index.js';
+} from '../../../../src/catalog/ids/index.js';
+import {
+  JOB_BUILDER,
+  JOB_CIVILIST,
+  JOB_COLLECTOR,
+  JOB_HERO,
+  JOB_SCOUT,
+  JOB_SOLDIER,
+} from '../../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { vehicleLabel } from '../../../../src/game/technology.js';
 import { createProductSelectionCache } from '../../../../src/hud/details-panel/model/settler-work.js';
 import {

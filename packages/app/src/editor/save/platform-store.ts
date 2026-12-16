@@ -1,7 +1,7 @@
 import { MAX_INSTALLED_MAP_BYTES } from '../../content/map-source/installed.js';
 import { browserInstalledMapStorage, desktopInstalledMapStorage } from '../../content/map-source/storage.js';
 import { createInstalledMapStore, type InstalledMapStoreOptions } from '../../content/map-source/store.js';
-import { desktopMapStoreOver } from '../../view/platform/desktop-bridge.js';
+import { desktopMapStoreOver } from '../../platform/desktop-bridge.js';
 import { browserMapVersionStore } from '../versions/browser.js';
 import { desktopMapVersionStore } from '../versions/desktop.js';
 import { makeVersion } from '../versions/make.js';

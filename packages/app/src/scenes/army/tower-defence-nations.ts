@@ -3,14 +3,10 @@ import { components } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, CIVILIZATIONS, EGYPTIAN, FRANK, SARACEN } from '../../catalog/civilizations.js';
 import { shelterCapacityById } from '../../catalog/defence.js';
+import { BUILDING_WAREHOUSE_02 } from '../../catalog/ids/index.js';
 import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  BUILDING_WAREHOUSE_02,
-  CIVILIAN,
-  placeBuiltSandboxBuilding,
-  spawnSandboxSettler,
-} from '../../game/sandbox/index.js';
+import { CIVILIAN, placeBuiltSandboxBuilding, spawnSandboxSettler } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /** The headless twin's sandbox content arms only the viking towers; the browser's extracted content arms

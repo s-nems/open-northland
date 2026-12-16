@@ -3,7 +3,7 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { exportSaveGame, type MissionScript, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildMapWorld, restoreMapWorld } from '../../../src/entries/map/world.js';
+import { buildMapWorld, restoreMapWorld } from '../../../src/game/world/map-world.js';
 import { meadowMap } from '../../support/world-maps.js';
 
 it('fresh and restored map worlds share editable landscape input and saved terrain changes', () => {

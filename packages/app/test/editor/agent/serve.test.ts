@@ -8,7 +8,8 @@ import type { OpenEditorAgentHost } from '../../../src/editor/agent/host.js';
 import { type AgentModules, serveSessionAgent } from '../../../src/editor/agent/serve.js';
 import type { MapProblems } from '../../../src/editor/check/problems.js';
 import { settlingHistory } from '../../../src/editor/view/bridge.js';
-import { answerEditorAgent, type EditorAgentReply } from '../../../src/view/platform/editor-agent.js';
+import type { EditorAgentReply } from '../../../src/platform/desktop-bridge.js';
+import { answerEditorAgent } from '../../../src/view/platform/editor-agent.js';
 import { fixtureProblems } from '../support/map-check.js';
 
 const ANSWER: EditorAgentReply = { text: 'answered', isError: false };

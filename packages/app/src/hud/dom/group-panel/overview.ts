@@ -1,7 +1,7 @@
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { GroupGear, GroupGearRow, GroupScopeModel } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { button, element, onPress, setAttribute, setHidden, setTip, write } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { createSection } from '../parts/section.js';
 import type { GroupPanelDeps } from './actions.js';
 

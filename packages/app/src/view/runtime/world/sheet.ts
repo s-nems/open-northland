@@ -1,5 +1,6 @@
 import type { RememberedMarkers } from '@open-northland/render';
 import { entitiesWith, entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
+import type { WorldTribes } from '../../../catalog/civilizations.js';
 import { playedJobLookup } from '../../../content/ir/played-jobs.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import type { GoodRef } from '../../../content/settler-gfx/index.js';
@@ -10,7 +11,6 @@ import {
 } from '../../../content/sprite-sheet/index.js';
 import { diag } from '../../../diag/index.js';
 import { houseOf } from '../../../game/snapshot/index.js';
-import type { WorldTribes } from '../../../game/world-tribes.js';
 import type { PresentationPack } from '../../../presentation/pack.js';
 
 /**

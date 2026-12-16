@@ -1,10 +1,10 @@
 import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_ANIMAL_FARM } from '../../catalog/ids/index.js';
 import { JOB_SCOUT } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { ANIMAL_TRIBE_CATTLE, ANIMAL_TRIBE_SHEEP } from '../../game/sandbox/content/catalog/animals.js';
 import {
-  BUILDING_ANIMAL_FARM,
   buildingDoorNode,
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,

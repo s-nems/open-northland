@@ -1,4 +1,12 @@
 import { apiBaseUrl, listedMapSources } from '../../../content/map-source/index.js';
+import {
+  foldMapModes,
+  listedIn,
+  type MapListing,
+  type MapSelectItem,
+  mapSourceItem,
+  sceneItem,
+} from '../../../content/map-source/listing.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
@@ -15,16 +23,10 @@ import {
 import { gameLogoBadge } from './game-logo.js';
 import {
   filterItems,
-  foldMapModes,
-  listedIn,
   type MapContentTab,
   type MapFilter,
   type MapFilterTab,
-  type MapListing,
-  type MapSelectItem,
   type MapSelectMemory,
-  mapSourceItem,
-  sceneItem,
 } from './model.js';
 
 export interface MapPickerOptions {

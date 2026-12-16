@@ -43,8 +43,8 @@ import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/install
 import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
 import { openMapForEditing } from '../../../src/editor/save/open.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { directLink, storeRevision, watchedStorage } from '../../editor/save/support.js';
 import {
   contentDir,

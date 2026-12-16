@@ -1,4 +1,4 @@
-import type { GoodIconPainter } from '../../dom/good-art.js';
+import type { GoodIconPainter } from '../../dom/parts/good-slot.js';
 import type { ResidentRow, TradePick } from './rows.js';
 
 /** What the residents window reads from the game and asks of it. */

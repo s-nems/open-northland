@@ -6,10 +6,10 @@ import {
   tribeMarkLookup,
 } from '@open-northland/render';
 import { Texture } from 'pixi.js';
+import type { WorldTribes } from '../../catalog/civilizations.js';
+import { VEHICLE_HANDCART, VEHICLE_OXCART } from '../../catalog/ids/vehicles.js';
 import { JOB_CARRIER, JOB_TRADER } from '../../catalog/jobs.js';
 import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
-import { VEHICLE_HANDCART, VEHICLE_OXCART } from '../../game/sandbox/ids/vehicles.js';
-import type { WorldTribes } from '../../game/world-tribes.js';
 import { loadAnimalCharacters } from '../animal-gfx/index.js';
 import { loadBobAtlasSet } from '../bob-atlases.js';
 import {

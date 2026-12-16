@@ -4,7 +4,7 @@
  */
 import type { ReportUpload } from '@open-northland/data';
 import type { LoggedCommand } from '@open-northland/sim';
-import { WORKER_STALL_TIMEOUT_MS } from '../session/worker/stall-watch.js';
+import { WORKER_STALL_TIMEOUT_MS } from './capture/watchdog/stall-watch.js';
 import { downloadJsonFile } from './download.js';
 import { type DiagEntry, type DiagLog, diag } from './log.js';
 import { currentDiagGameSession, type DiagGameSession, type DiagNetReport } from './session.js';

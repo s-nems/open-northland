@@ -1,4 +1,4 @@
-import type { ArticleGroup } from '../../../hud/knowledge/articles.js';
+import type { ArticleGroup } from '../article.js';
 import { ECONOMY } from './economy.js';
 import { EXPERIENCE } from './experience.js';
 import { MILITARY } from './military.js';

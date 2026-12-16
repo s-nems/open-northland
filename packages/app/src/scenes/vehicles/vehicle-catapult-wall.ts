@@ -9,6 +9,7 @@ import {
   type VehicleView,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { VEHICLE_CATAPULT } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   ARMED,
@@ -18,7 +19,6 @@ import {
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_CATAPULT,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

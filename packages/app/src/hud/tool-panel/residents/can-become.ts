@@ -1,6 +1,6 @@
+import { GOOD_GOLD, GOOD_IRON } from '../../../catalog/ids/economy/goods.js';
 import { JOB_CARRIER, JOB_COLLECTOR, JOB_SCOUT } from '../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../catalog/professions.js';
-import { GOOD_GOLD, GOOD_IRON } from '../../../game/sandbox/ids/economy/goods.js';
 import { formatMessage, messages, professionLabel } from '../../../i18n/index.js';
 import type { TradePick } from './rows.js';
 

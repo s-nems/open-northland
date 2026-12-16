@@ -1,8 +1,9 @@
 import { ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '../../../../src/catalog/ids/index.js';
 import { JOB_TRADER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { sandboxContent, VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '../../../../src/game/sandbox/index.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { RightClickHit } from '../../../../src/view/unit-controls/right-click/context.js';
 import { type RiderPlan, resolveRiderTrade } from '../../../../src/view/unit-controls/right-click/riders.js';
 import { type Ent, snapshotOf } from '../../../support/snapshot.js';

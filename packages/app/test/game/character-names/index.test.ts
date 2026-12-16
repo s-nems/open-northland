@@ -1,7 +1,7 @@
 import { JobType, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { installLocalizedNames } from '../../../src/content/gui/localized-names.js';
 import { isRenamable, settlerName } from '../../../src/game/character-names/index.js';
-import { installLocalizedNames } from '../../../src/game/character-names/localized-names.js';
 import { installPetNames, petNames, petNamesOf } from '../../../src/game/character-names/pet-names.js';
 import type { SnapshotEntity } from '../../../src/game/snapshot/index.js';
 import { currentLocale, LOCALE_CODES, setActiveLocale } from '../../../src/i18n/index.js';

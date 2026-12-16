@@ -1,7 +1,7 @@
 import { safeFileStem } from '@open-northland/map-import/file-name';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
-import { desktopMaps } from '../../view/platform/desktop-bridge.js';
+import { desktopMaps } from '../../platform/desktop-bridge.js';
 
 /** How handing the author a map's file ended: saved under a name, or the author closed the dialog
  *  that asks where, or it failed. */

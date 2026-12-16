@@ -1,8 +1,9 @@
 import { MAX_ROOM_NAME_LENGTH, MAX_ROOM_PASSWORD_LENGTH } from '@open-northland/net-protocol';
+import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { errorText } from '../../../diag/error-text.js';
 import { quietPasswordField, quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import type { SaveBytes } from '../../../view/runtime/save-load/codec.js';
+import type { SaveBytes } from '../../../session/save-files/codec.js';
 import { displayNameOf, formatPlaytime } from '../../../view/runtime/save-load/list-model.js';
 import { browserSaveStore } from '../../../view/runtime/save-load/store-browser.js';
 import { worldNameIndex } from '../../../view/runtime/save-load/world-names.js';
@@ -10,7 +11,6 @@ import { segControl } from '../../../view/settings/controls.js';
 import { node } from '../dom.js';
 import { mapModePanel } from '../lobby-controls/mode.js';
 import { metaLine, paintMapThumb } from '../map-select/card.js';
-import type { MapSelectItem } from '../map-select/model.js';
 import { button, field } from './parts.js';
 import type { RoomSave } from './save-pick.js';
 

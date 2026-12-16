@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { completed, openDb } from '../../../../src/view/runtime/save-load/idb.js';
+import { completed, openDb } from '../../src/platform/idb.js';
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());

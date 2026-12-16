@@ -3,11 +3,10 @@ import {
   SAVE_FORMAT_VERSION,
   SAVE_KIND,
   type SaveGame,
-  type SaveGameHeader,
   savedOnOtherMapRules,
 } from '@open-northland/sim';
 
-import { saveDocumentOf } from './codec.js';
+import { saveDocumentOf } from '../../../session/save-files/codec.js';
 import { worldTokenOf } from './world-names.js';
 
 /** The live session identity a candidate save is checked against before the page leaves it. */
@@ -22,23 +21,6 @@ export interface LiveWorldIdentity {
 }
 
 export type SaveRejection = 'corrupt' | 'incompatibleVersion' | 'wrongContent' | 'mapChanged' | 'wrongMap';
-
-/** A save held to its map as the game lists it now, which has changed since the save was taken. */
-export class MapChangedSinceSave extends Error {
-  constructor(world: string | null) {
-    super(`The map of ${JSON.stringify(world)} has changed since the save`);
-  }
-}
-
-/** Whether the game lists the save's map with other rules than the save was taken on, from the map's
- *  `listed` rules fingerprint; a map the game lists none of is left to the load, which says it is
- *  missing. */
-export function listedMapChanged(
-  header: Pick<SaveGameHeader, 'mapRulesFingerprint'>,
-  listed: string | null,
-): boolean {
-  return listed !== null && savedOnOtherMapRules(header, listed);
-}
 
 export type EvaluatedSave =
   | { readonly ok: true; readonly save: SaveGame }

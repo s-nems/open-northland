@@ -12,9 +12,14 @@ import {
 } from '@open-northland/sim';
 import { localizedBuildingName } from '../../../catalog/building-i18n.js';
 import { vikingBuildingByTypeId } from '../../../catalog/buildings.js';
+import { canonicalJobType } from '../../../catalog/ids/index.js';
 import { professionDefForJob } from '../../../catalog/professions.js';
-import { canonicalJobType } from '../../../game/sandbox/ids/index.js';
-import { type PostFlagTrade, type SnapshotEntity, settlerJobType } from '../../../game/snapshot/index.js';
+import {
+  num,
+  type PostFlagTrade,
+  type SnapshotEntity,
+  settlerJobType,
+} from '../../../game/snapshot/index.js';
 import { vehicleLabel } from '../../../game/technology.js';
 import type { ViewerSeat } from '../../../game/viewer-seat.js';
 import {
@@ -218,6 +223,25 @@ export function buildingTitle(
   // A type outside the build catalog (a vehicle yard) is still named through the locale table.
   const id = buildingDef(ctx, typeId)?.id;
   return id === undefined ? `#${typeId}` : localizedBuildingName(id, id, currentLocale());
+}
+
+/** The authored tables name a tier of an upgrade chain "<name> (poziom N)", the game's own tables
+ *  "<name> N"; the head shows the tier on its own line. */
+const TIER_SUFFIX = /\s*(\([^()]*\)|\d+)$/;
+
+/** A building's type name, that name without its tier, and its tier in the upgrade chain counted from 1,
+ *  null for a type outside any chain. */
+export function buildingTitleAndTier(
+  ctx: Pick<UnitPanelModelContext, 'buildings'>,
+  ent: SnapshotEntity,
+): { readonly name: string; readonly title: string; readonly tier: number | null } {
+  const b = (ent.components.Building ?? {}) as { buildingType?: unknown; level?: unknown };
+  const type = num(b.buildingType);
+  const level = num(b.level) ?? 0;
+  const name = buildingTitle(ctx, type);
+  // The sim keeps the rung of the upgrade chain; a type outside any chain has no tier to name.
+  const tier = level > 0 || buildingDef(ctx, type)?.upgradeTarget !== undefined ? level + 1 : null;
+  return { name, title: tier === null ? name : name.replace(TIER_SUFFIX, ''), tier };
 }
 
 export function goodDef(ctx: Pick<UnitPanelModelContext, 'goods'>, goodType: number): GoodDef | undefined {

@@ -13,7 +13,7 @@ import { localFilePicker } from '../../../content/local-import/picker.js';
 import { loadMapConversionView } from '../../../content/local-import/view.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
+import { desktopMaps } from '../../../platform/desktop-bridge.js';
 import { node } from '../dom.js';
 import { menuHudScale } from '../hud-scale.js';
 import { importMenu } from './import-menu.js';

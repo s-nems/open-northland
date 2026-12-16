@@ -26,7 +26,7 @@ import {
   type TextId,
   type UnitId,
 } from '@open-northland/map-format';
-import { localizedMapText } from '../../../../game/map/strings.js';
+import { localizedMapText } from '../../../../content/map/strings.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';

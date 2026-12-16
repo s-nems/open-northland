@@ -9,8 +9,8 @@ import {
 import { type Command, systems } from '@open-northland/sim';
 import { VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, FRANK, SARACEN } from '../../catalog/civilizations.js';
+import { GATHERERS, type WeaponGoodLookup } from '../../catalog/ids/index.js';
 import { JOB_CIVILIST, JOB_HERO, JOB_SOLDIER } from '../../catalog/jobs.js';
-import { GATHERERS, type WeaponGoodLookup } from '../../game/sandbox/ids/index.js';
 
 /**
  * The tables the debug tools' spawn tab offers. Everything is driven off the shared sandbox ids, so a new

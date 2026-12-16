@@ -23,6 +23,7 @@ import {
 } from '@open-northland/render';
 import { halfCellMapFromCells } from '@open-northland/sim';
 import { ANIMAL_BODY_IMAGELIB } from '../../src/catalog/animal-roster.js';
+import type { WorldTribes } from '../../src/catalog/civilizations.js';
 import { INDEXED_CHARACTER_PALETTE } from '../../src/catalog/roster.js';
 import { TERRAIN_OPEN } from '../../src/catalog/terrain.js';
 import {
@@ -38,7 +39,6 @@ import { loadRealContent, mergeRealContent, type RealContentMerge } from '../../
 import { isAnimalBody } from '../../src/content/settler-gfx/index.js';
 import { resolveAnimalJobLooks, resolveLooks } from '../../src/content/sprite-sheet/character-looks.js';
 import { tribeCharacters } from '../../src/content/sprite-sheet/tribe-characters.js';
-import type { WorldTribes } from '../../src/game/world-tribes.js';
 import { checkoutRoot } from '../support/checkout-root.js';
 
 /**

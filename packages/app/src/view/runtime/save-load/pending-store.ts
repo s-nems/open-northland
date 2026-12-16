@@ -1,5 +1,5 @@
-import { isSaveBytes, type SaveBytes } from './codec.js';
-import { completed, openDb } from './idb.js';
+import { completed, openDb } from '../../../platform/idb.js';
+import { isSaveBytes, type SaveBytes } from '../../../session/save-files/codec.js';
 
 /**
  * The one-shot hand-off from a validated in-game load to the reloaded page's boot. IndexedDB rather

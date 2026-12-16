@@ -1,5 +1,6 @@
 import { fullStateBlockAreaCells, type LandscapeBlockArea, type LandscapeGfx } from '@open-northland/data';
 import type { ScriptLandscapeType } from '@open-northland/sim';
+import { GOOD_WOOD } from '../../catalog/ids/index.js';
 import {
   CLOSED_GATE_LOGIC_ID,
   OPEN_GATE_LOGIC_ID,
@@ -7,7 +8,6 @@ import {
   WALL_LOGIC_ID,
   wallStrengthScale,
 } from '../../content/map/palisade-rows.js';
-import { GOOD_WOOD } from './ids/index.js';
 
 export const PALISADE_WALL_GFX_INDEX = 687;
 export const PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX = 693;

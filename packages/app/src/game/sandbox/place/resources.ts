@@ -9,8 +9,8 @@ import {
   systems,
 } from '@open-northland/sim';
 import { WOOD_YIELD_PER_NODE } from '../../../catalog/felling.js';
+import { GATHERERS, type GathererSpec } from '../../../catalog/ids/index.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../rules.js';
-import { GATHERERS, type GathererSpec } from '../ids/index.js';
 import { gatherMasteryExperience } from './mastery.js';
 
 const { DeliveryFlag, Position, WorkFlag } = components;

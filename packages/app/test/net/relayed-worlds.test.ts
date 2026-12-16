@@ -5,7 +5,7 @@ import { hostMapWorld, type MapBootPlan } from '../../src/entries/map/boot.js';
 import type { MapWorldDocuments } from '../../src/entries/map/world-inputs.js';
 import { RelayedWorlds, WorldNotAdoptedError } from '../../src/net/relayed-worlds.js';
 import type { WorkerSessionOptions } from '../../src/session/worker/protocol.js';
-import * as bootstrap from '../../src/view/runtime/world/bootstrap.js';
+import * as halt from '../../src/view/runtime/world/halt.js';
 import { SILENT_STALL_REPORTS } from '../support/session-worker/start-worker.js';
 
 const OPTIONS = { speed: 1 } as WorkerSessionOptions;
@@ -26,7 +26,7 @@ function hostFailing(error: Error, multiplayer = false): Promise<null> {
 describe('a restored world that is not hosted', () => {
   const mocks = { halt: vi.fn() };
   beforeEach(() => {
-    vi.spyOn(bootstrap, 'haltOnFailedRestore').mockImplementation(mocks.halt);
+    vi.spyOn(halt, 'haltOnFailedRestore').mockImplementation(mocks.halt);
   });
   afterEach(() => vi.restoreAllMocks());
   it('halts the boot on a failed restore', async () => {

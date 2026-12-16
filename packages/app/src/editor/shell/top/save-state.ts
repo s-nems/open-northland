@@ -1,5 +1,5 @@
 import type { CopyStamp } from '@open-northland/editor/io';
-import { localizedMapText } from '../../../game/map/strings.js';
+import { localizedMapText } from '../../../content/map/strings.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';

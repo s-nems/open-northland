@@ -1,5 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
 import { entityById, MAX_UNIT_ORDER_MEMBERS, systems } from '@open-northland/sim';
+import { contentLookups } from '../../../content/lookups.js';
 import {
   commandedVehicleOf,
   hasPosition,
@@ -12,14 +13,13 @@ import {
 import { pickableSeat } from '../../../game/viewer-seat.js';
 import type { Tile } from '../../picking.js';
 import type { FormationUnit } from '../orders/formation.js';
-import {
-  contentLookups,
-  type DockLanding,
-  type PendingAnswer,
-  type RightClickAsks,
-  type RightClickContext,
-  type RightClickHit,
-  type RightClickMods,
+import type {
+  DockLanding,
+  PendingAnswer,
+  RightClickAsks,
+  RightClickContext,
+  RightClickHit,
+  RightClickMods,
 } from './context.js';
 
 type VehicleContext = Pick<RightClickContext, 'snapshot' | 'content' | 'viewer'>;

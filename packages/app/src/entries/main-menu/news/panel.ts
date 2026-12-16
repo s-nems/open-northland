@@ -1,6 +1,6 @@
 import { GAME_VERSION } from '../../../build-version.js';
 import { bcp47Tag, currentLocale, formatMessage, messages } from '../../../i18n/index.js';
-import { servedByBrowser } from '../../../view/platform/host.js';
+import { servedByBrowser } from '../../../platform/host.js';
 import type { MenuNewsColumn, MenuNewsColumns } from '../../../view/settings/store.js';
 import { menuSettings, updateSettings } from '../settings/state.js';
 import { fitPanel } from './fit.js';

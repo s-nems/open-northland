@@ -3,8 +3,8 @@ import type { MinimapGroundMode } from '@open-northland/render/data';
 import { positionOfNode, type WorldSnapshot } from '@open-northland/sim';
 import { BufferImageSource, Container, Sprite } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GOOD_WOOD } from '../../../src/catalog/ids/index.js';
 import { diag } from '../../../src/diag/index.js';
-import { GOOD_WOOD } from '../../../src/game/sandbox/ids/index.js';
 import {
   createCachedMinimapBake,
   createInlineMinimapBaker,

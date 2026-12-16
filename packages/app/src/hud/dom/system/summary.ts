@@ -7,9 +7,9 @@ import {
   summaryPopulation,
   summaryStocks,
 } from '../../summary/model.js';
-import { GOOD_ICON_BOX_PX, type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { FIGURE } from '../icons.js';
 import { write } from '../parts/dom.js';
+import { GOOD_ICON_BOX_PX, type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import { goodTipRow, keepTipOnScreen, tipRow } from './breakdown.js';
 
 export interface HudSummaryDeps {

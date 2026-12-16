@@ -16,7 +16,6 @@ import { isActionHotkey, isFieldKey, isOrderHotkey } from '../../hud/hotkeys.js'
 import { type ModifierState, matchesMouseBinding } from '../../hud/keybindings.js';
 import { clientToScreen, screenScale } from '../camera/index.js';
 import { setCanvasCursor } from '../cursors/element.js';
-import { buildingLabelsFromContent } from '../game-tool-panel.js';
 import {
   clampTile,
   nodeBounds,
@@ -87,6 +86,8 @@ import { createUnitTargets } from './unit-targets.js';
 import { createWorkAreaOverlay } from './work-area.js';
 
 export type { UnitControls, UnitControlsOptions } from './types.js';
+
+import { buildingLabelsFromContent } from '../../content/labels.js';
 
 /** The browser's click count (`MouseEvent.detail`) on the second press of a double-click. */
 const DOUBLE_CLICK = 2;

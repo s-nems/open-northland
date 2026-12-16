@@ -1,9 +1,9 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { components, FOG_MODE, FOG_STATE, systems } from '@open-northland/sim';
+import { type Command, components, FOG_MODE, FOG_STATE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../src/content/map/ground.js';
-import { buildMapWorld } from '../../../src/entries/map/world.js';
+import { buildMapWorld, startAssistantSwitches } from '../../../src/game/world/map-world.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS, UNKNOWN_HOUSE } from '../../support/authored-entities.js';
 import {
   AUTHORED_MAP_SIDE,
@@ -389,4 +389,15 @@ it('omits a closed authored seat’s entities, AI, match participation and scrip
   expect(sim.matchRules().participants).toEqual([1]);
   expect(components.isSeatUnplayed(sim.world, 0)).toBe(true);
   expect(components.isSeatUnplayed(sim.world, 1)).toBe(false);
+});
+
+describe('startAssistantSwitches', () => {
+  it('switches only the tool upgrade on at world start, once per seat: every give switch and the flag follow start off', () => {
+    const sent: Command[] = [];
+    startAssistantSwitches({ enqueueSetup: (c) => sent.push(c) }, [0, 2, 0]);
+    expect(sent).toEqual([
+      { kind: 'setAssistantUpgradeTools', player: 0, enabled: true },
+      { kind: 'setAssistantUpgradeTools', player: 2, enabled: true },
+    ]);
+  });
 });

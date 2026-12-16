@@ -12,7 +12,7 @@ import {
   type Simulation,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { inlineSessionHost } from '../../../src/session/index.js';
 import type { WorkerSession } from '../../../src/session/worker/worker-session.js';
 import { bundleTestWorker, pumpWhile, startTestSession } from '../../support/session-worker/start-worker.js';

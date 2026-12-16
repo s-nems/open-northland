@@ -1,6 +1,9 @@
 import { diag } from '../../diag/index.js';
-import { swapToEntry } from '../../launch.js';
 import { releaseDocument } from '../platform/navigation-guard.js';
+
+/** Hands the document to the entry `search` names, running `teardown` once that entry has loaded
+ *  (`swapToEntry` in `launch.ts`). */
+export type SwapEntry = (search: string, teardown: () => void) => Promise<void>;
 
 /** One exit at a time: each waits on the recording while the menus that offer the others stay live. */
 export interface ExitLatch {
@@ -33,10 +36,9 @@ export function createEntryExit(deps: {
   readonly teardown: () => void;
   /** Runs while the world still stands, before the handover; it must settle. */
   readonly before: () => Promise<void>;
-  readonly swap?: (search: string, teardown: () => void) => Promise<void>;
+  readonly swap: SwapEntry;
   readonly navigate?: (search: string) => void;
 }): (search: string) => void {
-  const swap = deps.swap ?? swapToEntry;
   const navigate =
     deps.navigate ??
     ((search: string): void => {
@@ -46,7 +48,7 @@ export function createEntryExit(deps: {
   return (search) => {
     deps
       .before()
-      .then(() => swap(search, deps.teardown))
+      .then(() => deps.swap(search, deps.teardown))
       .catch((error: unknown) => {
         diag.warn('boot', `entry handover failed, navigating instead: ${String(error)}`);
         navigate(search);

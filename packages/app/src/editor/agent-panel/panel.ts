@@ -1,11 +1,7 @@
 import { element, setAttribute, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { downloadPage } from '../../update/outdated.js';
-import {
-  type DesktopEditorAgent,
-  desktopEditorAgent,
-  type EditorAgentStatus,
-} from '../../view/platform/editor-agent.js';
+import { desktopEditorAgent } from '../../view/platform/editor-agent.js';
 import { type AgentActivity, pageAgentActivity } from '../agent/activity.js';
 import { noteLine } from '../controls/note.js';
 import { createPopover, type Popover } from '../controls/popover.js';
@@ -22,6 +18,7 @@ import {
   openingPage,
 } from './view.js';
 import './agent-panel.css';
+import type { DesktopEditorAgent, EditorAgentStatus } from '../../platform/desktop-bridge.js';
 
 export interface AgentPanelDeps {
   readonly words: EditorMessages['agent'];

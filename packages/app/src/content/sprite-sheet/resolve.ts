@@ -4,8 +4,8 @@ import {
   SYNTHETIC_BINDINGS,
   syntheticAtlasFrames,
 } from '@open-northland/render';
+import type { WorldTribes } from '../../catalog/civilizations.js';
 import { diag } from '../../diag/index.js';
-import type { WorldTribes } from '../../game/world-tribes.js';
 import { MissingAtlasError } from '../ir/load.js';
 import { playedJobLookup } from '../ir/played-jobs.js';
 import type { GoodRef } from '../settler-gfx/index.js';

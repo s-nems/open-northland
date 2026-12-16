@@ -52,15 +52,18 @@ vi.mock('../../../src/view/runtime/world/bootstrap.js', () => ({
   createWorldRenderer: () => {
     throw new Error('the early exits never reach the renderer');
   },
+}));
+vi.mock('../../../src/view/runtime/world/halt.js', async (original) => ({
+  ...(await original<typeof import('../../../src/view/runtime/world/halt.js')>()),
   haltOnMissingContent: mocks.haltOnMissingContent,
-  haltOnFailedRestore: mocks.haltOnFailedRestore,
   haltOnMissingGraphics: mocks.haltOnMissingGraphics,
   haltOnUnknownSubMap: mocks.haltOnUnknownSubMap,
+  haltOnFailedRestore: mocks.haltOnFailedRestore,
 }));
 vi.mock('../../../src/entries/map/refused.js', () => ({ haltOnRefusedMap: mocks.haltOnRefusedMap }));
 vi.mock('../../../src/content/map-source/index.js', () => ({ findMapSource: async () => mocks.source() }));
 vi.mock('../../../src/content/map/content-names.js', () => ({ mapContentNamesOf: () => CONTENT_NAMES }));
-vi.mock('../../../src/view/platform/browser-support.js', () => ({ webglAvailable: mocks.webgl }));
+vi.mock('../../../src/platform/browser-support.js', () => ({ webglAvailable: mocks.webgl }));
 
 import {
   MAP_DOCUMENT_SUFFIXES,

@@ -7,9 +7,10 @@ import {
   type WorkStatus,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { canonicalJobType } from '../../../catalog/ids/index.js';
 import { JOB_TRADER } from '../../../catalog/jobs.js';
 import { isSoldierJob } from '../../../catalog/professions.js';
-import { canonicalJobType, workerRoleOf } from '../../../game/sandbox/index.js';
+import { workerRoleOf } from '../../../game/sandbox/index.js';
 import {
   type ChildOrderWait,
   childOrderWaitOf,

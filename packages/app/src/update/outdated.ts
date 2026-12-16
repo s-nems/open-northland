@@ -1,6 +1,6 @@
 import { GAME_VERSION } from '../build-version.js';
 import { currentLocale, type Locale, type Messages, messages } from '../i18n/index.js';
-import { servedByBrowser } from '../view/platform/host.js';
+import { servedByBrowser } from '../platform/host.js';
 
 /** The game as a version gap words it: its release, and whether a reload can bring the new one. */
 export interface RunningGame {

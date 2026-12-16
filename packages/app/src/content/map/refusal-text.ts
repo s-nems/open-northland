@@ -1,8 +1,8 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import { CONTENT_NAME_KINDS, type ContentNameKind, type RefusalReason } from '@open-northland/map-format';
-import { localizedMapText } from '../../game/map/strings.js';
 import { bcp47Tag, currentLocale, formatMessage, type Messages, messages } from '../../i18n/index.js';
 import type { MapSource } from '../map-source/sources.js';
+import { localizedMapText } from './strings.js';
 
 /** A refusal as the game tells it: its reason and parameters, from a validation or read back from
  *  where a list keeps it, so a parameter is checked before it is read. */

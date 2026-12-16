@@ -13,20 +13,18 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { TERRAIN_IMPASSABLE } from '../../../src/catalog/terrain.js';
-import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../src/game/rules.js';
 import {
-  ARMED,
   BUILDING_HOME_00,
   BUILDING_JOINERY_03,
   BUILDING_WAREHOUSE_00,
-  resolveWorldContent,
-  spawnSandboxSettler,
-} from '../../../src/game/sandbox/index.js';
+} from '../../../src/catalog/ids/index.js';
+import { TERRAIN_IMPASSABLE } from '../../../src/catalog/terrain.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../src/game/rules.js';
+import { ARMED, resolveWorldContent, spawnSandboxSettler } from '../../../src/game/sandbox/index.js';
 import { sandboxPalisadeTypes } from '../../../src/game/sandbox/palisades.js';
+import { createLineTool } from '../../../src/hud/tool-panel/line-tool.js';
 import { inlineSessionHost } from '../../../src/session/index.js';
 import { createPlacementGates, type PlacementGates } from '../../../src/view/placement/gates.js';
-import { createLineTool } from '../../../src/view/placement/line-tool.js';
 import { makeLitOverlaySource, makeOverlayFrameSource } from '../../../src/view/placement/overlay.js';
 import { createFogGates } from '../../../src/view/projections/index.js';
 

@@ -8,9 +8,9 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { decodeTerrainDocument } from '../../../src/content/map/ground.js';
 import * as mapLoader from '../../../src/content/map/loader.js';
 import { mapSubMissionLoader, validateSavedMap } from '../../../src/entries/map/sub-missions.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { sessionSeating } from '../../../src/game/match/seat-tribes.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
 import {
   contentDir,

@@ -1,5 +1,5 @@
 import type { MapText } from '@open-northland/data';
-import type { SaveBytes } from './codec.js';
+import type { SaveBytes } from '../../../session/save-files/codec.js';
 
 /** One listed save: the store identity plus the metadata the list UI shows; a field is null when
  *  the backing file did not yield it. */

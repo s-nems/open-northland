@@ -8,7 +8,7 @@ import {
   GOOD_MUSHROOM,
   GOOD_STONE,
   GOOD_WOOD,
-} from '../../game/sandbox/index.js';
+} from '../../catalog/ids/index.js';
 
 /** One slot per catalog building, in rows by trade. A built placement skips `canPlaceBuilding`, so a
  *  large building's reserved zone may reach into its neighbour's slot. */

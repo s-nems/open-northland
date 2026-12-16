@@ -4,9 +4,10 @@ import { NEW_MAP_GROUNDS, sideRefusalText } from '../editor/first-screen/request
 import { showEditorNotice } from '../editor/notice.js';
 import { type EditorMessages, loadEditorMessages } from '../i18n/editor/index.js';
 import { currentLocale } from '../i18n/index.js';
+import { swapToEntry } from '../launch.js';
+import { carriedParams, formatSearch } from '../platform/url-params.js';
 import type { EntryRunner } from '../routes.js';
 import { EDITOR_PARAM } from '../view/address/editor-address.js';
-import { carriedParams, formatSearch } from '../view/address/params.js';
 import '../editor/editor.css';
 
 /** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both:
@@ -19,7 +20,7 @@ export async function loadEditor(): Promise<EntryRunner> {
     const request = mapId === '' ? readNewMapRequest(params, NEW_MAP_GROUNDS) : null;
     if (mapId === '' && request === null) {
       const { openFirstScreen } = await import('../editor/first-screen/open.js');
-      await openFirstScreen(canvas, words);
+      await openFirstScreen(canvas, words, swapToEntry);
       return;
     }
     if (request !== null && 'refused' in request) {
@@ -28,6 +29,7 @@ export async function loadEditor(): Promise<EntryRunner> {
       showEditorNotice(
         canvas,
         words,
+        swapToEntry,
         [
           { kind: 'note', text: words.first.refused.title },
           { kind: 'note', text: refusalText(request, words) },
@@ -38,7 +40,7 @@ export async function loadEditor(): Promise<EntryRunner> {
     }
     const boot = mountMapBootCard(words);
     const { openMapView } = await import('../editor/view/index.js');
-    await openMapView(canvas, params, request === null ? { mapId } : { request }, words, boot);
+    await openMapView(canvas, params, request === null ? { mapId } : { request }, words, boot, swapToEntry);
   };
 }
 

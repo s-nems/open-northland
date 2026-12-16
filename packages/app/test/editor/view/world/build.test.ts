@@ -24,9 +24,9 @@ import { NO_ENTITY_VALUE } from '../../../../src/editor/view/world/entity-values
 import { createEditorWorldBuilder } from '../../../../src/editor/view/world/rebuild.js';
 import { withoutEnemies } from '../../../../src/editor/view/world/still.js';
 import type { TerrainPost } from '../../../../src/editor/view/world/terrain-post.js';
-import { buildMapWorldFromInputs } from '../../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../../src/game/match/session-url.js';
 import { sandboxContent } from '../../../../src/game/sandbox/content/index.js';
+import { buildMapWorldFromInputs } from '../../../../src/game/world/map-world-inputs.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../../support/authored-entities.js';
 import { loweredScript } from '../../../support/lowered-script.js';
 import { authoredMapFile, decodedTerrain, scriptEntities } from '../../../support/world-maps.js';

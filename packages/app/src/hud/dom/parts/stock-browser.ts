@@ -1,9 +1,9 @@
 import { messages } from '../../../i18n/index.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { STOCK_OVERVIEW_GLYPH } from '../icons.js';
 import { amountText } from './amount.js';
 import { type CategoryTab, createCategoryTabs } from './category-tabs.js';
 import { element, setAttribute, setClass, setStyleVar, setTip, write } from './dom.js';
+import { type GoodIconPainter, goodIconMarkup } from './good-slot.js';
 import { meterFill } from './meter-row.js';
 import { createRoundButton, type RoundButton } from './round-button.js';
 

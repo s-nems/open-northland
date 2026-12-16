@@ -1,13 +1,10 @@
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
+import { BUILDING_WAREHOUSE_00 } from '../../../src/catalog/ids/index.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { BUSH_WITH_FRUITS_LOGIC_TYPE } from '../../../src/content/map/resources.js';
-import {
-  BUILDING_WAREHOUSE_00,
-  placeBuiltSandboxBuilding,
-  spawnMapBerryBushes,
-} from '../../../src/game/sandbox/index.js';
+import { placeBuiltSandboxBuilding, spawnMapBerryBushes } from '../../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 
 /**

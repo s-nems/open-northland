@@ -1,6 +1,5 @@
 export {
   type CameraController,
-  type CameraGestures,
   type CameraInputSettings,
   type CameraViewOptions,
   createCameraController,

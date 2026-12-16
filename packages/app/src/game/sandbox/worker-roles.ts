@@ -1,5 +1,6 @@
 import type { BuildingType } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
+import { canonicalJobType, EXTRACTED_GATHERER_TRADES, GATHERERS } from '../../catalog/ids/index.js';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
@@ -9,7 +10,6 @@ import {
   SOLDIER_JOB_MAX,
   SOLDIER_JOB_MIN,
 } from '../../catalog/jobs.js';
-import { canonicalJobType, EXTRACTED_GATHERER_TRADES, GATHERERS } from './ids/index.js';
 
 /** Badge and assignment buckets owned by this package: the sim groups no trade this way. */
 export type WorkerRole = 'gatherer' | 'carrier' | 'garrison' | 'craftsman';

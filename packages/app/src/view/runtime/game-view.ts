@@ -43,11 +43,14 @@ import { campaignLanguage } from '../../campaign/locale.js';
 import { playCampaignMovie } from '../../campaign/movie.js';
 import { createCampaignRuntime } from '../../campaign/runtime.js';
 import { movieSubtitles } from '../../campaign/subtitles.js';
+import type { WorldTribes } from '../../catalog/civilizations.js';
 import { pickerEntries } from '../../catalog/professions.js';
 import { emblemBuildingType } from '../../content/building-gfx/emblems.js';
 import { loadGuiArt } from '../../content/gui/art.js';
 import { loadPlayerPaletteLut } from '../../content/gui/player-palettes.js';
+import { buildingLabelsFromContent, goodLabelsFromContent } from '../../content/labels.js';
 import { closedChestGraphics } from '../../content/map/resources.js';
+import type { LocalizedMapString } from '../../content/map/strings.js';
 import { type BriefingVoiceLoader, briefingVoicePlayer } from '../../content/map-source/briefing-voices.js';
 import type { FellingClips } from '../../content/object-gfx/felling-clips.js';
 import { hasDebugFlag } from '../../diag/debug-flags.js';
@@ -58,10 +61,10 @@ import {
   setDiagGameSession,
 } from '../../diag/index.js';
 import { setReportGameView } from '../../diag/report/view.js';
+import { assistantShortagesOf } from '../../game/assistant-shortages.js';
 import { settlerName } from '../../game/character-names/index.js';
 import { installPetNames, type PetNames, petNamesOf } from '../../game/character-names/pet-names.js';
 import type { MissionBriefSource } from '../../game/map/mission-brief.js';
-import type { LocalizedMapString } from '../../game/map/strings.js';
 import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { customRulesIn, papersRuleEnabled, personJobResolver } from '../../game/snapshot/index.js';
@@ -73,7 +76,6 @@ import {
   switchableViewerSeat,
   type ViewerSeat,
 } from '../../game/viewer-seat.js';
-import type { WorldTribes } from '../../game/world-tribes.js';
 import { createProductSelectionCache } from '../../hud/details-panel/model/settler-work.js';
 import { createDiplomacyMap, type DiplomacyMap } from '../../hud/diplomacy-map/index.js';
 import type { DiplomacyPanelRow } from '../../hud/dom/diplomacy-window/model.js';
@@ -86,6 +88,7 @@ import {
   type ReplayOffer,
 } from '../../hud/dom/match-result.js';
 import { createLinkLostScreen, type LinkLostScreen } from '../../hud/dom/network/link-lost-screen.js';
+import { createTooltip, TOOLTIP_Z_INDEX } from '../../hud/dom/parts/tooltip.js';
 import { mountHudDomRoot } from '../../hud/dom/root.js';
 import { createSystemMenu } from '../../hud/dom/system/menu.js';
 import { createHighlightOverlay } from '../../hud/highlights.js';
@@ -112,17 +115,16 @@ import {
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
 import { currentLocale, formatMessage, mapTextLanguage, messages } from '../../i18n/index.js';
+import { floatParam, introParam, menuSearch, tintParam, weatherParam } from '../../platform/url-params.js';
 import { presentationPack } from '../../presentation/pack.js';
 import type { OffThreadTickCost, SessionHost } from '../../session/index.js';
 import { setUpdateContinuation } from '../../update/watcher.js';
 import { editorReturnEntry, editorReturnOf } from '../address/editor-address.js';
-import { floatParam, introParam, menuSearch, tintParam, weatherParam } from '../address/params.js';
 import type { AmbientWeather } from '../ambient-weather.js';
 import { seatBookingsOf } from '../assistant/bookings.js';
 import { assistantCountersSeam } from '../assistant/counters.js';
 import { assistantArmorSeam, assistantWeaponSeam } from '../assistant/gear-lines.js';
 import { assistantGrantsSeam } from '../assistant/grants.js';
-import { assistantShortagesOf } from '../assistant/shortages.js';
 import { DRAG_SCROLL_CLASS } from '../camera/drag-capture.js';
 import type { CameraController } from '../camera/index.js';
 import { cameraCenteredOnWorld, clientToScreen as clientToScreenPx } from '../camera/index.js';
@@ -130,8 +132,6 @@ import { clearCanvasCursors } from '../cursors/element.js';
 import { createDiplomacyActions } from '../diplomacy-actions.js';
 import {
   applyGameSpeed,
-  buildingLabelsFromContent,
-  goodLabelsFromContent,
   houseLooksFromContent,
   menuEntriesFromContent,
   mountGameToolPanel,
@@ -173,14 +173,13 @@ import { patchStoredSettings, readStoredSettings } from '../settings/store.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
 import { targetSearch } from '../target-search.js';
-import { createTooltip, TOOLTIP_Z_INDEX } from '../tooltip.js';
 import { type ControlGroupMembers, isControlGroupMember } from '../unit-controls/control-groups.js';
 import { createUnitControls, type UnitControls } from '../unit-controls/index.js';
 import { createWeatherFeed } from '../weather-feed.js';
 import { createWorldHover } from '../world-hover.js';
 import { installDebugHandle } from './debug-handle.js';
 import { mountDebugOverlays } from './debug-mounts.js';
-import { createEntryExit, createExitLatch } from './entry-exit.js';
+import { createEntryExit, createExitLatch, type SwapEntry } from './entry-exit.js';
 import { startFrameLoop } from './frame-loop.js';
 import { createLiveGameSettings } from './game-live-settings.js';
 import { mountGamePresentation } from './game-presentation.js';
@@ -220,6 +219,8 @@ import { createWorldTeardown } from './world/teardown.js';
 
 /** The assembled world and per-session flags a playable entry (`?map=` or `?scene=`) hands the shared runtime. */
 export interface GameViewDeps {
+  /** Hands the document to another entry: the menu, a save's world or a sub-mission's map. */
+  readonly swapEntry: SwapEntry;
   readonly campaign?: Campaign;
   readonly app: Application;
   readonly canvas: HTMLCanvasElement;
@@ -481,7 +482,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     ...(deps.sessionStartedAt === undefined ? {} : { sessionStartedAt: deps.sessionStartedAt }),
     captureThumbnail: () => worldThumbnail(renderer, app.screen.width),
     ...(deps.saveEntrySearch !== undefined ? { entrySearch: deps.saveEntrySearch } : {}),
-    loadOtherWorld: otherWorldLoader(teardownWorld, deps.validateSavedMap),
+    loadOtherWorld: otherWorldLoader(teardownWorld, deps.swapEntry, deps.validateSavedMap),
     ...(deps.parentSave !== undefined ? { parent: deps.parentSave } : {}),
     // A shared clock is nobody's to hold: the save dialog and the overlays above pause nothing.
     setPaused: (paused) => {
@@ -527,6 +528,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
   };
   const leaveWorld = createEntryExit({
     teardown: teardownWorld,
+    swap: deps.swapEntry,
     before: () => {
       if (!sharedClock) driver.setPaused(true);
       return saveLoad.recordOnLeave();
@@ -1133,6 +1135,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         if (!sharedClock) driver.setPaused(false);
       },
       teardown: teardownWorld,
+      swap: deps.swapEntry,
       finish: () => finishScript(),
     });
     const forwardEvents = createWorldEventHandler({

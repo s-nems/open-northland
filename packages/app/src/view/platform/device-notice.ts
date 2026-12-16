@@ -1,8 +1,13 @@
 import { bcp47Tag, localeParam, messages } from '../../i18n/index.js';
+import {
+  type CanvasReadback,
+  canvasReadback,
+  isBrave,
+  webglAvailable,
+} from '../../platform/browser-support.js';
+import { servedByBrowser } from '../../platform/host.js';
 import { type RouteId, routeFor } from '../../routes.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../boot/brand-art.js';
-import { type CanvasReadback, canvasReadback, isBrave, webglAvailable } from './browser-support.js';
-import { servedByBrowser } from './host.js';
 
 /**
  * What a browser that cannot play properly sees before the game: a touch-only device (orders need a

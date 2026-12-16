@@ -1,15 +1,10 @@
 import { cellAnchorNode, components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
 import { ANIMAL_TRIBE_CATTLE } from '../../catalog/animal-tribes.js';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { VEHICLE_CART_NO_OX, VEHICLE_OXCART } from '../../catalog/ids/index.js';
 import { JOB_CARRIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  spawnAnimalHerdDirect,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
-  VEHICLE_CART_NO_OX,
-  VEHICLE_OXCART,
-} from '../../game/sandbox/index.js';
+import { spawnAnimalHerdDirect, spawnSettlerDirect, spawnVehicleDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**

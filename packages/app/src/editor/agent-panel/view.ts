@@ -1,6 +1,6 @@
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
-import type { EditorAgentStatus } from '../../view/platform/editor-agent.js';
+import type { EditorAgentStatus } from '../../platform/desktop-bridge.js';
 import { agentAddress } from './clients.js';
 
 /** A browser without the shell, the switch off, on with the server not started yet, on at the address

@@ -1,7 +1,7 @@
 import type { MapTextLanguage } from '@open-northland/data';
 import type { MapCopyFacts } from '@open-northland/map-import/map-compare';
+import { localizedMapText } from '../../content/map/strings.js';
 import { mapVersionText } from '../../content/map/version-text.js';
-import { localizedMapText } from '../../game/map/strings.js';
 import { element, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';

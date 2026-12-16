@@ -6,15 +6,14 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
+import { BUILDING_WAREHOUSE_00, VEHICLE_SHIP_SMALL } from '../../catalog/ids/index.js';
 import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
-  BUILDING_WAREHOUSE_00,
   placeBuiltSandboxBuilding,
   spawnSandboxSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_SHIP_SMALL,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

@@ -1,11 +1,10 @@
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_BAKERY, BUILDING_HOME_02 } from '../../catalog/ids/index.js';
 import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import {
-  BUILDING_BAKERY,
-  BUILDING_HOME_02,
   CIVILIAN,
   placeBuiltSandboxBuilding,
   type SandboxPerson,

@@ -1,6 +1,6 @@
 import { components, type Simulation, systems } from '@open-northland/sim';
+import { GATHERERS } from '../../../catalog/ids/index.js';
 import { PRIMARY_TRIBE } from '../../rules.js';
-import { GATHERERS } from '../ids/index.js';
 
 /**
  * The starting XP that clears every `needforgood` gate on the primary tribe's gatherable goods, as

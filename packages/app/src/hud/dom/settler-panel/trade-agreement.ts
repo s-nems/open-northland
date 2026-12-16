@@ -6,7 +6,6 @@ import {
   type TradePanelModel,
   type TraderSubject,
 } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { type Counter, createCounter } from '../parts/counter.js';
 import {
@@ -19,6 +18,7 @@ import {
   setTip,
   write,
 } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { meterFill } from '../parts/meter-row.js';
 import { KEEP_RANGE, UP_TO_RANGE, UP_TO_UNLIMITED } from '../trade-window/model.js';
 import type { SettlerPanelDeps } from './actions.js';

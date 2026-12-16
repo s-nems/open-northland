@@ -1,6 +1,5 @@
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { ALL_SCOPE, type GroupKindIcon, type GroupScopeModel } from '../../details-panel/model/index.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { FIGURE, GLYPH } from '../icons.js';
 import {
   button,
@@ -11,6 +10,7 @@ import {
   setTip,
   write,
 } from '../parts/dom.js';
+import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 
 /** A tab's kind icon (design px): a weapon reads at the glyphs' size. */
 const TAB_ICON_PX = 14;

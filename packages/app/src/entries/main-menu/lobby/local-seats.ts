@@ -1,12 +1,12 @@
 import type { ComputerDifficulty } from '@open-northland/lockstep';
-import { localizedMapText } from '../../../game/map/strings.js';
+import { localizedMapText } from '../../../content/map/strings.js';
+import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { currentLocale, formatMessage, messages, tribeName } from '../../../i18n/index.js';
 import { colorChip, colorPalette } from '../lobby-controls/color.js';
 import { difficultyControl } from '../lobby-controls/difficulty.js';
 import { seatRow } from '../lobby-controls/seat.js';
 import { seatModeControl } from '../lobby-controls/seat-mode.js';
 import { tribePicker } from '../lobby-controls/tribe.js';
-import type { MapSelectItem } from '../map-select/model.js';
 import type { LobbySlotRow } from './model.js';
 import { type RosterState, type VacantMode, vacantOffers, wearerOf } from './roster-state.js';
 

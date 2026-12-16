@@ -6,9 +6,9 @@ import {
   type SettingsSubset,
 } from '../../../view/settings/page.js';
 import type { MenuSettings } from '../../../view/settings/store.js';
-import { createTooltip } from '../../../view/tooltip.js';
 import { GLYPH } from '../icons.js';
 import { attachTipLayer } from '../parts/tip-layer.js';
+import { createTooltip } from '../parts/tooltip.js';
 import { createHudWindow } from '../window.js';
 
 export function createSystemSettings(opts: {

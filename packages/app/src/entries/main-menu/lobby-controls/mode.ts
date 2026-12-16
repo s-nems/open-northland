@@ -1,6 +1,6 @@
+import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { messages } from '../../../i18n/index.js';
 import { node } from '../dom.js';
-import type { MapSelectItem } from '../map-select/model.js';
 import { selectControl, showChoiceDetail } from './select.js';
 
 /**

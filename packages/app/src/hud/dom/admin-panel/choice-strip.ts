@@ -1,7 +1,6 @@
-import type { GoodIconPainter } from '../good-art.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { button, element, setAttribute, write } from '../parts/dom.js';
+import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import type { AdminChoice } from './model.js';
 
 /** Design px of a good's icon on its option. */

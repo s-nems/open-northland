@@ -2,10 +2,10 @@ import { lastByTypeId } from '@open-northland/data';
 import type { TargetMark } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { canonicalJobType, rebaseSlotJob } from '../../../../src/catalog/ids/index.js';
 import { JOB_CARRIER, JOB_COLLECTOR } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { sandboxContent } from '../../../../src/game/sandbox/content/index.js';
-import { canonicalJobType, rebaseSlotJob } from '../../../../src/game/sandbox/ids/index.js';
 import { isBuilding, isSettler, ownerPlayerOf, settlerJobType } from '../../../../src/game/snapshot/index.js';
 import { createSceneSim, getScene } from '../../../../src/scenes/index.js';
 import {

@@ -8,6 +8,14 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
+import {
+  VEHICLE_CART_NO_OX,
+  VEHICLE_CATAPULT,
+  VEHICLE_HANDCART,
+  VEHICLE_OXCART,
+  VEHICLE_SHIP_BIG,
+  VEHICLE_SHIP_SMALL,
+} from '../../catalog/ids/index.js';
 import { JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
@@ -16,12 +24,6 @@ import {
   type SandboxPerson,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_CART_NO_OX,
-  VEHICLE_CATAPULT,
-  VEHICLE_HANDCART,
-  VEHICLE_OXCART,
-  VEHICLE_SHIP_BIG,
-  VEHICLE_SHIP_SMALL,
 } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

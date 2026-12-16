@@ -6,15 +6,17 @@ import {
   type Simulation,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CARRIER } from '../../catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   BUILDING_HEADQUARTERS,
   BUILDING_MILL,
-  dropSandboxGood,
   GATHERERS,
   GOOD_FLOUR,
   GOOD_STONE,
+} from '../../catalog/ids/index.js';
+import { JOB_CARRIER } from '../../catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../game/rules.js';
+import {
+  dropSandboxGood,
   placeBuiltSandboxBuilding,
   placeFlag,
   placeResourceNode,

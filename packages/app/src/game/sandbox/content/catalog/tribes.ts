@@ -28,6 +28,12 @@ import {
 import { CREATURE_ATTACKS, SANDBOX_MONSTER_TRIBES } from '../../../../catalog/creatures.js';
 import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '../../../../catalog/goods.js';
 import {
+  GATHERERS,
+  JOB_FARMER_SLOT,
+  JOB_VEHICLE_CATAPULT,
+  rebaseSlotJob,
+} from '../../../../catalog/ids/index.js';
+import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
   JOB_BABY_FEMALE,
@@ -48,7 +54,6 @@ import {
 } from '../../../../catalog/jobs.js';
 import { PRIMARY_TRIBE } from '../../../rules.js';
 import { NATION_SOLDIER_SWINGS, SWING_CLASSES, type SwingClass, soldierSwingClip } from '../../combat.js';
-import { GATHERERS, JOB_FARMER_SLOT, JOB_VEHICLE_CATAPULT, rebaseSlotJob } from '../../ids/index.js';
 import {
   CIVILIST_EAT_ANIMATION,
   CIVILIST_PRAY_ANIMATION,

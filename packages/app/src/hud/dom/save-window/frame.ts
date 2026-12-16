@@ -1,9 +1,9 @@
 import { messages } from '../../../i18n/index.js';
 import type { SaveLoadSession } from '../../../view/runtime/save-load/index.js';
-import { createTooltip } from '../../../view/tooltip.js';
 import { GLYPH } from '../icons.js';
 import { button, element } from '../parts/dom.js';
 import { attachTipLayer } from '../parts/tip-layer.js';
+import { createTooltip } from '../parts/tooltip.js';
 import type { SystemConfirmCopy } from '../system/confirm.js';
 import { createHudWindow, type HudWindow } from '../window.js';
 

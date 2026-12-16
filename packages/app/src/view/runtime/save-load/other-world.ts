@@ -1,7 +1,7 @@
 import type { SaveGame } from '@open-northland/sim';
-import { swapToEntry } from '../../../launch.js';
+import type { SaveBytes } from '../../../session/save-files/codec.js';
 import { targetSearch } from '../../target-search.js';
-import type { SaveBytes } from './codec.js';
+import type { SwapEntry } from '../entry-exit.js';
 import { clearPendingLoad, storePendingLoad } from './pending-store.js';
 import { relaunchSearch } from './relaunch.js';
 
@@ -12,6 +12,7 @@ import { relaunchSearch } from './relaunch.js';
  */
 export function otherWorldLoader(
   teardown: () => void,
+  swap: SwapEntry,
   validate?: (save: SaveGame) => Promise<void>,
 ): (save: SaveGame, bytes: SaveBytes) => Promise<void> {
   return async (save, bytes) => {
@@ -20,7 +21,7 @@ export function otherWorldLoader(
     await validate?.(save);
     await storePendingLoad(bytes);
     try {
-      await swapToEntry(targetSearch(search), teardown);
+      await swap(targetSearch(search), teardown);
     } catch (err) {
       await clearPendingLoad();
       throw err;

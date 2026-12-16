@@ -5,16 +5,16 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button } from '../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
-import { decodeSaveText, type SaveBytes } from '../../../view/runtime/save-load/codec.js';
-import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
-import { storePendingReplay } from '../../../view/runtime/save-load/pending-store.js';
+import { decodeSaveText, type SaveBytes } from '../../../session/save-files/codec.js';
 import {
   parseReplayDocument,
   type ReplayDocument,
   replayRefusalOn,
   replaySlotKeyOf,
   replaySlotNameOf,
-} from '../../../view/runtime/save-load/replay.js';
+} from '../../../session/save-files/replay.js';
+import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
+import { storePendingReplay } from '../../../view/runtime/save-load/pending-store.js';
 import type { ReplaySlotInfo } from '../../../view/runtime/save-load/replay-store.js';
 import { browserReplayStore } from '../../../view/runtime/save-load/replay-store.js';
 import type { SaveSlotInfo, SaveStore } from '../../../view/runtime/save-load/store.js';

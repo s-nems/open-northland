@@ -9,7 +9,7 @@ import {
   type ScriptDocument,
   type TextId,
 } from '@open-northland/map-format';
-import { localizedMapText } from '../../game/map/strings.js';
+import { localizedMapText } from '../../content/map/strings.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';

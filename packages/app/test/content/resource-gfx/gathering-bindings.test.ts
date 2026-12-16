@@ -1,5 +1,6 @@
 import { resolveResourceDraw, resolveStockpileDraw } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
+import { GOOD_MUD, GOOD_STONE, GOOD_WOOD } from '../../../src/catalog/ids/index.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {
   buildResourceBinding,
@@ -8,7 +9,6 @@ import {
   resolveGatheringRefs,
   resolveStumpRef,
 } from '../../../src/content/resource-gfx/index.js';
-import { GOOD_MUD, GOOD_STONE, GOOD_WOOD } from '../../../src/game/sandbox/index.js';
 import { landscapeRow } from '../../support/landscape.js';
 
 const GOODS = {

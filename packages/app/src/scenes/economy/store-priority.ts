@@ -1,14 +1,12 @@
 import { components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_HEADQUARTERS, BUILDING_WAREHOUSE_00, VEHICLE_HANDCART } from '../../catalog/ids/index.js';
 import { JOB_CARRIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
-  BUILDING_HEADQUARTERS,
-  BUILDING_WAREHOUSE_00,
   placeBuiltSandboxBuilding,
   spawnVehicleDirect,
   spawnWorkersAtDoor,
-  VEHICLE_HANDCART,
 } from '../../game/sandbox/index.js';
 import { buildingOfType, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

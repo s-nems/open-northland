@@ -17,24 +17,23 @@ import type {
 } from '@open-northland/render';
 import type { MinimapObjects } from '@open-northland/render/data';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
+import { localizedMapText } from '../../content/map/strings.js';
 import { workerEnvelopes } from '../../content/transfer/index.js';
-import { localizedMapText } from '../../game/map/strings.js';
-import type { GoodIconPainter } from '../../hud/dom/good-art.js';
 import { attachTipLayer } from '../../hud/dom/parts/tip-layer.js';
+import { createTooltip } from '../../hud/dom/parts/tooltip.js';
 import type { HudDomRoot } from '../../hud/dom/root.js';
 import { isTypingTarget } from '../../hud/hotkeys.js';
 import { keyDisplayLabel } from '../../hud/keybindings.js';
 import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../i18n/index.js';
+import { desktopMaps } from '../../platform/desktop-bridge.js';
 import type { EditorReturn } from '../../view/address/editor-address.js';
 import type { CameraController } from '../../view/camera/index.js';
 import { detailModeOf } from '../../view/graphics/enhancements.js';
 import { applyWhenWarmed } from '../../view/graphics/shader-warmup.js';
 import { nodeBounds, type Tile } from '../../view/picking.js';
-import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import { patchStoredSettings, readStoredSettings } from '../../view/settings/store.js';
-import { createTooltip } from '../../view/tooltip.js';
 import { OPENING_STAGE, playedInPlace } from '../address.js';
 import { createExportFoot } from '../check/export-foot.js';
 import type { MapProblems } from '../check/problems.js';
@@ -130,6 +129,8 @@ import { followVersionsButton } from './top/versions-button.js';
 import './shell.css';
 
 export type { CursorPosition } from './status/position.js';
+
+import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 
 /** The node lanes the layers of the map's objects draw, beside the shoals. */
 const OBJECT_LANES: ReadonlySet<string> = new Set([

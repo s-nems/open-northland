@@ -7,6 +7,7 @@ import {
   type MapsIndexPlayerSlot,
 } from '@open-northland/data';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { mapItem, sceneItem } from '../../../../src/content/map-source/listing.js';
 import {
   createMapDetailsCard,
   creditLabel,
@@ -16,7 +17,6 @@ import {
   narratorBadge,
   versionLabel,
 } from '../../../../src/entries/main-menu/map-select/card.js';
-import { mapItem, sceneItem } from '../../../../src/entries/main-menu/map-select/model.js';
 import { LOCALE_CODES, messages, setActiveLocale } from '../../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 

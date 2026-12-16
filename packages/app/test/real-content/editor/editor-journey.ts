@@ -39,8 +39,8 @@ import type { Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../src/content/map/ground.js';
 import { lowerMapScript } from '../../../src/content/map/loader.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 
 /**
  * The editor journey's scripted part: one edit per stage on a map the editor opened as a copy,

@@ -10,12 +10,12 @@ import {
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { localizedBuildingName } from '../../catalog/building-i18n.js';
 import type { UiString } from '../../content/gui/gfx.js';
+import { buildingLabelsFromContent } from '../../content/labels.js';
 import { chestKindByLogicType } from '../../content/map/resources.js';
 import { technologyName } from '../../game/technology.js';
+import { chestRewardLabel } from '../../hud/chest-reward.js';
 import { diplomacyStanceText } from '../../hud/dom/diplomacy-window/model.js';
 import { goodName, messages } from '../../i18n/index.js';
-import { buildingLabelsFromContent } from '../../view/game-tool-panel.js';
-import { chestRewardLabel } from '../../view/unit-controls/action-hint/chest-contents.js';
 
 /** What a rule's sentence names from the data pack and the game's catalogues, the same on every map,
  *  with the content's people, which say the job a line's figure is played as. */

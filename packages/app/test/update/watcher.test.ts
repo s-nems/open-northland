@@ -2,8 +2,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Messages } from '../../src/i18n/en.js';
 
-vi.mock('../../src/view/platform/host.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../src/view/platform/host.js')>()),
+vi.mock('../../src/platform/host.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/platform/host.js')>()),
   releaseServedByBrowser: () => true,
 }));
 

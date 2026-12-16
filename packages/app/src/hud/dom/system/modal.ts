@@ -1,5 +1,5 @@
 import { isReportDialog } from '../../../diag/report/dialog.js';
-import { dismissOnBackdropClick } from '../../../view/backdrop-dismiss.js';
+import { dismissOnBackdropClick } from '../parts/backdrop-dismiss.js';
 import { createHudPlane, type HudPlane } from '../root.js';
 
 const ESCAPE_KEY = 'Escape';

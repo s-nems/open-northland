@@ -1,9 +1,9 @@
 import { parseSaveGame, type SaveGame } from '@open-northland/sim';
 import { diag } from '../../../diag/index.js';
-import { decodeSaveText, saveDocumentOf } from './codec.js';
-import { listedMapChanged, MapChangedSinceSave } from './evaluate.js';
+import { decodeSaveText, saveDocumentOf } from '../../../session/save-files/codec.js';
+import { parseReplayDocument, type ReplayDocument } from '../../../session/save-files/replay.js';
+import { listedMapChanged, MapChangedSinceSave } from './map-rules.js';
 import { takePendingSession } from './pending-store.js';
-import { parseReplayDocument, type ReplayDocument } from './replay.js';
 import { worldTokenOf } from './world-names.js';
 
 /** Parse staged text through the same seam that accepted it, and pin it to this boot's world, whose

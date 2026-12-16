@@ -8,16 +8,13 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_WAREHOUSE_00, GOOD_COIN, GOOD_IRON, VEHICLE_HANDCART } from '../../catalog/ids/index.js';
 import { JOB_TRADER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
-  BUILDING_WAREHOUSE_00,
-  GOOD_COIN,
-  GOOD_IRON,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_HANDCART,
 } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

@@ -1,12 +1,12 @@
 import { components, playerCommand, type Simulation, SUCCESSFUL_IF } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { VEHICLE_CATAPULT } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_CATAPULT,
 } from '../../game/sandbox/index.js';
 import { enemyBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

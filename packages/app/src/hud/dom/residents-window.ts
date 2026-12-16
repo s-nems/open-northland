@@ -36,11 +36,11 @@ import {
 } from '../tool-panel/residents/rows.js';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
 import type { ChoiceGroup } from './choice-window.js';
-import { type GoodIconPainter, goodIconMarkup } from './good-art.js';
 import { GLYPH, RESIDENTS_TOKEN } from './icons.js';
 import { button, element, onPress, setAttribute, setHidden, setValue, write } from './parts/dom.js';
 import { type DropdownEntry, type DropdownHandle, dropdownControl } from './parts/dropdown.js';
 import { createFigureOverlay, type FigureHolder } from './parts/figure-overlay.js';
+import { type GoodIconPainter, goodIconMarkup } from './parts/good-slot.js';
 import { quietTextField } from './parts/text-field.js';
 import { professionChoices } from './profession-choices.js';
 import { centralWindowPlacer, createHudWindow } from './window.js';

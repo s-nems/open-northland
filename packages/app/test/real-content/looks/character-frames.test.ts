@@ -12,6 +12,7 @@ import {
   BUILD_ROAD_ATOMIC,
   BUILD_WALL_ATOMIC,
 } from '../../../src/catalog/atomics.js';
+import type { WorldTribes } from '../../../src/catalog/civilizations.js';
 import {
   JOB_ARCHER_LONG,
   JOB_BUILDER,
@@ -26,7 +27,6 @@ import {
 import { humanSequences } from '../../../src/content/ir/joins.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { FACING } from '../../../src/content/settler-gfx/index.js';
-import type { WorldTribes } from '../../../src/game/world-tribes.js';
 import { characterTablesUnderTest, hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /**

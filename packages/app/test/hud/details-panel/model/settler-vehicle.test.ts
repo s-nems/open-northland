@@ -1,8 +1,8 @@
 import { ONE } from '@open-northland/sim';
 import { expect, it } from 'vitest';
+import { VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '../../../../src/catalog/ids/index.js';
 import { JOB_TRADER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '../../../../src/game/sandbox/index.js';
 import { vehicleRow } from '../../../../src/hud/details-panel/model/settler-vehicle.js';
 import { sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
 

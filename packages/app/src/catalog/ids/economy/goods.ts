@@ -308,3 +308,14 @@ export const EQUIP_GOODS: readonly EquipGoodSpec[] = [
     frostOnHitPct: AMULET_FROST_ON_HIT_PCT,
   },
 ];
+
+/** Each equipment good's class by its type id. */
+export const EQUIP_CLASS_BY_TYPE: ReadonlyMap<number, EquipClass> = new Map(
+  EQUIP_GOODS.map(({ typeId, id: _id, ...equip }) => [typeId, equip]),
+);
+
+/** The same axis keyed by slug, because typeIds differ across id spaces (`shoes` is 130 here, 30 in
+ *  real content). */
+export const EQUIP_CLASS_BY_SLUG: ReadonlyMap<string, EquipClass> = new Map(
+  EQUIP_GOODS.map(({ typeId: _typeId, id, ...equip }) => [id, equip]),
+);

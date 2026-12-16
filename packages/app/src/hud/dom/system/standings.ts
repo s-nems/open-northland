@@ -2,9 +2,9 @@ import type { ObserverSeatEntry } from '../../../game/match/observer-seats.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { teamColourVersion } from '../../../view/accessibility/team-colour.js';
 import type { SeatArmy, SeatStanding, SeatStatus } from '../../summary/standings.js';
-import type { GoodIconPainter } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { element, setAttribute, setHidden, setStyleVar, write } from '../parts/dom.js';
+import type { GoodIconPainter } from '../parts/good-slot.js';
 import { goodTipRow, keepTipOnScreen, tipRow } from './breakdown.js';
 import { observerSeatColour, observerSeatLabels } from './observer-picker.js';
 

@@ -10,10 +10,10 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { GATHERERS, VEHICLE_CATAPULT } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   ARMED,
-  GATHERERS,
   isPlayedAs,
   PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuilding,
@@ -21,7 +21,6 @@ import {
   spawnSandboxSettlerDirect,
   spawnSettlerDirect,
   spawnVehicleDirect,
-  VEHICLE_CATAPULT,
 } from '../../game/sandbox/index.js';
 import { enemyBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

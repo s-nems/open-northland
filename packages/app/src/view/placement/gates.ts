@@ -28,21 +28,7 @@ import {
 } from '../../session/index.js';
 import type { FogGates } from '../projections/index.js';
 import type { MooringRule } from '../unit-controls/orders/berths.js';
-
-/** The host's placement answers the overlays walk; the gates below read the same ones. */
-export interface PlacementProbeViews {
-  /** The held look's rule for the local seat, its footprint and its nation's technology gate;
-   *  `techWaived` (a paper, the admin tool) skips the gate, and `owner` (the admin tool's) asks that
-   *  seat's ground rule instead, past its site reach as the admin channel places. */
-  readonly building: (look: number, techWaived?: boolean, owner?: number) => NodeGridProbe;
-  readonly signpost: () => NodeGridProbe;
-  /** The wall and road line tools' rules, which their lit washes wait on; a wall's for the seat it
-   *  is laid for, whose peace ground it refuses. */
-  readonly palisade: (gfxIndex: number, owner: number) => NodeGridProbe;
-  readonly road: () => NodeGridProbe;
-  /** The ship's mooring spots; undefined while they are being answered. */
-  readonly mooring: (vehicle: number) => MooringProbe | null | undefined;
-}
+import type { PlacementProbeViews } from './overlay.js';
 
 /** The placement rules a click decides on: each awaits the host's answer as of now. */
 export interface PlacementClickGates {

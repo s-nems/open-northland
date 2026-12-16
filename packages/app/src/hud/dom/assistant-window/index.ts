@@ -7,17 +7,17 @@ import {
   GIVE_SWITCH_GOODS,
   type GiveSwitchId,
 } from '../../../game/assistant-grant-ids.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import {
   type AssistantShortage,
   type AssistantShortages,
   NO_SHORTAGES,
-} from '../../../view/assistant/shortages.js';
+} from '../../../game/assistant-shortages.js';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { FIGURE, GLYPH } from '../icons.js';
 import { COUNTER_TENS_STEP, createCounter } from '../parts/counter.js';
 import { element, setHidden, setTip, write } from '../parts/dom.js';
+import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import { createSection } from '../parts/section.js';
 import { createSwitch } from '../parts/switch.js';
 import { attachTipLayer, type TipChip } from '../parts/tip-layer.js';

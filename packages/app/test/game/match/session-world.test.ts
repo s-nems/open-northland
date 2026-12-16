@@ -2,8 +2,8 @@ import type { MapDiplomacy } from '@open-northland/data';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, FOG_MODE, TICKS_PER_MINUTE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
+import { buildMapWorld } from '../../../src/game/world/map-world.js';
 import { loweredScript } from '../../support/lowered-script.js';
 import { meadowMap } from '../../support/world-maps.js';
 

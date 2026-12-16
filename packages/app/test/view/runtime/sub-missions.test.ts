@@ -10,10 +10,9 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import { messages } from '../../../src/i18n/index.js';
-import * as launch from '../../../src/launch.js';
+import * as codec from '../../../src/session/save-files/codec.js';
 import { createExitLatch } from '../../../src/view/runtime/entry-exit.js';
-import * as codec from '../../../src/view/runtime/save-load/codec.js';
-import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/evaluate.js';
+import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/map-rules.js';
 import * as pending from '../../../src/view/runtime/save-load/pending-store.js';
 import { storePendingLoad } from '../../../src/view/runtime/save-load/pending-store.js';
 import {
@@ -29,7 +28,7 @@ vi.mock(import('../../../src/view/runtime/save-load/pending-store.js'), async (i
   ...(await importOriginal()),
   storePendingLoad: vi.fn(async () => undefined),
 }));
-vi.mock(import('../../../src/view/runtime/save-load/codec.js'), async (importOriginal) => ({
+vi.mock(import('../../../src/session/save-files/codec.js'), async (importOriginal) => ({
   ...(await importOriginal()),
   compressSaveText: vi.fn(async () => new Uint8Array()),
 }));
@@ -121,7 +120,6 @@ describe('createSubMissions', () => {
     // jsdom has neither a compression stream nor IndexedDB, and the next entry needs a renderer.
     vi.spyOn(codec, 'compressSaveText').mockResolvedValue(new Uint8Array());
     vi.mocked(storePendingLoad).mockImplementationOnce(async () => void trace.push('stage'));
-    vi.spyOn(launch, 'swapToEntry').mockImplementation(async (_search, teardown) => teardown());
     const subMissions = createSubMissions({
       host: { exportSave: async (options) => save(options ?? {}) },
       hudScale: () => 1,
@@ -138,6 +136,7 @@ describe('createSubMissions', () => {
       pause: () => undefined,
       resume: () => undefined,
       teardown: () => trace.push('teardown'),
+      swap: async (_search, teardown) => teardown(),
       finish: () => trace.push('finish'),
     });
 
@@ -159,6 +158,7 @@ describe('createSubMissions', () => {
     pause: vi.fn(),
     resume: vi.fn(),
     teardown: vi.fn(),
+    swap: vi.fn(),
     finish: vi.fn(),
   });
 

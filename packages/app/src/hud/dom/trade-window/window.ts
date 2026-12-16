@@ -6,9 +6,9 @@ import {
   type TraderSubject,
 } from '../../details-panel/model/index.js';
 import type { BuildingHoverModel } from '../../hover-card/model.js';
-import type { GoodIconPainter } from '../good-art.js';
 import type { HoverCard } from '../hover-card.js';
 import { element, write } from '../parts/dom.js';
+import type { GoodIconPainter } from '../parts/good-slot.js';
 import { attachTipLayer, type TipChip } from '../parts/tip-layer.js';
 import { type ClientRect, closePortraitHole, cutPortraitHole } from '../portrait-hole.js';
 import type { SettlerPanelActions } from '../settler-panel/actions.js';

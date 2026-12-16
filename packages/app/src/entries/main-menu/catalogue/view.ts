@@ -15,14 +15,14 @@ import {
   installCatalogEntry,
   installedMapStore,
 } from '../../../content/map-source/index.js';
+import { type MapSelectItem, mapSourceItem } from '../../../content/map-source/listing.js';
 import { errorText } from '../../../diag/error-text.js';
 import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { desktopMaps } from '../../../platform/desktop-bridge.js';
 import { runningGame, type VersionGap } from '../../../update/outdated.js';
-import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { type MenuConfirmCopy, menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
 import { refusedReason } from '../map-select/card.js';
-import { type MapSelectItem, mapSourceItem } from '../map-select/model.js';
 import { versionGapCard } from '../version-gap.js';
 import { type CardDate, type CatalogueContext, formatCount } from './card.js';
 import { catalogueCardGrid } from './card-grid.js';

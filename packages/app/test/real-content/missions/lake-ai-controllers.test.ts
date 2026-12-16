@@ -2,7 +2,7 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, exportSaveGame, serializeSaveGame, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from '../../../src/entries/map/world.js';
+import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from '../../../src/game/world/map-world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
 import { personSpawnOf } from '../../support/person-spawn.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';

@@ -1,5 +1,4 @@
 import { systems } from '@open-northland/sim';
-import { NAV_LANDSCAPE_TYPES } from '../../catalog/terrain.js';
 import {
   GATHERERS,
   type GathererSpec,
@@ -7,7 +6,8 @@ import {
   GOOD_MEAT,
   GOOD_MUD,
   GOOD_MUSHROOM,
-} from './ids/index.js';
+} from '../../catalog/ids/index.js';
+import { NAV_LANDSCAPE_TYPES } from '../../catalog/terrain.js';
 import { sandboxPalisadeGfx, sandboxPalisadeLandscapeTypes } from './palisades.js';
 
 /** Structural, so both the authored cell grids and the sim's half-cell maps satisfy it. */

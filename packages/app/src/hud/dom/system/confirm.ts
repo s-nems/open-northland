@@ -1,4 +1,4 @@
-import { dismissOnBackdropClick } from '../../../view/backdrop-dismiss.js';
+import { dismissOnBackdropClick } from '../parts/backdrop-dismiss.js';
 import { createHudWindow, type HudWindow } from '../window.js';
 
 export interface SystemConfirmCopy {

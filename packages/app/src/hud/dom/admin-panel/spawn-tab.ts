@@ -1,8 +1,8 @@
 import { PLACED_HITPOINTS_MAX, PLACED_HITPOINTS_MIN } from '@open-northland/data';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { button, element, setAttribute, setClass, setHidden, write } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { nameContains } from '../parts/name-search.js';
 import { createSegmented } from '../parts/segmented.js';
 import { quietTextField } from '../parts/text-field.js';

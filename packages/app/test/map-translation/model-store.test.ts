@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
   held: new Map<string, ArrayBuffer>(),
 }));
 
-vi.mock('../../src/view/runtime/save-load/idb.js', () => ({
+vi.mock('../../src/platform/idb.js', () => ({
   openDb: async () => ({
     close: () => undefined,
     transaction: (_store: string, mode: IDBTransactionMode) => {

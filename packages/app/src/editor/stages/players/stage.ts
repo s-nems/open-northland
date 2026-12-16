@@ -10,7 +10,6 @@ import {
 } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
 import type { RuleId, UnitId } from '@open-northland/map-format';
-import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { element, setHidden, setStyleVar } from '../../../hud/dom/parts/dom.js';
 import { isTypingTarget } from '../../../hud/hotkeys.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
@@ -45,6 +44,7 @@ import { teamNotice } from './team-pick.js';
 import { travelTarget } from './travel.js';
 import { createViewReader, type PlayersView, seatName } from './view.js';
 import './players.css';
+import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
 
 /** The keys that go back from the right column to the list. */
 const BACK_KEY = 'Escape';

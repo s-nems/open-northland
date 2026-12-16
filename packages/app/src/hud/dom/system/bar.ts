@@ -1,6 +1,5 @@
 import type { HudModel } from '@open-northland/render';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { createTooltip } from '../../../view/tooltip.js';
 import { formatPeaceLeft, formatSimClock } from '../../summary/model.js';
 import type { SeatArmy, SeatStanding } from '../../summary/standings.js';
 import {
@@ -13,6 +12,7 @@ import {
 import { GLYPH, menuArt } from '../icons.js';
 import { setAttribute, setClass, setHidden, setTip, setTitle } from '../parts/dom.js';
 import { attachTipLayer } from '../parts/tip-layer.js';
+import { createTooltip } from '../parts/tooltip.js';
 import { createReplayProgress } from '../replay-bar.js';
 import { createObserverPicker, type ObserverPickerDeps } from './observer-picker.js';
 import { createObserverStandings } from './standings.js';

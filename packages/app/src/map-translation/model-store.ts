@@ -1,5 +1,5 @@
 import { diag } from '../diag/index.js';
-import { completed, openDb } from '../view/runtime/save-load/idb.js';
+import { completed, openDb } from '../platform/idb.js';
 import { type ModelFile, TRANSLATE_MODELS } from './model-files.js';
 import { translateModelBaseUrl } from './model-url.js';
 

@@ -11,13 +11,12 @@ import { replaySearch } from '../../game/match/session-url.js';
 import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
 import { messages } from '../../i18n/index.js';
-import { swapToEntry } from '../../launch.js';
+import { formatSearch } from '../../platform/url-params.js';
 import type { SessionHost } from '../../session/index.js';
+import { compressSaveText } from '../../session/save-files/codec.js';
 import { editorReturnOf, withEditorReturn, withoutEditorReturn } from '../address/editor-address.js';
-import { formatSearch } from '../address/params.js';
-import type { ExitLatch } from './entry-exit.js';
-import { compressSaveText } from './save-load/codec.js';
-import { MapChangedSinceSave } from './save-load/evaluate.js';
+import type { ExitLatch, SwapEntry } from './entry-exit.js';
+import { MapChangedSinceSave } from './save-load/map-rules.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
 import { relaunchSearch } from './save-load/relaunch.js';
 import type { SavedView } from './save-load/view-state.js';
@@ -103,6 +102,7 @@ export interface SubMissionDeps {
   readonly pause: () => void;
   readonly resume: () => void;
   readonly teardown: () => void;
+  readonly swap: SwapEntry;
   /** Ends the mission as the end of its script does, for an end with no parent save to return to,
    *  as a sub-map opened by its own link has. */
   readonly finish: () => void;
@@ -142,7 +142,7 @@ export function createSubMissions(deps: SubMissionDeps): {
       if (search === null) throw new Error('Sub-mission has no map identity');
       await deps.recordOnLeave();
       await storePendingLoad(await compressSaveText(serializeSaveGame(target)), true);
-      await swapToEntry(formatSearch(keepingWayBack(new URLSearchParams(search), deps.params)), () => {
+      await deps.swap(formatSearch(keepingWayBack(new URLSearchParams(search), deps.params)), () => {
         leaving = true;
         deps.teardown();
       });

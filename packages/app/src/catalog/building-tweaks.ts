@@ -1,7 +1,7 @@
 import type { FootprintCell } from '@open-northland/data';
 import type { ErasedRegion, FiringPost } from '@open-northland/render';
-import { BUILDING_HOME_03, BUILDING_HOME_04 } from '../game/sandbox/ids/buildings.js';
 import { VIKING } from './buildings.js';
+import { BUILDING_HOME_03, BUILDING_HOME_04 } from './ids/buildings.js';
 
 /**
  * Where the worker-icon and occupancy badges anchor, as an offset from the door node. The default of one

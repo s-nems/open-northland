@@ -8,10 +8,10 @@ import { groundTable, type MapContentNames } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import { type GuiStrings, loadGuiStrings } from '../../content/gui/gfx.js';
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
+import type { EditorAgentReply } from '../../platform/desktop-bridge.js';
 import {
   type EditorAgentCallLog,
   type EditorAgentHost,
-  type EditorAgentReply,
   logEditorAgentCalls,
   NO_MAP_REPLY,
   onEditorAgentOff,

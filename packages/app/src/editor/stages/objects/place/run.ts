@@ -6,14 +6,14 @@ import {
   placeLandscapeObjects,
 } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
-import { formatMessage } from '../../../../i18n/index.js';
-import type { Tile } from '../../../../view/picking.js';
 import {
   createLineTool,
   type LineNode,
   type LinePreviewNode,
   type LineTool,
-} from '../../../../view/placement/line-tool.js';
+} from '../../../../hud/tool-panel/line-tool.js';
+import { formatMessage } from '../../../../i18n/index.js';
+import type { Tile } from '../../../../view/picking.js';
 import { PLAIN_TINT } from '../amounts.js';
 import type { CatalogueEntry, LandscapeEntry } from '../catalogue/entries.js';
 import { textureOf } from '../ghost.js';

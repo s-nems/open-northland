@@ -1,8 +1,9 @@
 import { components, type Entity, ONE, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
+import { BUILDING_HOME_00 } from '../../../../src/catalog/ids/index.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
-import { BUILDING_HOME_00, sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { type TradeStances, tradeRefusal } from '../../../../src/view/unit-controls/orders/trade-refusal.js';
 
 const NEIGHBOUR = HUMAN_PLAYER + 1;

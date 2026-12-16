@@ -1,7 +1,8 @@
 import { type Command, ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { BUILDING_HOME_00 } from '../../../../src/catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../../src/game/rules.js';
-import { BUILDING_HOME_00, sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { Pickable } from '../../../../src/view/picking.js';
 import {
   computeHouseHighlight,

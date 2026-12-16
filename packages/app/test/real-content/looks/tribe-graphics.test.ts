@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defaultLook } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import type { WorldTribes } from '../../../src/catalog/civilizations.js';
 import { bindLookArt, lookPages, lookRows, lookSources } from '../../../src/content/building-gfx/index.js';
 import { humanSequences, playableSequences, servedShadowStem } from '../../../src/content/ir/joins.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -11,7 +12,6 @@ import {
   HERO_LOOK_JOBS,
   tribeLooks,
 } from '../../../src/content/settler-gfx/index.js';
-import type { WorldTribes } from '../../../src/game/world-tribes.js';
 import {
   contentDir,
   hasRealIr,

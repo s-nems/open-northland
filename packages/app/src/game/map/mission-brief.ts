@@ -13,8 +13,12 @@ import {
   type MissionStatus,
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
+import {
+  COUNT_PLACEHOLDER,
+  localizedMapTextWithLang,
+  withFirstPlaceholder,
+} from '../../content/map/strings.js';
 import { secondsLeft, withCountdown } from './countdown.js';
-import { COUNT_PLACEHOLDER, localizedMapTextWithLang, withFirstPlaceholder } from './strings.js';
 
 /**
  * What the mission book shows for one world: its briefing pages and the goal list. Pure joins over the

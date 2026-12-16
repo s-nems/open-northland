@@ -41,7 +41,7 @@ import {
 } from '../../../src/content/map-source/storage.js';
 import type { InstalledMapStore } from '../../../src/content/map-source/store.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import type { DesktopMaps } from '../../../src/view/platform/desktop-bridge.js';
+import type { DesktopMaps } from '../../../src/platform/desktop-bridge.js';
 import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
 const BUDGET = 100;

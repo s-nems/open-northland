@@ -2,11 +2,8 @@ import { existsSync } from 'node:fs';
 import { LOOPBACK_DELAY_TICKS, LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
 import { adminCommand, exportSaveGame, serializeSaveGame } from '@open-northland/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  buildMapWorldFromInputs,
-  type MapWorkerBoot,
-  type MapWorldInputs,
-} from '../../../src/entries/map/world-inputs.js';
+import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
+import { buildMapWorldFromInputs, type MapWorldInputs } from '../../../src/game/world/map-world-inputs.js';
 import {
   bundleTestWorker,
   pumpUntil,

@@ -3,10 +3,8 @@ import type { MapsIndexEntry } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapSource } from '../../../../src/content/map-source/index.js';
 import * as sources from '../../../../src/content/map-source/index.js';
-import {
-  initialMapSelectMemory,
-  type MapSelectItem,
-} from '../../../../src/entries/main-menu/map-select/model.js';
+import type { MapSelectItem } from '../../../../src/content/map-source/listing.js';
+import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-select/model.js';
 import { mapPicker } from '../../../../src/entries/main-menu/map-select/picker.js';
 import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { setActiveLocale } from '../../../../src/i18n/index.js';

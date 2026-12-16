@@ -13,10 +13,10 @@ import {
   setOffer,
 } from '@open-northland/editor/players';
 import { type ScriptDocument, tradeAgreementCount } from '@open-northland/map-format';
-import type { GoodIconPainter } from '../../hud/dom/good-art.js';
 import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../hud/dom/parts/dropdown.js';
+import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../controls/control-key.js';

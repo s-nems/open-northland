@@ -11,11 +11,11 @@ import {
   systems,
 } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
-import { localizedBuildingName } from '../catalog/building-i18n.js';
-import { vikingBuildingByTypeId } from '../catalog/buildings.js';
+import { buildingLabel } from '../content/labels.js';
 import type { MissionBriefingAnswer, MissionReader } from '../game/map/mission-brief.js';
 import type { SnapshotEntity } from '../game/snapshot/index.js';
 import type { ViewerSeat } from '../game/viewer-seat.js';
+import type { CameraGestures } from '../hud/camera-gestures.js';
 import type { AssistantSource } from '../hud/dom/assistant-window/index.js';
 import type { DiplomacySource } from '../hud/dom/diplomacy-window/model.js';
 import type {
@@ -55,10 +55,10 @@ import type {
 } from '../hud/tool-panel/placement.js';
 import type { ResidentsSeam } from '../hud/tool-panel/residents/seam.js';
 import type { ClientPoint } from '../hud/tool-panel/wall-demolish.js';
-import { bcp47Tag, compareLabels, currentLocale, goodName, type Locale } from '../i18n/index.js';
+import { bcp47Tag, compareLabels, currentLocale, type Locale } from '../i18n/index.js';
 import type { PresentationPack } from '../presentation/pack.js';
 import type { SessionHost } from '../session/index.js';
-import { type CameraGestures, screenScale } from './camera/index.js';
+import { screenScale } from './camera/index.js';
 import { clientToTile, type Tile } from './picking.js';
 
 /**
@@ -268,15 +268,6 @@ export function menuEntriesFromContent(
     .sort((a, b) => compare(a.label, b.label) || a.typeId - b.typeId);
 }
 
-/** Every building type's localized name, the catalogue's and the rest alike (the headquarters a
- *  note reports attacked, the wonder a paper names). */
-export function buildingLabelsFromContent(
-  content: Pick<ContentSet, 'buildings'>,
-  lang: string = currentLocale(),
-): ReadonlyMap<number, string> {
-  return new Map(content.buildings.map((b) => [b.typeId, buildingLabel(b, lang)]));
-}
-
 /** The looks a seat's placements stand over `content`, each type and nation read once. */
 export function houseLooksFromContent(content: ContentSet): HouseLookSource {
   const houseLook = (look: number): HouseLook | undefined => {
@@ -304,18 +295,6 @@ export function houseLooksFromContent(content: ContentSet): HouseLookSource {
       return first < 0 ? undefined : houseLook(first);
     },
   };
-}
-
-function buildingLabel(b: { readonly typeId: number; readonly id: string }, lang: string): string {
-  const catalog = vikingBuildingByTypeId(b.typeId);
-  return localizedBuildingName(catalog?.id ?? b.id, catalog?.label ?? b.id, lang);
-}
-
-/** The content set's goods by type, labelled with their catalog name; the `none` sentinel is no good. */
-export function goodLabelsFromContent(content: {
-  goods: readonly { typeId: number; id: string; name?: string | undefined }[];
-}): ReadonlyMap<number, string> {
-  return new Map(content.goods.filter((g) => g.id !== 'none').map((g) => [g.typeId, goodName(g)]));
 }
 
 /** The quick row's wall-line tool and axis-detecting gate-conversion tool, from the map catalog. */

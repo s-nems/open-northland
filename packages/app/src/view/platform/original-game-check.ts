@@ -1,34 +1,13 @@
+import type { DesktopOriginalGame } from '../../platform/desktop-bridge.js';
+import { servedByBrowser } from '../../platform/host.js';
 import type { RouteId } from '../../routes.js';
 import { type MenuSettings, readStoredSettings } from '../settings/store.js';
-import { servedByBrowser } from './host.js';
 
 /**
  * Before the menu, a player without a known original game sees the gate screen, which the menu owns.
  * A browser remembers a passed check in the settings; the desktop shell keeps it in its profile and
  * answers through its bridge, after looking for a Steam or GOG install before the window opened.
  */
-
-export interface DesktopOriginalGameStatus {
-  /** False for a developer's unpackaged shell, which skips the check. */
-  readonly required: boolean;
-  readonly verified: boolean;
-  readonly label: string | null;
-  /** The remembered install folder; a browser never learns one. */
-  readonly path: string | null;
-}
-
-export interface DesktopOriginalGamePick {
-  readonly verified: boolean;
-  readonly label: string | null;
-  /** The player closed the shell's folder dialog without choosing. */
-  readonly cancelled: boolean;
-}
-
-/** `window.desktop.originalGame`: the shell's folder dialog runs the rule and records a pass itself. */
-export interface DesktopOriginalGame {
-  status(): Promise<DesktopOriginalGameStatus>;
-  pickFolder(): Promise<DesktopOriginalGamePick>;
-}
 
 export function desktopOriginalGame(): DesktopOriginalGame | null {
   return window.desktop?.originalGame ?? null;

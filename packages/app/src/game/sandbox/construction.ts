@@ -21,7 +21,7 @@ import {
   BUILDING_WATCHTOWER,
   GOOD_STONE,
   GOOD_WOOD,
-} from './ids/index.js';
+} from '../../catalog/ids/index.js';
 
 /**
  * A named approximation. The real bill (`[GfxHouse] LogicConstructionGoods`) and `logichitpoints` are

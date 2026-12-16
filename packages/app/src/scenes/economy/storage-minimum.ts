@@ -1,13 +1,8 @@
 import { components, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_BAKERY, BUILDING_WAREHOUSE_00, BUILDING_WELL } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  BUILDING_BAKERY,
-  BUILDING_WAREHOUSE_00,
-  BUILDING_WELL,
-  placeBuiltSandboxBuilding,
-  spawnWorkersAtDoor,
-} from '../../game/sandbox/index.js';
+import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '../../game/sandbox/index.js';
 import { buildingOfType, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 

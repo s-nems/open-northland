@@ -1,5 +1,5 @@
-import type { GoodIconPainter } from '../good-art.js';
 import { button, element, setClass, setHidden, setTip, write } from './dom.js';
+import type { GoodIconPainter } from './good-slot.js';
 import { createRoundButton, type RoundButton, type RoundButtonModel } from './round-button.js';
 
 /** One piece of a ledger value: plain text, or a link the owner answers. `missing` reads amber (an

@@ -1,14 +1,9 @@
 import { messages } from '../../../../i18n/index.js';
-import {
-  type ArticleBlock,
-  type ArticleTable,
-  fillTokens,
-  type LoadedArticles,
-  parseInline,
-} from '../../../knowledge/articles.js';
+import type { ArticleBlock, ArticleTable } from '../../../../i18n/knowledge/article.js';
+import { fillTokens, type LoadedArticles, parseInline } from '../../../knowledge/articles.js';
 import { factText } from '../../../knowledge/facts/index.js';
-import { goodIconMarkup } from '../../good-art.js';
 import { button, element, setHidden, write } from '../../parts/dom.js';
+import { goodIconMarkup } from '../../parts/good-slot.js';
 import { foldText, hasWords, searchWords } from '../../parts/name-search.js';
 import { quietTextField } from '../../parts/text-field.js';
 import type { KnowledgeContext } from '../context.js';

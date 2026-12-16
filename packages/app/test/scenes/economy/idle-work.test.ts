@@ -1,7 +1,7 @@
 import { playerCommand } from '@open-northland/sim';
 import { expect, it } from 'vitest';
+import { GOOD_BREAD } from '../../../src/catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
-import { GOOD_BREAD } from '../../../src/game/sandbox/index.js';
 import { IDLE_WORK_NAMES, idleWorkScene, idleWorkWorker } from '../../../src/scenes/economy/idle-work.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { sceneAcceptance } from '../scene-case.js';

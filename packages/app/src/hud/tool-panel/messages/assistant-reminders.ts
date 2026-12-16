@@ -4,8 +4,8 @@ import {
   GIVE_SWITCH_IDS,
   type GiveSwitchId,
 } from '../../../game/assistant-grant-ids.js';
+import type { AssistantShortages } from '../../../game/assistant-shortages.js';
 import type { SnapshotEntity } from '../../../game/snapshot/index.js';
-import type { AssistantShortages } from '../../../view/assistant/shortages.js';
 import type { MessageNaming, MessageRaiser } from './raise.js';
 import type { MessageTextParts } from './text.js';
 import { type AssistantReminderSwitch, type IdleReason, USER_MESSAGE_TYPE } from './types.js';

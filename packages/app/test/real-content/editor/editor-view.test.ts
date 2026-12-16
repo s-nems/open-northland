@@ -103,7 +103,6 @@ import { samePlain } from '../../../src/editor/view/world/same-plain.js';
 import { unitsAtRest, withoutEnemies } from '../../../src/editor/view/world/still.js';
 import { animalsOnStoredNodes } from '../../../src/editor/view/world/stored-animals.js';
 import { createTerrainOutbox } from '../../../src/editor/view/world/terrain-post.js';
-import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {
   isBuilding,
@@ -114,6 +113,7 @@ import {
   ownerPlayerOf,
   positionOf,
 } from '../../../src/game/snapshot/index.js';
+import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import {
   hasRealIr,
   loadContentUnderTest,

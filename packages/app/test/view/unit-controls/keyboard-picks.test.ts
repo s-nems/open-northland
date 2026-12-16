@@ -2,6 +2,12 @@ import type { ContentSet } from '@open-northland/data';
 import type { EntitySnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
+  BUILDING_HEADQUARTERS,
+  BUILDING_WAREHOUSE_00,
+  BUILDING_WAREHOUSE_01,
+  BUILDING_WATCHTOWER,
+} from '../../../src/catalog/ids/index.js';
+import {
   JOB_BUILDER,
   JOB_CIVILIST,
   JOB_COLLECTOR,
@@ -10,12 +16,6 @@ import {
   JOB_SOLDIER,
 } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
-import {
-  BUILDING_HEADQUARTERS,
-  BUILDING_WAREHOUSE_00,
-  BUILDING_WAREHOUSE_01,
-  BUILDING_WATCHTOWER,
-} from '../../../src/game/sandbox/ids/index.js';
 import { createSceneSim } from '../../../src/scenes/index.js';
 import { sandboxScene } from '../../../src/scenes/sandbox/index.js';
 import {

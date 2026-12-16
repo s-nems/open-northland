@@ -6,9 +6,9 @@ import type { Application } from 'pixi.js';
 import type { PickerEntry } from '../../../catalog/professions.js';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
-import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
+import type { CameraGestures } from '../../../hud/camera-gestures.js';
+import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
 import type { HudControls } from '../../../hud/highlights.js';
-import type { CameraGestures } from '../../camera/index.js';
 import type { SelectionCentre } from './selection-centre.js';
 
 /** Which face the menu shows: nothing, the default arms, or the profession picker. */

@@ -1,11 +1,7 @@
 import { fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
+import { GOOD_GOLD as GOLD, GOOD_SWORD_SHORT, GOOD_WOOD as WOOD } from '../../../../src/catalog/ids/index.js';
 import { JOB_COLLECTOR, JOB_HUNTER, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
-import {
-  GOOD_GOLD as GOLD,
-  GOOD_SWORD_SHORT,
-  GOOD_WOOD as WOOD,
-} from '../../../../src/game/sandbox/ids/index.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { professionGates } from '../../../../src/view/unit-controls/orders/profession-gates.js';

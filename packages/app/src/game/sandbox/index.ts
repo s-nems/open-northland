@@ -1,7 +1,6 @@
 export * from './building-set.js';
 export * from './combat.js';
 export * from './content/index.js';
-export * from './ids/index.js';
 export * from './landscape.js';
 export * from './map-spawn.js';
 export * from './palisades.js';

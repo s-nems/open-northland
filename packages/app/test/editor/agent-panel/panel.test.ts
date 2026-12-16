@@ -7,7 +7,7 @@ import type {
   ClaudeExtensionSave,
   DesktopEditorAgent,
   EditorAgentStatus,
-} from '../../../src/view/platform/editor-agent.js';
+} from '../../../src/platform/desktop-bridge.js';
 
 const PORT = 52847;
 const ON: EditorAgentStatus = { enabled: true, port: PORT, defaultPort: PORT };

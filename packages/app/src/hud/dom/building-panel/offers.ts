@@ -1,8 +1,8 @@
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { BuildingOfferModel, BuildingPanelModel } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { element, setAttribute, setHidden, setTip } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { createSection } from '../parts/section.js';
 import type { BuildingPanelDeps } from './actions.js';
 

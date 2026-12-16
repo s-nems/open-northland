@@ -7,14 +7,15 @@ import { loadMapSources } from '../../content/map-source/index.js';
 import { diag } from '../../diag/index.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../i18n/index.js';
+import { webglAvailable } from '../../platform/browser-support.js';
+import { desktopMapsPort } from '../../platform/desktop-bridge.js';
+import { carriedParams, formatSearch } from '../../platform/url-params.js';
 import { EDITOR_PARAM } from '../../view/address/editor-address.js';
-import { carriedParams, formatSearch } from '../../view/address/params.js';
 import { type BootProgress, dismissBootProgress } from '../../view/boot/progress.js';
-import { webglAvailable } from '../../view/platform/browser-support.js';
-import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
 import { holdOpeningMap } from '../../view/platform/editor-agent.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
-import { haltOnMissingContent, haltOnMissingGraphics } from '../../view/runtime/world/bootstrap.js';
+import type { SwapEntry } from '../../view/runtime/entry-exit.js';
+import { haltOnMissingContent, haltOnMissingGraphics } from '../../view/runtime/world/halt.js';
 import { addressedSubMap, editsMap, opensRestored, withSubMap } from '../address.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
@@ -81,11 +82,12 @@ export async function openMapView(
   target: MapViewTarget,
   words: EditorMessages,
   boot: BootProgress,
+  swap: SwapEntry,
 ): Promise<void> {
   // Before the first wait: a map switch keeps the shell's AI server up, and a call meanwhile waits.
   const opening = holdOpeningMap();
   try {
-    await openHeldMapView(canvas, params, target, words, boot);
+    await openHeldMapView(canvas, params, target, words, boot, swap);
   } finally {
     opening();
   }
@@ -97,6 +99,7 @@ async function openHeldMapView(
   target: MapViewTarget,
   words: EditorMessages,
   boot: BootProgress,
+  swap: SwapEntry,
 ): Promise<void> {
   await boot.begin('map');
   // Every way into the editor, a reload's too, comes here: a zip-held map opens once unpacked, and
@@ -108,12 +111,12 @@ async function openHeldMapView(
     firstScreen.set(EDITOR_PARAM, '');
     replaceEntryUrl(formatSearch(firstScreen));
     const { openFirstScreen } = await import('../first-screen/open.js');
-    await openFirstScreen(canvas, words);
+    await openFirstScreen(canvas, words, swap);
     return;
   }
   if (held !== 'ready' && 'mapId' in target) {
     dismissBootProgress();
-    showEditorNotice(canvas, words, [
+    showEditorNotice(canvas, words, swap, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map: target.mapId }) },
       {
         kind: 'note',
@@ -126,7 +129,7 @@ async function openHeldMapView(
   // Until a shown view's world takes it, the worker started ahead ends with a map that does not open.
   let shown = false;
   try {
-    shown = await openPrestartedMapView(canvas, params, target, words, boot);
+    shown = await openPrestartedMapView(canvas, params, target, words, boot, swap);
   } finally {
     if (!shown) dropEditorWorldPrestart();
   }
@@ -139,6 +142,7 @@ async function openPrestartedMapView(
   target: MapViewTarget,
   words: EditorMessages,
   boot: BootProgress,
+  swap: SwapEntry,
 ): Promise<boolean> {
   const maps = loadMapSources();
   const ir = await loadIr();
@@ -174,7 +178,7 @@ async function openPrestartedMapView(
     dismissBootProgress();
     const reason = unopenedReason(opened, words);
     const map = 'request' in target ? words.shell.blankMap : target.mapId;
-    showEditorNotice(canvas, words, [
+    showEditorNotice(canvas, words, swap, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map }) },
       { kind: 'note', text: reason },
     ]);
@@ -208,7 +212,7 @@ async function openPrestartedMapView(
   const scopes = keptScopes<DrawnScope>(opened.model);
   let shown = false;
   try {
-    const setup = { params, mapId, words, ir, session, listed, scopes };
+    const setup = { params, mapId, words, ir, session, listed, scopes, swap };
     const showing = showMapView(setup, canvas, boot, { subMap, camera: null, notice, landing: null }, true);
     session.waitFor(showing.then(() => undefined));
     shown = await showing;

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { OPEN_CHEST_ATOMIC } from '../../../src/catalog/atomics.js';
+import type { WorldTribes } from '../../../src/catalog/civilizations.js';
 import { JOB_DRUID } from '../../../src/catalog/jobs.js';
 import {
   ADULT_CHARACTER_BY_JOB,
   CHARACTER_SPEC_ENTRIES,
   type CharacterSpecId,
 } from '../../../src/content/settler-gfx/index.js';
-import type { WorldTribes } from '../../../src/game/world-tribes.js';
 import { characterTablesUnderTest, hasRealIr } from '../helpers.js';
 
 /**

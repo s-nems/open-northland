@@ -27,6 +27,7 @@ import {
   WELL_DRAW_ATOMIC,
   WHEAT_HARVEST_ATOMIC,
 } from '../../catalog/atomics.js';
+import { VEHICLE_HANDCART, VEHICLE_OXCART } from '../../catalog/ids/vehicles.js';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
@@ -52,7 +53,6 @@ import {
   JOB_TRADER,
   JOB_WOMAN,
 } from '../../catalog/jobs.js';
-import { VEHICLE_HANDCART, VEHICLE_OXCART } from '../../game/sandbox/ids/vehicles.js';
 import {
   CHOP_PHASE_START,
   CHOP_SEQ,

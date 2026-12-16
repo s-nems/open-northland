@@ -1,11 +1,8 @@
 import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_BARRACKS } from '../../catalog/ids/index.js';
 import { JOB_CIVILIST } from '../../catalog/jobs.js';
-import {
-  BUILDING_BARRACKS,
-  placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
-} from '../../game/sandbox/index.js';
+import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { MoveGoal, PathFollow, Position, Settler, Stance } = components;

@@ -4,7 +4,8 @@ import type { ClosingCode, PlayerFlag, RelayReason, ServerMessage } from '@open-
 import { errorText } from '../diag/error-text.js';
 import { diag } from '../diag/index.js';
 import { workerReports } from '../entries/map/worker-reports.js';
-import type { MapWorkerBoot, MapWorldPlacements } from '../entries/map/world-inputs.js';
+import type { MapWorkerBoot } from '../entries/map/world-inputs.js';
+import type { MapWorldPlacements } from '../game/world/map-world-inputs.js';
 import {
   type FromNetWorker,
   failureFromWire,

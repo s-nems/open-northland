@@ -1,13 +1,12 @@
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain, VIKING } from '../../catalog/buildings.js';
 import { SARACEN } from '../../catalog/civilizations.js';
+import { BUILDING_POTTERY, GOOD_WOOD } from '../../catalog/ids/index.js';
 import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   assignmentPriority,
-  BUILDING_POTTERY,
   buildingDef,
-  GOOD_WOOD,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
 } from '../../game/sandbox/index.js';

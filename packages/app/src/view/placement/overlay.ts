@@ -5,12 +5,32 @@ import {
   type PlacementOverlayFrame,
   visibleTileRange,
 } from '@open-northland/render';
-import { FOG_STATE, type NodeGridAnswer, nodeGridAccepts, nodeGridUpgradeReserve } from '@open-northland/sim';
+import {
+  FOG_STATE,
+  type MooringProbe,
+  type NodeGridAnswer,
+  nodeGridAccepts,
+  nodeGridUpgradeReserve,
+} from '@open-northland/sim';
 import { HUMAN_PLAYER } from '../../game/rules.js';
+import type { LitNodes } from '../../hud/tool-panel/line-tool.js';
 import { type NodeGridProbe, PROBE_AREA_NODES, type SessionHost } from '../../session/index.js';
 import { nodeBandOfCells } from '../picking.js';
-import type { PlacementProbeViews } from './gates.js';
-import type { LitNodes } from './line-tool.js';
+
+/** The host's placement answers the overlays walk; the placement gates read the same ones. */
+export interface PlacementProbeViews {
+  /** The held look's rule for the local seat, its footprint and its nation's technology gate;
+   *  `techWaived` (a paper, the admin tool) skips the gate, and `owner` (the admin tool's) asks that
+   *  seat's ground rule instead, past its site reach as the admin channel places. */
+  readonly building: (look: number, techWaived?: boolean, owner?: number) => NodeGridProbe;
+  readonly signpost: () => NodeGridProbe;
+  /** The wall and road line tools' rules, which their lit washes wait on; a wall's for the seat it
+   *  is laid for, whose peace ground it refuses. */
+  readonly palisade: (gfxIndex: number, owner: number) => NodeGridProbe;
+  readonly road: () => NodeGridProbe;
+  /** The ship's mooring spots; undefined while they are being answered. */
+  readonly mooring: (vehicle: number) => MooringProbe | null | undefined;
+}
 
 /** Tiles beyond the visible band the overlay also probes, so its edge never shows during a pan. */
 const OVERLAY_BAND_MARGIN = 2;

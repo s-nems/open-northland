@@ -1,5 +1,5 @@
-import { isSaveBytes, type SaveBytes } from './codec.js';
-import { completed, openDb } from './idb.js';
+import { completed, openDb } from '../../../platform/idb.js';
+import { isSaveBytes, type SaveBytes } from '../../../session/save-files/codec.js';
 
 /** The replay list: recordings keyed by the session each one played, newest first, a session's own
  *  later capture overwriting its slot. */

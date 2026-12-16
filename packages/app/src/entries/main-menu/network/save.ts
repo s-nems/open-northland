@@ -30,10 +30,10 @@ import {
 } from '../../../content/transfer/index.js';
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { sessionMapScript } from '../../../game/match/seat-tribes.js';
+import { restoreMapWorld } from '../../../game/world/map-world.js';
 import { messages } from '../../../i18n/index.js';
-import { decodeSaveText, type SaveBytes } from '../../../view/runtime/save-load/codec.js';
+import { decodeSaveText, type SaveBytes } from '../../../session/save-files/codec.js';
 import { evaluateSaveDocument } from '../../../view/runtime/save-load/evaluate.js';
-import { restoreMapWorld } from '../../map/world.js';
 import { authoredVacantMode, vacantOffers } from '../lobby/roster-state.js';
 import {
   restoreSavedSeats,

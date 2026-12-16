@@ -1,12 +1,10 @@
 import type { Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_DRUID_HUT, BUILDING_WAREHOUSE_00, GOOD_STONE } from '../../catalog/ids/index.js';
 import { JOB_BUILDER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
-  BUILDING_DRUID_HUT,
-  BUILDING_WAREHOUSE_00,
-  GOOD_STONE,
   placeBuiltSandboxBuilding,
   placeBuiltSandboxBuildingAtNode,
   spawnSettlerDirect,

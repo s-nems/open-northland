@@ -12,15 +12,10 @@ import {
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { CIVILIZATIONS } from '../../catalog/civilizations.js';
+import { BUILDING_CATAPULT_YARD, VEHICLE_HANDCART, VEHICLE_OXCART } from '../../catalog/ids/index.js';
 import { JOB_CARRIER, JOB_TRADER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import {
-  BUILDING_CATAPULT_YARD,
-  placeSandboxSite,
-  spawnVehicleDirect,
-  VEHICLE_HANDCART,
-  VEHICLE_OXCART,
-} from '../../game/sandbox/index.js';
+import { placeSandboxSite, spawnVehicleDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, HaulingCart, Health, Position, Settler, Stockpile, UnderConstruction, WALK_DIRECTION } =

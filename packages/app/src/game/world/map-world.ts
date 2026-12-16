@@ -23,19 +23,11 @@ import {
 } from '@open-northland/sim';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { spawnMapPalisades } from '../../content/map/palisades.js';
-import {
-  buildScriptLandscapeTerrain,
-  patchedScriptLandscapeTerrain,
-} from '../../content/map/script-landscape.js';
-import { playerTribe } from '../../game/map/roster.js';
-import { grantStartingPapers } from '../../game/map/starting-papers.js';
-import { resolveAiControlPolicy } from '../../game/match/ai-control-policy.js';
-import type { SeatTribeRemap } from '../../game/match/seat-tribes.js';
-import {
-  applySessionRuleOverrides,
-  depositYieldOf,
-  type SimSessionRules,
-} from '../../game/match/session-rules.js';
+import { playerTribe } from '../map/roster.js';
+import { grantStartingPapers } from '../map/starting-papers.js';
+import { resolveAiControlPolicy } from '../match/ai-control-policy.js';
+import type { SeatTribeRemap } from '../match/seat-tribes.js';
+import { applySessionRuleOverrides, depositYieldOf, type SimSessionRules } from '../match/session-rules.js';
 import {
   resolveWorldContent,
   spawnMapBerryBushes,
@@ -44,7 +36,7 @@ import {
   spawnMapGroundGoods,
   spawnMapResources,
   type WorldContentOptions,
-} from '../../game/sandbox/index.js';
+} from '../sandbox/index.js';
 import {
   authoredCatalogExtras,
   demoWorldBase,
@@ -54,9 +46,10 @@ import {
   runBareMap,
   runDemoWorld,
   setupPlacementTribes,
+  type WorldSetup,
   withNeutralRosterPairs,
-} from '../../game/world/index.js';
-import { startAssistantSwitches } from '../../view/assistant/grants.js';
+} from './index.js';
+import { buildScriptLandscapeTerrain, patchedScriptLandscapeTerrain } from './script-landscape.js';
 
 /**
  * The world the `?map=` entry plays on, assembled from decoded map data alone. It needs no renderer or
@@ -421,4 +414,12 @@ function spawnHarvestables(
   goods.placementByEntity.forEach(pool);
   palisades.forEach(pool);
   return { harvestablePlacements, pooledPlacements };
+}
+
+/** A playable map's one departure from the sim's all-off assistant: the tool upgrade starts on, where it
+ *  waits for the iron tools switch. Scenes keep the sim default throughout. */
+export function startAssistantSwitches(sim: WorldSetup, players: readonly number[]): void {
+  for (const player of new Set(players)) {
+    sim.enqueueSetup({ kind: 'setAssistantUpgradeTools', player, enabled: true });
+  }
 }

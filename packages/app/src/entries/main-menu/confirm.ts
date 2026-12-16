@@ -1,4 +1,4 @@
-import { dismissOnBackdropClick } from '../../view/backdrop-dismiss.js';
+import { dismissOnBackdropClick } from '../../hud/dom/parts/backdrop-dismiss.js';
 
 export interface MenuConfirmCopy {
   readonly title: string;

@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, wri
 import { join } from 'node:path';
 import { redactHome } from './redact.js';
 
-/** The shape `packages/app/src/view/platform/desktop-faults.ts` declares as `DesktopFault`. */
+/** The shape `packages/app/src/platform/desktop-faults.ts` declares as `DesktopFault`. */
 export interface ShellFault {
   readonly id: string;
   readonly trigger: FaultTrigger;

@@ -2,7 +2,7 @@ import type { MapText } from '@open-northland/data';
 import type { SessionWorld } from '@open-northland/lockstep';
 import { type MetaDocument, mapVersion } from '@open-northland/map-format';
 import { parseNick, parseRoomMapVersion, type RoomMapVersion } from '@open-northland/net-protocol';
-import { localizedMapText } from '../../../game/map/strings.js';
+import { localizedMapText } from '../../../content/map/strings.js';
 import { currentLocale, type Locale, sceneCopy } from '../../../i18n/index.js';
 
 export { relayAddress } from '../../../net/address.js';

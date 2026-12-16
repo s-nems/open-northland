@@ -1,6 +1,6 @@
 import { formatMessage, type messages } from '../../../i18n/index.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { button, element, setTip, write } from '../parts/dom.js';
+import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import { type GearLine, gearMoved, gearToggled, sameGear } from './model.js';
 
 const CHIP_ICON_PX = 18;

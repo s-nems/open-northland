@@ -3,15 +3,12 @@ import { components, constructionBillForType } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { withLooks } from '../../../sim/test/fixtures/content/looks.js';
 import { testContent } from '../../../sim/test/fixtures/content.js';
+import { buildingLabelsFromContent } from '../../src/content/labels.js';
 import { CATALOGUE_KINDS } from '../../src/hud/tool-panel/building-menu.js';
 import { bcp47Tag, compareLabels, LOCALE_CODES } from '../../src/i18n/index.js';
 import { createSceneSim } from '../../src/scenes/index.js';
 import { sandboxScene } from '../../src/scenes/sandbox/index.js';
-import {
-  buildingLabelsFromContent,
-  houseLooksFromContent,
-  menuEntriesFromContent,
-} from '../../src/view/game-tool-panel.js';
+import { houseLooksFromContent, menuEntriesFromContent } from '../../src/view/game-tool-panel.js';
 
 const STANDARD_COST = components.STANDARD_RULE_FACTOR;
 /** A building cost factor a host may pick. */

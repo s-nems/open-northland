@@ -1,6 +1,6 @@
 import { FIELD_KEYS_ATTRIBUTE } from '../../hotkeys.js';
-import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { element } from './dom.js';
+import { type GoodIconPainter, goodIconMarkup } from './good-slot.js';
 
 export interface DropdownChoice<T extends string> {
   readonly id: T;

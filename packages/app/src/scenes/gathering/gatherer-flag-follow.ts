@@ -7,11 +7,9 @@ import {
   systems,
 } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
+import { BUILDING_HEADQUARTERS, GATHERERS, GOOD_WOOD } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
-  BUILDING_HEADQUARTERS,
-  GATHERERS,
-  GOOD_WOOD,
   placeBuiltSandboxBuilding,
   placeFlag,
   placeResourceNode,

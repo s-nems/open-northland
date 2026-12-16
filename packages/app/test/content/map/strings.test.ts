@@ -6,7 +6,7 @@ import {
   localizedMapTextWithLang,
   mapStringLookup,
   mapStringLookupWithLang,
-} from '../../../src/game/map/strings.js';
+} from '../../../src/content/map/strings.js';
 
 describe('mapStringLookup', () => {
   const strings: TextsDocument = {

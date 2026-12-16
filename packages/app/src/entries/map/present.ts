@@ -21,6 +21,7 @@ import { soundScenery } from '../../content/audio/scenery.js';
 import { groundMaterials } from '../../content/map/ground.js';
 import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minimap-ground.js';
 import { loadScriptLandscapeSprites } from '../../content/map/script-landscape-sprites.js';
+import { localizedMapText, mapStringLookup, mapStringLookupWithLang } from '../../content/map/strings.js';
 import { mapBriefingPictures } from '../../content/map-source/briefing-pictures.js';
 import { mapBriefingVoices } from '../../content/map-source/briefing-voices.js';
 import { mapRecordingLoader } from '../../content/map-source/recordings.js';
@@ -33,7 +34,6 @@ import { petNamesOf } from '../../game/character-names/pet-names.js';
 import { briefingMatchObjectives, briefingPage, mapBriefFallback } from '../../game/map/mission-brief.js';
 import { playerTribe } from '../../game/map/roster.js';
 import { mapStartFocus } from '../../game/map/start.js';
-import { localizedMapText, mapStringLookup, mapStringLookupWithLang } from '../../game/map/strings.js';
 import { observerSeats } from '../../game/match/observer-seats.js';
 import { hasEliminationGoal, playersDecidedBeforeEnd } from '../../game/match/participants.js';
 import { seatNameMap } from '../../game/match/seat-names.js';
@@ -42,7 +42,8 @@ import { harvestablePlacementOrdinals } from '../../game/sandbox/index.js';
 import { rulesReadoutSource } from '../../hud/match-rules/model.js';
 import { displayViewOf, startWorldZoomFor } from '../../hud/ui-scale.js';
 import { currentLocale, messages } from '../../i18n/index.js';
-import { formatSearch, tintParam } from '../../view/address/params.js';
+import { swapToEntry } from '../../launch.js';
+import { formatSearch, tintParam } from '../../platform/url-params.js';
 import { ambientWeatherFor } from '../../view/ambient-weather.js';
 import { cameraCenteredOnTile, createCameraController } from '../../view/camera/index.js';
 import { mapCenterParam, mapZoomParam } from '../../view/camera/map-params.js';
@@ -285,6 +286,7 @@ export async function presentMapWorld(
     () => renderer.sheetGrew(),
   );
   const view = await startGameView({
+    swapEntry: swapToEntry,
     ...(campaign === undefined ? {} : { campaign }),
     missionPictureUrl: pictures.url,
     missionVoices,

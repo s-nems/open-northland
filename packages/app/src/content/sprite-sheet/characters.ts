@@ -1,7 +1,7 @@
 import { NO_PEOPLE_TRIBE } from '@open-northland/data';
 import type { ByJobTable, SettlerCharacter, SettlerCharacterSet } from '@open-northland/render';
 import { ANIMAL_BODY_IMAGELIB } from '../../catalog/animal-roster.js';
-import type { WorldTribes } from '../../game/world-tribes.js';
+import type { WorldTribes } from '../../catalog/civilizations.js';
 import {
   bodySequences,
   gfxAtomicProgramsByAction,

@@ -1,7 +1,6 @@
 import { components } from '@open-northland/sim';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { VehicleHoldModel, VehiclePanelModel } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
 import { type Counter, createCounter } from '../parts/counter.js';
 import {
@@ -15,6 +14,7 @@ import {
   setTip,
   write,
 } from '../parts/dom.js';
+import { goodIconMarkup } from '../parts/good-slot.js';
 import { meterFill } from '../parts/meter-row.js';
 import { createRoundButton } from '../parts/round-button.js';
 import { createSection } from '../parts/section.js';
@@ -76,7 +76,7 @@ export interface HoldSection {
 
 export function createHoldSection(
   deps: Pick<VehiclePanelDeps, 'icons' | 'cue' | 'vehicle'>,
-  current: () => VehiclePanelModel | null,
+  _current: () => VehiclePanelModel | null,
 ): HoldSection {
   const state = createCargoState();
   const flag = element('span', 'on-flag');

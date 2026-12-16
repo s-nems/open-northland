@@ -1,6 +1,6 @@
 import { type EntitySnapshot, fx } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { GOOD_WOOD } from '../../../../src/game/sandbox/ids/index.js';
+import { GOOD_WOOD } from '../../../../src/catalog/ids/index.js';
 import { fixedViewerSeat, switchableViewerSeat } from '../../../../src/game/viewer-seat.js';
 import { signpostPanelModel } from '../../../../src/hud/details-panel/model/signpost.js';
 import { sandboxCtx, snapshotOf } from '../../../support/sandbox.js';

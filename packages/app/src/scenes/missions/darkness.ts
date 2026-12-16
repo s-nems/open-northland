@@ -1,11 +1,8 @@
 import { FULL_DARKNESS_PCT } from '@open-northland/data';
 import { type Simulation, SUCCESSFUL_IF, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  BUILDING_HEADQUARTERS,
-  BUILDING_HOME_00,
-  placeBuiltSandboxBuilding,
-} from '../../game/sandbox/index.js';
+import { BUILDING_HEADQUARTERS, BUILDING_HOME_00 } from '../../catalog/ids/index.js';
+import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 
 /**

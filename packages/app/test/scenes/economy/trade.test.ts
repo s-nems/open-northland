@@ -1,8 +1,6 @@
 import { components, type Entity, playerCommand } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { JOB_TRADER } from '../../../src/catalog/jobs.js';
-import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import {
   BUILDING_BAKERY,
   BUILDING_WAREHOUSE_00,
@@ -10,9 +8,10 @@ import {
   GOOD_COIN,
   GOOD_FOOD_SIMPLE,
   GOOD_IRON,
-  placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
-} from '../../../src/game/sandbox/index.js';
+} from '../../../src/catalog/ids/index.js';
+import { JOB_TRADER } from '../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../../src/game/rules.js';
+import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../../src/game/sandbox/index.js';
 import { tradePanelModel } from '../../../src/hud/details-panel/model/trade.js';
 import { sceneTrader, tradeScene } from '../../../src/scenes/economy/trade.js';
 import { createSceneSim, createSceneWorld } from '../../../src/scenes/runtime.js';

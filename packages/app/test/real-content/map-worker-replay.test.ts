@@ -4,13 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { benchSession } from '../../bench/map-world.js';
 import { CLIENT_BUILD, GAME_VERSION } from '../../src/build-version.js';
 import { contentLobbyFingerprint } from '../../src/content/lobby-identity.js';
-import {
-  buildMapWorkerWorld,
-  type MapWorkerBoot,
-  type MapWorldInputs,
-} from '../../src/entries/map/world-inputs.js';
+import { buildMapWorkerWorld, type MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
+import type { MapWorldInputs } from '../../src/game/world/map-world-inputs.js';
+import { replayDocumentTextOf } from '../../src/session/save-files/replay.js';
 import type { WorkerSessionOptions } from '../../src/session/worker/protocol.js';
-import { replayDocumentTextOf } from '../../src/view/runtime/save-load/replay.js';
 import { hasRealIr } from './helpers.js';
 import { realMapWorldInputs } from './real-map-world.js';
 

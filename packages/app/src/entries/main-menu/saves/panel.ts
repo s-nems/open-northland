@@ -1,12 +1,12 @@
 import { element } from '../../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
+import { createTooltip } from '../../../hud/dom/parts/tooltip.js';
 import { createHudPlane } from '../../../hud/dom/root.js';
 import { createSaveBrowser, type SaveBrowser } from '../../../hud/dom/save-window/browser.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { type FlowRunner, flowRunner } from '../../../view/runtime/save-load/flow-runner.js';
 import type { SaveSlotInfo, SaveStore } from '../../../view/runtime/save-load/store.js';
 import { browserSaveStore } from '../../../view/runtime/save-load/store-browser.js';
-import { createTooltip } from '../../../view/tooltip.js';
 import { menuConfirm } from '../confirm.js';
 import { menuHudScale } from '../hud-scale.js';
 import './saves.css';
