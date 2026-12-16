@@ -848,6 +848,10 @@ export const rules = {
         seatOnce: '玩家 {seat} 聽一遍音樂{music}，然後恢復原來的音樂',
         everyOnce: '每位玩家聽一遍音樂{music}，然後恢復原來的音樂',
       },
+      playVideo: {
+        seat: '玩家 {seat} 觀看地圖檔案中的影片{film}',
+        every: '每位玩家觀看地圖檔案中的影片{film}',
+      },
       spawnFish: plural('向區域 {area} 的水中加入 {amount} 條魚'),
       removeFishInArea: '捕光區域 {area} 水中的所有魚',
       setPeopleMaxHitpoints: '將群組 {people}的生命值設為 {hitpoints}，並完全治癒',
@@ -1199,6 +1203,7 @@ export const rules = {
       page: '開場',
       text: '冬天要來了',
       subMap: '山下的洞穴',
+      film: '黎明突襲',
     },
     plan: planVocabulary,
     search: {
@@ -1276,6 +1281,7 @@ export const rules = {
         setRuleVisible: '顯示 隱藏 目標',
         playSound: '聲音 音訊 錄音 語音 檔案 號角',
         playMusic: '音樂 歌曲 配樂 曲目 一遍 循環',
+        playVideo: '短片 片頭 片尾 動畫 觀看',
         removeObject: '開啟 通道 巨石 移除',
         transferGroup: '投靠 背叛',
         setWeather: '天氣 下雨 下雪',

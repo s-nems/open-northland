@@ -1032,6 +1032,10 @@ export const rules = {
         seatOnce: 'gracz {seat} słyszy raz muzykę: {music}, potem wraca jego muzyka',
         everyOnce: 'każdy gracz słyszy raz muzykę: {music}, potem wraca jego muzyka',
       },
+      playVideo: {
+        seat: 'gracz {seat} ogląda film z plików mapy: {film}',
+        every: 'każdy gracz ogląda film z plików mapy: {film}',
+      },
       spawnFish: plural(
         'dodaj {amount} rybę do wody w obszarze {area}',
         'dodaj {amount} ryby do wody w obszarze {area}',
@@ -1423,6 +1427,7 @@ export const rules = {
       page: 'Wstęp',
       text: 'Zima nadchodzi',
       subMap: 'Jaskinia pod górą',
+      film: 'Najazd o świcie',
     },
     plan: planVocabulary,
     search: {
@@ -1502,6 +1507,7 @@ export const rules = {
         setRuleVisible: 'pokaż ukryj cel',
         playSound: 'dźwięk odgłos nagranie głos plik róg',
         playMusic: 'muzyka utwór piosenka ścieżka raz pętla jednorazowo',
+        playVideo: 'wideo filmik klip scenka intro outro oglądanie',
         removeObject: 'otwórz przejście głaz usuń',
         transferGroup: 'przejmij przejęcie zdrada',
         setWeather: 'pogoda deszcz śnieg',

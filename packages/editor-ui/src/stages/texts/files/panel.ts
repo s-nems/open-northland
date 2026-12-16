@@ -41,7 +41,15 @@ import {
 } from './session.js';
 import { createFileSlot, type FileSlotView } from './slot.js';
 import { createFilesTab, type FileRow, type FilesTabView } from './tab.js';
-import { type FileWordsContext, fallbackFileName, fileName, fileSize, sourceText, useText } from './words.js';
+import {
+  type FileWordsContext,
+  fallbackFileName,
+  fileName,
+  fileSize,
+  refusalText,
+  sourceText,
+  useText,
+} from './words.js';
 
 /** A tab of the Texts stage that the files lead to. */
 export type FilesLeadTo = 'map' | 'pages' | 'files';
@@ -146,6 +154,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
               texts: words,
               shell: deps.shell,
             }),
+    filmName(film) {
+      const asset = model.meta.assets.find((each) => each.id === film);
+      return asset === undefined ? film : nameOf(asset);
+    },
   });
   let dialog: EditorDialog | null = null;
   const closed = (): void => {
@@ -236,6 +248,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         slot.land();
       } else if (use.kind === 'music') deps.open('map');
       else if (use.kind === 'rule') deps.openRule(use.subMap, use.rule);
+      else if (use.kind === 'film') tab.focusRow(use.film);
       else deps.openPage({ subMap: use.subMap, page: use.page, asset: row.asset.id, language: use.language });
     },
   });
@@ -383,9 +396,14 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
 
   function remove(row: FileRow): void {
     const index = model.meta.assets.findIndex((asset) => asset.id === row.asset.id);
+    const removed = removeAsset(model, row.asset.id, row.name);
+    if ('refused' in removed) {
+      deps.toast(refusalText(row.name, removed.refused, context(), null));
+      return;
+    }
     const run = (): void => {
       if (media.current === row.asset.id) media.stop();
-      commit(removeAsset(model, row.asset.id, row.name));
+      commit(removed.edit);
       show();
       tab.focusRowAt(index);
     };

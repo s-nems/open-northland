@@ -3,11 +3,12 @@ import { assetReferences, type PageId, type RuleId } from '@open-northland/map-f
 import type { MapContent } from '../model/index.js';
 
 /** A place that shows or plays an asset: the map's menu picture, the music of the main map (`subMap`
- *  null) or a sub-map, a briefing page, a recording in the language it speaks, or a rule that plays a
- *  recording. */
+ *  null) or a sub-map, a film whose poster (`language` null) or subtitles in a language it is, a
+ *  briefing page, a recording in the language it speaks, or a rule that plays a recording or a film. */
 export type AssetUse =
   | { readonly kind: 'mapPicture' }
   | { readonly kind: 'music'; readonly subMap: SubMapId | null }
+  | { readonly kind: 'film'; readonly film: AssetId; readonly language: Language | null }
   | {
       readonly kind: 'rule';
       readonly subMap: SubMapId | null;
@@ -24,11 +25,11 @@ export type AssetUse =
       readonly subMap: SubMapId | null;
       readonly page: PageId;
       readonly label: string;
-      /** The language a recording speaks; null for a picture. */
+      /** The language a recording speaks; null for a picture or a film. */
       readonly language: Language | null;
-      /** Its place, from 1, among the `of` pictures the page shows, in the order the page holds
-       *  them, or among the recordings the page plays in `language`, in the order it plays them; each
-       *  file counted once. */
+      /** Its place, from 1, among the `of` pictures or films the page shows, in the order the page
+       *  holds them, or among the recordings the page plays in `language`, in the order it plays them;
+       *  each file counted once. */
       readonly at: number;
       readonly of: number;
     };
@@ -48,17 +49,19 @@ const PAGE_INDEX_AT = 1;
 /** Where a reference into a script finds its rule: `['folders', <index>, 'rules', <index>, ...]`. */
 const FOLDER_INDEX_AT = 1;
 const RULE_INDEX_AT = 3;
-/** Where a sub-map's music finds its sub-map: `['subMaps', <index>, 'music']`. */
+/** Where a sub-map's music finds its sub-map: `['subMaps', <index>, 'music']`, and a film's poster
+ *  or subtitles their film: `['assets', <index>, 'poster' | 'subtitles', <language>?]`. */
 const SUB_MAP_INDEX_AT = 1;
+const FILM_INDEX_AT = 1;
 /** The field of a rule line that names the music it plays. */
 const MUSIC_FIELD = 'music';
 
 /**
  * The places that use each asset the map names, in the order the format reads them: the menu
- * picture and the music, then the pages of the main map and of each sub-map, then their rules; a rule
- * that plays a recording several times uses it once. A page that shows the same picture in
- * several languages uses it once; a recording is a use per language. An asset nothing names has no
- * entry.
+ * picture and the music, then the films the map lists, which use their posters and subtitles, then
+ * the pages of the main map and of each sub-map, then their rules; a rule that plays a recording or a
+ * film several times uses it once. A page that shows the same picture in several languages uses it
+ * once; a recording is a use per language. An asset nothing names has no entry.
  */
 export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetUse[]> {
   const scopes = [map.main, ...map.subMaps.values()];
@@ -84,7 +87,12 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
       const [field] = path;
       if (field === 'picture') add(id, { kind: 'mapPicture' });
       else if (field === 'listing') add(id, { kind: 'music', subMap: null });
-      else {
+      else if (field === 'assets') {
+        const index = path[FILM_INDEX_AT];
+        const film = typeof index === 'number' ? map.meta.assets[index]?.id : undefined;
+        const language = kind === 'subtitles' ? (path.find(isLanguage) ?? null) : null;
+        if (film !== undefined) add(id, { kind: 'film', film, language });
+      } else {
         const index = path[SUB_MAP_INDEX_AT];
         const subMap = typeof index === 'number' ? map.meta.subMaps[index]?.id : undefined;
         if (subMap !== undefined) add(id, { kind: 'music', subMap });
@@ -123,7 +131,8 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
     const page = typeof index === 'number' ? scope?.briefing.pages[index] : undefined;
     if (scope === undefined || page === undefined) continue;
     const language = kind === 'recording' ? (path.find(isLanguage) ?? null) : null;
-    const place = `${scope.subMap ?? ''}/${page.id}/${language ?? ''}`;
+    // Pictures, films and each language's recordings are counted apart.
+    const place = `${scope.subMap ?? ''}/${page.id}/${kind}/${language ?? ''}`;
     if (seen.has(`${id}/${place}`)) continue;
     seen.add(`${id}/${place}`);
     const together = shown.get(place) ?? [];

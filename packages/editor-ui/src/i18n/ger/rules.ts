@@ -1022,6 +1022,10 @@ export const rules = {
         seatOnce: 'Spieler {seat} hört einmal die Musik {music}, danach wieder seine Musik',
         everyOnce: 'jeder Spieler hört einmal die Musik {music}, danach wieder seine Musik',
       },
+      playVideo: {
+        seat: 'Spieler {seat} sieht den Film {film} aus den Dateien der Karte',
+        every: 'jeder Spieler sieht den Film {film} aus den Dateien der Karte',
+      },
       spawnFish: plural(
         'setze {amount} Fisch ins Wasser im Gebiet {area}',
         'setze {amount} Fische ins Wasser im Gebiet {area}',
@@ -1412,6 +1416,7 @@ export const rules = {
       page: 'Einleitung',
       text: 'Der Winter kommt',
       subMap: 'Höhle unter dem Berg',
+      film: 'Überfall im Morgengrauen',
     },
     plan: planVocabulary,
     search: {
@@ -1489,6 +1494,7 @@ export const rules = {
         setRuleVisible: 'zeigen verbergen Ziel',
         playSound: 'Geräusch Klang Ton Aufnahme Stimme Datei Horn',
         playMusic: 'Musik Lied Soundtrack Stück einmal Schleife',
+        playVideo: 'Video Clip Filmsequenz Intro Outro ansehen',
         removeObject: 'Weg öffnen Felsen Durchgang entfernen',
         transferGroup: 'übernehmen Verrat',
         setWeather: 'Wetter Regen Schnee',

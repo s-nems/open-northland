@@ -25,6 +25,9 @@ export const mapFile = {
       'Il file non è stato salvato: manca una registrazione ({language}) della pagina di briefing «{page}».',
     unusedPicture: "Il file non è stato salvato: manca un'immagine elencata dalla mappa.",
     unusedRecording: 'Il file non è stato salvato: manca una registrazione elencata dalla mappa.',
+    film: 'Il file non è stato salvato: manca un filmato della pagina di briefing «{page}».',
+    unusedFilm: 'Il file non è stato salvato: manca un filmato elencato dalla mappa.',
+    unusedSubtitles: 'Il file non è stato salvato: mancano dei sottotitoli elencati dalla mappa.',
     fix: 'Aggiungilo di nuovo o rimuovilo in «{stage}», nella scheda «{tab}».',
   },
   loadTip:

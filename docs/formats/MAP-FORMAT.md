@@ -27,9 +27,9 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
-counter's `values` and `option`, numbers read from the map ("Numbers read from the map") and places
-that move ("Places that move"); its step changes the headers alone. The editor writes exactly what
-the game reads.
+counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
+move ("Places that move"), films and subtitles ("Assets") with the page's `film` block and the
+`playVideo` line; its step changes the headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -115,7 +115,7 @@ height 0, no overlay.
 | `.texts.json` | texts: every text the player reads, per language |
 | `.briefing.json` | briefing: mission book pages |
 | `.sub-<subMapId>.terrain.json`, `.script.json`, `.texts.json`, `.briefing.json` | one sub-map's four documents |
-| `.asset-<assetId>.png`, `.webp`, `.ogg` | a picture or recording ("Assets") |
+| `.asset-<assetId>.png`, `.webp`, `.ogg`, `.webm`, `.vtt` | a picture, recording, film or subtitles ("Assets") |
 | `.editor.json` | optional editor document, outside the format ("Editor document") |
 
 - Required, even when empty: the five main documents and each listed sub-map's four.
@@ -693,8 +693,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
   `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
-  `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople` and
-  `setPeopleFrostBlows` stands for an original goal or result
+  `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
+  `setPeopleFrostBlows` and `playVideo` stands for an original goal or result
   (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
@@ -772,6 +772,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `overlay` | 0..9 (`HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1`): the slot number of the house graphic's `gfxoverlaylandscape` lines in the pack, a key the pack owns as it owns a slug | |
 | `sound` | a name of `LOGIC_SOUND_NAMES` (`packages/data/src/missions/sounds.ts`): the tail of a `logicdefines.inc` sound define in camelCase, `'horn'` for `..._HORN`; or `{ recording }`, an asset id of an `audio/ogg` asset of the map ("Assets") | its code, 1..119; a recording its place, from 0, among the map's recordings in `meta.assets` order (`recordingIds`), as the parameter `recording` in place of the code |
 | `music` | a name of `MAP_MUSIC_NAMES`, as `listing.music`; `{ recording }`, an `audio/ogg` asset of the map; or `'mapMusic'`, the music the map or sub-map lists | `{ kind: 'piece', music }`, `{ kind: 'recording', recording }` by its place as a sound's, or `{ kind: 'listed' }` |
+| `mapFilm` | an asset id of a `video/webm` asset of the map ("Assets"); a campaign's film is `film` | its place, from 0, among the map's films in `meta.assets` order (`filmIds`) |
 | `uiControl` | a name of `UI_CONTROLS` (`packages/data/src/missions/ui-controls.ts`): a button of the beam, a tool of the construction window, the orders medallion of the settler or group panel or an order of the ring | the name |
 | `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |
 | `chestType` | a name of the chest table (`CHEST_TYPES`), as a terrain chest's `contents` | its number |
@@ -845,6 +846,7 @@ Fields with a meaning their name does not give:
 | `endMapWithFilm` | `film` | number of the campaign's film it ends with |
 | `playSound` | `sound`, `seat`, `point` | the logic sound the pack's sound bank plays a group of clips for, or a recording of the map; who hears it, absent `'every'`; `'everywhere'` plays it with no place ("Rule semantics" 29) |
 | `playMusic` | `play` | the music plays from then on, or one pass before the music heard before plays on; absent is `'loop'` ("Rule semantics" 29) |
+| `playVideo` | `seat`, `film` | who watches, or `'every'`; the map's film they watch with its subtitles ("Rule semantics" 11) |
 | `setBuildingOverlay` | `overlay` | the house's overlay slot |
 | info line actions | `secondNumber` | what the text's second `%d` prints ("Rule semantics" 16) |
 
@@ -895,8 +897,8 @@ MISSIONS.md's goal and result tables give.
     is neither true nor false, with `not` too. A rule fires only when its known conditions decide
     `require` regardless: one known true condition fires `any`; one unknown holds back `all` or
     `none`. `ruleLastHeld` stays unknown.
-11. **What ends a pass.** `showPage` ends the pass after its rule's remaining actions, whichever seat
-    it shows its page to. The page opens for that seat alone, or for every seat, and joins the pages
+11. **What ends a pass.** `showPage` and `playVideo` end the pass after their rule's remaining actions,
+    whichever seat they address. A page opens for that seat alone, or for every seat, and joins the pages
     its mission book keeps; with `current` the book of that seat opens on it from then on, a page for
     every seat taking the seats' own away. A viewer of no seat reads every seat's pages.
     `switchOffAllRules` switches every rule off, its own included; its remaining actions still run.
@@ -1229,6 +1231,7 @@ A **layout** lists blocks in book order; their words live in the texts document.
 | `title`, `body` | `text`, `align?`, `color?` | a `body` is prose whatever it starts with |
 | `speech` | `speaker`, `text` | under the speaker's name; under none while that text is empty |
 | `voice` | `assets` | language record of asset ids, at least one |
+| `film` | `asset` | a film of the map, shown as its poster; the reader may open the film |
 | `blank` | `lines` | 1..20 |
 | `view` | `shows` | a live view |
 
@@ -1259,20 +1262,27 @@ too. A page with no language stands for one a converted script names and its fol
 
 ## Assets
 
-An asset (`meta.assets[]`, `assets.ts`) is `{ id, type, bytes, width?, height?, label? }`: `id` the
-first 16 hex digits of the SHA-256 of the stored bytes; `bytes` the file length; `width`, `height`
-1..1024 px, exactly on pictures; `label` an optional author name (1..256 characters), which the
+An asset (`meta.assets[]`, `assets.ts`) is `{ id, type, bytes, width?, height?, poster?, subtitles?,
+label? }`: `id` the first 16 hex digits of the SHA-256 of the stored bytes; `bytes` the file length;
+`width`, `height` 1..1024 px, exactly on pictures; `poster`, exactly on a film, the picture asset
+shown in its place until it plays; `subtitles`, only on a film, a language record of `text/vtt`
+asset ids, absent when it has none; `label` an optional author name (1..256 characters), which the
 player never sees. Equal bytes are one asset.
 
 | `type` | Format | Cap |
 | --- | --- | --- |
 | `image/png`, `image/webp` | PNG or still WebP (RFC 9649, lossy or lossless); every picture slot takes both | 2 MiB, 1024 px a side |
 | `audio/ogg` | Ogg Opus, mono or stereo (channel mapping family 0), 48 kHz, in one of two profiles (`RECORDING_PROFILES`): a voice mono at 32 kbit/s, music stereo at 96 kbit/s | 6 MiB; a mono recording at most about 393 s, the voice profile's 1.5 MiB at its rate, a stereo one about 524 s |
-| per map | | 512 assets, 24 MiB; the largest corpus map needs 18.98 MiB |
+| `video/webm` | WebM of one VP9 profile 0 picture track, at most 854 × 480 px, and at most one Opus sound track at 48 kHz, mono or stereo, with Cues (`packages/formats/src/video/webm.ts`) | 32 MiB |
+| `text/vtt` | WebVTT subtitles, opening with `WEBVTT` | 256 KiB |
+| per map | | 512 assets; 24 MiB of every asset but films, the largest corpus map needing 18.98 MiB, and 64 MiB of films beside them |
 
-- `meta.picture`, `listing.music`, a sub-map's `music`, a page's `picture` and `voice` blocks and the
-  `sound` and `music` fields of rule lines reference assets. An unreferenced asset
-  warns (`meta.unreferencedAsset`); the editor drops it on save. "Validation" stage 9 checks the files.
+- `meta.picture`, `listing.music`, a sub-map's `music`, a film's `poster` and `subtitles`, a page's
+  `picture`, `voice` and `film` blocks and the `sound`, `music` and `mapFilm` fields of rule lines
+  reference assets. An unreferenced asset warns (`meta.unreferencedAsset`); a film names its poster
+  and subtitles, so only the film warns while nothing plays it. The editor drops it on save; its
+  removal of unused files repeats until none is left, so a film takes along the poster and subtitles
+  nothing else uses. "Validation" stage 9 checks the files.
 - A room sends a joiner the main map's five documents and assets in one gzip envelope within the
   32 MiB relay limit ([NETWORK.md](../NETWORK.md#maps)). Sub-map documents never travel: sub-maps are
   single-player only. If the whole does not fit, the documents go alone and the joiner plays without
@@ -1380,6 +1390,7 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    | `lookAt` | `[1000, hx, hy]` |
    | `lookAtGroup` of number `n` | `[1001 \| 1002 \| 1003, n, 0]` for people, vehicles, buildings |
    | view: node, person, portrait, `empty` | user icon `[1, hx, hy, 0]`, `[2, n, 0, 0]`, `[0, n, 0, 0]`, `[36, 25, 0, 0]` |
+   | `film` | its poster's picture block with `film`, the film's asset id; none for a film the map lacks |
 
 Lowering refuses (`ScriptNotLowered`) with a reason and path: an empty field, an id naming nothing, an
 id used twice, a name without content record, a person or monster the pack plays as no job (the same
@@ -1401,7 +1412,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. A person, vehicle, ban or figure that names no `tribe` stands on a seat `seats` lists (`references.noSeatTribe`), and one that names a tribe names another than its seat's, a hero excepted (`references.ownTribeNamed`). A family, a home, a work place and a crew name persons, never a monster. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). A person or figure whose names exist is checked as one: a tribe that is a monster's or an animal's (`contentNames.notAPeople`), none named on a seat whose tribe is no people (`contentNames.noOwnPeople`), an identity his people has no job for or a weapon it fights as no class, and an identity or a banned profession no job plays (`contentNames.unofferedFigure`, once per identity). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `replacePeopleWeapon` good that is no weapon (`contentNames.notWeapon`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked. The rules of what a person may hold and be (`unfitEquipment`, `unfitBody`, `notEquipment`, `notWeapon`) are the game's; a holder of the names without them (the asset pipeline) leaves those checks out |
 | 8. Fit | units on the lattice; an editor page's text at most 4096 paragraphs per language; a `lobby` only on the main script of a map listed for multiplayer (`fit.lobbyOffMultiplayer`); no weapon on a line that permits, discovers or asks of a profession (`fit.armedProfessionLine`) |
-| 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
+| 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern, EBML header, `WEBVTT`). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit, never dies (`neverDies`), or is made a unit or handed one by an action of a rule the game plays (`spawn*`, `transfer*`) |
 
 - A refused map does not play: the game lists it greyed out with the first reason; the editor opens it

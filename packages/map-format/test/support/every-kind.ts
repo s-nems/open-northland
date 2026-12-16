@@ -9,8 +9,9 @@ import { type CorpusMap, corpusLines, headerOf, storedAsset, terrainOf } from '.
 
 /**
  * Every Kind: a map made by a generator that holds every kind of rule line, each field filled, every
- * named form a field takes used at least once, the first sixteen seat colours and a WebP picture. Its
- * rules, one kind to a rule named after it, are written by hand in the corpus's `corpus-lines.json`.
+ * named form a field takes used at least once, the first sixteen seat colours, a WebP picture and a
+ * film with its poster and subtitles. Its rules, one kind to a rule named after it, are written by
+ * hand in the corpus's `corpus-lines.json`.
  */
 const MAP = '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37';
 const header = headerOf(MAP);
@@ -30,6 +31,11 @@ const SAMPLE_RANGE = 3;
 const picture = storedAsset(MAP, 'fc25a5eaae747296', 'image/webp');
 /** The recording the map's music and its sound and music lines play. */
 const recording = storedAsset(MAP, '9f6a6127fd36cf91', 'audio/ogg');
+/** The film a page and a line play, two seconds of a 64 x 36 picture with sound, whose poster is the
+ *  map's picture; and its English subtitles and French ones, a language a later release may add. */
+const film = storedAsset(MAP, '314275f776cfa845', 'video/webm');
+const subtitles = storedAsset(MAP, 'e89aaa75b00cc9d2', 'text/vtt');
+const frenchSubtitles = storedAsset(MAP, '8015bf18f8c0b046', 'text/vtt');
 
 const { everyKind } = corpusLines();
 /** A rule that plays every sound a line can name, so each name stands in the corpus. */
@@ -362,6 +368,16 @@ const meta = {
       label: 'Herb',
     },
     { id: recording.id, type: 'audio/ogg', bytes: recording.bytes.length },
+    {
+      id: film.id,
+      type: 'video/webm',
+      bytes: film.bytes.length,
+      poster: picture.id,
+      subtitles: { eng: subtitles.id, fra: frenchSubtitles.id },
+      label: 'Fjord',
+    },
+    { id: subtitles.id, type: 'text/vtt', bytes: subtitles.bytes.length, label: 'Fjord (eng)' },
+    { id: frenchSubtitles.id, type: 'text/vtt', bytes: frenchSubtitles.bytes.length },
   ],
 };
 
@@ -388,6 +404,7 @@ export const EVERY_KIND: CorpusMap = {
             { kind: 'view', shows: { kind: 'node', hx: 2, hy: 2 } },
             { kind: 'view', shows: { kind: 'person', group: 'gp1' } },
             { kind: 'view', shows: { kind: 'portrait', group: 'gp1' } },
+            { kind: 'film', asset: film.id },
           ],
         },
         {
@@ -399,5 +416,5 @@ export const EVERY_KIND: CorpusMap = {
     },
   },
   subMaps: new Map(),
-  assets: [picture, recording],
+  assets: [picture, recording, film, subtitles, frenchSubtitles],
 };

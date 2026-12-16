@@ -2,13 +2,13 @@ import { refusalText } from '@open-northland/content/map/refusal-text';
 import type { Language } from '@open-northland/data';
 import type { AssetUse } from '@open-northland/editor/assets';
 import { formatMessage } from '@open-northland/i18n';
-import { type Asset, isPictureType } from '@open-northland/map-format';
+import { type Asset, assetKindOf } from '@open-northland/map-format';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import { type EditorMessages, joinSentences } from '../i18n/index.js';
 import type { ImportFailure } from '../library/protocol.js';
 import { mibText } from '../shell/top/save-view.js';
 
-/** A picture or recording the map lists whose file is missing, and the first place that uses it;
+/** A file the map lists whose bytes are missing, and the first place that uses it;
  *  null for a file nothing uses. A file this build writes always passes its own import, which
  *  refuses a map without such a file, so the file is not written. */
 export interface MissingFile {
@@ -22,30 +22,41 @@ export type ZipExport =
   | { readonly kind: 'missing'; readonly file: MissingFile }
   | { readonly kind: 'failed' };
 
-/** Why a map's file was not written for want of a picture or recording, naming it by where the map
- *  shows or plays it, and where the author puts it back. */
+/** Why a map's file was not written for want of a file it lists, naming it by where the map shows
+ *  or plays it, and where the author puts it back. */
 export function missingFileText(
   file: MissingFile,
   words: EditorMessages,
   languageNames: Readonly<Record<Language, string>>,
 ): string {
-  const missing = words.mapFile.missing;
-  const picture = isPictureType(file.type);
-  const { use } = file;
-  const said =
-    use === null
-      ? picture
-        ? missing.unusedPicture
-        : missing.unusedRecording
-      : use.kind === 'mapPicture'
-        ? missing.mapPicture
-        : use.kind === 'music' || use.kind === 'rule'
-          ? missing.unusedRecording
-          : use.language === null
-            ? formatMessage(missing.picture, { page: use.label })
-            : formatMessage(missing.recording, { page: use.label, language: languageNames[use.language] });
-  const fix = formatMessage(missing.fix, { stage: words.texts.name, tab: words.texts.tabs.files });
-  return joinSentences(words.shell, [said, fix]);
+  const fix = formatMessage(words.mapFile.missing.fix, {
+    stage: words.texts.name,
+    tab: words.texts.tabs.files,
+  });
+  return joinSentences(words.shell, [missingText(file, words.mapFile.missing, languageNames), fix]);
+}
+
+/** The missing file by the place that uses it: the menu picture, a briefing page, else its kind. */
+function missingText(
+  { type, use }: MissingFile,
+  missing: EditorMessages['mapFile']['missing'],
+  languageNames: Readonly<Record<Language, string>>,
+): string {
+  const kind = assetKindOf(type);
+  if (use?.kind === 'mapPicture') return missing.mapPicture;
+  if (use?.kind !== 'page') {
+    const unused = {
+      picture: missing.unusedPicture,
+      recording: missing.unusedRecording,
+      film: missing.unusedFilm,
+      subtitles: missing.unusedSubtitles,
+    };
+    return unused[kind];
+  }
+  if (kind === 'film') return formatMessage(missing.film, { page: use.label });
+  return use.language === null
+    ? formatMessage(missing.picture, { page: use.label })
+    : formatMessage(missing.recording, { page: use.label, language: languageNames[use.language] });
 }
 
 /** Why the library took no map from a file, in one plain sentence: what is wrong with the file, as the

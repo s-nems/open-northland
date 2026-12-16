@@ -58,6 +58,28 @@
       "id": "9f6a6127fd36cf91",
       "type": "audio/ogg",
       "bytes": 621
+    },
+    {
+      "id": "314275f776cfa845",
+      "type": "video/webm",
+      "bytes": 434,
+      "poster": "fc25a5eaae747296",
+      "subtitles": {
+        "eng": "e89aaa75b00cc9d2",
+        "fra": "8015bf18f8c0b046"
+      },
+      "label": "Fjord"
+    },
+    {
+      "id": "e89aaa75b00cc9d2",
+      "type": "text/vtt",
+      "bytes": 59,
+      "label": "Fjord (eng)"
+    },
+    {
+      "id": "8015bf18f8c0b046",
+      "type": "text/vtt",
+      "bytes": 59
     }
   ]
 }

@@ -3,13 +3,15 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   type AssetKind,
+  type AssetShare,
   assetKindOf,
+  assetShareOf,
   type BriefingDocument,
   type ConvertedBlock,
   clipText,
   isPictureAsset,
+  MAP_SHARE_BYTES,
   MAX_LABEL_CHARS,
-  MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   type MapMusicChoice,
   type MetaDocument,
@@ -17,6 +19,7 @@ import {
   type PageBlock,
   RESULT_FIELDS,
   type ScriptDocument,
+  shareBytes,
 } from '@open-northland/map-format';
 import type { DocumentEdit, DocumentSwap } from '../history/index.js';
 import type { CatalogueText, EditableMeta, MapContent } from '../model/index.js';
@@ -51,8 +54,9 @@ function assetStep(step: AssetStep, params: CatalogueText['params']): CatalogueT
   return { key: `texts.steps.${step}`, params };
 }
 
-/** Why a file does not enter the map: one file over its type's cap, a map at the count cap, a map
- *  whose files would hold more than the byte cap, or a file of the other type than its place takes. */
+/** Why a file does not enter or leave the map: one file over its type's cap, a map at the count cap,
+ *  a map whose files of the file's share would hold more than the share's byte cap, a file of another
+ *  kind than its place takes, or the poster of film `film`, which stays while the film does. */
 export type AssetRefusal =
   | {
       readonly kind: 'fileTooLarge';
@@ -62,7 +66,8 @@ export type AssetRefusal =
     }
   | { readonly kind: 'full'; readonly max: number }
   | { readonly kind: 'budget'; readonly used: number; readonly bytes: number; readonly max: number }
-  | { readonly kind: 'otherType'; readonly expected: AssetKind };
+  | { readonly kind: 'otherType'; readonly expected: AssetKind }
+  | { readonly kind: 'poster'; readonly film: AssetId };
 
 export type AssetEditResult = { readonly edit: DocumentEdit } | { readonly refused: AssetRefusal };
 
@@ -115,15 +120,19 @@ export function assetAt(map: MapContent, place: AssetPlace): AssetId | null {
 /** The parts of the map model an edit of the map's files touches. */
 const ASSET_PARTS = ['assets'] as const;
 
-/** How many files the map holds and their bytes together, against the format's caps. */
-export function assetBudget(meta: MetaDocument): {
+/** How many files the map holds, and the bytes of those of `share` together, against the format's
+ *  caps; by default the share every file but a film counts against. */
+export function assetBudget(
+  meta: MetaDocument,
+  share: AssetShare = 'files',
+): {
   readonly count: number;
   readonly bytes: number;
   readonly maxCount: number;
   readonly maxBytes: number;
 } {
-  const bytes = meta.assets.reduce((total, asset) => total + asset.bytes, 0);
-  return { count: meta.assets.length, bytes, maxCount: MAX_MAP_ASSETS, maxBytes: MAX_MAP_ASSET_BYTES };
+  const bytes = shareBytes(meta.assets, share);
+  return { count: meta.assets.length, bytes, maxCount: MAX_MAP_ASSETS, maxBytes: MAP_SHARE_BYTES[share] };
 }
 
 /**
@@ -142,7 +151,7 @@ export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name:
   const base = map.meta;
   const listed = base.assets.some((each) => each.id === asset.id);
   if (!listed) {
-    const budget = assetBudget(base);
+    const budget = assetBudget(base, assetShareOf(asset.type));
     if (budget.count >= budget.maxCount) return { refused: { kind: 'full', max: budget.maxCount } };
     if (budget.bytes + asset.bytes > budget.maxBytes) {
       return { refused: { kind: 'budget', used: budget.bytes, bytes: asset.bytes, max: budget.maxBytes } };
@@ -216,20 +225,29 @@ function withMusic(meta: EditableMeta, subMap: SubMapId | null, music: MapMusicC
   return { ...meta, subMaps: meta.subMaps.map((each) => (each.id === subMap ? write(each) : each)) };
 }
 
-/** The map without its file `id`, named `name`: every place that used it is left empty. */
-export function removeAsset(map: MapContent, id: AssetId, name: string): DocumentEdit {
+/** The map without its file `id`, named `name`: every place that used it is left empty, and a film
+ *  loses its subtitles in the languages the file gave. Refused for the poster of a film the map lists,
+ *  which no film is without. */
+export function removeAsset(map: MapContent, id: AssetId, name: string): AssetEditResult {
+  const film = map.meta.assets.find((asset) => asset.type === 'video/webm' && asset.poster === id);
+  if (film !== undefined && film.id !== id) return { refused: { kind: 'poster', film: film.id } };
   const meta = metaWith(map.meta, id, null);
   const swaps = [metaSwap(map.meta, meta), ...briefingSwaps(map, id, null), ...scriptSwaps(map, id, null)];
-  return assetEdit(assetStep('removeFile', { name }), swaps);
+  return { edit: assetEdit(assetStep('removeFile', { name }), swaps) };
 }
 
-/** The map without the files nothing uses. */
+/** The map without the files nothing uses, again until each left is used: a film nothing plays goes,
+ *  and with it its poster and subtitles where nothing else uses them. */
 export function removeUnusedAssets(map: MapContent): DocumentEdit {
   const base = map.meta;
-  const used = assetUses(map);
-  const assets = base.assets.filter((asset) => used.has(asset.id));
-  const next = assets.length === base.assets.length ? base : { ...base, assets };
-  const count = base.assets.length - assets.length;
+  let next = base;
+  for (;;) {
+    const used = assetUses({ ...map, meta: next });
+    const assets = next.assets.filter((asset) => used.has(asset.id));
+    if (assets.length === next.assets.length) break;
+    next = { ...next, assets };
+  }
+  const count = base.assets.length - next.assets.length;
   return assetEdit(assetStep('removeUnused', { count }), [metaSwap(base, next)]);
 }
 
@@ -271,7 +289,7 @@ export function replaceAsset(map: MapContent, old: AssetId, asset: Asset, name: 
   const step = assetStep('replaceFile', { name });
   if (asset.id === old) return { edit: assetEdit(step, []) };
   const listed = base.assets.some((each) => each.id === asset.id);
-  const budget = assetBudget(base);
+  const budget = assetBudget(base, assetShareOf(asset.type));
   const used = budget.bytes - replaced.bytes;
   if (!listed && used + asset.bytes > budget.maxBytes) {
     return { refused: { kind: 'budget', used, bytes: asset.bytes, max: budget.maxBytes } };
@@ -296,14 +314,18 @@ function metaSwap(base: EditableMeta, next: EditableMeta): DocumentSwap {
 }
 
 /** `meta` with its file `id` taken out of the list, or put back as `asset` in its place, gone from
- *  the menu picture, and from the music it played, which plays `music` instead, else the standard. */
+ *  the menu picture, from the music it played, which plays `music` instead, else the standard, and from
+ *  the films it is the poster or subtitles of, which name `music` instead, a film's subtitles else
+ *  left out in its languages. */
 function metaWith(
   meta: EditableMeta,
   id: AssetId,
   asset: Asset | null,
   music: AssetId | null = null,
 ): EditableMeta {
-  const assets = meta.assets.flatMap((each) => (each.id !== id ? [each] : asset === null ? [] : [asset]));
+  const assets = meta.assets.flatMap((each) =>
+    each.id !== id ? [filmWith(each, id, music)] : asset === null ? [] : [asset],
+  );
   const { picture: _, ...rest } = meta;
   let next: EditableMeta = meta.picture === id ? { ...rest, assets } : { ...meta, assets };
   const played = music === null ? null : { recording: music };
@@ -314,13 +336,28 @@ function metaWith(
   return next;
 }
 
+/** `asset` naming `to` where it is a film whose poster or subtitles are `from`, its subtitles left out
+ *  in those languages without `to`; any other asset as it is. A film keeps a poster: no `to` leaves
+ *  the one it has. */
+function filmWith(asset: Asset, from: AssetId, to: AssetId | null): Asset {
+  if (asset.type !== 'video/webm') return asset;
+  const poster = asset.poster === from && to !== null ? to : asset.poster;
+  const named = asset.subtitles === undefined ? null : recordWith(asset.subtitles, from, to);
+  if (poster === asset.poster && named === null) return asset;
+  const { subtitles: _, ...rest } = asset;
+  const subtitles = named ?? asset.subtitles;
+  return subtitles === undefined || Object.keys(subtitles).length === 0
+    ? { ...rest, poster }
+    : { ...rest, poster, subtitles };
+}
+
 /** The recording a stored music or sound choice names, else null. */
 function recordingOf(value: unknown): unknown {
   return typeof value === 'object' && value !== null && 'recording' in value ? value.recording : null;
 }
 
-/** The swaps of every script whose rule lines play recording `from`, playing `to` there instead or
- *  left unfilled. */
+/** The swaps of every script whose rule lines play recording or film `from`, playing `to` there instead
+ *  or left unfilled. */
 function scriptSwaps(map: MapContent, from: AssetId, to: AssetId | null): DocumentSwap[] {
   const swaps: DocumentSwap[] = [];
   for (const { subMap, script } of [map.main, ...map.subMaps.values()]) {
@@ -339,11 +376,15 @@ function scriptWith(script: ScriptDocument, from: AssetId, to: AssetId | null): 
         let next = stored;
         for (const field of RESULT_FIELDS[line.kind]) {
           const value = stored[field.name];
+          if (field.value === 'mapFilm') {
+            if (value === from) next = { ...next, [field.name]: to };
+            continue;
+          }
           const played = field.value === 'music' || field.value === 'sound' ? recordingOf(value) : null;
           if (played !== from) continue;
           next = { ...next, [field.name]: to === null ? null : { recording: to } };
         }
-        // A field keeps the kind of value its line's schema gives it, a recording or none.
+        // A field keeps the kind of value its line's schema gives it, a recording, a film or none.
         return next === stored ? line : (next as typeof line);
       });
       if (actions.every((line, at) => line === rule.actions[at])) return rule;
@@ -371,15 +412,15 @@ function briefingWith(briefing: BriefingDocument, from: AssetId, to: Asset | nul
   return pages.every((page, at) => page === briefing.pages[at]) ? briefing : { ...briefing, pages };
 }
 
-/** `page` naming `to` where it named `from`. Without `to` a picture block leaves, and so does an
- *  editor page's recording with its language, the block once left with none, which the format
+/** `page` naming `to` where it named `from`. Without `to` a picture or film block leaves, and so does
+ *  an editor page's recording with its language, the block once left with none, which the format
  *  refuses; a converted page's voice stays without a recording. The same page when it never named
  *  `from`. */
 function pageWith(page: Page, from: AssetId, to: Asset | null): Page {
   if ('layout' in page) {
     let changed = false;
     const layout = page.layout.flatMap((block): PageBlock[] => {
-      if (block.kind === 'picture' && block.asset === from) {
+      if ((block.kind === 'picture' || block.kind === 'film') && block.asset === from) {
         changed = true;
         return to === null ? [] : [{ ...block, asset: to.id }];
       }

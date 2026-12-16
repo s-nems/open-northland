@@ -1065,6 +1065,10 @@ export const rules = {
         seatOnce: 'игрок {seat} один раз слышит музыку {music}, затем снова свою музыку',
         everyOnce: 'каждый игрок один раз слышит музыку {music}, затем снова свою музыку',
       },
+      playVideo: {
+        seat: 'игрок {seat} смотрит видеоролик {film} из файлов карты',
+        every: 'каждый игрок смотрит видеоролик {film} из файлов карты',
+      },
       spawnFish: plural(
         'добавь {amount} рыбу в воду в области {area}',
         'добавь {amount} рыбы в воду в области {area}',
@@ -1452,6 +1456,7 @@ export const rules = {
       page: 'Вступление',
       text: 'Зима близко',
       subMap: 'Пещера под горой',
+      film: 'Набег на рассвете',
     },
     plan: planVocabulary,
     search: {
@@ -1529,6 +1534,7 @@ export const rules = {
         setRuleVisible: 'показать скрыть цель',
         playSound: 'звук аудио запись голос файл рог',
         playMusic: 'музыка песня саундтрек трек раз круг',
+        playVideo: 'видео клип ролик интро концовка смотреть',
         removeObject: 'открыть проход валун камень убрать',
         transferGroup: 'переход измена',
         setWeather: 'погода дождь снег',

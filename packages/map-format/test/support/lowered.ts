@@ -1,6 +1,6 @@
 import type { Language, TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import { buildingLooks, contentJoins } from '@open-northland/data';
-import { recordingIds } from '../../src/assets.js';
+import { filmIds, recordingIds } from '../../src/assets.js';
 import { groundTable } from '../../src/derive/ground.js';
 import type { MapDocuments, MapScope } from '../../src/files.js';
 import type { LoweringRows } from '../../src/lower/names.js';
@@ -63,11 +63,11 @@ function loweredScope(scope: MapScope, { meta, main: mainScope }: MapDocuments) 
   const multiplayer = main && listedForMultiplayer(meta.listing.types);
   let script: unknown;
   try {
-    const recordings = recordingIds(meta.assets);
     script = lowerScript(scope.script, CORPUS_ROWS, {
       texts: scope.texts.texts,
       subMaps,
-      recordings,
+      recordings: recordingIds(meta.assets),
+      films: filmIds(meta.assets),
       multiplayer,
       sharedCounters: mainScope.script.sharedCounters ?? [],
     });

@@ -82,6 +82,15 @@ it('shows a WebP picture from its own file, on an editor page and on a converted
   expect(pictures.url(`${ASSET}.webp`)).toBe(`/maps/wyspa.asset-${ASSET}.webp`);
 });
 
+it('shows a film block`s poster from the map`s served picture', async () => {
+  const film = { id: OTHER, type: 'video/webm', bytes: 1, poster: ASSET } as const;
+  const briefing = briefingDocument('wyspa', [
+    { id: 'pg1', label: 'Strona 1', layout: [{ kind: 'film', asset: OTHER }] },
+  ]);
+  const pictures = await mapBriefingPictures(briefing, [film, listed(ASSET, 'image/png')], shippedSource());
+  expect(pictures.url(`${ASSET}.png`)).toBe(`/maps/wyspa.asset-${ASSET}.png`);
+});
+
 it('shows no page picture for a copy without a store, as a room guest holds, and still the history book`s', async () => {
   const briefing = briefingDocument('wyspa', [
     { id: 'pg0', label: 'Strona 0', converted: { pol: [picture(OTHER)] } },

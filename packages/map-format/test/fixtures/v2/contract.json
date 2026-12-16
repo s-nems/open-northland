@@ -77,6 +77,9 @@
       "assets[type=audio/ogg].label": "none",
       "assets[type=image/png].label": "none",
       "assets[type=image/webp].label": "none",
+      "assets[type=text/vtt].label": "none",
+      "assets[type=video/webm].label": "none",
+      "assets[type=video/webm].subtitles": "none",
       "author": "none",
       "checkedAgainst": "none",
       "description": "none",
@@ -411,7 +414,9 @@
     "assets": {
       "audio/ogg": ".ogg",
       "image/png": ".png",
-      "image/webp": ".webp"
+      "image/webp": ".webp",
+      "text/vtt": ".vtt",
+      "video/webm": ".webm"
     },
     "documents": {
       "briefing": ".briefing.json",
@@ -535,6 +540,7 @@
       "placeObject": ["point: point", "object: landscape", "size: landscapeSize", "force: flag"],
       "playMusic": ["seat: everySeat", "music: music", "play: musicPlay = \"loop\""],
       "playSound": ["sound: sound", "point: pointOrEverywhere", "seat: everySeat = \"every\""],
+      "playVideo": ["seat: everySeat", "film: mapFilm"],
       "regroupVehicles": ["vehicles: vehicles", "into: newVehicles"],
       "removeFishInArea": ["area: area"],
       "removeGoodsInArea": ["good: good", "amount: sourcedCount", "area: area", "housesFirst: flag", "seat: seat"],

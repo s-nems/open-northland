@@ -130,6 +130,7 @@ export type SlotPick =
         | 'age'
         | 'sound'
         | 'music'
+        | 'mapFilm'
         | 'uiControl'
         | 'effect'
         | 'house'
@@ -263,6 +264,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'age' };
     case 'sound':
     case 'music':
+    case 'mapFilm':
     case 'uiControl':
     case 'effect':
       return { kind: field.value };

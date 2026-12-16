@@ -414,6 +414,7 @@ function blockTexts(block: PageBlock): readonly TextId[] {
     case 'speech':
       return [block.speaker, block.text];
     case 'picture':
+    case 'film':
     case 'voice':
     case 'blank':
     case 'view':
@@ -444,6 +445,8 @@ function blockText(block: PageBlock, context: ThingContext): string {
       return `speech by ${words(block.speaker)}: ${words(block.text)}`;
     case 'picture':
       return `picture ${block.asset}`;
+    case 'film':
+      return `film ${block.asset}`;
     case 'voice':
       return `voice in ${Object.keys(block.assets).join(', ')}`;
     case 'blank':

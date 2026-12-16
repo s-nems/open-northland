@@ -288,6 +288,8 @@ export const LINE_VALUES = {
   uiControl: z.enum(UI_CONTROLS),
   /** An effect applied to living bodies by a rule. */
   effect: z.enum(SCRIPT_EFFECTS),
+  /** A film of the map's own assets. */
+  mapFilm: AssetId,
   /** A film of the map's campaign, by its number. */
   film: z
     .number()
@@ -854,6 +856,7 @@ const OWN_RESULT_FIELDS = {
     { field: 'lootless', value: 'flag', into: 'lootless' },
   ],
   SetDarkness: [{ field: 'darknessPct', value: 'darkness', into: 'darknessPct' }],
+  PlayVideo: [OWN_EVERY_SEAT, { field: 'film', value: 'mapFilm', into: 'film' }],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;

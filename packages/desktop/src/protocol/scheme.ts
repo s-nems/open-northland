@@ -25,6 +25,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.webm': 'video/webm',
   '.wasm': 'application/wasm',
   '.srt': 'application/x-subrip',
+  '.vtt': 'text/vtt',
   '.map': 'application/json',
   '.woff2': 'font/woff2',
 };

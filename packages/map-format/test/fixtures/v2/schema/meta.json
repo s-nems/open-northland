@@ -449,10 +449,71 @@
             },
             "required": ["id", "type", "bytes"],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "type": {
+                "type": "string",
+                "const": "video/webm"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 33554432
+              },
+              "poster": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "subtitles": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/$defs/LanguageCode"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/AssetId"
+                },
+                "maxProperties": 16,
+                "x-checks": ["holds no language"]
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
+              }
+            },
+            "required": ["id", "type", "bytes", "poster"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "type": {
+                "type": "string",
+                "const": "text/vtt"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 262144
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
+              }
+            },
+            "required": ["id", "type", "bytes"],
+            "additionalProperties": false
           }
         ]
       },
-      "x-checks": ["assets hold more than 25165824 bytes together"]
+      "x-checks": [
+        "assets other than films hold more than 25165824 bytes together",
+        "films hold more than 67108864 bytes together"
+      ]
     }
   },
   "required": ["header", "identity", "title", "language", "origin", "listing", "subMaps", "assets"],

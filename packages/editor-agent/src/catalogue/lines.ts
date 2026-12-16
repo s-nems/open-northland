@@ -142,6 +142,8 @@ const EXAMPLE_INFO_LINE = 0;
 /** What an example names where the data pack has no landscape object. */
 const ANY_OBJECT = 'object';
 const EXAMPLE_FILM = 0;
+/** An asset id of the form a map's film takes. */
+const EXAMPLE_MAP_FILM = '0123456789abcdef';
 const EXAMPLE_OVERLAY = 0;
 /** A dusk tint, as the shipped maps' evening writes it. */
 const EXAMPLE_TINT = '#675e57';
@@ -279,6 +281,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     uiControl: UI_CONTROLS[0],
     effect: SCRIPT_EFFECTS[0],
     effectShare: 50,
+    mapFilm: EXAMPLE_MAP_FILM,
     film: EXAMPLE_FILM,
     overlay: EXAMPLE_OVERLAY,
     tint: EXAMPLE_TINT,

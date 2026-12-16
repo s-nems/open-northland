@@ -1087,6 +1087,11 @@
               "people": null,
               "effect": null,
               "amountPct": null
+            },
+            {
+              "kind": "playVideo",
+              "seat": null,
+              "film": null
             }
           ]
         }

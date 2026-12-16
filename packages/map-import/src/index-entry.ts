@@ -11,6 +11,7 @@ import {
 } from '@open-northland/data';
 import {
   type DecodedTerrain,
+  filmIds,
   LISTING_TYPE_CODES,
   type LoweringRows,
   listedForMultiplayer,
@@ -62,6 +63,7 @@ function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEn
     texts: texts.texts,
     subMaps: meta.subMaps.map((subMap) => subMap.id),
     recordings: recordingIds(meta.assets),
+    films: filmIds(meta.assets),
     multiplayer: listedForMultiplayer(meta.listing.types),
   });
   return listedMap(map, fingerprint, script);

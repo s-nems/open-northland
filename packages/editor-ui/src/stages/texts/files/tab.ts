@@ -2,7 +2,7 @@ import type { AssetId } from '@open-northland/data';
 import type { AssetUse } from '@open-northland/editor/assets';
 import type { EditorDocument } from '@open-northland/editor/model';
 import { countText, formatMessage } from '@open-northland/i18n';
-import { type Asset, MAX_LABEL_CHARS } from '@open-northland/map-format';
+import { type Asset, type AssetKind, assetKindOf, MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
@@ -23,6 +23,14 @@ import type { RoomSizeState } from './room-size.js';
 import type { PendingUpload } from './session.js';
 import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
 import './files.css';
+
+/** The glyph beside a file's name, by its kind. */
+const KIND_GLYPH: Readonly<Record<AssetKind, string>> = {
+  picture: SHELL_GLYPH.picture,
+  recording: SHELL_GLYPH.sound,
+  film: SHELL_GLYPH.play,
+  subtitles: SHELL_GLYPH.alignLeft,
+};
 
 /** From this share of the cap the budget bar warns, an editor design value. */
 const BUDGET_WARN_SHARE = 0.85;
@@ -291,18 +299,14 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const heldRows = new Map<AssetId, HeldRow>();
 
   function createHeldRow(row: FileRow): HeldRow {
-    const recording = row.asset.type === 'audio/ogg';
+    const kind = assetKindOf(row.asset.type);
     const tr = element('tr', 'editor-files__row');
     tr.tabIndex = -1;
     tr.dataset.asset = row.asset.id;
     const nameCellNode = element('td', '');
-    const labelWrap = element(
-      'span',
-      'editor-files__name',
-      recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture,
-    );
+    const labelWrap = element('span', 'editor-files__name', KIND_GLYPH[kind]);
     let thumb: HTMLImageElement | null = null;
-    if (!recording) {
+    if (kind === 'picture') {
       thumb = element('img', 'editor-files__rowthumb');
       thumb.alt = '';
       thumb.dataset.thumb = row.asset.id;
@@ -358,7 +362,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   function updateHeldRow(held: HeldRow, row: FileRow, view: FilesTabView): HTMLTableRowElement[] {
     held.row = row;
     const { words } = context();
-    const recording = row.asset.type === 'audio/ogg';
+    const kind = assetKindOf(row.asset.type);
     if (row.uses.length === 0) held.tr.dataset.unused = 'true';
     else delete held.tr.dataset.unused;
 
@@ -375,7 +379,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       if (row.held && !held.thumb.hasAttribute('src')) inView?.observe(held.thumb);
     }
 
-    write(held.kindCell, recording ? words.kinds.recording : words.kinds.picture);
+    write(held.kindCell, words.kinds[kind]);
     write(held.sizeCell, row.replacing ? words.converting : fileSize(row.asset.bytes, context()));
     if (row.source !== null && !row.replacing) {
       const before = element('small', '');
@@ -398,26 +402,31 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       held.usesCell.replaceChildren(...nodes);
     }
 
+    const remove = (): HTMLElement =>
+      action(words.remove, () => events.remove(held.row), 'on-button editor-files__remove');
     if (row.replacing) {
       held.actionsCell.replaceChildren();
+    } else if (kind === 'film' || kind === 'subtitles') {
+      // The editor shows and replaces pictures and recordings; a film or subtitles file only leaves.
+      held.actionsCell.replaceChildren(remove());
     } else {
       const playing = view.playing === row.asset.id;
-      const look = recording
-        ? action(playing ? words.stop : words.play, () =>
-            playing ? events.stop() : events.play(row.asset.id),
-          )
-        : action(words.preview, () => events.preview(held.row));
+      const look =
+        kind === 'recording'
+          ? action(playing ? words.stop : words.play, () =>
+              playing ? events.stop() : events.play(row.asset.id),
+            )
+          : action(words.preview, () => events.preview(held.row));
       setDisabled(look, !row.held);
       if (!row.held) setTip(look, words.noBytes);
       const replace = action(words.replace, () => {
         replacing = held.row;
-        replacer.accept = recording ? UPLOAD_ACCEPT.recording : UPLOAD_ACCEPT.picture;
+        replacer.accept = UPLOAD_ACCEPT[kind];
         replacer.click();
       });
       replace.dataset.action = 'replace';
       setTip(replace, words.replaceTip);
-      const remove = action(words.remove, () => events.remove(held.row), 'on-button editor-files__remove');
-      held.actionsCell.replaceChildren(look, replace, remove);
+      held.actionsCell.replaceChildren(look, replace, remove());
     }
 
     if (row.refusal === null) return [held.tr];

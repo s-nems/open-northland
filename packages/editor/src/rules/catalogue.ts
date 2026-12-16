@@ -877,6 +877,11 @@ export const RESULT_ROWS = {
     ),
     aliases: ['music', 'song', 'soundtrack', 'audio', 'recording'],
   },
+  playVideo: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    aliases: ['cutscene', 'cinematic', 'clip', 'scene'],
+  },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };
 
 /**

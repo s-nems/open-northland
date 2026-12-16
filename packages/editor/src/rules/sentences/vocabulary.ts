@@ -205,6 +205,7 @@ export interface RuleVocabulary {
     readonly text: string;
     readonly subMap: string;
     readonly recording: string;
+    readonly film: string;
   };
   readonly plan: PlanVocabulary;
   readonly search: {

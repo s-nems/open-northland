@@ -266,6 +266,7 @@ export function testVocabulary(): RuleVocabulary {
       'text',
       'subMap',
       'recording',
+      'film',
     ]),
     plan: PLAN_WORDS,
     search: {
@@ -296,6 +297,7 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
     stance: (stance) => stance,
     sound: (sound) => (sound === 'openWoodenChest' ? 'Magic Horn' : undefined),
     recording: (id) => (id === 'aaaaaaaaaaaaaaaa' ? 'Fanfare' : undefined),
+    film: (id) => (id === 'bbbbbbbbbbbbbbbb' ? 'Raid' : undefined),
     music: (piece) => `music:${piece}`,
     chestType: (contents, object) =>
       contents === 'empty' ? undefined : `${contents} in ${object ?? 'a chest'}`,

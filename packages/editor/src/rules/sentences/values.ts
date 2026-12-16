@@ -92,6 +92,8 @@ export interface SentenceNames {
   sound(sound: LogicSound): string | undefined;
   /** The name a recording of the map reads under, as the map's files name it. */
   recording(id: string): string | undefined;
+  /** The name a film of the map reads under, as the map's files name it. */
+  film(id: string): string | undefined;
   /** A piece of the original's music, as the music picker names it. */
   music(piece: MapMusic): string;
   /** What a chest of contents type `contents` hands out, the chest the graphic `object` is, a wooden
@@ -342,6 +344,11 @@ function recordingText(id: string, context: SentenceContext): string {
   return name === undefined ? id : quoted(name, context);
 }
 
+function filmText(id: string, context: SentenceContext): string {
+  const name = context.names.film(id);
+  return name === undefined ? id : quoted(name, context);
+}
+
 /** The music a line plays: a piece by its name, a recording by its file's, or the map's own again. */
 function musicText(music: string | { readonly recording: string }, context: SentenceContext): string {
   if (typeof music !== 'string') return recordingText(music.recording, context);
@@ -501,6 +508,8 @@ export function slotText(
       return soundText(value as LogicSound, context);
     case 'music':
       return musicText(value, context);
+    case 'mapFilm':
+      return filmText(value, context);
     case 'pointOrEverywhere':
       return value === 'everywhere' ? context.vocabulary.values.everywhere : placeText(value, context);
     case 'uiControl':

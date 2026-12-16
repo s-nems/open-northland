@@ -72,6 +72,13 @@
                 "kind": "callback"
               },
               {
+                "file": "852289ab919cd6d4.png",
+                "film": "7e462c4c696c39db",
+                "height": 4,
+                "kind": "picture",
+                "width": 4
+              },
+              {
                 "kind": "blank",
                 "lines": 2
               }
@@ -115,6 +122,13 @@
               {
                 "args": [2000, 1, 0],
                 "kind": "callback"
+              },
+              {
+                "file": "852289ab919cd6d4.png",
+                "film": "7e462c4c696c39db",
+                "height": 4,
+                "kind": "picture",
+                "width": 4
               },
               {
                 "kind": "blank",
@@ -1844,6 +1858,13 @@
                   [0, 1, 0, 0]
                 ],
                 "kind": "icons"
+              },
+              {
+                "file": "fc25a5eaae747296.webp",
+                "film": "314275f776cfa845",
+                "height": 2,
+                "kind": "picture",
+                "width": 2
               }
             ],
             "lang": "eng"
@@ -1891,6 +1912,13 @@
                   [0, 1, 0, 0]
                 ],
                 "kind": "icons"
+              },
+              {
+                "file": "fc25a5eaae747296.webp",
+                "film": "314275f776cfa845",
+                "height": 2,
+                "kind": "picture",
+                "width": 2
               }
             ],
             "lang": "eng"
@@ -7587,6 +7615,31 @@
             },
             {
               "active": false,
+              "debugName": "playVideo",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "film": 0,
+                  "opcode": "PlayVideo",
+                  "player": 0
+                },
+                {
+                  "film": 0,
+                  "opcode": "PlayVideo",
+                  "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -10765,6 +10818,10 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 },
                 {
                   "negated": true,

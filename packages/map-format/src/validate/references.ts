@@ -29,6 +29,8 @@ const UNIT_GROUPS: Readonly<Partial<Record<Unit['kind'], Group['kind']>>> = {
 };
 const PICTURE: AssetKind = 'picture';
 const RECORDING: AssetKind = 'recording';
+const FILM: AssetKind = 'film';
+const SUBTITLES: AssetKind = 'subtitles';
 /** The groups a view of a person names. */
 const PEOPLE: readonly Group['kind'][] = ['people'];
 /** The groups a move of the game's view looks at: the game moves it to people, vehicles or buildings. */
@@ -290,9 +292,10 @@ export interface AssetReference {
   readonly kind: AssetKind;
 }
 
-/** The documents that name assets: the meta document, and each scope's briefing and script. */
+/** The documents that name assets: the meta document, its films naming their posters and subtitles
+ *  too, and each scope's briefing and script. */
 type AssetNamers = {
-  readonly meta: Partial<Pick<MapDocuments['meta'], 'picture' | 'listing' | 'subMaps'>>;
+  readonly meta: Partial<Pick<MapDocuments['meta'], 'picture' | 'listing' | 'subMaps' | 'assets'>>;
 };
 type AssetScope = {
   readonly subMap: ValidatedScope['subMap'];
@@ -310,7 +313,9 @@ function recordingOf(choice: unknown): string | null {
 }
 
 /** Every asset the map names: its menu picture and the recordings its music and its sub-maps' music
- *  play, the pictures and recordings of its pages, and the recordings its rule lines play. */
+ *  play, each film's poster and subtitles, the pictures, films and recordings of its pages, and the
+ *  recordings and films its rule lines play. A film's poster and subtitles are named while the map
+ *  lists the film, whether or not anything plays it. */
 export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[]): AssetReference[] {
   const references: AssetReference[] = [];
   const meta: FindingDocument = { document: 'meta', subMap: null };
@@ -323,18 +328,26 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
     const id = recordingOf(subMap.music);
     if (id !== null) references.push({ at: meta, path: ['subMaps', at, 'music'], id, kind: RECORDING });
   }
+  for (const [at, film] of (map.meta.assets ?? []).entries()) {
+    if (film.type !== 'video/webm') continue;
+    references.push({ at: meta, path: ['assets', at, 'poster'], id: film.poster, kind: PICTURE });
+    for (const [language, id] of Object.entries(film.subtitles ?? {})) {
+      if (id !== undefined)
+        references.push({ at: meta, path: ['assets', at, 'subtitles', language], id, kind: SUBTITLES });
+    }
+  }
   for (const { subMap, documents } of scopes) {
     const at: FindingDocument = { document: 'briefing', subMap };
     for (const [pageAt, page] of documents.briefing.pages.entries()) {
       const path = ['pages', pageAt];
       if ('layout' in page) {
         for (const [blockAt, block] of page.layout.entries()) {
-          if (block.kind === 'picture') {
+          if (block.kind === 'picture' || block.kind === 'film') {
             references.push({
               at,
               path: [...path, 'layout', blockAt, 'asset'],
               id: block.asset,
-              kind: PICTURE,
+              kind: block.kind === 'picture' ? PICTURE : FILM,
             });
           } else if (block.kind === 'voice') {
             for (const [language, id] of Object.entries(block.assets)) {
@@ -366,9 +379,14 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
     forEachRuleLine(documents.script, ({ path, line, fields }) => {
       for (const field of fields) {
         const value = storedIn(line, field);
-        const id = field.value === 'sound' || field.value === 'music' ? recordingOf(value) : null;
+        const film = field.value === 'mapFilm';
+        const id = film
+          ? value
+          : field.value === 'sound' || field.value === 'music'
+            ? recordingOf(value)
+            : null;
         if (typeof id !== 'string') continue;
-        references.push({ at: script, path: [...path, field.name], id, kind: RECORDING });
+        references.push({ at: script, path: [...path, field.name], id, kind: film ? FILM : RECORDING });
       }
     });
   }

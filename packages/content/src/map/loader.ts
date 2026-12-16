@@ -2,6 +2,7 @@ import type { SubMapId } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import {
   type DecodedTerrain,
+  filmIds,
   type LoweredScript,
   listedForMultiplayer,
   lowerScript,
@@ -210,7 +211,11 @@ export function lowerMapScript(
       ...(texts == null ? {} : { texts: texts.texts }),
       ...(meta == null
         ? {}
-        : { subMaps: meta.subMaps.map((subMap) => subMap.id), recordings: recordingIds(meta.assets) }),
+        : {
+            subMaps: meta.subMaps.map((subMap) => subMap.id),
+            recordings: recordingIds(meta.assets),
+            films: filmIds(meta.assets),
+          }),
       multiplayer: document.header.subMap === undefined && listed,
       ...(mainScript?.sharedCounters === undefined ? {} : { sharedCounters: mainScript.sharedCounters }),
     });

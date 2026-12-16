@@ -22,6 +22,8 @@ const CONTENT_TYPES = {
   '.wav': 'audio/wav',
   '.ogg': 'audio/ogg',
   '.mp3': 'audio/mpeg',
+  '.webm': 'video/webm',
+  '.vtt': 'text/vtt; charset=utf-8',
   '.wasm': 'application/wasm',
   '.zip': 'application/zip',
   '.txt': 'text/plain; charset=utf-8',

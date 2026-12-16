@@ -2,6 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { ASSET_ID_HEX_DIGITS, AssetId } from '@open-northland/data';
 import { z } from 'zod';
+import { holdsEntries, languageRecord } from './canonical.js';
 import { Label } from './ids.js';
 import { PNG_SIGNATURE } from './picture.js';
 
@@ -48,10 +49,16 @@ export const FILM_SOUND_BITRATE = 80_000;
 export const MIN_FILM_VIDEO_BITRATE = 200_000;
 /** The cap on one recording file of either profile. */
 const MAX_RECORDING_BYTES = Math.max(RECORDING_PROFILES.voice.maxBytes, RECORDING_PROFILES.music.maxBytes);
+/** The most bytes one subtitles file holds, a design value: far more than the cues of a film at its
+ *  cap take. */
+const MAX_SUBTITLES_BYTES = 256 * 1024;
 /** The most assets one map lists. */
 export const MAX_MAP_ASSETS = 512;
-/** The most bytes the assets of one map hold together. */
+/** The most bytes the assets of one map but its films hold together. */
 export const MAX_MAP_ASSET_BYTES = 24 * MIB;
+/** The most bytes the films of one map hold together, a design value: two films at their cap, beside
+ *  `MAX_MAP_ASSET_BYTES` of every other file. */
+export const MAX_MAP_FILM_BYTES = 64 * MIB;
 
 const side = z.number().int().min(1).max(MAX_PICTURE_SIDE);
 
@@ -66,7 +73,7 @@ const picture = <Type extends string>(type: Type) =>
     label: Label.optional(),
   });
 
-/** A picture or recording of the map, named by its bytes. */
+/** A picture, recording, film or subtitles file of the map, named by its bytes. */
 export const Asset = z.discriminatedUnion('type', [
   picture('image/png'),
   /** A still WebP, lossy or lossless (RFC 9649). */
@@ -76,6 +83,23 @@ export const Asset = z.discriminatedUnion('type', [
     id: AssetId,
     type: z.literal('audio/ogg'),
     bytes: z.number().int().min(1).max(MAX_RECORDING_BYTES),
+    label: Label.optional(),
+  }),
+  /** A film: WebM of one VP9 picture and at most one Opus sound track, the picture it shows before it
+   *  plays, and its subtitles in each language that has them. */
+  z.strictObject({
+    id: AssetId,
+    type: z.literal('video/webm'),
+    bytes: z.number().int().min(1).max(MAX_FILM_BYTES),
+    poster: AssetId,
+    subtitles: languageRecord(AssetId).refine(holdsEntries, 'holds no language').optional(),
+    label: Label.optional(),
+  }),
+  /** A film's subtitles, WebVTT as UTF-8. */
+  z.strictObject({
+    id: AssetId,
+    type: z.literal('text/vtt'),
+    bytes: z.number().int().min(1).max(MAX_SUBTITLES_BYTES),
     label: Label.optional(),
   }),
 ]);
@@ -101,27 +125,71 @@ export const ASSET_EXTENSIONS = {
   'image/png': '.png',
   'image/webp': '.webp',
   'audio/ogg': '.ogg',
+  'video/webm': '.webm',
+  'text/vtt': '.vtt',
 } as const satisfies Record<Asset['type'], string>;
+
+/** What a place that names an asset takes: a picture of either type, a recording, a film or a film's
+ *  subtitles. */
+export type AssetKind = 'picture' | 'recording' | 'film' | 'subtitles';
+
+const ASSET_KINDS = {
+  'image/png': 'picture',
+  'image/webp': 'picture',
+  'audio/ogg': 'recording',
+  'video/webm': 'film',
+  'text/vtt': 'subtitles',
+} as const satisfies Record<Asset['type'], AssetKind>;
+
+export function assetKindOf(type: Asset['type']): AssetKind {
+  return ASSET_KINDS[type];
+}
+
+/** The ids of the map's assets of `kind` in the order `meta.assets` lists them. */
+function idsOfKind(assets: readonly Asset[], kind: AssetKind): AssetId[] {
+  return assets.filter((asset) => assetKindOf(asset.type) === kind).map((asset) => asset.id);
+}
 
 /** The map's recordings in the order `meta.assets` lists them: a rule line's recording lowers to its
  *  place here, which the game reads back to play it. */
 export function recordingIds(assets: readonly Asset[]): AssetId[] {
-  return assets.filter((asset) => !isPictureAsset(asset)).map((asset) => asset.id);
+  return idsOfKind(assets, 'recording');
 }
 
-/** What a place that names an asset takes: a picture of either type, or a recording. */
-export type AssetKind = 'picture' | 'recording';
-
-export function assetKindOf(type: Asset['type']): AssetKind {
-  return isPictureType(type) ? 'picture' : 'recording';
+/** The map's films in the order `meta.assets` lists them: a rule line's film lowers to its place here,
+ *  which the game reads back to play it. */
+export function filmIds(assets: readonly Asset[]): AssetId[] {
+  return idsOfKind(assets, 'film');
 }
 
-/** `meta.assets`. The caps on one file, on the count and on the bytes together refuse the map. */
+/** The two shares of a map's asset bytes: its films', and the one every other file counts against. */
+export type AssetShare = 'films' | 'files';
+
+/** The most bytes the assets of each share hold together. */
+export const MAP_SHARE_BYTES: Readonly<Record<AssetShare, number>> = {
+  films: MAX_MAP_FILM_BYTES,
+  files: MAX_MAP_ASSET_BYTES,
+};
+
+export function assetShareOf(type: Asset['type']): AssetShare {
+  return assetKindOf(type) === 'film' ? 'films' : 'files';
+}
+
+/** The bytes of those of `assets` that count against `share`. */
+export function shareBytes(assets: readonly Pick<Asset, 'type' | 'bytes'>[], share: AssetShare): number {
+  return assets.reduce((total, asset) => total + (assetShareOf(asset.type) === share ? asset.bytes : 0), 0);
+}
+
+/** `meta.assets`. The caps on one file, on the count and on the bytes of each share together refuse
+ *  the map. */
 export const MapAssets = z
   .array(Asset)
   .max(MAX_MAP_ASSETS)
-  .refine((assets) => assets.reduce((total, asset) => total + asset.bytes, 0) <= MAX_MAP_ASSET_BYTES, {
-    message: `assets hold more than ${MAX_MAP_ASSET_BYTES} bytes together`,
+  .refine((assets) => shareBytes(assets, 'files') <= MAX_MAP_ASSET_BYTES, {
+    message: `assets other than films hold more than ${MAX_MAP_ASSET_BYTES} bytes together`,
+  })
+  .refine((assets) => shareBytes(assets, 'films') <= MAX_MAP_FILM_BYTES, {
+    message: `films hold more than ${MAX_MAP_FILM_BYTES} bytes together`,
   });
 
 /** The most bytes one file of each asset type holds. */
@@ -129,6 +197,8 @@ export const ASSET_MAX_BYTES: Readonly<Record<Asset['type'], number>> = {
   'image/png': MAX_PICTURE_BYTES,
   'image/webp': MAX_PICTURE_BYTES,
   'audio/ogg': MAX_RECORDING_BYTES,
+  'video/webm': MAX_FILM_BYTES,
+  'text/vtt': MAX_SUBTITLES_BYTES,
 };
 
 /** The id of an asset with these stored bytes. */
@@ -137,10 +207,12 @@ export function assetIdOf(bytes: Uint8Array): AssetId {
 }
 
 /** The bytes every file of a type holds at its start, as offset and bytes: the PNG signature, a
- *  WebP's `RIFF` form of type `WEBP` (RFC 9649 section 2.4), and the capture pattern of an Ogg page
- *  (RFC 3533). */
+ *  WebP's `RIFF` form of type `WEBP` (RFC 9649 section 2.4), the capture pattern of an Ogg page
+ *  (RFC 3533), the id of the EBML header a WebM opens with (RFC 8794 section 11.2.1), and the
+ *  `WEBVTT` a WebVTT file opens with, without the byte order mark the standard allows before it. */
 const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
 const WEBP_FORM_AT = 8;
+const EBML_HEADER_ID = [0x1a, 0x45, 0xdf, 0xa3];
 const ASSET_SIGNATURES: readonly (readonly [
   Asset['type'],
   readonly (readonly [number, readonly number[]])[],
@@ -154,6 +226,8 @@ const ASSET_SIGNATURES: readonly (readonly [
     ],
   ],
   ['audio/ogg', [[0, ascii('OggS')]]],
+  ['video/webm', [[0, EBML_HEADER_ID]]],
+  ['text/vtt', [[0, ascii('WEBVTT')]]],
 ];
 
 /** The asset type whose files open as `bytes` do, or null when none does. */

@@ -1,14 +1,18 @@
 import type { AssetId } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
+  type AssetShare,
   assetOfSuffix,
+  assetShareOf,
   EDITOR_DOCUMENT_SUFFIX,
   MAP_DOCUMENT_SUFFIXES,
+  MAP_SHARE_BYTES,
   MAX_EDITOR_DOCUMENT_BYTES,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_MAP_DOCUMENT_BYTES,
   MAX_MAP_FILES,
+  MAX_MAP_FILM_BYTES,
   type MapAssetFile,
   type MapFileSuffix,
   type MapId,
@@ -28,7 +32,7 @@ const FIRST_YEAR = 1980;
 const noTime = (): Date => new Date(FIRST_YEAR, 0, 1);
 /** Documents are JSON text with base64 lanes, which deflate well. */
 const DOCUMENT_LEVEL = 6;
-/** Pictures and recordings are compressed already: they are stored as they are. */
+/** Pictures, recordings and films are compressed already: they are stored as they are. */
 const ASSET_LEVEL = 0;
 
 /** The entries a map's zip may list: every file a map has (`MAX_MAP_FILES`), and as many again for
@@ -42,13 +46,15 @@ const ZIP_ENTRY_OVERHEAD_BYTES = 1024;
 const END_RECORD_BYTES = 22;
 const END_RECORD_SIGNATURE = 0x06054b50;
 const END_RECORD_COMMENT_LENGTH = 20;
+/** The most bytes a map's assets hold together: its films and every other file at their caps. */
+const MAX_ASSET_BYTES = MAX_MAP_ASSET_BYTES + MAX_MAP_FILM_BYTES;
 /** The largest zip of a map: its documents, the editor's document and its assets at their caps, stored
  *  without compression, under the headers of the most entries the zip may list. A larger file is
  *  refused unread. */
 export const MAX_MAP_ZIP_BYTES =
   MAX_MAP_DOCUMENT_BYTES +
   MAX_EDITOR_DOCUMENT_BYTES +
-  MAX_MAP_ASSET_BYTES +
+  MAX_ASSET_BYTES +
   MAX_MAP_ZIP_ENTRIES * ZIP_ENTRY_OVERHEAD_BYTES +
   END_RECORD_BYTES;
 
@@ -56,7 +62,7 @@ export const MAX_MAP_ZIP_BYTES =
 const MAP_ZIP_LIMITS: ImportLimits = {
   ...DEFAULT_IMPORT_LIMITS,
   archiveBytes: MAX_MAP_ZIP_BYTES,
-  unpackedBytes: MAX_MAP_DOCUMENT_BYTES + MAX_EDITOR_DOCUMENT_BYTES + MAX_MAP_ASSET_BYTES,
+  unpackedBytes: MAX_MAP_DOCUMENT_BYTES + MAX_EDITOR_DOCUMENT_BYTES + MAX_ASSET_BYTES,
   entryBytes: MAX_MAP_DOCUMENT_BYTES,
   entries: MAX_MAP_ZIP_ENTRIES,
 };
@@ -163,7 +169,7 @@ export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
   if (outer !== null) return refused(outer);
   const folded = new Set<string>();
   let documentBytes = 0;
-  let assetBytes = 0;
+  const heldBytes: Record<AssetShare, number> = { films: 0, files: 0 };
   let assets = 0;
   const keep: KeepEntry = (name, size = 0) => {
     if (unsafeName(name)) refuse('badName');
@@ -181,8 +187,13 @@ export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
       return true;
     }
     assets += 1;
-    assetBytes += size;
-    if (size > ASSET_MAX_BYTES[asset.type] || assetBytes > MAX_MAP_ASSET_BYTES || assets > MAX_MAP_ASSETS)
+    const share = assetShareOf(asset.type);
+    heldBytes[share] += size;
+    if (
+      size > ASSET_MAX_BYTES[asset.type] ||
+      heldBytes[share] > MAP_SHARE_BYTES[share] ||
+      assets > MAX_MAP_ASSETS
+    )
       refuse('overfull');
     return true;
   };

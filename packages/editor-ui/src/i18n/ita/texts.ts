@@ -444,8 +444,13 @@ export const texts = {
     },
     columns: { name: 'File', kind: 'Tipo', size: 'Dimensione', uses: 'Usato in' },
     nameField: 'Nome del file',
-    kinds: { picture: 'immagine', recording: 'registrazione' },
-    unnamed: { picture: 'immagine n. {number}', recording: 'registrazione n. {number}' },
+    kinds: { picture: 'immagine', recording: 'registrazione', film: 'filmato', subtitles: 'sottotitoli' },
+    unnamed: {
+      picture: 'immagine n. {number}',
+      recording: 'registrazione n. {number}',
+      film: 'filmato n. {number}',
+      subtitles: 'sottotitoli n. {number}',
+    },
     named: {
       mapMusic: 'musica della mappa',
       subMapMusic: '{where}: musica',
@@ -455,6 +460,11 @@ export const texts = {
       pictureOf: '{page}: immagine {at} di {of}',
       recording: '{page}: registrazione ({language})',
       recordingOf: '{page}: registrazione {at} di {of} ({language})',
+      film: '{page}: filmato',
+      filmOf: '{page}: filmato {at} di {of}',
+      ruleFilm: '{where}: filmato',
+      poster: '{film}: copertina',
+      subtitles: '{film}: sottotitoli ({language})',
     },
     before: 'prima della conversione {size}',
     scaledFrom: 'rimpicciolita da {width} × {height} px',
@@ -483,6 +493,8 @@ export const texts = {
       mapPicture: 'immagine della mappa',
       page: 'briefing «{label}»',
       pageVoice: 'briefing «{label}» ({language})',
+      poster: 'copertina: {film}',
+      subtitles: 'sottotitoli ({language}): {film}',
     },
     removeDialog: {
       title: 'Rimuovere il file «{name}»?',
@@ -539,6 +551,11 @@ export const texts = {
       notRecording:
         'Il file «{name}» non è una registrazione, e una registrazione si sostituisce solo con una registrazione.',
       notRecordingHere: 'Il file «{name}» non è una registrazione, e qui va solo una registrazione.',
+      fileTooLarge: 'Il file «{name}» è di {size}; il limite è {max}.',
+      notFilm: 'Il file «{name}» non è un filmato, e un filmato si sostituisce solo con un filmato.',
+      notSubtitles:
+        'Il file «{name}» non contiene sottotitoli, e i sottotitoli si sostituiscono solo con sottotitoli.',
+      poster: "L'immagine «{name}» è la copertina del filmato «{film}» e resta finché resta il filmato.",
       failed: 'Non è stato possibile convertire il file «{name}». Riprova.',
     },
     slot: {

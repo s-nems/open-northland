@@ -204,6 +204,8 @@ export function subMap(id: string, documents: Fields = {}) {
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const OGG_SIGNATURE = [0x4f, 0x67, 0x67, 0x53];
+const EBML_SIGNATURE = [0x1a, 0x45, 0xdf, 0xa3];
+const WEBVTT_SIGNATURE = [...'WEBVTT'].map((char) => char.charCodeAt(0));
 /** A picture's sides in px, as its header chunk and its meta row give them. */
 export const PICTURE_SIDE = 4;
 /** A fixture file's length: a PNG's header chunk and a byte past it to mark the file. */
@@ -237,6 +239,18 @@ export function picture(mark: number, length = FILE_BYTES) {
 
 export function recording(mark: number, length = FILE_BYTES) {
   return asset('audio/ogg', OGG_SIGNATURE, mark, length, {});
+}
+
+/** A film whose poster is `poster` and whose subtitles in each language are `subtitles`. */
+export function film(mark: number, poster: string, subtitles?: Readonly<Record<string, string>>) {
+  return asset('video/webm', EBML_SIGNATURE, mark, FILE_BYTES, {
+    poster,
+    ...(subtitles === undefined ? {} : { subtitles }),
+  });
+}
+
+export function subtitles(mark: number) {
+  return asset('text/vtt', WEBVTT_SIGNATURE, mark, FILE_BYTES, {});
 }
 
 function asset(

@@ -1,10 +1,10 @@
-import type { Language, SubMapId } from '@open-northland/data';
+import type { AssetId, Language, SubMapId } from '@open-northland/data';
 import type { AssetRefusal, AssetUse } from '@open-northland/editor/assets';
 import { formatMessage, formatNumber } from '@open-northland/i18n';
 import {
   type Asset,
   type AssetKind,
-  isPictureAsset,
+  assetKindOf,
   maxRecordingSeconds,
   type PageId,
   type PictureType,
@@ -37,9 +37,11 @@ export interface FileWordsContext {
   readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
   /** How a sub-map's music or a rule that plays a recording is named, as the „Gdzie” column names it. */
   readonly placeName: (use: PlaceUse) => string;
+  /** How film `film` of the map is named, whose poster or subtitles a file is. */
+  readonly filmName: (film: AssetId) => string;
 }
 
-/** A use of a recording outside the briefing: a sub-map's music, or a rule. */
+/** A use of a recording or a film outside the briefing: a sub-map's music, or a rule. */
 export type PlaceUse = Extract<AssetUse, { readonly kind: 'music' | 'rule' }>;
 
 /** What names a file when it carries no authored label of its own. */
@@ -91,8 +93,8 @@ export function recordingMinutes(profile: RecordingProfile): string {
 
 /**
  * The automatic name a file takes when it has no authored label: the first place that uses it, with
- * its place among that page's pictures or recordings where the page holds several; else the name it
- * was uploaded under this session; else its kind and its number among the map's files.
+ * its place among that page's pictures, films or recordings where the page holds several; else the
+ * name it was uploaded under this session; else its kind and its number among the map's files.
  */
 export function fallbackFileName(
   asset: Asset,
@@ -100,24 +102,38 @@ export function fallbackFileName(
   context: FileWordsContext,
 ): string {
   const { named, unnamed } = context.words;
-  const picture = isPictureAsset(asset);
-  if (use === undefined)
-    return uploaded ?? formatMessage(picture ? unnamed.picture : unnamed.recording, { number });
-  if (use.kind === 'mapPicture') return named.mapPicture;
-  if (use.kind === 'music')
-    return use.subMap === null
-      ? named.mapMusic
-      : formatMessage(named.subMapMusic, { where: context.placeName(use) });
-  if (use.kind === 'rule') return formatMessage(named.ruleRecording, { where: context.placeName(use) });
-  const several = use.of > 1;
-  const place = {
-    page: shownMapText(context.pageName(use.subMap, use.page)),
-    at: use.at,
-    of: use.of,
-    language: use.language === null ? '' : context.names[use.language],
-  };
-  if (use.language === null) return formatMessage(several ? named.pictureOf : named.picture, place);
-  return formatMessage(several ? named.recordingOf : named.recording, place);
+  const kind = assetKindOf(asset.type);
+  if (use === undefined) return uploaded ?? formatMessage(unnamed[kind], { number });
+  switch (use.kind) {
+    case 'mapPicture':
+      return named.mapPicture;
+    case 'music':
+      return use.subMap === null
+        ? named.mapMusic
+        : formatMessage(named.subMapMusic, { where: context.placeName(use) });
+    case 'rule':
+      return formatMessage(kind === 'film' ? named.ruleFilm : named.ruleRecording, {
+        where: context.placeName(use),
+      });
+    case 'film': {
+      const film = context.filmName(use.film);
+      return use.language === null
+        ? formatMessage(named.poster, { film })
+        : formatMessage(named.subtitles, { film, language: context.names[use.language] });
+    }
+    case 'page': {
+      const several = use.of > 1;
+      const place = {
+        page: shownMapText(context.pageName(use.subMap, use.page)),
+        at: use.at,
+        of: use.of,
+        language: use.language === null ? '' : context.names[use.language],
+      };
+      if (kind === 'film') return formatMessage(several ? named.filmOf : named.film, place);
+      if (use.language === null) return formatMessage(several ? named.pictureOf : named.picture, place);
+      return formatMessage(several ? named.recordingOf : named.recording, place);
+    }
+  }
 }
 
 /**
@@ -137,6 +153,12 @@ export function useText(use: AssetUse, context: FileWordsContext): string {
       ? words.uses.mapMusic
       : formatMessage(words.uses.subMapMusic, { where: context.placeName(use) });
   if (use.kind === 'rule') return context.placeName(use);
+  if (use.kind === 'film') {
+    const film = context.filmName(use.film);
+    return use.language === null
+      ? formatMessage(words.uses.poster, { film })
+      : formatMessage(words.uses.subtitles, { film, language: names[use.language] });
+  }
   const label = shownMapText(context.pageName(use.subMap, use.page));
   if (use.language === null) return formatMessage(words.uses.page, { label });
   return formatMessage(words.uses.pageVoice, { label, language: names[use.language] });
@@ -224,16 +246,21 @@ export function refusalText(
       return recordingRefusalText(name, refusal.refusal, context);
     case 'failed':
       return formatMessage(refusals.failed, { name });
-    case 'fileTooLarge':
-      return formatMessage(
-        refusal.type === 'audio/ogg' ? refusals.recordingTooLarge : refusals.pictureTooLarge,
-        {
-          name,
-          size: fileSize(refusal.bytes, context),
-          max: fileSize(refusal.max, context),
-          minutes: recordingMinutes('music'),
-        },
-      );
+    case 'fileTooLarge': {
+      const kind = assetKindOf(refusal.type);
+      const text =
+        kind === 'recording'
+          ? refusals.recordingTooLarge
+          : kind === 'picture'
+            ? refusals.pictureTooLarge
+            : refusals.fileTooLarge;
+      return formatMessage(text, {
+        name,
+        size: fileSize(refusal.bytes, context),
+        max: fileSize(refusal.max, context),
+        minutes: recordingMinutes('music'),
+      });
+    }
     case 'budget':
       return formatMessage(refusals.budget, {
         name,
@@ -244,14 +271,16 @@ export function refusalText(
     case 'full':
       return formatMessage(refusals.full, { name, max: refusal.max });
     case 'otherType': {
-      const text =
-        refusal.expected === 'picture'
-          ? refusals.notPicture
-          : slot === null
-            ? refusals.notRecording
-            : refusals.notRecordingHere;
+      const text = {
+        picture: refusals.notPicture,
+        recording: slot === null ? refusals.notRecording : refusals.notRecordingHere,
+        film: refusals.notFilm,
+        subtitles: refusals.notSubtitles,
+      }[refusal.expected];
       return formatMessage(text, { name });
     }
+    case 'poster':
+      return formatMessage(refusals.poster, { name, film: context.filmName(refusal.film) });
   }
 }
 

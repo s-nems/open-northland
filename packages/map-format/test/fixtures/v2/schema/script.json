@@ -6945,6 +6945,37 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "playVideo"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "film": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AssetId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "film"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {

@@ -144,6 +144,7 @@ export const SUPPORTED_RESULTS = [
   'ClearHighlights',
   'HighlightHumans',
   'PlayMusic',
+  'PlayVideo',
   'ReplaceHumansWeapon',
   'SetPlayerLootless',
   'SetDarkness',

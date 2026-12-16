@@ -29,6 +29,7 @@ import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
   ANIMAL_TRAITS,
   CHEST_CONTENTS,
+  filmIds,
   maskNames,
   NEUTRAL_TINT_COLOUR,
   namesMask,
@@ -370,6 +371,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
             };
       }),
       recordings: recordingIds(model.meta.assets),
+      films: filmIds(model.meta.assets),
       choices: deps.choices,
       reading,
       words: words.rules,

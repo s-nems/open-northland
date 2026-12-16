@@ -77,6 +77,22 @@ export function playScriptedMusic(
   else emitPersistent(pass, { kind: 'missionMusic', seat, music: op.music });
 }
 
+/** Our line: play a film of the map for one seat or every seat, and end the pass after this mission,
+ *  as a briefing page does. A seat outside the table is the map's data being wrong. */
+export function playScriptedFilm(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'PlayVideo' }>,
+): void {
+  const seat = scriptedSeat(op.player);
+  if (seat === undefined) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  pass.ctx.events.emit({ kind: 'missionFilm', film: op.film, seat });
+  pass.halted = true;
+}
+
 export function moveScriptedCamera(
   pass: MissionPass,
   op: Extract<MissionResultOp, { opcode: 'SetCameraPosition' }>,

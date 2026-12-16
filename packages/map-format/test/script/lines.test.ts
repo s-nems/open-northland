@@ -60,6 +60,7 @@ const NOTHING: LineScope = {
   tributes: new Map(),
   subMaps: [],
   recordings: [],
+  films: [],
   building: () => {
     throw new Error('no line of this scope names a building');
   },
@@ -724,6 +725,7 @@ describe('lowering a typed line', () => {
     tributes: new Map([['tr7', { id: 'tr7' }]]),
     subMaps: [],
     recordings: [],
+    films: [],
     building: () => ({
       look: 7,
       typeId: 7,
@@ -905,6 +907,20 @@ describe('lowering a typed line', () => {
     expect(() =>
       lowerGoal(SCOPE, { kind: 'counterIs', counter: 'ct9', comparison: 'equal', value: 0 }, 'line'),
     ).toThrow('danglingReference');
+  });
+
+  it('plays a map film by its place among the map`s films, for a seat or every seat', () => {
+    const scope = { ...NOTHING, films: ['00000000000000f1', '00000000000000f2'] };
+    expect(
+      lowerResult(scope, { kind: 'playVideo', seat: 'every', film: '00000000000000f2' }, 'line'),
+    ).toEqual({
+      opcode: 'PlayVideo',
+      player: NAMED_SEAT_PLAYER,
+      film: 1,
+    });
+    expect(() =>
+      lowerResult(scope, { kind: 'playVideo', seat: 0, film: '00000000000000f3' }, 'line'),
+    ).toThrow('danglingReference at line.film (00000000000000f3)');
   });
 
   it('lowers a named form to what the game reads it as', () => {

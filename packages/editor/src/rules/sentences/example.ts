@@ -26,6 +26,8 @@ type GroupKind = Group['kind'];
 const POINT = 'p1';
 const AREA = 'a1';
 const SQUARE = 'sq1';
+/** The example's film, an asset id of the map's form. */
+const EXAMPLE_FILM = '0123456789abcdef';
 const GROUPS = {
   people: 'gp1',
   vehicles: 'gv1',
@@ -121,6 +123,7 @@ const EXAMPLE_VALUES = {
   uiControl: 'buildMenu',
   effect: 'frost',
   effectShare: 50,
+  mapFilm: EXAMPLE_FILM,
   film: 0,
   overlay: 1,
   tint: '#675e57',
@@ -189,6 +192,7 @@ function exampleNames(context: SentenceContext): SentenceNames {
     sound,
     music,
     recording: () => labels.recording,
+    film: () => labels.film,
     chestType,
     seatName: () => undefined,
     seatTribe: () => EXAMPLE_VALUES.tribe,

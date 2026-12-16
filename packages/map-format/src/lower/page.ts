@@ -1,4 +1,4 @@
-import type { AssetId, HypertextBlock, HypertextParagraph } from '@open-northland/data';
+import type { AssetId, HypertextBlock, HypertextParagraph, HypertextPicture } from '@open-northland/data';
 import {
   type BriefingViewTarget,
   briefingVoiceKey,
@@ -111,7 +111,13 @@ export type ParagraphRole =
 /** A paragraph as the mission book reads it: a converted page's without a role, an editor page's with
  *  the one its block states. */
 export type BookParagraph = HypertextParagraph & (ParagraphRole | { readonly role?: undefined });
-export type BookBlock = Exclude<HypertextBlock, HypertextParagraph> | BookParagraph;
+/** A picture as the mission book draws it; a film block's is the film's poster, with the film asset it
+ *  opens. */
+type BookPicture = HypertextPicture & { readonly film?: AssetId };
+export type BookBlock =
+  | Exclude<HypertextBlock, HypertextParagraph | HypertextPicture>
+  | BookParagraph
+  | BookPicture;
 
 /** A briefing page as the mission book reads it, and the language its text is shown in; null for a
  *  text written in the reader's own language. */
@@ -175,7 +181,8 @@ function addBody(blocks: BookBlock[], text: string, set: ParagraphSet): void {
  * Editor page `page` rendered for a reader of `lang` (MAP-FORMAT.md "World build"): each text reads
  * along the reader's text order, a title and each paragraph of a body with its alignment and colour,
  * a signature and a spoken line as one paragraph each, the book told which; a picture by the asset
- * that holds it, each voice block a callback speaking its clip of `sources.voices`, and each view a
+ * that holds it, a film by its poster with the film named beside it, each voice block a callback
+ * speaking its clip of `sources.voices`, and each view a
  * centred row of one user icon, as the original pages hold them. The page reads
  * in the language its first paragraph is shown in, else its first title, else the reader's.
  */
@@ -231,6 +238,11 @@ export function lowerPage(
         if (picture !== null) blocks.push(picture);
         break;
       }
+      case 'film': {
+        const poster = filmPoster(assets, block.asset);
+        if (poster !== null) blocks.push(poster);
+        break;
+      }
       case 'voice': {
         const clip = clips[voice++];
         if (clip !== undefined) blocks.push({ kind: 'callback', args: voiceCallback(clip) });
@@ -250,10 +262,19 @@ export function lowerPage(
 }
 
 /** The book's picture block of asset `id` among `assets`, or null for an id that names no picture. */
-function pictureBlock(assets: readonly Asset[], id: AssetId): HypertextBlock | null {
+function pictureBlock(assets: readonly Asset[], id: AssetId): HypertextPicture | null {
   const asset = assets.find((each) => each.id === id);
   if (asset === undefined || !isPictureAsset(asset)) return null;
   return { kind: 'picture', file: bookPictureFile(asset), width: asset.width, height: asset.height };
+}
+
+/** The picture block of film `id`'s poster among `assets`, naming the film; null for an id that names
+ *  no film or a film whose poster is no picture. */
+function filmPoster(assets: readonly Asset[], id: AssetId): BookPicture | null {
+  const film = assets.find((each) => each.id === id);
+  if (film?.type !== 'video/webm') return null;
+  const poster = pictureBlock(assets, film.poster);
+  return poster === null ? null : { ...poster, film: film.id };
 }
 
 /** The game's view a group of each kind moves to; an animal group's none. */

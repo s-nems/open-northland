@@ -3,6 +3,7 @@ import { computerSeat } from '../computer-seat.js';
 import {
   briefing,
   draft,
+  film,
   meta,
   PERSON,
   picture,
@@ -13,6 +14,7 @@ import {
   script,
   scriptWithRules,
   subMap,
+  subtitles,
   textsDocument,
   warningsOf,
 } from './fixture.js';
@@ -391,6 +393,55 @@ describe('places that move', () => {
       'references.placeMoves @ script computer.0.tasks.0.points.0',
       'references.placeMoves @ script computer.0.tasks.0.points.1',
     ]);
+  });
+});
+
+describe('the references of films', () => {
+  it('takes a picture as a film`s poster, subtitles in its languages, and a film where a page or a line plays one', () => {
+    const image = picture(1);
+    const voice = recording(2);
+    const english = subtitles(3);
+    const played = film(4, voice.id, { eng: english.id, pol: image.id, ger: 'f'.repeat(16) });
+    const files = [image, voice, english, played];
+    const assets = Object.fromEntries(files.map((each) => [each.id, each.file]));
+    const page = {
+      id: 'pg1',
+      label: 'Wstęp',
+      layout: [
+        { kind: 'film', asset: image.id },
+        { kind: 'film', asset: played.id },
+      ],
+    };
+    const actions = [
+      { kind: 'playVideo', seat: 0, film: played.id },
+      { kind: 'playVideo', seat: 'every', film: voice.id },
+      { kind: 'playVideo', seat: 'every', film: 'e'.repeat(16) },
+    ];
+    const map = draft({
+      meta: meta({ assets: files.map((each) => each.row) }),
+      assets,
+      briefing: briefing([page]),
+      script: scriptWithRules([rule('r1', [], actions)]),
+    });
+    const line = (at: number) => `script folders.0.rules.0.actions.${at}.film`;
+    expect(refusalsOf(map)).toEqual([
+      'references.wrongKind @ meta assets.3.poster',
+      'references.wrongKind @ meta assets.3.subtitles.pol',
+      'references.dangling @ meta assets.3.subtitles.ger',
+      'references.wrongKind @ briefing pages.0.layout.0.asset',
+      `references.wrongKind @ ${line(1)}`,
+      `references.dangling @ ${line(2)}`,
+    ]);
+  });
+
+  it('counts a film`s poster and subtitles as named, and warns of a film nothing plays', () => {
+    const poster = picture(1);
+    const english = subtitles(2);
+    const spare = film(3, poster.id, { eng: english.id });
+    const files = [poster, english, spare];
+    const assets = Object.fromEntries(files.map((each) => [each.id, each.file]));
+    const map = draft({ meta: meta({ assets: files.map((each) => each.row) }), assets });
+    expect(warningsOf(map)).toEqual(['meta.unreferencedAsset @ meta assets.2']);
   });
 });
 

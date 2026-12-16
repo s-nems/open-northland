@@ -119,6 +119,14 @@ export function mapNames(
     const typed = entry.name === undefined ? undefined : typedText(entry.name);
     return typed === undefined || typed === '' ? undefined : shownMapText(typed);
   };
+  /** A recording or a film reads by its authored label, else by `unnamed`, its place among the map's
+   *  files. */
+  const fileName = (id: string, unnamed: string): string | undefined => {
+    const assets = map.meta.assets;
+    const at = assets.findIndex((asset) => asset.id === id);
+    if (at < 0) return undefined;
+    return shownLabel(assets[at]?.label) ?? formatMessage(unnamed, { number: at + 1 });
+  };
   return {
     ...content,
     seatName(number) {
@@ -134,16 +142,8 @@ export function mapNames(
       const entry = seat(number);
       return entry === undefined ? undefined : seatChipOf(entry.color);
     },
-    // A recording reads by its authored label, else by its place among the map's files.
-    recording(id) {
-      const assets = map.meta.assets;
-      const at = assets.findIndex((asset) => asset.id === id);
-      if (at < 0) return undefined;
-      return (
-        shownLabel(assets[at]?.label) ??
-        formatMessage(words.texts.files.unnamed.recording, { number: at + 1 })
-      );
-    },
+    recording: (id) => fileName(id, words.texts.files.unnamed.recording),
+    film: (id) => fileName(id, words.texts.files.unnamed.film),
     music: (piece) => musicLabel(piece, words.texts.map.musicPieces),
     place: (id) => places(scope.script.places).get(id),
     group: (id) => groups(scope.script.groups).get(id),

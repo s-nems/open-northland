@@ -46,6 +46,10 @@
             "kind": "portrait",
             "group": "gp1"
           }
+        },
+        {
+          "kind": "film",
+          "asset": "314275f776cfa845"
         }
       ]
     },

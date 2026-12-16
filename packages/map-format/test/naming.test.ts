@@ -9,11 +9,13 @@ import { namingViolations } from './support/naming.js';
 
 /** Where a name of a map document breaks a naming rule on purpose, each with its reason. */
 const ALLOWED = {
-  /** A picture's or recording's type is its media type. */
+  /** An asset's type is its media type. */
   camelCase: new Set([
     'meta.assets.type audio/ogg',
     'meta.assets.type image/png',
     'meta.assets.type image/webp',
+    'meta.assets.type text/vtt',
+    'meta.assets.type video/webm',
   ]),
   stems: new Set([
     // A person plays the seat: the lobby's and the roster's word for it.

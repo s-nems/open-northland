@@ -4077,6 +4077,28 @@
           ]
         },
         {
+          "id": "r212",
+          "label": "playVideo",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "playVideo",
+              "seat": 0,
+              "film": "314275f776cfa845"
+            },
+            {
+              "kind": "playVideo",
+              "seat": "every",
+              "film": "314275f776cfa845"
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -6277,6 +6299,10 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

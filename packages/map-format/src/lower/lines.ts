@@ -83,6 +83,8 @@ export interface LineScope {
   /** The map's recordings, in the order a line's recording lowers to its place among them
    *  (`recordingIds`). */
   readonly recordings: readonly string[];
+  /** The map's films, in the order a line's film lowers to its place among them (`filmIds`). */
+  readonly films: readonly string[];
   /** The look a line's building names in the content. */
   readonly building: LoweringNames['building'];
   /** The tribe and job a line's figure is played as, the job a person of an identity holds, and the job
@@ -174,9 +176,10 @@ function placeNow(scope: LineScope, place: Place, where: string) {
   return moved === undefined ? null : { kind: 'moved', place: moved };
 }
 
-/** The place of recording `id` among the map's recordings. */
-function recordingPlace(scope: LineScope, id: string, where: string): number {
-  const at = scope.recordings.indexOf(id);
+/** The place of asset `id` among `listed`, the map's recordings or its films; a line naming another
+ *  asset or none names nothing. */
+function assetPlace(listed: readonly string[], id: string, where: string): number {
+  const at = listed.indexOf(id);
   if (at < 0) throw new ScriptNotLowered('danglingReference', `${where} (${id})`);
   return at;
 }
@@ -186,7 +189,7 @@ type ScriptMusicValue = MapMusicChoice | 'mapMusic';
 function scriptMusic(scope: LineScope, value: ScriptMusicValue, where: string): ScriptMusic {
   if (value === 'mapMusic') return { kind: 'listed' };
   if (typeof value === 'string') return { kind: 'piece', music: value };
-  return { kind: 'recording', recording: recordingPlace(scope, value.recording, where) };
+  return { kind: 'recording', recording: assetPlace(scope.recordings, value.recording, where) };
 }
 
 const nameRef = (name: unknown): MissionNameRef => ({ ref: 'name', name: String(name) });
@@ -407,11 +410,14 @@ function lowerField(
       // A recording of the map plays by its place among the map's recordings, in place of a sound id.
       const sound = value as LogicSound | { readonly recording: string };
       if (typeof sound === 'string') params[first] = logicSoundCode(sound);
-      else params[RECORDING_PARAM] = recordingPlace(scope, sound.recording, where);
+      else params[RECORDING_PARAM] = assetPlace(scope.recordings, sound.recording, where);
       return;
     }
     case 'music':
       params[first] = scriptMusic(scope, value as ScriptMusicValue, where);
+      return;
+    case 'mapFilm':
+      params[first] = assetPlace(scope.films, String(value), where);
       return;
     case 'animalAge':
       params[first] = nameRef(ANIMAL_AGE_JOBS[value as AnimalAge]);

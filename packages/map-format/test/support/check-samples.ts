@@ -1,5 +1,5 @@
 import { FIGHT_EXPERIENCE_FULL, INT32_MAX, INT32_MIN, MAX_MAP_POINT } from '@open-northland/data';
-import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES } from '../../src/assets.js';
+import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES, MAX_MAP_FILM_BYTES } from '../../src/assets.js';
 import type { SubMapDocumentKind } from '../../src/files.js';
 import { SUB_MAP_CAMPAIGN_ID } from '../../src/ids.js';
 import { MAX_REVISION, MAX_SOURCE_FOLDER_CHARS } from '../../src/meta.js';
@@ -63,6 +63,23 @@ const assets = (extra: number) => (meta: Json) => {
     ...(extra > 0 ? [picture(FULL_PICTURES, extra)] : []),
   ];
   delete meta.picture;
+};
+const FILM_BYTES = ASSET_MAX_BYTES['video/webm'];
+/** Films at their cap that fill the films' cap exactly, beside the corpus map's own files. */
+const FULL_FILMS = MAX_MAP_FILM_BYTES / FILM_BYTES;
+const film = (index: number, bytes: number) => ({
+  id: (FULL_PICTURES + 1 + index).toString(16).padStart(16, '0'),
+  type: 'video/webm',
+  bytes,
+  poster: '0'.repeat(16),
+});
+const films = (extra: number) => (meta: Json) => {
+  const own = Array.isArray(meta.assets) ? meta.assets : [];
+  meta.assets = [
+    ...own.filter((asset) => !isJson(asset) || asset.type !== 'video/webm'),
+    ...Array.from({ length: FULL_FILMS }, (_, index) => film(index, FILM_BYTES)),
+    ...(extra > 0 ? [film(FULL_FILMS, extra)] : []),
+  ];
 };
 const IDLE_BIT = bitOfName(PERSON_TRAITS, 'idle');
 /** What the reader says of a hit point line counting past the whole pool in percent. */
@@ -520,11 +537,21 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
   ),
   ...[0, 1].map(
     (extra): CheckSample => ({
-      check: `assets hold more than ${MAX_MAP_ASSET_BYTES} bytes together`,
+      check: `assets other than films hold more than ${MAX_MAP_ASSET_BYTES} bytes together`,
       map: EVERY_KIND,
       document: 'meta',
-      refusedWith: extra === 0 ? null : `assets hold more than ${MAX_MAP_ASSET_BYTES} bytes together`,
+      refusedWith:
+        extra === 0 ? null : `assets other than films hold more than ${MAX_MAP_ASSET_BYTES} bytes together`,
       edit: assets(extra),
+    }),
+  ),
+  ...[0, 1].map(
+    (extra): CheckSample => ({
+      check: `films hold more than ${MAX_MAP_FILM_BYTES} bytes together`,
+      map: EVERY_KIND,
+      document: 'meta',
+      refusedWith: extra === 0 ? null : `films hold more than ${MAX_MAP_FILM_BYTES} bytes together`,
+      edit: films(extra),
     }),
   ),
 ];

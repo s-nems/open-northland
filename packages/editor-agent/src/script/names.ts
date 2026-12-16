@@ -52,6 +52,7 @@ export function agentNames(
     stance: (stance) => stance,
     sound: () => undefined,
     recording: () => undefined,
+    film: () => undefined,
     music: (piece) => piece,
     chestType: (contents) => contents,
     people,

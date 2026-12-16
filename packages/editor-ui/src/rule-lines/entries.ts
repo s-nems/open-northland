@@ -80,6 +80,8 @@ export interface ChoiceSource {
   readonly subMaps: readonly { readonly id: string; readonly refused?: string }[];
   /** The asset ids of the map's recordings, in the order of its files. */
   readonly recordings: readonly string[];
+  /** The asset ids of the map's films, in the order of its files. */
+  readonly films: readonly string[];
   readonly choices: ContentChoices;
   readonly reading: RuleReading;
   readonly words: EditorMessages['rules'];
@@ -521,6 +523,8 @@ export function slotChoices(
       }));
       return [...recorded, ...game];
     }
+    case 'mapFilm':
+      return source.films.map((id) => ({ label: reading.names.film(id) ?? id, value: id }));
     case 'uiControl':
       return UI_CONTROLS.map((control) => ({ label: words.vocabulary.controls[control], value: control }));
     case 'effect':

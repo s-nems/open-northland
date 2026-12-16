@@ -45,6 +45,7 @@ const reviewRequiredExtensions = new Set([
   '.otf',
   '.png',
   '.ttf',
+  '.webm',
   '.webp',
   '.woff',
   '.woff2',

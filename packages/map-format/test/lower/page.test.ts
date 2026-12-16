@@ -86,6 +86,26 @@ describe('an editor page in the mission book', () => {
     ]);
   });
 
+  it('shows a film as its poster, naming the film for the book, and nothing for a film the map lacks', () => {
+    const FILM = '00000000000000f1';
+    const assets: readonly Asset[] = [
+      ...ASSETS,
+      { id: FILM, type: 'video/webm', bytes: 100, poster: PICTURE },
+    ];
+    const page: LayoutPage = {
+      id: 'pg5',
+      label: 'Film',
+      layout: [
+        { kind: 'film', asset: FILM },
+        { kind: 'film', asset: PICTURE },
+      ],
+    };
+    const { blocks } = lowerPage(page, { texts: null, assets, voices: NO_VOICES, groups: [] }, 'pol');
+    expect(blocks).toEqual([
+      { kind: 'picture', file: `${PICTURE}.png`, width: 320, height: 200, film: FILM },
+    ]);
+  });
+
   it('sets the body`s paragraphs apart by the empty lines between them, a line break kept inside one', () => {
     const texts = textsDocument({ t1: {}, t2: { pol: '\nPierwszy\nwiersz\n\nDrugi\n \n\nTrzeci\n\n' } });
     const page = lowerPage(PAGE, { texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');

@@ -2,7 +2,8 @@ import { type CorpusMap, headerOf, storedAsset, TINT_COLOUR, terrainOf } from '.
 
 /**
  * Frost Bay: a small two-seat skirmish made in the editor, read as an author would write one: every
- * document, a sub-map, rules and computer seats of many kinds, a picture and a recording.
+ * document, a sub-map, rules and computer seats of many kinds, a picture, a recording and a silent
+ * film.
  */
 const MAP = '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40';
 const SOURCE_MAP = '9a4e7c21-5b3f-4d8a-b6e2-0c7f1d9e3a58';
@@ -19,6 +20,7 @@ const SUB_SIDE = 4;
 
 const picture = storedAsset(MAP, '852289ab919cd6d4', 'image/png');
 const recording = storedAsset(MAP, '9f6a6127fd36cf91', 'audio/ogg');
+const film = storedAsset(MAP, '7e462c4c696c39db', 'video/webm');
 const PNG = picture.id;
 const OGG = recording.id;
 
@@ -567,6 +569,7 @@ const mainBriefing = {
         { kind: 'speech', speaker: 't32', text: 't33' },
         { kind: 'signature', text: 't34' },
         { kind: 'voice', assets: { pol: OGG, fra: OGG } },
+        { kind: 'film', asset: film.id },
         { kind: 'blank', lines: 2 },
       ],
     },
@@ -634,6 +637,7 @@ const meta = {
       label: 'Zatoka',
     },
     { id: OGG, type: 'audio/ogg', bytes: recording.bytes.length, label: 'Narracja' },
+    { id: film.id, type: 'video/webm', bytes: film.bytes.length, poster: PNG },
   ],
 };
 
@@ -707,5 +711,5 @@ export const FROST_BAY: CorpusMap = {
       },
     ],
   ]),
-  assets: [picture, recording],
+  assets: [picture, recording, film],
 };

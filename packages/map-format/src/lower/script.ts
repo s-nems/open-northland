@@ -44,6 +44,8 @@ export interface ScriptSurroundings {
   readonly subMaps?: readonly string[];
   /** The ids of the map's recordings (`recordingIds`); none when the script names none. */
   readonly recordings?: readonly string[];
+  /** The ids of the map's films (`filmIds`); none when the script names none. */
+  readonly films?: readonly string[];
   /** The script is the main one of a map its meta document lists for multiplayer
    *  (`listedForMultiplayer`): it lowers a lobby table, the lobby document's or an empty one. */
   readonly multiplayer?: boolean;
@@ -251,7 +253,7 @@ function lowerRules(
   document: ScriptDocument,
   names: LoweringNames,
   shared: readonly SharedCounter[],
-  { subMaps = [], recordings = [] }: ScriptSurroundings,
+  { subMaps = [], recordings = [], films = [] }: ScriptSurroundings,
   kept: KeptLowering | null,
 ): LoweredRule[] {
   const lowered = (rule: Rule, index: number) => lowerRule(scope, rule, index, `rules.${rule.id}`);
@@ -259,7 +261,7 @@ function lowerRules(
   const { places, groups, counters, signals, tributes, seats } = document;
   const beside: RuleSurroundings = {
     held: [places, groups, shared, counters, signals, tributes, seats, names],
-    listed: [subMaps, recordings, rules.map((rule) => rule.id), [...scope.movedPlaces.keys()]],
+    listed: [subMaps, recordings, films, rules.map((rule) => rule.id), [...scope.movedPlaces.keys()]],
   };
   if (!sameSurroundings(kept.beside, beside)) kept.rules = new WeakMap();
   // Set once every rule lowered: a refused lowering keeps nothing of the surroundings it read.
@@ -314,7 +316,8 @@ interface KeptLowering {
 interface RuleSurroundings {
   /** Documents and the names, by identity. */
   readonly held: readonly unknown[];
-  /** The sub-maps, the recordings, the rules' ids in run order and the places rules move, by value. */
+  /** The sub-maps, the recordings, the films, the rules' ids in run order and the places rules move,
+   *  by value. */
   readonly listed: readonly (readonly string[])[];
 }
 
@@ -369,6 +372,7 @@ function lowerKept(
     tributes: byId(document.tributes, 'tributes'),
     subMaps: surroundings.subMaps ?? [],
     recordings: surroundings.recordings ?? [],
+    films: surroundings.films ?? [],
     building: names.building,
     figure: names.figure,
     identity: names.identity,

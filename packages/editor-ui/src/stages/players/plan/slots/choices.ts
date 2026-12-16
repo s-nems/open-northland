@@ -118,6 +118,7 @@ export function slotListing(
     pages: [],
     subMaps: [],
     recordings: [],
+    films: [],
     choices: deps.choices,
     reading,
     words: words.rules,

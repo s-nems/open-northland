@@ -4,6 +4,7 @@ import { assetRefusals } from '../../src/validate/assets.js';
 import { ANIMATION_FLAG, vp8, vp8l, vp8x, webpFile } from '../support/webp.js';
 import {
   draft,
+  film,
   IHDR_TYPE_AT,
   meta,
   PICTURE_SIDE,
@@ -11,6 +12,7 @@ import {
   pngHead,
   recording,
   refusalsOf,
+  subtitles,
 } from './fixture.js';
 
 describe('asset stage', () => {
@@ -66,6 +68,34 @@ describe('asset stage', () => {
     const stored = { type: 'image/png' as const, bytes: voice.file.bytes };
     expect(refusalsOf(draft({ meta: mislabelled, assets: { [voice.id]: stored } }))).toEqual([
       'assets.wrongType @ meta assets.0',
+    ]);
+  });
+
+  it('takes a film by its EBML header and subtitles by their WEBVTT line, and neither for the other', () => {
+    const poster = picture(1);
+    const english = subtitles(2);
+    const played = film(3, poster.id, { eng: english.id });
+    const files = [poster, english, played];
+    const assets = Object.fromEntries(files.map((each) => [each.id, each.file]));
+    const listed = meta({ assets: files.map((each) => each.row), picture: poster.id });
+    expect(refusalsOf(draft({ meta: listed, assets }))).toEqual([]);
+    // Each listed and stored as the other: a film that opens as subtitles, subtitles that open as a film.
+    const retyped = meta({
+      assets: [
+        poster.row,
+        { id: english.id, type: 'video/webm', bytes: english.row.bytes, poster: poster.id },
+        { id: played.id, type: 'text/vtt', bytes: played.row.bytes },
+      ],
+      picture: poster.id,
+    });
+    const stored = {
+      ...assets,
+      [english.id]: { type: 'video/webm' as const, bytes: english.file.bytes },
+      [played.id]: { type: 'text/vtt' as const, bytes: played.file.bytes },
+    };
+    expect(refusalsOf(draft({ meta: retyped, assets: stored }))).toEqual([
+      'assets.wrongType @ meta assets.1',
+      'assets.wrongType @ meta assets.2',
     ]);
   });
 

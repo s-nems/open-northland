@@ -119,6 +119,33 @@ describe('PlayCutscene', () => {
   });
 });
 
+describe('PlayVideo', () => {
+  const FILM = 1;
+  const OUTSIDE_SEAT = 21;
+
+  it("plays a map film for a seat or every seat after its rule's other results, and ends the pass", () => {
+    const sim = missionSim([
+      mission({
+        results: [
+          { opcode: 'PlayVideo', player: OWNER, film: FILM },
+          { opcode: 'PlayVideo', player: NAMED_SEAT_PLAYER, film: FILM },
+          { opcode: 'PlayVideo', player: OUTSIDE_SEAT, film: FILM },
+        ],
+      }),
+      mission({ results: [{ opcode: 'Exit' }] }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(sim.events.current()).toEqual([
+      { kind: 'missionFilm', film: FILM, seat: OWNER },
+      { kind: 'missionFilm', film: FILM, seat: null },
+      { kind: 'missionResultFailed', mission: 0, opcode: 'PlayVideo' },
+    ]);
+    // The second mission waited for the next pass, as after a briefing page.
+    sim.run(PASS_TICKS - LOAD_PASS);
+    expect(sim.events.current()).toEqual([{ kind: 'missionExit', mission: 1 }]);
+  });
+});
+
 describe('the one-shot display results', () => {
   it("fire their events with the line's point", () => {
     expect(

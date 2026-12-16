@@ -112,6 +112,20 @@
                       "properties": {
                         "kind": {
                           "type": "string",
+                          "const": "film"
+                        },
+                        "asset": {
+                          "$ref": "#/$defs/AssetId"
+                        }
+                      },
+                      "required": ["kind", "asset"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
                           "const": "voice"
                         },
                         "assets": {

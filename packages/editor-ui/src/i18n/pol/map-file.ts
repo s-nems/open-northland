@@ -24,6 +24,9 @@ export const mapFile = {
     recording: 'Nie zapisano pliku: brakuje nagrania ({language}) ze strony odprawy „{page}”.',
     unusedPicture: 'Nie zapisano pliku: brakuje obrazu, który mapa wymienia.',
     unusedRecording: 'Nie zapisano pliku: brakuje nagrania, które mapa wymienia.',
+    film: 'Nie zapisano pliku: brakuje filmu ze strony odprawy „{page}”.',
+    unusedFilm: 'Nie zapisano pliku: brakuje filmu, który mapa wymienia.',
+    unusedSubtitles: 'Nie zapisano pliku: brakuje napisów, które mapa wymienia.',
     fix: 'Wstaw go ponownie albo usuń w „{stage}”, na karcie „{tab}”.',
   },
   loadTip:

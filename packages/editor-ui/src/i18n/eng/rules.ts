@@ -1002,6 +1002,10 @@ export const rules = {
         seatOnce: 'player {seat} hears the music {music} once, then their own music again',
         everyOnce: 'every player hears the music {music} once, then their own music again',
       },
+      playVideo: {
+        seat: "player {seat} watches the map's own film {film}",
+        every: "every player watches the map's own film {film}",
+      },
       spawnFish: plural('add {amount} fish to the water in area {area}'),
       removeFishInArea: 'remove all fish in area {area}',
       setPeopleMaxHitpoints: 'set the hit points of group {people} to {hitpoints} and heal them in full',
@@ -1393,6 +1397,7 @@ export const rules = {
       page: 'Opening',
       text: 'Winter is coming',
       subMap: 'Cave under the hill',
+      film: 'Raid at dawn',
     },
     plan: planVocabulary,
     search: {
@@ -1470,6 +1475,7 @@ export const rules = {
         setRuleVisible: 'show hide objective',
         playSound: 'sound audio recording voice file horn',
         playMusic: 'music song soundtrack track once loop',
+        playVideo: 'clip cinematic intro outro watch screening',
         removeObject: 'open path boulder remove',
         transferGroup: 'take over betrayal defect',
         setWeather: 'weather rain snow',

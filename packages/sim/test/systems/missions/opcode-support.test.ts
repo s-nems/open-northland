@@ -270,6 +270,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   ClearHighlights: { opcode: 'ClearHighlights', player: 0 },
   HighlightHumans: { opcode: 'HighlightHumans', player: 0, humanId: 7 },
   PlayMusic: { opcode: 'PlayMusic', player: 0, music: { kind: 'recording', recording: 0 } },
+  PlayVideo: { opcode: 'PlayVideo', player: 0, film: 0 },
   ReplaceHumansWeapon: { opcode: 'ReplaceHumansWeapon', humanId: 7, weapon: 1, newWeapon: 2 },
   SetPlayerLootless: { opcode: 'SetPlayerLootless', player: 0, lootless: true },
   SetDarkness: { opcode: 'SetDarkness', darknessPct: 60 },

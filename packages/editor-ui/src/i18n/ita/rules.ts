@@ -1035,6 +1035,10 @@ export const rules = {
         seatOnce: 'il giocatore {seat} sente una volta la musica {music}, poi di nuovo la sua musica',
         everyOnce: 'ogni giocatore sente una volta la musica {music}, poi di nuovo la sua musica',
       },
+      playVideo: {
+        seat: 'il giocatore {seat} guarda il filmato {film} dai file della mappa',
+        every: 'ogni giocatore guarda il filmato {film} dai file della mappa',
+      },
       spawnFish: plural(
         "aggiungi {amount} pesce all'acqua nell'area {area}",
         "aggiungi {amount} pesci all'acqua nell'area {area}",
@@ -1427,6 +1431,7 @@ export const rules = {
       page: 'Introduzione',
       text: "L'inverno sta arrivando",
       subMap: 'Grotta sotto il colle',
+      film: "Incursione all'alba",
     },
     plan: planVocabulary,
     search: {
@@ -1505,6 +1510,7 @@ export const rules = {
         setRuleVisible: 'mostra nascondi obiettivo',
         playSound: 'suono audio registrazione voce file corno',
         playMusic: 'musica canzone colonna sonora brano una volta ripetizione',
+        playVideo: 'video clip sequenza intro outro guarda',
         removeObject: 'apri passaggio masso rimuovi',
         transferGroup: 'passa tradimento',
         setWeather: 'meteo pioggia neve',

@@ -37,13 +37,13 @@ function opened() {
   return { model: openMapModel(map), stored, history: createHistory() };
 }
 
-function accepted(result: ReturnType<typeof addAsset>): DocumentEdit {
+function accepted(result: ReturnType<typeof addAsset | typeof removeAsset>): DocumentEdit {
   if ('refused' in result) throw new Error(`refused: ${JSON.stringify(result.refused)}`);
   return result.edit;
 }
 
 /** The asset entry of `bytes`, kept in the model's files. */
-function stored(model: MapModel, bytes: Uint8Array, type: Asset['type']): Asset {
+function stored(model: MapModel, bytes: Uint8Array, type: 'audio/ogg' | 'image/png' | 'image/webp'): Asset {
   const id = model.assetFiles.put({ type, bytes });
   return type === 'audio/ogg'
     ? { id, type, bytes: bytes.length }
@@ -190,7 +190,7 @@ describe('adding a file', () => {
 describe('removing a file', () => {
   it('leaves every place that used it empty and the map loads', () => {
     const { model, history, stored: files } = opened();
-    commitDocumentEdit(model, history, removeAsset(model, VOICE_EN, 'plik'));
+    commitDocumentEdit(model, history, accepted(removeAsset(model, VOICE_EN, 'plik')));
     expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL]);
     const [editorPage, convertedPage] = model.main.briefing.pages;
     expect(editorPage && 'layout' in editorPage ? editorPage.layout.at(-1) : null).toEqual({
@@ -202,7 +202,7 @@ describe('removing a file', () => {
     expect(revalidated(model, files).ok).toBe(true);
     expect(history.nextUndo?.name.key).toBe('texts.steps.removeFile');
 
-    commitDocumentEdit(model, history, removeAsset(model, PICTURE, 'plik'));
+    commitDocumentEdit(model, history, accepted(removeAsset(model, PICTURE, 'plik')));
     expect(model.main.briefing.pages[0]).toMatchObject({ layout: [{ kind: 'title' }, { kind: 'body' }, {}] });
     history.undo();
     history.undo();
@@ -311,7 +311,7 @@ describe('a map’s own audio', () => {
     commitDocumentEdit(model, history, removeUnusedAssets(model));
     expect(ids(model.meta)).toContain(song.id);
 
-    commitDocumentEdit(model, history, removeAsset(model, song.id, 'pieśń'));
+    commitDocumentEdit(model, history, accepted(removeAsset(model, song.id, 'pieśń')));
     expect(model.meta.listing.music).toBeUndefined();
     expect(model.meta.subMaps[0]?.music).toBeUndefined();
   });
@@ -330,8 +330,107 @@ describe('a map’s own audio', () => {
       { music: { recording: voice.id } },
     ]);
 
-    commitDocumentEdit(model, history, removeAsset(model, voice.id, 'plik'));
+    commitDocumentEdit(model, history, accepted(removeAsset(model, voice.id, 'plik')));
     expect(audioLines(model)).toMatchObject([{ sound: null }, { music: null }]);
+  });
+});
+
+describe('a film’s files', () => {
+  const FILM = 'f000000000000000';
+  const POSTER = 'f000000000000001';
+  const SUBTITLES_EN = 'f000000000000002';
+  const SUBTITLES_PL = 'f000000000000003';
+
+  /** The fixture with a film, its poster, English and Polish subtitles, and a rule that plays it. */
+  function withFilm(model: MapModel): void {
+    model.setMeta(
+      {
+        ...model.meta,
+        assets: [
+          ...model.meta.assets,
+          {
+            id: FILM,
+            type: 'video/webm',
+            bytes: 1,
+            poster: POSTER,
+            subtitles: { eng: SUBTITLES_EN, pol: SUBTITLES_PL },
+          },
+          { id: POSTER, type: 'image/png', bytes: 1, width: SIDE, height: SIDE },
+          { id: SUBTITLES_EN, type: 'text/vtt', bytes: 1 },
+          { id: SUBTITLES_PL, type: 'text/vtt', bytes: 1 },
+        ],
+      },
+      [],
+    );
+    const script = model.main.script;
+    const [folder] = script.folders;
+    if (folder === undefined) throw new Error('the fixture has a rule folder');
+    const rule = {
+      id: 'r9',
+      label: 'Film',
+      require: 'all',
+      conditions: [],
+      actions: [{ kind: 'playVideo', seat: 'every', film: FILM }],
+    };
+    const folders = [{ ...folder, rules: [...folder.rules, rule] }, ...script.folders.slice(1)];
+    model.setDocument(null, 'script', ScriptDocument.parse({ ...script, folders }), []);
+  }
+
+  const film = (model: MapModel) => model.meta.assets.find((asset) => asset.id === FILM);
+  const filmLine = (model: MapModel) =>
+    model.main.script.folders[0]?.rules.find((rule) => rule.id === 'r9')?.actions[0];
+
+  it('counts a film’s poster and subtitles as used by it, and the rule as the film’s use', () => {
+    const { model } = opened();
+    withFilm(model);
+    const uses = assetUses(model);
+    expect(uses.get(POSTER)).toEqual([{ kind: 'film', film: FILM, language: null }]);
+    expect(uses.get(SUBTITLES_EN)).toEqual([{ kind: 'film', film: FILM, language: 'eng' }]);
+    expect(uses.get(FILM)).toEqual([expect.objectContaining({ kind: 'rule', rule: 'r9', music: false })]);
+  });
+
+  it('keeps a poster while its film stands, and takes removed subtitles out of the film', () => {
+    const { model, history, stored: files } = opened();
+    withFilm(model);
+    expect(removeAsset(model, POSTER, 'kadr')).toEqual({ refused: { kind: 'poster', film: FILM } });
+    commitDocumentEdit(model, history, accepted(removeAsset(model, SUBTITLES_EN, 'napisy')));
+    expect(film(model)).toMatchObject({ subtitles: { pol: SUBTITLES_PL } });
+    commitDocumentEdit(model, history, accepted(removeAsset(model, SUBTITLES_PL, 'napisy')));
+    expect(film(model)).not.toHaveProperty('subtitles');
+    expect(revalidated(model, files).ok).toBe(true);
+  });
+
+  it('moves a film’s subtitles and poster to their replacements, and its rule to a new film', () => {
+    const { model, history } = opened();
+    withFilm(model);
+    const subtitles: Asset = { id: 'f00000000000000a', type: 'text/vtt', bytes: 2 };
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, SUBTITLES_EN, subtitles, 'napisy')));
+    const poster = stored(model, new Uint8Array([9]), 'image/webp');
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, POSTER, poster, 'kadr')));
+    expect(film(model)).toMatchObject({
+      poster: poster.id,
+      subtitles: { eng: subtitles.id, pol: SUBTITLES_PL },
+    });
+
+    const next: Asset = { id: 'f00000000000000b', type: 'video/webm', bytes: 2, poster: poster.id };
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, FILM, next, 'film')));
+    expect(filmLine(model)).toMatchObject({ film: next.id });
+    commitDocumentEdit(model, history, accepted(removeAsset(model, next.id, 'film')));
+    expect(filmLine(model)).toMatchObject({ film: null });
+  });
+
+  it('removes a film nothing plays together with the poster and subtitles only it used', () => {
+    const { model, history } = opened();
+    withFilm(model);
+    const script = model.main.script;
+    const folders = script.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.filter((rule) => rule.id !== 'r9'),
+    }));
+    model.setDocument(null, 'script', ScriptDocument.parse({ ...script, folders }), []);
+    commitDocumentEdit(model, history, removeUnusedAssets(model));
+    expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL, VOICE_EN]);
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.removeUnused', params: { count: 4 } });
   });
 });
 

@@ -164,7 +164,8 @@
     {"id":"r194","label":"setSeatLootless","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setSeatLootless","seat":0,"lootless":true},{"kind":"setSeatLootless","seat":1,"lootless":false}]},
     {"id":"r195","label":"setDarkness","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"setDarkness","darknessPct":100},{"kind":"setDarkness","darknessPct":40},{"kind":"setDarkness","darknessPct":0}]},
     {"id":"r197","label":"applyEffectInArea","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"applyEffectInArea","seat":0,"area":"a1","effect":"frost","amountPct":50},{"kind":"applyEffectInArea","seat":"every","area":"a1","effect":"frost","amountPct":100}]},
-    {"id":"r198","label":"applyEffectToPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"applyEffectToPeople","people":"gp1","effect":"frost","amountPct":50},{"kind":"applyEffectToPeople","people":"untaggedPeople","effect":"frost","amountPct":100}]}
+    {"id":"r198","label":"applyEffectToPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"applyEffectToPeople","people":"gp1","effect":"frost","amountPct":50},{"kind":"applyEffectToPeople","people":"untaggedPeople","effect":"frost","amountPct":100}]},
+    {"id":"r212","label":"playVideo","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"playVideo","seat":0,"film":"314275f776cfa845"},{"kind":"playVideo","seat":"every","film":"314275f776cfa845"}]}
   ],
   "unfilled": {
     "conditions": [
@@ -342,7 +343,8 @@
       {"kind":"setSeatLootless","seat":null,"lootless":null},
       {"kind":"setDarkness","darknessPct":null},
       {"kind":"applyEffectInArea","seat":null,"area":null,"effect":null,"amountPct":null},
-      {"kind":"applyEffectToPeople","people":null,"effect":null,"amountPct":null}
+      {"kind":"applyEffectToPeople","people":null,"effect":null,"amountPct":null},
+      {"kind":"playVideo","seat":null,"film":null}
     ]
   }
 }

@@ -51,13 +51,18 @@ export async function mapBriefingPictures(
 }
 
 /** The picture files the pages show in any language, each once: the file the book names each listed
- *  picture asset by. */
+ *  picture asset by, a film's being its poster's. */
 function pictureFiles(briefing: BriefingDocument, assets: readonly Asset[]): Set<string> {
   const files = new Set<string>();
   const pictures = new Map(assets.filter(isPictureAsset).map((asset) => [asset.id, asset]));
+  const posters = new Map(
+    assets.flatMap((asset) => (asset.type === 'video/webm' ? [[asset.id, asset.poster] as const] : [])),
+  );
   const add = (block: { readonly kind: string; readonly asset?: string | undefined }): void => {
-    const asset =
-      block.kind === 'picture' && block.asset !== undefined ? pictures.get(block.asset) : undefined;
+    if (block.asset === undefined) return;
+    const shown =
+      block.kind === 'picture' ? block.asset : block.kind === 'film' ? posters.get(block.asset) : undefined;
+    const asset = shown === undefined ? undefined : pictures.get(shown);
     if (asset !== undefined) files.add(bookPictureFile(asset));
   };
   for (const page of briefing.pages) {

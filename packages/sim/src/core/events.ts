@@ -623,6 +623,13 @@ export type SimEvent =
       readonly music: ScriptMusic;
     }
   | {
+      /** A `PlayVideo` result: `seat` (null for every seat) sees the map's film `film`, by its place
+       *  among the map's films. It ended the mission pass, as a cutscene does. */
+      readonly kind: 'missionFilm';
+      readonly film: number;
+      readonly seat: number | null;
+    }
+  | {
       /** A `SetCameraPosition` result: the view moves to `point`. */
       readonly kind: 'missionCamera';
       readonly point: HalfCellNode;

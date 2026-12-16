@@ -83,8 +83,8 @@ hands `payTribute` to it. The window's read of the table is the `Simulation` pro
 
 ## The display
 
-One-shot presentation effects emit events: cutscenes, sound, music played once, camera, selection,
-earthquakes and centre-screen notices.
+One-shot presentation effects emit events: cutscenes, map films, sound, music played once, camera,
+selection, earthquakes and centre-screen notices.
 The replayable briefing page, bounded delivered-page history, info lines, scripted human names, marker
 slots, weather regions, the darkness, interface highlights and music choices are saved and hashed state.
 `Simulation.missionPresentation()` returns detached marker, weather, highlight, darkness and music
@@ -94,7 +94,7 @@ write order, including zero-density clears, so overlapping regions survive save/
 An info line stores what to tally, never the tally; its probe shares the area-goal counting helpers. A
 countdown, on an info line or a goal text, is the tick it runs out on, which the display counts down
 on its own clock, so the state does not change every second.
-A cutscene halts the pass after its mission, whichever seat its page is for; the briefing page and
+A cutscene or a map film halts the pass after its mission, whichever seat it is for; the briefing page and
 history are kept per addressed seat, and a reader names its viewer.
 
 Landscape placements and type footprints are immutable numeric map input. Scripted replacements,

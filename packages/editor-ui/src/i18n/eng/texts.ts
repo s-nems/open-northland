@@ -433,9 +433,14 @@ export const texts = {
     },
     columns: { name: 'File', kind: 'Kind', size: 'Size', uses: 'Used in' },
     nameField: 'File name',
-    kinds: { picture: 'picture', recording: 'recording' },
+    kinds: { picture: 'picture', recording: 'recording', film: 'film', subtitles: 'subtitles' },
     /** A file nothing uses and no upload of this session named, by its place among the map's files. */
-    unnamed: { picture: 'picture no. {number}', recording: 'recording no. {number}' },
+    unnamed: {
+      picture: 'picture no. {number}',
+      recording: 'recording no. {number}',
+      film: 'film no. {number}',
+      subtitles: 'subtitles no. {number}',
+    },
     named: {
       mapMusic: 'map music',
       subMapMusic: '{where}: music',
@@ -445,6 +450,11 @@ export const texts = {
       pictureOf: '{page}: picture {at} of {of}',
       recording: '{page}: recording ({language})',
       recordingOf: '{page}: recording {at} of {of} ({language})',
+      film: '{page}: film',
+      filmOf: '{page}: film {at} of {of}',
+      ruleFilm: '{where}: film',
+      poster: '{film}: poster',
+      subtitles: '{film}: subtitles ({language})',
     },
     before: 'before conversion {size}',
     scaledFrom: 'scaled down from {width} × {height} px',
@@ -470,6 +480,8 @@ export const texts = {
       mapPicture: 'map picture',
       page: 'briefing "{label}"',
       pageVoice: 'briefing "{label}" ({language})',
+      poster: 'poster: {film}',
+      subtitles: 'subtitles ({language}): {film}',
     },
     removeDialog: {
       title: 'Remove the file "{name}"?',
@@ -524,6 +536,10 @@ export const texts = {
       notPicture: 'The file "{name}" is not a picture, and only a picture goes here.',
       notRecording: 'The file "{name}" is not a recording, and a recording is replaced only by a recording.',
       notRecordingHere: 'The file "{name}" is not a recording, and only a recording goes here.',
+      fileTooLarge: 'The file "{name}" is {size}; the limit is {max}.',
+      notFilm: 'The file "{name}" is not a film, and a film is replaced only by a film.',
+      notSubtitles: 'The file "{name}" is not subtitles, and subtitles are replaced only by subtitles.',
+      poster: 'The picture "{name}" is the poster of the film "{film}" and stays while the film does.',
       failed: 'The file "{name}" could not be converted. Try again.',
     },
     slot: {

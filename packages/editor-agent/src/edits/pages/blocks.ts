@@ -47,7 +47,7 @@ function schemaProblems(error: z.ZodError, raw: unknown, path: JsonPath): Proble
 
 /** The kinds `schema`, a union keyed by kind, takes. */
 const KINDS = {
-  layout: ['title', 'body', 'signature', 'speech', 'picture', 'voice', 'blank', 'view'],
+  layout: ['title', 'body', 'signature', 'speech', 'picture', 'film', 'voice', 'blank', 'view'],
   converted: ['paragraph', 'blank', 'picture', 'voice', 'lookAt', 'lookAtGroup', 'views'],
 } as const;
 
@@ -132,7 +132,8 @@ function layoutReferences(block: PageBlock, at: JsonPath, batch: Batch): Problem
     case 'view':
       return [viewProblem(block.shows, [...at, 'shows'], batch)].filter((each) => each !== null);
     case 'picture':
-      return [assetProblem(block.asset, 'picture', [...at, 'asset'], batch)].filter((each) => each !== null);
+    case 'film':
+      return [assetProblem(block.asset, block.kind, [...at, 'asset'], batch)].filter((each) => each !== null);
     case 'voice':
       return Object.entries(block.assets).flatMap(([language, id]) => {
         const found =

@@ -3,6 +3,7 @@ import { basename } from 'node:path';
 import type { ContentSet, MapsIndexEntry } from '@open-northland/data';
 import {
   encodeTerrain,
+  filmIds,
   type GroundTable,
   isEditorMapId,
   type LoweringRows,
@@ -14,6 +15,7 @@ import {
   type MapRefusal,
   type MapWarning,
   mapContentNames,
+  recordingIds,
   ScriptNotLowered,
   type StageRefusals,
   storedMapOf,
@@ -127,6 +129,8 @@ async function readFormatMap(rel: string, bytes: Uint8Array, content: FormatMapC
     const options = {
       texts: texts.texts,
       subMaps: subMapIds,
+      recordings: recordingIds(map.meta.assets),
+      films: filmIds(map.meta.assets),
       multiplayer: false,
       sharedCounters: map.main.script.sharedCounters ?? [],
     };

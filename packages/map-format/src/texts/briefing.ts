@@ -106,6 +106,8 @@ export const PageBlock = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('signature'), text: TextId }),
   z.strictObject({ kind: z.literal('speech'), speaker: TextId, text: TextId }),
   z.strictObject({ kind: z.literal('picture'), asset: AssetId }),
+  /** A film the reader may open, shown as its poster. */
+  z.strictObject({ kind: z.literal('film'), asset: AssetId }),
   /** One recording per language, in at least one. */
   z.strictObject({
     kind: z.literal('voice'),
@@ -136,6 +138,7 @@ export function blockTexts(block: PageBlock): readonly BlockText[] {
         { field: 'text', id: block.text },
       ];
     case 'picture':
+    case 'film':
     case 'voice':
     case 'blank':
     case 'view':

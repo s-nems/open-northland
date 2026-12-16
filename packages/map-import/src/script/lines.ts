@@ -458,8 +458,8 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     }
     case 'overlay':
     // Only lines of our own hold a person's body or fight experience, a counter, a chance, a list of
-    // rules, a health share, a group's share, a darkness, an optional text, fish, an interface control
-    // or music of the map, which no original script spells.
+    // rules, a health share, a group's share, a darkness, an optional text, fish, an interface control,
+    // music or a film of the map, which no original script spells.
     case 'personHitpoints':
     case 'uiControl':
     case 'effect':
@@ -479,6 +479,7 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'chance':
     case 'rules':
     case 'music':
+    case 'mapFilm':
       if (!LINE_VALUES[field.value].safeParse(value).success) throw new Unstorable('valueOutOfRange');
       return value;
     case 'sound': {
