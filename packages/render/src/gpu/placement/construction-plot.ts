@@ -45,6 +45,24 @@ const FEATHER: readonly { readonly width: number; readonly alpha: number }[] = [
 const FEATHER_REACH = Math.max(...FEATHER.map((band) => band.width)) / 2;
 /** Corner rounding cap in world px. */
 const MAX_CORNER_RADIUS = 12;
+/** The dark of the plot's rim and of the earth's wash. */
+const RIM_COLOR = 0x241c14;
+/**
+ * The edge of a plot: the rim blurred outwards in narrow bands, each adding its own low alpha so the
+ * contour fades instead of stopping on a hard line, and a light thread just inside it that keeps the
+ * darkened earth apart from the ground. Tuned by eye on the brown desert and the meadow.
+ */
+const SOFT_SHADOW: readonly { readonly width: number; readonly alpha: number }[] = [
+  { width: 7, alpha: 0.12 },
+  { width: 4.5, alpha: 0.18 },
+  { width: 2.5, alpha: 0.26 },
+];
+const SOFT_LIGHT = { width: 1.6, color: 0xf6ead0, alpha: 0.42 } as const;
+/**
+ * The wash the plot lays over its earth: the dark tone a site reads as on the beach sand, laid the same
+ * way on every ground, so a plot stands out wherever it stands. Tuned by eye.
+ */
+const EARTH_WASH = { color: 0x1b140d, alpha: 0.34 } as const;
 
 interface PickPlot {
   readonly plot: ConstructionPlotFrame;
@@ -263,7 +281,8 @@ function traceLoops(context: GraphicsContext, loops: readonly OutlineLoop[]): vo
 
 /**
  * Paint pass `index` of `loops`: with the earth art, the feather band of that index, a band of the same
- * earth stroked along the outline, and after the last band the fill; without it, the flat wash.
+ * earth stroked along the outline, and after the last band the fill; without it, the flat wash. Over the
+ * filled earth the wash darkens it and the soft rim marks its edge.
  */
 function paintPass(
   context: GraphicsContext,
@@ -278,15 +297,37 @@ function paintPass(
   }
   const band = FEATHER[index];
   // World-space texels: neighbouring plots continue one stretch of earth.
-  if (band === undefined) context.fill({ texture: earth, textureSpace: 'global' });
-  else {
-    context.stroke({
-      texture: earth,
-      textureSpace: 'global',
-      width: band.width,
-      alpha: band.alpha,
-      join: 'round',
-    });
+  if (band === undefined) {
+    context.fill({ texture: earth, textureSpace: 'global' });
+    paintEarthWash(context, loops);
+    paintSoftOutline(context, loops);
+    return;
+  }
+  context.stroke({
+    texture: earth,
+    textureSpace: 'global',
+    width: band.width,
+    alpha: band.alpha,
+    join: 'round',
+  });
+}
+
+/** The same dark wash over the earth of every plot, whatever ground it stands on. */
+function paintEarthWash(context: GraphicsContext, loops: readonly OutlineLoop[]): void {
+  traceLoops(context, loops);
+  context.fill(EARTH_WASH);
+}
+
+/** The rim blurred outwards in bands, then the light thread inside it: no hard contour anywhere. */
+function paintSoftOutline(context: GraphicsContext, loops: readonly OutlineLoop[]): void {
+  for (const loop of loops) {
+    // Widest and faintest first, so every later band adds its alpha over the ones under it.
+    for (const band of SOFT_SHADOW) {
+      context.roundShape(loop.points, MAX_CORNER_RADIUS);
+      context.stroke({ ...band, color: RIM_COLOR, join: 'round' });
+    }
+    context.roundShape(loop.points, MAX_CORNER_RADIUS);
+    context.stroke({ ...SOFT_LIGHT, join: 'round' });
   }
 }
 
