@@ -38,8 +38,8 @@ import {
 } from '@open-northland/world/game/snapshot/index';
 import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { describe, expect, it, vi } from 'vitest';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { groundRulesOf } from '../../../src/editor/view/scene.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import { groundRulesOf } from '../../../../editor-ui/src/view/scene.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**

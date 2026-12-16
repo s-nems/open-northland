@@ -1,9 +1,15 @@
 import type { BuildingType, ContentSet } from '@open-northland/data';
 import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
+import {
+  FRANK,
+  GOOD,
+  HOUSE,
+  knowledgeContent,
+  VIKING,
+} from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import { materialBuildings, totalCost } from '../../../src/hud/knowledge/build-cost.js';
-import { FRANK, GOOD, HOUSE, knowledgeContent, VIKING } from '../../support/knowledge-content.js';
 
 const FLOUR = { goodType: GOOD.flour, amount: 1 };
 const MILL_TICKS = 10;

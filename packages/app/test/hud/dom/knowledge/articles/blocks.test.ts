@@ -3,9 +3,9 @@
 import type { ArticleBlock } from '@open-northland/i18n/knowledge/article';
 import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import { describe, expect, it, vi } from 'vitest';
+import { knowledgeContent } from '../../../../../../content/test/support/knowledge-content.js';
 import { type ArticleScope, renderBlock } from '../../../../../src/hud/dom/knowledge/articles/blocks.js';
 import { createKnowledgeBase } from '../../../../../src/hud/knowledge/base.js';
-import { knowledgeContent } from '../../../../support/knowledge-content.js';
 
 const figure = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../src/hud/dom/knowledge/articles/figures/index.js', () => ({

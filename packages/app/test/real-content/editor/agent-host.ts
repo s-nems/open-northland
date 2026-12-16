@@ -14,30 +14,36 @@ import type { ToolReply } from '@open-northland/editor-agent/tools';
 import { callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
-import { englishNames, otherNames } from '../../../src/editor/agent/english-names.js';
-import { objectKinds } from '../../../src/editor/agent/object-kinds.js';
+import { englishNames, otherNames } from '../../../../editor-ui/src/agent/english-names.js';
+import { objectKinds } from '../../../../editor-ui/src/agent/object-kinds.js';
 import {
   objectNames,
   placementGround,
   type WorldPlacementGround,
-} from '../../../src/editor/agent/placement.js';
-import { agentMapPort, agentPortsOf } from '../../../src/editor/agent/ports.js';
-import { buildingProduction } from '../../../src/editor/agent/production.js';
-import { createMapProblems } from '../../../src/editor/check/problems.js';
-import { createGameStageCheck } from '../../../src/editor/check/worker/link.js';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { type PlayerChoices, playerChoices } from '../../../src/editor/units/choices.js';
-import type { EditorWorld } from '../../../src/editor/view/world/build.js';
+} from '../../../../editor-ui/src/agent/placement.js';
+import { agentMapPort, agentPortsOf } from '../../../../editor-ui/src/agent/ports.js';
+import { buildingProduction } from '../../../../editor-ui/src/agent/production.js';
+import { createMapProblems } from '../../../../editor-ui/src/check/problems.js';
+import { createGameStageCheck } from '../../../../editor-ui/src/check/worker/link.js';
+import { editorMessages } from '../../../../editor-ui/src/i18n/eng/index.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import { type PlayerChoices, playerChoices } from '../../../../editor-ui/src/units/choices.js';
+import type { EditorWorld } from '../../../../editor-ui/src/view/world/build.js';
 import {
   builtFromCurrent,
   type WorldDocuments,
   worldDocumentsOf,
-} from '../../../src/editor/view/world/documents.js';
-import { createEditorWorldBuilder, type EditorWorldRequest } from '../../../src/editor/view/world/rebuild.js';
-import { loweredScript } from '../../../src/editor/view/world/start.js';
-import { createTerrainOutbox, type TerrainOutbox } from '../../../src/editor/view/world/terrain-post.js';
-import { editorMessages } from '../../../src/i18n/editor/eng/index.js';
-import { inThreadCheck } from '../../editor/support/map-check.js';
+} from '../../../../editor-ui/src/view/world/documents.js';
+import {
+  createEditorWorldBuilder,
+  type EditorWorldRequest,
+} from '../../../../editor-ui/src/view/world/rebuild.js';
+import { loweredScript } from '../../../../editor-ui/src/view/world/start.js';
+import {
+  createTerrainOutbox,
+  type TerrainOutbox,
+} from '../../../../editor-ui/src/view/world/terrain-post.js';
+import { inThreadCheck } from '../../../../editor-ui/test/support/map-check.js';
 import { contentDir, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /** Where the served content keeps the game's string tables, one file per language. */

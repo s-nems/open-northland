@@ -17,7 +17,7 @@ const BUILDING_BODY_LIFT = 40;
 /** The HUD bars' reach from each window edge at UI scale 1, by observation at 1440x900; the bars hold
  *  to the edges at any window size, and the world area is the window inside them. */
 const HUD_INSET = { left: 225, top: 145, right: 225, bottom: 185 };
-/** The default `revealToggle` binding (`hud/keybindings.ts`), which switches the see-through view. */
+/** The default `revealToggle` binding (`keybindings.ts` of `@open-northland/ui`), which switches the see-through view. */
 const SEE_THROUGH_KEY = 'Tab';
 const SEE_THROUGH_TIMEOUT_MS = 5000;
 /** Settlers or buildings tried for a single selection before giving up. */

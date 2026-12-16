@@ -12,6 +12,7 @@ const CLIENT_PACKAGES = [
   'content',
   'world',
   'world-view',
+  'editor-ui',
   'data',
   'map-format',
   'sim',

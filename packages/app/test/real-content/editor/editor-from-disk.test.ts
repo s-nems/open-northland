@@ -13,14 +13,14 @@ import type { MapFileSuffix } from '@open-northland/map-format';
 import { loweringRowsOf } from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadOriginal } from '../../../../editor-ui/src/map-file/original.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import { createMapSaver } from '../../../../editor-ui/src/save/saver.js';
+import { playerChoices } from '../../../../editor-ui/src/units/choices.js';
+import { libraryClientOver } from '../../../../editor-ui/test/library/support.js';
+import { directLink, storeRevision, watchedStorage } from '../../../../editor-ui/test/save/support.js';
 import { plaintextMap, terrainMapDat } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
-import { loadOriginal } from '../../../src/editor/map-file/original.js';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { createMapSaver } from '../../../src/editor/save/saver.js';
-import { playerChoices } from '../../../src/editor/units/choices.js';
-import { libraryClientOver } from '../../editor/library/support.js';
-import { directLink, storeRevision, watchedStorage } from '../../editor/save/support.js';
 import {
   conversionViewUnderTest,
   hasRealIr,

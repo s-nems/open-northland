@@ -11,9 +11,9 @@ import type {
   KnowledgeStatus,
 } from '@open-northland/world-view/knowledge/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { knowledgeContent } from '../../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeView } from '../../../../src/hud/dom/knowledge/view.js';
 import { createKnowledgeBase } from '../../../../src/hud/knowledge/base.js';
-import { knowledgeContent } from '../../../support/knowledge-content.js';
 
 /** What the stub entries still hold, by the page that took it. */
 const held = vi.hoisted(() => new Set<string>());

@@ -42,9 +42,9 @@ import {
 } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { mapNames } from '../../../src/editor/reading/names.js';
-import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { STORED_NAMES } from '../../editor/support/rules-stage.js';
+import { loadEditorMessages } from '../../../../editor-ui/src/i18n/index.js';
+import { mapNames } from '../../../../editor-ui/src/reading/names.js';
+import { STORED_NAMES } from '../../../../editor-ui/test/support/rules-stage.js';
 import { hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
 import {
   hasScriptLiftReports,

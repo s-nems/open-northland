@@ -1,14 +1,15 @@
 # App package contract
 
-`packages/app` is the browser shell. It translates input into sim commands, advances a
-`@open-northland/lockstep` session driver from the frame loop, and feeds snapshots and events to
-render, audio, and the HUD. For `?map=` and `?relay=` a worker owns the simulation, session driver
-and clock while the main thread owns the mirror, renderer and HUD. It is the only package allowed to
-host both a simulation and a renderer; audio may use pure `@open-northland/render/data` projection
-helpers.
+`packages/app` is the browser shell: the entry points and their routes, the main menu, the
+acceptance scenes, the in-game HUD and view, the art pack seam and the Vite build. It translates input
+into sim commands, advances a `@open-northland/lockstep` session driver from the frame loop, and feeds
+snapshots and events to render, audio, and the HUD. For `?map=` and `?relay=` a worker owns the
+simulation, session driver and clock while the main thread owns the mirror, renderer and HUD. It and
+the map editor's interface are the only packages allowed to host both a simulation and a renderer;
+audio may use pure `@open-northland/render/data` projection helpers.
 
-The root [`AGENTS.md`](../../AGENTS.md) applies. Map editor UI rules live in
-[`src/editor/AGENTS.md`](src/editor/AGENTS.md).
+The root [`AGENTS.md`](../../AGENTS.md) applies. The map editor's interface is
+`@open-northland/editor-ui` ([contract](../editor-ui/AGENTS.md)).
 
 ## Boundaries
 
@@ -19,8 +20,9 @@ The root [`AGENTS.md`](../../AGENTS.md) applies. Map editor UI rules live in
   files, map sources, the fallback catalog), `@open-northland/world` (world builders, snapshot
   readers, match rules and the session hosts; [contract](../world/AGENTS.md)) and
   `@open-northland/world-view` (the screen of a world the editor shares; [contract](../world-view/AGENTS.md)).
-  `src/` layers above them, lowest first: `hud`, `view`, `entries`. `biome.json` refuses any import of `editor/`
-  but those of `entries/editor.ts` and the lazy one of `entries/main-menu/catalogue/local-import.ts`, and an editor import of `entries/`, `scenes/` or the launcher.
+  `@open-northland/editor-ui` (the map editor) builds on them too. `src/` layers above them, lowest
+  first: `hud`, `view`, `entries`. `biome.json` refuses any import of `@open-northland/editor-ui` but
+  those of `entries/editor.ts` and the lazy one of `entries/main-menu/catalogue/local-import.ts`.
 - The sim runs single-threaded and synchronous in its worker; the renderer stays on the main thread
   and interpolates the mirror. Worlds cross `postMessage` as per-tick deltas of written components
   after an initial (or touched-log-overflow) full rebuild; `SharedArrayBuffer` is not used.
@@ -109,24 +111,25 @@ baked into that world, and apply the command log up to the target tick.
 ## Structure
 
 - `entries/`: URL modes (`anim/`, `scene/`, `sound/`, `main-menu/`, `map/`, `relay/`, `shot.ts`).
-- `editor/`: map editor UI; see [`src/editor/AGENTS.md`](src/editor/AGENTS.md).
 - `view/runtime/` (frame loop, game view, save and load, `world/` events and teardown) and
   `view/<feature>/` domain folders of the game's screen: `boot` (the page's first stylesheets),
   `platform` (the touch-device notice), `match-rules`, `script`, `placement`, `map-objects`,
   `map-ping`, `net`, `unit-controls`, `admin-debug`, `assistant`, `projections`.
 - `hud/` and `hud/dom/`: HUD models, controllers (`match-rules/`, `highlights.ts`), and DOM panels.
-- `campaign/`, `net/`, `i18n/editor/`, `presentation/`, `assets/`: campaign progression, lobby
-  networking helpers, the map editor's catalogues, art-pack seam, and owned UI assets.
+- `campaign/`, `net/`, `presentation/`, `assets/`: campaign progression, lobby networking helpers,
+  art-pack seam, and owned UI assets.
 - `map-translation/`: on-device Bergamot translation worker, verified model cache, and UI bridge.
 - `scenes/<domain>/`: acceptance setups, registry and runtime.
 - `diag/`: the boot header, the session's instruments and perf probes.
 
-Tests mirror `src/` under `test/`. A test of a lower package's module that also needs the app's
-scenes, entries, HUD, editor or menu code stays here, beside the app code it needs (`test/content/`
-and `test/catalog/` hold those of `@open-northland/content`). `test/real-content/` is the opt-in `content` Vitest tier
-(`npm run test:content`); shared helpers live in `test/support/`, `test/engines/`, and
-`test/editor/support/`, the map and envelope fixtures in `packages/content/test/support/`, the
-snapshot and script fixtures in `packages/world/test/support/`.
+Tests mirror `src/` under `test/`. A test of a lower package's module that also needs the map
+editor or the app's scenes, entries, HUD or menu code stays here, beside the app code it needs
+(`test/content/` and `test/catalog/` hold those of `@open-northland/content`). `test/real-content/`
+is the opt-in `content` Vitest tier (`npm run test:content`), with the editor's in
+`real-content/editor/`; shared helpers live in `test/support/` and `test/engines/`, the editor's in
+`packages/editor-ui/test/support/`, the map and envelope fixtures and the Knowledge window's content
+set in `packages/content/test/support/`, the snapshot and script fixtures in
+`packages/world/test/support/`.
 `test-e2e/` runs the browser gate (`npm run test:gate`), including `test-e2e/editor-journey/`
 shared with desktop tests. Keep this section a folder map, not a file inventory.
 

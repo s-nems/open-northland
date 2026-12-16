@@ -6,7 +6,7 @@ import { HARD_CAP_CHARS } from '@open-northland/editor-agent/budget';
 import { MAIN_SCOPE } from '@open-northland/editor-agent/session';
 import { discNodes, MAX_DISTANCE } from '@open-northland/editor-agent/spots';
 import { afterAll, describe, expect, it } from 'vitest';
-import { startRefusal } from '../../../src/editor/units/start-ground.js';
+import { startRefusal } from '../../../../editor-ui/src/units/start-ground.js';
 import { hasRealIr } from '../helpers.js';
 import { type AgentHost, HEADQUARTERS_TYPE, openAgentHost } from './agent-host.js';
 

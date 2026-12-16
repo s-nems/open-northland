@@ -5,14 +5,14 @@ import type { ContentIr } from '@open-northland/content/ir/rows';
 import { departmentOf, OWN_SOWINGS, ownAssortments, packAssortments } from '@open-northland/editor/objects';
 import { bcp47Tag, type Locale, setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
-import { assortmentEntries } from '../../../src/editor/stages/objects/catalogue/assortments.js';
-import { objectCatalogue } from '../../../src/editor/stages/objects/catalogue/catalogue.js';
+import { loadEditorMessages } from '../../../../editor-ui/src/i18n/index.js';
+import { assortmentEntries } from '../../../../editor-ui/src/stages/objects/catalogue/assortments.js';
+import { objectCatalogue } from '../../../../editor-ui/src/stages/objects/catalogue/catalogue.js';
 import {
   type LandscapeEntry,
   offered,
   rarelyPlaced,
-} from '../../../src/editor/stages/objects/catalogue/entries.js';
-import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
+} from '../../../../editor-ui/src/stages/objects/catalogue/entries.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
 /** The editor's languages, each with the game's string table of its own name. */

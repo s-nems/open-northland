@@ -3,12 +3,12 @@
 import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
+import { knowledgeContent, VIKING } from '../../../../../../../content/test/support/knowledge-content.js';
 import {
   createCalculator,
   selectCalculatorWeapon,
 } from '../../../../../../src/hud/dom/knowledge/articles/calculator/index.js';
 import { createKnowledgeBase } from '../../../../../../src/hud/knowledge/base.js';
-import { knowledgeContent, VIKING } from '../../../../../support/knowledge-content.js';
 
 const weapon = (id: string, bare: number): KnowledgeWeapon => ({
   typeId: 1,

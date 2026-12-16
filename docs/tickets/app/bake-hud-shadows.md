@@ -21,9 +21,9 @@ portrait inset.
 
 Draw the shadow into the static pictures instead of filtering them live:
 
-- the card thumbnails (`.on-bcard__thumb img`, `hud/dom/building-thumb.ts`), with a margin so the
+- the card thumbnails (`.on-bcard__thumb img`, `art/building-thumb.ts` in `packages/world-view`), with a margin so the
   shadow is not cut at the picture's edge and the body keeps its size in the card;
-- the good icons (`.on-good`, `hud/dom/good-art.ts`). The CSS shadow is in design px while an icon is
+- the good icons (`.on-good`, `art/good-art.ts` in `packages/world-view`). The CSS shadow is in design px while an icon is
   scaled by its box, so the baked picture is per good and box size, and `goodIconStyle` has to place
   the larger picture without moving the icon.
 

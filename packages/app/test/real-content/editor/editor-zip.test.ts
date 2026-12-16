@@ -7,10 +7,10 @@ import type { DecodedTerrain, MapDocuments } from '@open-northland/map-format';
 import { loweringRowsOf } from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { servedMap } from '../../../src/editor/save/open.js';
-import { createMapSaver } from '../../../src/editor/save/saver.js';
-import { contents, libraryClientOver } from '../../editor/library/support.js';
-import { directLink, storeRevision, watchedStorage } from '../../editor/save/support.js';
+import { servedMap } from '../../../../editor-ui/src/save/open.js';
+import { createMapSaver } from '../../../../editor-ui/src/save/saver.js';
+import { contents, libraryClientOver } from '../../../../editor-ui/test/library/support.js';
+import { directLink, storeRevision, watchedStorage } from '../../../../editor-ui/test/save/support.js';
 import { hasRealIr, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**

@@ -5,6 +5,7 @@ import type {
   KnowledgeGood,
 } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
+import { FRANK, knowledgeContent, VIKING } from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
   animalBlocks,
@@ -25,7 +26,6 @@ import {
   tribeWeapons,
   vehicleHolds,
 } from '../../../src/hud/knowledge/entry-blocks.js';
-import { FRANK, knowledgeContent, VIKING } from '../../support/knowledge-content.js';
 
 const HERO_UNARMED = 42;
 const SOLDIER = 31;

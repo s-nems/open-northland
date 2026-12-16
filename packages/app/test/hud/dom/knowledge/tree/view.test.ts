@@ -2,9 +2,9 @@
 
 import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { knowledgeContent } from '../../../../../../content/test/support/knowledge-content.js';
 import { createTreeView, type TreeScales } from '../../../../../src/hud/dom/knowledge/tree/view.js';
 import { createKnowledgeBase } from '../../../../../src/hud/knowledge/base.js';
-import { knowledgeContent } from '../../../../support/knowledge-content.js';
 
 vi.mock('../../../../../src/hud/dom/knowledge/entries/view.js', () => ({
   renderEntry: () => document.createElement('div'),

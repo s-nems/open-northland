@@ -11,7 +11,7 @@ Read the root contract first, then only the references needed for the task:
 | Run the app, content conversion or diagnostics | Relevant section of [DEVELOPMENT.md](DEVELOPMENT.md) |
 | Add or check a translation overlay | [`translations/AGENTS.md`](../translations/AGENTS.md), then [DEVELOPMENT.md](DEVELOPMENT.md#translation-overlays) |
 | Select backlog work | The [issues](https://github.com/s-nems/open-northland/issues); `npm run tickets:list` for tickets not yet moved there |
-| Work on the map editor | `packages/editor/AGENTS.md`, `packages/app/src/editor/AGENTS.md`, then [formats/MAP-FORMAT.md](formats/MAP-FORMAT.md) |
+| Work on the map editor | `packages/editor/AGENTS.md`, `packages/editor-ui/AGENTS.md`, then [formats/MAP-FORMAT.md](formats/MAP-FORMAT.md) |
 | Work on the editor's agent tools | `packages/editor-agent/AGENTS.md`, then `packages/editor/AGENTS.md` |
 | Change the map documents | `packages/map-format/AGENTS.md`, then [formats/MAP-FORMAT.md](formats/MAP-FORMAT.md) |
 

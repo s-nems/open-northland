@@ -3,7 +3,7 @@ import type { WorldRenderer } from '@open-northland/render';
 import type { CameraController } from '@open-northland/world-view/camera/index';
 import type { Application } from 'pixi.js';
 import { expect, it } from 'vitest';
-import { createEditorHold } from '../../../../src/editor/shell/hold.js';
+import { createEditorHold } from '../../../../../editor-ui/src/shell/hold.js';
 import { createWorldTeardown } from '../../../../src/view/runtime/world/teardown.js';
 
 it('tears a world down once and answers the canvas that took its place', () => {

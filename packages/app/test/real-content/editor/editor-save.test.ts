@@ -29,9 +29,9 @@ import { mapSession } from '@open-northland/world/game/match/session-url';
 import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openMapForEditing } from '../../../src/editor/save/open.js';
-import { createMapSaver } from '../../../src/editor/save/saver.js';
-import { directLink, storeRevision, watchedStorage } from '../../editor/save/support.js';
+import { openMapForEditing } from '../../../../editor-ui/src/save/open.js';
+import { createMapSaver } from '../../../../editor-ui/src/save/saver.js';
+import { directLink, storeRevision, watchedStorage } from '../../../../editor-ui/test/save/support.js';
 import {
   contentDir,
   hasRealIr,

@@ -2,7 +2,7 @@ import { houseOf } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { startRefusal } from '../../../src/editor/units/start-ground.js';
+import { startRefusal } from '../../../../editor-ui/src/units/start-ground.js';
 import { hasRealIr } from '../helpers.js';
 import { type AgentHost, openAgentHost } from './agent-host.js';
 

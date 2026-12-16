@@ -41,8 +41,6 @@
     {
       "includes": [
         "packages/app/src/**",
-        "!packages/app/src/editor/**",
-        "!packages/app/src/i18n/editor/**",
         "!packages/app/src/entries/editor.ts",
         "!packages/app/src/entries/main-menu/catalogue/local-import.ts"
       ],
@@ -54,7 +52,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "group": ["@open-northland/editor-ui", "@open-northland/editor-ui/**"],
                     "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through address/editor-address.ts in @open-northland/world-view."
                   }
                 ]
@@ -65,16 +63,7 @@
       }
     },
     {
-      "includes": [
-        "packages/app/src/**",
-        "!packages/app/src/editor/**",
-        "!packages/app/src/i18n/editor/**",
-        "!packages/app/src/entries/editor.ts",
-        "!packages/app/src/entries/main-menu/catalogue/local-import.ts",
-        "!packages/app/src/entries/**",
-        "!packages/app/src/scenes/**",
-        "!packages/app/src/editor/view/world/**"
-      ],
+      "includes": ["packages/app/src/**", "!packages/app/src/entries/**", "!packages/app/src/scenes/**"],
       "linter": {
         "rules": {
           "style": {
@@ -89,7 +78,7 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "group": ["@open-northland/editor-ui", "@open-northland/editor-ui/**"],
                     "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through address/editor-address.ts in @open-northland/world-view."
                   }
                 ]
@@ -295,27 +284,7 @@
       }
     },
     {
-      "includes": ["packages/app/src/editor/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": ["**/entries/**", "**/scenes/**", "**/launch.js", "**/routes.js"],
-                    "message": "The map editor does not reach an entry, a scene or the launcher: shared code lives below them."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["packages/app/src/editor/**", "!packages/app/src/editor/view/world/**"],
+      "includes": ["packages/editor-ui/src/**", "!packages/editor-ui/src/view/world/**"],
       "linter": {
         "rules": {
           "style": {
@@ -327,13 +296,7 @@
                     "importNames": ["Simulation"],
                     "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
                   }
-                },
-                "patterns": [
-                  {
-                    "group": ["**/entries/**", "**/scenes/**", "**/launch.js", "**/routes.js"],
-                    "message": "The map editor does not reach an entry, a scene or the launcher: shared code lives below them."
-                  }
-                ]
+                }
               }
             }
           }

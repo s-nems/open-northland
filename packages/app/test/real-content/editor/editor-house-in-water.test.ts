@@ -7,8 +7,8 @@ import { openMapModel } from '@open-northland/editor/model';
 import { houseText } from '@open-northland/editor/objects';
 import { groundLatticeOf } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { playerChoices } from '../../../src/editor/units/choices.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import { playerChoices } from '../../../../editor-ui/src/units/choices.js';
 import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /** The shipped maps with a house the game leaves out at load for standing in water. */

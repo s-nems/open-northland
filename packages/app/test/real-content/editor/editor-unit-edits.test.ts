@@ -7,10 +7,10 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
 import { placedPositionOf } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';
-import { drawUnitEdits, joinUnits } from '../../../src/editor/view/world/unit-edits.js';
-import { unitEntitiesAt } from '../../../src/editor/view/world-units.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import { createEditorWorldBuilder } from '../../../../editor-ui/src/view/world/rebuild.js';
+import { drawUnitEdits, joinUnits } from '../../../../editor-ui/src/view/world/unit-edits.js';
+import { unitEntitiesAt } from '../../../../editor-ui/src/view/world-units.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**

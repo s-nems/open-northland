@@ -101,19 +101,19 @@ import {
 } from '@open-northland/world/game/snapshot/index';
 import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { describe, expect, it, vi } from 'vitest';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { playerChoices } from '../../../src/editor/units/choices.js';
-import { startGround, startRefusal } from '../../../src/editor/units/start-ground.js';
-import { bindModelToView } from '../../../src/editor/view/bridge.js';
-import { createGroundScene } from '../../../src/editor/view/ground.js';
-import { createDrawnLandscape, type LandscapeSurface } from '../../../src/editor/view/landscape.js';
-import { groundRulesOf } from '../../../src/editor/view/scene.js';
-import { buildEditorWorld, type EditorWorld } from '../../../src/editor/view/world/build.js';
-import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';
-import { samePlain } from '../../../src/editor/view/world/same-plain.js';
-import { unitsAtRest, withoutEnemies } from '../../../src/editor/view/world/still.js';
-import { animalsOnStoredNodes } from '../../../src/editor/view/world/stored-animals.js';
-import { createTerrainOutbox } from '../../../src/editor/view/world/terrain-post.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import { playerChoices } from '../../../../editor-ui/src/units/choices.js';
+import { startGround, startRefusal } from '../../../../editor-ui/src/units/start-ground.js';
+import { bindModelToView } from '../../../../editor-ui/src/view/bridge.js';
+import { createGroundScene } from '../../../../editor-ui/src/view/ground.js';
+import { createDrawnLandscape, type LandscapeSurface } from '../../../../editor-ui/src/view/landscape.js';
+import { groundRulesOf } from '../../../../editor-ui/src/view/scene.js';
+import { buildEditorWorld, type EditorWorld } from '../../../../editor-ui/src/view/world/build.js';
+import { createEditorWorldBuilder } from '../../../../editor-ui/src/view/world/rebuild.js';
+import { samePlain } from '../../../../editor-ui/src/view/world/same-plain.js';
+import { unitsAtRest, withoutEnemies } from '../../../../editor-ui/src/view/world/still.js';
+import { animalsOnStoredNodes } from '../../../../editor-ui/src/view/world/stored-animals.js';
+import { createTerrainOutbox } from '../../../../editor-ui/src/view/world/terrain-post.js';
 import {
   hasRealIr,
   loadContentUnderTest,

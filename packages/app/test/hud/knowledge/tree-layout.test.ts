@@ -1,5 +1,13 @@
 import type { BuildingType, ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import {
+  FRANK,
+  GOOD,
+  HOUSE,
+  knowledgeContent,
+  SMITH_JOB,
+  VIKING,
+} from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import { GOOD_LANES } from '../../../src/hud/knowledge/lanes.js';
 import {
@@ -16,7 +24,6 @@ import {
   tradeOf,
   treeNodeOf,
 } from '../../../src/hud/knowledge/tree-layout.js';
-import { FRANK, GOOD, HOUSE, knowledgeContent, SMITH_JOB, VIKING } from '../../support/knowledge-content.js';
 
 const node = (key: string, ...kids: readonly TreeNode[]): TreeNode => ({ key, kids });
 

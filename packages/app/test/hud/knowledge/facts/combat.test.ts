@@ -1,8 +1,8 @@
 import { WeaponType } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import { knowledgeContent, VIKING } from '../../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../../src/hud/knowledge/base.js';
 import { factText } from '../../../../src/hud/knowledge/facts/index.js';
-import { knowledgeContent, VIKING } from '../../../support/knowledge-content.js';
 
 const SHORT_SWORD_TYPE = 7;
 const BLOCK_PCT = 30;

@@ -41,19 +41,19 @@ import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { unzipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { storedMapZip } from '../../../../editor-ui/src/library/zip.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import { createMapSaver } from '../../../../editor-ui/src/save/saver.js';
+import { browserMapVersionStore } from '../../../../editor-ui/src/versions/browser.js';
+import { makeVersion } from '../../../../editor-ui/src/versions/make.js';
+import type { MapVersionStore } from '../../../../editor-ui/src/versions/store.js';
+import { directLink, SAVED, storeRevision } from '../../../../editor-ui/test/save/support.js';
 import { COMMITTED_MAP_NAMES, committedMap } from '../../../../map-format/test/support/committed-map.js';
 import {
   REHEARSAL_FORMAT,
   REHEARSAL_STEP,
   rehearsalTexts,
 } from '../../../../map-format/test/support/rehearsal-format.js';
-import { storedMapZip } from '../../../src/editor/library/zip.js';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { createMapSaver } from '../../../src/editor/save/saver.js';
-import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
-import { makeVersion } from '../../../src/editor/versions/make.js';
-import type { MapVersionStore } from '../../../src/editor/versions/store.js';
-import { directLink, SAVED, storeRevision } from '../../editor/save/support.js';
 
 /**
  * The rehearsal of a map format change, kept for the releases that ship none: the committed map is

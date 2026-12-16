@@ -50,6 +50,7 @@ each map's `fetch` (installed web maps live in IndexedDB, never at network `/map
 
 ## Tests
 
-`test/` mirrors `src/`; `test/support/` holds map, envelope and atlas fixtures the app's tests share.
-A test that also needs the sandbox of `@open-northland/world` or the app's scenes, editor or menu
-code stays in `packages/app/test/` at the path of the content module it covers.
+`test/` mirrors `src/`; `test/support/` holds the map, envelope and atlas fixtures and the Knowledge
+window's content set that the tests of the packages above share. A test that also needs the sandbox
+of `@open-northland/world`, the map editor or the app's scenes or menu code stays in
+`packages/app/test/` at the path of the content module it covers.

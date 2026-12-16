@@ -2,9 +2,9 @@
 
 import type { KnowledgeContext, KnowledgeMotion } from '@open-northland/world-view/knowledge/context';
 import { describe, expect, it, vi } from 'vitest';
+import { knowledgeContent } from '../../../../../../content/test/support/knowledge-content.js';
 import { filmBlock } from '../../../../../src/hud/dom/knowledge/entries/parts.js';
 import { createKnowledgeBase } from '../../../../../src/hud/knowledge/base.js';
-import { knowledgeContent } from '../../../../support/knowledge-content.js';
 
 const context: KnowledgeContext = {
   base: createKnowledgeBase(knowledgeContent()),

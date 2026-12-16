@@ -478,7 +478,7 @@ ON_BENCH_EDITOR_SIZE=source npm run bench:editor -- mroczny_swiat <origin>
 Arguments: map id, origin, output directory (default `bench-out/editor`), seconds per window (default
 15). It runs in `bench:browser`'s muted headed Chromium with the frame cap off. The
 [browser and window](#browser-and-window) variables apply. It needs the workspace built
-(`npx tsc --build`): constants and brush steps come from `packages/app/dist-tsc`.
+(`npx tsc --build`): constants and brush steps come from `packages/editor-ui/dist`.
 
 The origin is this checkout's dev server or `vite preview` of its production build; the bench tells
 them apart and checks either serves the current sources. Every part runs on both. On the dev server

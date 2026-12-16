@@ -29,9 +29,9 @@ import {
 } from './editor-moments.mjs';
 import { measureMoves, moveRows } from './editor-moves.mjs';
 import {
-  appModule,
   armBrush,
   blur,
+  editorModule,
   openEditor,
   recordLongTasks,
   scriptSeconds,
@@ -702,10 +702,9 @@ try {
   // Kept across the run's navigations while the session lives.
   if (cpuThrottle !== 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuThrottle });
   await page.goto(url.origin);
-  const { EDITOR_ZOOM_RANGE } = await appModule('editor/view/camera.js');
-  const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, LABELS_FROM_ZOOM } = await appModule(
-    'editor/layers/catalogue.js',
-  );
+  const { EDITOR_ZOOM_RANGE } = await editorModule('view/camera.js');
+  const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, LABELS_FROM_ZOOM } =
+    await editorModule('layers/catalogue.js');
   const zooms = {
     farthest: EDITOR_ZOOM_RANGE.min,
     hexes: GRID_FROM_ZOOM,

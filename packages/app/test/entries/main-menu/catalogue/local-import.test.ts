@@ -7,8 +7,8 @@ import * as conversionView from '@open-northland/content/local-import/view';
 import type { InstalledMapStore } from '@open-northland/content/map-source/store';
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as menuImport from '../../../../../editor-ui/src/map-file/menu-import.js';
 import { mapDat } from '../../../../../map-import/test/support/maps.js';
-import * as menuImport from '../../../../src/editor/map-file/menu-import.js';
 import { localImportControls } from '../../../../src/entries/main-menu/catalogue/local-import.js';
 
 type Installed = Awaited<ReturnType<typeof install.installLocalMap>>;

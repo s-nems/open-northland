@@ -8,7 +8,7 @@ const DEFAULT_CYCLES = 10;
 
 const DENSE_ZOOM = 1;
 const WIDE_ZOOM = 0.5;
-/** The night step of the game's own day and night cycle (`view/script/day-night.ts`), held with `?tint=`. */
+/** The night step of the game's own day and night cycle (`script/day-night.ts` of `@open-northland/world-view`), held with `?tint=`. */
 const NIGHT_TINT = '484848';
 const SCALED_RENDER = 1.5;
 

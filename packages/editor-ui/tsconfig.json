@@ -1,0 +1,27 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../audio" },
+    { "path": "../content" },
+    { "path": "../data" },
+    { "path": "../editor" },
+    { "path": "../editor-agent" },
+    { "path": "../formats" },
+    { "path": "../i18n" },
+    { "path": "../lockstep" },
+    { "path": "../map-format" },
+    { "path": "../map-import" },
+    { "path": "../platform" },
+    { "path": "../render" },
+    { "path": "../sim" },
+    { "path": "../ui" },
+    { "path": "../world" },
+    { "path": "../world-view" }
+  ]
+}

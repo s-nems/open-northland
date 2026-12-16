@@ -10,7 +10,6 @@
   "references": [
     { "path": "../data" },
     { "path": "../map-format" },
-    { "path": "../formats" },
     { "path": "../sim" },
     { "path": "../lockstep" },
     { "path": "../net-protocol" },
@@ -25,8 +24,6 @@
     { "path": "../content" },
     { "path": "../world" },
     { "path": "../world-view" },
-    { "path": "../map-import" },
-    { "path": "../editor" },
-    { "path": "../editor-agent" }
+    { "path": "../editor-ui" }
   ]
 }

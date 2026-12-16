@@ -22,6 +22,7 @@
     { "path": "packages/content" },
     { "path": "packages/world" },
     { "path": "packages/world-view" },
+    { "path": "packages/editor-ui" },
     { "path": "packages/app" },
     { "path": "packages/app/tsconfig.bench.json" },
     { "path": "packages/ownership" },

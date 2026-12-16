@@ -5,12 +5,12 @@ import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, type TerrainEdit } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import type { EditorWorld } from '../../../src/editor/view/world/build.js';
-import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';
-import { samePlain } from '../../../src/editor/view/world/same-plain.js';
-import { createTerrainOutbox } from '../../../src/editor/view/world/terrain-post.js';
-import { appliedDelta, worldDelta } from '../../../src/editor/view/world/world-delta.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import type { EditorWorld } from '../../../../editor-ui/src/view/world/build.js';
+import { createEditorWorldBuilder } from '../../../../editor-ui/src/view/world/rebuild.js';
+import { samePlain } from '../../../../editor-ui/src/view/world/same-plain.js';
+import { createTerrainOutbox } from '../../../../editor-ui/src/view/world/terrain-post.js';
+import { appliedDelta, worldDelta } from '../../../../editor-ui/src/view/world/world-delta.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**

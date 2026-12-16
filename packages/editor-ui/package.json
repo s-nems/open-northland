@@ -1,0 +1,45 @@
+{
+  "name": "@open-northland/editor-ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./entry": {
+      "source": "./src/entry.ts",
+      "node": "./dist/entry.js",
+      "default": "./src/entry.ts"
+    },
+    "./map-file/menu-import": {
+      "source": "./src/map-file/menu-import.ts",
+      "node": "./dist/map-file/menu-import.js",
+      "default": "./src/map-file/menu-import.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@evan/opus": "1.0.3",
+    "@open-northland/audio": "*",
+    "@open-northland/content": "*",
+    "@open-northland/data": "*",
+    "@open-northland/editor": "*",
+    "@open-northland/editor-agent": "*",
+    "@open-northland/formats": "*",
+    "@open-northland/i18n": "*",
+    "@open-northland/lockstep": "*",
+    "@open-northland/map-format": "*",
+    "@open-northland/map-import": "*",
+    "@open-northland/platform": "*",
+    "@open-northland/render": "*",
+    "@open-northland/sim": "*",
+    "@open-northland/ui": "*",
+    "@open-northland/world": "*",
+    "@open-northland/world-view": "*"
+  },
+  "devDependencies": {
+    "@open-northland/net-protocol": "*",
+    "fake-indexeddb": "^6.2.9",
+    "fflate": "0.8.4"
+  }
+}

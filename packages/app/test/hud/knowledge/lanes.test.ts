@@ -1,5 +1,6 @@
 import { messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
+import { knowledgeContent } from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
   BUILDING_LANES,
@@ -8,7 +9,6 @@ import {
   laneCaption,
   laneName,
 } from '../../../src/hud/knowledge/lanes.js';
-import { knowledgeContent } from '../../support/knowledge-content.js';
 
 const lane = (id: LaneId) => {
   const found = BUILDING_LANES.find((l) => l.id === id);

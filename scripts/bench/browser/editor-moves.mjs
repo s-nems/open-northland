@@ -3,7 +3,7 @@
 import { resolve } from 'node:path';
 import { machineLoad, overloaded } from '../../browser/session.mjs';
 import { startGcTrace } from './editor-gc.mjs';
-import { appModule, blur, openEditor, taskSeconds, timeInput } from './editor-page.mjs';
+import { blur, editorModule, openEditor, taskSeconds, timeInput } from './editor-page.mjs';
 import { dragSummary, MOVES, momentSummary } from './editor-plan.mjs';
 import { quantile } from './gpu-plan.mjs';
 
@@ -228,7 +228,7 @@ async function movePointer(page, points, pauseMs) {
 async function viewRows(context) {
   const { page } = context;
   await openSettled(context, 'the view moves', 1);
-  const { EDITOR_ZOOM_RANGE } = await appModule('editor/view/camera.js');
+  const { EDITOR_ZOOM_RANGE } = await editorModule('view/camera.js');
   const view = await viewBox(page);
   await blur(page);
   await page.mouse.move(view.x, view.y);
@@ -680,7 +680,7 @@ async function answerQuestion(page) {
  */
 async function terrainRows(context) {
   const { page } = context;
-  const { EDITOR_ZOOM_RANGE } = await appModule('editor/view/camera.js');
+  const { EDITOR_ZOOM_RANGE } = await editorModule('view/camera.js');
   await openSettled(context, 'the terrain moves', EDITOR_ZOOM_RANGE.min);
   await blur(page);
   await page.keyboard.press('s');

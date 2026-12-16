@@ -27,8 +27,8 @@ import {
   type MapContentNames,
 } from '@open-northland/map-format';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { playerChoices } from '../../../src/editor/units/choices.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
+import { playerChoices } from '../../../../editor-ui/src/units/choices.js';
 import {
   conversionViewUnderTest,
   hasRealIr,

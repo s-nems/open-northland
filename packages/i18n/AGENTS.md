@@ -3,7 +3,7 @@
 `packages/i18n` holds the game's interface text: the locale choice and formatting (`index.ts`), one
 catalogue per language (`en.ts` gives the shape, `catalogs/` its parts per surface) and the in-game
 Knowledge articles (`knowledge/<locale>/`, typed by `knowledge/article.ts`). The map editor's
-catalogues live with the editor in `packages/app/src/i18n/editor/`. The root
+catalogues live with the editor in `packages/editor-ui/src/i18n/`. The root
 [`AGENTS.md`](../../AGENTS.md) applies.
 
 ## Boundary

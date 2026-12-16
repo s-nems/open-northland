@@ -6,6 +6,14 @@ import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { ARMED, keptWeapon, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
+import {
+  FRANK,
+  FRANK_SMITHY_HITPOINTS,
+  HOUSE,
+  knowledgeContent,
+  SMITHY_HITPOINTS,
+  VIKING,
+} from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
   blowResult,
@@ -32,14 +40,6 @@ import {
 } from '../../../src/hud/knowledge/combat.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { goodBySlug } from '../../../src/scenes/sandbox-queries.js';
-import {
-  FRANK,
-  FRANK_SMITHY_HITPOINTS,
-  HOUSE,
-  knowledgeContent,
-  SMITHY_HITPOINTS,
-  VIKING,
-} from '../../support/knowledge-content.js';
 
 const SPEAR_TYPE = 2;
 const BOW_TYPE = 6;

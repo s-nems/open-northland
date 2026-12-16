@@ -39,12 +39,12 @@ export const taskSeconds = (cdp) => threadSeconds(cdp, 'TaskDuration');
 export const scriptSeconds = (cdp) => threadSeconds(cdp, 'ScriptDuration');
 
 /**
- * The app module at `path` under `packages/app/src`, as `npx tsc --build` compiles it, imported here in
- * Node: a build preview serves no source a page could import, so constants and pure helpers come from
- * here in both kinds of server.
+ * The map editor's module at `path` under `packages/editor-ui/src`, as `npx tsc --build` compiles it,
+ * imported here in Node: a build preview serves no source a page could import, so constants and pure
+ * helpers come from here in both kinds of server.
  */
-export function appModule(path) {
-  return import(`../../../packages/app/dist-tsc/src/${path}`);
+export function editorModule(path) {
+  return import(`../../../packages/editor-ui/dist/${path}`);
 }
 
 let beforeNavigation = null;
@@ -98,8 +98,8 @@ export async function armBrush(page, { key, size }) {
   await page.keyboard.press(key);
   // The sixth ground of the palette, one the middle of a map seldom holds already.
   if (key === 'b') await page.locator('.editor-palette__groups .editor-swatch').nth(5).click();
-  const { stampSpacing } = await appModule('editor/brush/path.js');
-  const { steppedSize } = await appModule('editor/stages/terrain/options.js');
+  const { stampSpacing } = await editorModule('brush/path.js');
+  const { steppedSize } = await editorModule('stages/terrain/options.js');
   const step = (at, direction) => steppedSize({ tool: 'ground', size: at }, direction).size;
   let steps = 0;
   for (let at = step(0, -1); at < size; at = step(at, 1)) steps++;

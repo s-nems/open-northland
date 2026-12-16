@@ -37,15 +37,9 @@ const OPUS_DECODER_SOURCES = [
   'packages/formats/src/audio/opus.ts',
 ];
 const EDITOR_ENTRY = 'src/entries/editor.ts';
-const EDITOR_DIR = 'src/editor/';
-/** The editor entry, its catalogue and the editor package, which the app bundles into the editor's own
- *  chunks. */
-const EDITOR_SOURCE_PREFIXES = [
-  `${APP}${EDITOR_ENTRY}`,
-  `${APP}${EDITOR_DIR}`,
-  `${APP}src/i18n/editor/`,
-  'packages/editor/',
-];
+/** The editor entry, the editor's interface with its catalogue and the editor package, which the app
+ *  bundles into the editor's own chunks. */
+const EDITOR_SOURCE_PREFIXES = [`${APP}${EDITOR_ENTRY}`, 'packages/editor-ui/', 'packages/editor/'];
 
 /** The bundler's shared interop helpers, a chunk of no repository module that it emits without a map. */
 const BUNDLER_RUNTIME_CHUNK = 'rolldown-runtime';

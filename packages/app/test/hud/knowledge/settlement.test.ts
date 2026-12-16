@@ -2,8 +2,8 @@ import type { ContentSet } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import type { UnlockKind, UnlockStatus } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
+import { GOOD, HOUSE, knowledgeContent, VIKING } from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeSettlement, knowledgeStatusOf } from '../../../src/hud/knowledge/settlement.js';
-import { GOOD, HOUSE, knowledgeContent, VIKING } from '../../support/knowledge-content.js';
 
 const OPEN: UnlockStatus = {
   allowed: true,

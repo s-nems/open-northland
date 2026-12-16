@@ -98,7 +98,7 @@ export function localImportControls(options: LocalImportControlsOptions) {
     noMap: unknown,
     settings: LocalInstallOptions & { readonly signal: AbortSignal; readonly onSaving: () => void },
   ): Promise<void> => {
-    const { loadOwnMapFromMenu } = await import('../../../editor/map-file/menu-import.js');
+    const { loadOwnMapFromMenu } = await import('@open-northland/editor-ui/map-file/menu-import');
     const result = await loadOwnMapFromMenu(picked, {
       scale: menuHudScale,
       signal: settings.signal,

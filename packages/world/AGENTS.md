@@ -25,9 +25,9 @@ formats they write (`session/save-files/`), and the diagnostics a worker records
   clicks and orders await fresh answers.
 - `Simulation` is constructed and typed only by the hosts `biome.json` lists: here `game/sandbox/`,
   `game/world/`, the inline host and `session/worker/`'s serving code; in the app its entry world
-  builders, scenes and the editor's world worker. The inline host serves scenes and tests; the app's
-  `entries/shot.ts` and one-off sims (such as sub-mission restore checks) step `Simulation` directly
-  without a host.
+  builders and scenes; in `@open-northland/editor-ui` the editor's world worker (`view/world/`).
+  The inline host serves scenes and tests; the app's `entries/shot.ts` and one-off sims (such as
+  sub-mission restore checks) step `Simulation` directly without a host.
 - Assemble worlds from the session descriptor alone, never the local seat, so relayed peers enqueue
   identical setup.
 

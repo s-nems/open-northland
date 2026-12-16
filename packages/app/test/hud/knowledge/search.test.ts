@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { knowledgeContent } from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import { entrySearchItems, searchItems } from '../../../src/hud/knowledge/search.js';
-import { knowledgeContent } from '../../support/knowledge-content.js';
 
 const items = [
   { name: 'Żelazo', target: 1 },

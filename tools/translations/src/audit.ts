@@ -606,8 +606,8 @@ const CHINESE_CATALOG = /^ch[st]-.*\.ts$/;
 /** The folders that hold only Chinese text, every `.ts` file in them: the editor's words and the
  *  Knowledge articles. The subset script reads the same folders. */
 export const APP_CHINESE_DIRS: readonly string[] = [
-  'packages/app/src/i18n/editor/chs',
-  'packages/app/src/i18n/editor/cht',
+  'packages/editor-ui/src/i18n/chs',
+  'packages/editor-ui/src/i18n/cht',
   'packages/i18n/src/knowledge/chs',
   'packages/i18n/src/knowledge/cht',
 ];

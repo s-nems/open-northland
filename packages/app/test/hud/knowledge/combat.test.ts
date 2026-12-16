@@ -1,5 +1,6 @@
 import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
+import { knowledgeContent, VIKING } from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
   ANIMAL_TARGET,
@@ -21,7 +22,6 @@ import {
   type TargetId,
   weaponOf,
 } from '../../../src/hud/knowledge/combat.js';
-import { knowledgeContent, VIKING } from '../../support/knowledge-content.js';
 
 const SPEAR = 2;
 const BOW = 6;

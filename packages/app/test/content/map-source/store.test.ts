@@ -42,7 +42,7 @@ import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../../../content/te
 import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
-import { loadMapDocuments } from '../../../src/editor/save/documents.js';
+import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
 
 const BUDGET = 100;
 /** The pack the fixture's documents say their names were checked against, which a save stamps too. */
