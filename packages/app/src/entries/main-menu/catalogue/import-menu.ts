@@ -64,6 +64,8 @@ export function importMenu(file: HTMLButtonElement, folder: HTMLButtonElement) {
   // Read where focus goes from the event: mid-move `document.activeElement` is still `body`, so moving
   // from one choice to the other would close the panel before the press on it becomes a click.
   root.addEventListener('focusout', (event) => {
+    // Another window took the keyboard: the choice keeps the page's focus, and the panel waits for the drag.
+    if (document.activeElement === event.target) return;
     if (!(event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) close();
   });
   window.addEventListener('resize', () => close(), { signal: scope.signal });
