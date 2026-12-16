@@ -72,6 +72,18 @@ describe('a live setting', () => {
     if (seam !== 'setGraphicsEnhancements') expect(h.setGraphicsEnhancements).not.toHaveBeenCalled();
   });
 
+  it('tells a listener of each applied change until its signal ends', async () => {
+    const h = harness();
+    const listener = vi.fn();
+    const lifetime = new AbortController();
+    h.settings.onChange(() => listener(h.settings.current().volumes), lifetime.signal);
+    await h.settings.update({ volumes: QUIET_WORLD });
+    expect(listener).toHaveBeenCalledExactlyOnceWith(QUIET_WORLD);
+    lifetime.abort();
+    await h.settings.update({ soundEnabled: false });
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
   it('hides group numbers until opted in, fades bones by default, and reads group numbers only as a boolean', () => {
     expect(defaultSettings().groupNumbers).toBe(false);
     expect(defaultSettings().bonesFade).toBe(true);

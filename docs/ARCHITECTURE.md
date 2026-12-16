@@ -54,8 +54,9 @@ what any page needs to `client-shell`, what belongs to a world's screen to `worl
 - `packages/content` loads the generated content, joins it for the sim, render and audio, and holds
   the committed fallback catalog.
 - `packages/world` builds, reads and hosts worlds without a page. `packages/client-shell` is what a
-  page needs with or without a world: settings, fault capture and bug reports, the boot card and
-  update checks. `packages/world-view` is the screen of a world the game and the map editor share.
+  page needs with or without a world: settings, fault capture and bug reports, the boot card, update
+  checks and the film player. `packages/world-view` is the screen of a world the game and the map
+  editor share.
 - `packages/editor` is the map editor's headless core; `packages/editor-ui` is its interface.
 - `packages/app` owns the entry points, browser input, menus, the in-game HUD, the frame loop, and
   package wiring.

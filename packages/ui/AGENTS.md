@@ -1,10 +1,10 @@
 # UI package contract
 
 `packages/ui` holds the DOM interface pieces the menu, the game and the map editor share: the scaled
-HUD plane (`root.ts`), windows (`window.ts`, `confirm.ts`), controls (`parts/`), glyphs and symbols,
-still pictures, the plane's layout (`layout/`: UI scale, regions, navigation beam, plane size),
-hotkeys and keybindings, and the stylesheet with its art. The root [`AGENTS.md`](../../AGENTS.md)
-applies.
+HUD plane (`root.ts`), windows (`window.ts`, `confirm.ts`, and `floating-window.ts`, which the
+player drags and sizes), controls (`parts/`), glyphs and symbols, still pictures, the plane's layout
+(`layout/`: UI scale, regions, navigation beam, plane size), hotkeys and keybindings, and the
+stylesheet with its art. The root [`AGENTS.md`](../../AGENTS.md) applies.
 
 ## Boundary
 

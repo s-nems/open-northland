@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { followPageFocus, type PageFocus } from '../../src/view/sound-background.js';
+import { DEFAULT_VOLUMES } from '@open-northland/audio';
+import { describe, expect, it, vi } from 'vitest';
+import { filmSoundSource, followPageFocus, type PageFocus } from '../../src/view/sound-background.js';
 import type { GestureSource } from '../../src/view/sound-start.js';
 
 class FakeEvents implements GestureSource {
@@ -97,5 +98,31 @@ describe('followPageFocus', () => {
     const { page, focusEvents, scope } = follow();
     scope.abort();
     expect(page.bound + focusEvents.bound).toBe(0);
+  });
+});
+
+describe('filmSoundSource', () => {
+  it('reads the sound settings beside the page focus, and tells of a change to either until its signal ends', () => {
+    const page = new FakePage();
+    const focusEvents = new FakeEvents();
+    let settings = { soundEnabled: true, volumes: DEFAULT_VOLUMES, soundInBackground: false };
+    const settingsChanged = new Set<() => void>();
+    const source = filmSoundSource(
+      { current: () => settings, onChange: (listener) => settingsChanged.add(listener) },
+      { page, focusEvents },
+    );
+    const heard = vi.fn();
+    const scope = new AbortController();
+    source.onChange(heard, scope.signal);
+    heard.mockClear();
+    page.focused = false;
+    focusEvents.fire('blur');
+    expect(source.current()).toEqual({ ...settings, pageInBackground: true });
+    settings = { ...settings, soundEnabled: false };
+    for (const listener of settingsChanged) listener();
+    expect(heard).toHaveBeenCalledTimes(2);
+    scope.abort();
+    focusEvents.fire('focus');
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 });

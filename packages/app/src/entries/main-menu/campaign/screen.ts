@@ -1,3 +1,5 @@
+import { playFilm } from '@open-northland/client-shell/film/player';
+import type { MusicSilencer } from '@open-northland/client-shell/film/sound';
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import { missionTargetSearch } from '@open-northland/client-shell/target-search';
 import { loadMapList } from '@open-northland/content/map/maps-index';
@@ -5,14 +7,14 @@ import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/
 import type { Campaign, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { currentLocale, mapTextLanguage, messages } from '@open-northland/i18n';
 import type { MapOptionChoices } from '@open-northland/lockstep';
-import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
+import { createSystemConfirm, inertOthers, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { createHudPlane } from '@open-northland/ui/root';
 import { initialMapOptions } from '@open-northland/world/game/match/map-options';
 import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
 import { loadCampaigns } from '../../../campaign/catalog.js';
+import { campaignFilm } from '../../../campaign/film.js';
 import { campaignMissionQuery, RECOMMENDED_CAMPAIGN_TRIBE } from '../../../campaign/launch.js';
 import { campaignLanguage, campaignLogo, localizedText } from '../../../campaign/locale.js';
-import { type MovieLabels, type MusicSilencer, playCampaignMovie } from '../../../campaign/movie.js';
 import {
   type CampaignProgress,
   campaignProgressKey,
@@ -23,14 +25,15 @@ import {
   resetCampaignProgress,
   skipCampaignStage,
 } from '../../../campaign/progress.js';
-import { movieSubtitles } from '../../../campaign/subtitles.js';
 import type { LaunchEntry } from '../../../launch.js';
+import { filmSoundSource } from '../../../view/sound-background.js';
 import { node } from '../dom.js';
 import { menuHudScale } from '../hud-scale.js';
 import { lobbyRules } from '../lobby/model.js';
 import { lobbyOptionsCard } from '../lobby/options-card.js';
 import { mapOptionsPanel } from '../lobby-controls/map-options.js';
 import type { MountedScreen } from '../model.js';
+import { menuSettings, onSettingsChange } from '../settings/state.js';
 import { campaignMap } from './map.js';
 import {
   campaignFilms,
@@ -133,13 +136,7 @@ async function askInHud(copy: SystemConfirmCopy, signal: AbortSignal): Promise<b
   backdrop.append(plane.element);
   const confirm = createSystemConfirm(plane.element);
   const prior = document.activeElement;
-  const inert = new Map<HTMLElement, boolean>();
-  for (const child of document.body.children) {
-    if (child instanceof HTMLElement) {
-      inert.set(child, child.inert);
-      child.inert = true;
-    }
-  }
+  const release = inertOthers(document.body);
   // Capture phase, so the menu does not also read Esc as back-navigation.
   const onKey = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape') return;
@@ -156,21 +153,9 @@ async function askInHud(copy: SystemConfirmCopy, signal: AbortSignal): Promise<b
     signal.removeEventListener('abort', confirm.cancel);
     window.removeEventListener('keydown', onKey, true);
     backdrop.remove();
-    for (const [element, was] of inert) element.inert = was;
+    release();
     if (prior instanceof HTMLElement && prior.isConnected) prior.focus();
   }
-}
-
-function movieLabels(): MovieLabels {
-  const copy = messages().campaign;
-  return {
-    play: copy.play,
-    skip: copy.skipMovie,
-    failed: copy.movieFailed,
-    seek: copy.seekMovie,
-    subtitles: copy.subtitles,
-    subtitlesOff: copy.subtitlesOff,
-  };
 }
 
 /** The Campaign tab of New Game: shown in place of the map list, under the screen's own head. */
@@ -280,8 +265,15 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
         button.addEventListener('click', () => {
           if (busy || asking) return;
           setBusy(true);
-          const subtitles = movieSubtitles(movie.subtitles, mapTextLanguage(currentLocale()));
-          void playCampaignMovie(movie, movieLabels(), scope.signal, silenceMusic, subtitles).then(() => {
+          void playFilm({
+            ...campaignFilm(movie, mapTextLanguage(currentLocale())),
+            host: { kind: 'page', scale: menuHudScale() },
+            size: 'full',
+            title: localizedText(campaign.title, language),
+            sound: filmSoundSource({ current: menuSettings, onChange: onSettingsChange }),
+            silenceMusic,
+            signal: scope.signal,
+          }).then(() => {
             if (scope.signal.aborted) return;
             setBusy(false);
             start.disabled = selected === undefined;

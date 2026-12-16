@@ -1,5 +1,9 @@
 /* The „Przebieg” window and the flow it holds. Kind colours are editor design values, one per kind
-   of link, shared by an arrow, its head, a back mark and a count. */
+   of link, shared by an arrow, its head, a back mark and a count. The window lies over the shell's
+   bars, panel, legend and minimap, and under the editor's popovers, toasts, tips and dialogs. */
+.on-hud .on-window.editor-flow-window {
+  z-index: 50;
+}
 .on-hud .editor-flow-window {
   container: editor-flow-window / inline-size;
   --editor-flow-search-least: 90px;
@@ -589,7 +593,7 @@
 .on-hud .editor-flow-window > .on-window__head > .on-window__heading {
   flex: none;
 }
-.on-hud .editor-flow-window .editor-floating__tools,
+.on-hud .editor-flow-window .on-floating__tools,
 .on-hud .editor-flow__tools {
   flex: 1 1 auto;
   justify-content: flex-end;
@@ -641,7 +645,7 @@
   .on-hud .editor-flow-window > .on-window__head > .on-window__heading {
     display: none;
   }
-  .on-hud .editor-flow-window .editor-floating__tools,
+  .on-hud .editor-flow-window .on-floating__tools,
   .on-hud .editor-flow__tools {
     gap: 4px;
   }

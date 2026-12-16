@@ -17,18 +17,27 @@ export interface SystemDialog {
   close(): void;
 }
 
+/** Makes every element child of `parent` but `keep` inert; answers the call that gives each child the
+ *  inert state it had. */
+export function inertOthers(parent: HTMLElement, keep?: HTMLElement): () => void {
+  const prior = new Map<HTMLElement, boolean>();
+  for (const child of parent.children) {
+    if (child instanceof HTMLElement && child !== keep) {
+      prior.set(child, child.inert);
+      child.inert = true;
+    }
+  }
+  return () => {
+    for (const [element, was] of prior) element.inert = was;
+  };
+}
+
 /** A centred system window over a shade that leaves the plane's other regions inert while it is open. */
 export function openSystemDialog(plane: HTMLElement, title: string, closeLabel: string): SystemDialog {
   const prior = document.activeElement;
   const shade = document.createElement('div');
   shade.className = 'on-system-confirm';
-  const inert = new Map<HTMLElement, boolean>();
-  for (const child of plane.children) {
-    if (child instanceof HTMLElement) {
-      inert.set(child, child.inert);
-      child.inert = true;
-    }
-  }
+  const release = inertOthers(plane);
   plane.append(shade);
   const frame = createHudWindow(shade, { title, closeLabel, width: 420, compact: true });
   frame.element.classList.add('on-system-dialog');
@@ -39,7 +48,7 @@ export function openSystemDialog(plane: HTMLElement, title: string, closeLabel: 
     frame,
     close() {
       shade.remove();
-      for (const [element, prior] of inert) element.inert = prior;
+      release();
       if (prior instanceof HTMLElement && prior.isConnected) prior.focus();
     },
   };

@@ -1,0 +1,77 @@
+/* A window over a frame that leaves the rest working. Its body fills the size it was given; its head
+   drags it and its edges and corners size it. */
+.on-hud .on-window.on-floating {
+  --on-floating-edge: 8px;
+  --on-floating-rim: 7px;
+  --on-floating-reach: calc(-1 * (var(--on-floating-rim) + var(--on-floating-edge)));
+  --on-floating-corner: calc(3 * var(--on-floating-edge));
+  max-width: none;
+}
+.on-hud .on-floating > .on-window__head {
+  cursor: grab;
+  touch-action: none;
+  gap: 10px;
+}
+.on-hud .on-floating > .on-window__head:active {
+  cursor: grabbing;
+}
+.on-hud .on-floating__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  cursor: auto;
+}
+.on-hud .on-floating > .on-window__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The edges' strips straddle the window's outer edge, reaching `--on-floating-edge` past it on
+   either side; past the frame they are cut. They stand in the padding box, so they start outside the
+   rim (`--on-floating-rim`, the window's border). The corners' squares stand over both strips. */
+.on-hud .on-floating__edge {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+}
+.on-hud :is(.on-floating__edge--n, .on-floating__edge--s) {
+  right: calc(var(--on-floating-reach) + var(--on-floating-corner));
+  left: calc(var(--on-floating-reach) + var(--on-floating-corner));
+  height: calc(2 * var(--on-floating-edge));
+  cursor: ns-resize;
+}
+.on-hud :is(.on-floating__edge--e, .on-floating__edge--w) {
+  top: calc(var(--on-floating-reach) + var(--on-floating-corner));
+  bottom: calc(var(--on-floating-reach) + var(--on-floating-corner));
+  width: calc(2 * var(--on-floating-edge));
+  cursor: ew-resize;
+}
+.on-hud :is(.on-floating__edge--n, .on-floating__edge--ne, .on-floating__edge--nw) {
+  top: var(--on-floating-reach);
+}
+.on-hud :is(.on-floating__edge--s, .on-floating__edge--se, .on-floating__edge--sw) {
+  bottom: var(--on-floating-reach);
+}
+.on-hud :is(.on-floating__edge--e, .on-floating__edge--ne, .on-floating__edge--se) {
+  right: var(--on-floating-reach);
+}
+.on-hud :is(.on-floating__edge--w, .on-floating__edge--nw, .on-floating__edge--sw) {
+  left: var(--on-floating-reach);
+}
+.on-hud :is(.on-floating__edge--ne, .on-floating__edge--se, .on-floating__edge--sw, .on-floating__edge--nw) {
+  z-index: 5;
+  width: var(--on-floating-corner);
+  height: var(--on-floating-corner);
+}
+.on-hud :is(.on-floating__edge--ne, .on-floating__edge--sw) {
+  cursor: nesw-resize;
+}
+.on-hud :is(.on-floating__edge--se, .on-floating__edge--nw) {
+  cursor: nwse-resize;
+}

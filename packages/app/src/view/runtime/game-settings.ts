@@ -11,6 +11,8 @@ export interface GameSettingsRuntime {
   readonly bootOwnedChangesDeferred: true;
   readonly inGame: true;
   update(patch: Partial<MenuSettings>): Promise<boolean>;
+  /** Runs `listener` after every applied change until `signal` ends. */
+  onChange(listener: () => void, signal: AbortSignal): void;
   /** Play the clip that previews a bus's slider; absent without a sound driver. */
   readonly previewBus?: (bus: SoundBus) => void;
 }
@@ -62,6 +64,7 @@ export function createGameSettingsRuntime(deps: GameSettingsRuntimeDeps): GameSe
   let uiScaleTail = Promise.resolve();
   let revision = 0;
   const fieldRevisions = new Map<keyof MenuSettings, number>();
+  const listeners = new Set<() => void>();
   const keysOf = (patch: Partial<MenuSettings>): (keyof MenuSettings)[] =>
     Object.keys(patch) as (keyof MenuSettings)[];
   const commit = (patch: Partial<MenuSettings>): void => {
@@ -103,6 +106,7 @@ export function createGameSettingsRuntime(deps: GameSettingsRuntimeDeps): GameSe
     if (ENHANCEMENT_KEYS.some((key) => patch[key] !== undefined)) {
       deps.setGraphicsEnhancements(enhancementsOf(current));
     }
+    for (const listener of listeners) listener();
   };
   return {
     current: () => current,
@@ -111,6 +115,11 @@ export function createGameSettingsRuntime(deps: GameSettingsRuntimeDeps): GameSe
     bootOwnedChangesDeferred: true,
     inGame: true,
     ...(deps.previewBus !== undefined ? { previewBus: deps.previewBus } : {}),
+    onChange(listener, signal) {
+      if (signal.aborted) return;
+      listeners.add(listener);
+      signal.addEventListener('abort', () => listeners.delete(listener), { once: true });
+    },
     update(patch): Promise<boolean> {
       const patchRevision = ++revision;
       const keys = keysOf(patch);

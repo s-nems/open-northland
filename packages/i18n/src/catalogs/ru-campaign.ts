@@ -20,12 +20,6 @@ export const ruCampaign = {
   retry: 'Повторить',
   continueWithoutSaving: 'Продолжить без сохранения',
   storageUnreadable: 'Не удалось прочитать прогресс кампании в этом браузере. Доступна первая миссия.',
-  play: 'Смотреть видео',
-  skipMovie: 'Пропустить видео',
-  movieFailed: 'Не удалось загрузить видео. Его можно пропустить.',
-  seekMovie: 'Позиция в видео',
-  subtitles: 'Субтитры',
-  subtitlesOff: 'Скрыть субтитры',
   watchIntro: 'Смотреть вступление',
   watchFinale: 'Смотреть финал',
 } as const;

@@ -19,12 +19,6 @@ export const chsCampaign = {
   retry: '重试',
   continueWithoutSaving: '不保存，继续游戏',
   storageUnreadable: '无法在此浏览器中读取战役进度。第一个任务可以游玩。',
-  play: '播放视频',
-  skipMovie: '跳过视频',
-  movieFailed: '视频无法载入，可以直接跳过。',
-  seekMovie: '视频进度',
-  subtitles: '字幕',
-  subtitlesOff: '隐藏字幕',
   watchIntro: '观看开场',
   watchFinale: '观看结局',
 } as const;

@@ -1,6 +1,7 @@
 import { ruBugReport } from './catalogs/ru-bug-report.js';
 import { ruCampaign } from './catalogs/ru-campaign.js';
 import { ruContent } from './catalogs/ru-content.js';
+import { ruFilm } from './catalogs/ru-film.js';
 import { ruGame } from './catalogs/ru-game.js';
 import { ruKnowledge } from './catalogs/ru-knowledge.js';
 import { ruMapCatalogue } from './catalogs/ru-map-catalogue.js';
@@ -14,6 +15,7 @@ import type { Messages } from './en.js';
 export const ru = {
   bugReport: ruBugReport,
   campaign: ruCampaign,
+  film: ruFilm,
   knowledge: ruKnowledge,
   network: ruNetwork,
   mapCatalogue: ruMapCatalogue,

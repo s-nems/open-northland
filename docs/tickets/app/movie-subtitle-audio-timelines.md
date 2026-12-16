@@ -2,10 +2,11 @@
 
 **Area:** app, pipeline · **Priority:** P2
 
-`playCampaignMovie` displays each selected SRT against the playing audio's clock. The subtitle map
-identifies only text language, but spoken-language SRT files follow different recordings. For example,
-`translations/eng/campaigns/asgard/films/intro.srt` ends at 29.140 seconds while the German version
-ends at 37.180 seconds. Switching subtitle language can therefore show a sentence at the wrong time.
+The film player (`packages/client-shell/src/film/`) displays each selected SRT against the playing
+audio's clock. The subtitle map identifies only text language, but spoken-language SRT files follow
+different recordings. For example, `translations/eng/campaigns/asgard/films/intro.srt` ends at 29.140
+seconds while the German version ends at 37.180 seconds. Switching subtitle language can therefore
+show a sentence at the wrong time.
 
 ## Scope
 

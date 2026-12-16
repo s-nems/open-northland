@@ -21,12 +21,6 @@ export const enCampaign = {
   retry: 'Retry',
   continueWithoutSaving: 'Continue without saving',
   storageUnreadable: 'Campaign progress could not be read in this browser. The first mission is available.',
-  play: 'Play video',
-  skipMovie: 'Skip video',
-  movieFailed: 'The video could not be loaded. You can skip it.',
-  seekMovie: 'Video position',
-  subtitles: 'Subtitles',
-  subtitlesOff: 'Hide subtitles',
   watchIntro: 'Watch the intro',
   watchFinale: 'Watch the ending',
 } as const;

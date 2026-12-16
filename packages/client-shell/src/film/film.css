@@ -1,52 +1,71 @@
-.campaign-movie {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  width: 100vw;
-  height: 100vh;
-  max-width: none;
-  max-height: none;
+/* A film in one of two sizes: a HUD window over the game or the page, or full size over the whole
+   game window (never the screen), black around the picture. The picture keeps its shape and grows or
+   shrinks to the room its stage leaves. */
+
+/* A page without a HUD plane, such as the main menu, lends the film a plane of its own over everything. */
+.on-film-layer {
   position: fixed;
   inset: 0;
-  z-index: 10000;
-  background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
+  z-index: 2000;
+  pointer-events: none;
 }
-/* A click on the film focuses the surface itself, which draws no ring. */
-.campaign-movie:focus {
+
+.on-hud .on-film:focus {
   outline: none;
 }
-.campaign-movie__frame {
-  position: relative;
+.on-hud .on-film > .on-window__body {
+  background: #000;
 }
-.campaign-movie video {
+.on-hud .on-film__stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.on-hud .on-film__frame {
+  position: relative;
+  aspect-ratio: var(--film-aspect);
+  width: min(100cqw, 100cqh * var(--film-aspect));
+}
+.on-hud .on-film video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.campaign-movie__controls {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+.on-hud .on-film__controls {
+  flex: none;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 16px;
-  pointer-events: auto;
+  min-height: 52px;
+  padding: 8px 12px;
 }
-.campaign-movie__controls p {
+.on-hud .on-film__controls p {
   margin: 0;
 }
-.campaign-movie__controls [hidden] {
+.on-hud .on-film__controls [hidden] {
   display: none;
 }
+
+/* Full size: no frame, head or edges; over every HUD window and the mission book. */
+.on-hud .on-window.on-film.on-film--full {
+  z-index: 400;
+  border: 0;
+  box-shadow: none;
+  background: #000;
+}
+.on-hud .on-film--full::before,
+.on-hud .on-film--full > :is(.on-window__head, .on-window__knot, .on-window__corner, .on-floating__edge) {
+  display: none;
+}
+
 /* Over the film's own black band at the frame's foot, shown while the pointer moves over the film or
    a control has keyboard focus. */
-.campaign-movie .campaign-movie__seek {
+.on-hud .on-film__seek {
   position: absolute;
   left: 0;
   right: 0;
@@ -60,17 +79,17 @@
   transition: opacity 0.15s ease-out;
   pointer-events: none;
 }
-.campaign-movie__frame--pointing .campaign-movie__seek,
-.campaign-movie .campaign-movie__seek:has(:focus-visible),
-.campaign-movie .campaign-movie__seek:has(.campaign-movie__languages:not([hidden])) {
+.on-hud .on-film__frame--pointing .on-film__seek,
+.on-hud .on-film__seek:has(:focus-visible),
+.on-hud .on-film__seek:has(.on-film__languages:not([hidden])) {
   opacity: 1;
   pointer-events: auto;
 }
-.campaign-movie .campaign-movie__seek[hidden],
-.campaign-movie .campaign-movie__captions[hidden] {
+.on-hud .on-film__seek[hidden],
+.on-hud .on-film__captions[hidden] {
   display: none;
 }
-.campaign-movie .campaign-movie__seek-range {
+.on-hud .on-film__seek-range {
   --progress: 0%;
   flex: 1;
   min-width: 0;
@@ -80,26 +99,26 @@
   background: transparent;
   cursor: pointer;
 }
-.campaign-movie .campaign-movie__seek-range:disabled {
+.on-hud .on-film__seek-range:disabled {
   cursor: default;
 }
-.campaign-movie .campaign-movie__seek-range:focus-visible {
+.on-hud .on-film__seek-range:focus-visible {
   outline: 1px solid var(--focus);
   outline-offset: 2px;
 }
-.campaign-movie .campaign-movie__seek-range::-webkit-slider-runnable-track {
+.on-hud .on-film__seek-range::-webkit-slider-runnable-track {
   height: 3px;
   background: linear-gradient(to right, var(--bronze) var(--progress), var(--wood-lo) var(--progress));
 }
-.campaign-movie .campaign-movie__seek-range::-moz-range-track {
+.on-hud .on-film__seek-range::-moz-range-track {
   height: 3px;
   background: var(--wood-lo);
 }
-.campaign-movie .campaign-movie__seek-range::-moz-range-progress {
+.on-hud .on-film__seek-range::-moz-range-progress {
   height: 3px;
   background: var(--bronze);
 }
-.campaign-movie .campaign-movie__seek-range::-webkit-slider-thumb {
+.on-hud .on-film__seek-range::-webkit-slider-thumb {
   appearance: none;
   width: 9px;
   height: 9px;
@@ -108,21 +127,22 @@
   border-radius: 50%;
   background: var(--bronze-hi);
 }
-.campaign-movie .campaign-movie__seek-range::-moz-range-thumb {
+.on-hud .on-film__seek-range::-moz-range-thumb {
   width: 9px;
   height: 9px;
   border: 0;
   border-radius: 50%;
   background: var(--bronze-hi);
 }
-.campaign-movie .campaign-movie__clock {
+.on-hud .on-film__clock {
   flex: none;
   color: var(--muted);
   font: 500 11px / 1 var(--font-body);
   font-variant-numeric: tabular-nums;
 }
+
 /* The selected subtitle track is centered over the film, above the seek bar. */
-.campaign-movie__subtitles {
+.on-hud .on-film__subtitles {
   position: absolute;
   left: 50%;
   bottom: 42px;
@@ -135,7 +155,7 @@
   text-align: center;
   pointer-events: none;
 }
-.campaign-movie__subtitle {
+.on-hud .on-film__subtitle {
   margin: 0;
   color: #fff;
   text-shadow:
@@ -144,11 +164,12 @@
   font: 600 18px / 1.35 var(--font-body);
   white-space: pre-line;
 }
-.campaign-movie__subtitles[hidden] {
+.on-hud .on-film__subtitles[hidden] {
   display: none;
 }
 
-.campaign-movie .campaign-movie__captions {
+.on-hud .on-film__captions,
+.on-hud .on-film__size {
   flex: none;
   min-width: 32px;
   height: 26px;
@@ -160,19 +181,27 @@
   font: 700 12px / 1 var(--font-body);
   letter-spacing: 1px;
 }
-.campaign-movie .campaign-movie__captions[aria-pressed="true"] {
+.on-hud .on-film__size {
+  display: grid;
+  place-items: center;
+}
+.on-hud .on-film__size .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+.on-hud .on-film__captions[aria-pressed="true"] {
   color: var(--bronze-hi);
   box-shadow: inset 0 -2px currentColor;
 }
-.campaign-movie .campaign-movie__captions:hover {
+.on-hud :is(.on-film__captions, .on-film__size):hover {
   color: var(--text);
 }
-.campaign-movie .campaign-movie__captions:focus-visible {
+.on-hud :is(.on-film__captions, .on-film__size):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-.campaign-movie__languages {
+.on-hud .on-film__languages {
   position: absolute;
   right: 10px;
   bottom: calc(100% + 4px);
@@ -184,10 +213,10 @@
   border-radius: 3px;
   background: #17130ff2;
 }
-.campaign-movie__languages[hidden] {
+.on-hud .on-film__languages[hidden] {
   display: none;
 }
-.campaign-movie__languages button {
+.on-hud .on-film__languages button {
   padding: 7px 12px;
   border: 0;
   background: transparent;
@@ -195,22 +224,21 @@
   font: 14px / 1.3 var(--font-body);
   text-align: left;
 }
-.campaign-movie__languages button[aria-checked="true"] {
+.on-hud .on-film__languages button[aria-checked="true"] {
   color: var(--bronze-hi);
   background: #ffffff12;
 }
-.campaign-movie__languages button:hover,
-.campaign-movie__languages button:focus-visible {
+.on-hud .on-film__languages button:hover,
+.on-hud .on-film__languages button:focus-visible {
   outline: 1px solid var(--bronze-hi);
   background: #ffffff20;
 }
-
-.campaign-movie__languages button::before {
+.on-hud .on-film__languages button::before {
   content: "✓";
   display: inline-block;
   width: 20px;
   visibility: hidden;
 }
-.campaign-movie__languages button[aria-checked="true"]::before {
+.on-hud .on-film__languages button[aria-checked="true"]::before {
   visibility: visible;
 }

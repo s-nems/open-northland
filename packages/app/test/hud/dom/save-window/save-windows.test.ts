@@ -79,6 +79,7 @@ function mount(initial: SaveSlotInfo[], settingsOverride?: GameSettingsRuntime) 
     inGame: true,
     effectiveUiScaleFor: (factor) => factor,
     update: async () => true,
+    onChange: () => undefined,
   };
   menu = createSystemMenu({
     saveLoad,
@@ -129,6 +130,7 @@ describe('save window', () => {
         patchStoredSettings(patch);
         return true;
       },
+      onChange: () => undefined,
       pinnedUiScale: null,
       bootOwnedChangesDeferred: true,
       inGame: true,

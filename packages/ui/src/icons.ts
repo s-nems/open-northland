@@ -140,6 +140,11 @@ export const GLYPH = {
      another: the mission book's translate menu. */
   translate:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M3 4h10v8H8l-4 3.5V12H3Z"/><path d="m6 9.5 2-4 2 4M6.5 8.2h3"/><path d="M13 10.5h8V18h-3v3l-3-3h-2Z"/><path d="M15.5 13h3M17 13v3"/></svg>',
+  /* Four corners pointing out, and pointing in: a film to full size, and back to a window. */
+  enlarge:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  shrink:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg>',
 } as const;
 
 /** The stock categories' tab faces, indexed by stock tab (`good-categories.ts`), as solid silhouettes

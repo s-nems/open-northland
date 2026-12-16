@@ -1,53 +1,28 @@
+import { type FilmPlayback, isInterruption, isRefusal, knownDuration } from './playback.js';
+
 /** Drift past which the sound track jumps to the picture; smaller drift is left to the media clocks. */
-export const MOVIE_SYNC_TOLERANCE_S = 0.1;
-
-/** The media of one film: the silent picture leads, and its language's sound track follows it. */
-export interface MovieSync {
-  /**
-   * Starts the picture, then the sound in place. Rejects, with both paused, when the picture fails or
-   * either is refused autoplay; a sound that cannot load leaves the film playing silent.
-   */
-  play(): Promise<void>;
-  pause(): void;
-  /** Past the picture's end the picture holds its last frame while the sound plays on. */
-  seek(seconds: number): void;
-  /** The film position: the picture's, or the sound's once the picture holds its last frame. */
-  position(): number;
-  /** The longer of the two tracks, zero while neither knows its length. */
-  duration(): number;
-  dispose(): void;
-}
-
-function knownDuration(element: HTMLMediaElement): number {
-  return Number.isFinite(element.duration) ? element.duration : 0;
-}
+export const TRACK_SYNC_TOLERANCE_S = 0.1;
 
 /** Whether `element` still has media at `seconds`; an unknown length counts as covering it. */
 function covers(element: HTMLMediaElement, seconds: number): boolean {
   return !Number.isFinite(element.duration) || seconds < element.duration;
 }
 
-/** A pause of our own (a stall, a seek, the end) interrupts a pending start; `playing` restarts it. */
-function isInterruption(error: unknown): boolean {
-  return error instanceof DOMException && error.name === 'AbortError';
-}
-
-/** The browser's autoplay refusal: only the viewer's play button can start the film now. */
-function isRefusal(error: unknown): boolean {
-  return error instanceof DOMException && error.name === 'NotAllowedError';
-}
-
 /**
- * Keeps `sound` on `picture`'s clock. The picture is muted and owns the position; the sound follows
- * its pauses, stalls and seeks, and jumps back when it drifts past the tolerance. The tracks may end
- * apart: a picture that ends first holds its last frame, a sound that ends first leaves the picture
- * silent. `onEnd` runs once, when both have ended or the picture ends beside a sound that failed.
+ * A silent picture and its language's sound track played as one film: `sound` keeps to `picture`'s
+ * clock. The picture is muted and owns the position; the sound follows its pauses, stalls and seeks,
+ * and jumps back when it drifts past the tolerance. The tracks may end apart: a picture that ends
+ * first holds its last frame, a sound that ends first leaves the picture silent. `play` rejects, with
+ * both paused, when the picture fails or either is refused autoplay; a sound that cannot load leaves
+ * the film playing silent. `seek` past the picture's end holds its last frame while the sound plays
+ * on; the position is then the sound's, and the duration is the longer track's. `onEnd` runs once,
+ * when both have ended or the picture ends beside a sound that failed.
  */
-export function syncMovieSound(
+export function syncTracks(
   picture: HTMLMediaElement,
   sound: HTMLMediaElement,
   onEnd: () => void,
-): MovieSync {
+): FilmPlayback {
   picture.muted = true;
   /** The viewer's intent: true between `play()` and `pause()`, whatever the media are doing. */
   let wanted = false;
@@ -58,7 +33,7 @@ export function syncMovieSound(
   const align = (): void => {
     // Past the picture's end the sound keeps its own clock under the held frame.
     if (pictureAtEnd() || !covers(sound, picture.currentTime)) return;
-    if (Math.abs(sound.currentTime - picture.currentTime) > MOVIE_SYNC_TOLERANCE_S)
+    if (Math.abs(sound.currentTime - picture.currentTime) > TRACK_SYNC_TOLERANCE_S)
       sound.currentTime = picture.currentTime;
   };
   const playSound = (): void => {

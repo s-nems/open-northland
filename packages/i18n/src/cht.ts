@@ -1,6 +1,7 @@
 import { chtBugReport } from './catalogs/cht-bug-report.js';
 import { chtCampaign } from './catalogs/cht-campaign.js';
 import { chtContent } from './catalogs/cht-content.js';
+import { chtFilm } from './catalogs/cht-film.js';
 import { chtGame } from './catalogs/cht-game.js';
 import { chtKnowledge } from './catalogs/cht-knowledge.js';
 import { chtMapCatalogue } from './catalogs/cht-map-catalogue.js';
@@ -14,6 +15,7 @@ import type { Messages } from './en.js';
 export const cht = {
   bugReport: chtBugReport,
   campaign: chtCampaign,
+  film: chtFilm,
   knowledge: chtKnowledge,
   network: chtNetwork,
   mapCatalogue: chtMapCatalogue,

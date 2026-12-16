@@ -1,6 +1,5 @@
 import { Campaign, CampaignIndex } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { movieSize } from '../../src/campaign/movie.js';
 import {
   campaignProgressKey,
   canSkipCampaignStage,
@@ -119,11 +118,4 @@ describe('campaign progression', () => {
       }).success,
     ).toBe(false);
   });
-});
-
-describe('movie sizing', () => {
-  it('keeps native size on modern screens', () =>
-    expect(movieSize(640, 480, 1920, 1080)).toEqual({ width: 640, height: 480 }));
-  it('fits smaller screens without changing aspect ratio', () =>
-    expect(movieSize(640, 480, 320, 400)).toEqual({ width: 320, height: 240 }));
 });

@@ -1,6 +1,7 @@
 import { itBugReport } from './catalogs/it-bug-report.js';
 import { itCampaign } from './catalogs/it-campaign.js';
 import { itContent } from './catalogs/it-content.js';
+import { itFilm } from './catalogs/it-film.js';
 import { itGame } from './catalogs/it-game.js';
 import { itKnowledge } from './catalogs/it-knowledge.js';
 import { itMapCatalogue } from './catalogs/it-map-catalogue.js';
@@ -14,6 +15,7 @@ import type { Messages } from './en.js';
 export const it = {
   bugReport: itBugReport,
   campaign: itCampaign,
+  film: itFilm,
   knowledge: itKnowledge,
   network: itNetwork,
   mapCatalogue: itMapCatalogue,

@@ -88,6 +88,7 @@ function mount(
       current = { ...current, ...patch };
       return true;
     },
+    onChange: () => undefined,
     ...(previewBus !== undefined ? { previewBus } : {}),
   };
   const onQuit = vi.fn();

@@ -6,7 +6,8 @@ types they read (`settings/`, `system/`, the minimap's choices in `minimap/`, na
 `match-rules/`), the graphics profile a machine starts with (`graphics/`), update checks
 (`update/`), the page's route, navigation guard, fullscreen, cursor confinement, ownership check and
 editor agent (`page/`), the map editor's addresses (`address/`), the boot card and menu backdrops
-(`boot/`), cursors, accessibility filters, the frame loop, an entry's exit and the save store
+(`boot/`), the film player the menu, the game and the map editor share, at full size or in a HUD
+window (`film/`), cursors, accessibility filters, the frame loop, an entry's exit and the save store
 (`runtime/`). The root [`AGENTS.md`](../../AGENTS.md) applies.
 
 ## Boundary

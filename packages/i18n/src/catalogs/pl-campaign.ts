@@ -22,12 +22,6 @@ export const plCampaign = {
   continueWithoutSaving: 'Graj dalej bez zapisu',
   storageUnreadable:
     'Nie udało się odczytać postępu kampanii w tej przeglądarce. Dostępna jest pierwsza misja.',
-  play: 'Odtwórz film',
-  skipMovie: 'Pomiń film',
-  movieFailed: 'Nie udało się wczytać filmu. Możesz go pominąć.',
-  seekMovie: 'Pozycja w filmie',
-  subtitles: 'Napisy',
-  subtitlesOff: 'Ukryj napisy',
   watchIntro: 'Obejrzyj wstęp',
   watchFinale: 'Obejrzyj finał',
 } as const;

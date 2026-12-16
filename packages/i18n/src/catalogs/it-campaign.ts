@@ -24,12 +24,6 @@ export const itCampaign = {
   continueWithoutSaving: 'Continua senza salvare',
   storageUnreadable:
     'Impossibile leggere i progressi della campagna in questo browser. È disponibile la prima missione.',
-  play: 'Riproduci video',
-  skipMovie: 'Salta video',
-  movieFailed: 'Impossibile caricare il video. Puoi saltarlo.',
-  seekMovie: 'Posizione del video',
-  subtitles: 'Sottotitoli',
-  subtitlesOff: 'Nascondi sottotitoli',
   watchIntro: "Guarda l'introduzione",
   watchFinale: 'Guarda il finale',
 } as const;

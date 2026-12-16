@@ -3,6 +3,7 @@ import { editorReturnEntry, editorReturnOf } from '@open-northland/client-shell/
 import { clearCanvasCursors } from '@open-northland/client-shell/cursors/element';
 import { FrameStats } from '@open-northland/client-shell/diag/frame-stats';
 import { setReportGameView } from '@open-northland/client-shell/diag/report/view';
+import { playFilm } from '@open-northland/client-shell/film/player';
 import {
   createEntryExit,
   createExitLatch,
@@ -125,10 +126,9 @@ import { mountScriptTints } from '@open-northland/world-view/script/tints';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import { type Application, Container } from 'pixi.js';
 import { campaignFailureDialog } from '../../campaign/failure-dialog.js';
-import { campaignLanguage } from '../../campaign/locale.js';
-import { playCampaignMovie } from '../../campaign/movie.js';
+import { campaignFilm } from '../../campaign/film.js';
+import { campaignLanguage, localizedText } from '../../campaign/locale.js';
 import { createCampaignRuntime } from '../../campaign/runtime.js';
-import { movieSubtitles } from '../../campaign/subtitles.js';
 import { installSessionInstruments } from '../../diag/instruments.js';
 import { createProductSelectionCache } from '../../hud/details-panel/model/settler-work.js';
 import { createDiplomacyMap, type DiplomacyMap } from '../../hud/diplomacy-map/index.js';
@@ -199,6 +199,7 @@ import { createScriptMarkers } from '../script/markers.js';
 import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
 import { mountScriptNotices } from '../script/notices.js';
 import { createScriptPresentation } from '../script/presentation.js';
+import { filmSoundSource } from '../sound-background.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
 import { type ControlGroupMembers, isControlGroupMember } from '../unit-controls/control-groups.js';
@@ -209,6 +210,7 @@ import { mountDebugOverlays } from './debug-mounts.js';
 import { startFrameLoop } from './frame-loop.js';
 import { createLiveGameSettings } from './game-live-settings.js';
 import { mountGamePresentation } from './game-presentation.js';
+import type { GameSettingsRuntime } from './game-settings.js';
 import { createHostAnswers } from './host-answers.js';
 import { createKnowledgeSource } from './knowledge-source.js';
 import { createMissionTexts } from './mission-texts.js';
@@ -1184,6 +1186,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       } else queueMicrotask(quitToMenu);
     };
 
+    // A restored save can ask for its pending film while the view still mounts; the film's sound
+    // follows the live settings, which mount later in this body.
+    let settingsMounted: (settings: GameSettingsRuntime) => void = () => undefined;
+    const mountedSettings = new Promise<GameSettingsRuntime>((resolve) => {
+      settingsMounted = resolve;
+    });
     // A watched recording replays its mission events; none of them may write campaign progress.
     const campaign =
       !sharedClock && deps.replayPlayback !== true
@@ -1203,22 +1211,20 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
             pause: () => pauseHolds.hold('campaign'),
             resume: () => pauseHolds.release('campaign'),
             play: async (movie) => {
-              const copy = messages().campaign;
-              const subtitles = movieSubtitles(movie?.subtitles, mapTextLanguage(currentLocale()));
-              await playCampaignMovie(
-                movie,
-                {
-                  play: copy.play,
-                  skip: copy.skipMovie,
-                  failed: copy.movieFailed,
-                  seek: copy.seekMovie,
-                  subtitles: copy.subtitles,
-                  subtitlesOff: copy.subtitlesOff,
-                },
-                lifetime.signal,
-                soundDriver === null ? undefined : () => soundDriver.silenceMusic(),
-                subtitles,
-              );
+              if (movie === undefined) return;
+              const language = mapTextLanguage(currentLocale());
+              const settings = await mountedSettings;
+              await playFilm({
+                ...campaignFilm(movie, language),
+                host: { kind: 'hud', plane: hudDom.element },
+                size: 'full',
+                ...(deps.campaign === undefined
+                  ? {}
+                  : { title: localizedText(deps.campaign.title, language) }),
+                sound: filmSoundSource(settings),
+                ...(soundDriver === null ? {} : { silenceMusic: () => soundDriver.silenceMusic() }),
+                signal: lifetime.signal,
+              });
             },
             exit: finishScript,
             failed: (recovery) => campaignFailureDialog(hudDom.element, recovery, lifetime.signal),
@@ -1719,6 +1725,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
     });
     cleanup.push(() => liveSettings.dispose());
+    settingsMounted(liveSettings.settings);
 
     systemMenu = createSystemMenu({
       onQuit: quitToMenu,

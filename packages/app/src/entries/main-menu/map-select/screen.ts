@@ -1,10 +1,10 @@
 import { draftEntry } from '@open-northland/client-shell/address/editor-address';
+import type { MusicSilencer } from '@open-northland/client-shell/film/sound';
 import { targetSearch } from '@open-northland/client-shell/target-search';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
 import { mapOreYield } from '@open-northland/world/game/match/session-rules';
 import { drawSessionSeed } from '@open-northland/world/game/match/session-url';
-import type { MusicSilencer } from '../../../campaign/movie.js';
 import type { LaunchEntry } from '../../../launch.js';
 import { campaignTabBody } from '../campaign/screen.js';
 import { initialLobbyState, lobbyStartEntry, localLobbyOptions } from '../lobby/model.js';

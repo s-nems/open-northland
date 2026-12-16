@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { MOVIE_SYNC_TOLERANCE_S, syncMovieSound } from '../../src/campaign/movie-sync.js';
+import { syncTracks, TRACK_SYNC_TOLERANCE_S } from '../../src/film/sync.js';
 
 /** The silent picture leads a film; its language's sound track follows the picture's clock. */
 
@@ -40,7 +40,7 @@ function film(refuseSound = false) {
   const picture = fakeMedia('video', SHORT_S);
   const sound = fakeMedia('audio', LONG_S, refuseSound);
   const onEnd = vi.fn();
-  return { picture, sound, onEnd, sync: syncMovieSound(picture.element, sound.element, onEnd) };
+  return { picture, sound, onEnd, sync: syncTracks(picture.element, sound.element, onEnd) };
 }
 
 /** What a browser does at a track's natural end: the position rests on the end, paused, ended. */
@@ -50,7 +50,7 @@ function reachEnd(media: FakeMedia): void {
   media.element.dispatchEvent(new Event('ended'));
 }
 
-describe('syncMovieSound', () => {
+describe('syncTracks', () => {
   it('mutes the picture and starts both together from the picture position', async () => {
     const { picture, sound, sync } = film();
     picture.state.currentTime = 3;
@@ -105,10 +105,10 @@ describe('syncMovieSound', () => {
     const { picture, sound, sync } = film();
     await sync.play();
     picture.state.currentTime = 10;
-    sound.state.currentTime = 10 - MOVIE_SYNC_TOLERANCE_S / 2;
+    sound.state.currentTime = 10 - TRACK_SYNC_TOLERANCE_S / 2;
     picture.element.dispatchEvent(new Event('timeupdate'));
-    expect(sound.state.currentTime).toBe(10 - MOVIE_SYNC_TOLERANCE_S / 2);
-    sound.state.currentTime = 10 - MOVIE_SYNC_TOLERANCE_S * 3;
+    expect(sound.state.currentTime).toBe(10 - TRACK_SYNC_TOLERANCE_S / 2);
+    sound.state.currentTime = 10 - TRACK_SYNC_TOLERANCE_S * 3;
     picture.element.dispatchEvent(new Event('timeupdate'));
     expect(sound.state.currentTime).toBe(10);
   });
@@ -169,7 +169,7 @@ describe('syncMovieSound', () => {
     const picture = fakeMedia('video', LONG_S);
     const sound = fakeMedia('audio', SHORT_S);
     const onEnd = vi.fn();
-    const sync = syncMovieSound(picture.element, sound.element, onEnd);
+    const sync = syncTracks(picture.element, sound.element, onEnd);
     await sync.play();
     picture.state.currentTime = SHORT_S;
     reachEnd(sound);

@@ -1,7 +1,7 @@
+import type { FloatingBox, FloatingWindow } from '@open-northland/ui/floating-window';
 import { button, setAttribute, setTip } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { lineGlyph } from '../../../shell/glyphs.js';
-import type { FloatingBox, FloatingWindow } from './floating-window.js';
 import { headToggle } from './head.js';
 
 /* A folded map. */

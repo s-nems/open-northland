@@ -23,12 +23,6 @@ export const deCampaign = {
   continueWithoutSaving: 'Ohne Speichern fortfahren',
   storageUnreadable:
     'Kampagnenfortschritt konnte in diesem Browser nicht gelesen werden. Die erste Mission ist verfügbar.',
-  play: 'Video abspielen',
-  skipMovie: 'Video überspringen',
-  movieFailed: 'Video konnte nicht geladen werden. Du kannst es überspringen.',
-  seekMovie: 'Videoposition',
-  subtitles: 'Untertitel',
-  subtitlesOff: 'Untertitel ausblenden',
   watchIntro: 'Intro ansehen',
   watchFinale: 'Schlussfilm ansehen',
 } as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fittedBox, keptBox, resizedBox } from '../../../../src/stages/rules/flow/floating-window.js';
+import { fittedBox, keptBox, resizedBox } from '../src/floating-window.js';
 
 describe('a floating window', () => {
   const least = { width: 200, height: 100 };

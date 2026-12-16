@@ -1,8 +1,7 @@
 import { messages } from '@open-northland/i18n';
-import { element } from '@open-northland/ui/parts/dom';
-import { createHudWindow } from '@open-northland/ui/window';
-import { LEFT_BUTTON } from '../../../controls/pointer-buttons.js';
 import './floating-window.css';
+import { element } from './parts/dom.js';
+import { createHudWindow } from './window.js';
 
 /** A window's place and size in design px of the frame it stands in. */
 export interface FloatingBox {
@@ -91,7 +90,7 @@ export interface FloatingWindowSpec {
   readonly escape?: (event: KeyboardEvent) => boolean;
 }
 
-/** A window over the editor that leaves the rest working: dragged by its head, sized by any edge or
+/** A window over a frame that leaves the rest working: dragged by its head, sized by any edge or
  *  corner, kept in the frame as it changes size, closed by its medallion or Esc while the keyboard is
  *  in it. */
 export interface FloatingWindow {
@@ -121,13 +120,13 @@ export function createFloatingWindow(spec: FloatingWindowSpec): FloatingWindow {
     compact: true,
   });
   const root = window.element;
-  root.classList.add('editor-floating', spec.className);
+  root.classList.add('on-floating', spec.className);
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', spec.title);
   const head = root.querySelector('.on-window__head');
   const close = root.querySelector('.on-window__close');
   if (!(head instanceof HTMLElement) || close === null) throw new Error('floating window: head missing');
-  const tools = element('div', 'editor-floating__tools');
+  const tools = element('div', 'on-floating__tools');
   close.before(tools);
 
   // A frame not laid out yet has no size to keep the window in.
@@ -159,7 +158,7 @@ export function createFloatingWindow(spec: FloatingWindowSpec): FloatingWindow {
   ): void => {
     let start: { readonly x: number; readonly y: number; readonly box: FloatingBox } | null = null;
     handle.addEventListener('pointerdown', (event) => {
-      if (event.button !== LEFT_BUTTON || !starts(event.target)) return;
+      if (event.button !== 0 || !starts(event.target)) return;
       start = { x: event.clientX, y: event.clientY, box };
       handle.setPointerCapture(event.pointerId);
       event.preventDefault();
@@ -184,7 +183,7 @@ export function createFloatingWindow(spec: FloatingWindowSpec): FloatingWindow {
       keptBox({ ...from, left: from.left + dx, top: from.top + dy }, spec.least, frameSize(), headReach()),
   );
   for (const edge of WINDOW_EDGES) {
-    const handle = element('div', `editor-floating__edge editor-floating__edge--${edge}`);
+    const handle = element('div', `on-floating__edge on-floating__edge--${edge}`);
     handle.setAttribute('aria-hidden', 'true');
     root.append(handle);
     dragging(
