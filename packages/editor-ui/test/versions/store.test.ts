@@ -1,11 +1,11 @@
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import { describe, expect, it } from 'vitest';
-import { prunedVersions } from '../../src/versions/store.js';
+import { AUTO_VERSIONS_BUDGET_BYTES, prunedVersions } from '../../src/versions/store.js';
 
 const CURRENT = 3;
 
 /** A version made at minute `at` in map format `mapFormat`. */
-function version(name: string, at: number, mapFormat: number, manual = false): MapVersionEntry {
+function version(name: string, at: number, mapFormat: number, manual = false, size = 1): MapVersionEntry {
   return {
     ...(manual ? { kind: 'manual' as const } : { kind: 'auto' as const, reason: 'session' as const }),
     name,
@@ -16,7 +16,7 @@ function version(name: string, at: number, mapFormat: number, manual = false): M
     savedAt: null,
     release: '0.9.0',
     mapFormat,
-    size: 1,
+    size,
   };
 }
 
@@ -34,5 +34,22 @@ describe('pruning automatic versions', () => {
         .map((each) => each.name)
         .sort(),
     ).toEqual(['current-5', 'current-6', 'format-1-old']);
+  });
+
+  it('removes the oldest automatic versions past the byte budget, never the newest or a named one', () => {
+    const third = AUTO_VERSIONS_BUDGET_BYTES / 3;
+    const versions = [
+      version('old', 1, CURRENT, false, third),
+      version('named', 2, CURRENT, true, AUTO_VERSIONS_BUDGET_BYTES),
+      version('middle', 3, CURRENT, false, third),
+      version('new', 4, CURRENT, false, third),
+      version('newest', 5, CURRENT, false, third),
+    ];
+    expect(prunedVersions(versions, CURRENT).map((each) => each.name)).toEqual(['old']);
+    const huge = [
+      version('older', 1, CURRENT, false, 1),
+      version('huge', 2, CURRENT, false, 2 * AUTO_VERSIONS_BUDGET_BYTES),
+    ];
+    expect(prunedVersions(huge, CURRENT).map((each) => each.name)).toEqual(['older']);
   });
 });
