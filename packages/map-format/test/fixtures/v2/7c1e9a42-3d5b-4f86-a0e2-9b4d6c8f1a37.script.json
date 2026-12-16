@@ -3098,6 +3098,7 @@
           "objectiveCountdown": {
             "seconds": 462
           },
+          "objectiveSeat": 0,
           "require": "any",
           "conditions": [
             {

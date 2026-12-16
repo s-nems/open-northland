@@ -806,6 +806,9 @@
                   "required": ["seconds"],
                   "additionalProperties": false
                 },
+                "objectiveSeat": {
+                  "$ref": "#/$defs/Seat"
+                },
                 "require": {
                   "type": "string",
                   "enum": ["all", "any", "half", "none"]

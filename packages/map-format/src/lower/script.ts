@@ -225,6 +225,7 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
     ...(rule.objectiveCountdown === undefined
       ? {}
       : { descriptionCountdown: rule.objectiveCountdown.seconds }),
+    ...(rule.objectiveSeat === undefined ? {} : { descriptionPlayer: rule.objectiveSeat }),
     active: rule.active === true,
     visible: rule.visible === true,
     successfullIf: RULE_REQUIREMENTS.indexOf(rule.require),

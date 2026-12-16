@@ -71,6 +71,7 @@ export type RuleStep =
   | 'counterStart'
   | 'objectiveCounter'
   | 'objectiveCountdown'
+  | 'objectiveSeat'
   | 'negateCondition'
   | 'movePoint'
   | 'moveArea'

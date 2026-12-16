@@ -1,3 +1,4 @@
+import type { Seat } from '@open-northland/data';
 import {
   type CounterId,
   type Folder,
@@ -29,7 +30,9 @@ export type RuleSetting =
   /** The counter the goal text's first `%d` prints. */
   | { readonly setting: 'objectiveCounter'; readonly value: CounterId | undefined }
   /** The seconds from the rule's switch on whose time left the goal text's first `%t` prints. */
-  | { readonly setting: 'objectiveCountdown'; readonly value: number | undefined };
+  | { readonly setting: 'objectiveCountdown'; readonly value: number | undefined }
+  /** The one seat whose mission objectives list the rule; `undefined` for every seat. */
+  | { readonly setting: 'objectiveSeat'; readonly value: Seat | undefined };
 
 /** A rule with nothing in it yet. Editor design values: it is on at start and
  *  fires once, when all of its conditions hold. */
@@ -195,6 +198,7 @@ function settingStep(change: RuleSetting): RuleStep {
     case 'objective':
     case 'objectiveCounter':
     case 'objectiveCountdown':
+    case 'objectiveSeat':
       return change.setting;
     case 'active':
       return change.value ? 'switchOn' : 'switchOff';
@@ -224,6 +228,8 @@ export function withSetting(rule: Rule, change: RuleSetting): Rule {
       return withField(rule, 'objective', change.value);
     case 'objectiveCounter':
       return withField(rule, 'objectiveCounter', change.value);
+    case 'objectiveSeat':
+      return withField(rule, 'objectiveSeat', change.value);
     case 'objectiveCountdown':
       if (rule.objectiveCountdown?.seconds === change.value) return rule;
       return withField(

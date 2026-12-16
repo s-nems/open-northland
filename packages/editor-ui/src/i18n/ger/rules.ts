@@ -73,6 +73,7 @@ export const rules = {
     counterStart: 'Startwert eines Zählers',
     objectiveCounter: 'Zähler im Zieltext',
     objectiveCountdown: 'Countdown im Zieltext',
+    objectiveSeat: 'Spieler, der ein Ziel sieht',
     negateCondition: 'Bedingung umkehren',
     movePoint: 'Punkt verschieben',
     moveArea: 'Gebiet verschieben',
@@ -453,6 +454,9 @@ export const rules = {
     goalNumbers: 'Zähler oder Countdown im Text',
     goalCounter: 'Zähler im Text',
     goalCounterNone: 'keiner',
+    goalSeat: 'Sichtbar für',
+    goalSeatEvery: 'jeder Spieler',
+    goalSeatNote: 'Das Ziel eines Spielers erscheint nur in dessen Missionsbuch.',
     goalCounterNote: 'Das erste %d im Text zeigt den aktuellen Wert dieses Zählers.',
     goalCountdown: 'Countdown im Text',
     goalCountdownNote:

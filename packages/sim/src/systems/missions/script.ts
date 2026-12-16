@@ -64,6 +64,8 @@ export interface MissionDefinition {
   readonly descriptionCounter?: number;
   /** The seconds from the mission's activation whose time left the goal text's first `%t` prints. */
   readonly descriptionCountdown?: number;
+  /** The one player whose mission window lists the goal text; absent, every player's does. */
+  readonly descriptionPlayer?: number;
   readonly goals: readonly MissionGoalOp[];
   readonly results: readonly MissionResultOp[];
 }

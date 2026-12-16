@@ -1,5 +1,5 @@
 import { localizedMapText } from '@open-northland/content/map/strings';
-import { INT32_MAX, type Language } from '@open-northland/data';
+import { INT32_MAX, type Language, Seat } from '@open-northland/data';
 import {
   computerUsers,
   groupText,
@@ -46,6 +46,9 @@ export const GOAL_KEY = 'objective';
 const TEXTS_KEY = 'goalTexts';
 export const COUNTER_KEY = 'objectiveCounter';
 export const COUNTDOWN_KEY = 'objectiveCountdown';
+export const SEAT_KEY = 'objectiveSeat';
+/** The chooser's entry of every seat. */
+const EVERY_SEAT = '';
 /** The countdown field's value of no countdown: none runs for no time. */
 const NO_COUNTDOWN = 0;
 /** The countdowns the field takes: none, or up to the format's whole seconds. */
@@ -180,6 +183,30 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   const translations = element('p', 'editor-note editor-rule__translate');
   translations.append(toTexts);
 
+  // Whose mission book lists the objective: every seat's, or one seat's on a map with seats.
+  const seat = selectControl<Rule>({
+    key: SEAT_KEY,
+    label: opened.goalSeat,
+    read: (rule) => (rule.objectiveSeat === undefined ? EVERY_SEAT : String(rule.objectiveSeat)),
+    choices: () => [
+      { id: EVERY_SEAT, label: opened.goalSeatEvery },
+      ...deps
+        .script()
+        .seats.filter((row) => row.control !== 'none')
+        .map((row) => ({ id: String(row.seat), label: deps.reading.names.seatText(row.seat) })),
+    ],
+    write(id) {
+      const rule = current();
+      if (rule === undefined) return;
+      const chosen = id === EVERY_SEAT ? undefined : Seat.safeParse(Number(id));
+      const value = chosen?.success === true ? chosen.data : undefined;
+      deps.commit(setRule(deps.script(), rule.id, { setting: 'objectiveSeat', value }));
+    },
+  });
+  seat.button.dataset.focus = SEAT_KEY;
+  const seatField = field(opened.goalSeat, seat.element, null, createNote()).element;
+  seatField.append(noteLine(opened.goalSeatNote));
+
   // The counter the text's first %d prints, while the map has any.
   const counterNote = createNote();
   const counter = selectControl<Rule>({
@@ -238,7 +265,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   numbers.append(numbersTitle, counterField, countdownField);
   let shownRule: RuleId | null = null;
   return {
-    elements: [sectionHeading(opened.objectives), row, goalField, translations, numbers],
+    elements: [sectionHeading(opened.objectives), row, goalField, translations, seatField, numbers],
     update(rule) {
       visible.update(rule.visible === true, true);
       const prints = rule.objectiveCounter !== undefined || rule.objectiveCountdown !== undefined;
@@ -264,6 +291,8 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       setHidden(emphasis, !read.startsWith(GOAL_EMPHASIS_MARK));
       setHidden(goalField, !asked);
       setHidden(translations, !held);
+      seat.show(rule, true);
+      setHidden(seatField, !asked);
       counter.show(rule, true);
       setHidden(
         counterField,

@@ -75,6 +75,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'Percent damage and repair round up, so four lines of 25 take a whole pool; a set rounds down and never goes below 1, so it never destroys.',
         'An empty or dead group does not hold groupHealthAtMost (groupGone says that); a foundation still rising is no member of it.',
         "A rule's objectiveCountdown {seconds} prints the time left since the rule was switched on, as mm:ss, at the first %t of its objective; showInfoCountdown does the same on an info line from when it ran.",
+        "A rule's objectiveSeat lists its objective in that seat's mission objectives alone, and a showPage line's seat shows its page to that seat alone; the rule runs alike for every seat.",
         'showNotice shows a title and an optional second line in the middle of the screen once; spawnFish adds fish to the water nodes of an area as fishable swarms, removeFishInArea empties them.',
       ],
       terms: ['hitpoints', 'health', 'damage', 'repair', 'percent', 'countdown', 'notice', 'fish'],

@@ -69,6 +69,16 @@ describe('missionGoals', () => {
     ]);
   });
 
+  it("lists one seat's goal for that seat and for a viewer of no seat, never for another seat", () => {
+    const OWN = 1;
+    const OTHER = 2;
+    const listed = [status({}, 0), status({ description: 302, seat: OWN }, 1)];
+    const keysFor = (viewer: number | null) => missionGoals(listed, textOf, NOW, viewer).map((g) => g.key);
+    expect(keysFor(OWN)).toEqual(['0', '1']);
+    expect(keysFor(OTHER)).toEqual(['0']);
+    expect(keysFor(null)).toEqual(['0', '1']);
+  });
+
   it('drops the emphasis mark the corpus prefixes some goals with and keeps it as emphasis', () => {
     const [goal] = missionGoals([status({ description: 301 })], textOf, NOW);
     expect(goal).toMatchObject({ text: 'Skolonizuj krainę!', emphasis: true });

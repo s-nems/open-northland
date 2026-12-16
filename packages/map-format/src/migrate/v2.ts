@@ -6,8 +6,8 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Format 2 adds the optional seat of a `showPage` line; a format 1 document is a format 2 document
- *  that names none, so only the headers change. */
+/** Format 2 adds optional fields only (the seat of a `showPage` line, a rule's `objectiveSeat`); a
+ *  format 1 document is a format 2 document that names none, so only the headers change. */
 function liftScope(scope: StepScope): StepScope {
   return Object.fromEntries(
     Object.entries(scope).map(([name, document]) => [

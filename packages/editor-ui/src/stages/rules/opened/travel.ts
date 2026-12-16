@@ -13,7 +13,7 @@ import {
   type TextsDocument,
 } from '@open-northland/map-format';
 import type { LineList } from '../../../rule-lines/lines.js';
-import { COUNTDOWN_KEY, COUNTER_KEY, GOAL_KEY, VISIBLE_KEY } from './about.js';
+import { COUNTDOWN_KEY, COUNTER_KEY, GOAL_KEY, SEAT_KEY, VISIBLE_KEY } from './about.js';
 import { STATE_KEYS, type StateKey } from './head.js';
 
 /** The main map's documents a rule reads, as they stood at one moment. */
@@ -26,6 +26,7 @@ export type RuleFocus =
   | { readonly list: LineList; readonly at: number; readonly field: string | null }
   | typeof GOAL_KEY
   | typeof VISIBLE_KEY
+  | typeof SEAT_KEY
   | typeof COUNTER_KEY
   | typeof COUNTDOWN_KEY
   | StateKey;
@@ -100,6 +101,7 @@ function changedRule(before: ScriptDocument, now: ScriptDocument, open: RuleId |
     if (held === undefined) return { id: rule.id, focus: null };
     if (held.objective !== rule.objective) return { id: rule.id, focus: GOAL_KEY };
     if (held.visible !== rule.visible) return { id: rule.id, focus: VISIBLE_KEY };
+    if (held.objectiveSeat !== rule.objectiveSeat) return { id: rule.id, focus: SEAT_KEY };
     if (held.objectiveCounter !== rule.objectiveCounter) return { id: rule.id, focus: COUNTER_KEY };
     if (held.objectiveCountdown !== rule.objectiveCountdown) return { id: rule.id, focus: COUNTDOWN_KEY };
     if (held.active !== rule.active) return { id: rule.id, focus: STATE_KEYS.active };

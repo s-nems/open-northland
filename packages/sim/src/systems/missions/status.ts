@@ -14,6 +14,8 @@ export interface MissionStatus {
    *  on, absent while the mission was never switched on and the whole length is left. Absent for a
    *  text without one. */
   readonly countdown?: { readonly seconds: number; readonly endsAtTick?: number };
+  /** The one seat whose mission window lists the goal text; absent, every seat's does. */
+  readonly seat?: number;
   readonly visible: boolean;
   readonly active: boolean;
   /** Whether the mission has fired or its last check satisfied its rule. */
@@ -52,6 +54,7 @@ export function missionStatus(world: World, script: MissionScript | undefined): 
       description: definition.description,
       ...(counter === undefined ? {} : { counter }),
       ...(countdown === undefined ? {} : { countdown }),
+      ...(definition.descriptionPlayer === undefined ? {} : { seat: definition.descriptionPlayer }),
       visible: record?.visible ?? definition.visible,
       active: record?.active ?? definition.active,
       done: record !== undefined && (record.evaluated || (record.fireCount ?? 0) > 0),

@@ -15,6 +15,7 @@ const HEADER_FIELDS = [
   'objective',
   'objectiveCounter',
   'objectiveCountdown',
+  'objectiveSeat',
   'skip',
   'require',
   'repeat',

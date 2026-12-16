@@ -49,6 +49,7 @@ function stored(agent: WrittenRule, conditions: readonly ConditionLine[], repeat
     ...(agent.objective === undefined ? {} : { objective: agent.objective }),
     ...(agent.objectiveCounter === undefined ? {} : { objectiveCounter: agent.objectiveCounter }),
     ...(agent.objectiveCountdown === undefined ? {} : { objectiveCountdown: agent.objectiveCountdown }),
+    ...(agent.objectiveSeat === undefined ? {} : { objectiveSeat: agent.objectiveSeat }),
     require: agent.require,
     conditions: [...conditions],
     actions: [...agent.actions],

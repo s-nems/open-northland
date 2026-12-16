@@ -310,6 +310,7 @@
       "folders.rules.objective": "none",
       "folders.rules.objectiveCountdown": "none",
       "folders.rules.objectiveCounter": "none",
+      "folders.rules.objectiveSeat": "none",
       "folders.rules.repeat": "none",
       "folders.rules.skip": "none",
       "folders.rules.visible": "none",

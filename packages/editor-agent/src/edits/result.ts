@@ -73,6 +73,7 @@ const HEADER_FIELDS = [
   'objective',
   'objectiveCounter',
   'objectiveCountdown',
+  'objectiveSeat',
   'skip',
   'require',
 ] as const;
@@ -216,6 +217,7 @@ function headerOf(rule: Rule): Readonly<Record<string, unknown>> {
     objective: rule.objective,
     objectiveCounter: rule.objectiveCounter,
     objectiveCountdown: rule.objectiveCountdown,
+    objectiveSeat: rule.objectiveSeat,
     skip: rule.skip === true,
     require: rule.require,
     repeat,

@@ -729,6 +729,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         tick: () => host.tick,
         status: () => host.missionStatus(),
         outcome: () => host.matchOutcome(viewerPlayer()),
+        viewer: viewer.seat,
       },
       mapText,
       missionText: deps.missionText,

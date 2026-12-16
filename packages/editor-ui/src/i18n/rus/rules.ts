@@ -92,6 +92,7 @@ export const rules = {
     counterStart: 'начальное значение счётчика',
     objectiveCounter: 'счётчик в тексте цели',
     objectiveCountdown: 'обратный отсчёт в тексте цели',
+    objectiveSeat: 'игрок, который видит цель',
     negateCondition: 'обращение условия',
     movePoint: 'перемещение точки',
     moveArea: 'перемещение области',
@@ -484,6 +485,9 @@ export const rules = {
     goalNumbers: 'Счётчик или обратный отсчёт в тексте',
     goalCounter: 'Счётчик в тексте',
     goalCounterNone: 'нет',
+    goalSeat: 'Для кого',
+    goalSeatEvery: 'каждый игрок',
+    goalSeatNote: 'Цель одного игрока видна только в его книге миссии.',
     goalCounterNote: 'Первое %d в тексте показывает текущее значение этого счётчика.',
     goalCountdown: 'Обратный отсчёт в тексте',
     goalCountdownNote:

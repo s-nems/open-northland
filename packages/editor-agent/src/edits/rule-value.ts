@@ -1,4 +1,4 @@
-import { Amount, INT32_MAX } from '@open-northland/data';
+import { Amount, INT32_MAX, SEAT_MAX, Seat } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -40,6 +40,7 @@ const RuleValue = z.object({
     .optional(),
   objectiveCounter: z.string().nullable().optional(),
   objectiveCountdown: z.strictObject({ seconds: Amount }).nullable().optional(),
+  objectiveSeat: Seat.nullable().optional(),
   skip: z.boolean().optional(),
   require: z.enum(RULE_REQUIREMENTS).optional(),
   repeat: z
@@ -60,6 +61,7 @@ const KEY_TEXTS: Readonly<Record<RuleKey, string>> = {
   objectiveCounter:
     'a counter id "ct<n>", or the $name of a counter this batch creates, whose value the objective\'s first %d prints',
   objectiveCountdown: `{"seconds": s}, s 1..${INT32_MAX}: the time from the rule's switch-on whose time left the objective's first %t prints`,
+  objectiveSeat: `a seat 0..${SEAT_MAX}: the one player whose mission objectives list the rule; omit it for every player`,
   skip: 'true or false: left out of the game',
   require: `how many conditions must hold: ${RULE_REQUIREMENTS.map((word) => `"${word}"`).join(', ')}`,
   repeat: 'false, true, {"every": seconds} or {"pause": seconds}',
@@ -75,6 +77,7 @@ const HEADER_KEYS: readonly RuleKey[] = [
   'objective',
   'objectiveCounter',
   'objectiveCountdown',
+  'objectiveSeat',
   'skip',
   'require',
   'repeat',
@@ -95,6 +98,7 @@ const CLEARED: ReadonlySet<string> = new Set<RuleKey>([
   'objective',
   'objectiveCounter',
   'objectiveCountdown',
+  'objectiveSeat',
 ]);
 
 const PATCH_LINES =
@@ -358,6 +362,8 @@ export function writtenRule(
   const keptCountdown = mode === 'patch' ? start?.objectiveCountdown : undefined;
   const countdown =
     written.objectiveCountdown === undefined ? keptCountdown : (written.objectiveCountdown ?? undefined);
+  const keptSeat = mode === 'patch' ? start?.objectiveSeat : undefined;
+  const seat = written.objectiveSeat === undefined ? keptSeat : (written.objectiveSeat ?? undefined);
 
   const lists = {
     conditions: start?.conditions ?? NEW_RULE.conditions,
@@ -392,6 +398,7 @@ export function writtenRule(
     ...(typeof objective === 'string' ? { objective: objective as TextId } : {}),
     ...(counter.ok && counter.id !== undefined ? { objectiveCounter: counter.id } : {}),
     ...(countdown === undefined ? {} : { objectiveCountdown: countdown }),
+    ...(seat === undefined ? {} : { objectiveSeat: seat }),
     skip: written.skip ?? start?.skip ?? NEW_RULE.skip,
     require: written.require ?? start?.require ?? NEW_RULE.require,
     repeat: written.repeat ?? start?.repeat ?? NEW_RULE.repeat,

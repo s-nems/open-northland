@@ -193,8 +193,8 @@ const missionBriefing = defineWorldSingleton<{
 
 export const MissionBriefing = missionBriefing.component;
 
-/** The page the mission window of `viewer` opens on: its seat's own, else every seat's. A viewer of
- *  no seat reads every seat's. */
+/** The page the mission window of `viewer` opens on: its seat's own, else the one shown to
+ *  every seat. A viewer of no seat opens on the one shown to every seat. */
 export function missionBriefingPage(world: World, viewer: number | null = null): number | null {
   const state = missionBriefing.read(world);
   return state.seatPages.find((each) => each.seat === viewer)?.page ?? state.page;

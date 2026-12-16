@@ -129,4 +129,11 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     history.redo();
     expect(changed()).toEqual({ id: 'r2', focus: 'objectiveCounter' });
   });
+
+  it('puts the keyboard on the player a goal is listed for, for a step that set it', () => {
+    const { model, history, scope, changed } = watched();
+    commitScriptEdit(model, history, setRule(scope.script, 'r2', { setting: 'objectiveSeat', value: 0 }));
+    history.undo();
+    expect(changed()).toEqual({ id: 'r2', focus: 'objectiveSeat' });
+  });
 });

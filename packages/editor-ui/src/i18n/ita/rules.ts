@@ -73,6 +73,7 @@ export const rules = {
     counterStart: 'valore iniziale di un contatore',
     objectiveCounter: "contatore nel testo dell'obiettivo",
     objectiveCountdown: "conto alla rovescia nel testo dell'obiettivo",
+    objectiveSeat: 'giocatore che vede un obiettivo',
     negateCondition: 'inversione di una condizione',
     movePoint: 'spostamento di un punto',
     moveArea: "spostamento di un'area",
@@ -457,6 +458,9 @@ export const rules = {
     goalNumbers: 'Contatore o conto alla rovescia nel testo',
     goalCounter: 'Contatore nel testo',
     goalCounterNone: 'nessuno',
+    goalSeat: 'Mostrato a',
+    goalSeatEvery: 'ogni giocatore',
+    goalSeatNote: 'L’obiettivo di un giocatore appare solo nel suo libro delle missioni.',
     goalCounterNote: 'Il primo %d del testo mostra il valore aggiornato di questo contatore.',
     goalCountdown: 'Conto alla rovescia nel testo',
     goalCountdownNote:

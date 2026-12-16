@@ -451,6 +451,8 @@ const Rule = z.strictObject({
   objectiveCounter: CounterId.optional(),
   /** A time from the rule's activation whose time left the objective's first `%t` prints. */
   objectiveCountdown: z.strictObject({ seconds: Amount }).optional(),
+  /** The one seat whose mission objectives list the rule; absent, every seat's do. */
+  objectiveSeat: Seat.optional(),
   /** How many conditions must hold; `none` fires when no condition holds. */
   require: z.enum(RULE_REQUIREMENTS),
   conditions: z.array(ConditionLine).max(MAX_RULE_LINES),

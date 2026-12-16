@@ -91,6 +91,7 @@ export const rules = {
     counterStart: 'wartość początkowa licznika',
     objectiveCounter: 'licznik w tekście celu',
     objectiveCountdown: 'odliczanie w tekście celu',
+    objectiveSeat: 'gracz, który widzi cel',
     negateCondition: 'odwrócenie warunku',
     movePoint: 'przesunięcie punktu',
     moveArea: 'przesunięcie obszaru',
@@ -481,6 +482,9 @@ export const rules = {
     goalNumbers: 'Licznik lub odliczanie w tekście',
     goalCounter: 'Licznik w tekście',
     goalCounterNone: 'brak',
+    goalSeat: 'Dla kogo',
+    goalSeatEvery: 'każdy gracz',
+    goalSeatNote: 'Cel jednego gracza widać tylko w jego księdze misji.',
     goalCounterNote: 'Pierwsze %d w tekście pokazuje bieżącą wartość tego licznika.',
     goalCountdown: 'Odliczanie w tekście',
     goalCountdownNote:

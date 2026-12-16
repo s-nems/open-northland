@@ -143,16 +143,19 @@ function countdownLeft(countdown: NonNullable<MissionStatus['countdown']>, tick:
  * goal text, in script order, with its state from the live flags (reading). A hidden mission stays out,
  * and with it any count of what is still to come. A text the map's table lacks prints its id, the way
  * the original prints a placeholder there. A counter prints at the text's first `%d`, a countdown's
- * time left at its first `%t`.
+ * time left at its first `%t`. A goal of one seat is listed for a viewer of that seat, and for a viewer
+ * of no seat (null), who reads every seat's.
  */
 export function missionGoals(
   status: readonly MissionStatus[],
   textOf: (stringId: number) => string | undefined,
   tick: number,
+  viewer: number | null = null,
 ): MissionGoal[] {
   const goals: MissionGoal[] = [];
   for (const mission of status) {
     if (!mission.visible || mission.description === undefined) continue;
+    if (viewer !== null && mission.seat !== undefined && mission.seat !== viewer) continue;
     const text = textOf(mission.description) ?? `#${mission.description}`;
     const counted =
       mission.counter === undefined
@@ -183,8 +186,9 @@ export function missionGoalList(
   textOf: (stringId: number) => string | undefined,
   outcome: MatchOutcome,
   tick: number,
+  viewer: number | null = null,
 ): MissionGoal[] {
-  const goals = missionGoals(status, textOf, tick).map(
+  const goals = missionGoals(status, textOf, tick, viewer).map(
     (goal): MissionGoal =>
       source.matchObjectives?.has(goal.key)
         ? { ...goal, state: outcome === 'victory' ? 'done' : 'open' }
@@ -222,6 +226,8 @@ export interface MissionBriefWorld {
   readonly tick: () => number;
   readonly status: () => readonly MissionStatus[];
   readonly outcome: () => MatchOutcome;
+  /** The seat whose goals are listed, null for a viewer of every seat; absent reads as null. */
+  readonly viewer?: () => number | null;
 }
 
 /** The delivered briefing pages, oldest first, and the replayable one the beam opens on. */
@@ -252,6 +258,7 @@ export function missionReader(
   let goals: {
     readonly tick: number;
     readonly revision: number;
+    readonly viewer: number | null;
     readonly list: readonly MissionGoal[];
   } | null = null;
   return {
@@ -266,11 +273,13 @@ export function missionReader(
     goals() {
       const tick = world.tick();
       const rev = revision();
-      if (goals === null || goals.tick !== tick || goals.revision !== rev) {
+      const viewer = world.viewer?.() ?? null;
+      if (goals === null || goals.tick !== tick || goals.revision !== rev || goals.viewer !== viewer) {
         goals = {
           tick,
           revision: rev,
-          list: missionGoalList(source, world.status(), textOf, world.outcome(), tick),
+          viewer,
+          list: missionGoalList(source, world.status(), textOf, world.outcome(), tick, viewer),
         };
       }
       return goals.list;

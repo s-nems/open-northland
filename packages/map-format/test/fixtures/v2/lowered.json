@@ -6168,6 +6168,7 @@
               "active": false,
               "debugName": "groupHealthAtMost",
               "descriptionCountdown": 462,
+              "descriptionPlayer": 0,
               "descriptionStringId": 1,
               "goals": [
                 {

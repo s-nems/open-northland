@@ -187,6 +187,20 @@ describe('rule ops', () => {
     );
   });
 
+  it("writes the one seat that sees a rule's objective, keeps it through a patch and clears it with null", async () => {
+    const ports = countedPorts();
+    const { model } = mapOf(ports);
+    const r4 = () => ruleOf(model.main.script, 'r4');
+    const patch = (value: Record<string, unknown>) =>
+      apply(ports, { op: 'patch', type: 'rule', id: 'r4', value });
+
+    expect((await patch({ objectiveSeat: 1 })).isError).toBe(false);
+    expect((await patch({ label: 'Renamed' })).isError).toBe(false);
+    expect(r4()?.objectiveSeat).toBe(1);
+    expect((await patch({ objectiveSeat: null })).isError).toBe(false);
+    expect(r4()?.objectiveSeat).toBeUndefined();
+  });
+
   it("keeps a rule's objective counter and countdown through a patch, and writes them by id, $name or null", async () => {
     const ports = countedPorts();
     const { model } = mapOf(ports);

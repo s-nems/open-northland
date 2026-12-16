@@ -26,8 +26,8 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1;
-"Migration" and "Changing the format" apply. Version 2 adds `showPage`'s `seat`; its step changes the
-headers alone. The editor writes exactly what the game reads.
+"Migration" and "Changing the format" apply. Version 2 adds `showPage`'s `seat` and a rule's `objectiveSeat`; its
+step changes the headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -632,6 +632,7 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
 | `objective` | none: lists nothing | text it is listed by |
 | `objectiveCounter` | none | counter whose live value the objective's first `%d` prints in the mission goals list |
 | `objectiveCountdown` | none | `{ seconds }`, 1..2147483647: the time left of it since the rule's activation, which the objective's first `%t` prints ("Rule semantics" 23) |
+| `objectiveSeat` | none: every seat | the one seat whose mission goals list the rule; a viewer of no seat reads every seat's |
 | `require` | required | `'all' \| 'any' \| 'half' \| 'none'` ("Rule semantics" 6) |
 | `conditions`, `actions` | required | judged, run in list order |
 | `repeat` | none | switches itself on again as its last action |

@@ -73,6 +73,7 @@ export const rules = {
     counterStart: 'start value of a counter',
     objectiveCounter: 'counter in an objective text',
     objectiveCountdown: 'countdown in an objective text',
+    objectiveSeat: 'whose objectives list a rule',
     negateCondition: 'turning a condition round',
     movePoint: 'moving a point',
     moveArea: 'moving an area',
@@ -452,6 +453,9 @@ export const rules = {
     goalNumbers: 'Counter or countdown in the text',
     goalCounter: 'Counter in the text',
     goalCounterNone: 'none',
+    goalSeat: 'Shown to',
+    goalSeatEvery: 'every player',
+    goalSeatNote: 'An objective of one player shows in that player’s mission book alone.',
     goalCounterNote: 'The first %d of the text shows the live value of this counter.',
     goalCountdown: 'Countdown in the text',
     goalCountdownNote:

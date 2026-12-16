@@ -309,6 +309,7 @@ function stateText(rule: Rule, reading: RuleReading, quoted: boolean): string {
     state.push(`objectiveCounter ${reading.qualified(rule.objectiveCounter)}`);
   if (rule.objectiveCountdown !== undefined)
     state.push(`objectiveCountdown ${rule.objectiveCountdown.seconds}s`);
+  if (rule.objectiveSeat !== undefined) state.push(`objectiveSeat ${rule.objectiveSeat}`);
   if (rule.skip === true) state.push('skip');
   state.push(...repeatWords(foldedRepeat(rule).repeat));
   return `[${state.join(', ')}]`;

@@ -1008,7 +1008,8 @@ A `showPage` line of ours may name a seat. Its page then opens, rings and joins 
 seat alone, and with `replay` it is that seat's current briefing until a page for every seat replaces
 it. The pass still ends after the line's mission on every peer, so the script runs alike for every
 seat. A viewer of no seat reads every seat's pages. This is how a multiplayer map briefs each player
-apart: one rule with a `showPage` line per seat, which all run before the pass ends.
+apart: one rule with a `showPage` line per seat, which all run before the pass ends. A rule's
+`objectiveSeat` does the same for the goals list.
 
 A page lays its words out in lines (reading). A line ends at
 a `\n` marker and, inside an include whose third argument is non-zero, at every line end of the block;
@@ -1063,7 +1064,8 @@ status. A visible overall objective replaces the generic skirmish goal text. A m
 counter's live value at the first `%d` of its description; one with `descriptionCountdown` (ours, a
 map document's `objectiveCountdown`) prints the time left of those seconds since its activation at the
 first `%t`. The status probe names the tick the countdown runs out on, so the list changes once a game
-second and costs nothing between.
+second and costs nothing between. A mission with `descriptionPlayer` (ours, a map document's
+`objectiveSeat`) is listed in that player's goals alone; the rule itself runs alike for every seat.
 The app-side page format is documented with the `.briefing.json` briefing document schema in
 `packages/map-format/src/texts/briefing.ts`.
 

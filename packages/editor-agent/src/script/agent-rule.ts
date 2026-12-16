@@ -1,3 +1,4 @@
+import type { Seat } from '@open-northland/data';
 import { actionRows, type RuleSituation, timeReadings } from '@open-northland/editor/rules';
 import type {
   ActionLine,
@@ -28,6 +29,8 @@ export interface AgentRule {
   readonly objectiveCounter?: CounterId;
   /** The time from the rule's switch-on whose time left the objective's first `%t` prints. */
   readonly objectiveCountdown?: ObjectiveCountdown;
+  /** The one seat whose mission objectives list the rule; absent, every seat's do. */
+  readonly objectiveSeat?: Seat;
   readonly skip: boolean;
   readonly require: Rule['require'];
   readonly repeat: AgentRepeat;
@@ -102,6 +105,7 @@ export function foldRule(rule: Rule, folder: FolderId, own: ReadonlySet<GroupId>
     ...(rule.objective === undefined ? {} : { objective: rule.objective }),
     ...(rule.objectiveCounter === undefined ? {} : { objectiveCounter: rule.objectiveCounter }),
     ...(rule.objectiveCountdown === undefined ? {} : { objectiveCountdown: rule.objectiveCountdown }),
+    ...(rule.objectiveSeat === undefined ? {} : { objectiveSeat: rule.objectiveSeat }),
     skip: rule.skip === true,
     require: rule.require,
     repeat,
