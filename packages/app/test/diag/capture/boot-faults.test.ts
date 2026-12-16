@@ -91,9 +91,10 @@ describe('boot faults', () => {
   });
 
   describe.each([
-    { build: 'the dev server', devServer: true, reports: 0 },
-    { build: 'a production build', devServer: false, reports: 1 },
-  ])('a script that failed to load from $build', ({ devServer, reports }) => {
+    { build: 'the dev server', devServer: true, web: false, reports: 0 },
+    { build: 'a release a browser serves', devServer: false, web: true, reports: 0 },
+    { build: "the desktop shell's release", devServer: false, web: false, reports: 1 },
+  ])('a script that failed to load from $build', ({ devServer, web, reports }) => {
     const failToLoad = (): void => {
       const script = document.createElement('script');
       script.src = OWN_FRAME;
@@ -107,14 +108,14 @@ describe('boot faults', () => {
       page();
       failToLoad();
       page();
-      takeBootFaults(devServer);
+      takeBootFaults(devServer, web);
       expect(loadErrors()).toHaveLength(reports);
     });
 
     it(`is reported ${reports} time(s) for this page`, () => {
       page();
       failToLoad();
-      takeBootFaults(devServer);
+      takeBootFaults(devServer, web);
       expect(loadErrors()).toHaveLength(reports);
     });
   });

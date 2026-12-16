@@ -30,6 +30,18 @@ describe('updateOffer', () => {
     expect(updateOffer(situation({ runningBuild: NEW_BUILD }))).toEqual({ kind: 'none' });
   });
 
+  it('offers a reload after a module of the served build failed to download, but not over an unsaved map', () => {
+    const failed = { runningBuild: NEW_BUILD, cause: 'staleCode' } as const;
+    expect(updateOffer(situation({ ...failed, place: 'localGame' }))).toEqual({
+      kind: 'downloadFailed',
+      reload: true,
+    });
+    expect(updateOffer(situation({ ...failed, place: 'editor' }))).toEqual({
+      kind: 'downloadFailed',
+      reload: false,
+    });
+  });
+
   it('tells a rebuild under the same version from the running build', () => {
     expect(updateOffer(situation({ served: { ...SERVED, version: '0.0.1' } }))).toEqual({
       kind: 'countdown',

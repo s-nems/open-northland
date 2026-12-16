@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { devServerModuleFault, ignoredWindowError } from '../../../src/diag/capture/foreign-error.js';
+import {
+  devServerModuleFault,
+  ignoredWindowError,
+  webDownloadFault,
+} from '../../../src/diag/capture/foreign-error.js';
 
 const ORIGIN = 'https://game.example';
 
@@ -99,5 +103,29 @@ describe('devServerModuleFault', () => {
         message: "Cannot read properties of undefined (reading 'x')",
       }),
     ).toBe(false);
+  });
+});
+
+describe('webDownloadFault', () => {
+  const downloads = [
+    { name: 'LoadError', message: 'a script failed to load' },
+    { name: 'LoadError', message: 'the sim worker failed to load' },
+    {
+      name: 'TypeError',
+      message: 'Failed to fetch dynamically imported module: https://example.org/assets/a-x1.js',
+    },
+    { name: 'Error', message: 'Unable to preload CSS for https://example.org/assets/a-x1.css' },
+  ];
+
+  it('names a file of a release a browser serves that did not load', () => {
+    expect(downloads.map((error) => webDownloadFault(error, true))).toEqual([true, true, true, true]);
+  });
+
+  it("leaves the desktop shell's missing files and the game's own errors to the report", () => {
+    expect(downloads.map((error) => webDownloadFault(error, false))).toEqual([false, false, false, false]);
+    const own = { name: 'TypeError', message: "Cannot read properties of undefined (reading 'x')" };
+    expect(webDownloadFault(own, true)).toBe(false);
+    const link = { name: 'SyntaxError', message: 'import not found: X' };
+    expect(webDownloadFault(link, true)).toBe(false);
   });
 });

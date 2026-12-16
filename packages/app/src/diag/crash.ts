@@ -5,14 +5,16 @@
  */
 import { messages } from '../i18n/index.js';
 import { isBrave } from '../view/platform/browser-support.js';
-import { servedByBrowser } from '../view/platform/host.js';
+import { releaseServedByBrowser, servedByBrowser } from '../view/platform/host.js';
 import { downloadDiagnosticsBundle } from './bundle.js';
 import {
   DEV_SERVER_FAULT_NOTE,
+  DOWNLOAD_FAULT_NOTE,
   devServerModuleFault,
   type IgnoredError,
   ignoredWindowError,
   thrownElsewhere,
+  webDownloadFault,
 } from './capture/foreign-error.js';
 import { reportError, reportErrorOf } from './capture/report-error.js';
 import { errorText } from './error-text.js';
@@ -135,11 +137,17 @@ function noteIgnored(why: IgnoredError, message: string, source?: string): void 
     case 'dev-server':
       diag.info('crash', `${DEV_SERVER_FAULT_NOTE}: ${message}`, data);
       return;
+    case 'download':
+      diag.warn('crash', `${DOWNLOAD_FAULT_NOTE}: ${message}`, data);
+      return;
   }
 }
 
-function devServerFault(error: unknown): boolean {
-  return import.meta.env.DEV && devServerModuleFault(reportErrorOf('main', error));
+/** Why an uncaught error of the page's own is no crash after all, or null when it is one. */
+function notACrash(error: unknown): IgnoredError | null {
+  const described = reportErrorOf('main', error);
+  if (import.meta.env.DEV && devServerModuleFault(described)) return 'dev-server';
+  return webDownloadFault(described, releaseServedByBrowser()) ? 'download' : null;
 }
 
 let installed = false;
@@ -160,8 +168,9 @@ export function installCrashCapture(): void {
     }
     // An error event may carry no error object, only its message.
     const error: unknown = event.error ?? { name: 'Error', message };
-    if (devServerFault(error)) {
-      noteIgnored('dev-server', message, source);
+    const notCrash = notACrash(error);
+    if (notCrash !== null) {
+      noteIgnored(notCrash, message, source);
       return;
     }
     reportError('main', error, { source });
@@ -171,8 +180,9 @@ export function installCrashCapture(): void {
       noteIgnored('foreign', errorText(event.reason));
       return;
     }
-    if (devServerFault(event.reason)) {
-      noteIgnored('dev-server', errorText(event.reason));
+    const notCrash = notACrash(event.reason);
+    if (notCrash !== null) {
+      noteIgnored(notCrash, errorText(event.reason));
       return;
     }
     reportError('main', event.reason, { facts: { unhandledRejection: true } });

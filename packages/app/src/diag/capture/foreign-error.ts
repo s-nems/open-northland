@@ -16,7 +16,7 @@ const MUTED_ERROR_MESSAGE = 'Script error.';
 /** A URL in a stack frame: `at f (https://host/a.js:1:2)` or `f@moz-extension://id/a.js:1:2`. */
 const STACK_URL = /\b[a-z][a-z\d+.-]*:\/\/[^\s)]+/gi;
 
-export type IgnoredError = 'resize-observer' | 'foreign' | 'dev-server';
+export type IgnoredError = 'resize-observer' | 'foreign' | 'dev-server' | 'download';
 
 /** What an `ErrorEvent` says of its error. */
 export interface WindowErrorFacts {
@@ -69,6 +69,7 @@ export function ignoredWindowError(event: WindowErrorFacts, pageOrigin: string):
 export const SCRIPT_LOAD_FAILURE = 'LoadError';
 
 export const DEV_SERVER_FAULT_NOTE = 'ignored a module the dev server did not serve whole';
+export const DOWNLOAD_FAULT_NOTE = 'a file of the game did not download; the update check offers a reload';
 
 /** How Chromium, Firefox and Safari word an import its module does not export. */
 const MISSING_EXPORT: readonly RegExp[] = [
@@ -77,13 +78,28 @@ const MISSING_EXPORT: readonly RegExp[] = [
   /Importing binding name .* is not found/i,
 ];
 
+/** A module or script of the build that the page could not load: a browser's or Vite's wording, or
+ *  {@link SCRIPT_LOAD_FAILURE}. */
+export function moduleLoadFailure(error: { readonly name: string; readonly message: string }): boolean {
+  return error.name === SCRIPT_LOAD_FAILURE || isStaleCodeError(error.message);
+}
+
 /** On the dev server a module that fails to load or to link is the server going away or serving a
  *  tree mid-edit, as when a worktree preview stops or rebases under an open tab. A production build
- *  links at build time, so there the same failure is the host's and stays a report. */
+ *  links at build time, so there the same failure is the host's. */
 export function devServerModuleFault(error: { readonly name: string; readonly message: string }): boolean {
-  return (
-    error.name === SCRIPT_LOAD_FAILURE ||
-    isStaleCodeError(error.message) ||
-    MISSING_EXPORT.some((pattern) => pattern.test(error.message))
-  );
+  return moduleLoadFailure(error) || MISSING_EXPORT.some((pattern) => pattern.test(error.message));
+}
+
+/**
+ * A release a browser serves that could not load a module of its own: a download the network or the
+ * host lost, or a build the host no longer serves. No fault of the game, so no report: the update
+ * check reloads into the new build or offers the reload. The desktop shell reads its files from disk,
+ * where a missing one stays a report.
+ */
+export function webDownloadFault(
+  error: { readonly name: string; readonly message: string },
+  releaseOnWeb: boolean,
+): boolean {
+  return releaseOnWeb && moduleLoadFailure(error);
 }

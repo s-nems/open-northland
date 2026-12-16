@@ -773,6 +773,7 @@ export const chsSurfaces = {
     saveThenReload: '新版本 {version} 已发布。请先保存地图，再重新加载页面。',
     manual:
       '服务器提供的是版本 {version}，此标签页仍在运行 {running}。请重新加载页面；如果仍无效，请清除此网站的数据。',
+    downloadFailed: '游戏的部分内容未能下载。请重新加载页面再试一次。',
     reloadNow: '立即重新加载',
     reloadAndContinue: '重新加载并继续',
     reload: '重新加载',

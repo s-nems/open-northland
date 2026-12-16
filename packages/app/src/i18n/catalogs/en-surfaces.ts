@@ -798,6 +798,7 @@ export const enSurfaces = {
     saveThenReload: 'Version {version} is out. Save the map, then reload the page.',
     manual:
       "The server serves version {version}, this tab still runs {running}. Reload the page; if that does not help, clear this site's data.",
+    downloadFailed: 'Part of the game did not download. Reload the page to try again.',
     reloadNow: 'Reload now',
     reloadAndContinue: 'Reload and continue',
     reload: 'Reload',

@@ -844,6 +844,8 @@ export const deSurfaces = {
     saveThenReload: 'Version {version} ist verfügbar. Speichere die Karte und lade dann die Seite neu.',
     manual:
       'Der Server verwendet Version {version}, dieser Tab noch {running}. Lade die Seite neu. Falls das nicht hilft, lösche die Daten dieser Website.',
+    downloadFailed:
+      'Ein Teil des Spiels wurde nicht heruntergeladen. Lade die Seite neu, um es noch einmal zu versuchen.',
     reloadNow: 'Jetzt neu laden',
     reloadAndContinue: 'Neu laden und fortsetzen',
     reload: 'Neu laden',

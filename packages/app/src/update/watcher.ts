@@ -1,14 +1,16 @@
-import { DEV_GAME_VERSION, GAME_VERSION, RESTORE_IDENTITY } from '../build-version.js';
+import { GAME_VERSION, RESTORE_IDENTITY } from '../build-version.js';
 import { onContentMovedOn } from '../content/url.js';
+import { moduleLoadFailure } from '../diag/capture/foreign-error.js';
 import { diag } from '../diag/index.js';
 import { formatMessage, messages } from '../i18n/index.js';
 import { routeFor } from '../routes.js';
-import { servedByBrowser } from '../view/platform/host.js';
+import { releaseServedByBrowser } from '../view/platform/host.js';
 import { releaseDocument, reloadDocument } from '../view/platform/navigation-guard.js';
 import { type BannerAction, hideUpdateBanner, setUpdateBannerText, showUpdateBanner } from './banner.js';
 import {
   type CheckCause,
-  isStaleCodeError,
+  type DownloadFailedOffer,
+  downloadFailedOffer,
   menuSearch,
   parseServedBuild,
   placeOfRoute,
@@ -48,8 +50,9 @@ const relayRooms = new Set<() => boolean>();
 let editorUnsaved: (() => boolean) | null = null;
 let runningBuild: string | null = null;
 let checking = false;
-/** A relay restart that arrived during another check; it runs once that one ends. */
+/** A relay restart or a failed module load that arrived during another check; it runs once that one ends. */
 let pendingRelayRestart = false;
+let pendingStaleCode = false;
 let lastRoutineAt = Number.NEGATIVE_INFINITY;
 /** Offers the player closed stay closed until the next routine check. */
 let quietUntil = Number.NEGATIVE_INFINITY;
@@ -85,7 +88,7 @@ export function holdEditorPlace(unsaved: () => boolean): () => void {
 }
 
 export function installUpdateWatcher(): void {
-  if (runningBuild !== null || GAME_VERSION === DEV_GAME_VERSION || !servedByBrowser()) return;
+  if (runningBuild !== null || !releaseServedByBrowser()) return;
   runningBuild = pageEntryScript();
   if (runningBuild === null) return;
   requestUpdateCheck('routine');
@@ -100,13 +103,15 @@ export function installUpdateWatcher(): void {
   window.addEventListener('vite:preloadError', () => requestUpdateCheck('staleCode'));
   // Mixed content only degrades sounds and sprites, so it offers the reload a routine check would.
   onContentMovedOn(() => requestUpdateCheck('routine'));
+  // The crash capture leaves these unreported: this check tells the player what to do.
+  const loadFailed = (error: unknown, message: string): boolean =>
+    moduleLoadFailure(error instanceof Error ? error : { name: 'Error', message });
   window.addEventListener('error', (event) => {
-    if (isStaleCodeError(event.message)) requestUpdateCheck('staleCode');
+    if (loadFailed(event.error, event.message)) requestUpdateCheck('staleCode');
   });
   window.addEventListener('unhandledrejection', (event) => {
     const reason: unknown = event.reason;
-    if (isStaleCodeError(reason instanceof Error ? reason.message : String(reason)))
-      requestUpdateCheck('staleCode');
+    if (loadFailed(reason, String(reason))) requestUpdateCheck('staleCode');
   });
 }
 
@@ -121,6 +126,7 @@ export function requestUpdateCheck(cause: CheckCause, retry = 0): void {
   if (runningBuild === null || leaving) return;
   if (checking) {
     if (cause === 'relayRestart') pendingRelayRestart = true;
+    if (cause === 'staleCode') pendingStaleCode = true;
     return;
   }
   if (cause === 'routine') {
@@ -132,7 +138,12 @@ export function requestUpdateCheck(cause: CheckCause, retry = 0): void {
   void fetchServedBuild()
     .then((served) => {
       if (leaving) return;
-      const offered = served !== null && offer(served, cause);
+      // A host that does not answer after a failed load still leaves the player a reload.
+      const offered =
+        served !== null
+          ? offer(served, cause)
+          : cause === 'staleCode' &&
+            (shown === 'downloadFailed' || showDownloadFailed(downloadFailedOffer(currentPlace())));
       const wait = RELAY_RESTART_RETRY_MS[retry];
       if (cause === 'relayRestart' && !offered && wait !== undefined)
         setTimeout(() => requestUpdateCheck('relayRestart', retry + 1), wait);
@@ -142,6 +153,9 @@ export function requestUpdateCheck(cause: CheckCause, retry = 0): void {
       if (pendingRelayRestart) {
         pendingRelayRestart = false;
         requestUpdateCheck('relayRestart');
+      } else if (pendingStaleCode) {
+        pendingStaleCode = false;
+        requestUpdateCheck('staleCode');
       }
     });
 }
@@ -218,7 +232,28 @@ function show(choice: UpdateOffer, served: ServedBuild, cause: CheckCause): void
     case 'manual':
       showUpdateBanner(text(copy.manual), [reload, dismiss]);
       return;
+    case 'downloadFailed':
+      showDownloadFailed(choice);
+      return;
   }
+}
+
+/** The host serves this build or did not answer: a reload fetches what failed, unless it would take
+ *  an unsaved map with it. Always true: the player was told. */
+function showDownloadFailed(choice: DownloadFailedOffer): true {
+  const copy = messages().updateNotice;
+  stopCountdown();
+  shown = choice.kind;
+  const dismiss: BannerAction = { label: copy.dismiss, run: closeBanner };
+  const reload: BannerAction = {
+    label: copy.reload,
+    run: () => {
+      leaving = true;
+      reloadDocument();
+    },
+  };
+  showUpdateBanner(copy.downloadFailed, choice.reload ? [reload, dismiss] : [dismiss]);
+  return true;
 }
 
 function startCountdown(

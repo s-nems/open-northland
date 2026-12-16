@@ -845,6 +845,7 @@ export const itSurfaces = {
     saveThenReload: 'È uscita la versione {version}. Salva la mappa, poi ricarica la pagina.',
     manual:
       'Il server fornisce la versione {version}, questa scheda usa ancora la {running}. Ricarica la pagina; se non basta, cancella i dati di questo sito.',
+    downloadFailed: 'Una parte del gioco non è stata scaricata. Ricarica la pagina per riprovare.',
     reloadNow: 'Ricarica ora',
     reloadAndContinue: 'Ricarica e continua',
     reload: 'Ricarica',

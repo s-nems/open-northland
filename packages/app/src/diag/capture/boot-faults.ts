@@ -1,7 +1,13 @@
 import { REPORT_ID } from '@open-northland/data';
+import { releaseServedByBrowser } from '../../view/platform/host.js';
 import { diag } from '../log.js';
 import { reportProblem } from '../report/problem.js';
-import { DEV_SERVER_FAULT_NOTE, devServerModuleFault } from './foreign-error.js';
+import {
+  DEV_SERVER_FAULT_NOTE,
+  DOWNLOAD_FAULT_NOTE,
+  devServerModuleFault,
+  webDownloadFault,
+} from './foreign-error.js';
 import { reportErrorOf } from './report-error.js';
 
 /** What the recorder inline in `index.html` keeps until the app takes over. */
@@ -48,22 +54,31 @@ function parseFaults(value: unknown): BootFault[] {
   return faults;
 }
 
-/** A fault the dev server caused is logged and never reported; see {@link devServerModuleFault}. */
-function droppedAsDevServerFault(fault: BootFault, devServer: boolean): boolean {
-  if (!devServer || !devServerModuleFault(fault)) return false;
-  diag.info('crash', `before boot, ${DEV_SERVER_FAULT_NOTE}: ${fault.message}`, { source: fault.source });
+/** A fault the dev server or a web download caused is logged and never reported; see
+ *  {@link devServerModuleFault} and {@link webDownloadFault}. */
+function droppedAsNoFault(fault: BootFault, devServer: boolean, releaseOnWeb: boolean): boolean {
+  const source = { source: fault.source };
+  if (devServer && devServerModuleFault(fault)) {
+    diag.info('crash', `before boot, ${DEV_SERVER_FAULT_NOTE}: ${fault.message}`, source);
+    return true;
+  }
+  if (!webDownloadFault(fault, releaseOnWeb)) return false;
+  diag.warn('crash', `before boot, ${DOWNLOAD_FAULT_NOTE}: ${fault.message}`, source);
   return true;
 }
 
 /** Take over from the inline recorder: this page's early faults are reported as this page's, and an
  *  earlier page's as that page's, with its time and id. Call once the app's own capture listens. */
-export function takeBootFaults(devServer: boolean = import.meta.env.DEV): void {
+export function takeBootFaults(
+  devServer: boolean = import.meta.env.DEV,
+  releaseOnWeb: boolean = releaseServedByBrowser(),
+): void {
   const recorder = window.__onBootFaults;
   if (recorder === undefined) return;
   const stored = recorder.stop();
   delete window.__onBootFaults;
   for (const fault of parseFaults(stored)) {
-    if (droppedAsDevServerFault(fault, devServer)) continue;
+    if (droppedAsNoFault(fault, devServer, releaseOnWeb)) continue;
     reportProblem({
       trigger: 'error',
       error: reportErrorOf('main', fault, fault.source),
@@ -71,7 +86,7 @@ export function takeBootFaults(devServer: boolean = import.meta.env.DEV): void {
     });
   }
   for (const fault of parseFaults(recorder.faults)) {
-    if (droppedAsDevServerFault(fault, devServer)) continue;
+    if (droppedAsNoFault(fault, devServer, releaseOnWeb)) continue;
     const error = reportErrorOf('main', fault, fault.source);
     diag.error('crash', `before boot: ${error.message}`, error);
     reportProblem({ trigger: 'error', error });

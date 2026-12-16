@@ -65,7 +65,10 @@ export type UpdateOffer =
   /** An unsaved map in the editor: nothing reloads by itself, the author saves first. */
   | { readonly kind: 'saveThenReload' }
   /** A reload into this build already happened and still left the old one here. */
-  | { readonly kind: 'manual' };
+  | { readonly kind: 'manual' }
+  /** A module of this build failed to download while the host still serves the build, or the host
+   *  did not say what it serves: a reload fetches it again, except over an unsaved map. */
+  | { readonly kind: 'downloadFailed'; readonly reload: boolean };
 
 export interface UpdateSituation {
   /** The entry script this page booted from. */
@@ -79,9 +82,17 @@ export interface UpdateSituation {
   readonly reloadedFor: string | null;
 }
 
+export type DownloadFailedOffer = Extract<UpdateOffer, { readonly kind: 'downloadFailed' }>;
+
+/** What a module that failed to download offers when no other build is to be had. */
+export function downloadFailedOffer(place: UpdatePlace): DownloadFailedOffer {
+  return { kind: 'downloadFailed', reload: place !== 'editor' };
+}
+
 export function updateOffer(situation: UpdateSituation): UpdateOffer {
   const { served, cause, place } = situation;
-  if (served.build === situation.runningBuild) return { kind: 'none' };
+  if (served.build === situation.runningBuild)
+    return cause === 'staleCode' ? downloadFailedOffer(place) : { kind: 'none' };
   // No reload may take an unsaved map with it, whatever asked for one.
   if (place === 'editor') return { kind: 'saveThenReload' };
   // A second automatic reload would only loop over whatever keeps serving this tab the old build.

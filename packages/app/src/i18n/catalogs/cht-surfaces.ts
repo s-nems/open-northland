@@ -773,6 +773,7 @@ export const chtSurfaces = {
     saveThenReload: '{version} 版已推出。請先儲存地圖，再重新載入頁面。',
     manual:
       '伺服器提供的是 {version} 版，此分頁仍在執行 {running}。請重新載入頁面；若仍無效，請清除此網站的資料。',
+    downloadFailed: '遊戲的部分內容未能下載。請重新載入頁面再試一次。',
     reloadNow: '立即重新載入',
     reloadAndContinue: '重新載入並繼續',
     reload: '重新載入',
