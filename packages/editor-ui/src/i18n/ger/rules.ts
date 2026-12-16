@@ -1220,6 +1220,45 @@ export const rules = {
     },
     short: { none: 'keine dieser Bedingungen: {conditions}', notSo: 'es gilt nicht: {conditions}' },
     joiners: { and: ' und ', or: ' oder ', list: '; ', next: '; danach ' },
+    sources: {
+      counter: { name: 'Wert eines Zählers', as: 'den Wert des Zählers', reads: '{source} {counter}' },
+      people: {
+        name: 'Anzahl der Leute eines Spielers',
+        as: 'die Anzahl der Leute',
+        reads: '{source} von Spieler {seat} ({area})',
+      },
+      soldiers: {
+        name: 'Anzahl der Soldaten eines Spielers',
+        as: 'die Anzahl der Soldaten',
+        reads: '{source} von Spieler {seat} ({area})',
+      },
+      civilians: {
+        name: 'Anzahl der Zivilisten eines Spielers',
+        as: 'die Anzahl der Zivilisten',
+        reads: '{source} von Spieler {seat} ({area})',
+      },
+      goods: {
+        name: 'Menge einer Ware eines Spielers',
+        as: 'die Menge der Ware',
+        reads: '{source} {good} von Spieler {seat} ({area})',
+      },
+      buildings: {
+        name: 'Anzahl der Gebäude eines Spielers',
+        as: 'die Anzahl der Gebäude',
+        reads: '{source} {houseType} von Spieler {seat} ({area})',
+      },
+      vehicles: {
+        name: 'Anzahl der Fahrzeuge eines Spielers',
+        as: 'die Anzahl der Fahrzeuge',
+        reads: '{source} {vehicleType} von Spieler {seat} ({area})',
+      },
+      animals: {
+        name: 'Anzahl der Tiere',
+        as: 'die Anzahl der Tiere',
+        reads: '{source} der Art {species} von Spieler {seat} ({area})',
+      },
+      group: { name: 'Größe einer Gruppe', as: 'die Größe der Gruppe', reads: '{source} {group}' },
+    },
     equipment: { part: '[, Ausrüstung: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Einmal.',
@@ -1257,6 +1296,7 @@ export const rules = {
       tint: '{colour}',
       noTint: 'keine, die eigene Farbe des Bodens',
       emptyChest: 'nichts (eine leere Kiste)',
+      wholeMap: 'ganze Karte',
       everywhere: 'überall',
       mapMusic: 'die eigene Musik der Karte',
       campaignMap: '{mission} aus Kampagne {campaign}',

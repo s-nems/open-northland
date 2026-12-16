@@ -17,7 +17,7 @@ async function namesOf(language: 'pol' | 'eng') {
   const { model } = openWithScript(ScriptDocument.parse({ ...base, seats }));
   const words = await loadEditorMessages('pol');
   return {
-    names: mapNames(model.main, () => model.meta, scriptIndex(model.main), CONTENT, language, words),
+    names: mapNames(model.main, model, scriptIndex(model.main), CONTENT, language, words),
     model,
   };
 }
@@ -62,7 +62,7 @@ describe("the map's names in a rule's sentence", () => {
     });
     const { model } = openWithScript(hostile);
     const words = await loadEditorMessages('pol');
-    const names = mapNames(model.main, () => model.meta, scriptIndex(model.main), CONTENT, 'pol', words);
+    const names = mapNames(model.main, model, scriptIndex(model.main), CONTENT, 'pol', words);
     model.setDocument(null, 'texts', { ...model.main.texts, texts: { t1: { pol: `Witaj\n${OVERRIDE}` } } }, [
       'texts',
     ]);

@@ -62,6 +62,7 @@ import {
   vehiclesNearPoint,
   vehiclesNearVehicles,
 } from './goals/vehicles.js';
+import { withLiveNumbers } from './live-numbers.js';
 import type { MissionPass } from './pass.js';
 import { reportUnhandled, setMissionActive } from './pass.js';
 import { executeResult } from './results/index.js';
@@ -98,7 +99,7 @@ export function checkMission(pass: MissionPass, index: number, execute: boolean)
   const unknown: number[] = [];
   for (let goal = 0; goal < definition.goals.length; goal++) {
     const op = definition.goals[goal];
-    const judged = op !== undefined && goalHolds(pass, index, record, goal, op);
+    const judged = op !== undefined && goalHolds(pass, index, record, goal, withLiveNumbers(pass, op));
     // A negated goal turns a known answer round and leaves an unknown one unknown.
     const holds = judged === undefined || op?.negated !== true ? judged : !judged;
     record.goalsHeld[goal] = holds === true;
@@ -115,7 +116,7 @@ export function checkMission(pass: MissionPass, index: number, execute: boolean)
     record.firstFiredTick ??= pass.ctx.tick;
     record.lastFiredTick = pass.ctx.tick;
     record.fireCount = (record.fireCount ?? 0) + 1;
-    for (const result of definition.results) executeResult(pass, index, result);
+    for (const result of definition.results) executeResult(pass, index, withLiveNumbers(pass, result));
   }
   record.evaluated = verdict === true;
   return verdict;

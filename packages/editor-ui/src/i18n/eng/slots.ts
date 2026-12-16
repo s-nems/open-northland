@@ -5,6 +5,8 @@ export const slots = {
   empty: 'Nothing here yet.',
   noMatch: 'Nothing matches.',
   shownOf: 'Showing {shown} of {count}. Type more to narrow the list.',
+  namedValues: 'Named values of the counter',
+  numberSources: 'Or a number of the game, read as the rule runs',
   leaveOut: 'Remove this part from the sentence',
   controls: { human: 'human', computer: 'computer', none: 'closed' },
   noSeats: 'The map has no players yet.',

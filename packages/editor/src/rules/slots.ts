@@ -18,6 +18,7 @@ import {
   CHANCE_MAX_PCT,
   type ConditionLine,
   FISH_PER_LINE_MAX,
+  fieldOf,
   GOAL_FIELDS,
   HEALTH_SHARE_MAX_PCT,
   HITPOINT_PERCENT_MIN,
@@ -28,12 +29,17 @@ import {
   LINE_VALUES,
   type LineField,
   MASK_BITS,
+  NUMBER_SOURCE_FIELDS,
+  type NumberSource,
+  type NumberSourceKind,
+  numberSourceOf,
   RESULT_FIELDS,
   type ScriptDocument,
   SHARE_WHOLE_PCT,
   storedIn,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
+  withFields,
 } from '@open-northland/map-format';
 import {
   type ActionKind,
@@ -108,6 +114,8 @@ export interface Bounds {
 interface NumberPick extends Bounds {
   readonly kind: 'number';
   readonly fromOne: boolean;
+  /** Whether the field may read its number from the map instead ({@link startedSource}). */
+  readonly sourced?: true;
 }
 
 /** What a slot of a line takes, which says the picker that opens on it. */
@@ -182,6 +190,9 @@ const number = (min: number, max: number, fromOne = false): NumberPick => ({
   fromOne,
 });
 
+/** A number its field may also read from the map. */
+const sourced = (min: number, max: number): NumberPick => ({ ...number(min, max), sourced: true });
+
 /** What a count field takes: a number, which a condition waits for from one. */
 function countPick(name: string, slot: SlotLine, row: RowView): SlotPick {
   switch (name) {
@@ -230,9 +241,9 @@ export function slotValue(slot: SlotLine, name: string, names: LinePeople): unkn
  *  which the sentence reads in its words rather than as a slot. A line that gives people takes a count
  *  from one to the most one line places. */
 export function slotPick(slot: SlotLine, name: string): SlotPick {
-  if (name === COUNT_FIELD && isPeopleLine(slot.line)) return number(PEOPLE_COUNT.min, PEOPLE_COUNT.max);
+  if (name === COUNT_FIELD && isPeopleLine(slot.line)) return sourced(PEOPLE_COUNT.min, PEOPLE_COUNT.max);
   if (countsPercent(slot, name)) return number(HITPOINT_PERCENT_MIN, HEALTH_SHARE_MAX_PCT);
-  const field = fieldsOf(slot).find((each) => each.name === name);
+  const field = fieldOf(slot.line, name);
   if (field === undefined) throw new Error(`rules: ${slot.line.kind} has no field ${name}`);
   const row = rowOf(slot);
   switch (field.value) {
@@ -317,7 +328,9 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'rules':
       return { kind: field.value };
     case 'counterValue':
-      return number(INT32_MIN, INT32_MAX);
+      return sourced(INT32_MIN, INT32_MAX);
+    case 'sourcedCount':
+      return sourced(0, INT32_MAX);
     case 'chance':
       return number(FIRST_COUNT, CHANCE_MAX_PCT);
     case 'healthShare':
@@ -410,7 +423,7 @@ export function filledSlot<Slot extends SlotLine>(
   names: SeatTribes,
 ): Slot {
   const fields = fieldsOf(slot);
-  const filled: Readonly<Record<string, unknown>> = { ...slot.line, ...values };
+  const filled = withFields(slot.line, values);
   const seat = values[SEAT_FIELD];
   const follows = typeof seat === 'number' && !(TRIBE_FIELD in values) && tribeAtRest(slot, names);
   const tribe = follows ? names.seatTribe(seat) : undefined;
@@ -419,6 +432,26 @@ export function filledSlot<Slot extends SlotLine>(
   // Only fields of the line's own kind change: it stays a line of its list, which a slot line types
   // over the list's whole table.
   return { ...slot, line } as Slot;
+}
+
+/**
+ * A source of `kind` for field `name` of `slot` as a new one of `script` starts: what the source it takes
+ * the place of holds under the same names, else the one seat a person plays and the whole map.
+ */
+export function startedSource(
+  slot: SlotLine,
+  name: string,
+  kind: NumberSourceKind,
+  script: ScriptDocument,
+): NumberSource {
+  const before = numberSourceOf(storedIn(slot.line, name));
+  const starts: Readonly<Record<string, unknown>> = { seat: onlyHumanSeat(script), area: 'wholeMap' };
+  const values = NUMBER_SOURCE_FIELDS[kind].map((field) => {
+    const held = before === undefined ? null : (storedIn(before, field.name) ?? null);
+    return [field.name, held ?? starts[field.name] ?? null];
+  });
+  // Every field of the kind is written, filled or null.
+  return { kind, ...Object.fromEntries(values) } as NumberSource;
 }
 
 /** The tribe of each seat of `script`, as a slot edit reads it. */
@@ -454,7 +487,7 @@ export function startedSlot<Slot extends SlotLine>(slot: Slot, script: ScriptDoc
  *  follows it. */
 export function withStoredField<Slot extends SlotLine>(slot: Slot, name: string, value: unknown): Slot {
   // Only a field of the line's own opcode changes, so it stays a line of its list.
-  return { ...slot, line: asWritten(slot.list, { ...slot.line, [name]: value }) } as Slot;
+  return { ...slot, line: asWritten(slot.list, withFields(slot.line, { [name]: value })) } as Slot;
 }
 
 /** `line` of `list` as a document writes it: without an optional field that holds nothing and without

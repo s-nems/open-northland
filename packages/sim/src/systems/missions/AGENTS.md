@@ -135,7 +135,10 @@ without saying what it does to the RNG stream. Script counters live in `MissionS
 records; a `sinceActivation` casualty goal's baseline is recorded on activation, only for a mission
 that holds one, so neither costs a pass anything. A group health goal goes through `someMissionMember`
 and stops at the first member at or below its share; for id 0 that is the walk of the kind's store
-above, as for the other untagged-group goals. The area lines of ours walk what they act on
+above, as for the other untagged-group goals. A number a line reads
+from the map (`live-numbers.ts`) costs what the goal counting the same costs, once per judging or
+run; `withLiveNumbers` is the one reader, so no evaluator or executor tells a read number from a
+written one. The area lines of ours walk what they act on
 once per firing, as `HealHumansInArea` does: people through the person store, fish through the swarm
 region index and the area's rings, the rings only until every fish has a place and only those that
 cross the map, so a firing costs at most the map's node count however far off its point lies.

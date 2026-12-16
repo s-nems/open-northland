@@ -66,6 +66,13 @@ import {
   maskNameList,
   PERSON_TRAITS,
 } from './masks.js';
+import {
+  NUMBER_SOURCE_FIELDS,
+  type NumberSource,
+  numberSourceOf,
+  SourcedCount,
+  SourcedInt,
+} from './numbers.js';
 
 /** The largest size a landscape object is placed at: the format's own bound, above every size in use. */
 export const LANDSCAPE_SIZE_MAX = 255;
@@ -222,8 +229,8 @@ export const LINE_VALUES = {
   /** Rules a line draws among, each once ("Validation" stage 5). */
   rules: z.array(RuleId).min(1),
   counter: CounterRef,
-  /** A counter's value, or what a line sets or adds to one: either sign. */
-  counterValue: Int32,
+  /** A counter's value, or what a line sets or adds to one: either sign, or read from the map. */
+  counterValue: SourcedInt,
   counterComparison: z.enum(COUNTER_COMPARISONS),
   text: TextId,
   /** A text, or `none`: the line shows no such text. */
@@ -248,6 +255,8 @@ export const LINE_VALUES = {
   integer: Int32,
   /** How many, how much, or a row of a table of the game or the data pack, from 0. */
   count: Count,
+  /** How many a line makes, adds or takes, or where that is read from. */
+  sourcedCount: SourcedCount,
   /** How many a condition asks for: at least one. */
   atLeastOne: Amount,
   /** The most a line takes, or `all`. */
@@ -511,6 +520,9 @@ const TO = { field: 'to', value: 'seat' } as const;
 const SEAT_PAIR = { player: FROM, otherPlayer: TO } as const;
 /** How many heads or things a counting line asks for or makes. */
 const COUNT = { field: 'count', value: 'count' } as const;
+/** How many people or goods a line makes, adds or takes, which the line may read from the map. */
+const SOURCED_COUNT = { field: 'count', value: 'sourcedCount' } as const;
+const SOURCED_AMOUNT = { field: 'amount', value: 'sourcedCount' } as const;
 /** An animal species, which the original's row holds under its tribe kind. */
 const SPECIES = { field: 'species', value: 'tribe' } as const;
 /** A count a condition waits for, where the original needs one match even when asked for none. */
@@ -615,10 +627,11 @@ const LINE_OVERRIDES = {
   SendHuman: { humanId: GROUP.people },
   SendVehicle: { vehicleId: GROUP.vehicles },
   CreateTribute: SEAT_PAIR,
-  AddGoodsToHouses: { objectId: GROUP.buildings },
+  AddGoodsToHouses: { objectId: GROUP.buildings, amount: SOURCED_AMOUNT },
   ChangeVehiclesPlayerId: { vehicleId: GROUP.vehicles, player: TO },
   ChangeHousesPlayerId: { objectId: GROUP.buildings, player: TO },
-  AddGoodsToVehicle: { vehicleId: GROUP.vehicles },
+  AddGoodsToVehicle: { vehicleId: GROUP.vehicles, amount: SOURCED_AMOUNT },
+  AddGoodsToAnyStock: { amount: SOURCED_AMOUNT },
   ChangePlayerIdInArea: SEAT_PAIR,
   SetVisible: { flag: { field: 'visible', value: 'flag' } },
   SetImportHumanFlag: { flag: ACTIVE },
@@ -653,8 +666,8 @@ const LINE_OVERRIDES = {
   },
   /** The game reads no flag: the group alone decides whether the person is selected too. */
   SelectHuman: { flag: { lowered: false } },
-  AddGoodsToMapArea: { flag: HOUSES_FIRST },
-  RemoveGoodsFromMapArea: { flag: HOUSES_FIRST },
+  AddGoodsToMapArea: { amount: SOURCED_AMOUNT, flag: HOUSES_FIRST },
+  RemoveGoodsFromMapArea: { amount: SOURCED_AMOUNT, flag: HOUSES_FIRST },
   ChangeMissionIdOfHumanInRange: { humanId: INTO_PEOPLE },
   ChangeMissionIdOfPlayer: { humanId: INTO_PEOPLE },
   SetVertexColor: { amount: TINT },
@@ -674,7 +687,7 @@ const LINE_OVERRIDES = {
     otherPlayer: TO,
   },
   RemoveHPsOfHousesInArea: { amount: HITPOINTS },
-  SetHumanX: { humanId: INTO_PEOPLE, amount: COUNT },
+  SetHumanX: { humanId: INTO_PEOPLE, amount: SOURCED_COUNT },
   RemoveHPsOfHousesInAreaX: { amount: HITPOINTS, objectId: { field: 'except', value: 'buildingsOrNone' } },
   SetHouseOverlayState: {
     extra: { field: 'overlay', value: 'overlay' },
@@ -1647,22 +1660,71 @@ export function holdsTime(conditions: readonly ConditionLine[]): boolean {
   );
 }
 
-const BOTH_LISTS: Readonly<Record<string, readonly LineField[] | undefined>> = (() => {
-  const shared = Object.keys(GOAL_FIELDS).find((kind) => kind in RESULT_FIELDS);
-  // A line names its kind alone, so a kind of both lists would make its fields ambiguous.
-  if (shared !== undefined) throw new Error(`${shared} is a condition and an action`);
-  return { ...GOAL_FIELDS, ...RESULT_FIELDS };
+const FIELDS_OF_KIND: Readonly<Record<string, readonly LineField[] | undefined>> = (() => {
+  const tables: readonly Readonly<Record<string, readonly LineField[]>>[] = [
+    GOAL_FIELDS,
+    RESULT_FIELDS,
+    NUMBER_SOURCE_FIELDS,
+  ];
+  const all: Record<string, readonly LineField[]> = {};
+  for (const [kind, fields] of tables.flatMap((table) => Object.entries(table))) {
+    // A line or a source names its kind alone, so a kind of two tables would make its fields ambiguous.
+    if (kind in all) throw new Error(`${kind} is a kind of two tables`);
+    all[kind] = fields;
+  }
+  return all;
 })();
 
+/** What holds typed fields: a line of a rule, or a number source in one of its fields. */
+export type FieldHolder = ConditionLine | ActionLine | NumberSource;
+
+/** Between the name of a field that holds a source and the name of a field of that source: `value.area`
+ *  is the area of the source in field `value`. */
+const FIELD_PATH = '.';
+
+/** The path `name` of a field of a source as the field that holds the source and the rest; null for the
+ *  plain name of a field. */
+export function fieldPath(name: string): readonly [holder: string, inner: string] | null {
+  const at = name.indexOf(FIELD_PATH);
+  return at < 0 ? null : [name.slice(0, at), name.slice(at + FIELD_PATH.length)];
+}
+
+/** The path of field `inner` of the source field `holder` holds. */
+export const innerField = (holder: string, inner: string): string => `${holder}${FIELD_PATH}${inner}`;
+
+/** The field of `line` named `name`, by a path the field of a source it holds; undefined for none. */
+export function fieldOf(line: FieldHolder, name: string): LineField | undefined {
+  const path = fieldPath(name);
+  if (path === null) return FIELDS_OF_KIND[line.kind]?.find((each) => each.name === name);
+  const source = numberSourceOf((line as Line)[path[0]]);
+  return source === undefined ? undefined : fieldOf(source, path[1]);
+}
+
+/** `line` with its fields holding `values`, by a path a field of a source it holds. */
+export function withFields(line: Line, values: Readonly<Record<string, unknown>>): Line {
+  const next: Record<string, unknown> = { ...line };
+  for (const [name, value] of Object.entries(values)) {
+    const path = fieldPath(name);
+    const source = path === null ? undefined : numberSourceOf(next[path[0]]);
+    if (path === null) next[name] = value;
+    else if (source !== undefined) next[path[0]] = withFields(source, { [path[1]]: value });
+  }
+  return next;
+}
+
 /**
- * What a line holds in a field, given as the field or by its name: its value, its default where the
- * line leaves it out, or null while unfilled. Undefined for an optional field the line leaves out and
- * for a name the line's kind has no field of.
+ * What a line or a source holds in a field, given as the field or by its name or path: its value, its
+ * default where the line leaves it out, or null while unfilled. Undefined for an optional field the line
+ * leaves out and for a name the line's kind has no field of.
  */
-export function storedIn(line: ConditionLine | ActionLine, field: LineField | string): unknown {
+export function storedIn(line: FieldHolder, field: LineField | string): unknown {
+  const path = typeof field === 'string' ? fieldPath(field) : null;
+  if (path !== null) {
+    const source = numberSourceOf((line as Line)[path[0]]);
+    return source === undefined ? undefined : storedIn(source, path[1]);
+  }
   const stored: Line = line;
-  const known =
-    typeof field === 'string' ? BOTH_LISTS[line.kind]?.find((each) => each.name === field) : field;
+  const known = typeof field === 'string' ? fieldOf(line, field) : field;
   if (known === undefined) return undefined;
   const value = stored[known.name];
   if (value !== undefined || known.optional === true) return value;

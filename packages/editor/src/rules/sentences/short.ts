@@ -1,9 +1,7 @@
 import {
   type ActionLine,
   type ConditionLine,
-  GOAL_FIELDS,
-  type LineField,
-  RESULT_FIELDS,
+  fieldOf,
   type Rule,
   SEAT_VALUES,
   storedIn,
@@ -42,14 +40,8 @@ const isLine = (part: SentencePart, list: LinePart['list']): part is LinePart =>
   part.kind === 'line' && part.list === list;
 
 /** The seat field `field` of `line` holds; undefined for a field that holds no seat. */
-export function seatIn(
-  line: ConditionLine | ActionLine,
-  list: LinePart['list'],
-  field: string,
-): number | undefined {
-  const table: Readonly<Record<string, readonly LineField[] | undefined>> =
-    list === 'conditions' ? GOAL_FIELDS : RESULT_FIELDS;
-  const found = table[line.kind]?.find(({ name }) => name === field);
+export function seatIn(line: ConditionLine | ActionLine, field: string): number | undefined {
+  const found = fieldOf(line, field);
   const value = found === undefined ? undefined : storedIn(line, field);
   return found !== undefined && SEAT_VALUES.has(found.value) && typeof value === 'number' ? value : undefined;
 }
@@ -58,7 +50,6 @@ export function seatIn(
 function piecesOf(
   parts: readonly SentencePart[],
   line: ConditionLine | ActionLine | undefined,
-  list: LinePart['list'],
   gap: string,
 ): ShortPiece[] {
   const pieceOf = (part: SentencePart): ShortPiece[] => {
@@ -66,14 +57,14 @@ function piecesOf(
       case 'text':
         return [{ kind: 'text', text: part.text }];
       case 'slot': {
-        const seat = line === undefined ? undefined : seatIn(line, list, part.field);
+        const seat = line === undefined ? undefined : seatIn(line, part.field);
         if (seat !== undefined) return [{ kind: 'seat', seat }];
         return [{ kind: 'text', text: part.text ?? gap }];
       }
       case 'optional':
-        return part.shown ? piecesOf(part.parts, line, list, gap) : [];
+        return part.shown ? piecesOf(part.parts, line, gap) : [];
       case 'line':
-        return piecesOf(part.parts, line, list, gap);
+        return piecesOf(part.parts, line, gap);
     }
   };
   return parts.flatMap(pieceOf);
@@ -104,18 +95,18 @@ export function shortForm(
   const firstAction = sentence.find((part) => isLine(part, 'actions'));
   if (firstAction === undefined)
     return {
-      lead: piecesOf(sentence, undefined, 'conditions', gap),
+      lead: piecesOf(sentence, undefined, gap),
       moreConditions: 0,
       action: null,
       moreActions: 0,
     };
   const moreActions = sentence.filter((part) => isLine(part, 'actions')).length - 1;
   const opening = sentence.slice(0, sentence.indexOf(firstAction));
-  const action = piecesOf(firstAction.parts, rule.actions[firstAction.index], 'actions', gap);
+  const action = piecesOf(firstAction.parts, rule.actions[firstAction.index], gap);
   const listed = opening.filter((part) => isLine(part, 'conditions'));
   const [first] = listed;
   if (first === undefined || !isLine(first, 'conditions')) {
-    const text = piecesOf(opening, undefined, 'conditions', gap)
+    const text = piecesOf(opening, undefined, gap)
       .map((piece) => (piece.kind === 'text' ? piece.text : ''))
       .join('')
       .replace(OPENING_END, '');
@@ -126,7 +117,7 @@ export function shortForm(
   const reading = timeReadings(rule, situation)[first.index];
   const lead = leadOf(rule, line, listed.length, context, reading);
   return {
-    lead: capitalized(piecesOf(lead, line, 'conditions', gap), localeTag),
+    lead: capitalized(piecesOf(lead, line, gap), localeTag),
     moreConditions: listed.length - 1,
     action,
     moreActions,

@@ -33,6 +33,7 @@ import type { Group, Place, SeatTribe } from '../script/document.js';
 import {
   type ActionLine,
   type ConditionLine,
+  type FieldHolder,
   GOAL_FIELDS,
   GOAL_PICKS,
   type LineField,
@@ -57,6 +58,7 @@ import {
   namesMask,
   PERSON_TRAITS,
 } from '../script/masks.js';
+import { NUMBER_SOURCE_FIELDS, type NumberSource, numberSourceOf } from '../script/numbers.js';
 import { type TintColour, tintValue } from '../tint.js';
 import type { LoweringNames } from './names.js';
 import { filled, named, ScriptNotLowered } from './refusal.js';
@@ -107,6 +109,10 @@ const RECORDING_PARAM = 'recording';
 const JOB_PARAM = 'job';
 /** The opcodes that make people, of which a monster is made of its species alone. */
 const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
+/** The parameter of ours that holds what the game reads from the map, by the parameter it stands for. */
+const LIVE_PARAM = 'live';
+/** The parameter of ours that names the kind of a counted group. */
+const GROUP_KIND_PARAM = 'groupKind';
 /** The parameter of ours that pins what a line makes to the people it names (`figureMembership`). */
 const PINNED_PARAM = 'pinned';
 /** The amount the game reads as no limit. */
@@ -377,6 +383,15 @@ function lowerField(
     case 'buildingStage':
       // A building's fields, each filled by now, lower together in `lowerBuilding`.
       return;
+    case 'counterValue':
+    case 'sourcedCount': {
+      const source = numberSourceOf(value);
+      // The game writes what it reads over the number as it judges or runs the line.
+      params[first] = source === undefined ? value : 0;
+      if (source !== undefined)
+        params[LIVE_PARAM] = { ...asParams(params[LIVE_PARAM]), [first]: lowerSource(scope, source, where) };
+      return;
+    }
     case 'landscape':
     case 'stance':
     case 'flag':
@@ -393,7 +408,6 @@ function lowerField(
     case 'personHitpoints':
     case 'personScale':
     case 'fightPoints':
-    case 'counterValue':
     case 'counterComparison':
     case 'chance':
     case 'healthShare':
@@ -416,6 +430,16 @@ function lowerField(
   }
 }
 
+const asParams = (value: unknown): Params => (typeof value === 'object' ? (value as Params) : {});
+
+/** A number source as the game reads it. */
+function lowerSource(scope: LineScope, source: NumberSource, where: string): Params {
+  const params = lowerFields(scope, NUMBER_SOURCE_FIELDS[source.kind], source, where, false);
+  if (source.kind === 'group')
+    params[GROUP_KIND_PARAM] = named(scope.groups, String(source.group), `${where}.group`).kind;
+  return { kind: source.kind, ...params };
+}
+
 /**
  * Writes the building a line stands: the house's name parameter as the look its type, set, variant
  * and stage fields name, and the stage's parameter as the record level that draws that stage.
@@ -423,7 +447,7 @@ function lowerField(
 function lowerBuilding(
   scope: LineScope,
   fields: readonly LineField[],
-  line: ConditionLine | ActionLine,
+  line: FieldHolder,
   where: string,
   params: Params,
 ): void {
@@ -458,7 +482,7 @@ function lowerBuilding(
 export function lowerFields(
   scope: LineScope,
   fields: readonly LineField[],
-  line: ConditionLine | ActionLine,
+  line: FieldHolder,
   where: string,
   makesPeople: boolean,
 ): Params {

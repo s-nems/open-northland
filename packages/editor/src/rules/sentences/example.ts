@@ -107,6 +107,7 @@ const EXAMPLE_VALUES = {
   removalObjects: 'all',
   integer: 8,
   count: 8,
+  sourcedCount: 8,
   atLeastOne: 8,
   limit: 8,
   density: 800,

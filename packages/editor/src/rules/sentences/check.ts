@@ -1,8 +1,14 @@
-import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/map-format';
+import {
+  GOAL_FIELDS,
+  type LineField,
+  NUMBER_SOURCE_FIELDS,
+  type NumberSourceKind,
+  RESULT_FIELDS,
+} from '@open-northland/map-format';
 import { NEGATED_GOALS, SHORTCUT_ROWS } from '../catalogue.js';
 import { shownSlot } from '../figure-slots.js';
 import { isBuildingPart, readInWords } from '../slots.js';
-import { goalRow, isCountForms, type RowView, resultRow, type TemplateEntry } from './line.js';
+import { goalRow, isCountForms, type RowView, resultRow, SOURCE_SLOT, type TemplateEntry } from './line.js';
 import { parseTemplate, placeholders } from './template.js';
 import type { PlanVocabulary, RuleVocabulary } from './vocabulary.js';
 
@@ -55,6 +61,7 @@ const EXPECTED: Expected = {
     tint: ['colour'],
     noTint: [],
     emptyChest: [],
+    wholeMap: [],
     everywhere: [],
     mapMusic: [],
     point: ['x', 'y'],
@@ -207,6 +214,21 @@ function equipmentProblems(vocabulary: RuleVocabulary): readonly string[] {
     }
   }
   return problems;
+}
+
+/** The words of the sources that show other fields than their kind holds. */
+function sourceProblems(vocabulary: RuleVocabulary): readonly string[] {
+  return Object.entries(NUMBER_SOURCE_FIELDS).flatMap(([kind, fields]) => {
+    const words = vocabulary.sources?.[kind as NumberSourceKind];
+    if (words === undefined) return [`sources.${kind}: missing`];
+    const expected = [SOURCE_SLOT, ...fields.map(({ name }) => name)].sort().join(' ');
+    try {
+      const found = showing(words.reads);
+      return found === expected ? [] : [`sources.${kind}: names ${found || 'nothing'}`];
+    } catch (error) {
+      return [`sources.${kind}: ${error instanceof Error ? error.message : String(error)}`];
+    }
+  });
 }
 
 type PlanExpected = {
@@ -368,6 +390,7 @@ export function vocabularyProblems(vocabulary: RuleVocabulary, reference: RuleVo
     ...shortcuts,
     ...frameProblems(vocabulary),
     ...equipmentProblems(vocabulary),
+    ...sourceProblems(vocabulary),
     ...planProblems(vocabulary),
   ];
 }

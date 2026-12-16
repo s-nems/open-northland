@@ -15,10 +15,12 @@ export {
 } from './masks.js';
 export {
   type GoalModifiers,
+  type LiveParams,
   MISSION_GOALS,
   MISSION_RESULTS,
   type MissionGoal,
   type MissionGoalName,
+  type MissionNumberSource,
   type MissionResult,
   type MissionResultName,
   type NameOf,

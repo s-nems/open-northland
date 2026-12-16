@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 

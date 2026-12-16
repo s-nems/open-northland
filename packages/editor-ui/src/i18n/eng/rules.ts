@@ -1201,6 +1201,45 @@ export const rules = {
     },
     short: { none: 'none of: {conditions}', notSo: 'it is not true that {conditions}' },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: '; then ' },
+    sources: {
+      counter: { name: 'value of a counter', as: 'the value of counter', reads: '{source} {counter}' },
+      people: {
+        name: "number of a player's people",
+        as: 'the number of people',
+        reads: '{source} of player {seat} ({area})',
+      },
+      soldiers: {
+        name: "number of a player's soldiers",
+        as: 'the number of soldiers',
+        reads: '{source} of player {seat} ({area})',
+      },
+      civilians: {
+        name: "number of a player's civilians",
+        as: 'the number of civilians',
+        reads: '{source} of player {seat} ({area})',
+      },
+      goods: {
+        name: "amount of a player's good",
+        as: 'the amount of',
+        reads: '{source} {good} of player {seat} ({area})',
+      },
+      buildings: {
+        name: "number of a player's buildings",
+        as: 'the number of buildings',
+        reads: '{source} {houseType} of player {seat} ({area})',
+      },
+      vehicles: {
+        name: "number of a player's vehicles",
+        as: 'the number of vehicles',
+        reads: '{source} {vehicleType} of player {seat} ({area})',
+      },
+      animals: {
+        name: 'number of animals',
+        as: 'the number of animals',
+        reads: '{source} of the species {species} of player {seat} ({area})',
+      },
+      group: { name: 'size of a group', as: 'the size of group', reads: '{source} {group}' },
+    },
     equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Once.',
@@ -1238,6 +1277,7 @@ export const rules = {
       tint: '{colour}',
       noTint: 'none, the ground’s own colour',
       emptyChest: 'nothing (an empty chest)',
+      wholeMap: 'whole map',
       everywhere: 'everywhere',
       mapMusic: "the map's own music",
       campaignMap: '{mission} of campaign {campaign}',

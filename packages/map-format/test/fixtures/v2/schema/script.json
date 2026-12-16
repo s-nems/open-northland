@@ -2804,7 +2804,7 @@
                           "value": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Int32"
+                                "$ref": "#/$defs/line.counterValue"
                               },
                               {
                                 "type": "null"
@@ -2954,7 +2954,7 @@
                           "count": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.sourcedCount"
                               },
                               {
                                 "type": "null"
@@ -3824,7 +3824,7 @@
                           "amount": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.sourcedCount"
                               },
                               {
                                 "type": "null"
@@ -4014,7 +4014,7 @@
                           "amount": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.sourcedCount"
                               },
                               {
                                 "type": "null"
@@ -4694,7 +4694,7 @@
                           "amount": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.sourcedCount"
                               },
                               {
                                 "type": "null"
@@ -4748,7 +4748,7 @@
                           "amount": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.sourcedCount"
                               },
                               {
                                 "type": "null"
@@ -6028,7 +6028,7 @@
                           "value": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Int32"
+                                "$ref": "#/$defs/line.counterValue"
                               },
                               {
                                 "type": "null"
@@ -6059,7 +6059,7 @@
                           "amount": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Int32"
+                                "$ref": "#/$defs/line.counterValue"
                               },
                               {
                                 "type": "null"
@@ -9021,6 +9021,309 @@
       "type": "string",
       "pattern": "^[a-z0-9_-]{1,128}$"
     },
+    "NumberSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "counter"
+            },
+            "counter": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/CounterRef"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "counter"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "people"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "area": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.areaOrWholeMap"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat", "area"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "soldiers"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "area": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.areaOrWholeMap"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat", "area"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "civilians"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "area": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.areaOrWholeMap"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat", "area"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "goods"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "area": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.areaOrWholeMap"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "good": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Label"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat", "area", "good"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "buildings"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "area": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.areaOrWholeMap"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "houseType": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Label"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat", "area", "houseType"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "vehicles"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "area": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.areaOrWholeMap"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "vehicleType": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Label"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat", "area", "vehicleType"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "animals"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.wildSeat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "area": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.areaOrWholeMap"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "species": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Label"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat", "area", "species"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "group"
+            },
+            "group": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/GroupId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "group"],
+          "additionalProperties": false
+        }
+      ]
+    },
     "PageId": {
       "type": "string",
       "pattern": "^pg(0|[1-9][0-9]{0,8})$"
@@ -9176,6 +9479,16 @@
     "line.counterComparison": {
       "type": "string",
       "enum": ["atLeast", "atMost", "equal"]
+    },
+    "line.counterValue": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Int32"
+        },
+        {
+          "$ref": "#/$defs/NumberSource"
+        }
+      ]
     },
     "line.density": {
       "type": "integer",
@@ -9525,6 +9838,16 @@
           },
           "required": ["recording"],
           "additionalProperties": false
+        }
+      ]
+    },
+    "line.sourcedCount": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Count"
+        },
+        {
+          "$ref": "#/$defs/NumberSource"
         }
       ]
     },

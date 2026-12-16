@@ -6,6 +6,8 @@ export const slots = {
   empty: 'Nic tu jeszcze nie ma.',
   noMatch: 'Nic nie pasuje.',
   shownOf: 'Widać {shown} z {count}. Wpisz więcej, żeby zawęzić listę.',
+  namedValues: 'Nazwane wartości licznika',
+  numberSources: 'Albo liczba z gry, odczytana w chwili działania reguły',
   leaveOut: 'Usuń to pole ze zdania',
   controls: { human: 'człowiek', computer: 'komputer', none: 'zamknięty' },
   noSeats: 'Mapa nie ma jeszcze graczy.',

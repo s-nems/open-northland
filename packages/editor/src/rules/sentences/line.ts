@@ -2,8 +2,12 @@ import type { Figure as PersonFigure, PersonIdentity } from '@open-northland/dat
 import {
   type ActionLine,
   type ConditionLine,
+  fieldOf,
   GOAL_FIELDS,
+  innerField,
   type LineField,
+  type NumberSource,
+  numberSourceOf,
   RESULT_FIELDS,
   storedIn,
 } from '@open-northland/map-format';
@@ -29,9 +33,11 @@ import { entryWrites } from '../script/shortcuts.js';
 import { compose, type Sentence, type SentencePart } from './sentence.js';
 import { parseTemplate, type Token, withoutAsides } from './template.js';
 import {
+  counterValueText,
   duration,
   figureText,
   identityText,
+  namedValues,
   type SentenceContext,
   type SentenceNames,
   slotText,
@@ -127,6 +133,10 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
       return { kind: 'slot', field: name, text: figureText(value as PersonFigure, own, context) };
     if (field.value === 'identity')
       return { kind: 'slot', field: name, text: identityText(value as PersonIdentity, own, context) };
+    if (field.value === 'counterValue' && typeof value === 'number') {
+      const text = counterValueText(value, namedValues(line, name, context.names), context);
+      return { kind: 'slot', field: name, text };
+    }
     const object = storedIn(line, CHEST_OBJECT_FIELD);
     const style = { fromOne: row.fromOne?.includes(name) === true };
     // A schema-checked field holds a value of its kind.
@@ -143,17 +153,45 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
   return { kind: 'slot', field: figure.field, text };
 }
 
-function partOf(token: Token, rendering: Rendering): SentencePart {
+/** Source `source` of field `name` as the words its kind reads in: the field's own slot where they name
+ *  the kind, then a slot for each field of the source, by its path. */
+function sourceParts(name: string, source: NumberSource, context: SentenceContext): SentencePart[] {
+  const words = context.vocabulary.sources[source.kind];
+  return parseTemplate(words.reads).map((token): SentencePart => {
+    if (token.kind === 'text') return { kind: 'text', text: token.text };
+    if (token.name === SOURCE_SLOT) return { kind: 'slot', field: name, text: words.as };
+    const field = fieldOf(source, token.name);
+    if (field === undefined) throw new Error(`${source.kind} has no field ${token.name}`);
+    const value = storedIn(source, field);
+    // A schema-checked field holds a value of its kind.
+    const text =
+      value === null || value === undefined
+        ? null
+        : slotText(field, value as string | number, NOTHING_BESIDE, PLAIN_STYLE, context);
+    return { kind: 'slot', field: innerField(name, token.name), text };
+  });
+}
+
+/** The placeholder of a source's words its field's own slot stands at. */
+export const SOURCE_SLOT = 'source';
+const NOTHING_BESIDE = { object: null } as const;
+const PLAIN_STYLE = { fromOne: false } as const;
+
+function partsOf(token: Token, rendering: Rendering): readonly SentencePart[] {
   switch (token.kind) {
     case 'text':
-      return { kind: 'text', text: token.text };
-    case 'slot':
-      return slotPart(token.name, rendering);
+      return [{ kind: 'text', text: token.text }];
+    case 'slot': {
+      const source = numberSourceOf(storedIn(rendering.line, token.name));
+      return source === undefined
+        ? [slotPart(token.name, rendering)]
+        : sourceParts(token.name, source, rendering.context);
+    }
     case 'optional': {
       const neutral = rendering.row.optional?.[token.name];
       const shown = !hides(neutral, heldIn(token.name, rendering), rendering);
-      const parts = token.tokens.map((inner) => partOf(inner, rendering));
-      return { kind: 'optional', field: token.name, shown, parts };
+      const parts = token.tokens.flatMap((inner) => partsOf(inner, rendering));
+      return [{ kind: 'optional', field: token.name, shown, parts }];
     }
   }
 }
@@ -161,7 +199,7 @@ function partOf(token: Token, rendering: Rendering): SentencePart {
 function render(template: string, rendering: Rendering): Sentence {
   const tokens = parseTemplate(template);
   const read = rendering.context.brief === true ? withoutAsides(tokens) : tokens;
-  return read.map((token) => partOf(token, rendering));
+  return read.flatMap((token) => partsOf(token, rendering));
 }
 
 function goalRendering(line: ConditionLine, context: SentenceContext): Rendering {

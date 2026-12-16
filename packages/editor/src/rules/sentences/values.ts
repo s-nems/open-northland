@@ -22,6 +22,7 @@ import {
   bitOfName,
   CHEST_CONTENTS,
   type ConditionLine,
+  type FieldHolder,
   type Group,
   idNumber,
   type LineField,
@@ -32,6 +33,7 @@ import {
   namesMask,
   PERSON_TRAITS,
   type Place,
+  storedIn,
   UNTAGGED_GROUPS,
   untaggedKind,
   WEATHER_DENSITY_STEP,
@@ -66,6 +68,11 @@ export interface Numbered {
   readonly number: number;
 }
 
+/** A counter, with the names its author gave some of its values. */
+export interface NamedCounter extends Numbered {
+  readonly values?: readonly { readonly value: number; readonly label: string }[] | undefined;
+}
+
 /** What the slots of a sentence name, in the shown language: the game's words and the map's things.
  *  A lookup answers undefined for an id the map lacks, and the sentence shows the id. */
 export interface SentenceNames {
@@ -96,8 +103,8 @@ export interface SentenceNames {
   tribute(id: string): Numbered | undefined;
   /** `number` is the slot. */
   signal(id: string): Numbered | undefined;
-  /** `number` is the number of its id. */
-  counter(id: string): Numbered | undefined;
+  /** `number` is the number of its id; `values` are the values the author named. */
+  counter(id: string): NamedCounter | undefined;
   page(id: string): string | undefined;
   subMap(id: string): string | undefined;
   /** The text in the shown language. */
@@ -338,6 +345,30 @@ function musicText(music: string | { readonly recording: string }, context: Sent
 export interface SlotBeside {
   readonly object: string | null;
 }
+/** The field of a line that holds the value its counter is set to or compared with. */
+const COUNTER_VALUE_FIELD = 'value';
+
+/** The named values of the counter `line` names, for its field `name` that holds one; none for another
+ *  field, as an amount added is no value of the counter. */
+export function namedValues(
+  line: FieldHolder,
+  name: string,
+  names: Pick<SentenceNames, 'counter'>,
+): NonNullable<NamedCounter['values']> {
+  const counter = name === COUNTER_VALUE_FIELD ? storedIn(line, 'counter') : undefined;
+  return (typeof counter === 'string' ? names.counter(counter)?.values : undefined) ?? [];
+}
+
+/** Value `value` of a counter by its name among `named`, else the number. */
+export function counterValueText(
+  value: number,
+  named: ReturnType<typeof namedValues>,
+  context: SentenceContext,
+): string {
+  const label = named.find((each) => each.value === value)?.label;
+  return label === undefined ? String(value) : quoted(label, context);
+}
+
 /** How a filled field reads in a sentence. */
 export function slotText(
   { value: kind }: LineField,
@@ -410,9 +441,10 @@ export function slotText(
     case 'pointOrClear':
     case 'pointOrAnywhere':
     case 'area':
-    case 'areaOrWholeMap':
     case 'square':
       return placeText(value, context);
+    case 'areaOrWholeMap':
+      return value === 'wholeMap' ? context.vocabulary.values.wholeMap : placeText(value, context);
     case 'people':
     case 'vehicles':
     case 'buildings':

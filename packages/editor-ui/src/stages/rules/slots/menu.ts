@@ -69,6 +69,7 @@ import type { HousePicture } from '../../objects/picker/kind-picker.js';
 import { createSharedTextLine } from '../opened/shared-text.js';
 import { equipmentParts } from './equipment.js';
 import { createSlotMakers, wide } from './makers.js';
+import { numberChoices } from './numbers.js';
 import { typedPart } from './typed.js';
 import './slots.css';
 
@@ -382,6 +383,11 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     if (typed !== null) parts.push(typed);
     const put = (field: unknown) => () => editing.put({ [target.field]: field });
     switch (pick.kind) {
+      case 'number': {
+        const taken = numberChoices(deps, slot, target.field, pick);
+        if (taken.length > 0) parts.push(...listOf(editing, taken, pick));
+        break;
+      }
       case 'text': {
         const { language } = model.meta;
         // A copy of its own the slot takes while the popover is open becomes the text it writes.

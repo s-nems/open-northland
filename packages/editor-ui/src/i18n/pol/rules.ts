@@ -1235,6 +1235,41 @@ export const rules = {
     },
     short: { none: 'żaden z warunków: {conditions}', notSo: 'nieprawda, że {conditions}' },
     joiners: { and: ' i ', or: ' lub ', list: '; ', next: '; potem ' },
+    sources: {
+      counter: { name: 'wartość licznika', as: 'wartość licznika', reads: '{source} {counter}' },
+      people: { name: 'liczba ludzi gracza', as: 'liczbę ludzi', reads: '{source} gracza {seat} ({area})' },
+      soldiers: {
+        name: 'liczba żołnierzy gracza',
+        as: 'liczbę żołnierzy',
+        reads: '{source} gracza {seat} ({area})',
+      },
+      civilians: {
+        name: 'liczba cywilów gracza',
+        as: 'liczbę cywilów',
+        reads: '{source} gracza {seat} ({area})',
+      },
+      goods: {
+        name: 'ilość towaru gracza',
+        as: 'ilość towaru',
+        reads: '{source} {good} gracza {seat} ({area})',
+      },
+      buildings: {
+        name: 'liczba budynków gracza',
+        as: 'liczbę budynków',
+        reads: '{source} {houseType} gracza {seat} ({area})',
+      },
+      vehicles: {
+        name: 'liczba wehikułów gracza',
+        as: 'liczbę wehikułów',
+        reads: '{source} {vehicleType} gracza {seat} ({area})',
+      },
+      animals: {
+        name: 'liczba zwierząt',
+        as: 'liczbę zwierząt',
+        reads: '{source} gatunku {species} gracza {seat} ({area})',
+      },
+      group: { name: 'liczebność grupy', as: 'liczebność grupy', reads: '{source} {group}' },
+    },
     equipment: { part: '[, wyposażenie: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Raz.',
@@ -1272,6 +1307,7 @@ export const rules = {
       tint: '{colour}',
       noTint: 'brak, własny kolor ziemi',
       emptyChest: 'nic (pusta skrzynia)',
+      wholeMap: 'cała mapa',
       everywhere: 'wszędzie',
       mapMusic: 'muzyka mapy',
       campaignMap: '{mission} z kampanii {campaign}',

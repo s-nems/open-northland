@@ -144,7 +144,7 @@ export function ruleReading(
 ): RuleReading {
   const list = words.rules.list;
   const tag = bcp47Tag();
-  const names = mapNames(scope, () => model.meta, index, content, mapTextLanguage(currentLocale()), words);
+  const names = mapNames(scope, model, index, content, mapTextLanguage(currentLocale()), words);
   const context: SentenceContext = {
     vocabulary: words.rules.vocabulary,
     names,

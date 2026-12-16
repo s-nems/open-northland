@@ -390,6 +390,35 @@ export interface AddedGoalParams {
   readonly NumberOfHumansKilled: SinceActivation;
 }
 
+/** Where a number source counts: the whole map, or within `range` of `point`. */
+interface CountedIn {
+  readonly player: number;
+  readonly point: MissionPoint;
+  readonly range: number;
+  readonly wholeMap: boolean;
+}
+
+/** A number the game reads from the running map as it judges or runs a line (`NumberSource` of the map
+ *  format). */
+export type MissionNumberSource =
+  | { readonly kind: 'counter'; readonly counter: number }
+  | ({ readonly kind: 'people' | 'soldiers' | 'civilians' } & CountedIn)
+  | ({ readonly kind: 'goods'; readonly good: MissionNameRef } & CountedIn)
+  | ({ readonly kind: 'buildings'; readonly houseType: MissionNameRef } & CountedIn)
+  | ({ readonly kind: 'vehicles'; readonly vehicleType: MissionNameRef } & CountedIn)
+  | ({ readonly kind: 'animals'; readonly tribe: MissionNameRef } & CountedIn)
+  | {
+      readonly kind: 'group';
+      readonly group: number;
+      readonly groupKind: 'people' | 'vehicles' | 'buildings' | 'animals';
+    };
+
+/** What a goal or result of any opcode may carry beside its parameters, ours alone: `live` gives a
+ *  parameter by name the source its number is read from, in place of the number it holds. */
+export interface LiveParams {
+  readonly live?: Readonly<Record<string, MissionNumberSource>>;
+}
+
 /** What a goal of any opcode may carry beside its parameters, ours alone: `negated` holds where the
  *  goal's own test fails and fails where it holds; an unknown answer stays unknown. */
 export interface GoalModifiers {
@@ -492,9 +521,13 @@ export type OriginalResult = WithOwnParams<
   LoweredPersonParams
 >;
 /** A goal or result the game runs: the original's, but {@link RESULTS_NOT_RUN}, or one of ours. */
-export type MissionGoal = (WithOwnParams<OriginalGoal, AddedGoalParams> | Own<OwnGoalArgs>) & GoalModifiers;
-export type MissionResult =
+export type MissionGoal = (WithOwnParams<OriginalGoal, AddedGoalParams> | Own<OwnGoalArgs>) &
+  GoalModifiers &
+  LiveParams;
+export type MissionResult = (
   | Exclude<WithOwnParams<OriginalResult, AddedResultParams>, { readonly opcode: ResultNotRun }>
-  | Own<OwnResultArgs>;
+  | Own<OwnResultArgs>
+) &
+  LiveParams;
 export type MissionGoalName = MissionGoal['opcode'];
 export type MissionResultName = MissionResult['opcode'];

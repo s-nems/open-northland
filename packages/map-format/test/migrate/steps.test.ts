@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MapFileSuffix } from '../../src/files.js';
 import { FORMAT_STEPS, type FormatStep, liftedMap, readsMapFormat } from '../../src/migrate/steps.js';
 import { liftedStoredMap } from '../../src/migrate/stored.js';
-import { FORMAT_STEP_2 } from '../../src/migrate/v2.js';
+import { V2_STEP } from '../../src/migrate/v2.js';
 import { validateMap } from '../../src/validate/validate.js';
 import { MAP_FORMAT_VERSION } from '../../src/version.js';
 import {
@@ -140,8 +140,8 @@ describe('the step to format 2', () => {
     const header = { document: 'texts', format: 1, map: MAP };
     const odd: readonly unknown[] = [null, 7, [], { header: 3 }, { header: { format: 'x' } }];
     for (const document of odd)
-      expect(FORMAT_STEP_2.lift({ main: { texts: document }, subMaps: new Map() }).main.texts).toBe(document);
-    const { main, subMaps } = FORMAT_STEP_2.lift({
+      expect(V2_STEP.lift({ main: { texts: document }, subMaps: new Map() }).main.texts).toBe(document);
+    const { main, subMaps } = V2_STEP.lift({
       main: { texts: { header, texts: 4 } },
       subMaps: new Map([['s1', { texts: { header } }]]),
     });

@@ -34,7 +34,7 @@ export function createRecipePreview(
     briefing: shown.briefing,
   };
   const index = scriptIndex(scope);
-  const names = mapNames(scope, () => model.meta, index, content, mapTextLanguage(currentLocale()), words);
+  const names = mapNames(scope, model, index, content, mapTextLanguage(currentLocale()), words);
   const context = { ...reading.context, names };
   return (edit) => {
     scope.script = shown.script;

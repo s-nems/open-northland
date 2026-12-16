@@ -74,7 +74,7 @@ const summaries = (subMaps: boolean): readonly string[] => {
 describe('the rule summary', () => {
   it('reads each rule as its state and its sentence, each thing named followed by its id', () => {
     expect(summaries(true)).toEqual([
-      'main:r1 [on] "Odprawa": At start: showPage page="Strona 1" (main:pg1) seat=20 (every player) ("seat": "every") (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=main:r2. Once.',
+      'main:r1 [on] "Odprawa": At start: showPage page="Strona 1" (main:pg1) seat=20 (every player) ("seat": "every") (off), then revealArea seat=0 area=the whole map (wholeMap), then switchOnRule rule=main:r2. Once.',
       'main:r2 [off]: When groupInArea group="Bjarni" (main:gp200) area="Wioska" (main:a1) (people): openTribute tribute=no. 1 (main:tr1) from=0 to=1 text="Witaj" (main:t1), then setSignal seat=1 signal="Atak" (main:sg1) (on), then switchOnRule rule=main:r3. Once.',
       'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) point="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.',
       'main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.',

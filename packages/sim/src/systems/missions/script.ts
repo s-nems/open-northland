@@ -1,4 +1,4 @@
-import type { MissionGoal, MissionNameRef, MissionResult } from '@open-northland/data';
+import type { MissionGoal, MissionNameRef, MissionNumberSource, MissionResult } from '@open-northland/data';
 
 /**
  * The house-instance name kind, the one content name a line writes as plain text instead of a name
@@ -23,20 +23,25 @@ export interface MissionHouseRef {
  * typeId, so nothing in here joins against `ir.json` by name.
  */
 type Resolved<T> = {
-  readonly [K in keyof T]: T[K] extends MissionNameRef
-    ? number
-    : NonNullable<T[K]> extends MissionNameRef
-      ? number | undefined
-      : K extends typeof MISSION_HOUSE_NAME_FIELD
-        ? MissionHouseRef
-        : K extends typeof MISSION_LANDSCAPE_NAME_FIELD
-          ? number
-          : T[K];
+  readonly [K in keyof T]: K extends 'live'
+    ? Readonly<Record<string, NumberSourceOp>> | undefined
+    : T[K] extends MissionNameRef
+      ? number
+      : NonNullable<T[K]> extends MissionNameRef
+        ? number | undefined
+        : K extends typeof MISSION_HOUSE_NAME_FIELD
+          ? MissionHouseRef
+          : K extends typeof MISSION_LANDSCAPE_NAME_FIELD
+            ? number
+            : T[K];
 };
 
 /** One decoded opcode with its name arguments replaced by content ids. Distributes over the opcode
  *  union, so each member keeps its own `opcode` literal. */
 export type ResolvedOp<U> = U extends object ? Resolved<U> : never;
+
+/** Where a line reads a number from as it is judged or run. */
+export type NumberSourceOp = ResolvedOp<MissionNumberSource>;
 
 export type MissionGoalOp = ResolvedOp<MissionGoal>;
 

@@ -386,7 +386,8 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       if (amount < 1) draft.changes.push('neededOne');
       return Math.max(amount, 1);
     }
-    case 'count': {
+    case 'count':
+    case 'sourcedCount': {
       // A condition compares its count with the amount, so every amount below 0 reads as 0 does.
       const count = numberOf(value);
       return draft.key === 'goal' ? clamped(draft, count, 0, Math.max(count, 0)) : count;

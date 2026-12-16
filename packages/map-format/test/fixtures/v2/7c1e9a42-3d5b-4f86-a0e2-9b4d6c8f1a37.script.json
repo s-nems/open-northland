@@ -2933,6 +2933,329 @@
           ]
         },
         {
+          "id": "r210",
+          "label": "numbers read from the map",
+          "require": "any",
+          "conditions": [
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "counter",
+                "counter": "ct1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "people",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "soldiers",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "civilians",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "goods",
+                "seat": 0,
+                "area": "a1",
+                "good": "axe"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "buildings",
+                "seat": 0,
+                "area": "a1",
+                "houseType": "hall"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "vehicles",
+                "seat": 0,
+                "area": "a1",
+                "vehicleType": "barrow"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "animals",
+                "seat": 0,
+                "area": "a1",
+                "species": "elk"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "group",
+                "group": "gp1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "people",
+                "seat": 0,
+                "area": "wholeMap"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "animals",
+                "seat": "wild",
+                "area": "wholeMap",
+                "species": "elk"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "group",
+                "group": "gv3"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "group",
+                "group": "gb2"
+              }
+            }
+          ],
+          "actions": [
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "counter",
+                "counter": "ct1"
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "people",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "soldiers",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "civilians",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "goods",
+                "seat": 0,
+                "area": "a1",
+                "good": "axe"
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "buildings",
+                "seat": 0,
+                "area": "a1",
+                "houseType": "hall"
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "vehicles",
+                "seat": 0,
+                "area": "a1",
+                "vehicleType": "barrow"
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "animals",
+                "seat": 0,
+                "area": "a1",
+                "species": "elk"
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "group",
+                "group": "gp1"
+              }
+            },
+            {
+              "kind": "setCounter",
+              "counter": "ct2",
+              "value": {
+                "kind": "counter",
+                "counter": "ct1"
+              }
+            },
+            {
+              "kind": "addToCounter",
+              "counter": "ct2",
+              "amount": {
+                "kind": "soldiers",
+                "seat": 0,
+                "area": "wholeMap"
+              }
+            },
+            {
+              "kind": "addGoodsInArea",
+              "good": "axe",
+              "amount": {
+                "kind": "counter",
+                "counter": "ct1"
+              },
+              "area": "a1",
+              "housesFirst": true,
+              "seat": 0
+            }
+          ]
+        },
+        {
           "id": "r171",
           "label": "counterIs",
           "visible": true,
@@ -5637,6 +5960,150 @@
             {
               "kind": "always",
               "not": true
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "counter",
+                "counter": "ct1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "people",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "soldiers",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "civilians",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "goods",
+                "seat": 0,
+                "area": "a1",
+                "good": "axe"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "buildings",
+                "seat": 0,
+                "area": "a1",
+                "houseType": "hall"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "vehicles",
+                "seat": 0,
+                "area": "a1",
+                "vehicleType": "barrow"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "animals",
+                "seat": 0,
+                "area": "a1",
+                "species": "elk"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "group",
+                "group": "gp1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "people",
+                "seat": 0,
+                "area": "wholeMap"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "animals",
+                "seat": "wild",
+                "area": "wholeMap",
+                "species": "elk"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "group",
+                "group": "gv3"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "group",
+                "group": "gb2"
+              }
             },
             {
               "kind": "counterIs",

@@ -6,6 +6,8 @@ export const slots = {
   empty: "Qui non c'è ancora niente.",
   noMatch: 'Nessun risultato.',
   shownOf: "Mostrati {shown} su {count}. Scrivi altro per restringere l'elenco.",
+  namedValues: 'Valori con nome del contatore',
+  numberSources: 'Oppure un numero della partita, letto quando la regola agisce',
   leaveOut: 'Togli questa parte dalla frase',
   controls: { human: 'umano', computer: 'computer', none: 'chiuso' },
   noSeats: 'La mappa non ha ancora giocatori.',

@@ -451,7 +451,8 @@ of each.
 
 Goals and results outside the original's tables, defined by their fields (`OwnGoalArgs`,
 `OwnResultArgs`, `packages/data/src/missions/opcodes.ts`). The importer does not read them from an
-original script.
+original script. Any goal or result of a map of ours may also carry `live`: by parameter name, the
+number it reads from the running map in place of the one it holds (`LiveParams`).
 
 | Goal | Kind | Parameters | Holds | Layer |
 | --- | --- | --- | --- | --- |

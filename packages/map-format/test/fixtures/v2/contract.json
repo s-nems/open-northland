@@ -486,9 +486,9 @@
   },
   "lines": {
     "actions": {
-      "addGoodsInArea": ["good: good", "amount: count", "area: area", "housesFirst: flag", "seat: seat"],
-      "addGoodsToGroup": ["group: group", "good: good", "amount: count"],
-      "addGoodsToStock": ["seat: seat", "good: good", "amount: count"],
+      "addGoodsInArea": ["good: good", "amount: sourcedCount", "area: area", "housesFirst: flag", "seat: seat"],
+      "addGoodsToGroup": ["group: group", "good: good", "amount: sourcedCount"],
+      "addGoodsToStock": ["seat: seat", "good: good", "amount: sourcedCount"],
       "addToCounter": ["counter: counter", "amount: counterValue"],
       "addTributeGoods": ["tribute: tribute", "good: good", "amount: count"],
       "allowGood": ["seat: seat", "tribe: tribe", "good: good"],
@@ -532,7 +532,7 @@
       "playSound": ["sound: sound", "point: pointOrEverywhere", "seat: everySeat = \"every\""],
       "regroupVehicles": ["vehicles: vehicles", "into: newVehicles"],
       "removeFishInArea": ["area: area"],
-      "removeGoodsInArea": ["good: good", "amount: count", "area: area", "housesFirst: flag", "seat: seat"],
+      "removeGoodsInArea": ["good: good", "amount: sourcedCount", "area: area", "housesFirst: flag", "seat: seat"],
       "removeGroup": ["group: group"],
       "removeObject": ["point: point"],
       "removeObjectsInArea": ["area: area", "objects: removalObjects"],
@@ -601,7 +601,7 @@
       "spawnFish": ["area: area", "amount: fishCount"],
       "spawnPeople": [
         "seat: seat", "figure: figure", "point: point", "into: newPeople", "behavior: personTraits",
-        "count: count"
+        "count: sourcedCount"
       ],
       "spawnVehicle": [
         "seat: seat", "tribe?: tribe", "vehicleType: vehicleType", "point: point",
@@ -683,7 +683,18 @@
     "namedForms": [
       "anywhere", "clear", "everywhere", "keep", "none", "untaggedAnimals", "untaggedBuildings",
       "untaggedPeople", "untaggedVehicles", "wholeMap"
-    ]
+    ],
+    "numberSources": {
+      "animals": ["seat: wildSeat", "area: areaOrWholeMap", "species: tribe"],
+      "buildings": ["seat: seat", "area: areaOrWholeMap", "houseType: houseType"],
+      "civilians": ["seat: seat", "area: areaOrWholeMap"],
+      "counter": ["counter: counter"],
+      "goods": ["seat: seat", "area: areaOrWholeMap", "good: good"],
+      "group": ["group: group"],
+      "people": ["seat: seat", "area: areaOrWholeMap"],
+      "soldiers": ["seat: seat", "area: areaOrWholeMap"],
+      "vehicles": ["seat: seat", "area: areaOrWholeMap", "vehicleType: vehicleType"]
+    }
   },
   "masks": {
     "animalTraits": {

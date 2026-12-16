@@ -205,7 +205,7 @@ describe('renderCatalogueHits', () => {
     const text = renderCatalogueHits(searchCatalogue(ports, { query: 'spawn', in: 'actions' }));
     const lines = text.split('\n');
     expect(lines).toContain(
-      `action spawnPeople {seat: seat, figure: figure, point: point, into?: newPeople = "none", behavior?: personTraits = [], count: count}`,
+      `action spawnPeople {seat: seat, figure: figure, point: point, into?: newPeople = "none", behavior?: personTraits = [], count: sourcedCount}`,
     );
     expect(lines.filter((line) => line.startsWith('  example: {"kind":"spawnPeople"'))).toHaveLength(1);
     expect(lines.filter((line) => line === 'Legend:')).toHaveLength(1);

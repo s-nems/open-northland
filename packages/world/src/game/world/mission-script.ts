@@ -1,6 +1,7 @@
 import {
   type ContentJoins,
   contentJoins,
+  type LiveParams,
   type LoweredMapScript,
   type LoweredRule,
   type MissionGoal,
@@ -113,6 +114,9 @@ export function resolveMissionScript(
 
 type DropName = (name: string) => void;
 
+/** The field that holds the sources a line reads its numbers from, whose own names resolve too. */
+const LIVE_FIELD: keyof LiveParams = 'live';
+
 /** The walk preserves every value that is not a content name, so the result is the same opcode with
  *  its names replaced by ids - which is what `ResolvedOp` describes. */
 function resolveNames<T extends object>(
@@ -124,7 +128,14 @@ function resolveNames<T extends object>(
   const out: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(op)) {
     // A house is told from a name reference by its field: its look carries a `ref` key too.
-    if (field === MISSION_HOUSE_NAME_FIELD) out[field] = resolveHouse(value, houses, dropped);
+    if (field === LIVE_FIELD)
+      out[field] = Object.fromEntries(
+        Object.entries(value as object).map(([param, source]) => [
+          param,
+          resolveNames(source as object, joins, houses, dropped),
+        ]),
+      );
+    else if (field === MISSION_HOUSE_NAME_FIELD) out[field] = resolveHouse(value, houses, dropped);
     else if (isNameRef(value)) out[field] = resolveRef(field, value, joins, dropped);
     else if (field === MISSION_LANDSCAPE_NAME_FIELD && typeof value === 'string') {
       const typeId = joins.landscape(value);

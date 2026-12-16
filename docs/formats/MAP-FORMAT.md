@@ -26,8 +26,9 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
-format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters` and a
-counter's `values`; its step changes the headers alone. The editor writes exactly what the game reads.
+format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
+counter's `values` and numbers read from the map ("Numbers read from the map"); its step changes the
+headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -720,7 +721,8 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `textOrNone` | text id, or `'none'`: no such text | the id's `n`; nothing for `'none'` |
 | `rules` | 1..4,096 rule ids, each once ("Validation" stage 5) | their indexes in run order, in the list's order |
 | `counter` | id of a counter of the script, or of a shared one | its place among the shared counters, then the script's own, from 0 |
-| `counterValue` | 32-bit signed | |
+| `counterValue` | 32-bit signed, or a number read from the map ("Numbers read from the map") | the number; 0 beside `live` |
+| `sourcedCount` | a `count`, or a number read from the map, which counts as none below 0 | the number; 0 beside `live` |
 | `counterComparison` | `'atLeast' \| 'atMost' \| 'equal'` | the name |
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
 | `stance` | `'friend' \| 'neutral' \| 'enemy'` | the state |
@@ -758,6 +760,26 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `fishCount` | 1..300 (`FISH_PER_LINE_MAX`, ten full swarms) | |
 | `effect` | `'frost'` (`SCRIPT_EFFECTS`, `packages/data/src/missions/opcodes.ts`) | the name |
 | `effectShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a full effect | |
+
+#### Numbers read from the map
+
+A `counterValue` or `sourcedCount` field may hold a number source in place of a number: `{ kind,
+...fields }`, every field written, an unfilled one `null` (`NumberSource`, `script/numbers.ts`;
+`contract.json` `lines.numberSources`).
+
+| Kind | Fields | Reads |
+| --- | --- | --- |
+| `counter` | `counter` | the counter's value |
+| `people`, `soldiers`, `civilians` | `seat`, `area` | the seat's living people there, as `showInfoPersonCountInArea`, `soldierCountInArea` and `civilianCountInArea` count them |
+| `goods` | `seat`, `area`, `good` | units of the good there, as `goodsAmountInArea` counts them |
+| `buildings` | `seat`, `area`, `houseType` | finished houses of the type there |
+| `vehicles` | `seat`, `area`, `vehicleType` | vehicles of the type there |
+| `animals` | `seat` (or `'wild'`), `area`, `species` | animals of the species there |
+| `group` | `group` | the group's living members, of any kind; an untagged group is none |
+
+`area` is an area id or `'wholeMap'`. The number is read once as its line is judged or run ("Rule
+semantics" 33). A computer plan holds written numbers alone. Lowered, the line's parameter holds 0 and
+`live` gives the parameter by name its source, with a group's kind as `groupKind`.
 
 Named forms (the untagged groups, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker
@@ -970,6 +992,9 @@ MISSIONS.md's goal and result tables give.
     `setPeopleFrostBlows` gives it to each living member of its group, or takes it away; a save keeps
     it. How much frost slows, how long the ice holds, how fast frost melts and how much a blow chills
     are free to change.
+33. **A number read from the map** is read as its line is judged or run, after every earlier line of
+    the pass (clause 3), and holds for that line alone: what the line changes does not change it. A
+    line that hands out or makes a number below none does nothing.
 
 ### Computer seats
 

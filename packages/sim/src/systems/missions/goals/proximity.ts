@@ -152,15 +152,23 @@ export function civiliansNearPoint(
   pass: MissionPass,
   op: Extract<MissionGoalOp, { opcode: 'NumberOfCivilainsNearPos' }>,
 ): boolean {
-  const { world, ctx } = pass;
-  return (
-    countPlayerHumansInRange(
-      world,
-      op.player,
-      op.point,
-      op.range,
-      (e) => !isSoldier(world, ctx.content, e) && !isHero(world, e),
-    ) >= op.amount
+  return countCiviliansInArea(pass.world, pass.ctx, op.player, op.point, op.range) >= op.amount;
+}
+
+/** The player's people within `range` of the point who are neither soldier nor hero. */
+export function countCiviliansInArea(
+  world: World,
+  ctx: ContentContext,
+  player: number,
+  point: HalfCellNode,
+  range: number,
+): number {
+  return countPlayerHumansInRange(
+    world,
+    player,
+    point,
+    range,
+    (e) => !isSoldier(world, ctx.content, e) && !isHero(world, e),
   );
 }
 

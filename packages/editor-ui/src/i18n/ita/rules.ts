@@ -1234,6 +1234,45 @@ export const rules = {
     },
     short: { none: 'nessuna di queste: {conditions}', notSo: 'non soddisfatta: {conditions}' },
     joiners: { and: ' e ', or: ' o ', list: '; ', next: '; poi ' },
+    sources: {
+      counter: { name: 'valore di un contatore', as: 'il valore del contatore', reads: '{source} {counter}' },
+      people: {
+        name: 'numero di persone di un giocatore',
+        as: 'il numero di persone',
+        reads: '{source} del giocatore {seat} ({area})',
+      },
+      soldiers: {
+        name: 'numero di soldati di un giocatore',
+        as: 'il numero di soldati',
+        reads: '{source} del giocatore {seat} ({area})',
+      },
+      civilians: {
+        name: 'numero di civili di un giocatore',
+        as: 'il numero di civili',
+        reads: '{source} del giocatore {seat} ({area})',
+      },
+      goods: {
+        name: 'quantità di una merce di un giocatore',
+        as: 'la quantità di',
+        reads: '{source} {good} del giocatore {seat} ({area})',
+      },
+      buildings: {
+        name: 'numero di edifici di un giocatore',
+        as: 'il numero di edifici',
+        reads: '{source} {houseType} del giocatore {seat} ({area})',
+      },
+      vehicles: {
+        name: 'numero di veicoli di un giocatore',
+        as: 'il numero di veicoli',
+        reads: '{source} {vehicleType} del giocatore {seat} ({area})',
+      },
+      animals: {
+        name: 'numero di animali',
+        as: 'il numero di animali',
+        reads: '{source} della specie {species} del giocatore {seat} ({area})',
+      },
+      group: { name: 'dimensione di un gruppo', as: 'la dimensione del gruppo', reads: '{source} {group}' },
+    },
     equipment: { part: '[, equipaggiamento: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Una sola volta.',
@@ -1271,6 +1310,7 @@ export const rules = {
       tint: '{colour}',
       noTint: 'nessuna, il colore proprio del suolo',
       emptyChest: 'niente (una cassa vuota)',
+      wholeMap: 'tutta la mappa',
       everywhere: 'ovunque',
       mapMusic: 'la musica propria della mappa',
       campaignMap: '{mission} della campagna {campaign}',

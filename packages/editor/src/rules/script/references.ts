@@ -1,10 +1,14 @@
 import {
   type ActionLine,
   type ConditionLine,
+  type FieldHolder,
   GOAL_FIELDS,
   LINE_TARGETS,
   type LineField,
   NAMED_FORMS,
+  NUMBER_SOURCE_FIELDS,
+  type NumberSource,
+  numberSourceOf,
   RESULT_FIELDS,
   type Rule,
   SEAT_VALUES,
@@ -16,6 +20,9 @@ import {
 export type Referent = string | number;
 
 type TypedLine = ConditionLine | ActionLine;
+/** The fields of the source `value` is; none for another value. */
+const sourceFields = (source: NumberSource | undefined): readonly LineField[] =>
+  source === undefined ? [] : NUMBER_SOURCE_FIELDS[source.kind];
 
 /** A typed line of a rule, where it stands and its stored fields. */
 interface RuleLine {
@@ -41,9 +48,16 @@ export function forEachTypedLine(rule: Rule, visit: (line: RuleLine) => void): v
 export function hasEmptyField(rule: Rule): boolean {
   let empty = false;
   forEachTypedLine(rule, ({ line, fields }) => {
-    empty ||= fields.some((field) => storedIn(line, field) === null);
+    empty ||= fields.some((field) => unfilled(storedIn(line, field)));
   });
   return empty;
+}
+
+/** Whether a field holding `value` waits for the author: empty, or a source with an empty field. */
+function unfilled(value: unknown): boolean {
+  const source = numberSourceOf(value);
+  if (source === undefined) return value === null;
+  return sourceFields(source).some((field) => unfilled(storedIn(source, field)));
 }
 
 /** What `value` names in `field`; undefined for a field that names nothing or several things, a
@@ -57,8 +71,11 @@ export function referentIn(field: LineField, value: unknown): Referent | undefin
 }
 
 /** Everything `value` names in `field`, in its order: each id of a list, else what
- *  {@link referentIn} names, if anything. */
+ *  {@link referentIn} names, if anything; of a source, what its fields name. */
 export function referentsIn(field: LineField, value: unknown): readonly Referent[] {
+  const source = numberSourceOf(value);
+  if (source !== undefined)
+    return sourceFields(source).flatMap((inner) => referentsIn(inner, storedIn(source, inner)));
   if (LINE_TARGETS[field.value] !== undefined && Array.isArray(value))
     return value.filter((id): id is string => typeof id === 'string');
   const referent = referentIn(field, value);
@@ -67,10 +84,10 @@ export function referentsIn(field: LineField, value: unknown): readonly Referent
 
 /**
  * `line` with each referent `replace` answers for holding that answer: another referent, or null for
- * none. A field of one referent then holds null, unfilled; a list leaves the referent out, and holds
+ * none. A field of one referent then holds null, unfilled, also inside a source; a list leaves the referent out, and holds
  * null once it lists none. The same line when `replace` answers for none.
  */
-export function replaceReferents<Line extends TypedLine>(
+export function replaceReferents<Line extends FieldHolder>(
   line: Line,
   fields: readonly LineField[],
   replace: (referent: Referent) => Referent | null | undefined,
@@ -78,6 +95,12 @@ export function replaceReferents<Line extends TypedLine>(
   let replaced: Record<string, unknown> | undefined;
   for (const field of fields) {
     const value = storedIn(line, field);
+    const source = numberSourceOf(value);
+    if (source !== undefined) {
+      const changed = replaceReferents(source, sourceFields(source), replace);
+      if (changed !== source) replaced = { ...(replaced ?? line), [field.name]: changed };
+      continue;
+    }
     const answer = Array.isArray(value)
       ? replacedList(field, value, replace)
       : replacedOne(field, value, replace);

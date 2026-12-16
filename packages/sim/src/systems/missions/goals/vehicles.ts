@@ -125,13 +125,13 @@ export function vehiclesInAreaHolds(
 }
 
 /** The player's vehicles of the type within `range` of the point, counted up to `limit`. */
-function countVehiclesInArea(
+export function countVehiclesInArea(
   world: World,
   player: number,
   vehicleType: number,
   point: HalfCellNode,
   range: number,
-  limit: number,
+  limit = Number.POSITIVE_INFINITY,
 ): number {
   let count = 0;
   for (const e of playerVehiclesOfType(world, player, vehicleType)) {

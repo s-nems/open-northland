@@ -218,6 +218,98 @@
             },
             {
               "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "counter",
+                "counter": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "people",
+                "seat": null,
+                "area": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "soldiers",
+                "seat": null,
+                "area": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "civilians",
+                "seat": null,
+                "area": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "goods",
+                "seat": null,
+                "area": null,
+                "good": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "buildings",
+                "seat": null,
+                "area": null,
+                "houseType": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "vehicles",
+                "seat": null,
+                "area": null,
+                "vehicleType": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "animals",
+                "seat": null,
+                "area": null,
+                "species": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "group",
+                "group": null
+              }
+            },
+            {
+              "kind": "counterIs",
               "counter": null,
               "comparison": null,
               "value": null

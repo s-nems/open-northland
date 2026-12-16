@@ -101,6 +101,26 @@ describe('a slot of the opened rule', () => {
     expect(control('actions:2:slot:point').getAttribute('aria-label')).toBe('punkt: „Plaża”');
   });
 
+  it('reads a number from the map in place of a typed one, then fills what it counts, and takes a named value', async () => {
+    const counters = [{ id: 'ct1' as const, label: 'Łup', start: 0, values: [{ value: 2, label: 'miecz' }] }];
+    const { model } = await openRulesStage({
+      ...withActions({ kind: 'setCounter', counter: 'ct1', value: 5 }),
+      counters,
+    });
+    const held = () => rulesOf(model)[0]?.actions[3];
+    click(ruleRow(1));
+    click(control('actions:3:slot:value'));
+    click(entry('liczba żołnierzy gracza'));
+    expect(held()).toMatchObject({ value: { kind: 'soldiers', seat: 0, area: 'wholeMap' } });
+    click(control('actions:3:slot:value.area'));
+    click(entry('Wioska'));
+    expect(held()).toMatchObject({ value: { kind: 'soldiers', seat: 0, area: 'a1' } });
+    click(control('actions:3:slot:value'));
+    click(entry('miecz'));
+    expect(held()).toMatchObject({ value: 2 });
+    expect(control('actions:3:slot:value').textContent).toContain('„miecz”');
+  });
+
   it('adds the first player from the seat of a map without players, filling the slot in one step', async () => {
     const blank = { kind: 'spawnPeople', seat: null, figure: null, point: null, into: 'none' };
     const { model, history } = await openRulesStage({

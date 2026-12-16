@@ -1268,6 +1268,37 @@ export const rules = {
     },
     short: { none: 'ни одно из: {conditions}', notSo: 'неверно, что {conditions}' },
     joiners: { and: ' и ', or: ' или ', list: '; ', next: '; затем ' },
+    sources: {
+      counter: { name: 'значение счётчика', as: 'значение счётчика', reads: '{source} {counter}' },
+      people: { name: 'число людей игрока', as: 'число людей', reads: '{source} игрока {seat} ({area})' },
+      soldiers: { name: 'число солдат игрока', as: 'число солдат', reads: '{source} игрока {seat} ({area})' },
+      civilians: {
+        name: 'число мирных жителей игрока',
+        as: 'число мирных жителей',
+        reads: '{source} игрока {seat} ({area})',
+      },
+      goods: {
+        name: 'количество товара игрока',
+        as: 'количество товара',
+        reads: '{source} {good} игрока {seat} ({area})',
+      },
+      buildings: {
+        name: 'число зданий игрока',
+        as: 'число зданий',
+        reads: '{source} {houseType} игрока {seat} ({area})',
+      },
+      vehicles: {
+        name: 'число машин игрока',
+        as: 'число машин',
+        reads: '{source} {vehicleType} игрока {seat} ({area})',
+      },
+      animals: {
+        name: 'число животных',
+        as: 'число животных',
+        reads: '{source} вида {species} игрока {seat} ({area})',
+      },
+      group: { name: 'численность группы', as: 'численность группы', reads: '{source} {group}' },
+    },
     equipment: { part: '[, снаряжение: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Один раз.',
@@ -1305,6 +1336,7 @@ export const rules = {
       tint: '{colour}',
       noTint: 'нет, собственный цвет земли',
       emptyChest: 'ничего (пустой сундук)',
+      wholeMap: 'вся карта',
       everywhere: 'везде',
       mapMusic: 'собственная музыка карты',
       campaignMap: '{mission} из кампании {campaign}',

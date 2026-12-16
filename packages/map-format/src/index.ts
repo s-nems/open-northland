@@ -251,6 +251,9 @@ export {
   CONDITION_MODIFIERS,
   ConditionLine,
   FISH_PER_LINE_MAX,
+  type FieldHolder,
+  fieldOf,
+  fieldPath,
   GOAL_FIELDS,
   GOAL_IMPORTS,
   GOAL_KINDS,
@@ -259,6 +262,7 @@ export {
   HITPOINT_PERCENT_MIN,
   HITPOINT_QUANTITIES,
   holdsTime,
+  innerField,
   LANDSCAPE_SIZE_MAX,
   LINE_CHOICES,
   LINE_TARGETS,
@@ -282,6 +286,7 @@ export {
   untaggedKind,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
+  withFields,
 } from './script/lines.js';
 export {
   ANIMAL_TRAITS,
@@ -300,6 +305,12 @@ export {
   type PersonTrait,
   withMaskName,
 } from './script/masks.js';
+export {
+  NUMBER_SOURCE_FIELDS,
+  NumberSource,
+  type NumberSourceKind,
+  numberSourceOf,
+} from './script/numbers.js';
 export {
   type DecodedTerrain,
   decodeTerrain,

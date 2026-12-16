@@ -16,10 +16,12 @@ import {
 import {
   type ActionLine,
   type ConditionLine,
+  fieldOf,
   GOAL_FIELDS,
   LINE_TARGETS,
   type LineField,
   NAMED_FORMS,
+  numberSourceOf,
   RESULT_FIELDS,
   type Rule,
   SEAT_VALUES,
@@ -101,9 +103,11 @@ const MASK_VALUES: ReadonlySet<string> = new Set([
  *  game keeps for it. Seconds read as minutes keep their unit. A sub-map's id belongs to the whole map;
  *  a seat reads as its number, and a thing named by its id alone as that id qualified. */
 function withId(text: string, name: string, held: HeldLine, reading: RuleReading): string {
-  const field = held.fields.find((candidate) => candidate.name === name);
+  const field = fieldOf(held.line, name);
   if (field === undefined) return text;
-  const stored = storedIn(held.line, field);
+  const stored = storedIn(held.line, name);
+  // The words of a number read from the map, whose own fields stand as slots of their own.
+  if (numberSourceOf(stored) !== undefined) return text;
   const numbers: readonly string[] = text.match(NUMBERS) ?? [];
   const raw = `${text} (${JSON.stringify(name)}: ${JSON.stringify(stored)})`;
   if (MASK_VALUES.has(field.value)) return Array.isArray(stored) && stored.length === 0 ? text : raw;

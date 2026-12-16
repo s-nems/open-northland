@@ -62,6 +62,7 @@ import {
   PERSON_TRAITS,
   UNNAMED_BIT,
 } from '../../src/script/masks.js';
+import { NUMBER_SOURCE_FIELDS, NumberSource } from '../../src/script/numbers.js';
 import {
   MAX_DICTIONARY_NAMES,
   MAX_TRANSITION_RECORDS,
@@ -112,6 +113,7 @@ const SHARED: Readonly<Record<string, z.ZodType>> = {
   ChestType,
   Stance,
   LanguageCode,
+  NumberSource,
   ...Object.fromEntries(Object.entries(LINE_VALUES).map(([name, schema]) => [`line.${name}`, schema])),
 };
 /** The patterns `schema`'s own checks hold a text to, which zod leaves out of a template literal's. */
@@ -293,6 +295,8 @@ const contract = () => ({
     /** Keys a condition of any kind may carry after its kind, each optional. */
     conditionModifiers: Object.keys(CONDITION_MODIFIERS),
     actions: lineKinds(RESULT_FIELDS),
+    /** The numbers a field may read from the running map. */
+    numberSources: lineKinds(NUMBER_SOURCE_FIELDS),
     namedForms: [...NAMED_FORMS].map(String).sort(),
   },
   masks: {

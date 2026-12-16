@@ -316,6 +316,8 @@ export {
   groupText,
   identityText,
   monsterText,
+  type NamedCounter,
+  namedValues,
   placeText,
   type SentenceContext,
   type SentenceNames,
@@ -335,5 +337,6 @@ export {
   slotPick,
   slotValue,
   startedSlot,
+  startedSource,
   switchedSlot,
 } from './slots.js';

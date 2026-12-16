@@ -1,5 +1,6 @@
 import { GAP, type OptionalPart, sentenceText, slotFields } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
+import { fieldPath } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
@@ -141,7 +142,9 @@ export function slotNoun(
 ): string {
   if (within !== null) return optionalLabel(within);
   const nouns: Readonly<Record<string, string | undefined>> = words.slots;
-  return nouns[field] ?? nouns[field.replace(LIST_ENTRY, '')] ?? field;
+  const plain = field.replace(LIST_ENTRY, '');
+  // A field of a number read from the map is named as the field of a line is.
+  return nouns[field] ?? nouns[plain] ?? nouns[fieldPath(plain)?.[1] ?? plain] ?? field;
 }
 
 /** The key a control of a line is found by once the rule is drawn anew: `conditions:2:remove`. */

@@ -259,6 +259,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     flag: true,
     integer: EXAMPLE_COUNT,
     count: EXAMPLE_COUNT,
+    sourcedCount: EXAMPLE_COUNT,
     atLeastOne: EXAMPLE_COUNT,
     limit: EXAMPLE_COUNT,
     weather: LINE_CHOICES.weather[0],

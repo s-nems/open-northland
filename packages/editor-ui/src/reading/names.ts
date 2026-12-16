@@ -9,6 +9,7 @@ import {
   type MetaDocument,
   type RuleId,
   type ScriptDocument,
+  type SharedCounter,
   type TextId,
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../i18n/index.js';
@@ -72,6 +73,16 @@ export const ruleName = (
     ? formatMessage(words.number, { number })
     : formatMessage(words.named, { number, label: shownMapText(label) });
 
+/** The map-wide documents the names of a scope's things read: the map's facts, and the main script, whose
+ *  shared counters every sub-map names. */
+export interface MapOfNames {
+  readonly meta: MetaDocument;
+  readonly main: { readonly script: ScriptDocument };
+}
+
+/** The list of a script without counters, one array so two such lists are read once. */
+const NO_ROWS: readonly never[] = [];
+
 /**
  * The names of the scope's things for its rules' sentences, in `language` or the language a reader of
  * it falls back to: a seat by its authored name or its lobby colour, one the roster lacks said to be
@@ -81,7 +92,7 @@ export const ruleName = (
  */
 export function mapNames(
   scope: ScopeDocuments,
-  meta: () => MetaDocument,
+  map: MapOfNames,
   index: ScriptIndex,
   content: ContentNames,
   language: MapTextLanguage,
@@ -96,6 +107,7 @@ export function mapNames(
   );
   const signals = keyed((signal: ScriptDocument['signals'][number]) => signal.id as string, withShownLabel);
   const counters = keyed((counter: Counter) => counter.id as string, withShownLabel);
+  const shared = keyed((counter: SharedCounter) => counter.id as string, withShownLabel);
   const seat = (number: number) => seats(scope.script.seats).get(number);
   // A sentence asks only for the ids its lines hold, each of its slot's kind.
   const typedText = (id: string): string | undefined =>
@@ -123,7 +135,7 @@ export function mapNames(
     },
     // A recording reads by its authored label, else by its place among the map's files.
     recording(id) {
-      const assets = meta().assets;
+      const assets = map.meta.assets;
       const at = assets.findIndex((asset) => asset.id === id);
       if (at < 0) return undefined;
       return (
@@ -147,11 +159,15 @@ export function mapNames(
       return found === undefined ? undefined : { label: found.label, number: idNumber(found.id) };
     },
     counter(id) {
-      const found = counters(scope.script.counters ?? []).get(id);
-      return found === undefined ? undefined : { label: found.label, number: idNumber(found.id) };
+      const found =
+        counters(scope.script.counters ?? NO_ROWS).get(id) ??
+        shared(map.main.script.sharedCounters ?? NO_ROWS).get(id);
+      if (found === undefined) return undefined;
+      const values = found.values?.map(({ value, label }) => ({ value, label: shownMapText(label) }));
+      return { label: found.label, number: idNumber(found.id), values };
     },
     page: (id) => shownLabel(scope.briefing.pages.find((page) => page.id === id)?.label),
-    subMap: (id) => shownLabel(subMapName(meta(), id, language, words.rules.slots.subMapApart)),
+    subMap: (id) => shownLabel(subMapName(map.meta, id, language, words.rules.slots.subMapApart)),
     text(id) {
       const typed = typedText(id);
       return typed === undefined ? undefined : shownMapText(typed, { lineBreaks: true });

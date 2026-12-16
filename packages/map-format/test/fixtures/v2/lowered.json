@@ -6015,6 +6015,629 @@
             },
             {
               "active": false,
+              "debugName": "numbers read from the map",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "counter": 0,
+                      "kind": "counter"
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "soldiers",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "civilians",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "good": {
+                        "name": "axe",
+                        "ref": "name"
+                      },
+                      "kind": "goods",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "houseType": {
+                        "name": "hall",
+                        "ref": "name"
+                      },
+                      "kind": "buildings",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "vehicles",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "vehicleType": {
+                        "name": "barrow",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "animals",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "group": 1,
+                      "groupKind": "people",
+                      "kind": "group"
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 0,
+                        "hy": 0
+                      },
+                      "range": 0,
+                      "wholeMap": true
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "animals",
+                      "player": 20,
+                      "point": {
+                        "hx": 0,
+                        "hy": 0
+                      },
+                      "range": 0,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": true
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "group": 3,
+                      "groupKind": "vehicles",
+                      "kind": "group"
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "group": 2,
+                      "groupKind": "buildings",
+                      "kind": "group"
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "counter": 0,
+                      "kind": "counter"
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "kind": "soldiers",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "kind": "civilians",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "good": {
+                        "name": "axe",
+                        "ref": "name"
+                      },
+                      "kind": "goods",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "houseType": {
+                        "name": "hall",
+                        "ref": "name"
+                      },
+                      "kind": "buildings",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "kind": "vehicles",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "vehicleType": {
+                        "name": "barrow",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "kind": "animals",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "group": 1,
+                      "groupKind": "people",
+                      "kind": "group"
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "counter": 1,
+                  "live": {
+                    "value": {
+                      "counter": 0,
+                      "kind": "counter"
+                    }
+                  },
+                  "opcode": "SetCounter",
+                  "value": 0
+                },
+                {
+                  "amount": 0,
+                  "counter": 1,
+                  "live": {
+                    "amount": {
+                      "kind": "soldiers",
+                      "player": 0,
+                      "point": {
+                        "hx": 0,
+                        "hy": 0
+                      },
+                      "range": 0,
+                      "wholeMap": true
+                    }
+                  },
+                  "opcode": "AddToCounter"
+                },
+                {
+                  "amount": 0,
+                  "flag": true,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "counter": 0,
+                      "kind": "counter"
+                    }
+                  },
+                  "opcode": "AddGoodsToMapArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                }
+              ],
+              "successfullIf": 1,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "counterIs",
               "descriptionCounter": 0,
               "descriptionStringId": 1,
@@ -6085,7 +6708,7 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 139,
+                  "missionIndex": 140,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -9669,6 +10292,252 @@
                 {
                   "comparison": "atLeast",
                   "counter": 0,
+                  "live": {
+                    "value": {
+                      "counter": 0,
+                      "kind": "counter"
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "soldiers",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "civilians",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "good": {
+                        "name": "axe",
+                        "ref": "name"
+                      },
+                      "kind": "goods",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "houseType": {
+                        "name": "hall",
+                        "ref": "name"
+                      },
+                      "kind": "buildings",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "vehicles",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "vehicleType": {
+                        "name": "barrow",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "animals",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "group": 1,
+                      "groupKind": "people",
+                      "kind": "group"
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 0,
+                        "hy": 0
+                      },
+                      "range": 0,
+                      "wholeMap": true
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "animals",
+                      "player": 20,
+                      "point": {
+                        "hx": 0,
+                        "hy": 0
+                      },
+                      "range": 0,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": true
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "group": 3,
+                      "groupKind": "vehicles",
+                      "kind": "group"
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "group": 2,
+                      "groupKind": "buildings",
+                      "kind": "group"
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
                   "negated": true,
                   "opcode": "CounterIs",
                   "value": 3
@@ -10634,7 +11503,7 @@
         }
       }
     },
-    "verdict": ["references.emptyField"]
+    "verdict": ["references.emptyField", "references.dangling"]
   },
   "pale_fjord": {
     "main": {

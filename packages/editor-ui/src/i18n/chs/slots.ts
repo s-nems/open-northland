@@ -6,6 +6,8 @@ export const slots = {
   empty: '这里还没有内容。',
   noMatch: '没有匹配的结果。',
   shownOf: '显示 {count} 项中的 {shown} 项。继续输入以缩小列表。',
+  namedValues: '计数器的命名值',
+  numberSources: '或取自游戏的数值，在规则运行时读取',
   leaveOut: '从句子中去掉这一部分',
   controls: { human: '人类', computer: '电脑', none: '已关闭' },
   noSeats: '地图还没有玩家。',

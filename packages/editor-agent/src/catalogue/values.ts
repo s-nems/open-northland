@@ -27,6 +27,7 @@ import {
   type LineValue,
   MAX_FISH_PER_SWARM,
   NEUTRAL_TINT_COLOUR,
+  NUMBER_SOURCE_FIELDS,
   SHARE_WHOLE_PCT,
   UNTAGGED_GROUPS,
   WEATHER_DENSITY_MAX,
@@ -56,6 +57,13 @@ const NEW_GROUP = (kind: GroupKind) =>
   `${groupId(kind)} that receives what the line makes or regroups, or "none": no group, taken out of any`;
 const KEEP = '; or "keep": they keep the groups they have';
 const choices = (options: readonly string[]) => options.map((option) => JSON.stringify(option)).join(', ');
+
+/** The numbers a line may read from the running map, each as its kind is written. */
+const SOURCE_FORMS = `a number read from the map when the line is judged or run: ${Object.entries(
+  NUMBER_SOURCE_FIELDS,
+)
+  .map(([kind, fields]) => `{"kind": "${kind}", ${fields.map(({ name }) => `"${name}"`).join(', ')}}`)
+  .join(', ')}`;
 
 /** What a field of each value type takes, as the legend explains it to the agent. */
 export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
@@ -101,8 +109,9 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
     'a group of a kind its field lists, group(people|vehicles) taking "gp<n>" or "gv<n>", or that kind\'s untagged form ("untaggedPeople"); the kind picks what the line does',
   rule: 'a rule id "r<n>"',
   rules: 'a list of rule ids ["r<n>", ...], each once',
-  counter: 'a counter id "ct<n>" of the script\'s counters',
-  counterValue: 'a whole number of either sign, 32-bit',
+  counter:
+    'a counter id "ct<n>" of the script\'s counters, or "sc<n>" of the shared counters the main map declares and every sub-map reads and writes',
+  counterValue: `a whole number of either sign, 32-bit, or ${SOURCE_FORMS}`,
   counterComparison: `${choices(LINE_CHOICES.counterComparison)}: the counter is at least, at most or exactly the value`,
   chance: `a chance in percent 1..${CHANCE_MAX_PCT}, drawn anew at each judging`,
   healthShare: `a share of a unit's full hit points in percent 1..${HEALTH_SHARE_MAX_PCT}`,
@@ -125,6 +134,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   flag: 'true or false',
   integer: 'a whole number of either sign',
   count: 'a whole number, 0 or more',
+  sourcedCount: `a whole number, 0 or more, or ${SOURCE_FORMS}; below zero counts as none`,
   atLeastOne: 'a whole number, 1 or more',
   limit: 'a whole number 1 or more, or "all"',
   weather: choices(LINE_CHOICES.weather),

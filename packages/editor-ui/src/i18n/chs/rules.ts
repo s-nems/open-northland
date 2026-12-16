@@ -1026,6 +1026,25 @@ export const rules = {
     },
     short: { none: '均不成立：{conditions}', notSo: '不成立：{conditions}' },
     joiners: { and: '，并且', or: '，或者', list: '；', next: '；然后' },
+    sources: {
+      counter: { name: '计数器的值', as: '计数器的值', reads: '{source} {counter}' },
+      people: { name: '玩家的人数', as: '人数', reads: '玩家 {seat} 的{source}（{area}）' },
+      soldiers: { name: '玩家的士兵数', as: '士兵数', reads: '玩家 {seat} 的{source}（{area}）' },
+      civilians: { name: '玩家的平民数', as: '平民数', reads: '玩家 {seat} 的{source}（{area}）' },
+      goods: { name: '玩家的货物数量', as: '数量', reads: '玩家 {seat} 的 {good} {source}（{area}）' },
+      buildings: {
+        name: '玩家的建筑数量',
+        as: '建筑数量',
+        reads: '玩家 {seat} 的 {houseType} {source}（{area}）',
+      },
+      vehicles: {
+        name: '玩家的载具数量',
+        as: '载具数量',
+        reads: '玩家 {seat} 的 {vehicleType} {source}（{area}）',
+      },
+      animals: { name: '动物数量', as: '动物数量', reads: '玩家 {seat} 的 {species} {source}（{area}）' },
+      group: { name: '群组的成员数', as: '成员数', reads: '群组 {group} 的{source}' },
+    },
     equipment: { part: '[，装备：{equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: '只触发一次。',
@@ -1063,6 +1082,7 @@ export const rules = {
       tint: '{colour}',
       noTint: '无，地面本来的颜色',
       emptyChest: '无（空箱子）',
+      wholeMap: '整张地图',
       everywhere: '各处',
       mapMusic: '地图自己的音乐',
       campaignMap: '{mission}（战役 {campaign}）',

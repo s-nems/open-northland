@@ -370,7 +370,14 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
       const stored = { ...STORED_NAMES, people: peopleIndex(content.people) };
       for (const map of maps) {
         const scope = { script: map.script, texts: map.texts, briefing: { pages: [] } as never };
-        const names = mapNames(scope, () => map.meta, scriptIndex(scope), stored, 'pol', words);
+        const names = mapNames(
+          scope,
+          { meta: map.meta, main: scope },
+          scriptIndex(scope),
+          stored,
+          'pol',
+          words,
+        );
         const context: SentenceContext = {
           vocabulary: words.rules.vocabulary,
           names,

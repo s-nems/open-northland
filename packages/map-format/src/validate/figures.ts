@@ -1,13 +1,7 @@
 import type { Figure } from '@open-northland/data';
 import type { ComputerSeat } from '../script/computer.js';
 import type { Ban, Paper, ScriptDocument, Unit } from '../script/document.js';
-import {
-  type ActionLine,
-  type ConditionLine,
-  type LineField,
-  SEAT_VALUES,
-  storedIn,
-} from '../script/lines.js';
+import { type FieldHolder, type LineField, SEAT_VALUES, storedIn } from '../script/lines.js';
 import type { FindingPath } from './findings.js';
 import { forEachRuleLine } from './lines.js';
 
@@ -59,7 +53,7 @@ export function unitFigure(unit: Unit, path: FindingPath): ScriptFigure | undefi
 
 /** The figures and identities a line of `fields` holds; an unfilled field holds none. */
 export function lineFigures(
-  line: ConditionLine | ActionLine,
+  line: FieldHolder,
   fields: readonly LineField[],
   path: FindingPath,
 ): ScriptFigure[] {

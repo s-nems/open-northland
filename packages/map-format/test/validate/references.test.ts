@@ -389,6 +389,33 @@ describe('the references of counters and lists of rules', () => {
     ]);
   });
 
+  it('refuses what a number read from the map names and the map lacks, and one left unfilled', () => {
+    const line = (value: object) => ({ kind: 'setCounter', counter: 'ct1', value });
+    const lines = refusalsOf(
+      draft({
+        script: scriptWithRules(
+          [
+            rule(
+              'r1',
+              [],
+              [
+                line({ kind: 'counter', counter: 'ct2' }),
+                line({ kind: 'people', seat: 0, area: 'a9' }),
+                line({ kind: 'group', group: null }),
+              ],
+            ),
+          ],
+          { counters },
+        ),
+      }),
+    );
+    expect(lines).toEqual([
+      'references.dangling @ script folders.0.rules.0.actions.0.value.counter',
+      'references.dangling @ script folders.0.rules.0.actions.1.value.area',
+      'references.emptyField @ script folders.0.rules.0.actions.2.value.group',
+    ]);
+  });
+
   it("finds the counters the main script shares from every script, and a script's own from it alone", () => {
     const adding = (counter: string) => [rule('r1', [], [{ kind: 'addToCounter', counter, amount: 1 }])];
     const refused = (counter: string) =>

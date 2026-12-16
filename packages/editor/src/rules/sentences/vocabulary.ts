@@ -1,5 +1,5 @@
 import type { ScriptEffect, UiControl } from '@open-northland/data';
-import type { ANIMAL_TRAITS, CHEST_CONTENTS } from '@open-northland/map-format';
+import type { ANIMAL_TRAITS, CHEST_CONTENTS, NumberSourceKind } from '@open-northland/map-format';
 import type {
   ActionKind,
   ConditionKind,
@@ -91,6 +91,12 @@ export interface RuleVocabulary {
     /** Between actions, which run in order. */
     readonly next: string;
   };
+  /** A number read from the map, by its kind: its `name` as a picker lists it; the words it reads `as` in
+   *  the place of a number, after „ustaw licznik na” as well as after „co najmniej”; and how it `reads`
+   *  with its fields, `{source}` standing for `as`. */
+  readonly sources: {
+    readonly [K in NumberSourceKind]: { readonly name: string; readonly as: string; readonly reads: string };
+  };
   /** What the equip lines folded into a line that gives people hand out, read after its words. */
   readonly equipment: {
     /** `[...]` around `{equipment}`, the goods, shown while the line has any. */
@@ -155,6 +161,8 @@ export interface RuleVocabulary {
     readonly noTint: string;
     /** A chest's contents type that hands out nothing. */
     readonly emptyChest: string;
+    /** The whole map, in the place of an area a source counts in. */
+    readonly wholeMap: string;
     /** A sound that has no place: it sounds alike wherever the view stands. */
     readonly everywhere: string;
     /** The music the map or sub-map lists, which a line plays again. */

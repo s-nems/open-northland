@@ -25,6 +25,7 @@ import { missionHouses, missionVehicles } from '../targets.js';
 /** Put the amount into every house carrying the id that has a slot for the good, up to the slot's
  *  capacity; what does not fit is lost. */
 export function addGoodsToHouses(pass: MissionPass, id: number, good: number, amount: number): void {
+  if (amount <= 0) return; // a counter may hold less than none
   const { world, ctx } = pass;
   for (const e of missionHouses(world, id))
     addStock(world, e, good, Math.min(amount, roomFor(world, ctx, e, good)));
@@ -33,6 +34,7 @@ export function addGoodsToHouses(pass: MissionPass, id: number, good: number, am
 /** Book, stow and ask for the amount in every vehicle carrying the id that can hold the good; the
  *  three writes each clamp to the type's budget. */
 export function addGoodsToVehicles(pass: MissionPass, id: number, good: number, amount: number): void {
+  if (amount <= 0) return;
   const { world, ctx } = pass;
   for (const e of missionVehicles(world, id)) addGoodsToVehicle(world, e, ctx.content, good, amount);
 }

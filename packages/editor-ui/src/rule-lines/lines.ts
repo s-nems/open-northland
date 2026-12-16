@@ -124,7 +124,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       toggles: [],
       marks: [],
       leads: pageFields(line, GOAL_FIELDS[line.kind], context),
-      seat: (field) => seatIn(line, 'conditions', field),
+      seat: (field) => seatIn(line, field),
       stored: (field) => storedIn(line, field),
     };
   });
@@ -184,7 +184,7 @@ export function actionLines(
       toggles: [],
       marks,
       leads: pageFields(line, RESULT_FIELDS[line.kind], context),
-      seat: (field) => seatIn(line, 'actions', field),
+      seat: (field) => seatIn(line, field),
       stored: (field) => storedIn(line, field),
     };
   });
