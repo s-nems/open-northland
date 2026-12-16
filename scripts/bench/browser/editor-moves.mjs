@@ -140,10 +140,17 @@ async function measureDrag({ page, cdp }, name, types, drive, { idleAfter = fals
   await armDrag(page, types);
   const gcTrace = await startGcTrace(cdp);
   const busyAtStart = await taskSeconds(cdp);
-  await drive();
-  const probe = await endDrag(page);
-  const busyMs = ((await taskSeconds(cdp)) - busyAtStart) * MS_PER_SECOND;
-  const gc = await gcTrace.stop();
+  let probe;
+  let busyMs;
+  let gc;
+  try {
+    await drive();
+    probe = await endDrag(page);
+    busyMs = ((await taskSeconds(cdp)) - busyAtStart) * MS_PER_SECOND;
+  } finally {
+    // A drag that throws must not leave the trace running under the next group's.
+    gc = await gcTrace.stop();
+  }
   const toIdleMs = idleAfter ? await untilIdle(page) : null;
   const summary = dragSummary({ ...probe, busyMs, toIdleMs });
   return {
