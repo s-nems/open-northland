@@ -1,3 +1,6 @@
+import { messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
+import { formatSearch } from '@open-northland/platform/url-params';
 import {
   type ExportSaveOptions,
   parseSaveGame,
@@ -6,12 +9,9 @@ import {
   type SubMissionTransition,
   serializeSaveGame,
 } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import { replaySearch } from '../../game/match/session-url.js';
 import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
-import { messages } from '../../i18n/index.js';
-import { formatSearch } from '../../platform/url-params.js';
 import type { SessionHost } from '../../session/index.js';
 import { compressSaveText } from '../../session/save-files/codec.js';
 import { editorReturnOf, withEditorReturn, withoutEditorReturn } from '../address/editor-address.js';

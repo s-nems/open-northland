@@ -1,12 +1,11 @@
+import { DiagLog, diag } from '@open-northland/platform/log';
 import { HashTrace, parseCommandLog, stepReplaying } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   buildDiagnosticsBundle,
   DIAGNOSTICS_BUNDLE_KIND,
   DIAGNOSTICS_BUNDLE_VERSION,
-  DiagLog,
   type DiagnosticsBundle,
-  diag,
   HASH_TRACE_EVERY_TICKS,
   INVARIANT_CHECK_EVERY_TICKS,
   recordTickDiagnostics,

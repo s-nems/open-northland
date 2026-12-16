@@ -3,10 +3,10 @@
  * named by `entry` and `worldId` reproduces the session up to `tick`.
  */
 import type { ReportUpload } from '@open-northland/data';
+import { type DiagEntry, type DiagLog, diag } from '@open-northland/platform/log';
 import type { LoggedCommand } from '@open-northland/sim';
 import { WORKER_STALL_TIMEOUT_MS } from './capture/watchdog/stall-watch.js';
 import { downloadJsonFile } from './download.js';
-import { type DiagEntry, type DiagLog, diag } from './log.js';
 import { currentDiagGameSession, type DiagGameSession, type DiagNetReport } from './session.js';
 import { recordedTraceEvents, type TraceEvent } from './trace.js';
 

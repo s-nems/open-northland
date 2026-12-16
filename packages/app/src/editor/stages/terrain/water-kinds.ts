@@ -1,4 +1,4 @@
-import { element, write } from '../../../hud/dom/parts/dom.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { walkStripWithArrows } from '../../controls/walk.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';

@@ -1,7 +1,7 @@
 import type { AssetId, Language } from '@open-northland/data';
 import type { MoveTarget } from '@open-northland/editor/texts';
 import type { PageView } from '@open-northland/map-format';
-import { element, setChildren, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import { element, setChildren, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import type { FileWordsContext } from '../../files/words.js';
 import type { CellMode, CellPart } from './cell.js';

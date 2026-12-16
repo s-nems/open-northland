@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
+import { createHudPlane } from '@open-northland/ui/root';
 import { loadStandaloneKnowledge, type StandaloneKnowledge } from '../../hud/dom/knowledge/standalone.js';
-import { createHudPlane } from '../../hud/dom/root.js';
-import { messages } from '../../i18n/index.js';
 import { node } from './dom.js';
 import { menuHudScale } from './hud-scale.js';
 import type { MenuScreen, MountedScreen } from './model.js';

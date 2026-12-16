@@ -1,9 +1,9 @@
+import { setActiveLocale } from '@open-northland/i18n';
 import type { HerdWait } from '@open-northland/sim';
 import { afterEach, expect, it } from 'vitest';
 import { GOOD_FLOUR, GOOD_SHEEP, GOOD_WATER } from '../../../../src/catalog/ids/index.js';
 import { goodLabel } from '../../../../src/hud/details-panel/model/context.js';
 import { workStatusDetail } from '../../../../src/hud/details-panel/model/work-status.js';
-import { setActiveLocale } from '../../../../src/i18n/index.js';
 import { sandboxCtx } from '../../../support/sandbox.js';
 
 afterEach(() => setActiveLocale('pol'));

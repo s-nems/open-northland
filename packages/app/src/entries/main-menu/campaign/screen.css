@@ -1,4 +1,4 @@
-@import "../../../hud/dom/theme.css";
+@import "@open-northland/ui/theme.css";
 
 /* The Campaign tab of New Game in the reworked look of the multiplayer and catalogue screens
    (network.css): HUD tokens, the bronze primary and deep-green bronze-ruled panels. It fills the

@@ -1,7 +1,7 @@
+import { formatMessage, type Messages, messages } from '@open-northland/i18n';
 import type { SpeedBarLook } from '../hud/dom/system/bar.js';
 import { formatRoomSpeed } from '../hud/network/text.js';
 import { presetAtOrBelow, UNLIMITED_GAME_SPEED } from '../hud/tool-panel/game-speed.js';
-import { formatMessage, type Messages, messages } from '../i18n/index.js';
 
 /** The delivered speed averages a second or less, good to about a tenth; more digits would overstate it. */
 const TENTHS = 10;

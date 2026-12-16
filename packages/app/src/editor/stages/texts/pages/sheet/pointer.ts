@@ -1,4 +1,4 @@
-import { element, setAttribute, setHidden, setTip } from '../../../../../hud/dom/parts/dom.js';
+import { element, setAttribute, setHidden, setTip } from '@open-northland/ui/parts/dom';
 import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
 import { keyIn, type Parts, type SheetParts } from './parts.js';
 import type { RowSelection } from './selection.js';

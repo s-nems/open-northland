@@ -1,13 +1,5 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import type {
-  BuildingPanelModel,
-  BuildingStaffModel,
-  PersonLook,
-  StaffGroup,
-  StaffPerson,
-} from '../../details-panel/model/index.js';
-import { createCardLink } from '../hover-card.js';
-import { FIGURE } from '../icons.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { FIGURE } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -18,9 +10,17 @@ import {
   setHidden,
   setTip,
   write,
-} from '../parts/dom.js';
-import { createFigureWell, type FigureWell, showInWell } from '../parts/figure-well.js';
-import { createSection } from '../parts/section.js';
+} from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
+import type {
+  BuildingPanelModel,
+  BuildingStaffModel,
+  PersonLook,
+  StaffGroup,
+  StaffPerson,
+} from '../../details-panel/model/index.js';
+import { createFigureWell, type FigureWell, showInWell } from '../figure-well.js';
+import { createCardLink } from '../hover-card.js';
 import type { BuildingPanelDeps } from './actions.js';
 
 /** The wells a group shows before the rest reads as "+N": two rows beside a label. */

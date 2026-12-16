@@ -1,7 +1,8 @@
+import { messages } from '@open-northland/i18n';
+import { socketWearTone } from '@open-northland/ui/parts/socket';
 import { describe, expect, it } from 'vitest';
 import type { EquipRow, SettlerPanelModel } from '../../../../src/hud/details-panel/model/index.js';
 import { PRODUCTION_UNLIMITED } from '../../../../src/hud/details-panel/model/index.js';
-import { socketWearTone } from '../../../../src/hud/dom/parts/socket.js';
 import { equipmentSockets } from '../../../../src/hud/dom/settler-panel/equipment.js';
 import { settlerHead } from '../../../../src/hud/dom/settler-panel/head.js';
 import { needTooltip } from '../../../../src/hud/dom/settler-panel/needs.js';
@@ -22,7 +23,6 @@ import {
   vehicleValue,
 } from '../../../../src/hud/dom/settler-panel/work.js';
 import type { ResidentRow } from '../../../../src/hud/tool-panel/residents/rows.js';
-import { messages } from '../../../../src/i18n/index.js';
 
 const SMITH = 13;
 const BAKER = 20;

@@ -17,6 +17,7 @@ import {
   type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { addPage } from '@open-northland/editor/texts';
+import { formatMessage } from '@open-northland/i18n';
 import {
   type Group,
   idNumber,
@@ -27,8 +28,7 @@ import {
   type TributeId,
   untaggedKind,
 } from '@open-northland/map-format';
-import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
 import type { SlotEditing } from '../../../rule-lines/editing.js';

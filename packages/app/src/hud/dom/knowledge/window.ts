@@ -1,7 +1,7 @@
-import { diag } from '../../../diag/index.js';
-import type { ScreenSize } from '../../nav-beam.js';
+import { diag } from '@open-northland/platform/log';
+import type { ScreenSize } from '@open-northland/ui/layout/nav-beam';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
-import { centralWindowPlacer, createHudWindow } from '../window.js';
 import type { KnowledgeTarget, KnowledgeView } from './context.js';
 
 /** Largest size that still leaves the game in view, design px. */

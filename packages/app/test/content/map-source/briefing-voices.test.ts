@@ -2,10 +2,10 @@ import type { NarrationCue, NarrationState } from '@open-northland/audio';
 import type { AssetId, Language } from '@open-northland/data';
 import type { BriefingDocument } from '@open-northland/map-format';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { diag } from '@open-northland/platform/log';
 import { describe, expect, it, vi } from 'vitest';
 import { briefingVoicePlayer, mapBriefingVoices } from '../../../src/content/map-source/briefing-voices.js';
 import { mapFileSource } from '../../../src/content/map-source/sources.js';
-import { diag } from '../../../src/diag/log.js';
 
 const FINGERPRINT = '0'.repeat(64);
 const RECORDING = 'aaaaaaaaaaaaaaaa';

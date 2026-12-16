@@ -1,4 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import {
   type DecodedTerrain,
   type LoweredScript,
@@ -19,8 +20,7 @@ import {
   type TextDocuments,
   type TextsDocument,
 } from '@open-northland/map-format';
-import { diag } from '../../diag/index.js';
-import { messages } from '../../i18n/index.js';
+import { diag } from '@open-northland/platform/log';
 import { loadIr } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
 import { type ContentFetch, contentFetch } from '../url.js';

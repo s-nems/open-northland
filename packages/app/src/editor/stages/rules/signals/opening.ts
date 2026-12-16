@@ -7,8 +7,9 @@ import {
   type ThingLine,
   type TributeOpening,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -17,11 +18,10 @@ import {
   setTip,
   setValue,
   write,
-} from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+} from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, NOTE_CLASS, noteLine } from '../../../controls/note.js';
 import type { TributeGoodChoice } from '../../../reading/choices.js';

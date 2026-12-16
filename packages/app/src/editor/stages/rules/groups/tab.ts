@@ -11,10 +11,10 @@ import {
   type ThingLine,
 } from '@open-northland/editor/rules';
 import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import { type Group, idNumber, type ScriptDocument, type Unit } from '@open-northland/map-format';
-import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { type GuardedMap, membersByGroup, type RuleMarks } from '../../../marks/rule-marks.js';
 import { shownLabel } from '../../../reading/names.js';
 import type { RuleReading } from '../../../reading/reading.js';

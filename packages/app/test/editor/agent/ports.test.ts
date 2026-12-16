@@ -2,6 +2,7 @@ import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import { createAgentSession } from '@open-northland/editor-agent/session';
 import { callTool } from '@open-northland/editor-agent/tools';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import { groundTable } from '@open-northland/map-format';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTENT_NAMES, openedFixture } from '../../../../editor/test/fixtures/map.js';
@@ -12,7 +13,6 @@ import { agentMapPort, agentPortsOf } from '../../../src/editor/agent/ports.js';
 import type { MapProblems } from '../../../src/editor/check/problems.js';
 import { editorMessages } from '../../../src/i18n/editor/eng/index.js';
 import { editorText } from '../../../src/i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../src/i18n/index.js';
 import { FIXTURE_EDITOR_CHECKS, fixtureProblems } from '../support/map-check.js';
 
 const opened: MapProblems[] = [];

@@ -1,11 +1,11 @@
 import type { UiCue } from '@open-northland/audio';
+import { messages } from '@open-northland/i18n';
 import { type RememberedMarkers, tileToScreenX, tileToScreenY } from '@open-northland/render';
 import type { FogView, WorldSnapshot } from '@open-northland/sim';
-import { messages } from '../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { contains } from '@open-northland/ui/layout/geometry';
+import { button, element, setColourVar, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { NationEmblemPainter } from '../dom/diplomacy-window/emblems.js';
-import { GLYPH } from '../dom/icons.js';
-import { button, element, setColourVar, setHidden, write } from '../dom/parts/dom.js';
-import { contains } from '../geometry.js';
 import type { MinimapHandle } from '../minimap/index.js';
 import { visibleMinimapRect, worldToMinimap } from '../minimap/model.js';
 import { createNationPlaque, type DiplomacyMapNation, type NationPlaque } from './labels.js';

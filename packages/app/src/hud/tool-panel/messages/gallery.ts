@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import { type DiplomacyState, entityById, type Paper, type WorldSnapshot } from '@open-northland/sim';
 import {
   actorsOf,
@@ -10,7 +11,6 @@ import {
   type SnapshotEntity,
   settlerJobType,
 } from '../../../game/snapshot/index.js';
-import { messages } from '../../../i18n/index.js';
 import { raiseGiveSwitchReminder } from './assistant-reminders.js';
 import type { MetSeat } from './from-diplomacy.js';
 import { type BuildingTrades, isPerson, raiseFight, raiseUnlocks } from './from-events.js';

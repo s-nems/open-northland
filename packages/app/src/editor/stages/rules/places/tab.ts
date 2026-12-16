@@ -10,10 +10,10 @@ import {
   type ScriptIndex,
   type ThingLine,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { Place, ScriptDocument } from '@open-northland/map-format';
-import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import { shownLabel } from '../../../reading/names.js';

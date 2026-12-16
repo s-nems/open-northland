@@ -1,10 +1,10 @@
 import type { AssetId, Language } from '@open-northland/data';
 import type { MoveTarget } from '@open-northland/editor/texts';
+import { formatMessage } from '@open-northland/i18n';
 import type { PageView } from '@open-northland/map-format';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { figureBox } from '../../../../../hud/dom/mission-book/markup.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
 import { createShowOnMap } from '../../../../shell/map/show-on-map.js';
 import { createFileSlot, type FileSlot } from '../../files/slot.js';

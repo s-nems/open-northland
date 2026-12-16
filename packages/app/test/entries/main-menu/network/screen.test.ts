@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   type HallChatLine,
@@ -14,7 +16,6 @@ import {
   type NetworkScreenServices,
   networkScreen,
 } from '../../../../src/entries/main-menu/network/index.js';
-import { messages } from '../../../../src/i18n/index.js';
 import type { ConnectionEvent, NetworkConnection } from '../../../../src/net/connection.js';
 import * as storeBrowser from '../../../../src/view/runtime/save-load/store-browser.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';

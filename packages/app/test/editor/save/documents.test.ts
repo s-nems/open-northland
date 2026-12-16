@@ -7,9 +7,9 @@ import {
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
 } from '@open-northland/map-format';
+import { diag } from '@open-northland/platform/log';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, HEIGHT, MAP_ID, storedFiles, WIDTH } from '../../../../editor/test/fixtures/map.js';
-import { diag } from '../../../src/diag/index.js';
 import { loadMapDocuments as loadServed } from '../../../src/editor/save/documents.js';
 import { pngHeaded } from '../../support/png-head.js';
 

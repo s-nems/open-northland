@@ -1,6 +1,6 @@
+import { DiagLog } from '@open-northland/platform/log';
 import { describe, expect, it } from 'vitest';
 import { SLOW_AUDIO_CONTEXT_MS, timedAudioContext } from '../../src/diag/audio-context.js';
-import { DiagLog } from '../../src/diag/index.js';
 
 const SAMPLE_RATE = 48_000;
 const BASE_LATENCY_S = 0.01;

@@ -1,7 +1,7 @@
 import type { LoweredMapScript } from '@open-northland/data';
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { seatNameMap } from '../../../src/game/match/seat-names.js';
-import { currentLocale, setActiveLocale } from '../../../src/i18n/index.js';
 
 const SCRIPT = {
   players: [

@@ -1,5 +1,5 @@
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
 import type { Point } from './geometry.js';
 import { drawing, FIGURE_WIDTH, line, number, shape, text } from './svg.js';
 

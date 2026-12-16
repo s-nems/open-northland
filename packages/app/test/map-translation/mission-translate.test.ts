@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import type { Language } from '@open-northland/data';
+import type { Locale } from '@open-northland/i18n';
 import type { MissionStatus } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MissionPage, MissionReader } from '../../src/game/map/mission-brief.js';
 import { missionReader } from '../../src/game/map/mission-brief.js';
-import type { Locale } from '../../src/i18n/index.js';
 import {
   createMissionTranslator,
   type MissionTranslator,

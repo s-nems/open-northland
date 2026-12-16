@@ -1,6 +1,6 @@
 import type { Language } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
 import type { SheetView } from './rows.js';
 import type { ActiveRow } from './sheet.js';
 import type { ColourChoice, StyleChoice, ToolbarView } from './toolbar.js';

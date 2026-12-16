@@ -7,7 +7,7 @@ import {
   type ShortForm,
 } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
-import { element, setStyleVar } from '../../../../hud/dom/parts/dom.js';
+import { element, setStyleVar } from '@open-northland/ui/parts/dom';
 import type { RuleRowView } from '../../../reading/reading.js';
 import { createArrowLayer } from './arrows.js';
 import { createBoardPlace } from './board-place.js';

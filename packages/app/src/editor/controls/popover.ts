@@ -1,4 +1,4 @@
-import { element, setAttribute } from '../../hud/dom/parts/dom.js';
+import { element, setAttribute } from '@open-northland/ui/parts/dom';
 
 /** Design px between a popover and its control, and between a popover and the frame's edge. */
 const ANCHOR_GAP = 4;

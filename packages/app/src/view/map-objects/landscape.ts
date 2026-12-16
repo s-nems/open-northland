@@ -1,4 +1,5 @@
 import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { ElevationField, GroundWave, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadAmbientCreatures } from '../../content/animal-gfx/index.js';
@@ -13,7 +14,6 @@ import {
   mapObjectLoader,
   mapObjectLoaders,
 } from '../../content/object-gfx/objects.js';
-import { diag } from '../../diag/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 
 /** The map's landscape as the renderer took it. */

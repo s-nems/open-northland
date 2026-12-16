@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import type { SettlerCharacter, SettlerCharacterSet } from '@open-northland/render';
 import { ANIMAL_EXTRA_ANIMATIONS } from '../../catalog/animal-animation-extras.js';
 import {
@@ -6,7 +7,6 @@ import {
   ANIMAL_SHADOW_STEM,
   animalBodyStem,
 } from '../../catalog/animal-roster.js';
-import { diag } from '../../diag/index.js';
 import { sequencesFor } from '../ir/joins.js';
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';

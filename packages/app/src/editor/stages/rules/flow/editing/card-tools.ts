@@ -1,6 +1,6 @@
 import type { RuleId } from '@open-northland/map-format';
-import { button, element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
-import type { Rect } from '../../../../../hud/geometry.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { LEFT_BUTTON } from '../../../../controls/pointer-buttons.js';
 

@@ -1,8 +1,8 @@
 import { machineSeatsOf, type ReplayDriver } from '@open-northland/lockstep';
+import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { exportSaveGame, type Simulation, serializeSaveGame } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { benchSession } from '../../bench/map-world.js';
-import { CLIENT_BUILD, GAME_VERSION } from '../../src/build-version.js';
 import { contentLobbyFingerprint } from '../../src/content/lobby-identity.js';
 import { buildMapWorkerWorld, type MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
 import type { MapWorldInputs } from '../../src/game/world/map-world-inputs.js';

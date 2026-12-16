@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HypertextBook } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { BriefingDocument, briefingVoices } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { GuiStrings } from '../../../src/content/gui/gfx.js';
 import { originalNameOverlay } from '../../../src/content/gui/original-names.js';
 import { briefingPage } from '../../../src/game/map/mission-brief.js';
-import { messages } from '../../../src/i18n/index.js';
 import { contentDir, hasRealIr, loadContentUnderTest } from '../helpers.js';
 
 function readJson(path: string): unknown {

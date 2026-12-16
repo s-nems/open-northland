@@ -1,6 +1,5 @@
-import { formatMessage, messages } from '../../i18n/index.js';
-import type { PalisadePanelModel, UnitPanelModel } from '../details-panel/model/index.js';
-import { GLYPH } from './icons.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -10,11 +9,12 @@ import {
   setHidden,
   setTip,
   write,
-} from './parts/dom.js';
-import { createMeterRow } from './parts/meter-row.js';
-import { createSection } from './parts/section.js';
-import { createSwitch } from './parts/switch.js';
-import type { TipChip } from './parts/tip-layer.js';
+} from '@open-northland/ui/parts/dom';
+import { createMeterRow } from '@open-northland/ui/parts/meter-row';
+import { createSection } from '@open-northland/ui/parts/section';
+import { createSwitch } from '@open-northland/ui/parts/switch';
+import type { TipChip } from '@open-northland/ui/parts/tip-layer';
+import type { PalisadePanelModel, UnitPanelModel } from '../details-panel/model/index.js';
 import { createSelectionPanel } from './selection-panel.js';
 
 type GateMode = 'open' | 'closed' | 'automatic';

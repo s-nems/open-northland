@@ -1,8 +1,9 @@
 import type { ReportThread } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import { reportError } from '../../diag/capture/report-error.js';
-import { diag, dismissCrashBanner, showCrashBanner } from '../../diag/index.js';
+import { dismissCrashBanner, showCrashBanner } from '../../diag/index.js';
 import { reportProblem } from '../../diag/report/problem.js';
-import { formatMessage, messages } from '../../i18n/index.js';
 import type { WorkerReports } from '../../session/worker/worker-session.js';
 
 const MS_PER_SECOND = 1000;

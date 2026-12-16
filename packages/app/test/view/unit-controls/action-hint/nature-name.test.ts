@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { natureName, natureTargetOf } from '../../../../src/view/unit-controls/action-hint/nature-name.js';
 import type { PointHits } from '../../../../src/view/unit-controls/unit-targets.js';
 import { snapshotOf } from '../../../support/snapshot.js';

@@ -12,7 +12,7 @@ vi.mock('../../../../src/content/gui/personal-names.js', () => ({
   installPersonalNames: async () => undefined,
 }));
 
-import { messages } from '../../../../src/i18n/index.js';
+import { messages } from '@open-northland/i18n';
 import {
   CONTENT_HALTED,
   loadLocalizedRealContentOrHalt,

@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import type { PlanCard } from '@open-northland/editor/rules';
 import type { ConditionRef } from '@open-northland/map-format';
-import type { Rect } from '../../../../../hud/geometry.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import {
   type ArrowEnds,
   cardRect,

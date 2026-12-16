@@ -9,7 +9,7 @@ import type {
   RoomDefaults,
 } from '@open-northland/data';
 import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
-import { compareLabels, currentLocale } from '../../i18n/index.js';
+import { compareLabels, currentLocale } from '@open-northland/i18n';
 import { type LocalizedMapString, localizedMapText, localizedMapTextWithLang } from '../map/strings.js';
 import { tutorialStepOf } from '../map/tutorial.js';
 import { contentUrl } from '../url.js';

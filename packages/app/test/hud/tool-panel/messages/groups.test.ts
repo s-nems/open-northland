@@ -1,3 +1,6 @@
+import { messages } from '@open-northland/i18n';
+import { en } from '@open-northland/i18n/en';
+import { pl } from '@open-northland/i18n/pl';
 import { describe, expect, it } from 'vitest';
 import { createMessageFeed } from '../../../../src/hud/tool-panel/messages/feed.js';
 import {
@@ -17,9 +20,6 @@ import {
   type UserMessage,
   type UserMessageType,
 } from '../../../../src/hud/tool-panel/messages/types.js';
-import { en } from '../../../../src/i18n/en.js';
-import { messages } from '../../../../src/i18n/index.js';
-import { pl } from '../../../../src/i18n/pl.js';
 
 const { hungry, starving, willDie, nothingToDo, workplaceNotFound, tired, houseFinished } = USER_MESSAGE_TYPE;
 const TICK = 100;

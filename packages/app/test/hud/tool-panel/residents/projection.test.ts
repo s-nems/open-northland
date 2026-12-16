@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import type { EntitySnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -35,7 +36,6 @@ import {
   residentRows,
 } from '../../../../src/hud/tool-panel/residents/projection.js';
 import type { ResidentRow } from '../../../../src/hud/tool-panel/residents/rows.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';
 import { buildingEntity, sandboxCtx, snapshotOf } from '../../../support/sandbox.js';

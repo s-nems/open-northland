@@ -410,7 +410,7 @@
   opacity: 0.45;
 }
 
-/* A popover the dropdown places beside its button (hud/dom/parts/dropdown.ts). */
+/* A popover the dropdown places beside its button (parts/dropdown.ts in @open-northland/ui). */
 .main-menu__dropdown-list {
   position: fixed;
   inset: auto;

@@ -17,16 +17,10 @@ import {
   takesNoSecondTime,
 } from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
+import { bcp47Tag, currentLocale, formatMessage, type PluralForms, pluralForm } from '@open-northland/i18n';
 import type { PageId, Rule, RuleId, TextId, TributeId } from '@open-northland/map-format';
-import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import { type EditorMessages, loadEditorMessages } from '../../../../i18n/editor/index.js';
-import {
-  bcp47Tag,
-  currentLocale,
-  formatMessage,
-  type PluralForms,
-  pluralForm,
-} from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import { editorSeats, rowScope, rowSentence } from '../../../check/sentence.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';

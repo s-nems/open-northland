@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import { element, setHidden, setStyleVar, write } from '../../../hud/dom/parts/dom.js';
+import { element, setHidden, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { seatChipOf } from '../../shell/seat-ink.js';

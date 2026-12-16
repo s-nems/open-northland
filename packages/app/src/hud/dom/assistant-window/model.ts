@@ -1,9 +1,9 @@
 import { components, TICKS_PER_SECOND } from '@open-northland/sim';
+import type { Rect } from '@open-northland/ui/layout/geometry';
+import type { ScreenSize } from '@open-northland/ui/layout/nav-beam';
+import { centralWindowBox, centralWindowOrigin } from '@open-northland/ui/layout/regions';
+import type { CounterRange } from '@open-northland/ui/parts/counter';
 import type { AssistantShortage } from '../../../game/assistant-shortages.js';
-import type { Rect } from '../../geometry.js';
-import type { ScreenSize } from '../../nav-beam.js';
-import { centralWindowBox, centralWindowOrigin } from '../../regions.js';
-import type { CounterRange } from '../parts/counter.js';
 
 /** Design px. Wide: the orders column beside two standing-order columns. Narrow: the standing orders
  *  in one column beside the orders, scrolled; `foundation.css` switches the layout by the body's width. */

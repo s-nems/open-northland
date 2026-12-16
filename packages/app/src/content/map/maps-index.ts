@@ -1,5 +1,5 @@
 import { MapsIndex, type MapsIndexEntry } from '@open-northland/data';
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import { fetchJsonOrNull } from '../net.js';
 
 export const MAPS_INDEX_URL = '/maps-index.json';

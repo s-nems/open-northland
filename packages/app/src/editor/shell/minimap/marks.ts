@@ -2,7 +2,7 @@ import type { NodeBox, PlayedJobRows } from '@open-northland/data';
 import { IN_SET } from '@open-northland/editor/model';
 import type { WorldBounds } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
-import { element } from '../../../hud/dom/parts/dom.js';
+import { element } from '@open-northland/ui/parts/dom';
 import { MinimapDotPlot } from '../../../hud/minimap/dots.js';
 import type { MinimapFilters } from '../../../hud/minimap/filters.js';
 import { createRoadRaster } from '../../../hud/minimap/road-layer.js';

@@ -1,6 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
 import { JOB_HUNTER } from '../../../../catalog/jobs.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
 import { combatTargets, isCatapult, landed, stepSeconds } from '../../../knowledge/combat.js';
 import {
   type JobBlock,

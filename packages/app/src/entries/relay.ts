@@ -1,7 +1,7 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ServerMessage } from '@open-northland/net-protocol';
 import { loadRoomMapDocuments } from '../content/transfer/index.js';
 import { errorText } from '../diag/error-text.js';
-import { formatMessage, messages } from '../i18n/index.js';
 import { NetworkConnection } from '../net/connection.js';
 import { takeNetworkHandover } from '../net/handover.js';
 import {

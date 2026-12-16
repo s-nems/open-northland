@@ -1,4 +1,4 @@
-import { detectedWebglRenderer, isSoftwareRenderer } from '../../platform/hardware.js';
+import { detectedWebglRenderer, isSoftwareRenderer } from '@open-northland/platform/hardware';
 import { routeFor } from '../../routes.js';
 import { currentDiagGameSession } from '../session.js';
 import { BOOT_GRACE_MS } from './watchdog/freeze-watch.js';

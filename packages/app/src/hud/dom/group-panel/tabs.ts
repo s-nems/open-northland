@@ -1,6 +1,5 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import { ALL_SCOPE, type GroupKindIcon, type GroupScopeModel } from '../../details-panel/model/index.js';
-import { FIGURE, GLYPH } from '../icons.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { FIGURE, GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -9,8 +8,9 @@ import {
   setClass,
   setTip,
   write,
-} from '../parts/dom.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
+} from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { ALL_SCOPE, type GroupKindIcon, type GroupScopeModel } from '../../details-panel/model/index.js';
 
 /** A tab's kind icon (design px): a weapon reads at the glyphs' size. */
 const TAB_ICON_PX = 14;

@@ -1,5 +1,5 @@
 import type { StageId } from '@open-northland/editor/model';
-import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { ViewInsets } from '../../../view/camera/index.js';
 import { keyboardFocusWithin } from '../../controls/walk.js';

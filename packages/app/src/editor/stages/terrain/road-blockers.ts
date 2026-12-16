@@ -1,5 +1,5 @@
+import { formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import type { ThingKind } from '../../view/hex-names.js';
 
 /** What keeps the game from laying a road on a node: the kind of the thing on it, as the hex line

@@ -1,8 +1,8 @@
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { GroundTable, RuleId } from '@open-northland/map-format';
-import { element, setValue, write } from '../../../../../hud/dom/parts/dom.js';
-import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
-import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
+import { element, setValue, write } from '@open-northland/ui/parts/dom';
+import type { DropdownChoice } from '@open-northland/ui/parts/dropdown';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
 import { createNote, type Note } from '../../../../controls/note.js';

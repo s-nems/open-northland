@@ -1,13 +1,13 @@
+import { compareLabels } from '@open-northland/i18n';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import {
   SOLDIER_ARMORS,
   SOLDIER_FAMILIES,
   type SoldierArmor,
   type SoldierFamily,
 } from '../../../catalog/soldier-classes.js';
-import { compareLabels } from '../../../i18n/index.js';
 import type { ProductSelection } from '../../details-panel/model/settler-work.js';
-import { hasWords, searchWords } from '../../dom/parts/name-search.js';
 
 /** Who a resident is, as the original subjects window groups its people: one group each. */
 export type ResidentKind = 'child' | 'woman' | 'worker' | 'civilian' | 'soldier' | 'hero';

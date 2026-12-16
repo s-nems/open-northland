@@ -1,5 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { HypertextBook } from '@open-northland/data';
+import { messages, professionLabel } from '@open-northland/i18n';
 import type { HudModel, MapViewFrame, MapViewTarget, SpriteSheet, TargetMark } from '@open-northland/render';
 import type {
   Command,
@@ -12,6 +13,10 @@ import type {
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
+import { ACTION_ART_PX, paintedIcon, RESIDENTS_TOKEN } from '@open-northland/ui/icons';
+import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
+import { minimapReserve } from '@open-northland/ui/layout/minimap-reserve';
+import { planeSize } from '@open-northland/ui/layout/plane-size';
 import { canonicalJobType } from '../../catalog/ids/index.js';
 import { professionDefForJob } from '../../catalog/professions.js';
 import {
@@ -27,7 +32,6 @@ import type { MissionBriefingAnswer, MissionReader } from '../../game/map/missio
 import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';
 import type { SnapshotEntity } from '../../game/snapshot/index.js';
 import type { ViewerSeat, WatchTarget } from '../../game/viewer-seat.js';
-import { messages, professionLabel } from '../../i18n/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 import type { CameraGestures } from '../camera-gestures.js';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
@@ -37,10 +41,8 @@ import { createConstructionWindow } from '../dom/construction-window.js';
 import { createNationEmblems, type NationEmblemPainter } from '../dom/diplomacy-window/emblems.js';
 import { createDiplomacyWindow } from '../dom/diplomacy-window/index.js';
 import type { DiplomacySource } from '../dom/diplomacy-window/model.js';
-import { ACTION_ART_PX, paintedIcon, RESIDENTS_TOKEN } from '../dom/icons.js';
 import type { KnowledgeView } from '../dom/knowledge/context.js';
 import { createKnowledgeWindow, KNOWLEDGE_ART_PX } from '../dom/knowledge/window.js';
-import { minimapReserve } from '../dom/minimap-reserve.js';
 import {
   type BookView,
   type BriefingViewTarget,
@@ -53,7 +55,6 @@ import {
 import { createHudNav, type HudNavEntry } from '../dom/nav.js';
 import { createNetworkWindow } from '../dom/network/window.js';
 import { createPlacementStrip } from '../dom/placement-strip.js';
-import { planeSize } from '../dom/plane-size.js';
 import type { ClientRect } from '../dom/portrait-hole.js';
 import { createResidentsWindow } from '../dom/residents-window.js';
 import { createStatisticsWindow } from '../dom/statistics-window.js';
@@ -62,7 +63,6 @@ import type { CentralWindows } from '../dom/trade-window/window.js';
 import { FigureFrames } from '../figures/figure-frames.js';
 import { LiveFigures } from '../figures/live-figures.js';
 import type { HudControls } from '../highlights.js';
-import { type KeyBindings, keyDisplayLabel } from '../keybindings.js';
 import type { NetPanelSource } from '../network/model.js';
 import type { SeatArmy, SeatStanding } from '../summary/standings.js';
 import {

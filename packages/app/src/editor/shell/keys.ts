@@ -1,10 +1,10 @@
-import { isFieldKey, isTypingTarget } from '../../hud/hotkeys.js';
+import { isFieldKey, isTypingTarget } from '@open-northland/ui/hotkeys';
 import {
   HUD_TOGGLE_KEY,
   isFunctionKeyCode,
   matchesKeyboardBinding,
   REVEAL_TOGGLE_KEY,
-} from '../../hud/keybindings.js';
+} from '@open-northland/ui/keybindings';
 import { showsStored, typedOver } from '../controls/stored-text.js';
 
 /** What a key asks of the shell. */

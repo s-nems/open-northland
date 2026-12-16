@@ -28,12 +28,12 @@ const reviewedBinaryAssets = new Set([
   'packages/app/src/assets/menu-backdrops/w_sercu_nawalnicy.jpg',
   // The in-game HUD chrome: generated for this project, no original-game input (provenance in the custom
   // art checkout's ui/foundation and ui/mission-book packages, which publish these copies).
-  'packages/app/src/assets/ui/foundation/icons.png',
-  'packages/app/src/assets/ui/foundation/notices.png',
-  'packages/app/src/assets/ui/foundation/surface.png',
-  'packages/app/src/assets/ui/mission-book/band.webp',
-  'packages/app/src/assets/ui/mission-book/spread.webp',
-  'packages/app/src/assets/ui/mission-book/vellum.webp',
+  'packages/ui/src/assets/foundation/icons.png',
+  'packages/ui/src/assets/foundation/notices.png',
+  'packages/ui/src/assets/foundation/surface.png',
+  'packages/ui/src/assets/mission-book/band.webp',
+  'packages/ui/src/assets/mission-book/spread.webp',
+  'packages/ui/src/assets/mission-book/vellum.webp',
   // Minimap frames and their backing: generated for this project with gpt-image-1.5, no original-game
   // input; the ksiega frame took the project's own mission book spread as its style reference.
   'packages/app/src/assets/ui/minimap/frames/ksiega.webp',

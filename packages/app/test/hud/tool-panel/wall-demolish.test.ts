@@ -1,8 +1,8 @@
 import type { UiCue } from '@open-northland/audio';
+import { messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import type { PlacementStrip, PlacementStripView } from '../../../src/hud/dom/placement-strip.js';
 import { type ClientPoint, createWallDemolishBrush } from '../../../src/hud/tool-panel/wall-demolish.js';
-import { messages } from '../../../src/i18n/index.js';
 
 /** Walls stand in columns 20 px wide: x 100-119 is wall 1, x 140-159 wall 2, x 180-199 wall 3. */
 const WALL_COLUMNS: readonly { readonly from: number; readonly id: number }[] = [

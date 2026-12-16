@@ -1,4 +1,5 @@
 import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
+import { goodName, messages } from '@open-northland/i18n';
 import {
   type HalfCellNode,
   hexNeighboursOf,
@@ -12,7 +13,6 @@ import { describe, expect, it } from 'vitest';
 import { seatNumber } from '../../../../src/game/match/seat-names.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { jobDisplayName } from '../../../../src/hud/details-panel/model/context.js';
-import { goodName, messages } from '../../../../src/i18n/index.js';
 import { chestContentsLabel } from '../../../../src/view/unit-controls/action-hint/chest-contents.js';
 
 const CONTENT = sandboxContent();

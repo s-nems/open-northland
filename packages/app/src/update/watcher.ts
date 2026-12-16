@@ -1,9 +1,9 @@
-import { GAME_VERSION, RESTORE_IDENTITY } from '../build-version.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GAME_VERSION, RESTORE_IDENTITY } from '@open-northland/platform/build-version';
+import { releaseServedByBrowser } from '@open-northland/platform/host';
+import { diag } from '@open-northland/platform/log';
 import { onContentMovedOn } from '../content/url.js';
 import { moduleLoadFailure, thrownElsewhere } from '../diag/capture/foreign-error.js';
-import { diag } from '../diag/index.js';
-import { formatMessage, messages } from '../i18n/index.js';
-import { releaseServedByBrowser } from '../platform/host.js';
 import { routeFor } from '../routes.js';
 import { releaseDocument, reloadDocument } from '../view/platform/navigation-guard.js';
 import { type BannerAction, hideUpdateBanner, setUpdateBannerText, showUpdateBanner } from './banner.js';

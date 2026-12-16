@@ -16,6 +16,7 @@ import {
   type TextScriptEdit,
   usedThings,
 } from '@open-northland/editor/rules';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
   CounterId,
   idNumber,
@@ -25,13 +26,12 @@ import {
   type TextId,
   type TextsDocument,
 } from '@open-northland/map-format';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSwitch } from '@open-northland/ui/parts/switch';
 import { localizedMapText } from '../../../../content/map/strings.js';
 import { formatCountdown } from '../../../../game/map/countdown.js';
 import { GOAL_EMPHASIS_MARK } from '../../../../game/map/mission-brief.js';
-import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
 import type { RuleReading } from '../../../reading/reading.js';

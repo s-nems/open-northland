@@ -13,7 +13,7 @@ import {
 } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { LoweringRows, MapAssetFile, MapContentNames, MetaDocument } from '@open-northland/map-format';
-import { diag } from '../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import type { ZipExport } from '../map-file/refusal.js';
 import type { VersionPut } from '../versions/store.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';

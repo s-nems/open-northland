@@ -1,3 +1,4 @@
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type {
   EntryRef,
   KnowledgeBase,
@@ -6,7 +7,6 @@ import type {
   KnowledgeTab,
   KnowledgeTree,
 } from '../../knowledge/model.js';
-import type { GoodIconPainter } from '../parts/good-slot.js';
 
 /** Where a link, a contextual "?" or the menu sends the reader. */
 export type KnowledgeTarget =

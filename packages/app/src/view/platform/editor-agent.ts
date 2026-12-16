@@ -2,7 +2,7 @@ import type {
   DesktopEditorAgent,
   EditorAgentReply,
   ShellEditorAgent,
-} from '../../platform/desktop-bridge.js';
+} from '@open-northland/platform/desktop-bridge';
 
 /** What answers the agent's calls while a map is open in the editor. */
 export interface EditorAgentHost {

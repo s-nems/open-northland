@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { exportSaveGame, type SaveGame, serializeSaveGame } from '@open-northland/sim';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as mapsIndex from '../../../../src/content/map/maps-index.js';
 import { loadScreen } from '../../../../src/entries/main-menu/saves/load-screen.js';
 import { runDemoWorld } from '../../../../src/game/world/index.js';
-import { messages } from '../../../../src/i18n/index.js';
 import * as storeBrowser from '../../../../src/view/runtime/save-load/store-browser.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 

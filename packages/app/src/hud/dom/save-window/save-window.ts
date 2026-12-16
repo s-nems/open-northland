@@ -1,4 +1,7 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { GameSettingsRuntime } from '../../../view/runtime/game-settings.js';
 import { flowRunner } from '../../../view/runtime/save-load/flow-runner.js';
 import {
@@ -9,9 +12,6 @@ import {
 import type { SaveSlotInfo } from '../../../view/runtime/save-load/store.js';
 import { worldNameIndex } from '../../../view/runtime/save-load/world-names.js';
 import { AUTOSAVE_COUNTS, AUTOSAVE_MINUTES, type AutosaveMinutes } from '../../../view/settings/store.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setTip } from '../parts/dom.js';
-import { quietTextField } from '../parts/text-field.js';
 import { exportAction, removeSlot } from './actions.js';
 import { type MenuPageView, nextPaint, type SaveWindowDeps, savesFrame } from './frame.js';
 import { createSlotSheet } from './slot-sheet.js';

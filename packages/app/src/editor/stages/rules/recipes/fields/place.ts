@@ -1,8 +1,8 @@
 import { heldPlace, madePlace, type PlaceChoice, type PlaceKind } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { Place } from '@open-northland/map-format';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
-import { button, element, setTip } from '../../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip } from '@open-northland/ui/parts/dom';
 import { createNote } from '../../../../controls/note.js';
 import type { PlaceMark } from '../../../../marks/layer.js';
 import { markPlace } from '../../../../marks/rule-marks.js';

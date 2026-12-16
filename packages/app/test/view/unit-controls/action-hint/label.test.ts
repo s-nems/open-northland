@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
-import { formatMessage, messages } from '../../../../src/i18n/index.js';
 import { hintLine } from '../../../../src/view/unit-controls/action-hint/label.js';
 
 const SMITH_JOB = 1013;

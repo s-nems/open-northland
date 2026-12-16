@@ -24,10 +24,10 @@ import {
   unitsNear,
 } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
+import { formatMessage } from '@open-northland/i18n';
 import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, seatTribes } from '@open-northland/map-format';
 import { NODE_FACT } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { seatNaming, seatText } from '../../../shell/seat-ink.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { contentName } from '../../../units/names.js';

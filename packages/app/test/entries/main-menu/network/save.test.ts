@@ -1,10 +1,10 @@
+import { messages } from '@open-northland/i18n';
 import { encodeTerrain } from '@open-northland/map-format';
 import { exportSaveGame, Simulation } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
 import { verifyMapDocuments } from '../../../../src/content/transfer/index.js';
 import { validateNetworkSave } from '../../../../src/entries/main-menu/network/save.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { decodedTerrain } from '../../../support/world-maps.js';
 
 /** The room's copy of an 8 x 8 meadow map. */

@@ -13,8 +13,8 @@ import {
   peopleTable,
 } from '@open-northland/data';
 import { type IdentityOffers, identityOffers } from '@open-northland/editor/objects';
+import { compareLabels } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { compareLabels } from '../../i18n/index.js';
 import type { ContentNames } from './content-names.js';
 
 /** A content name a form offers: its slug and its name in the shown language. */

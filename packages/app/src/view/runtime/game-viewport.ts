@@ -1,5 +1,5 @@
 import type { Camera } from '@open-northland/render';
-import { uiScaleFor } from '../../hud/ui-scale.js';
+import { uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { cameraForViewportResize } from '../camera/index.js';
 
 export interface GameViewportCoordinator {

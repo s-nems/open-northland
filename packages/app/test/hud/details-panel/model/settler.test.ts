@@ -1,3 +1,4 @@
+import { formatMessage, goodName, messages } from '@open-northland/i18n';
 import { type EntitySnapshot, systems, TRADE_LIMIT_NONE, type TraderView } from '@open-northland/sim';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -37,7 +38,6 @@ import {
   type SettlerWorkStatus,
   type UnitPanelModelContext,
 } from '../../../../src/hud/details-panel/model/index.js';
-import { formatMessage, goodName, messages } from '../../../../src/i18n/index.js';
 import { buildingEntity, sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
 
 const SETTLER = 1;

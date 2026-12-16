@@ -1,6 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { TargetMark } from '@open-northland/render';
 import type { Command, Entity, Paper, PlayerCommand } from '@open-northland/sim';
-import { formatMessage, messages } from '../../i18n/index.js';
 import type { PlacementStrip } from '../dom/placement-strip.js';
 import type { PanelContext } from './context.js';
 import {

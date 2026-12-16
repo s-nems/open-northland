@@ -1,6 +1,6 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
+import { bcp47Tag, currentLocale, formatMessage, type Messages, messages } from '@open-northland/i18n';
 import { CONTENT_NAME_KINDS, type ContentNameKind, type RefusalReason } from '@open-northland/map-format';
-import { bcp47Tag, currentLocale, formatMessage, type Messages, messages } from '../../i18n/index.js';
 import type { MapSource } from '../map-source/sources.js';
 import { localizedMapText } from './strings.js';
 

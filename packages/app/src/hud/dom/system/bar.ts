@@ -1,5 +1,9 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { GLYPH, menuArt } from '@open-northland/ui/icons';
+import { setAttribute, setClass, setHidden, setTip, setTitle } from '@open-northland/ui/parts/dom';
+import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
+import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { formatPeaceLeft, formatSimClock } from '../../summary/model.js';
 import type { SeatArmy, SeatStanding } from '../../summary/standings.js';
 import {
@@ -9,10 +13,6 @@ import {
   type RunningGameSpeed,
   UNLIMITED_GAME_SPEED,
 } from '../../tool-panel/game-speed.js';
-import { GLYPH, menuArt } from '../icons.js';
-import { setAttribute, setClass, setHidden, setTip, setTitle } from '../parts/dom.js';
-import { attachTipLayer } from '../parts/tip-layer.js';
-import { createTooltip } from '../parts/tooltip.js';
 import { createReplayProgress } from '../replay-bar.js';
 import { createObserverPicker, type ObserverPickerDeps } from './observer-picker.js';
 import { createObserverStandings } from './standings.js';

@@ -1,5 +1,8 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { FIGURE } from '@open-northland/ui/icons';
+import { write } from '@open-northland/ui/parts/dom';
+import { GOOD_ICON_BOX_PX, type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import {
   SUMMARY_CATEGORIES,
   type SummaryCategoryId,
@@ -7,9 +10,6 @@ import {
   summaryPopulation,
   summaryStocks,
 } from '../../summary/model.js';
-import { FIGURE } from '../icons.js';
-import { write } from '../parts/dom.js';
-import { GOOD_ICON_BOX_PX, type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import { goodTipRow, keepTipOnScreen, tipRow } from './breakdown.js';
 
 export interface HudSummaryDeps {

@@ -1,10 +1,10 @@
+import { messages } from '@open-northland/i18n';
+import { servedByBrowser } from '@open-northland/platform/host';
+import { diag } from '@open-northland/platform/log';
 import { apiBaseUrl, listedMapSources } from '../../content/map-source/index.js';
 import { lobbyItemOf, type MapSelectItem } from '../../content/map-source/listing.js';
-import { diag } from '../../diag/index.js';
-import { messages } from '../../i18n/index.js';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
-import { servedByBrowser } from '../../platform/host.js';
 import { editorReturnOf } from '../../view/address/editor-address.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
 import { mountMenuBackdrop } from '../../view/boot/menu-backdrop.js';

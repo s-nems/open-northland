@@ -1,6 +1,6 @@
+import { diag } from '@open-northland/platform/log';
 import { describe, expect, it, vi } from 'vitest';
 import { loadGuiHistory, loadGuiStrings, loadObjectHelp } from '../../../src/content/gui/gfx.js';
-import { diag } from '../../../src/diag/index.js';
 
 /** The history book loader: `/gui/history/<lang>.json` validated through the data schema, null otherwise. */
 

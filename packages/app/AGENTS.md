@@ -13,9 +13,11 @@ The root [`AGENTS.md`](../../AGENTS.md) applies. Map editor UI rules live in
 ## Boundaries
 
 - Browser APIs, I/O, wall-clock time, and presentation floats belong here, not in `sim`.
-- `src/` layers, lowest first: `platform`, `i18n`, `catalog`, `content`, `game`, `session`, `hud`, `view`,
-  `entries`. `biome.json` refuses an upward import out of the layers below `hud`, any import of `editor/`
-  but the one in `entries/editor.ts`, and an editor import of `entries/`, `scenes/` or the launcher.
+- Below the app sit `@open-northland/platform` (browser and shell facts, the log ring),
+  `@open-northland/i18n` (interface text) and `@open-northland/ui` (DOM controls, windows, the HUD
+  plane and `foundation.css`). `src/` layers above them, lowest first: `catalog`, `content`, `game`,
+  `session`, `hud`, `view`, `entries`. `biome.json` refuses an upward import out of the layers below `hud`, any import of `editor/`
+  but those of `entries/editor.ts` and the lazy one of `entries/main-menu/catalogue/local-import.ts`, and an editor import of `entries/`, `scenes/` or the launcher.
 - The sim runs single-threaded and synchronous in its worker; the renderer stays on the main thread
   and interpolates the mirror. Worlds cross `postMessage` as per-tick deltas of written components
   after an initial (or touched-log-overflow) full rebuild; `SharedArrayBuffer` is not used.
@@ -109,7 +111,8 @@ benefits from it (headless check, localized menu text, browser pass — see
   pack seam, `src/routes.ts`, `vite.config.ts` and `check:assets` when present) never exist in this
   repo; keep the seam working and the original-art path complete without a pack.
 - **In-game HUD (`src/hud/dom/`):** `src/fonts.css` owns font tokens (`--font-body`, `--font-title`,
-  `--font-caps`) and `hud/dom/foundation.css` owns shared palette, type sizes, spacing and states.
+  `--font-caps`) and `foundation.css` in `@open-northland/ui` owns shared palette, type sizes, spacing
+  and states.
   New or redesigned panels start from real models/commands/content, get owner approval on a concrete
   preview before full implementation, and delete superseded legacy code/styles/tests. HUD chrome uses
   project-owned art, never original GUI art; goods, buildings and settlers use the game's sprites.
@@ -119,8 +122,8 @@ benefits from it (headless check, localized menu text, browser pass — see
 
 ## Diagnostics
 
-Use `src/diag/` (`diag.warn(channel, message, data?)` into the bounded ring) and never add raw
-`console.*` calls in app source. `reportProblem` (`diag/report/problem.ts`) routes failures to the
+Log through `@open-northland/platform/log` (`diag.warn(channel, message, data?)` into the bounded
+ring) and never add raw `console.*` calls in app source. `reportProblem` (`diag/report/problem.ts`) routes failures to the
 light bug-report flow and problem dialog (keeping the crash banner when its guard passes).
 
 The sim exposes a single instrument slot, fanned out solely from `installSessionInstruments`.
@@ -140,18 +143,17 @@ baked into that world, and apply the command log up to the target tick.
   registration, free of `editor/` imports), `boot`, `settings`, `match-rules`, `graphics`,
   `accessibility`, `script`, `placement`, `map-objects`, `map-overlays`, `map-ping`, `net`,
   `unit-controls`, `admin-debug`, `assistant`, `camera`, `cursors`, `projections`.
-- `platform/`: foundations below every other folder: URL parameters, IndexedDB, browser and WebGL
-  probes, and the desktop shell's bridge (`desktop-bridge.ts` declares `window.desktop`).
 - `content/`: loaders and pure joins (`map-source/`, `object-gfx`, `gui`, `audio`, `*-gfx`).
 - `catalog/` (`ids/`) and `game/` (`sandbox/`, `snapshot/`, `map/`, `match/`, `world/`): fallback
   catalog and its ids, snapshot readers, script facts, match/seat setup, and deterministic playable
   world builders, the map world the editor previews included.
 - `hud/` and `hud/dom/`: HUD models, controllers (`match-rules/`, `highlights.ts`), and DOM panels.
-- `campaign/`, `net/`, `update/`, `i18n/`, `presentation/`, `assets/`: campaign progression, lobby
-  networking helpers, update checks, localization catalogues, art-pack seam, and owned UI assets.
+- `campaign/`, `net/`, `update/`, `i18n/editor/`, `presentation/`, `assets/`: campaign progression,
+  lobby networking helpers, update checks, the map editor's catalogues, art-pack seam, and owned UI
+  assets.
 - `map-translation/`: on-device Bergamot translation worker, verified model cache, and UI bridge.
 - `scenes/<domain>/`: acceptance setups, registry and runtime.
-- `diag/`: bounded logging, problem/crash reports, replay diagnostics, and perf probes.
+- `diag/`: problem/crash reports, the diagnostics bundle, replay diagnostics, and perf probes.
 
 Tests mirror `src/` under `test/`. `test/real-content/` is the opt-in `content` Vitest tier
 (`npm run test:content`); shared helpers live in `test/support/`, `test/engines/`, and
@@ -167,7 +169,7 @@ inventory.
   the world inside HUD controls. Cache decoded assets and joins by stable inputs.
 - Never cache small icons as one `HTMLCanvasElement` or `OffscreenCanvas` each (thousands exhaust
   macOS GPU surfaces in Chromium and drop WebGL): pack onto shared pages, hold `ImageBitmap`s and
-  `close()` on eviction, or render panel thumbnails through `hud/dom/static-picture.ts`.
+  `close()` on eviction, or render panel thumbnails through `static-picture.ts` in `@open-northland/ui`.
 - Keep viewport work screen-bounded and accumulate events across all sim steps in a display frame
   before dispatching to audio or effects.
 - Unit-test pure joins, layout and table-reading functions (with minimal hand-built entities, not

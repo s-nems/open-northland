@@ -1,5 +1,5 @@
+import { messages } from '@open-northland/i18n';
 import type { MapSelectItem } from '../../../content/map-source/listing.js';
-import { messages } from '../../../i18n/index.js';
 import { node } from '../dom.js';
 import { selectControl, showChoiceDetail } from './select.js';
 

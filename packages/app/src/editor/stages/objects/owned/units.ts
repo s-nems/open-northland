@@ -9,10 +9,10 @@ import {
   writtenIdentity,
 } from '@open-northland/editor/objects';
 import { mapTexts } from '@open-northland/editor/texts';
+import { bcp47Tag, compareLabels, formatMessage } from '@open-northland/i18n';
 import { type ScriptDocument, seatTribes, type TextId, type UnitId } from '@open-northland/map-format';
-import type { GoodIconPainter } from '../../../../hud/dom/parts/good-slot.js';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, compareLabels, formatMessage } from '../../../../i18n/index.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { contentName, monsterName } from '../../../units/names.js';
 import { playedPairs } from '../../../units/played.js';

@@ -1,8 +1,8 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button } from '@open-northland/ui/parts/dom';
 import type { FlowRunner } from '../../../view/runtime/save-load/flow-runner.js';
 import type { SaveSlotInfo } from '../../../view/runtime/save-load/store.js';
-import { GLYPH } from '../icons.js';
-import { button } from '../parts/dom.js';
 import type { SaveWindowDeps } from './frame.js';
 
 /** The button that hands the selected slot out as a file; disabled until a row is selected. */

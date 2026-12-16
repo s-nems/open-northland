@@ -4,7 +4,7 @@
  * The server keeps the first copy of an id and answers a repeat as stored; a lock per upload keeps
  * another tab from posting one again while it is still on its way.
  */
-import { diag } from '../log.js';
+import { diag } from '@open-northland/platform/log';
 import {
   afterAttempt,
   dueEntries,

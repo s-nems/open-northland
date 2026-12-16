@@ -1,5 +1,5 @@
 import { type BuildingBobRef, drawableFrame, lookupFrame, type SpriteSheet } from '@open-northland/render';
-import { createStaticPictures, showPicture } from './static-picture.js';
+import { createStaticPictures, showPicture } from '@open-northland/ui/static-picture';
 
 /**
  * A building's picture for a card: its look's finished body cut from the sheet's already-loaded building

@@ -1,9 +1,9 @@
+import type { KeybindingAction } from '@open-northland/ui/keybindings';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import type { TipChip } from '@open-northland/ui/parts/tip-layer';
 import type { HouseholdEffect } from '../../details-panel/model/index.js';
 import type { SettlerHoverModel } from '../../hover-card/model.js';
-import type { KeybindingAction } from '../../keybindings.js';
 import type { HoverCard } from '../hover-card.js';
-import type { GoodIconPainter } from '../parts/good-slot.js';
-import type { TipChip } from '../parts/tip-layer.js';
 import type { SettlerPanelActions } from '../settler-panel/actions.js';
 
 /**

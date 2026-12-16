@@ -2,9 +2,9 @@ import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
 import type { Camera } from '@open-northland/render';
 import type { PlayerCommand, WorldSnapshot } from '@open-northland/sim';
+import { isActionHotkey, isOrderHotkey } from '@open-northland/ui/hotkeys';
+import type { KeyBindings, KeybindingAction } from '@open-northland/ui/keybindings';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
-import { isActionHotkey, isOrderHotkey } from '../../../hud/hotkeys.js';
-import type { KeyBindings, KeybindingAction } from '../../../hud/keybindings.js';
 import {
   globalDefenceOrders,
   SELECTION_KEY_ACTIONS,

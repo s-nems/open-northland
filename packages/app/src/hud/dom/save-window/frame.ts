@@ -1,11 +1,11 @@
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import type { SystemConfirmCopy } from '@open-northland/ui/confirm';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element } from '@open-northland/ui/parts/dom';
+import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
+import { createTooltip } from '@open-northland/ui/parts/tooltip';
+import { createHudWindow, type HudWindow } from '@open-northland/ui/window';
 import type { SaveLoadSession } from '../../../view/runtime/save-load/index.js';
-import { GLYPH } from '../icons.js';
-import { button, element } from '../parts/dom.js';
-import { attachTipLayer } from '../parts/tip-layer.js';
-import { createTooltip } from '../parts/tooltip.js';
-import type { SystemConfirmCopy } from '../system/confirm.js';
-import { createHudWindow, type HudWindow } from '../window.js';
 
 export interface SaveWindowDeps {
   readonly plane: HTMLElement;

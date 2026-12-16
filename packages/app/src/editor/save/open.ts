@@ -9,7 +9,7 @@ import {
 import type { MapKind } from '@open-northland/editor/players';
 import { blankMap, type GroundPlan, type GroundRules, pictureMap } from '@open-northland/editor/terrain';
 import type { MapContentNames, MetaDocument } from '@open-northland/map-format';
-import { DATA_PACK, GAME_VERSION } from '../../build-version.js';
+import { DATA_PACK, GAME_VERSION } from '@open-northland/platform/build-version';
 import { findMapSource, servedMap as servedMapFiles } from '../../content/map-source/index.js';
 import { shownMapsFolder } from '../library/maps-folder.js';
 import type { LibraryDeps } from '../library/view.js';

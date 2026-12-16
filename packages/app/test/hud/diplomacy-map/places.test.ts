@@ -1,5 +1,6 @@
 import type { FogGhost, RememberedMarkers } from '@open-northland/render';
 import { FOG_MODE, FOG_STATE, type FogView, fx } from '@open-northland/sim';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import { describe, expect, it } from 'vitest';
 import {
   knownBuildings,
@@ -10,7 +11,6 @@ import {
   settlementsOf,
   spreadLabels,
 } from '../../../src/hud/diplomacy-map/places.js';
-import type { Rect } from '../../../src/hud/geometry.js';
 import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const MAP_CELLS = 8;

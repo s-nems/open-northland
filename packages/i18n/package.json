@@ -1,0 +1,27 @@
+{
+  "name": "@open-northland/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "node": "./dist/index.js",
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "source": "./src/*.ts",
+      "node": "./dist/*.js",
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@open-northland/data": "*"
+  },
+  "devDependencies": {
+    "@open-northland/net-protocol": "*"
+  }
+}

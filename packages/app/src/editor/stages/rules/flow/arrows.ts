@@ -1,7 +1,7 @@
 import { FLOW_LINK_KINDS, type FlowLink, removableLink } from '@open-northland/editor/rules';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { element, setTip } from '../../../../hud/dom/parts/dom.js';
-import type { Rect } from '../../../../hud/geometry.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import type { Rect } from '@open-northland/ui/layout/geometry';
+import { element, setTip } from '@open-northland/ui/parts/dom';
 import type { ArrowEnds } from './layout.js';
 import type { DrawnLink } from './lighting.js';
 import type { ArrowKind } from './link-glyph.js';

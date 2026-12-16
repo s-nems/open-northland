@@ -1,4 +1,6 @@
+import { messages, sceneCopy, scenePages, sceneStrings } from '@open-northland/i18n';
 import { LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
+import { diag } from '@open-northland/platform/log';
 import type { TerrainTextureSet } from '@open-northland/render';
 import {
   buildSpriteScene,
@@ -14,14 +16,13 @@ import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minim
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
 import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
-import { diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
+import { hashTraceFor, setDiagGameSession } from '../../diag/index.js';
 import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import { matchIsContested } from '../../game/match/participants.js';
 import { applySessionRuleOverrides, customRulesSetup } from '../../game/match/session-rules.js';
 import { sceneSession } from '../../game/match/session-url.js';
 import { ownerPlayerOf } from '../../game/snapshot/index.js';
 import { worldLooks } from '../../game/world-looks.js';
-import { messages, sceneCopy, scenePages, sceneStrings } from '../../i18n/index.js';
 import { swapToEntry } from '../../launch.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { routeFor } from '../../routes.js';

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createRulesPage, decorateRulesEntry } from '../../../../src/hud/dom/system/rules.js';
 import { rulesReadout, rulesReadoutSource } from '../../../../src/hud/match-rules/model.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { settle, stubClipboard } from '../../../support/rules-window.js';
 
 const view = rulesReadout(

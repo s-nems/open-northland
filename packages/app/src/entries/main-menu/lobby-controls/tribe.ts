@@ -1,6 +1,6 @@
 import { CIVILIZATION_TRIBES, isCivilizationTribe } from '@open-northland/data';
+import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { tribeEmblem } from '../../../hud/dom/tribe-emblems.js';
-import { formatMessage, messages, tribeName } from '../../../i18n/index.js';
 import { node } from '../dom.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

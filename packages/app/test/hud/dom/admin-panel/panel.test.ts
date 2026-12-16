@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAdminPanel } from '../../../../src/hud/dom/admin-panel/index.js';
 import type {
@@ -6,7 +8,6 @@ import type {
   AdminPanelSpec,
   AdminWorldState,
 } from '../../../../src/hud/dom/admin-panel/model.js';
-import { messages } from '../../../../src/i18n/index.js';
 
 const copy = messages().admin;
 

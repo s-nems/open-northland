@@ -1,5 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { MINIMAP_GROUND_MODES, type MinimapGroundMode } from '@open-northland/render/data';
-import { formatMessage, messages } from '../../i18n/index.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import {
   button,
   element,
@@ -9,10 +10,9 @@ import {
   setHidden,
   setTip,
   write,
-} from '../dom/parts/dom.js';
-import { attachTipLayer } from '../dom/parts/tip-layer.js';
-import { WINDOW_CORNERS } from '../dom/symbols.js';
-import type { Rect } from '../geometry.js';
+} from '@open-northland/ui/parts/dom';
+import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
+import { WINDOW_CORNERS } from '@open-northland/ui/symbols';
 import { createMapOverlayToolbar, type MapOverlayControls } from '../map-overlays.js';
 import { createMinimapBacking } from './backing.js';
 import {

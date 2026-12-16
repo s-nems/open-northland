@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import type { RuleId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
-import { button, element, setAttribute, setStyleVar, setTip } from '../../../../../hud/dom/parts/dom.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
 import { LEFT_BUTTON } from '../../../../controls/pointer-buttons.js';
 
 /** Editor design values in design px: the pane's width when it first opens, its least width, and the

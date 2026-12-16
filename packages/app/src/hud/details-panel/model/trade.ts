@@ -1,3 +1,4 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import {
   entityById,
   TRADE_LIMIT_NONE,
@@ -10,7 +11,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { num, storageCapacityFactorOf } from '../../../game/snapshot/index.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { goodCategoryTab } from '../../good-categories.js';
 import { stockRows } from './building-materials.js';
 import {

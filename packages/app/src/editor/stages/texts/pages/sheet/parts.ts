@@ -1,8 +1,8 @@
 import type { Language } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import { displayTitle, quotedWords } from '../../../../../hud/dom/mission-book/page-segments.js';
-import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
 import type { FileWordsContext } from '../../files/words.js';
 import { createSheetCell, type SheetCell } from './cell.js';
 import { WIDEST_GAP } from './keys.js';

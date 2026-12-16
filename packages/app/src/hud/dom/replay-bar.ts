@@ -1,5 +1,5 @@
+import { element } from '@open-northland/ui/parts/dom';
 import { formatSimClock } from '../summary/model.js';
-import { element } from './parts/dom.js';
 
 /** The watch's progress cell in the system bar: the tick the playback stands at over the tick its
  *  recording ends on, as game time, under a fill that moves with the delivered ticks - not the

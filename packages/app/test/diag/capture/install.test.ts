@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+
+import { diag } from '@open-northland/platform/log';
 import { expect, it } from 'vitest';
 import { installFailureCapture, markEntryStarted } from '../../../src/diag/capture/install.js';
 import { readLogTail, readMarkers } from '../../../src/diag/capture/session-marker.js';
-import { diag } from '../../../src/diag/log.js';
 
 it("writes the page's marker and log tail as an entry starts, before its next beat", () => {
   installFailureCapture();

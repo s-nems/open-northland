@@ -1,6 +1,6 @@
 import { STAGES, type StageId } from '@open-northland/editor/model';
-import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
-import { closeListsWithin } from '../../../hud/dom/parts/dropdown.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { closeListsWithin } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 
 export interface StagePanels {

@@ -6,7 +6,9 @@ import { type MapModel, type MapScopeModel, STAGES, type StageId } from '@open-n
 import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, type RegionClipboard, roughnessExceptionAt } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
 import type { MetaDocument } from '@open-northland/map-format';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import type {
   Camera,
   CellBox,
@@ -17,17 +19,15 @@ import type {
 } from '@open-northland/render';
 import type { MinimapObjects } from '@open-northland/render/data';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
+import { isTypingTarget } from '@open-northland/ui/hotkeys';
+import { keyDisplayLabel } from '@open-northland/ui/keybindings';
+import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
+import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
+import { createTooltip } from '@open-northland/ui/parts/tooltip';
+import type { HudDomRoot } from '@open-northland/ui/root';
 import { localizedMapText } from '../../content/map/strings.js';
 import { workerEnvelopes } from '../../content/transfer/index.js';
-import { attachTipLayer } from '../../hud/dom/parts/tip-layer.js';
-import { createTooltip } from '../../hud/dom/parts/tooltip.js';
-import type { HudDomRoot } from '../../hud/dom/root.js';
-import { isTypingTarget } from '../../hud/hotkeys.js';
-import { keyDisplayLabel } from '../../hud/keybindings.js';
-import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
-import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../i18n/index.js';
-import { desktopMaps } from '../../platform/desktop-bridge.js';
 import type { EditorReturn } from '../../view/address/editor-address.js';
 import type { CameraController } from '../../view/camera/index.js';
 import { detailModeOf } from '../../view/graphics/enhancements.js';
@@ -130,7 +130,7 @@ import './shell.css';
 
 export type { CursorPosition } from './status/position.js';
 
-import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 
 /** The node lanes the layers of the map's objects draw, beside the shoals. */
 const OBJECT_LANES: ReadonlySet<string> = new Set([

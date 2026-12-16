@@ -1,4 +1,4 @@
-@import "../../../hud/dom/theme.css";
+@import "@open-northland/ui/theme.css";
 
 /* A bounded workspace; large displays gain breathing room instead of longer fields. */
 .main-menu__screen.network-menu {

@@ -1,4 +1,4 @@
-import { formatMessage, type Messages, pluralForm } from '../../../i18n/index.js';
+import { formatMessage, type Messages, pluralForm } from '@open-northland/i18n';
 import { lifecycleOf } from './lifecycle.js';
 import {
   type MessagePriorityLevel,

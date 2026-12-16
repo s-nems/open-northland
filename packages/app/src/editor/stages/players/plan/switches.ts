@@ -9,12 +9,12 @@ import {
   setPlanSwitch,
   setSoldiersPost,
 } from '@open-northland/editor/players';
+import { countText, formatMessage } from '@open-northland/i18n';
 import type { ComputerSeat, ComputerSwitch, Place } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { createSwitch, type Switch } from '../../../../hud/dom/parts/switch.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { createSwitch, type Switch } from '@open-northland/ui/parts/switch';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { createStepper } from '../../../controls/stepper.js';

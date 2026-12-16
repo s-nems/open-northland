@@ -1,11 +1,11 @@
-import { bcp47Tag, localeParam, messages } from '../../i18n/index.js';
+import { bcp47Tag, localeParam, messages } from '@open-northland/i18n';
 import {
   type CanvasReadback,
   canvasReadback,
   isBrave,
   webglAvailable,
-} from '../../platform/browser-support.js';
-import { servedByBrowser } from '../../platform/host.js';
+} from '@open-northland/platform/browser-support';
+import { servedByBrowser } from '@open-northland/platform/host';
 import { type RouteId, routeFor } from '../../routes.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../boot/brand-art.js';
 

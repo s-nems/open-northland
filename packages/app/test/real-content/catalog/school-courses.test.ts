@@ -1,5 +1,5 @@
+import { bcp47Tag } from '@open-northland/i18n';
 import { expect, it } from 'vitest';
-import { bcp47Tag } from '../../../src/i18n/index.js';
 import { schoolChoices, schoolGroups } from '../../../src/view/unit-controls/panels/school-dialog.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 

@@ -5,9 +5,9 @@ import {
   type ScriptEdit,
   setFolderLabel,
 } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import { DELETE_DIALOG_WIDTH } from './delete-dialog.js';

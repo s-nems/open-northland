@@ -1,7 +1,7 @@
 import type { ProblemRow } from '@open-northland/editor/check';
-import { button, element, isDisabled, setDisabled, setTip, write } from '../../hud/dom/parts/dom.js';
+import { countText } from '@open-northland/i18n';
+import { button, element, isDisabled, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { countText } from '../../i18n/index.js';
 
 /** The Check stage's foot: what a file of the map is for, or that it is a draft
  *  while the game refuses the map, and „Zapisz do pliku”. */

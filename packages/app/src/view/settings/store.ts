@@ -12,6 +12,7 @@ import {
   type UnitResponses,
 } from '@open-northland/audio';
 import { SOUND_QUALITIES, type SoundQuality } from '@open-northland/data';
+import { defaultLocale, isLocale, type Locale } from '@open-northland/i18n';
 import {
   type BackingDensity,
   type BackingDensitySetting,
@@ -24,13 +25,14 @@ import {
   resolveBackingDensity,
   type SelectionStyle,
 } from '@open-northland/render';
-import { TEAM_COLOR_STRENGTH_MAX, TEAM_COLOR_STRENGTH_MIN } from '../../catalog/player-color.js';
 import {
   changedKeyBindings,
   DEFAULT_KEY_BINDINGS,
   type KeyBindings,
   parseKeyBindings,
-} from '../../hud/keybindings.js';
+} from '@open-northland/ui/keybindings';
+import { clampUiScaleFactor, DEFAULT_UI_SCALE_FACTOR } from '@open-northland/ui/layout/ui-scale';
+import { TEAM_COLOR_STRENGTH_MAX, TEAM_COLOR_STRENGTH_MIN } from '../../catalog/player-color.js';
 import {
   DEFAULT_MINIMAP_FILTERS,
   EDITOR_MINIMAP_FILTERS,
@@ -44,8 +46,6 @@ import {
   DEFAULT_CATALOGUE_VIEW,
   parseCatalogueView,
 } from '../../hud/tool-panel/building-menu.js';
-import { clampUiScaleFactor, DEFAULT_UI_SCALE_FACTOR } from '../../hud/ui-scale.js';
-import { defaultLocale, isLocale, type Locale } from '../../i18n/index.js';
 import {
   type CursorSize,
   type CursorTheme,

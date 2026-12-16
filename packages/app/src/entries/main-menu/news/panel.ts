@@ -1,6 +1,6 @@
-import { GAME_VERSION } from '../../../build-version.js';
-import { bcp47Tag, currentLocale, formatMessage, messages } from '../../../i18n/index.js';
-import { servedByBrowser } from '../../../platform/host.js';
+import { bcp47Tag, currentLocale, formatMessage, messages } from '@open-northland/i18n';
+import { GAME_VERSION } from '@open-northland/platform/build-version';
+import { servedByBrowser } from '@open-northland/platform/host';
 import type { MenuNewsColumn, MenuNewsColumns } from '../../../view/settings/store.js';
 import { menuSettings, updateSettings } from '../settings/state.js';
 import { fitPanel } from './fit.js';

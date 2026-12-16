@@ -1,4 +1,4 @@
-import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { node } from '../dom.js';
 
 export function selectControl(

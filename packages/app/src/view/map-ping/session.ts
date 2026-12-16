@@ -1,7 +1,7 @@
 import type { SignalNode } from '@open-northland/net-protocol';
 import type { MapPing } from '@open-northland/render';
 import type { DiplomacyState } from '@open-northland/sim';
-import { type KeyBindings, keyDisplayLabel } from '../../hud/keybindings.js';
+import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
 import type { MinimapHandle } from '../../hud/minimap/index.js';
 import { setCanvasCursor } from '../cursors/element.js';
 import { createMapPingController, type MapPingController } from './controller.js';

@@ -1,12 +1,12 @@
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { BuildingHouse, FreeNodes, GroundCover, LandscapeKind } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { GroundTable } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import { components } from '@open-northland/sim';
-import { isFieldKey } from '../../../../hud/hotkeys.js';
+import { isFieldKey } from '@open-northland/ui/hotkeys';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { LEFT_HELD } from '../../../controls/pointer-buttons.js';
 import { ALT_NAME, ESC_NAME, ESCAPE_KEY } from '../../../shell/keys.js';

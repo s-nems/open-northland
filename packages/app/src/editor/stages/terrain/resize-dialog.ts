@@ -20,11 +20,11 @@ import {
   previewResize,
   type ResizePreview,
 } from '@open-northland/editor/terrain';
+import { formatMessage } from '@open-northland/i18n';
 import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
-import { button, element, setAttribute, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../hud/dom/parts/text-field.js';
+import { button, element, setAttribute, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../controls/dialog.js';
 import { createNote, noteLine } from '../../controls/note.js';
 import { sideRefusalText } from '../../first-screen/request.js';

@@ -1,12 +1,5 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import type {
-  SeatControl,
-  VehicleClass,
-  VehicleCrewModel,
-  VehiclePanelModel,
-  VehicleRiderModel,
-} from '../../details-panel/model/index.js';
-import { FIGURE, GLYPH } from '../icons.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { FIGURE, GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -18,10 +11,17 @@ import {
   setHidden,
   setTip,
   write,
-} from '../parts/dom.js';
-import { createFigureWell, type FigureWell, showInWell, type WellFigureFit } from '../parts/figure-well.js';
-import { createLedger } from '../parts/ledger.js';
-import { createSection } from '../parts/section.js';
+} from '@open-northland/ui/parts/dom';
+import { createLedger } from '@open-northland/ui/parts/ledger';
+import { createSection } from '@open-northland/ui/parts/section';
+import type {
+  SeatControl,
+  VehicleClass,
+  VehicleCrewModel,
+  VehiclePanelModel,
+  VehicleRiderModel,
+} from '../../details-panel/model/index.js';
+import { createFigureWell, type FigureWell, showInWell, type WellFigureFit } from '../figure-well.js';
 import type { SettlerPanelActions } from '../settler-panel/actions.js';
 import { seatButton } from '../settler-panel/work.js';
 import type { VehiclePanelActions, VehiclePanelDeps, VehiclePick } from './actions.js';

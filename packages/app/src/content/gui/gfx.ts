@@ -1,6 +1,6 @@
 import { HypertextBook, ObjectHelp } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { SpriteLayer, TextureSource } from '@open-northland/render';
-import { diag } from '../../diag/index.js';
 import { loadLayer } from '../ir/load.js';
 import { fetchJsonOrNull, loadTextureIfPresent } from '../net.js';
 import { type ContentFetch, contentFetch, contentUrl } from '../url.js';

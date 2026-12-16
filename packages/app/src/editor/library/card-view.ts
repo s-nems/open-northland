@@ -1,8 +1,8 @@
+import { countText, formatMessage } from '@open-northland/i18n';
+import { button, element, isDisabled, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
 import { mapVersionText } from '../../content/map/version-text.js';
 import type { MapsFolderProblem } from '../../content/map-source/maps-folder.js';
-import { button, element, isDisabled, setDisabled, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../i18n/index.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 import { shownMapText } from '../shell/map-text.js';
 import { mibText } from '../shell/top/save-view.js';

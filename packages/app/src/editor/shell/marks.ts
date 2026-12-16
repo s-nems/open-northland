@@ -1,8 +1,8 @@
 import { countProblems, type ProblemRow } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
-import { GLYPH } from '../../hud/dom/icons.js';
+import { countText } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { countText } from '../../i18n/index.js';
 
 /**
  * The state of a stage or of the whole map, never told by colour alone: an empty ring, a tick, a count in a

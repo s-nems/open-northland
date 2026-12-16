@@ -1,4 +1,4 @@
-import { diag } from '../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import { onStoredSettingsChange, readStoredSettings } from '../settings/store.js';
 import { createHeldButtonMark, heldButton } from './held-button.js';
 import { CURSOR_HOTSPOTS } from './hotspots.js';

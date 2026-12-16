@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../../i18n/index.js';
 import {
   CAP_POINTS,
   CRITICAL_CHANCE_PCT,

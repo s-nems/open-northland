@@ -1,6 +1,6 @@
-import { setTip } from './parts/dom.js';
-import { attachTipLayer } from './parts/tip-layer.js';
-import { createTooltip } from './parts/tooltip.js';
+import { setTip } from '@open-northland/ui/parts/dom';
+import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
+import { createTooltip } from '@open-northland/ui/parts/tooltip';
 
 export interface HudNavEntry<Id extends string> {
   readonly id: Id;

@@ -1,4 +1,4 @@
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { node } from '../../dom.js';
 import type { RelayPing } from './ping.js';
 import { fastestRegion, RELAY_REGIONS, type RelayRegion, type RelayRegionId } from './regions.js';

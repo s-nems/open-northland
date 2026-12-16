@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import type { PlayerFlag } from '@open-northland/net-protocol';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { messages } from '../../../../i18n/index.js';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { storedFlag } from '../../../relay/identity.js';
 import { flagCodes, flagName, flagUrl, hasFlag } from './catalog.js';
 import { guessFlag } from './guess.js';

@@ -1,7 +1,7 @@
+import { messages } from '@open-northland/i18n';
+import { escapeHtml } from '@open-northland/ui/parts/dom';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionGoal } from '../../../game/map/mission-brief.js';
-import { messages } from '../../../i18n/index.js';
-import { escapeHtml } from '../parts/dom.js';
 import { type GoalMark, goalLists, openGoalCount } from './goal-marks.js';
 import { infoRowsMarkup } from './info-markup.js';
 import { FLOURISH } from './markup.js';

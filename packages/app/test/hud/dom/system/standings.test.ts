@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PLAYERS_SIGHT, switchableViewerSeat, type WatchTarget } from '../../../../src/game/viewer-seat.js';
 import { createHudSystemBar } from '../../../../src/hud/dom/system/bar.js';
 import type { SeatArmy, SeatStanding } from '../../../../src/hud/summary/standings.js';
-import { messages } from '../../../../src/i18n/index.js';
 
 afterEach(() => {
   document.body.replaceChildren();

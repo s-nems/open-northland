@@ -1,4 +1,4 @@
-import { messages } from '../../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 import { placeOf } from '../../../knowledge/entry-blocks.js';
 import type { EntryRef } from '../../../knowledge/model.js';
 import type { KnowledgeContext } from '../context.js';

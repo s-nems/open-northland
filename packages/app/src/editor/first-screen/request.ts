@@ -2,9 +2,9 @@ import { type CellSize, MAP_SIDE, type SideRefusal } from '@open-northland/edito
 import type { MapKind } from '@open-northland/editor/players';
 import type { GroundPlan } from '@open-northland/editor/terrain';
 import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
+import { formatMessage } from '@open-northland/i18n';
 import { clipText } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { typedMapName } from '../shell/map-text.js';
 
 /** What „Nowa mapa” makes: the kind, the size in cells, the one ground and the name, empty for the

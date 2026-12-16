@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { type PaperNaming, paperLabel } from '../../../src/hud/tool-panel/paper-label.js';
-import { messages } from '../../../src/i18n/index.js';
 
 /** A paper's display name: the decoded `misclogic` row with its subject filled in, else the catalog's. */
 

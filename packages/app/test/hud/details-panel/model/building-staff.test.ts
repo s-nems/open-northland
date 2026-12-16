@@ -1,3 +1,4 @@
+import { currentLocale, formatMessage, installNameOverlay, messages } from '@open-northland/i18n';
 import {
   type Entity,
   ONE,
@@ -62,7 +63,6 @@ import { goodLabel } from '../../../../src/hud/details-panel/model/context.js';
 import { createProductionModelCache } from '../../../../src/hud/details-panel/model/settler-work.js';
 import { orderViews } from '../../../../src/hud/dom/building-panel/portrait.js';
 import { STAFF_WELLS_MAX, staffWells } from '../../../../src/hud/dom/building-panel/staff.js';
-import { currentLocale, formatMessage, installNameOverlay, messages } from '../../../../src/i18n/index.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';
 import { buildingPanelActions, buildingPeers } from '../../../../src/view/unit-controls/panels/building.js';

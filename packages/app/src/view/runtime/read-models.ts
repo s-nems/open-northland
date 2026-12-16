@@ -1,4 +1,5 @@
 import { type FootprintCell, lastByTypeId } from '@open-northland/data';
+import { goodName } from '@open-northland/i18n';
 import type { HouseBodyOf } from '@open-northland/render';
 import type { SignpostReachView } from '@open-northland/sim';
 import { systems } from '@open-northland/sim';
@@ -14,7 +15,6 @@ import {
   playedJobType,
 } from '../../game/snapshot/index.js';
 import type { ViewerSeat } from '../../game/viewer-seat.js';
-import { goodName } from '../../i18n/index.js';
 import type { SessionHost } from '../../session/index.js';
 import {
   makeDockOverlaySource,

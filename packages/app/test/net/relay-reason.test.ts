@@ -1,7 +1,7 @@
+import { messages } from '@open-northland/i18n';
 import { RelayRefusal } from '@open-northland/net-client';
 import type { RelayReason, RelayReasonCode } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { messages } from '../../src/i18n/index.js';
 import {
   relayCloseText,
   relayFailureText,

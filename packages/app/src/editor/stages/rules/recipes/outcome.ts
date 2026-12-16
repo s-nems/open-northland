@@ -6,7 +6,7 @@ import {
   type RevealedArea,
 } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { choiceField, type FormControl, type RecipeContext, switchField } from './fields/form.js';

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import type { Command } from '@open-northland/sim';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { JOB_CIVILIST, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
-import { messages } from '../../../src/i18n/index.js';
 import { HOLD_REPEAT_DELAY_MS, HOLD_REPEAT_INTERVAL_MS } from '../../../src/view/admin-debug/hold-repeat.js';
 import { mountAdminDebug } from '../../../src/view/admin-debug/index.js';
 

@@ -1,11 +1,11 @@
 import type { SoundDriver } from '@open-northland/audio';
 import { components, Simulation } from '@open-northland/sim';
+import * as tooltips from '@open-northland/ui/parts/tooltip';
+import * as hudDom from '@open-northland/ui/root';
 import { afterEach, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import * as campaignRuntime from '../../../src/campaign/runtime.js';
 import { currentDiagGameSession, setDiagGameSession } from '../../../src/diag/session.js';
-import * as tooltips from '../../../src/hud/dom/parts/tooltip.js';
-import * as hudDom from '../../../src/hud/dom/root.js';
 import { inlineSessionHost } from '../../../src/session/index.js';
 import * as toolPanel from '../../../src/view/game-tool-panel.js';
 import * as presentation from '../../../src/view/runtime/game-presentation.js';

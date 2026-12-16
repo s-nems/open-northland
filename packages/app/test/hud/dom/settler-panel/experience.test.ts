@@ -1,6 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { expect, it } from 'vitest';
 import { trainedRow } from '../../../../src/hud/dom/settler-panel/experience.js';
-import { formatMessage, messages } from '../../../../src/i18n/index.js';
 
 const SHARE_PCT = 50;
 const DEALT_PCT = 20;

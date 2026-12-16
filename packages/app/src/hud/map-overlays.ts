@@ -1,5 +1,5 @@
-import { messages } from '../i18n/index.js';
-import { button, element, setAttribute, setDisabled, setTip } from './dom/parts/dom.js';
+import { messages } from '@open-northland/i18n';
+import { button, element, setAttribute, setDisabled, setTip } from '@open-northland/ui/parts/dom';
 
 export type MapOverlay = 'signposts';
 

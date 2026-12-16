@@ -1,4 +1,4 @@
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 import { node } from '../dom.js';
 
 const PANEL_GAP_PX = 8;

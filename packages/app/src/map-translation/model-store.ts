@@ -1,5 +1,5 @@
-import { diag } from '../diag/index.js';
-import { completed, openDb } from '../platform/idb.js';
+import { completed, openDb } from '@open-northland/platform/idb';
+import { diag } from '@open-northland/platform/log';
 import { type ModelFile, TRANSLATE_MODELS } from './model-files.js';
 import { translateModelBaseUrl } from './model-url.js';
 

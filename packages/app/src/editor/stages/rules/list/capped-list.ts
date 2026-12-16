@@ -1,4 +1,4 @@
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 
 // The plain parts the Reguły stage lists what it names with.
 

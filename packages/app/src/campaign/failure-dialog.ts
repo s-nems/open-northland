@@ -1,10 +1,10 @@
+import { messages } from '@open-northland/i18n';
 import {
   holdHudKeys,
   openSystemDialog,
   systemDialogBody,
   systemDialogButton,
-} from '../hud/dom/system/confirm.js';
-import { messages } from '../i18n/index.js';
+} from '@open-northland/ui/confirm';
 import type { CampaignFailureRecovery } from './runtime.js';
 
 /**

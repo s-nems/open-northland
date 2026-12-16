@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { compatibilityIssues, type RoomView } from '@open-northland/net-protocol';
-import { formatMessage, messages } from '../../i18n/index.js';
 import { compatibilityIssueText } from '../../net/relay-reason.js';
 import { el, PANEL_STYLE } from '../../view/overlay.js';
 

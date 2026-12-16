@@ -1,6 +1,6 @@
 import { isSourceLanguage, PersonalNamesFile } from '@open-northland/data';
-import { diag } from '../../diag/index.js';
-import type { Locale } from '../../i18n/index.js';
+import type { Locale } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import { fetchJsonOrNull } from '../net.js';
 import { installLocalizedNames, type LocalizedNames } from './localized-names.js';
 

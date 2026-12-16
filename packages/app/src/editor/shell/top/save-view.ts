@@ -1,6 +1,6 @@
+import { countText, formatMessage, formatNumber } from '@open-northland/i18n';
 import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { countText, formatMessage, formatNumber } from '../../../i18n/index.js';
 import type { CopyOf } from '../../save/open.js';
 import type { SaveFailure } from '../../save/protocol.js';
 import type { MapSaver } from '../../save/saver.js';

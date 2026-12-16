@@ -1,6 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { GalleryDirection } from '@open-northland/render';
 import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
-import { formatMessage, messages } from '../../i18n/index.js';
 import { BUTTON_STYLE, el, navButton, PANEL_STYLE } from '../../view/overlay.js';
 import type { GalleryView } from './cells.js';
 import { characterLabel, VIKING_CHARACTERS, type VikingCharacter } from './characters.js';

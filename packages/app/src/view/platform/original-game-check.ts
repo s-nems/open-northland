@@ -1,5 +1,5 @@
-import type { DesktopOriginalGame } from '../../platform/desktop-bridge.js';
-import { servedByBrowser } from '../../platform/host.js';
+import type { DesktopOriginalGame } from '@open-northland/platform/desktop-bridge';
+import { servedByBrowser } from '@open-northland/platform/host';
 import type { RouteId } from '../../routes.js';
 import { type MenuSettings, readStoredSettings } from '../settings/store.js';
 

@@ -1,4 +1,4 @@
-import { formatMessage, type Messages } from '../../i18n/index.js';
+import { formatMessage, type Messages } from '@open-northland/i18n';
 import type { DebugAction } from './actions-catalog.js';
 import { seatSlotNumber } from './owners.js';
 import type { AnimalEntry, CreaturePreset, HeroPreset } from './spawn-catalog.js';

@@ -1,5 +1,5 @@
+import { diag } from '@open-northland/platform/log';
 import { errorText } from '../error-text.js';
-import { diag } from '../log.js';
 import { takeBootFaults } from './boot-faults.js';
 import { captureContext } from './context.js';
 import { MARKER_BEAT_MS, MARKER_STALE_MS, type PreviousPage } from './marker-verdict.js';

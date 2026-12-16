@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createAgentActivity } from '../../../src/editor/agent/activity.js';
-import { createAgentPanel } from '../../../src/editor/agent-panel/panel.js';
-import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
+
 import type {
   ClaudeExtensionSave,
   DesktopEditorAgent,
   EditorAgentStatus,
-} from '../../../src/platform/desktop-bridge.js';
+} from '@open-northland/platform/desktop-bridge';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createAgentActivity } from '../../../src/editor/agent/activity.js';
+import { createAgentPanel } from '../../../src/editor/agent-panel/panel.js';
+import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 const PORT = 52847;
 const ON: EditorAgentStatus = { enabled: true, port: PORT, defaultPort: PORT };

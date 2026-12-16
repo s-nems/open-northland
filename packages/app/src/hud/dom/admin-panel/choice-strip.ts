@@ -1,6 +1,6 @@
-import { GLYPH } from '../icons.js';
-import { button, element, setAttribute, write } from '../parts/dom.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, write } from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import type { AdminChoice } from './model.js';
 
 /** Design px of a good's icon on its option. */

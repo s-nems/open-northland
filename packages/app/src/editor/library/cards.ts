@@ -6,6 +6,7 @@ import {
 } from '@open-northland/data';
 import type { MapKind } from '@open-northland/editor/players';
 import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/map-format';
+import { searchWords } from '@open-northland/ui/parts/name-search';
 import { localizedMapText } from '../../content/map/strings.js';
 import { type InstalledMapRecord, inBin } from '../../content/map-source/installed.js';
 import {
@@ -15,7 +16,6 @@ import {
 } from '../../content/map-source/maps-folder.js';
 import { listedRefusal, type RunningContent } from '../../content/map-source/sources.js';
 import type { StoredInventory, UnreadableRecord } from '../../content/map-source/store.js';
-import { searchWords } from '../../hud/dom/parts/name-search.js';
 import { findsWords } from '../controls/search-words.js';
 
 /** How long the bin keeps a map before it leaves for good, an editor design value. */

@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import { newToken } from '@open-northland/net-client';
 import { type PlayerFlag, parseFlag, withFlag } from '@open-northland/net-protocol';
-import { messages } from '../../i18n/index.js';
 import { patchStoredSettings, readStoredSettings } from '../../view/settings/store.js';
 
 const tokens = new Map<string, string>();

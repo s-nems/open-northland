@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../../i18n/index.js';
 import { SECONDS_PER_TICK } from '../../../knowledge/base.js';
 import {
   buildingsCosting,

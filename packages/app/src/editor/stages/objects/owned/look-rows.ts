@@ -1,9 +1,9 @@
 import { atHouseStage, type BuildingHouse, houseStage } from '@open-northland/editor/objects';
 import { GAP } from '@open-northland/editor/rules';
-import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { formatMessage } from '@open-northland/i18n';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { rovingGrid } from '../../../controls/grid.js';
 import type { PlayerChoices } from '../../../units/choices.js';

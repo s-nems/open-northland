@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+
+import { setActiveLocale } from '@open-northland/i18n';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { menuMapTexts } from '../../../src/entries/main-menu/map-text.js';
 import { menuSettings, updateSettings } from '../../../src/entries/main-menu/settings/state.js';
-import { setActiveLocale } from '../../../src/i18n/index.js';
 import { mapTextTranslator } from '../../../src/map-translation/engine.js';
 
 beforeEach(() => {

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import type { UiCue } from '@open-northland/audio';
+import { messages } from '@open-northland/i18n';
 import { terrainWorldBounds, tileToScreen } from '@open-northland/render';
 import { fx, type WorldSnapshot } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDiplomacyMap } from '../../../src/hud/diplomacy-map/index.js';
 import type { DiplomacyMapNation } from '../../../src/hud/diplomacy-map/labels.js';
 import { type MinimapLayout, overviewLayout, zoomMinimapLayout } from '../../../src/hud/minimap/model.js';
-import { messages } from '../../../src/i18n/index.js';
 import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 const MAP_CELLS = 64;

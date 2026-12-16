@@ -1,5 +1,5 @@
 import type { MapCopyVerdict } from '@open-northland/map-import/map-compare';
-import { desktopMaps } from '../../platform/desktop-bridge.js';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 
 /** Why the desktop's maps folder holds an entry the game cannot use, as the shell tells it
  *  (`packages/desktop/src/maps/folders/problems.ts`); every reason names the entry, never a path. */

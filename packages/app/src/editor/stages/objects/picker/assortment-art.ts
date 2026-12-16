@@ -6,8 +6,8 @@ import {
   type LandscapeSowing,
 } from '@open-northland/editor/objects';
 import { drawableFrame, type MapObjectSprite } from '@open-northland/render';
+import { createStaticPictures, showPicture } from '@open-northland/ui/static-picture';
 import { THUMB_BACKING_SCALE } from '../../../../hud/dom/building-thumb.js';
-import { createStaticPictures, showPicture } from '../../../../hud/dom/static-picture.js';
 import { paintShoal, THUMB_PX } from './thumbs.js';
 
 /** Where a landscape set's picture stands its graphics, in world px from the picture's middle node,

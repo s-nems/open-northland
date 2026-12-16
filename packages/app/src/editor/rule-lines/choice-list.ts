@@ -1,6 +1,6 @@
-import { button, element, setAttribute, setStyleVar, write } from '../../hud/dom/parts/dom.js';
-import { foldText, searchWords } from '../../hud/dom/parts/name-search.js';
-import { formatMessage } from '../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { button, element, setAttribute, setStyleVar, write } from '@open-northland/ui/parts/dom';
+import { foldText, searchWords } from '@open-northland/ui/parts/name-search';
 import { createSearchField } from '../controls/search-field.js';
 import { lineWalk } from '../controls/walk.js';
 

@@ -1,5 +1,6 @@
 import type { Language, SubMapId } from '@open-northland/data';
 import type { AssetRefusal, AssetUse } from '@open-northland/editor/assets';
+import { formatMessage, formatNumber } from '@open-northland/i18n';
 import {
   type Asset,
   type AssetKind,
@@ -11,7 +12,6 @@ import {
 } from '@open-northland/map-format';
 import { MAX_RECORDING_SAMPLE_RATE } from '@open-northland/map-import/recording';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import type { ConvertedUpload, UploadRefusal } from '../../../uploads/protocol.js';
 

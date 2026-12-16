@@ -1,4 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
+import { en } from '@open-northland/i18n/en';
 import {
   type Entity,
   fx,
@@ -26,7 +27,6 @@ import type { MessageNaming } from '../../../../src/hud/tool-panel/messages/rais
 import { NoteRetirement } from '../../../../src/hud/tool-panel/messages/retire.js';
 import { composeMessageText } from '../../../../src/hud/tool-panel/messages/text.js';
 import { USER_MESSAGE_TYPE, type UserMessage } from '../../../../src/hud/tool-panel/messages/types.js';
-import { en } from '../../../../src/i18n/en.js';
 
 const LOCAL = 0;
 const ENEMY = 1;

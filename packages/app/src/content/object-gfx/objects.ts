@@ -4,6 +4,7 @@ import {
   fullStateBlockAreaCells,
   NEUTRAL_TINT,
 } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import {
   type AtlasFrame,
   type BrightnessField,
@@ -15,7 +16,6 @@ import {
   type MapObjectSprite,
   type SpriteLayer,
 } from '@open-northland/render';
-import { diag } from '../../diag/index.js';
 import {
   drawsAsFlatDecor,
   drawsInGroundPass,

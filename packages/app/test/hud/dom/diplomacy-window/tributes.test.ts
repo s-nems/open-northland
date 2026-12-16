@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+
+import { formatMessage, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTributes } from '../../../../src/hud/dom/diplomacy-window/details.js';
 import type { TributePanelRow } from '../../../../src/hud/dom/diplomacy-window/model.js';
-import { formatMessage, messages } from '../../../../src/i18n/index.js';
 
 afterEach(() => document.body.replaceChildren());
 

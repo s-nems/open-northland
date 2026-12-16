@@ -7,9 +7,9 @@ import {
   type ScriptDocument,
   type ScriptLowerer,
 } from '@open-northland/map-format';
+import { diag } from '@open-northland/platform/log';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { lowerMapScript, MapScriptUnreadable } from '../../../content/map/loader.js';
-import { diag } from '../../../diag/index.js';
 import { type StampedWorld, type WorldDocuments, worldDocumentsOf } from './documents.js';
 import {
   closeParkedWorker,

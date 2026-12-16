@@ -1,8 +1,16 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import {
+  button,
+  element,
+  onPress,
+  setAttribute,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { GroupGear, GroupGearRow, GroupScopeModel } from '../../details-panel/model/index.js';
-import { button, element, onPress, setAttribute, setHidden, setTip, write } from '../parts/dom.js';
-import { goodIconMarkup } from '../parts/good-slot.js';
-import { createSection } from '../parts/section.js';
 import type { GroupPanelDeps } from './actions.js';
 
 const GEAR_ICON_PX = 16;

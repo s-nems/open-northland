@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import {
   type CellTexture,
   type GroundPattern,
@@ -7,7 +8,6 @@ import {
   type TransitionPattern,
   texturePageKey,
 } from '@open-northland/render';
-import { diag } from '../../diag/index.js';
 import { loadIr } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
 import { contentUrl } from '../url.js';

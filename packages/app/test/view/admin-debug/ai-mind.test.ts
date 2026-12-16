@@ -1,6 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { type components, type systems, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { formatMessage, messages } from '../../../src/i18n/index.js';
 import {
   intelTables,
   intentTables,

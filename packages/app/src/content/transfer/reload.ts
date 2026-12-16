@@ -1,5 +1,5 @@
 import type { RoomView } from '@open-northland/net-protocol';
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import { loadMapList } from '../map/maps-index.js';
 import { installAnnouncedCatalogMap } from '../map-source/install.js';
 import { mapFetch } from '../map-source/sources.js';

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 const installNameOverlay = vi.hoisted(() => vi.fn());
 const PAGE_NAMES = vi.hoisted(() => ({ tribeNames: {} }));
 
-vi.mock('../../../../src/i18n/index.js', async (actual) => ({
-  ...(await actual<typeof import('../../../../src/i18n/index.js')>()),
+vi.mock('@open-northland/i18n', async (actual) => ({
+  ...(await actual<typeof import('@open-northland/i18n')>()),
   installNameOverlay,
 }));
 vi.mock('../../../../src/content/real-content.js', () => ({ loadRealContent: async () => ({}) }));

@@ -16,6 +16,9 @@
   "exclude": ["bench/net-lab.ts", "bench/net-lab/**"],
   "references": [
     { "path": "./tsconfig.json" },
+    { "path": "../platform" },
+    { "path": "../i18n" },
+    { "path": "../ui" },
     { "path": "../data" },
     { "path": "../sim" },
     { "path": "../lockstep" }

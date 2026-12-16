@@ -1,4 +1,7 @@
 import { entityById, MAX_UNIT_ORDER_MEMBERS, systems, type WorldSnapshot } from '@open-northland/sim';
+import { isActionHotkey, isFieldKey, isOrderHotkey } from '@open-northland/ui/hotkeys';
+import { type ModifierState, matchesMouseBinding } from '@open-northland/ui/keybindings';
+import { canvasToClient } from '@open-northland/ui/layout/geometry';
 import {
   holdsHaulFlagPost,
   isSettler,
@@ -11,9 +14,6 @@ import { pickableSeat } from '../../game/viewer-seat.js';
 import type { ActionOrderId } from '../../hud/action-ring/index.js';
 import { jobDisplayName } from '../../hud/details-panel/model/context.js';
 import { createGoodIconPainter } from '../../hud/dom/good-art.js';
-import { canvasToClient } from '../../hud/geometry.js';
-import { isActionHotkey, isFieldKey, isOrderHotkey } from '../../hud/hotkeys.js';
-import { type ModifierState, matchesMouseBinding } from '../../hud/keybindings.js';
 import { clientToScreen, screenScale } from '../camera/index.js';
 import { setCanvasCursor } from '../cursors/element.js';
 import {

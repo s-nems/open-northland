@@ -1,12 +1,12 @@
 import type { MapText } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
+import type { DesktopZipUnpack } from '@open-northland/platform/desktop-bridge';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { type MapsFolderListing, NO_MAPS_FOLDER } from '../../content/map-source/maps-folder.js';
 import { RUNNING_CONTENT } from '../../content/map-source/sources.js';
 import type { InstalledMapStore } from '../../content/map-source/store.js';
-import { button, element, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../i18n/index.js';
-import type { DesktopZipUnpack } from '../../platform/desktop-bridge.js';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
 import { menuButton } from '../controls/menu-button.js';
 import { noteLine } from '../controls/note.js';

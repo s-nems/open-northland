@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
+import { TIP_ATTRIBUTE } from '@open-northland/ui/parts/dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { BuildingPanelModel, StaffPerson } from '../../../../src/hud/details-panel/model/index.js';
 import type { BuildingPanelDeps } from '../../../../src/hud/dom/building-panel/actions.js';
 import { createStaffSection } from '../../../../src/hud/dom/building-panel/staff.js';
 import { warmBuildingModel } from '../../../../src/hud/dom/building-panel/warm-model.js';
 import type { HoverCard } from '../../../../src/hud/dom/hover-card.js';
-import { TIP_ATTRIBUTE } from '../../../../src/hud/dom/parts/dom.js';
 import type { HoverCardModel, SettlerHoverModel } from '../../../../src/hud/hover-card/model.js';
 
 const WORKER = 41;

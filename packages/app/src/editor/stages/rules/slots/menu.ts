@@ -25,6 +25,7 @@ import {
 } from '@open-northland/editor/rules';
 import { startLoops } from '@open-northland/editor/sub-maps';
 import { type NewPage, type TextEdit, writtenText } from '@open-northland/editor/texts';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
   ANIMAL_TRAITS,
   CHEST_CONTENTS,
@@ -41,9 +42,8 @@ import {
   type TributeId,
   tintColour,
 } from '@open-northland/map-format';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
 import { revealWithin } from '../../../controls/scroll.js';

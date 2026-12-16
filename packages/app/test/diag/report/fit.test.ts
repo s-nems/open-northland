@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { REPORT_UPLOAD_LIMITS, type ReportPart } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { LoggedCommand } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { decodeUpload } from '../../../../api/src/reports/decode.js';
-import { diag } from '../../../src/diag/index.js';
 import { LIGHT_REPORT_BUDGET_BYTES } from '../../../src/diag/report/budget.js';
 import { buildReportDraft } from '../../../src/diag/report/build.js';
 import { ReportCase } from '../../../src/diag/report/case.js';

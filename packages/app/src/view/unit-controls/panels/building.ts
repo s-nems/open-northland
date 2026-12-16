@@ -1,12 +1,12 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { type Entity, entityById, type PlayerCommand, type WorldSnapshot } from '@open-northland/sim';
+import type { SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { ownerPlayerOf } from '../../../game/snapshot/index.js';
 import type { ViewerSeat } from '../../../game/viewer-seat.js';
 import { buildingPeersOf } from '../../../hud/details-panel/model/index.js';
 import type { BuildingPanelActions } from '../../../hud/dom/building-panel/actions.js';
-import type { SystemConfirmCopy } from '../../../hud/dom/system/confirm.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { globalDefenceOrders } from '../keyboard-picks.js';
 import { ownedOrder } from '../orders/owned.js';
 

@@ -1,6 +1,6 @@
 import { MAX_LABEL_CHARS } from '@open-northland/map-format';
-import { element, setAttribute, write } from '../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../hud/dom/parts/text-field.js';
+import { element, setAttribute, write } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';
 import { readTyped, shownValue, type TypedBounds, type TypedWords } from './inputs.js';

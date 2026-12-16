@@ -1,5 +1,5 @@
 import { type BuildingHouse, houseOf } from '@open-northland/editor/objects';
-import { element, setChildren, setHidden } from '../../../../hud/dom/parts/dom.js';
+import { element, setChildren, setHidden } from '@open-northland/ui/parts/dom';
 import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
 import type { CatalogueEntry, OwnedEntry } from '../catalogue/entries.js';
 import { inspectorRow } from '../inspector/parts.js';

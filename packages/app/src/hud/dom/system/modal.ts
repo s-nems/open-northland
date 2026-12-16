@@ -1,6 +1,6 @@
+import { dismissOnBackdropClick } from '@open-northland/ui/parts/backdrop-dismiss';
+import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
 import { isReportDialog } from '../../../diag/report/dialog.js';
-import { dismissOnBackdropClick } from '../parts/backdrop-dismiss.js';
-import { createHudPlane, type HudPlane } from '../root.js';
 
 const ESCAPE_KEY = 'Escape';
 const TAB_KEY = 'Tab';

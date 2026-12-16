@@ -1,4 +1,5 @@
 import { mapLobbySlots } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import {
   CUSTOM_RULE_SIM_FIELDS,
   type CustomRuleName,
@@ -31,7 +32,6 @@ import {
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { sessionMapScript } from '../../../game/match/seat-tribes.js';
 import { restoreMapWorld } from '../../../game/world/map-world.js';
-import { messages } from '../../../i18n/index.js';
 import { decodeSaveText, type SaveBytes } from '../../../session/save-files/codec.js';
 import { evaluateSaveDocument } from '../../../view/runtime/save-load/evaluate.js';
 import { authoredVacantMode, vacantOffers } from '../lobby/roster-state.js';

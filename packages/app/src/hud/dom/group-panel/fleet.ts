@@ -1,6 +1,5 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import type { GroupScopeModel } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -10,8 +9,9 @@ import {
   setHidden,
   setTip,
   write,
-} from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
+} from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
+import type { GroupScopeModel } from '../../details-panel/model/index.js';
 import type { GroupPanelDeps } from './actions.js';
 
 /** Ships for a group of ships alone: dock them along a shore picked on the map, or land the crews of

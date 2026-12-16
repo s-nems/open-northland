@@ -1,9 +1,9 @@
 /** The running game's diagnostics identity; the view that registers it clears it when it closes. */
 import type { DisputeRecord } from '@open-northland/net-client';
+import { type DiagEntry, diag } from '@open-northland/platform/log';
 import { HashTrace, type SyncDomain } from '@open-northland/sim';
 import type { SessionHost } from '../session/index.js';
 import { hasDebugFlag } from './debug-flags.js';
-import { type DiagEntry, diag } from './log.js';
 
 /** What a relayed session adds to a bundle: where the relay said this client parted from the room,
  *  the digests it acknowledged around there, and the last verdict it took part in on either side. */

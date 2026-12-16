@@ -1,9 +1,9 @@
-import { formatMessage, type Messages } from '../../../i18n/index.js';
+import { formatMessage, type Messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { setAttribute, write } from '@open-northland/ui/parts/dom';
 import type { NoticeGlyph, NoticeThumb } from '../../tool-panel/messages/cards.js';
 import { MIN_STACK_MEMBERS } from '../../tool-panel/messages/groups.js';
 import type { MessagePriorityLevel } from '../../tool-panel/messages/types.js';
-import { GLYPH } from '../icons.js';
-import { setAttribute, write } from '../parts/dom.js';
 
 type NoticesCopy = Messages['hud']['notices'];
 

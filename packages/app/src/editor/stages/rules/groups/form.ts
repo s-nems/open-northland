@@ -6,10 +6,10 @@ import {
   type ScriptIndex,
   type ThingLine,
 } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
-import { button, element, setAttribute, setDisabled, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setDisabled, write } from '@open-northland/ui/parts/dom';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { type MapPickDeps, pickMembers } from '../../../rule-lines/map-picks.js';
 import { focusBack } from '../../../shell/map/armed.js';

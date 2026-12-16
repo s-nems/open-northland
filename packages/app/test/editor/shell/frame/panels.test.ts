@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStagePanels } from '../../../../src/editor/shell/frame/panels.js';
-import { dropdownControl } from '../../../../src/hud/dom/parts/dropdown.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
 /** The popover methods a test stands in, which jsdom lacks. */

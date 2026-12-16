@@ -1,9 +1,9 @@
 import type { SubMapId } from '@open-northland/data';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { MapModel, StageId } from '@open-northland/editor/model';
+import { formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import type { FlowPresence } from '../../stages/rules/flow/window.js';
 import type { TrailEntry } from '../status/trail.js';
 import type { ShellNotice } from './landing.js';

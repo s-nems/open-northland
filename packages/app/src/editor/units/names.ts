@@ -1,8 +1,8 @@
 import { type BuildingHouse, houseText } from '@open-northland/editor/objects';
 import type { SeatControl } from '@open-northland/editor/players';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { type Group, idNumber, type Monster as MonsterUnit, type Person } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import type { BuildingSetChoice, Monster, NamedKind, PlayerChoices } from './choices.js';
 

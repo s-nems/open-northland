@@ -5,7 +5,7 @@ import {
   vehicleSubjectEntity,
 } from '../../details-panel/model/index.js';
 import { type FigureSlot, NO_FIGURE_SLOTS } from '../../figures/live-figures.js';
-import { FigureWellSlots, markDrawnWells } from '../parts/figure-well.js';
+import { FigureWellSlots, markDrawnWells } from '../figure-well.js';
 import type { ClientRect } from '../portrait-hole.js';
 import { createSelectionPanel } from '../selection-panel.js';
 import { NO_PEERS, PEERS_REFRESH_MS, peerAt, type TradePeers } from '../settler-panel/peers.js';

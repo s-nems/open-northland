@@ -11,6 +11,7 @@ import {
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type DocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
+import { countText } from '@open-northland/i18n';
 import {
   ASSET_MAX_BYTES,
   type Asset,
@@ -25,7 +26,6 @@ import {
 } from '@open-northland/map-format';
 import { type EnvelopeWriter, MAX_MAP_TRANSFER_BYTES } from '../../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import { placeText } from '../row-words.js';

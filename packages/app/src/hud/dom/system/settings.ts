@@ -1,4 +1,8 @@
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
+import { createTooltip } from '@open-northland/ui/parts/tooltip';
+import { createHudWindow } from '@open-northland/ui/window';
 import {
   createSettingsPage,
   initialSettingsMemory,
@@ -6,10 +10,6 @@ import {
   type SettingsSubset,
 } from '../../../view/settings/page.js';
 import type { MenuSettings } from '../../../view/settings/store.js';
-import { GLYPH } from '../icons.js';
-import { attachTipLayer } from '../parts/tip-layer.js';
-import { createTooltip } from '../parts/tooltip.js';
-import { createHudWindow } from '../window.js';
 
 export function createSystemSettings(opts: {
   readonly plane: HTMLElement;

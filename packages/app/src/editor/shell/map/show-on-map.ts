@@ -1,9 +1,9 @@
 import type { MapNode } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
 import type { Viewport } from '@open-northland/render';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, setAttribute, setTip } from '../../../hud/dom/parts/dom.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, setAttribute, setTip } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { MapPoint } from './place-marker.js';

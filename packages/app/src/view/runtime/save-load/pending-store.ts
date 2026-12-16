@@ -1,4 +1,4 @@
-import { completed, openDb } from '../../../platform/idb.js';
+import { completed, openDb } from '@open-northland/platform/idb';
 import { isSaveBytes, type SaveBytes } from '../../../session/save-files/codec.js';
 
 /**

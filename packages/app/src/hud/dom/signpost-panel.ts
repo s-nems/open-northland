@@ -1,16 +1,16 @@
-import { formatMessage, messages } from '../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH, STOCK_TAB_GLYPHS } from '@open-northland/ui/icons';
+import { stockAmount } from '@open-northland/ui/parts/amount';
+import { createCategoryTabs } from '@open-northland/ui/parts/category-tabs';
+import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { createSection } from '@open-northland/ui/parts/section';
+import { keptRanking, stockStripGlyphs, stockTabRows } from '@open-northland/ui/parts/stock-browser';
+import type { TipChip } from '@open-northland/ui/parts/tip-layer';
 import type { SignpostPanelModel, UnitPanelModel } from '../details-panel/model/index.js';
 import type { NetworkStockRow } from '../details-panel/model/signpost.js';
 import { stockTabLabels } from '../good-categories.js';
 import { createGoodLine, type GoodLine, syncLines } from './building-panel/good-line.js';
-import { GLYPH, STOCK_TAB_GLYPHS } from './icons.js';
-import { stockAmount } from './parts/amount.js';
-import { createCategoryTabs } from './parts/category-tabs.js';
-import { element, setHidden, setTip, write } from './parts/dom.js';
-import type { GoodIconPainter } from './parts/good-slot.js';
-import { createSection } from './parts/section.js';
-import { keptRanking, stockStripGlyphs, stockTabRows } from './parts/stock-browser.js';
-import type { TipChip } from './parts/tip-layer.js';
 import { createSelectionPanel } from './selection-panel.js';
 
 interface SignpostPanelDeps {

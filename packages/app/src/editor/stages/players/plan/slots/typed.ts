@@ -9,9 +9,9 @@ import {
   setConditionLabel,
   setTaskLabel,
 } from '@open-northland/editor/players';
+import { formatMessage } from '@open-northland/i18n';
 import { AI_ATTACK_ORDERS, AI_REQUIRES, CASUALTY_TALLIES, ComputerSwitch } from '@open-northland/map-format';
-import { button, write } from '../../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { button, write } from '@open-northland/ui/parts/dom';
 import { createNote, noteLine } from '../../../../controls/note.js';
 import { typedText, typedValue, wordRow } from '../../../../rule-lines/inputs.js';
 import { NAME_FIELD } from '../rows.js';

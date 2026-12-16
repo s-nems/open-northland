@@ -19,6 +19,7 @@ import {
   withoutLostCrews,
   withVehicleType,
 } from '@open-northland/editor/objects';
+import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import {
   type GroupId,
   type ScriptDocument,
@@ -26,12 +27,11 @@ import {
   type TextId,
   type UnitId,
 } from '@open-northland/map-format';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
+import { type DropdownEntry, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { localizedMapText } from '../../../../content/map/strings.js';
-import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { writeStored } from '../../../controls/stored-text.js';

@@ -1,5 +1,5 @@
+import { diag } from '@open-northland/platform/log';
 import type { GrowingSpriteSheet } from '../../content/sprite-sheet/index.js';
-import { diag } from '../../diag/index.js';
 
 /** The peoples and building looks whose art the view's sheet holds, which grow as the map gains people
  *  of another and houses of other looks. */

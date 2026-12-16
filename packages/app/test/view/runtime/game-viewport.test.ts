@@ -1,6 +1,6 @@
 import type { Camera } from '@open-northland/render';
+import { uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { describe, expect, it } from 'vitest';
-import { uiScaleFor } from '../../../src/hud/ui-scale.js';
 import {
   createGameViewportCoordinator,
   HUD_RESIZE_SETTLE_MS,

@@ -1,4 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { Command, Entity, Paper } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
@@ -16,7 +17,6 @@ import {
   PALISADE_LINE_MAX_EDGES,
 } from '../../../src/hud/tool-panel/placement.js';
 import { createToolWindows } from '../../../src/hud/tool-panel/windows.js';
-import { formatMessage, messages } from '../../../src/i18n/index.js';
 import { houseLooksFromContent } from '../../../src/view/game-tool-panel.js';
 import { stubAssistantWindow } from '../../support/tool-panel-stubs/assistant-window.js';
 import {

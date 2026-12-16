@@ -1,6 +1,6 @@
-import { GAME_VERSION } from '../build-version.js';
-import { currentLocale, type Locale, type Messages, messages } from '../i18n/index.js';
-import { servedByBrowser } from '../platform/host.js';
+import { currentLocale, type Locale, type Messages, messages } from '@open-northland/i18n';
+import { GAME_VERSION } from '@open-northland/platform/build-version';
+import { servedByBrowser } from '@open-northland/platform/host';
 
 /** The game as a version gap words it: its release, and whether a reload can bring the new one. */
 export interface RunningGame {

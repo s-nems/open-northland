@@ -5,12 +5,12 @@ import {
   removableLink,
   removeLink,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { RuleId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
-import { button, setAttribute, setTip } from '../../../../../hud/dom/parts/dom.js';
-import { isTypingTarget } from '../../../../../hud/hotkeys.js';
+import { isTypingTarget } from '@open-northland/ui/hotkeys';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, setAttribute, setTip } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
 import { DELETE_NAME } from '../../../../shell/keys.js';
 import { type ArrowLayer, linkKey } from '../arrows.js';
 import { editable, type FlowGrid } from '../layout.js';

@@ -1,4 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { Camera, ElevationField, WorldRenderer } from '@open-northland/render';
 import { overlayPostsWithin, signpostOverlayIndex } from '@open-northland/render/data';
 import {
@@ -11,7 +12,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { Container } from 'pixi.js';
-import { diag } from '../../diag/index.js';
 import type { MapOverlayControls } from '../../hud/map-overlays.js';
 import { createLastAnswerCache } from '../../session/last-answer-cache.js';
 import { type NodeGridProbe, nodeGridProbe, sameGridAnswer } from '../../session/probe-views.js';

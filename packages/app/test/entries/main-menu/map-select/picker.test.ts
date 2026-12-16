@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { MapsIndexEntry } from '@open-northland/data';
+import { setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapSource } from '../../../../src/content/map-source/index.js';
 import * as sources from '../../../../src/content/map-source/index.js';
@@ -7,7 +8,6 @@ import type { MapSelectItem } from '../../../../src/content/map-source/listing.j
 import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-select/model.js';
 import { mapPicker } from '../../../../src/entries/main-menu/map-select/picker.js';
 import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
-import { setActiveLocale } from '../../../../src/i18n/index.js';
 import { mapTextTranslator } from '../../../../src/map-translation/engine.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 

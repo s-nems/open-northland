@@ -16,6 +16,7 @@ import {
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import {
   commandedVehicleOf,
   heldJobType,
@@ -25,7 +26,6 @@ import {
   workplaceOf,
 } from '../../../game/snapshot/index.js';
 import type { CameraGestures } from '../../../hud/camera-gestures.js';
-import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
 import { clampTile, nodeBounds, type Tile } from '../../picking.js';
 import { selectionEquipCommands } from '../panels/equip-picker.js';
 import { openSchoolDialog, type SchoolDialog } from '../panels/school-dialog.js';

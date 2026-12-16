@@ -14,10 +14,10 @@ import {
   setTaskField,
 } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import type { ComputerSeat, ScriptDocument } from '@open-northland/map-format';
-import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../../controls/dialog.js';
 import { createPopover, type Popover } from '../../../../controls/popover.js';
 import { revealWithin } from '../../../../controls/scroll.js';

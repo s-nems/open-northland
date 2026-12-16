@@ -1,3 +1,4 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { LINK_QUIET_MS } from '@open-northland/net-client';
 import {
@@ -21,7 +22,6 @@ import {
   unseenHistory,
 } from '../../../src/entries/relay/net-panel-feed.js';
 import { KICK_COUNTDOWN_MS as SHOWN_KICK_COUNTDOWN_MS } from '../../../src/hud/network/model.js';
-import { formatMessage, messages } from '../../../src/i18n/index.js';
 import { RelayClientMirror } from '../../../src/net/net-worker-client.js';
 import type { RelayFacts } from '../../../src/session/worker/net-protocol.js';
 import type { NetReadout } from '../../../src/view/net/readout.js';

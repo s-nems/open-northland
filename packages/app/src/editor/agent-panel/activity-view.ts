@@ -1,5 +1,5 @@
+import { countText } from '@open-northland/i18n';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { countText } from '../../i18n/index.js';
 import type { AgentCallOutcome, AgentCallRow } from '../agent/activity.js';
 import type { AnchorSteps } from '../agent/anchor.js';
 

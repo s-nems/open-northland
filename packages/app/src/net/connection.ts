@@ -1,8 +1,8 @@
 import type { GameSession } from '@open-northland/lockstep';
 import type { DisputeRecord, TickDigest } from '@open-northland/net-client';
 import type { ClosingCode, PlayerFlag, RelayReason, ServerMessage } from '@open-northland/net-protocol';
+import { diag } from '@open-northland/platform/log';
 import { errorText } from '../diag/error-text.js';
-import { diag } from '../diag/index.js';
 import { workerReports } from '../entries/map/worker-reports.js';
 import type { MapWorkerBoot } from '../entries/map/world-inputs.js';
 import type { MapWorldPlacements } from '../game/world/map-world-inputs.js';

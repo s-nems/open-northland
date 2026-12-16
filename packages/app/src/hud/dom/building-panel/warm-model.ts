@@ -1,5 +1,5 @@
+import { OVERVIEW_LINES } from '@open-northland/ui/parts/stock-browser';
 import type { BuildingPanelModel, StaffPerson } from '../../details-panel/model/index.js';
-import { OVERVIEW_LINES } from '../parts/stock-browser.js';
 import { PRODUCTION_FOLD_FROM } from './production.js';
 
 /** One stock line past the overview's, so the overview is full and a category tab lists the rest. */

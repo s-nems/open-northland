@@ -1,4 +1,4 @@
-import { messages } from '../../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 import type { KnowledgeBuilding } from '../../../knowledge/model.js';
 import type { KnowledgeContext } from '../context.js';
 import { buildingPicture, entryPage, originBlock, paragraph, section } from './parts.js';

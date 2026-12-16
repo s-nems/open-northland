@@ -1,6 +1,6 @@
+import { LOCALE_CODES, messages } from '@open-northland/i18n';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_KEY_BINDINGS } from '../../../src/hud/keybindings.js';
-import { LOCALE_CODES, messages } from '../../../src/i18n/index.js';
 import {
   availableTips,
   drawTip,

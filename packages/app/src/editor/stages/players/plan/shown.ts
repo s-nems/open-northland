@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import { type PlanPeople, type PlanRefusal, seatPlan } from '@open-northland/editor/players';
 import type { PlanNames } from '@open-northland/editor/rules';
+import { bcp47Tag } from '@open-northland/i18n';
 import type { ComputerSeat } from '@open-northland/map-format';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
-import { bcp47Tag } from '../../../../i18n/index.js';
 import { planNames } from '../../../reading/plan-names.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import type { PlayersContext } from '../context.js';

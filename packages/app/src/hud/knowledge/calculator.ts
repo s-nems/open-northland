@@ -1,4 +1,4 @@
-import { messages } from '../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 import { buildingHitpoints, SECONDS_PER_TICK } from './base.js';
 import {
   ANIMAL_TARGET,

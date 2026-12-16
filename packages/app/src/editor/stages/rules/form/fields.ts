@@ -1,9 +1,9 @@
 import type { Bounds } from '@open-northland/editor/rules';
-import { element, setAttribute, setHidden, setTip, setValue, write } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { element, setAttribute, setHidden, setTip, setValue, write } from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { createSwitch } from '@open-northland/ui/parts/switch';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { Note } from '../../../controls/note.js';
 import { shownValue, typedNumber } from '../../../rule-lines/inputs.js';

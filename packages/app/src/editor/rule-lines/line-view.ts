@@ -1,5 +1,6 @@
 import { GAP, type OptionalPart, sentenceText, slotFields } from '@open-northland/editor/rules';
-import { GLYPH } from '../../hud/dom/icons.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -9,9 +10,8 @@ import {
   setStyleVar,
   setTip,
   write,
-} from '../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { rovingGrid } from '../controls/grid.js';
 import { createPopover, type Popover } from '../controls/popover.js';
 import { lineWalk } from '../controls/walk.js';

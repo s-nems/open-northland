@@ -1,5 +1,5 @@
 import type { HighlightTarget } from '@open-northland/sim';
-import { HUD_DOM_Z } from './dom/root.js';
+import { HUD_DOM_Z } from '@open-northland/ui/root';
 
 /** The class that makes a marked control pulse (foundation.css); it shows wherever the control does. */
 const HIGHLIGHTED_CLASS = 'on-highlighted';

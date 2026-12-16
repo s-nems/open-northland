@@ -2,7 +2,7 @@ import type {
   DesktopOriginalGame,
   DesktopOriginalGamePick,
   DesktopOriginalGameStatus,
-} from '../../src/platform/desktop-bridge.js';
+} from '@open-northland/platform/desktop-bridge';
 
 /** A desktop bridge answering `status` and handing out `picks` in order. */
 export function fakeShell(

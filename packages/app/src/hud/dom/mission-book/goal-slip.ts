@@ -1,9 +1,9 @@
 import type { UiCue } from '@open-northland/audio';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GOAL_SLIP, TOP_BAR_HEIGHT } from '@open-northland/ui/layout/regions';
+import { escapeHtml, setHidden } from '@open-northland/ui/parts/dom';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionGoal } from '../../../game/map/mission-brief.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
-import { GOAL_SLIP, TOP_BAR_HEIGHT } from '../../regions.js';
-import { escapeHtml, setHidden } from '../parts/dom.js';
 import { type GoalMarks, openGoalCount, SlipReadClock, type SlipRow, slipRows } from './goal-marks.js';
 import { goalMarkMarkup, goalTextMarkup } from './goal-markup.js';
 import { infoRowsMarkup, infoRowsSummary } from './info-markup.js';

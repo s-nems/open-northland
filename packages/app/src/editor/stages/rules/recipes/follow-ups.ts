@@ -1,5 +1,5 @@
 import { followUp, type Trigger } from '@open-northland/editor/rules';
-import { element } from '../../../../hud/dom/parts/dom.js';
+import { element } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import type { FormControl, RecipeContext } from './fields/form.js';

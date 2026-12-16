@@ -1,4 +1,12 @@
 import type { ContentSet, PlayedJobRows } from '@open-northland/data';
+import {
+  currentLocale,
+  formatMessage,
+  goodName,
+  messages,
+  professionLabel,
+  tribeName,
+} from '@open-northland/i18n';
 import type { SignpostReachView } from '@open-northland/sim';
 import {
   type components,
@@ -22,14 +30,6 @@ import {
 } from '../../../game/snapshot/index.js';
 import { vehicleLabel } from '../../../game/technology.js';
 import type { ViewerSeat } from '../../../game/viewer-seat.js';
-import {
-  currentLocale,
-  formatMessage,
-  goodName,
-  messages,
-  professionLabel,
-  tribeName,
-} from '../../../i18n/index.js';
 import type { SettlerStateHold } from './settler.js';
 import type { SettlerProductionModel } from './settler-work.js';
 

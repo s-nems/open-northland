@@ -1,4 +1,4 @@
-import { element, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { element, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { writeRich } from './rich-text.js';

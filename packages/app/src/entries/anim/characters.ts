@@ -1,7 +1,7 @@
+import { formatMessage, type Messages, messages } from '@open-northland/i18n';
 import { clipDirs, GALLERY_DIRS } from '@open-northland/render';
 import type { BobSeqRow } from '../../content/ir/rows.js';
 import { lookStem } from '../../content/settler-gfx/index.js';
-import { formatMessage, type Messages, messages } from '../../i18n/index.js';
 
 /**
  * The viking character roster the `?anim` gallery plays: one body bob set plus the head looks that

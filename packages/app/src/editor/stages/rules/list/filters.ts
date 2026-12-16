@@ -1,6 +1,6 @@
-import { button, element, isDisabled, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { formatMessage } from '@open-northland/i18n';
+import { button, element, isDisabled, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { RULE_FILTERS, type RuleFilter } from './query.js';

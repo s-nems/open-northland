@@ -3,6 +3,7 @@
  * the session's limits do, keeps one dialog on screen, and retries what the outbox holds.
  */
 import type { ReportError } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import {
   API_PARAM,
   apiBase,
@@ -14,7 +15,6 @@ import { reloadDocument } from '../../view/platform/navigation-guard.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { serializeDiagnosticsBundle } from '../bundle.js';
 import { downloadJsonFile } from '../download.js';
-import { diag } from '../log.js';
 import {
   type AttachmentOffers,
   captureScreenshot,

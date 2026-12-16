@@ -11,12 +11,12 @@ import {
   setEquipment,
   sharedAt,
 } from '@open-northland/editor/objects';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { element } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import type { GoodIconPainter } from '../../../../hud/dom/parts/good-slot.js';
+import { element } from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';

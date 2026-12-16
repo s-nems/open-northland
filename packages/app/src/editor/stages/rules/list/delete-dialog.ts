@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import type { DeletedLines, Deletion, NamingLine } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage, type PluralForms, pluralForm } from '@open-northland/i18n';
 import type { RuleId } from '@open-northland/map-format';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import { cappedList } from './capped-list.js';

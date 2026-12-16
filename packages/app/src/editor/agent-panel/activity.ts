@@ -1,6 +1,6 @@
-import { button, element, setHidden, write } from '../../hud/dom/parts/dom.js';
+import { bcp47Tag, countText } from '@open-northland/i18n';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, countText } from '../../i18n/index.js';
 import type { AgentActivity } from '../agent/activity.js';
 import { noteLine } from '../controls/note.js';
 import type { Popover } from '../controls/popover.js';

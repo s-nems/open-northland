@@ -1,4 +1,4 @@
-import { CLIPBOARD_DONE_SHOWN_MS, readClipboard, writeClipboard } from '../../../hud/dom/parts/clipboard.js';
+import { CLIPBOARD_DONE_SHOWN_MS, readClipboard, writeClipboard } from '@open-northland/ui/parts/clipboard';
 import type { PresetRules } from '../../../view/match-rules/presets.js';
 import {
   decodeSharedRules,

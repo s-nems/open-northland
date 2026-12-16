@@ -1,9 +1,9 @@
 import { DEFAULT_VOLUMES } from '@open-northland/audio';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
+import { UI_SCALE_FACTOR_MAX, UI_SCALE_FACTOR_MIN } from '@open-northland/ui/layout/ui-scale';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEAM_COLOR_STRENGTH_MAX, TEAM_COLOR_STRENGTH_MIN } from '../../../../src/catalog/player-color.js';
 import { adoptSettings, carriedSettingParams } from '../../../../src/entries/main-menu/settings/state.js';
-import { DEFAULT_KEY_BINDINGS } from '../../../../src/hud/keybindings.js';
-import { UI_SCALE_FACTOR_MAX, UI_SCALE_FACTOR_MIN } from '../../../../src/hud/ui-scale.js';
 import { RULE_PRESETS_VERSION, STANDARD_PRESET_RULES } from '../../../../src/view/match-rules/presets.js';
 import type { MenuSettings } from '../../../../src/view/settings/store.js';
 import {
@@ -445,7 +445,7 @@ describe('updateSettings', () => {
     });
     vi.resetModules();
     const settings = await import('../../../../src/entries/main-menu/settings/state.js');
-    const { tribeName } = await import('../../../../src/i18n/index.js');
+    const { tribeName } = await import('@open-northland/i18n');
     const heard: string[] = [];
     const scope = new AbortController();
     settings.onSettingsChange(() => heard.push(tribeName(VIKINGS)), scope.signal);

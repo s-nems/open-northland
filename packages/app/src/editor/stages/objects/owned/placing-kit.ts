@@ -8,7 +8,7 @@ import {
   writtenIdentity,
 } from '@open-northland/editor/objects';
 import type { Monster, Person } from '@open-northland/map-format';
-import { element, setChildren, setHidden } from '../../../../hud/dom/parts/dom.js';
+import { element, setChildren, setHidden } from '@open-northland/ui/parts/dom';
 import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
 import { createNote } from '../../../controls/note.js';
 import { type CatalogueEntry, isFigureEntry, type OwnedEntry } from '../catalogue/entries.js';

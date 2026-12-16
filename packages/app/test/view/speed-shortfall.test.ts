@@ -1,7 +1,7 @@
+import { currentLocale, formatMessage, messages, setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { sameSpeedBarLook } from '../../src/hud/dom/system/bar.js';
 import { UNLIMITED_GAME_SPEED } from '../../src/hud/tool-panel/game-speed.js';
-import { currentLocale, formatMessage, messages, setActiveLocale } from '../../src/i18n/index.js';
 import { createShortfallLook, shortfallLook } from '../../src/view/speed-shortfall.js';
 
 describe('local speed shortfall on the speed bar', () => {

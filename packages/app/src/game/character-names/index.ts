@@ -1,6 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { localizedName } from '../../content/gui/localized-names.js';
-import { messages } from '../../i18n/index.js';
 import { heroOfComponents, isNameLocked, num, type SnapshotEntity } from '../snapshot/index.js';
 import { type NamedSettler, petNames } from './pet-names.js';
 

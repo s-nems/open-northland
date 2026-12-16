@@ -1,8 +1,8 @@
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createRoundButton } from '@open-northland/ui/parts/round-button';
 import type { TradePanelModel, TraderSubject } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setClass, setHidden, setTip, write } from '../parts/dom.js';
-import { createRoundButton } from '../parts/round-button.js';
 import type { SettlerPanelActions } from './actions.js';
 
 /** The ship row under the stops, always present so the section never changes height with the pin: the

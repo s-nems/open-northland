@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import { button, element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 import { cssColour } from '../seat-ink.js';

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { messages } from '@open-northland/i18n';
+import { createHudConfirm } from '@open-northland/ui/confirm';
 import { afterEach, expect, it, vi } from 'vitest';
 import { openSubMissionWindow } from '../../../src/hud/dom/sub-mission-window.js';
-import { createHudConfirm } from '../../../src/hud/dom/system/confirm.js';
-import { messages } from '../../../src/i18n/index.js';
 
 const copy = messages().subMission;
 const gameListeners: ((event: KeyboardEvent) => void)[] = [];

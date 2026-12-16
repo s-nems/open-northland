@@ -1,3 +1,5 @@
+import { en } from '@open-northland/i18n/en';
+import { pl } from '@open-northland/i18n/pl';
 import type { WorkerRefusalReason } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { idleNoteType } from '../../../../src/hud/tool-panel/messages/idle-reasons.js';
@@ -15,8 +17,6 @@ import {
   USER_MESSAGE_TYPE,
   type UserMessageTypeName,
 } from '../../../../src/hud/tool-panel/messages/types.js';
-import { en } from '../../../../src/i18n/en.js';
-import { pl } from '../../../../src/i18n/pl.js';
 
 /** The most characters a card line's own words may take, placeholders left out: a proxy for the stacked
  *  column's one 93 px line at 1080p, where 14 Polish characters measured 92 px and 16 English ones 84. */

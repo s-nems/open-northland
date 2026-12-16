@@ -1,4 +1,4 @@
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { billOf, sourceNameOf } from '../../../knowledge/chains.js';
 import {
   BUILDING_LANES,
@@ -34,7 +34,7 @@ import {
 import type { KnowledgeContext } from '../context.js';
 import { createTreePane } from './pane.js';
 import './tree.css';
-import { goodIconMarkup } from '../../parts/good-slot.js';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 
 /** What outlives one mount of a tree: the scale of each, in percent. */
 export type TreeScales = Record<KnowledgeTree, number>;

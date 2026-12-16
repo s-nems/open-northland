@@ -1,10 +1,10 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { MatchOutcome, MatchRank, SimEvent } from '@open-northland/sim';
+import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
+import { GLYPH } from '@open-northland/ui/icons';
+import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
+import { createHudWindow } from '@open-northland/ui/window';
 import { isReportDialog } from '../../diag/report/dialog.js';
-import { formatMessage, messages } from '../../i18n/index.js';
-import { GLYPH } from './icons.js';
-import { createHudPlane, type HudPlane } from './root.js';
-import { createSystemConfirm, type SystemConfirmCopy } from './system/confirm.js';
-import { createHudWindow } from './window.js';
 
 export interface MatchResultDeps {
   /** The seat this client plays, whose row the ranking marks; null for an observer, who plays none. */

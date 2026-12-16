@@ -1,4 +1,5 @@
 import type { ObjectFilter, ObjectSection } from '@open-northland/editor/objects';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import {
   button,
   element,
@@ -7,10 +8,9 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+} from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { noteLine } from '../../../controls/note.js';
 import { CLIPBOARD_LETTERS, ctrlName, DELETE_NAME, ESC_NAME } from '../../../shell/keys.js';

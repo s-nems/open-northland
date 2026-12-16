@@ -1,5 +1,5 @@
+import { messages } from '@open-northland/i18n';
 import { MapImportError } from '@open-northland/map-import/input';
-import { messages } from '../../i18n/index.js';
 import { MapStorageFullError } from '../map-source/installed.js';
 import { LocalImportError } from './client.js';
 import { LocalPickError } from './picker.js';

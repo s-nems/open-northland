@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import {
   CUSTOM_RULE_NAMES,
   type CustomRuleName,
@@ -6,7 +7,6 @@ import {
 } from '@open-northland/lockstep';
 import { FOG_MODE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { messages } from '../../../src/i18n/index.js';
 import {
   ADVANCED_RULE_GROUPS,
   type AdvancedRuleName,

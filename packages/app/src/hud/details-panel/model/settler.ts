@@ -1,3 +1,4 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import {
   type AtomicEffect,
   entityById,
@@ -16,7 +17,6 @@ import {
   settlerExperienceOf,
   settlerNeedsOf,
 } from '../../../game/snapshot/index.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { healthBar, type PanelBar, pct } from './bars.js';
 import {
   type Comp,

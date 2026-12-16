@@ -1,8 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import type { DiplomacyState } from '@open-northland/sim';
-import { seatNumber } from '../../game/match/seat-names.js';
-import { messages } from '../../i18n/index.js';
-import type { NationEmblemPainter } from '../dom/diplomacy-window/emblems.js';
-import { GLYPH } from '../dom/icons.js';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -12,8 +10,10 @@ import {
   setDisabled,
   setTip,
   write,
-} from '../dom/parts/dom.js';
-import { pictureSlot } from '../dom/static-picture.js';
+} from '@open-northland/ui/parts/dom';
+import { pictureSlot } from '@open-northland/ui/static-picture';
+import { seatNumber } from '../../game/match/seat-names.js';
+import type { NationEmblemPainter } from '../dom/diplomacy-window/emblems.js';
 
 /** One nation as the map labels it. `relation` is absent on the viewer's own and on a whole-map view,
  *  where no seat stands in a relation to anyone; `hasPage` tells whether the diplomacy window lists it. */

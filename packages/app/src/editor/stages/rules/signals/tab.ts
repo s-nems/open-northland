@@ -21,6 +21,7 @@ import {
   type ThingLine,
   type TributeOpening,
 } from '@open-northland/editor/rules';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
   type Counter,
   CounterId,
@@ -33,9 +34,8 @@ import {
   type SignalId,
   TributeId,
 } from '@open-northland/map-format';
-import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import type { Note } from '../../../controls/note.js';
 import type { TributeGoodChoice } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';

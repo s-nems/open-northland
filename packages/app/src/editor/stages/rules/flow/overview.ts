@@ -1,6 +1,6 @@
 import { FLOW_LINK_KINDS } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
-import type { Rect } from '../../../../hud/geometry.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import { type ArrowEnds, cardRect, type FlowGrid, type ScrollBox } from './layout.js';
 import type { DrawnLink } from './lighting.js';
 import type { ArrowKind } from './link-glyph.js';

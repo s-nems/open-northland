@@ -16,10 +16,10 @@ import {
   shortForm,
 } from '@open-northland/editor/rules';
 import { type TextUse, textUses } from '@open-northland/editor/texts';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, pluralForm } from '@open-northland/i18n';
 import type { Rule, RuleId, TextId } from '@open-northland/map-format';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, pluralForm } from '../../i18n/index.js';
 import { phraseIn } from '../controls/search-words.js';
 import { shownMapText } from '../shell/map-text.js';
 import type { ContentNames } from './content-names.js';

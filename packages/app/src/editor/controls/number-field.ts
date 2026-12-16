@@ -1,5 +1,5 @@
-import { element, setHidden, setTip, setValue } from '../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../hud/dom/parts/text-field.js';
+import { element, setHidden, setTip, setValue } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createNote } from './note.js';
 import './controls.css';
 

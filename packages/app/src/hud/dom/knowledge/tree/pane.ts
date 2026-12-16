@@ -1,6 +1,6 @@
-import { messages } from '../../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import type { EntryRef } from '../../../knowledge/model.js';
-import { GLYPH } from '../../icons.js';
 import type { KnowledgeContext } from '../context.js';
 import { renderEntry } from '../entries/view.js';
 

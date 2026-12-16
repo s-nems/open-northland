@@ -1,6 +1,6 @@
 import { REPORT_LIMITS } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { errorText } from '../../error-text.js';
-import { diag } from '../../log.js';
 import { type CaptureContext, captureContext, contextRoute, drawnInSoftware } from '../context.js';
 import { clearDesktopFaults, pendingDesktopFaults, reportDesktopFaults } from '../desktop-faults.js';
 import { reportLogOf } from '../session-marker.js';

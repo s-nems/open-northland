@@ -1,11 +1,11 @@
 import type { SubMapId } from '@open-northland/data';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CellShift, MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import { tileToScreen } from '@open-northland/render';
 import { localizedMapText } from '../../content/map/strings.js';
-import { diag } from '../../diag/index.js';
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
-import { currentLocale, formatMessage, mapTextLanguage } from '../../i18n/index.js';
 import { dismissBootProgress } from '../../view/boot/progress.js';
 import type { CameraController } from '../../view/camera/index.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';

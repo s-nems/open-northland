@@ -1,4 +1,4 @@
-import { formatMessage, messages } from '../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { el, PANEL_STYLE } from '../../view/overlay.js';
 
 /** Show a localized routing error when `?scene=<id>` does not match the registry. */

@@ -1,4 +1,4 @@
-import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setChildren, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { createSearchField } from '../../../controls/search-field.js';

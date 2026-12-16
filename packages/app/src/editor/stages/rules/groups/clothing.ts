@@ -1,6 +1,6 @@
 import { type ScriptEdit, setGroupPalettes } from '@open-northland/editor/rules';
 import type { Group, ScriptDocument, Unit } from '@open-northland/map-format';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { type Clothing, createClothingPick } from '../../../units/clothing.js';

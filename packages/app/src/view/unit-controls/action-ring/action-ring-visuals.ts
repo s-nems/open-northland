@@ -1,11 +1,11 @@
 import type { UiControl } from '@open-northland/data';
+import { canvasToClient, type ScreenScale } from '@open-northland/ui/layout/geometry';
+import { setHidden } from '@open-northland/ui/parts/dom';
 import type { Application } from 'pixi.js';
 import type { GuiArt } from '../../../content/gui/art.js';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ActionCommand, ActionCommandId, ActionRingLayout } from '../../../hud/action-ring/index.js';
 import { actionLabel } from '../../../hud/action-ring/labels.js';
-import { setHidden } from '../../../hud/dom/parts/dom.js';
-import { canvasToClient, type ScreenScale } from '../../../hud/geometry.js';
 import type { HudControls } from '../../../hud/highlights.js';
 import { bakeIconPage, type IconPage } from './icon-page.js';
 

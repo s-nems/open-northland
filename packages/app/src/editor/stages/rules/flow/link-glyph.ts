@@ -1,5 +1,5 @@
 import type { FlowLinkKind } from '@open-northland/editor/rules';
-import { element } from '../../../../hud/dom/parts/dom.js';
+import { element } from '@open-northland/ui/parts/dom';
 
 /** A rule's link to a plan row draws in a kind of its own. */
 export type ArrowKind = FlowLinkKind | 'plan';

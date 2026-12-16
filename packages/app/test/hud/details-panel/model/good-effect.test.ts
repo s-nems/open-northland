@@ -1,3 +1,4 @@
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   GOOD_AMULET_CRITICAL_HIT,
@@ -8,7 +9,6 @@ import {
 } from '../../../../src/catalog/ids/index.js';
 import { goodDef } from '../../../../src/hud/details-panel/model/context.js';
 import { goodEffectText } from '../../../../src/hud/details-panel/model/good-effect.js';
-import { currentLocale, setActiveLocale } from '../../../../src/i18n/index.js';
 import { sandboxCtx } from '../../../support/sandbox.js';
 
 describe('good effect line', () => {

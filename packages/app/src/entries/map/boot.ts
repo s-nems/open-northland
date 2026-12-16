@@ -15,6 +15,8 @@ import {
   type TextsDocument,
   validateMap,
 } from '@open-northland/map-format';
+import { webglAvailable } from '@open-northland/platform/browser-support';
+import { type DiagEntry, diag } from '@open-northland/platform/log';
 import {
   createWindowPixiApp,
   type ElevationField,
@@ -40,7 +42,7 @@ import { findMapSource, type ServedMap } from '../../content/map-source/index.js
 import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
 import type { GrowingSpriteSheet } from '../../content/sprite-sheet/index.js';
 import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '../../content/transfer/index.js';
-import { type DiagEntry, diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
+import { hashTraceFor, setDiagGameSession } from '../../diag/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionSeating } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
@@ -50,7 +52,6 @@ import { terrainSceneFor } from '../../game/world/index.js';
 import { worldLooks } from '../../game/world-looks.js';
 import { authoredLooks, worldTribes } from '../../game/world-tribes.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
-import { webglAvailable } from '../../platform/browser-support.js';
 import { type PresentationPack, presentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
 import { draftEntry } from '../../view/address/editor-address.js';

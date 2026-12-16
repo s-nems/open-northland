@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { messages } from '@open-northland/i18n';
 import {
   type ExportSaveOptions,
   exportSaveGame,
@@ -9,7 +10,6 @@ import {
 } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
-import { messages } from '../../../src/i18n/index.js';
 import * as codec from '../../../src/session/save-files/codec.js';
 import { createExitLatch } from '../../../src/view/runtime/entry-exit.js';
 import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/map-rules.js';

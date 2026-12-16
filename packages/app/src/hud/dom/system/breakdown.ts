@@ -1,4 +1,4 @@
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 
 /** Design px a breakdown keeps from the screen's side edges. */
 const TIP_EDGE_MARGIN_PX = 6;

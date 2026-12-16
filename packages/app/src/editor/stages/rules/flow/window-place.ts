@@ -1,4 +1,4 @@
-import { button, setAttribute, setTip } from '../../../../hud/dom/parts/dom.js';
+import { button, setAttribute, setTip } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { lineGlyph } from '../../../shell/glyphs.js';
 import type { FloatingBox, FloatingWindow } from './floating-window.js';

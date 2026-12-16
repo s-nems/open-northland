@@ -8,9 +8,9 @@ import {
   TRIGGER_KINDS,
   type Trigger,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { type Group, type GroupId, idNumber, type RuleId, type TributeId } from '@open-northland/map-format';
-import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { shownLabel } from '../../../reading/names.js';
 import { selectControl } from '../form/fields.js';

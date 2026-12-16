@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import {
   drawNightMaskPrograms,
   type GlslProgramSource,
@@ -7,7 +8,6 @@ import {
   type WarmedProgram,
 } from '@open-northland/render';
 import type { Renderer } from 'pixi.js';
-import { diag } from '../../diag/log.js';
 import { readStoredSettings } from '../settings/store.js';
 import { linkGameRenderer } from './shader-warmup.js';
 

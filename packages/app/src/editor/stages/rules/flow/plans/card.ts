@@ -1,16 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import { TASK_KINDS } from '@open-northland/editor/players';
 import { HUB_LINKS, type PlanCard, type PlanRow, type TaskCounts } from '@open-northland/editor/rules';
+import { countText, formatMessage } from '@open-northland/i18n';
 import type { AiTask, ConditionRef } from '@open-northland/map-format';
-import {
-  button,
-  element,
-  setAttribute,
-  setStyleVar,
-  setTip,
-  write,
-} from '../../../../../hud/dom/parts/dom.js';
-import { countText, formatMessage } from '../../../../../i18n/index.js';
+import { button, element, setAttribute, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
 import type { CardSource } from '../card.js';
 import { PLAN_TASK_LINES, type PlanMetrics, type PlanPlace, tasksListed } from './band.js';
 

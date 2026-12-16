@@ -1,4 +1,4 @@
-import { messages } from '../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 
 export interface ResyncPlaque {
   /** Replace the line: the wait for the snapshot, then the rebuild from it. */

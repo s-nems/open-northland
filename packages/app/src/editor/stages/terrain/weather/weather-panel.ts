@@ -1,9 +1,9 @@
 import { DENSITY_STEP, WEATHER_DENSITY, type WeatherArea } from '@open-northland/editor/terrain';
+import { formatMessage, formatNumber } from '@open-northland/i18n';
 import { WEATHER_KINDS, type WeatherKind } from '@open-northland/render/data';
-import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { createSlider } from '../../../controls/slider.js';
 import { controlRow } from '../../../controls/tool-card/rows.js';

@@ -5,7 +5,7 @@ import {
   type ServerMessage,
   TRANSFER_REQUEST_COOLDOWN_MS,
 } from '@open-northland/net-protocol';
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import { MAPS_INDEX_URL, parseMapsIndex } from '../map/maps-index.js';
 import { installAnnouncedCatalogMap } from '../map-source/install.js';
 import { findMapSource, mapFetch } from '../map-source/sources.js';

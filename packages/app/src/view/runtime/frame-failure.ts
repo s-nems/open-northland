@@ -1,5 +1,5 @@
+import { diag } from '@open-northland/platform/log';
 import { alreadyReported, reportError, reportErrorOf } from '../../diag/capture/report-error.js';
-import { diag } from '../../diag/index.js';
 import { reportProblem } from '../../diag/report/problem.js';
 
 /** A frame threw, and its loop stopped for good: a frame that threw midway leaves the view half

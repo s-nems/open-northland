@@ -1,6 +1,6 @@
 import type { HypertextPicture, HypertextUserIcon } from '@open-northland/data';
-import { GLYPH } from '../icons.js';
-import { escapeHtml } from '../parts/dom.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { escapeHtml } from '@open-northland/ui/parts/dom';
 import type { BookPage, BookSegment } from './page-segments.js';
 import type { UserIconBox } from './user-icons.js';
 

@@ -1,5 +1,8 @@
+import { messages } from '@open-northland/i18n';
 import { type Camera, cameraScreenX, cameraScreenY } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
+import { setHidden } from '@open-northland/ui/parts/dom';
+import { HUD_DOM_Z } from '@open-northland/ui/root';
 import { loadGuiArt } from '../../../content/gui/art.js';
 import {
   ACTION_COMMANDS,
@@ -10,9 +13,6 @@ import {
   actionRingScale,
   layoutActionRing,
 } from '../../../hud/action-ring/index.js';
-import { setHidden } from '../../../hud/dom/parts/dom.js';
-import { HUD_DOM_Z } from '../../../hud/dom/root.js';
-import { messages } from '../../../i18n/index.js';
 import { clientToScreen, screenScale } from '../../camera/index.js';
 import { el } from '../../overlay.js';
 import { createActionRingVisuals } from './action-ring-visuals.js';

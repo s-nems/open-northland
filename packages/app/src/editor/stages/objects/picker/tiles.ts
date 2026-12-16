@@ -1,6 +1,6 @@
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { pictureSlot } from '../../../../hud/dom/static-picture.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setChildren, setTip, write } from '@open-northland/ui/parts/dom';
+import { pictureSlot } from '@open-northland/ui/static-picture';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 
 /** The fewest tiles to a line, which the narrowest panel shows; a wider one fits more (objects.css). */

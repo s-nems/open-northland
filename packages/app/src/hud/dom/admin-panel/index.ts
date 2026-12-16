@@ -1,8 +1,8 @@
-import { messages } from '../../../i18n/index.js';
-import { NAV_BEAM_H } from '../../nav-beam.js';
-import { TOP_BAR_HEIGHT } from '../../regions.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setAttribute, setHidden, write } from '../parts/dom.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { NAV_BEAM_H } from '@open-northland/ui/layout/nav-beam';
+import { TOP_BAR_HEIGHT } from '@open-northland/ui/layout/regions';
+import { button, element, setAttribute, setHidden, write } from '@open-northland/ui/parts/dom';
 import { createActTab } from './act-tab.js';
 import { createAiTab } from './ai-tab.js';
 import type {

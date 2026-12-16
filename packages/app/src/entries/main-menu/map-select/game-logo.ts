@@ -1,8 +1,8 @@
 import type { Campaign, OriginalGame } from '@open-northland/data';
+import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
 import { loadCampaigns } from '../../../campaign/catalog.js';
 import { campaignLogo } from '../../../campaign/locale.js';
 import { contentUrl } from '../../../content/url.js';
-import { currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
 
 /** The campaigns, read once they answer: an original game's logo is its campaign's title artwork. A
  *  failed read answers none and is asked again by the next row. */

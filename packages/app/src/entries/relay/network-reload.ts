@@ -1,7 +1,7 @@
+import { messages } from '@open-northland/i18n';
 import { compatibilityIssues, type ServerMessage } from '@open-northland/net-protocol';
 import { loadLobbyCompatibility } from '../../content/lobby-identity.js';
 import { loadRoomMapDocuments } from '../../content/transfer/index.js';
-import { messages } from '../../i18n/index.js';
 import { NetworkConnection } from '../../net/connection.js';
 import { relayMapRequest } from '../../net/map-request.js';
 import {

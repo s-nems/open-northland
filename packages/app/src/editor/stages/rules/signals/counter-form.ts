@@ -10,10 +10,10 @@ import {
   type ScriptIndex,
   type ThingLine,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { type Counter, type CounterId, idNumber, type RuleId } from '@open-northland/map-format';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { HOME_ATTRIBUTE, numberControl } from '../form/fields.js';

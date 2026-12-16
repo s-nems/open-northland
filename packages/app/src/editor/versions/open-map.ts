@@ -5,7 +5,7 @@ import {
   mapVersion,
 } from '@open-northland/map-format';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
-import { desktopMaps } from '../../platform/desktop-bridge.js';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import type { MapSaver } from '../save/saver.js';
 import { browserMapVersionStore } from './browser.js';
 import { desktopMapVersionStore } from './desktop.js';

@@ -1,3 +1,5 @@
+import { GLYPH } from '@open-northland/ui/icons';
+import { stockTabStates } from '@open-northland/ui/parts/stock-browser';
 import { describe, expect, it } from 'vitest';
 import {
   type SettlerPanelModel,
@@ -7,8 +9,6 @@ import {
   TRADE_SLOT_B,
   type TradePanelModel,
 } from '../../../../src/hud/details-panel/model/index.js';
-import { GLYPH } from '../../../../src/hud/dom/icons.js';
-import { stockTabStates } from '../../../../src/hud/dom/parts/stock-browser.js';
 import type { TradeMarkChange } from '../../../../src/hud/dom/settler-panel/actions.js';
 import { createTradeCommands } from '../../../../src/hud/dom/trade-window/commands.js';
 import {

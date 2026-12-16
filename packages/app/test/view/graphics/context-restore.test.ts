@@ -1,6 +1,6 @@
+import type { DiagLog } from '@open-northland/platform/log';
 import type { ShaderWarmup, WarmedProgram } from '@open-northland/render';
 import { expect, it, vi } from 'vitest';
-import type { DiagLog } from '../../../src/diag/log.js';
 import { holdWorldAfterContextRestore } from '../../../src/view/graphics/context-restore.js';
 
 const quietLog = { info: vi.fn(), error: vi.fn() } as unknown as DiagLog;

@@ -12,22 +12,18 @@ import {
   OFFERED_NAME_CHARS,
   type TextWords,
 } from '@open-northland/editor/texts';
+import { countText, formatMessage } from '@open-northland/i18n';
 import {
   MAX_DESCRIPTION_CHARS,
   MAX_TITLE_CHARS,
   type MapMusicChoice,
   type MetaDocument,
 } from '@open-northland/map-format';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import {
-  type DropdownChoice,
-  type DropdownHandle,
-  dropdownControl,
-} from '../../../hud/dom/parts/dropdown.js';
-import { quietTextField } from '../../../hud/dom/parts/text-field.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, type DropdownHandle, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../controls/note.js';
 import { showStored } from '../../controls/stored-text.js';
 import type { MapChoice } from '../../reading/map-choices.js';

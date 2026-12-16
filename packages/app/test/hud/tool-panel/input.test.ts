@@ -1,6 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_KEY_BINDINGS } from '../../../src/hud/keybindings.js';
 import { createToolPanelInput, type HeldMode } from '../../../src/hud/tool-panel/input.js';
 import type { NavEntryId } from '../../../src/hud/tool-panel/nav-effects.js';
 

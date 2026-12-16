@@ -1,6 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_UNIT_ORDER_MEMBERS } from '@open-northland/sim';
-import { WINDOW_REGION_TOP } from '../../../hud/regions.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { WINDOW_REGION_TOP } from '@open-northland/ui/layout/regions';
 
 export function createOrderLimitNotice(plane: HTMLElement): { show(): void; dispose(): void } {
   const element = document.createElement('div');

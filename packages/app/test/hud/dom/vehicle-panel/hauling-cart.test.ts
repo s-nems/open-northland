@@ -1,3 +1,4 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { Simulation, WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { VEHICLE_HANDCART } from '../../../../src/catalog/ids/index.js';
@@ -9,7 +10,6 @@ import {
   vehicleSubjectEntity,
 } from '../../../../src/hud/details-panel/model/index.js';
 import { pulledByParts } from '../../../../src/hud/dom/vehicle-panel/portrait.js';
-import { formatMessage, messages } from '../../../../src/i18n/index.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import {
   haulingCartScene,

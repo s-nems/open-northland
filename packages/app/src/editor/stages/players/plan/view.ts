@@ -7,6 +7,7 @@ import {
   setSoldiersPost,
 } from '@open-northland/editor/players';
 import { conditionNames, GAP } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage, messages } from '@open-northland/i18n';
 import {
   type ComputerSeat,
   computerReferences,
@@ -14,8 +15,7 @@ import {
   type Place,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { bcp47Tag, countText, formatMessage, messages } from '../../../../i18n/index.js';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { nodeBounds } from '../../../../view/picking.js';
 import { type PlanMark, planMarks } from '../../../marks/plan-marks.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../../../marks/rule-marks.js';

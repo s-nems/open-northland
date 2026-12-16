@@ -1,4 +1,5 @@
 import { withPlayedPosts } from '@open-northland/data';
+import { professionLabel } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   BUILDING_JOINERY,
@@ -18,7 +19,6 @@ import {
   sandboxContent,
   workerRoleOf,
 } from '../../../src/game/sandbox/index.js';
-import { professionLabel } from '../../../src/i18n/index.js';
 
 /**
  * The sandbox buildings must carry their worker + carrier capacity (extracted from ir.json's

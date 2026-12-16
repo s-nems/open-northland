@@ -1,11 +1,7 @@
 import { MAP_TEXT_LANGUAGES, type MapTextLanguage } from '@open-northland/data';
-import {
-  type DropdownChoice,
-  type DropdownHandle,
-  dropdownControl,
-} from '../../../hud/dom/parts/dropdown.js';
-import { quietTextField } from '../../../hud/dom/parts/text-field.js';
-import { compareLabels, formatMessage, messages } from '../../../i18n/index.js';
+import { compareLabels, formatMessage, messages } from '@open-northland/i18n';
+import { type DropdownChoice, type DropdownHandle, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { segControl } from '../../../view/settings/controls.js';
 import { node } from '../dom.js';
 import { authorPicker } from './author-picker.js';

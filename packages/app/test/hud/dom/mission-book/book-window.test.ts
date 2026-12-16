@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import type { HypertextBlock } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MissionPage } from '../../../../src/game/map/mission-brief.js';
 import { type BookReading, createBookWindow } from '../../../../src/hud/dom/mission-book/book-window.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 const brief: BookReading = { tab: 'brief', chapter: 0, spread: 0, table: null, pick: 0 };

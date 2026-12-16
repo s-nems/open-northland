@@ -1,3 +1,6 @@
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { apiBaseUrl, listedMapSources } from '../../../content/map-source/index.js';
 import {
   foldMapModes,
@@ -7,9 +10,6 @@ import {
   mapSourceItem,
   sceneItem,
 } from '../../../content/map-source/listing.js';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { quietTextField } from '../../../hud/dom/parts/text-field.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { menuMapTexts } from '../map-text.js';
 import {
   createMapDetailsCard,

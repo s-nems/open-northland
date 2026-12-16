@@ -1,7 +1,7 @@
+import { formatMessage, messages } from '@open-northland/i18n';
+import { write } from '@open-northland/ui/parts/dom';
 import { heapMb } from '../../diag/heap.js';
 import type { PerfReading, PerfVerdict } from '../../diag/perf-reading.js';
-import { formatMessage, messages } from '../../i18n/index.js';
-import { write } from './parts/dom.js';
 
 /** The frame rate on the top bar, with a breakdown that opens on hover, focus or a click like the bar's
  *  other counters: a verdict, a load meter each for the sim, the main thread and the GPU with the

@@ -1,13 +1,6 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import {
-  TRADE_LIMIT_MAX,
-  TRADE_LIMIT_NONE,
-  type TradeOfferModel,
-  type TradePanelModel,
-  type TraderSubject,
-} from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { type Counter, createCounter } from '../parts/counter.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { type Counter, createCounter } from '@open-northland/ui/parts/counter';
 import {
   button,
   element,
@@ -17,9 +10,16 @@ import {
   setStyleVar,
   setTip,
   write,
-} from '../parts/dom.js';
-import { goodIconMarkup } from '../parts/good-slot.js';
-import { meterFill } from '../parts/meter-row.js';
+} from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { meterFill } from '@open-northland/ui/parts/meter-row';
+import {
+  TRADE_LIMIT_MAX,
+  TRADE_LIMIT_NONE,
+  type TradeOfferModel,
+  type TradePanelModel,
+  type TraderSubject,
+} from '../../details-panel/model/index.js';
 import { KEEP_RANGE, UP_TO_RANGE, UP_TO_UNLIMITED } from '../trade-window/model.js';
 import type { SettlerPanelDeps } from './actions.js';
 

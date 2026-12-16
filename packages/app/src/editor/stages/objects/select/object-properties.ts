@@ -9,11 +9,11 @@ import {
   type LandscapeKind,
   setShoalFish,
 } from '@open-northland/editor/objects';
+import { compareLabels, formatMessage } from '@open-northland/i18n';
 import type { GroundTable } from '@open-northland/map-format';
-import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { compareLabels, formatMessage } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';

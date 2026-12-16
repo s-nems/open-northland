@@ -1,5 +1,5 @@
+import type { Messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import type { Messages } from '../i18n/index.js';
 
 export type WeaponXpKey = keyof Messages['hud']['weaponXp'];
 

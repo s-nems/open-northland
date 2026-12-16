@@ -12,11 +12,11 @@ import {
   shownUnits,
   unitSection,
 } from '@open-northland/editor/objects';
+import { countText } from '@open-northland/i18n';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { entityById, GROUND_FACT, nodeOfPosition } from '@open-northland/sim';
 import { placedPositionOf } from '../../../game/snapshot/index.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { countText } from '../../../i18n/index.js';
 import { hexAt } from '../../layers/hexes.js';
 import type { StartWorld } from '../../units/start-ground.js';
 import type { HexNames } from '../../view/hex-names.js';

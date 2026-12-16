@@ -1,7 +1,7 @@
+import { type DiagLog, diag } from '@open-northland/platform/log';
 import type { ShaderWarmup } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { logGpuContextLoss } from '../../diag/gpu-context.js';
-import { type DiagLog, diag } from '../../diag/log.js';
 import { relinkAfterContextRestore } from './shader-warmup.js';
 
 /**

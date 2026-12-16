@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Messages } from '../../src/i18n/en.js';
 
-vi.mock('../../src/platform/host.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../src/platform/host.js')>()),
+import type { Messages } from '@open-northland/i18n/en';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@open-northland/platform/host', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@open-northland/platform/host')>()),
   releaseServedByBrowser: () => true,
 }));
 
@@ -31,7 +32,7 @@ async function watcherOver(
   for (const [type, listener] of listen.mock.calls)
     pageEnd.push(() => window.removeEventListener(type, listener));
   listen.mockRestore();
-  return (await import('../../src/i18n/index.js')).messages().updateNotice;
+  return (await import('@open-northland/i18n')).messages().updateNotice;
 }
 
 function failToFetchModule(origin = location.origin): void {

@@ -1,11 +1,11 @@
 import type { Finding, ProblemRow } from '@open-northland/editor/check';
 import { openMapModel } from '@open-northland/editor/model';
+import { setActiveLocale } from '@open-northland/i18n';
 import { expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { playersScript, seatRow } from '../../../../editor/test/fixtures/players.js';
 import { editorSeats, rowScope, rowSentence } from '../../../src/editor/check/sentence.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { setActiveLocale } from '../../../src/i18n/index.js';
 
 const SEATS = { number: (seat: number) => seat, name: () => undefined, editor: false } as const;
 

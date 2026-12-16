@@ -28,8 +28,8 @@ import {
   wallRun,
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
+import { bcp47Tag, countText } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createSelectInput, type SelectPointer } from '../../../brush/select-input.js';
 import { joinedRange, type NodeRange } from '../../../layers/range.js';

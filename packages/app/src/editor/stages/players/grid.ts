@@ -10,11 +10,11 @@ import {
   stanceOf,
   teamOf,
 } from '@open-northland/editor/players';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { RELATION_FLAG_ROW_KINDS } from '@open-northland/map-format';
-import { button, element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { createSegmented, type Segmented } from '../../../hud/dom/parts/segmented.js';
-import { createSwitch } from '../../../hud/dom/parts/switch.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { button, element, setAttribute, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSegmented, type Segmented } from '@open-northland/ui/parts/segmented';
+import { createSwitch } from '@open-northland/ui/parts/switch';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { rovingGrid } from '../../controls/grid.js';
 import { noteLine } from '../../controls/note.js';

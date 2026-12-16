@@ -1,4 +1,5 @@
 import type { ContentSet, MapAiSeat } from '@open-northland/data';
+import type { DiagEntry } from '@open-northland/platform/log';
 import type {
   AssistantArmingIntent,
   AssistantArmorOrder,
@@ -19,7 +20,6 @@ import type {
   SimEvent,
   SnapshotDelta,
 } from '@open-northland/sim';
-import type { DiagEntry } from '../../diag/log.js';
 import type { SessionHost, TickDiagnostics } from '../host.js';
 import type { ReplayCaptureOptions } from '../save-files/replay.js';
 

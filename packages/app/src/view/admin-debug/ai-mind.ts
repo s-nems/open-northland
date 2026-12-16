@@ -1,4 +1,5 @@
 import type { ContentSet, MapAiSeat } from '@open-northland/data';
+import { formatMessage, type Messages } from '@open-northland/i18n';
 import {
   components,
   entitiesWith,
@@ -9,7 +10,6 @@ import {
 } from '@open-northland/sim';
 import { technologyName } from '../../game/technology.js';
 import type { AdminAiTable } from '../../hud/dom/admin-panel/model.js';
-import { formatMessage, type Messages } from '../../i18n/index.js';
 
 /** The map's scripts as the session holds them, which the map intent reads. */
 export interface AiScriptInputs {

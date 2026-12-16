@@ -11,6 +11,7 @@ import {
   type SectionPart,
   unitSection,
 } from '@open-northland/editor/objects';
+import { compareLabels, formatMessage, messages } from '@open-northland/i18n';
 import { ANIMAL_PALETTE_BY_TRIBE } from '../../../../catalog/animal-roster.js';
 import type { UiString } from '../../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../../content/ir/rows.js';
@@ -26,7 +27,6 @@ import {
   groundGoodByObjectName,
   harvestGoodByObjectName,
 } from '../../../../content/map/resources.js';
-import { compareLabels, formatMessage, messages } from '../../../../i18n/index.js';
 import { textWords } from '../../../controls/search-words.js';
 import type {
   HerdEntry,

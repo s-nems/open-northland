@@ -1,6 +1,6 @@
+import { diag } from '@open-northland/platform/log';
 import type { SpriteLayer } from '@open-northland/render';
 import { INDEXED_CHARACTER_PALETTE } from '../../catalog/roster.js';
-import { diag } from '../../diag/index.js';
 import { servedShadowStem } from '../ir/joins.js';
 import { loadGalleryLayers } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';

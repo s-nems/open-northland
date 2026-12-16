@@ -7,11 +7,11 @@ import {
   seatInCrew,
   setCrewInside,
 } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
-import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSwitch } from '@open-northland/ui/parts/switch';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';

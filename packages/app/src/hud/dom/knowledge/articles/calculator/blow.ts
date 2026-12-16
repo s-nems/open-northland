@@ -1,5 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../../../i18n/index.js';
+import { button, element, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import {
   type BlowResult,
   type BreakdownRow,
@@ -12,7 +13,6 @@ import {
 } from '../../../../knowledge/calculator.js';
 import { CAP_POINTS } from '../../../../knowledge/combat.js';
 import { formatFactNumber } from '../../../../knowledge/facts/reader.js';
-import { button, element, setStyleVar, write } from '../../../parts/dom.js';
 import type { KnowledgeContext } from '../../context.js';
 import {
   checkbox,

@@ -1,15 +1,8 @@
 import type { HypertextAlign } from '@open-northland/data';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
-import {
-  button,
-  element,
-  setAttribute,
-  setDisabled,
-  setTip,
-  write,
-} from '../../../../../hud/dom/parts/dom.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
 import { rowWalk } from '../../../../controls/walk.js';
 import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
 

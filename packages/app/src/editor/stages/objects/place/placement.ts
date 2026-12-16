@@ -5,7 +5,7 @@ import {
   placeLandscapeObject,
   placeShoal,
 } from '@open-northland/editor/objects';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
 import type { Tile } from '../../../../view/picking.js';
 import { writtenFields } from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';

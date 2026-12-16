@@ -1,8 +1,8 @@
 import { type ClipboardEntry, isResampled, type RegionTurn } from '@open-northland/editor/terrain';
+import { formatMessage } from '@open-northland/i18n';
 import type { CellBox } from '@open-northland/render/data';
-import { button, element, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { switchRow } from '../../../controls/tool-card/rows.js';
 import { KEY_NAMES } from './keys.js';

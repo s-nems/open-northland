@@ -2,6 +2,7 @@ import { type SignpostPanelModel, signpostPanelModel } from './signpost.js';
 
 export type { SignpostPanelModel } from './signpost.js';
 
+import { formatMessage, messages } from '@open-northland/i18n';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import {
   isBuilding,
@@ -13,7 +14,6 @@ import {
   num,
   type SnapshotEntity,
 } from '../../../game/snapshot/index.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { healthBar, pct } from './bars.js';
 import { type BuildingPanelModel, buildingPanelModel } from './building.js';
 import { liveAmounts } from './building-materials.js';

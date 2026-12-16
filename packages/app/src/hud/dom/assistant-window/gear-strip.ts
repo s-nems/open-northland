@@ -1,6 +1,6 @@
-import { formatMessage, type messages } from '../../../i18n/index.js';
-import { button, element, setTip, write } from '../parts/dom.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
+import { formatMessage, type messages } from '@open-northland/i18n';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { type GearLine, gearMoved, gearToggled, sameGear } from './model.js';
 
 const CHIP_ICON_PX = 18;

@@ -1,12 +1,12 @@
 import { BobsIndex, type BobsIndexEntry } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import type { AtlasManifest } from '@open-northland/render';
 import { palettedSheetBitmap } from '../content/atlas-sheet/index.js';
 import { loadAtlasManifest } from '../content/bob-atlases.js';
 import { GUI_FRAMES } from '../content/gui/atlas-map.js';
 import { fetchJsonOrNull } from '../content/net.js';
 import { atlasImagePath, contentUrl } from '../content/url.js';
-import { diag } from '../diag/log.js';
-import { formatMessage, messages } from '../i18n/index.js';
 import { el, mountMessage, pageInnerStyle, pageRootStyle } from '../view/overlay.js';
 
 /**

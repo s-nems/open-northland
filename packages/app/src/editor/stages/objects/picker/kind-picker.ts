@@ -5,11 +5,11 @@ import {
   rarelyPlacedIn,
   SECTION_PARTS,
 } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { MapObjectSprite } from '@open-northland/render';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { AssortmentEntry } from '../catalogue/assortments.js';
 import {
   type CatalogueEntry,

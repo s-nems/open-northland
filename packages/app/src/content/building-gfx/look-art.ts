@@ -1,4 +1,5 @@
 import { type ContentSet, defaultLook } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type {
   BuildingBobRef,
   BuildingLandscapeOverlayRef,
@@ -8,7 +9,6 @@ import type {
   LookStageArt,
 } from '@open-northland/render';
 import { buildingLevelForType, systems } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import { bmdAtlasBase } from '../ir/joins.js';
 import type { BuildingBobRow, BuildingOverlayRow, ConstructionLayerRow, ContentIr } from '../ir/rows.js';
 import { DEFAULT_BUILDING_FAMILY } from './families.js';

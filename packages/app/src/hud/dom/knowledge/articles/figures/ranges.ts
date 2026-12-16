@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { hexNeighboursOf, systems } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { weaponLabel } from '../../../../knowledge/calculator.js';
 import { isCatapult, shownWeapons } from '../../../../knowledge/combat.js';
 import type { KnowledgeWeapon } from '../../../../knowledge/model.js';

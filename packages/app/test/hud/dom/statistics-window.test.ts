@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
 import { IDLE_JOB } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,7 +10,6 @@ import {
   type StatisticsWindow,
   statisticsView,
 } from '../../../src/hud/dom/statistics-window.js';
-import { currentLocale, setActiveLocale } from '../../../src/i18n/index.js';
 
 const BUILDER = 7;
 const CARRIER = 24;

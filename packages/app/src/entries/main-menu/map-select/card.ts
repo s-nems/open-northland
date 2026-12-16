@@ -1,13 +1,10 @@
+import { bcp47Tag, formatMessage, messages, pluralForm, tribeName } from '@open-northland/i18n';
 import { playerSwatchHex } from '../../../catalog/roster.js';
 import { refusalNaming, refusalText } from '../../../content/map/refusal-text.js';
 import type { LocalizedMapString } from '../../../content/map/strings.js';
 import { mapVersionText } from '../../../content/map/version-text.js';
 import { type MapSelectItem, mapCategory } from '../../../content/map-source/listing.js';
-import {
-  type MapTextLanguageControl,
-  mapTextLanguageMenu,
-} from '../../../hud/dom/parts/map-text-language-menu.js';
-import { bcp47Tag, formatMessage, messages, pluralForm, tribeName } from '../../../i18n/index.js';
+import { type MapTextLanguageControl, mapTextLanguageMenu } from '../../../hud/dom/map-text-language-menu.js';
 import { segControl } from '../../../view/settings/controls.js';
 import { mapItemLineup } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';

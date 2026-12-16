@@ -1,4 +1,4 @@
-import { messages } from '../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 import { backTarget, type MenuScreen } from './model.js';
 
 /** The back+title header every sub-screen opens with; screens append their own tools after.

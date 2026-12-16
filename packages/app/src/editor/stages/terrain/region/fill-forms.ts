@@ -1,9 +1,9 @@
 import type { EditorTerrain } from '@open-northland/editor/model';
 import { groundCounts, HEIGHT_RANGE, type SelectionFill } from '@open-northland/editor/terrain';
+import { formatMessage, formatNumber } from '@open-northland/i18n';
 import type { CellBox } from '@open-northland/render/data';
-import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, formatNumber } from '../../../../i18n/index.js';
 import type { AskingDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import { createNumberField } from '../../../controls/number-field.js';

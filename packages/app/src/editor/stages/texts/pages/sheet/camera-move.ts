@@ -1,6 +1,7 @@
 import type { MoveTarget } from '@open-northland/editor/texts';
+import { formatMessage } from '@open-northland/i18n';
 import type { GroupId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -11,10 +12,9 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+} from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
 import type { MoveGroup, MoveShows } from './map-rows.js';
 import type { SheetObject } from './rows.js';
 

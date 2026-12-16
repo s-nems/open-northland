@@ -1,4 +1,4 @@
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { SECONDS_PER_TICK } from '../../../knowledge/base.js';
 import {
   ANIMAL_TARGET,

@@ -1,3 +1,4 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import {
   type Entity,
   type EntitySnapshot,
@@ -43,7 +44,6 @@ import {
 } from '../../../../src/hud/dom/vehicle-panel/crew.js';
 import { cargoFill, cargoFlow, cargoLineTooltip } from '../../../../src/hud/dom/vehicle-panel/hold.js';
 import { orderTexts } from '../../../../src/hud/dom/vehicle-panel/portrait.js';
-import { formatMessage, messages } from '../../../../src/i18n/index.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { vehiclesScene } from '../../../../src/scenes/vehicles/vehicles.js';
 import {

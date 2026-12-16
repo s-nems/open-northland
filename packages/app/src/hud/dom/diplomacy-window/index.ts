@@ -1,10 +1,7 @@
 import type { UiCue } from '@open-northland/audio';
+import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { DiplomacyState } from '@open-northland/sim';
-import { seatNumber } from '../../../game/match/seat-names.js';
-import { formatMessage, messages, tribeName } from '../../../i18n/index.js';
-import type { ToolWindow } from '../../tool-panel/window-shell.js';
-import { GLYPH } from '../icons.js';
-import { createNoticeArt } from '../notices/art.js';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -14,12 +11,15 @@ import {
   setHidden,
   setTip,
   write,
-} from '../parts/dom.js';
-import type { GoodIconPainter } from '../parts/good-slot.js';
-import { createSection } from '../parts/section.js';
-import { attachTipLayer, type TipChip } from '../parts/tip-layer.js';
-import { pictureSlot } from '../static-picture.js';
-import { centralWindowPlacer, createHudWindow } from '../window.js';
+} from '@open-northland/ui/parts/dom';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { createSection } from '@open-northland/ui/parts/section';
+import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
+import { pictureSlot } from '@open-northland/ui/static-picture';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
+import { seatNumber } from '../../../game/match/seat-names.js';
+import type { ToolWindow } from '../../tool-panel/window-shell.js';
+import { createNoticeArt } from '../notices/art.js';
 import { createOffers, createTributes } from './details.js';
 import type { NationEmblemPainter } from './emblems.js';
 import { type DiplomacyPanelRow, type DiplomacySource, resolveSelectedPlayer } from './model.js';

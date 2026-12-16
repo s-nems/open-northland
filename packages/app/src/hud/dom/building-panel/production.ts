@@ -1,9 +1,9 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { amountText } from '@open-northland/ui/parts/amount';
+import { button, element, setAttribute, setHidden, write } from '@open-northland/ui/parts/dom';
+import { meterFill } from '@open-northland/ui/parts/meter-row';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
-import { amountText } from '../parts/amount.js';
-import { button, element, setAttribute, setHidden, write } from '../parts/dom.js';
-import { meterFill } from '../parts/meter-row.js';
-import { createSection } from '../parts/section.js';
 import type { BuildingPanelDeps } from './actions.js';
 import { createGoodLine, type GoodLine, syncLines, withEffect } from './good-line.js';
 

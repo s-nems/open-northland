@@ -1,8 +1,15 @@
 import type { UiCue } from '@open-northland/audio';
 import type { UiControl } from '@open-northland/data';
+import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
 import type { Paper } from '@open-northland/sim';
-import { formatMessage, messages, tribeName } from '../../i18n/index.js';
+import { GLYPH, paintedIcon } from '@open-northland/ui/icons';
+import { escapeHtml } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { PICTURE_SLOT } from '@open-northland/ui/static-picture';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import type { PresentationPack } from '../../presentation/pack.js';
 import type { HudControls } from '../highlights.js';
 import {
@@ -30,13 +37,6 @@ import type { HouseLook } from '../tool-panel/placement.js';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
 import type { BuildingThumbs } from './building-thumb.js';
 import { goodIconPicture, goodIconStyle } from './good-art.js';
-import { GLYPH, paintedIcon } from './icons.js';
-import { escapeHtml } from './parts/dom.js';
-import { goodIconMarkup } from './parts/good-slot.js';
-import { hasWords, searchWords } from './parts/name-search.js';
-import { quietTextField } from './parts/text-field.js';
-import { PICTURE_SLOT } from './static-picture.js';
-import { centralWindowPlacer, createHudWindow } from './window.js';
 
 /** Design px: the window width, sized so the widest bill in the content (eight goods, the top house) sits in
  *  one row beside the picture; the head's painted icon, a card's picture box and a cost slot's icon box. */

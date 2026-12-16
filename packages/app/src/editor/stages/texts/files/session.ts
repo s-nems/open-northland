@@ -12,6 +12,7 @@ import {
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import { formatMessage } from '@open-northland/i18n';
 import {
   type Asset,
   type AssetKind,
@@ -21,7 +22,6 @@ import {
   type RecordingProfile,
 } from '@open-northland/map-format';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
 import { convertedText, type FileWordsContext, refusalText } from './words.js';

@@ -1,3 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
+import { floatParam, intParam } from '@open-northland/platform/url-params';
 import {
   AnimationGallery,
   createHumanPaletteIdentity,
@@ -11,8 +13,6 @@ import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../../catalog/ros
 import { VIKING_TRIBE } from '../../content/building-gfx/index.js';
 import { loadBodyClips, loadGalleryLayers, loadIr, MissingAtlasError } from '../../content/ir/load.js';
 import { bodyCharacterPalette, humanPaletteBook } from '../../content/sprite-sheet/human-palettes.js';
-import { formatMessage, messages } from '../../i18n/index.js';
-import { floatParam, intParam } from '../../platform/url-params.js';
 import { createCameraController, MIN_ZOOM } from '../../view/camera/index.js';
 import { mountMessage } from '../../view/overlay.js';
 import { readStoredSettings } from '../../view/settings/store.js';

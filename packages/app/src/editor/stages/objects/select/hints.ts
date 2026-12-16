@@ -1,7 +1,7 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { type CopiedObjects, seatedOn } from '@open-northland/editor/objects';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { CLIPBOARD_LETTERS, ctrlName, DELETE_NAME, ESC_NAME } from '../../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../../shell/status/mouse-line.js';
 

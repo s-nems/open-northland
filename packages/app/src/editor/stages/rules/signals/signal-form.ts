@@ -8,10 +8,10 @@ import {
   signalWaits,
   type ThingLine,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { idNumber, type RuleId, type ScriptDocument, type SignalId } from '@open-northland/map-format';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { shownMapText } from '../../../shell/map-text.js';

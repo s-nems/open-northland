@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapDat } from '../../../../../map-import/test/support/maps.js';
 import { LocalImportError } from '../../../../src/content/local-import/client.js';
@@ -8,7 +10,6 @@ import * as conversionView from '../../../../src/content/local-import/view.js';
 import type { InstalledMapStore } from '../../../../src/content/map-source/store.js';
 import * as menuImport from '../../../../src/editor/map-file/menu-import.js';
 import { localImportControls } from '../../../../src/entries/main-menu/catalogue/local-import.js';
-import { messages } from '../../../../src/i18n/index.js';
 
 type Installed = Awaited<ReturnType<typeof install.installLocalMap>>;
 type ConversionView = Awaited<ReturnType<typeof conversionView.loadMapConversionView>>;

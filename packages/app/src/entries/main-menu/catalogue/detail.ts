@@ -1,7 +1,7 @@
 import type { CatalogEntry } from '@open-northland/data';
+import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import { findMapSource } from '../../../content/map-source/index.js';
 import { mapItem, mapSourceItem } from '../../../content/map-source/listing.js';
-import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
 import { node } from '../dom.js';
 import { mapPreviewUrl } from '../map-select/model.js';
 import {

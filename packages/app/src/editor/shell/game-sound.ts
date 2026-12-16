@@ -11,10 +11,9 @@ import {
   SOUND_EXTENSIONS,
   soundClipPath,
 } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
 import type { MapAssetFile } from '@open-northland/map-format';
-import { loadMusicManifest } from '../../content/audio/music.js';
-import { contentUrl } from '../../content/url.js';
-import { GLYPH } from '../../hud/dom/icons.js';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   isDisabled,
@@ -23,9 +22,10 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
+import { loadMusicManifest } from '../../content/audio/music.js';
+import { contentUrl } from '../../content/url.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
 
 /** A sound the editor plays to the author: what a script's sound plays, a music piece of the game, or

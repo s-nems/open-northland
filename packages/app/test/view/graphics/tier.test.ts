@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as hardware from '@open-northland/platform/hardware';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as hardware from '../../../src/platform/hardware.js';
 import { detectGraphicsTier } from '../../../src/view/graphics/tier.js';
 
 const database = resolve(dirname(fileURLToPath(import.meta.resolve('@pmndrs/detect-gpu'))), 'benchmarks');

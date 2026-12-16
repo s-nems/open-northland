@@ -1,8 +1,8 @@
 import type { Seat } from '@open-northland/data';
 import { addSeats, freeSeats, playerStep, SEAT_LIMIT, scriptEdit } from '@open-northland/editor/players';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { countText, formatMessage, messages } from '../../../i18n/index.js';
+import { countText, formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { keyboardFocusWithin, lineWalk } from '../../controls/walk.js';
 import { countedLabel } from '../../units/list.js';

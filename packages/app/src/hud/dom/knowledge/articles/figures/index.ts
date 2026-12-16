@@ -1,6 +1,6 @@
 import './figures.css';
-import { diag } from '../../../../../diag/index.js';
-import { element } from '../../../parts/dom.js';
+import { diag } from '@open-northland/platform/log';
+import { element } from '@open-northland/ui/parts/dom';
 import type { KnowledgeContext } from '../../context.js';
 import { expCurveFigure, needBarFigure } from './bars.js';
 import { directionFigure } from './directions.js';

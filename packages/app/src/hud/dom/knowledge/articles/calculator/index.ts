@@ -1,13 +1,13 @@
-import { messages } from '../../../../../i18n/index.js';
-import { FIELD_KEYS_ATTRIBUTE } from '../../../../hotkeys.js';
+import { messages } from '@open-northland/i18n';
+import { FIELD_KEYS_ATTRIBUTE } from '@open-northland/ui/hotkeys';
+import { element, write } from '@open-northland/ui/parts/dom';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
 import {
   type CalculatorState,
   initialCalculator,
   withHomeTribe,
   withWeapon,
 } from '../../../../knowledge/calculator.js';
-import { element, write } from '../../../parts/dom.js';
-import { createSegmented } from '../../../parts/segmented.js';
 import type { KnowledgeContext } from '../../context.js';
 import './calculator.css';
 import { blowPane } from './blow.js';

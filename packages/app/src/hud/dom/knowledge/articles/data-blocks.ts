@@ -1,7 +1,10 @@
+import { formatMessage, messages } from '@open-northland/i18n';
+import type { ArticleDataBlock } from '@open-northland/i18n/knowledge/article';
 import { systems } from '@open-northland/sim';
+import { element, setStyleVar, write } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
 import { JOB_HERO_UNARMED, SOLDIER_JOB_MAX, SOLDIER_JOB_MIN } from '../../../../catalog/jobs.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
-import type { ArticleDataBlock } from '../../../../i18n/knowledge/article.js';
 import { buildingHitpoints } from '../../../knowledge/base.js';
 import { weaponGroups, weaponLabel } from '../../../knowledge/calculator.js';
 import {
@@ -18,9 +21,6 @@ import {
 import { cadenceText, rangeText, requirementText } from '../../../knowledge/entry-format.js';
 import { formatFactNumber, lessonSeconds } from '../../../knowledge/facts/reader.js';
 import type { KnowledgeWeapon } from '../../../knowledge/model.js';
-import { element, setStyleVar, write } from '../../parts/dom.js';
-import { goodIconMarkup } from '../../parts/good-slot.js';
-import { createSegmented } from '../../parts/segmented.js';
 import type { KnowledgeContext } from '../context.js';
 import { goLink, goodCell, plainTable } from './blocks.js';
 import { checkbox } from './calculator/controls.js';

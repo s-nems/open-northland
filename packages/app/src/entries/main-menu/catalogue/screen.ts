@@ -1,5 +1,5 @@
+import { messages } from '@open-northland/i18n';
 import type { MapSelectItem } from '../../../content/map-source/listing.js';
-import { messages } from '../../../i18n/index.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { type CatalogueMemory, catalogueView } from './view.js';

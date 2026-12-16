@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { createTradeTransfers } from '../../../../src/hud/dom/settler-panel/trade-transfers.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { SWORD, transfer } from '../../../support/trade-route.js';
 
 const NO_ICONS = (): void => {};

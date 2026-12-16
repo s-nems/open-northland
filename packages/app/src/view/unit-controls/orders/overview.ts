@@ -1,5 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
-import { matchesMouseBinding } from '../../../hud/keybindings.js';
+import { matchesMouseBinding } from '@open-northland/ui/keybindings';
 import { type Tile, worldToTile } from '../../picking.js';
 import { type PickModeController, pickPressCue } from '../pick-mode.js';
 import { dockLandingOf } from '../right-click/context.js';

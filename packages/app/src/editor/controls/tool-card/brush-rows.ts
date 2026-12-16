@@ -1,5 +1,5 @@
 import { BRUSH_SIZE, type BrushShape } from '@open-northland/editor/terrain';
-import { createSegmented } from '../../../hud/dom/parts/segmented.js';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../control-key.js';
 import { createSlider } from '../slider.js';

@@ -15,6 +15,7 @@ import {
   type StorageCapacityFactor,
   type WeatherMode,
 } from '@open-northland/lockstep';
+import { choiceParam, formatSearch } from '@open-northland/platform/url-params';
 import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import {
   DEFAULT_FOG_MODE,
@@ -38,7 +39,6 @@ import {
   seatMode,
   sessionSearch,
 } from '../../../game/match/session-url.js';
-import { choiceParam, formatSearch } from '../../../platform/url-params.js';
 import { type EditorReturn, withEditorReturn } from '../../../view/address/editor-address.js';
 import {
   absentSeats,

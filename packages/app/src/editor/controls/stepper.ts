@@ -1,8 +1,8 @@
-import { GLYPH } from '../../hud/dom/icons.js';
-import { button, element, setTip } from '../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../hud/dom/parts/text-field.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { KEY_ATTRIBUTE } from './control-key.js';
 import { createNote } from './note.js';
 import './controls.css';

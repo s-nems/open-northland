@@ -1,6 +1,6 @@
 import { groupText, placeText, type Referent, type SentenceContext } from '@open-northland/editor/rules';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import type { MapNames } from '../../../reading/names.js';
 import { shownLabel } from '../../../reading/names.js';
 

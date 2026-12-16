@@ -9,6 +9,7 @@ import type {
   MapTradeAgreement,
   MapWeatherRectangle,
 } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import {
   components,
   type MatchGoal,
@@ -19,7 +20,6 @@ import {
   systems,
   type TerrainMap,
 } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import type { AuthoredFamilyLink, AuthoredPlacement } from './authored-placements.js';
 
 /** Decoded map setup and resolved mission definitions. */

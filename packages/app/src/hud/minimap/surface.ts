@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import {
   cellColourResolver,
   flatTileColour,
@@ -6,9 +7,8 @@ import {
 } from '@open-northland/render';
 import type { MinimapGroundMode } from '@open-northland/render/data';
 import type { FogView, WorldSnapshot } from '@open-northland/sim';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import { BufferImageSource, type Container, Sprite, Texture } from 'pixi.js';
-import { diag } from '../../diag/index.js';
-import type { Rect } from '../geometry.js';
 import {
   createCachedMinimapBake,
   type MinimapBakeObjects,

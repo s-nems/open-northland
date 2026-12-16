@@ -29,6 +29,7 @@ import type {
   UnlockStatus,
   WorldSnapshot,
 } from '@open-northland/sim';
+import type { KeyBindings } from '@open-northland/ui/keybindings';
 import type { Application } from 'pixi.js';
 import type { PickerEntry } from '../../catalog/professions.js';
 import type { UiString } from '../../content/gui/gfx.js';
@@ -40,7 +41,6 @@ import type { BuildingPanelWindows } from '../../hud/dom/building-panel/actions.
 import type { CentralWindows } from '../../hud/dom/trade-window/window.js';
 import type { FigureFrames } from '../../hud/figures/figure-frames.js';
 import type { HudControls } from '../../hud/highlights.js';
-import type { KeyBindings } from '../../hud/keybindings.js';
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 import type { MapPingController } from '../map-ping/controller.js';

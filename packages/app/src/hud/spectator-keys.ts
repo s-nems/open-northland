@@ -1,11 +1,11 @@
-import { PLAYERS_SIGHT, type WatchTarget } from '../game/viewer-seat.js';
-import { isActionHotkey } from './hotkeys.js';
+import { isActionHotkey } from '@open-northland/ui/hotkeys';
 import {
   type KeyBindings,
   SPECTATOR_ACTIONS,
   SPECTATOR_SEAT_ACTIONS,
   type SpectatorAction,
-} from './keybindings.js';
+} from '@open-northland/ui/keybindings';
+import { PLAYERS_SIGHT, type WatchTarget } from '../game/viewer-seat.js';
 
 /** The spectator key this press is, or null; the focused control keeps its own keys. */
 export function spectatorKeyAction(e: KeyboardEvent, bindings: KeyBindings): SpectatorAction | null {

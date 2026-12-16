@@ -5,8 +5,8 @@ import {
   type ServedBobAtlas,
   servedBobAtlas,
 } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { AtlasManifest } from '@open-northland/render';
-import { diag } from '../diag/log.js';
 import { fetchJsonOrNull } from './net.js';
 
 let atlasSet: Promise<BobAtlasSet | null> | null = null;

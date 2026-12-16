@@ -9,11 +9,11 @@ import {
   START_SURROUNDINGS_HEXES,
 } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { RuleId, UnitId } from '@open-northland/map-format';
-import { element, setHidden, setStyleVar } from '../../../hud/dom/parts/dom.js';
-import { isTypingTarget } from '../../../hud/hotkeys.js';
+import { isTypingTarget } from '@open-northland/ui/hotkeys';
+import { element, setHidden, setStyleVar } from '@open-northland/ui/parts/dom';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import type { ToastActions } from '../../controls/toast.js';
@@ -44,7 +44,7 @@ import { teamNotice } from './team-pick.js';
 import { travelTarget } from './travel.js';
 import { createViewReader, type PlayersView, seatName } from './view.js';
 import './players.css';
-import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 
 /** The keys that go back from the right column to the list. */
 const BACK_KEY = 'Escape';

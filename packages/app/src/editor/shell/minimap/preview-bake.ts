@@ -1,6 +1,6 @@
 import type { RgbaImage } from '@open-northland/formats/image';
+import { diag } from '@open-northland/platform/log';
 import { type CellBox, mapPreviewSize } from '@open-northland/render';
-import { diag } from '../../../diag/index.js';
 import {
   createInlineMinimapBaker,
   createWorkerMinimapBaker,

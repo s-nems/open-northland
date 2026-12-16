@@ -1,6 +1,15 @@
 import type { UiCue } from '@open-northland/audio';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
 import { type components, systems } from '@open-northland/sim';
+import { FIGURE, GLYPH } from '@open-northland/ui/icons';
+import { COUNTER_TENS_STEP, createCounter } from '@open-northland/ui/parts/counter';
+import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createSection } from '@open-northland/ui/parts/section';
+import { createSwitch } from '@open-northland/ui/parts/switch';
+import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import {
   type AssistantGrantId,
   AUDIENCE_SWITCH_IDS,
@@ -12,16 +21,7 @@ import {
   type AssistantShortages,
   NO_SHORTAGES,
 } from '../../../game/assistant-shortages.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
-import { FIGURE, GLYPH } from '../icons.js';
-import { COUNTER_TENS_STEP, createCounter } from '../parts/counter.js';
-import { element, setHidden, setTip, write } from '../parts/dom.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
-import { createSection } from '../parts/section.js';
-import { createSwitch } from '../parts/switch.js';
-import { attachTipLayer, type TipChip } from '../parts/tip-layer.js';
-import { centralWindowPlacer, createHudWindow } from '../window.js';
 import { createGearStrip } from './gear-strip.js';
 import {
   ASSISTANT_WINDOW_WIDE_W,

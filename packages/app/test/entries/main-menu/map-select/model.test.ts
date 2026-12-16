@@ -1,5 +1,6 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import { MAP_TYPE } from '@open-northland/data';
+import { pluralForm } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   foldMapModes,
@@ -16,7 +17,6 @@ import {
   ROOM_TABS,
   singlePlayerTabs,
 } from '../../../../src/entries/main-menu/map-select/model.js';
-import { pluralForm } from '../../../../src/i18n/index.js';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 function _slot(player: number, hidden = false): MapsIndexPlayerSlot {

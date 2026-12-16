@@ -1,9 +1,9 @@
+import { formatClockTime, messages } from '@open-northland/i18n';
 import { MAX_CHAT_LENGTH } from '@open-northland/net-protocol';
-import { quietTextField } from '../../hud/dom/parts/text-field.js';
-import type { Rect } from '../../hud/geometry.js';
-import { isFieldKey } from '../../hud/hotkeys.js';
+import { isFieldKey } from '@open-northland/ui/hotkeys';
+import type { Rect } from '@open-northland/ui/layout/geometry';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { NetChatLine } from '../../hud/network/model.js';
-import { formatClockTime, messages } from '../../i18n/index.js';
 import { nickColor } from '../../net/nick-color.js';
 import { el } from '../overlay.js';
 

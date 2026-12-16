@@ -20,6 +20,7 @@ import {
   type TextEdit,
   textDocuments,
 } from '@open-northland/editor/texts';
+import { bcp47Tag, messages } from '@open-northland/i18n';
 import {
   type BriefingDocument,
   type GroupId,
@@ -28,10 +29,9 @@ import {
   type RuleId,
   type TextId,
 } from '@open-northland/map-format';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { EnvelopeWriter } from '../../../content/transfer/index.js';
-import { element, setHidden } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, messages } from '../../../i18n/index.js';
 import type { EditorDialog } from '../../controls/dialog.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastAction } from '../../controls/toast.js';

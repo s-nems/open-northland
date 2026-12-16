@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type {
   EditorAgentReply,
   EditorAgentStatus,
   ShellEditorAgent,
-} from '../../../src/platform/desktop-bridge.js';
+} from '@open-northland/platform/desktop-bridge';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   answerEditorAgent,
   attachEditorAgentHost,

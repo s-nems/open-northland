@@ -1,4 +1,4 @@
-import { diag } from '../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import { lastShownStill, randomStill, rememberStill, BACKDROP_STILLS as STILLS } from './backdrop-stills.js';
 import { BRAND_BACKDROP } from './brand-art.js';
 import { rotationOrder } from './rotation.js';

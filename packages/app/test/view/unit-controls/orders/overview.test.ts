@@ -1,9 +1,9 @@
 import type { UiCue } from '@open-northland/audio';
 import { halfCellToScreen } from '@open-northland/render';
 import { type Command, fx, type WorldSnapshot } from '@open-northland/sim';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
-import { DEFAULT_KEY_BINDINGS } from '../../../../src/hud/keybindings.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { createUnitOrderController } from '../../../../src/view/unit-controls/orders/controller.js';
 import {

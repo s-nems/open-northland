@@ -1,5 +1,5 @@
 import type { OrderDrop } from '@open-northland/editor/rules';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 import { cardRect, columnLeft, type FlowGrid, type GridPlace } from '../layout.js';
 import type { ViewPoint } from '../view.js';
 

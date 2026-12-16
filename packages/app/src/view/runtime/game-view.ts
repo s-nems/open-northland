@@ -1,12 +1,20 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
 import type { Campaign, MapText, ScriptMusic } from '@open-northland/data';
 import { BUILDING_KIND, FULL_DARKNESS_PCT, jobCanPray, type MapRelationFlag } from '@open-northland/data';
+import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
 import {
   type DayNightMode,
   DEFAULT_DAY_NIGHT_MODE,
   type SessionDriver,
   type WeatherMode,
 } from '@open-northland/lockstep';
+import {
+  floatParam,
+  introParam,
+  menuSearch,
+  tintParam,
+  weatherParam,
+} from '@open-northland/platform/url-params';
 import type {
   DoorBadge,
   ElevationField,
@@ -37,6 +45,10 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { keyDisplayLabel } from '@open-northland/ui/keybindings';
+import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
+import { createTooltip, TOOLTIP_Z_INDEX } from '@open-northland/ui/parts/tooltip';
+import { mountHudDomRoot } from '@open-northland/ui/root';
 import { type Application, Container } from 'pixi.js';
 import { campaignFailureDialog } from '../../campaign/failure-dialog.js';
 import { campaignLanguage } from '../../campaign/locale.js';
@@ -88,8 +100,6 @@ import {
   type ReplayOffer,
 } from '../../hud/dom/match-result.js';
 import { createLinkLostScreen, type LinkLostScreen } from '../../hud/dom/network/link-lost-screen.js';
-import { createTooltip, TOOLTIP_Z_INDEX } from '../../hud/dom/parts/tooltip.js';
-import { mountHudDomRoot } from '../../hud/dom/root.js';
 import { createSystemMenu } from '../../hud/dom/system/menu.js';
 import { createHighlightOverlay } from '../../hud/highlights.js';
 import { type BuildingHoverContext, buildingHoverModel } from '../../hud/hover-card/building.js';
@@ -97,7 +107,6 @@ import type { HoverOwnerContext } from '../../hud/hover-card/owner.js';
 import { palisadeHoverModel, wallHovers } from '../../hud/hover-card/palisade.js';
 import { type SettlerHoverContext, settlerHoverModel } from '../../hud/hover-card/settler.js';
 import { vehicleHoverModel } from '../../hud/hover-card/vehicle.js';
-import { keyDisplayLabel } from '../../hud/keybindings.js';
 import type { MapOverlayControls } from '../../hud/map-overlays.js';
 import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/model.js';
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
@@ -113,9 +122,6 @@ import {
   residentRows,
 } from '../../hud/tool-panel/residents/projection.js';
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
-import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
-import { currentLocale, formatMessage, mapTextLanguage, messages } from '../../i18n/index.js';
-import { floatParam, introParam, menuSearch, tintParam, weatherParam } from '../../platform/url-params.js';
 import { presentationPack } from '../../presentation/pack.js';
 import type { OffThreadTickCost, SessionHost } from '../../session/index.js';
 import { setUpdateContinuation } from '../../update/watcher.js';

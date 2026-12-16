@@ -1,9 +1,9 @@
+import { currentLocale, defaultLocale, type Locale, setActiveLocale } from '@open-northland/i18n';
 import type { WorldEnhancements } from '@open-northland/render';
+import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { installOriginalTribeNames } from '../../content/gui/original-names.js';
 import { installPersonalNames } from '../../content/gui/personal-names.js';
-import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
 import { loadEditorMessages } from '../../i18n/editor/index.js';
-import { currentLocale, defaultLocale, type Locale, setActiveLocale } from '../../i18n/index.js';
 import type { CameraInputSettings } from '../../view/camera/index.js';
 import { ENHANCEMENT_KEYS, enhancementsOf } from '../../view/graphics/enhancements.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import { TIP_ATTRIBUTE } from '@open-northland/ui/parts/dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHudNav } from '../../../src/hud/dom/nav.js';
-import { TIP_ATTRIBUTE } from '../../../src/hud/dom/parts/dom.js';
 
 afterEach(() => {
   document.body.replaceChildren();

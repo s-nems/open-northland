@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
+import type { DropdownChoice } from '@open-northland/ui/parts/dropdown';
 import { selectControl } from '../../form/fields.js';
 import { type Draftless, type FormControl, formField, type RecipeContext } from './form.js';
 

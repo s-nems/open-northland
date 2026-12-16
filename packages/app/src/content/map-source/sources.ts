@@ -1,8 +1,8 @@
 import type { MapsIndexEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { type FormatStep, MAP_FORMAT_VERSION } from '@open-northland/map-format';
-import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
-import { diag } from '../../diag/log.js';
+import { CLIENT_BUILD, DATA_PACK } from '@open-northland/platform/build-version';
+import { diag } from '@open-northland/platform/log';
 import { loadMapList } from '../map/maps-index.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 import type { MapFileSource } from './files.js';

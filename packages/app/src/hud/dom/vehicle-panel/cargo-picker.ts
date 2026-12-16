@@ -1,11 +1,11 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH, STOCK_TAB_GLYPHS } from '@open-northland/ui/icons';
+import { createCategoryTabs } from '@open-northland/ui/parts/category-tabs';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createRoundButton } from '@open-northland/ui/parts/round-button';
 import type { VehicleCargoGood } from '../../details-panel/model/index.js';
 import { stockTabLabels } from '../../good-categories.js';
-import { GLYPH, STOCK_TAB_GLYPHS } from '../icons.js';
-import { createCategoryTabs } from '../parts/category-tabs.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../parts/dom.js';
-import { goodIconMarkup } from '../parts/good-slot.js';
-import { createRoundButton } from '../parts/round-button.js';
 import type { VehiclePanelDeps } from './actions.js';
 
 /** Design px of a good's icon in a picker cell (foundation.css `.on-cargo-picker__grid`). */

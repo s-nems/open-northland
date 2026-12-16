@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import type { RuleId } from '@open-northland/map-format';
-import { button, setTip } from '../../../../hud/dom/parts/dom.js';
-import type { Rect } from '../../../../hud/geometry.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
+import { button, setTip } from '@open-northland/ui/parts/dom';
 import { canvasPoint } from './editing/drag.js';
 import { cardRect, type FlowGrid, placeAt } from './layout.js';
 import type { PlanBand } from './plans/band.js';

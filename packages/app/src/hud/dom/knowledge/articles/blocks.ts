@@ -1,11 +1,11 @@
-import { messages } from '../../../../i18n/index.js';
-import type { ArticleBlock, ArticleTable } from '../../../../i18n/knowledge/article.js';
+import { messages } from '@open-northland/i18n';
+import type { ArticleBlock, ArticleTable } from '@open-northland/i18n/knowledge/article';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { foldText, hasWords, searchWords } from '@open-northland/ui/parts/name-search';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { fillTokens, type LoadedArticles, parseInline } from '../../../knowledge/articles.js';
 import { factText } from '../../../knowledge/facts/index.js';
-import { button, element, setHidden, write } from '../../parts/dom.js';
-import { goodIconMarkup } from '../../parts/good-slot.js';
-import { foldText, hasWords, searchWords } from '../../parts/name-search.js';
-import { quietTextField } from '../../parts/text-field.js';
 import type { KnowledgeContext } from '../context.js';
 import { renderFigure } from './figures/index.js';
 

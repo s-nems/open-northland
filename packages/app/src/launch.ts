@@ -1,12 +1,12 @@
-import { markEntryStarted } from './diag/capture/install.js';
-import { diag } from './diag/index.js';
 import {
   installNameOverlay,
   type Locale,
   localeParam,
   type NameOverlay,
   setActiveLocale,
-} from './i18n/index.js';
+} from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
+import { markEntryStarted } from './diag/capture/install.js';
 import { type EntryRunner, type Route, routeFor } from './routes.js';
 import { isStaleCodeError } from './update/model.js';
 import { dismissBootProgress } from './view/boot/progress.js';

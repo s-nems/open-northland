@@ -1,4 +1,6 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { button, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
 import {
   ALL_SCOPE,
   type GroupMemberModel,
@@ -7,8 +9,6 @@ import {
   type UnitPanelModel,
 } from '../../details-panel/model/index.js';
 import { type FigureSlot, NO_FIGURE_SLOTS } from '../../figures/live-figures.js';
-import { button, setHidden, setTip, write } from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
 import { createSelectionPanel, type SelectionHeadModel } from '../selection-panel.js';
 import type { GroupPanelDeps } from './actions.js';
 import { createGroupFleetSection } from './fleet.js';

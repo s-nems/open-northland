@@ -1,5 +1,5 @@
-import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
-import { createSwitch, type Switch } from '../../../hud/dom/parts/switch.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { createSwitch, type Switch } from '@open-northland/ui/parts/switch';
 import { KEY_ATTRIBUTE } from '../control-key.js';
 
 /** A named control on one line: its caption in the caption column, the control in the control column. */

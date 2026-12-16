@@ -1,3 +1,4 @@
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
   button,
   element,
@@ -6,9 +7,8 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 import { keyboardFocusWithin } from '../../controls/walk.js';
 import {

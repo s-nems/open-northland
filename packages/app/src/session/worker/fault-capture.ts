@@ -1,4 +1,4 @@
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import { type WorkerFault, wireError } from './protocol.js';
 
 /** What a worker's global scope dispatches; the DOM typings the app compiles against describe a window. */

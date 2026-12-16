@@ -2,6 +2,7 @@ import { type CellSize, MAP_KINDS, MAP_SIDE, readSide } from '@open-northland/ed
 import type { MapKind } from '@open-northland/editor/players';
 import { groundPlanOf, type PictureColour, stretchedPlan } from '@open-northland/editor/terrain';
 import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
+import { formatMessage } from '@open-northland/i18n';
 import {
   button,
   element,
@@ -11,10 +12,9 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../hud/dom/parts/text-field.js';
+} from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { createNote } from '../controls/note.js';
 import { groundName } from '../reading/grounds.js';

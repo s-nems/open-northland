@@ -1,10 +1,10 @@
 import type { MapTextLanguage } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
 import type { MapCopyFacts } from '@open-northland/map-import/map-compare';
+import { element, write } from '@open-northland/ui/parts/dom';
 import { localizedMapText } from '../../content/map/strings.js';
 import { mapVersionText } from '../../content/map/version-text.js';
-import { element, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { type DialogAction, type DialogActions, openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';
 import type { HeldMap } from '../library/protocol.js';

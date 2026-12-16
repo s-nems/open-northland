@@ -10,10 +10,10 @@ import {
   type WorldBounds,
 } from '@open-northland/render';
 import type { DiplomacyState, FogView, HalfCellNode, WorldSnapshot } from '@open-northland/sim';
+import type { Rect } from '@open-northland/ui/layout/geometry';
+import { setMinimapReserve } from '@open-northland/ui/layout/minimap-reserve';
 import { type Application, BufferImageSource, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { teamColourVersion } from '../../view/accessibility/team-colour.js';
-import { setMinimapReserve } from '../dom/minimap-reserve.js';
-import type { Rect } from '../geometry.js';
 import type { MapOverlayControls } from '../map-overlays.js';
 import { createAlarmLayer } from './alarms.js';
 import { createWorkerMinimapBaker } from './bake.js';

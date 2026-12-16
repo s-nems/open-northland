@@ -1,8 +1,8 @@
 import { playsAsMultiplayer } from '@open-northland/editor/players';
 import type { PageChoice } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { PageId } from '@open-northland/map-format';
-import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../../controls/note.js';
 import { shownMapText } from '../../../../shell/map-text.js';
 import { choiceField, type FormControl, type RecipeContext, textField } from './form.js';

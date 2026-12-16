@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import { TIP_ATTRIBUTE } from '@open-northland/ui/parts/dom';
 import { describe, expect, it } from 'vitest';
 import { createSearchField } from '../../../src/editor/controls/search-field.js';
-import { TIP_ATTRIBUTE } from '../../../src/hud/dom/parts/dom.js';
 
 describe('the search field', () => {
   it('drops its tip while the author types in it, and shows it again once the field is left or emptied', () => {

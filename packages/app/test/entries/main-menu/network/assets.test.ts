@@ -1,3 +1,4 @@
+import { setActiveLocale } from '@open-northland/i18n';
 import { createSavedSessionMetadata, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { encodeTerrain, type StageRefusals } from '@open-northland/map-format';
 import { RelayClient } from '@open-northland/net-client';
@@ -13,7 +14,6 @@ import {
   verifyMapDocuments,
 } from '../../../../src/content/transfer/index.js';
 import { roomAssets } from '../../../../src/entries/main-menu/network/assets.js';
-import { setActiveLocale } from '../../../../src/i18n/index.js';
 import { scriptDocument } from '../../../support/catalog-maps.js';
 import { decodedTerrain } from '../../../support/world-maps.js';
 

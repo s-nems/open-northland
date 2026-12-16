@@ -10,9 +10,9 @@ import type {
   PlacementPort,
   WordsPort,
 } from '@open-northland/editor-agent/ports';
+import { bcp47Tag } from '@open-northland/i18n';
 import { type GroundTable, isRefusalReason, type MapContentNames } from '@open-northland/map-format';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
-import { bcp47Tag } from '../../i18n/index.js';
 import type { MapProblems } from '../check/problems.js';
 import { shownParams } from '../check/sentence.js';
 import { CHECK_SECONDS } from '../reading/reading.js';

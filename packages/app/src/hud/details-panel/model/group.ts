@@ -1,4 +1,5 @@
 import type { VehicleType } from '@open-northland/data';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { components, systems, type WorldSnapshot } from '@open-northland/sim';
 import { SOLDIER_CLASS_OF_JOB, SOLDIER_FAMILY_OF_MAIN_TYPE } from '../../../catalog/soldier-classes.js';
 import { settlerName } from '../../../game/character-names/index.js';
@@ -18,7 +19,6 @@ import {
 } from '../../../game/snapshot/index.js';
 import { soldierWeaponFamily } from '../../../game/unit-kind.js';
 import { pickableSeat } from '../../../game/viewer-seat.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { pctRatio, remainingPct } from './bars.js';
 import {
   type Comp,

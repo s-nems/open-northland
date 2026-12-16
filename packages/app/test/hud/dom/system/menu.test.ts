@@ -1,11 +1,11 @@
 import { type SoundBus, VOLUME_CHANNELS } from '@open-northland/audio';
+import { currentLocale, messages, setActiveLocale } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplayOffer } from '../../../../src/hud/dom/match-result.js';
 import { createSystemMenu, type SystemMenu } from '../../../../src/hud/dom/system/menu.js';
 import { rulesReadout, rulesReadoutSource } from '../../../../src/hud/match-rules/model.js';
-import { currentLocale, messages, setActiveLocale } from '../../../../src/i18n/index.js';
 import * as graphicsStartup from '../../../../src/view/graphics/startup.js';
 import type { GameSettingsRuntime } from '../../../../src/view/runtime/game-settings.js';
 import type { SaveLoadSession } from '../../../../src/view/runtime/save-load/index.js';

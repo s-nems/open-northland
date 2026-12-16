@@ -6,6 +6,7 @@ import {
   type PagePlace,
   type TextEdit,
 } from '@open-northland/editor/texts';
+import { countText, formatMessage } from '@open-northland/i18n';
 import type { TextId } from '@open-northland/map-format';
 import {
   button,
@@ -16,10 +17,9 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../hud/dom/parts/dom.js';
-import { searchWords } from '../../../hud/dom/parts/name-search.js';
+} from '@open-northland/ui/parts/dom';
+import { searchWords } from '@open-northland/ui/parts/name-search';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../controls/note.js';
 import { createSearchField } from '../../controls/search-field.js';
 import { noteCard } from '../../shell/frame/panels.js';

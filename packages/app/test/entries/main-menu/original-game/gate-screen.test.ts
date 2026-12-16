@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
+import { messages, setActiveLocale } from '@open-northland/i18n';
+import type { DesktopOriginalGamePick } from '@open-northland/platform/desktop-bridge';
 import { describe, expect, it, vi } from 'vitest';
 import type { OriginalGameRecord } from '../../../../src/entries/main-menu/original-game/gate.js';
 import { originalGameGateScreen } from '../../../../src/entries/main-menu/original-game/gate-screen.js';
-import { messages, setActiveLocale } from '../../../../src/i18n/index.js';
-import type { DesktopOriginalGamePick } from '../../../../src/platform/desktop-bridge.js';
 import { fakeShell } from '../../../support/original-game-shell.js';
 
 const CANCELLED: DesktopOriginalGamePick = { verified: false, label: null, cancelled: true };

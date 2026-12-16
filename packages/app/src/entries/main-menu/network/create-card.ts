@@ -1,8 +1,8 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_ROOM_NAME_LENGTH, MAX_ROOM_PASSWORD_LENGTH } from '@open-northland/net-protocol';
+import { quietPasswordField, quietTextField } from '@open-northland/ui/parts/text-field';
 import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { errorText } from '../../../diag/error-text.js';
-import { quietPasswordField, quietTextField } from '../../../hud/dom/parts/text-field.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import type { SaveBytes } from '../../../session/save-files/codec.js';
 import { displayNameOf, formatPlaytime } from '../../../view/runtime/save-load/list-model.js';
 import { browserSaveStore } from '../../../view/runtime/save-load/store-browser.js';

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { expect, it } from 'vitest';
 import { versionGapCard } from '../../../src/entries/main-menu/version-gap.js';
-import { messages } from '../../../src/i18n/index.js';
 import { downloadPage } from '../../../src/update/outdated.js';
 
 const pl = messages('pol');

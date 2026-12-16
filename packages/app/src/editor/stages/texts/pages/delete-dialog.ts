@@ -1,6 +1,6 @@
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { countText, formatMessage } from '@open-northland/i18n';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import { shownMapText } from '../../../shell/map-text.js';

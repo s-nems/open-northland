@@ -1,13 +1,13 @@
 import type { UiCue } from '@open-northland/audio';
-import { messages } from '../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { dismissOnBackdropClick } from '@open-northland/ui/parts/backdrop-dismiss';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { createHudPlane } from '@open-northland/ui/root';
+import { createHudWindow } from '@open-northland/ui/window';
 import type { CameraGestures } from '../camera-gestures.js';
-import { GLYPH } from './icons.js';
-import { dismissOnBackdropClick } from './parts/backdrop-dismiss.js';
-import { type GoodIconPainter, goodIconMarkup } from './parts/good-slot.js';
-import { hasWords, searchWords } from './parts/name-search.js';
-import { quietTextField } from './parts/text-field.js';
-import { createHudPlane } from './root.js';
-import { createHudWindow } from './window.js';
 
 export interface ChoiceRow {
   readonly key: string;

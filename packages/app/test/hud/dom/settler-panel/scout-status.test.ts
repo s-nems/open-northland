@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import { Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -13,7 +14,6 @@ import {
   type SettlerWorkStatus,
 } from '../../../../src/hud/details-panel/model/index.js';
 import { statusText, statusTone } from '../../../../src/hud/dom/settler-panel/portrait.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { ctxOf, snapshotOf } from '../../../support/sandbox.js';
 
 /** `heroes[].typeId` of Bjarni. */

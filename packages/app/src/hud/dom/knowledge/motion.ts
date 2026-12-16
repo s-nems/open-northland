@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import { createHumanPaletteColours, type HumanPaletteBook } from '@open-northland/render';
 import {
   type AtlasSheetRef,
@@ -7,7 +8,6 @@ import {
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { servedAtlas } from '../../../content/sprite-good-icons.js';
 import { humanPaletteBook } from '../../../content/sprite-sheet/human-palettes.js';
-import { diag } from '../../../diag/index.js';
 import { type FilmLayer, type KnowledgeFilm, knowledgeFilm } from '../../knowledge/film.js';
 import type { KnowledgeClip } from '../../knowledge/model.js';
 import type { KnowledgeMotion } from './context.js';

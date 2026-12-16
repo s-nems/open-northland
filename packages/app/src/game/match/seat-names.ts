@@ -1,6 +1,6 @@
 import type { LoweredMapScript, MapTextLanguage } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ComputerDifficulty, GameSession } from '@open-northland/lockstep';
-import { formatMessage, messages } from '../../i18n/index.js';
 import { playerNameMap } from '../map/roster.js';
 import { computerLevelsOf } from './session-roles.js';
 

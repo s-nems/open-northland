@@ -1,12 +1,12 @@
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import {
   TRADE_LIMIT_NONE,
   TRADE_SLOT_A,
   TRADE_SLOT_B,
   type TradeTransferModel,
 } from '../../details-panel/model/index.js';
-import { button, element, setHidden, setTip, write } from '../parts/dom.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
 import { oneWayStops, stopBadge, TRANSFER_ICON_PX } from '../trade-window/route.js';
 
 /** "A → B · up to 10 · keep 2", or "A ⇄ B" for a balanced good. */

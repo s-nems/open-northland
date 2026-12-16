@@ -1,3 +1,4 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../src/catalog/buildings.js';
 import { GOOD_WHEAT } from '../../src/catalog/ids/index.js';
@@ -10,7 +11,6 @@ import {
   technologyReason,
   vehicleLabel,
 } from '../../src/game/technology.js';
-import { formatMessage, messages } from '../../src/i18n/index.js';
 import { snapshotOf } from '../support/snapshot.js';
 
 const content = sandboxContent(grassTerrain(8, 8));

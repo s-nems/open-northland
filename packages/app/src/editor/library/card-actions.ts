@@ -1,4 +1,5 @@
 import type { MapTextLanguage } from '@open-northland/data';
+import { countText, formatMessage, messages } from '@open-northland/i18n';
 import { localizedMapText } from '../../content/map/strings.js';
 import {
   InstalledMapChangedError,
@@ -7,7 +8,6 @@ import {
 } from '../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../content/map-source/store.js';
 import { joinSentences } from '../../i18n/editor/index.js';
-import { countText, formatMessage, messages } from '../../i18n/index.js';
 import { type DialogAction, openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';
 import type { ToastAction } from '../controls/toast.js';

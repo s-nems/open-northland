@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { HEX_HEADING_COUNT, systems } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { GROUND_SQUASH, groundPoint, groundWedgePath, headingSector, type Point } from './geometry.js';
 import { groundMesh } from './ground.js';
 import { arrow, dot, drawing, FIGURE_WIDTH, line, number, shape, text } from './svg.js';

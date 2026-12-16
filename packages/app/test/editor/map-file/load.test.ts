@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { zipSync } from 'fflate';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +19,6 @@ import { takeConvertedNote } from '../../../src/editor/map-file/converted-note.j
 import { createMapFileLoad, type MapFileLoadDeps } from '../../../src/editor/map-file/load.js';
 import type { OriginalLoadDeps } from '../../../src/editor/map-file/original.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { messages } from '../../../src/i18n/index.js';
 import { PACK, SAVED } from '../save/support.js';
 
 let words: EditorMessages;

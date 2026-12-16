@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { type Change, createHistory, type History } from '@open-northland/editor/history';
+import { bcp47Tag } from '@open-northland/i18n';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAgentActivity } from '../../../src/editor/agent/activity.js';
 import { mountAgentActivity } from '../../../src/editor/agent-panel/activity.js';
 import { createPopover } from '../../../src/editor/controls/popover.js';
 import type { ToastActions } from '../../../src/editor/controls/toast.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { bcp47Tag } from '../../../src/i18n/index.js';
 
 let words: EditorMessages['agent']['activity'];
 beforeAll(async () => {

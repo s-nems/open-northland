@@ -8,8 +8,8 @@ import {
   pageTextIds,
   pageUses,
 } from '@open-northland/editor/texts';
+import { formatMessage } from '@open-northland/i18n';
 import { type BriefingDocument, type Group, idNumber, type Page } from '@open-northland/map-format';
-import { formatMessage } from '../../../../i18n/index.js';
 import { placeText } from '../row-words.js';
 import type { PagesTabDeps } from './tab.js';
 

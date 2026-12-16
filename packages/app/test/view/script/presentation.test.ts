@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import type { Camera } from '@open-northland/render';
 import { halfCellToScreen } from '@open-northland/render';
 import type {
@@ -12,7 +13,6 @@ import { ONE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { MissionInfoRow } from '../../../src/game/map/info-lines.js';
 import type { HighlightOverlay } from '../../../src/hud/highlights.js';
-import { messages } from '../../../src/i18n/index.js';
 import type { GameToolPanelHandle } from '../../../src/view/game-tool-panel.js';
 import type { ScriptEffects } from '../../../src/view/script/effects.js';
 import type { GroundMarkers } from '../../../src/view/script/ground-markers.js';

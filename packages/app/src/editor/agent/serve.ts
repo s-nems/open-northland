@@ -1,6 +1,6 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
-import { diag } from '../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import { attachEditorAgentHost } from '../../view/platform/editor-agent.js';
 import type { MapProblems } from '../check/problems.js';
 import type { SettlingHistory } from '../view/bridge.js';

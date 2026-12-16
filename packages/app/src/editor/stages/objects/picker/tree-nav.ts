@@ -5,8 +5,8 @@ import {
   type ObjectFilter,
   type ObjectSection,
 } from '@open-northland/editor/objects';
-import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import type { DropdownEntry, DropdownGroup } from '../../../../hud/dom/parts/dropdown.js';
+import { button, element, setAttribute, setChildren, setTip, write } from '@open-northland/ui/parts/dom';
+import type { DropdownEntry, DropdownGroup } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { layChipRows } from './chip-rows.js';

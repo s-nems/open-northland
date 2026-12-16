@@ -1,4 +1,4 @@
-import { CONTROL_GROUP_ACTIONS, type ControlGroupAction } from '../../../hud/keybindings.js';
+import { CONTROL_GROUP_ACTIONS, type ControlGroupAction } from '@open-northland/ui/keybindings';
 import type { ControlGroupMembers } from '../../unit-controls/control-groups.js';
 
 /** What the app writes into a save header's `view`: the client's own state, never the sim's. */

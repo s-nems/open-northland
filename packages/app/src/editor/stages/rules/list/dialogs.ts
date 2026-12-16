@@ -7,8 +7,8 @@ import {
   type ScriptIndex,
   shiftPlan,
 } from '@open-northland/editor/rules';
+import { bcp47Tag, countText } from '@open-northland/i18n';
 import type { RuleId } from '@open-northland/map-format';
-import { bcp47Tag, countText } from '../../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { openDeleteDialog } from './delete-dialog.js';
 import type { FolderActionsDeps } from './folders.js';

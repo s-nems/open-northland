@@ -1,6 +1,6 @@
-import { formatMessage, type Messages } from '../../../i18n/index.js';
+import { formatMessage, type Messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import type { NoticeThumb } from '../../tool-panel/messages/cards.js';
-import { GLYPH } from '../icons.js';
 import {
   figureEntity,
   type NoticeMemberView,

@@ -1,10 +1,10 @@
 import { PLACED_CONDITION_FULL_PCT, PLACED_CONDITION_MIN_PCT } from '@open-northland/data';
 import { setBuildingCondition, sharedBuildingCondition } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { houseFireHealthPct } from '@open-northland/render';
 import { systems } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';

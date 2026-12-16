@@ -1,5 +1,6 @@
 import { BUILDING_KIND, type ContentSet } from '@open-northland/data';
 import { type Entity, type PlayerCommand, systems, type WorldSnapshot } from '@open-northland/sim';
+import type { KeybindingAction } from '@open-northland/ui/keybindings';
 import {
   assistantBarracksOf,
   heldJobType,
@@ -14,7 +15,6 @@ import {
   trainingHouseOf,
 } from '../../game/snapshot/index.js';
 import { ownedBuildingsOfType } from '../../hud/details-panel/model/building.js';
-import type { KeybindingAction } from '../../hud/keybindings.js';
 import { residentKindOf } from '../../hud/tool-panel/residents/projection.js';
 
 /** The keys that pick the player's settlers off the whole map or narrow the selection to a kind. */

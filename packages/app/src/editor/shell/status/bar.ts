@@ -1,4 +1,5 @@
-import { GLYPH } from '../../../hud/dom/icons.js';
+import { bcp47Tag, formatMessage, pluralForm } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -8,9 +9,8 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { EDITOR_ZOOM_RANGE } from '../../view/camera.js';
 import { SHELL_GLYPH } from '../glyphs.js';

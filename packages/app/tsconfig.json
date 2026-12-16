@@ -19,6 +19,9 @@
     { "path": "../render" },
     { "path": "../audio" },
     { "path": "../art-contracts" },
+    { "path": "../platform" },
+    { "path": "../i18n" },
+    { "path": "../ui" },
     { "path": "../map-import" },
     { "path": "../editor" },
     { "path": "../editor-agent" }

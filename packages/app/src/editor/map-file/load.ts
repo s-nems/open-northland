@@ -1,6 +1,17 @@
 import type { MapTextLanguage } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { MetaDocument } from '@open-northland/map-format';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
+import {
+  button,
+  element,
+  isDisabled,
+  setDisabled,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
 import { convertLocalMap, type LocalImportOptions } from '../../content/local-import/client.js';
 import type { LocalImportProgress } from '../../content/local-import/convert.js';
 import { pickDesktopMap } from '../../content/local-import/desktop.js';
@@ -10,18 +21,7 @@ import { importFailureOf, localImportMessage } from '../../content/local-import/
 import { type OriginalInput, originalInput } from '../../content/local-import/original-input.js';
 import { localFilePicker } from '../../content/local-import/picker.js';
 import { loadMapConversionView } from '../../content/local-import/view.js';
-import {
-  button,
-  element,
-  isDisabled,
-  setDisabled,
-  setHidden,
-  setTip,
-  write,
-} from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../i18n/index.js';
-import { desktopMaps } from '../../platform/desktop-bridge.js';
 import type { LibraryClient } from '../library/client.js';
 import type { ImportedMap } from '../library/protocol.js';
 import { chooseConvertedMaps } from './choose-dialog.js';

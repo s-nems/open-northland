@@ -1,10 +1,13 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { type GameSession, isSpectator, localPlayerOf } from '@open-northland/lockstep';
-import { CLIENT_BUILD, GAME_VERSION } from '../build-version.js';
+import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
+import { diag } from '@open-northland/platform/log';
+import { formatSearch, introParam, SUB_MAP_PARAM } from '@open-northland/platform/url-params';
 import { servedMap } from '../content/map-source/index.js';
 import { scheduleFaultDrills } from '../diag/capture/drills.js';
 import { hasDebugFlag } from '../diag/debug-flags.js';
-import { diag, HASH_TRACE_DEBUG_FLAG } from '../diag/index.js';
+import { HASH_TRACE_DEBUG_FLAG } from '../diag/index.js';
 import type { SessionRosterSlot } from '../game/match/session-url.js';
 import {
   drawSessionSeed,
@@ -13,8 +16,6 @@ import {
   seedParam,
   subMapIdParam,
 } from '../game/match/session-url.js';
-import { formatMessage, messages } from '../i18n/index.js';
-import { formatSearch, introParam, SUB_MAP_PARAM } from '../platform/url-params.js';
 import { type ReplayDocument, replayRefusalOn, replaySessionOf } from '../session/save-files/replay.js';
 import { endpointPort } from '../session/worker/port.js';
 import { startWorkerSession, type WorkerSession } from '../session/worker/worker-session.js';

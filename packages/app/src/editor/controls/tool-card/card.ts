@@ -1,4 +1,4 @@
-import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import './tool-card.css';
 
 /** One group of a card: its parts under a quiet caption, or without one with null. */

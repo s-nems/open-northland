@@ -5,8 +5,8 @@ import {
   type LevelDraw,
   type Sowing,
 } from '@open-northland/editor/objects';
+import { countText, formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
 import type { AssortmentEntry } from '../catalogue/assortments.js';
 import type { CatalogueEntry } from '../catalogue/entries.js';
 

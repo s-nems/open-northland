@@ -609,7 +609,7 @@
   display: none;
 }
 
-/* The language menu (hud/dom/parts/map-text-language-menu.ts) in the card's top-right corner, over
+/* The language menu (hud/dom/map-text-language-menu.ts) in the card's top-right corner, over
    the preview: a quiet round glyph that stands out on hover or while its list is open. */
 .main-menu__map-translate {
   position: absolute;
@@ -651,7 +651,7 @@
   stroke-linejoin: round;
 }
 
-/* A popover the dropdown places under the glyph (hud/dom/parts/dropdown.ts). */
+/* A popover the dropdown places under the glyph (parts/dropdown.ts in @open-northland/ui). */
 .main-menu__map-translate-list {
   position: fixed;
   inset: auto;

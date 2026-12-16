@@ -1,4 +1,5 @@
 import { Campaign } from '@open-northland/data';
+import { LOCALE_CODES, messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { RECOMMENDED_CAMPAIGN_TRIBE } from '../../../../src/campaign/launch.js';
 import {
@@ -21,7 +22,6 @@ import {
   unlockedStages,
 } from '../../../../src/entries/main-menu/campaign/model.js';
 import { NOT_ON_ROUTE, routeOrder } from '../../../../src/entries/main-menu/campaign/route-order.js';
-import { LOCALE_CODES, messages } from '../../../../src/i18n/index.js';
 import { campaignFixture, memoryStorage } from '../../../support/campaign.js';
 
 const ROUTE = { url: '/campaigns/test/route-2.png', x: 0.2, y: 0.3, width: 0.3, height: 0.3 };

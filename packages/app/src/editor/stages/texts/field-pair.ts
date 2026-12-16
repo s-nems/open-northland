@@ -1,9 +1,9 @@
 import type { Language } from '@open-northland/data';
 import type { TextWords } from '@open-northland/editor/texts';
-import { element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../hud/dom/parts/text-field.js';
+import { formatMessage } from '@open-northland/i18n';
+import { element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import { showStored, typedOver, writeStored } from '../../controls/stored-text.js';
 
 type TextsWords = EditorMessages['texts'];

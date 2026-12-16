@@ -1,4 +1,5 @@
 import { type ContentSet, postPlayedJob } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import {
   type Entity,
   entityById,
@@ -23,7 +24,6 @@ import {
   harvestableGoodsFor,
   settlerGoodGate,
 } from '../../../hud/details-panel/model/good-gate.js';
-import { messages } from '../../../i18n/index.js';
 import { type JobGoodChoice, orderRecipients, type SettlerActionsOptions } from '../action-ring/index.js';
 import type { TechnologyStatusRead } from '../types.js';
 import type { AnsweredOrders } from './answered.js';

@@ -1,9 +1,17 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { DiplomacyState } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../i18n/index.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setAttribute, setClass, setHidden, setTip, write } from '../parts/dom.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
-import { createSection } from '../parts/section.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import {
+  button,
+  element,
+  setAttribute,
+  setClass,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { DiplomacyGood, DiplomacyOffer, TributePanelRow } from './model.js';
 
 /** Design px of a good's icon in its well (foundation.css `.on-good-well`). */

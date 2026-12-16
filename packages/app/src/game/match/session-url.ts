@@ -11,8 +11,6 @@ import {
   type SessionRules,
   type SessionSeat,
 } from '@open-northland/lockstep';
-import { components } from '@open-northland/sim';
-import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import {
   floatParam,
   formatSearch,
@@ -20,7 +18,9 @@ import {
   intParam,
   SUB_MAP_PARAM,
   seatListParam,
-} from '../../platform/url-params.js';
+} from '@open-northland/platform/url-params';
+import { components } from '@open-northland/sim';
+import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import { fogModeName } from '../fog.js';
 import { playerColour } from '../map/roster.js';
 import { CUSTOM_RULE_PARAMS, RESOURCE_YIELD_PARAMS, sessionRuleOverrides } from './session-rules.js';

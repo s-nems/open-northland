@@ -1,4 +1,5 @@
 import type { HomeQualityUse } from '@open-northland/data';
+import { messages, tribeName } from '@open-northland/i18n';
 import {
   countedBy,
   homeFamilyCapacityView,
@@ -30,7 +31,6 @@ import {
   storePriorityGoodsOf,
 } from '../../../game/snapshot/index.js';
 import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
-import { messages, tribeName } from '../../../i18n/index.js';
 import { pct } from './bars.js';
 import {
   type ConstructionModel,

@@ -2,6 +2,7 @@ import type { MapNode, SubMapId } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
 import { isFigure } from '@open-northland/editor/objects';
 import type { MoveTarget } from '@open-northland/editor/texts';
+import { formatMessage } from '@open-northland/i18n';
 import {
   type BookBlock,
   type Group,
@@ -12,7 +13,6 @@ import {
 } from '@open-northland/map-format';
 import { viewSize } from '../../../../../hud/dom/mission-book/markup.js';
 import { VIEW_BITMAPS } from '../../../../../hud/dom/mission-book/user-icons.js';
-import { formatMessage } from '../../../../../i18n/index.js';
 import type { SheetObject, SheetRowsDeps } from './rows.js';
 
 /** What a view of the sheet shows: the map round a node, or round a person of a people group or that

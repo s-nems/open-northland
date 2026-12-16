@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { NarrationRate } from '@open-northland/audio';
 import type { BriefingVoice } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type BriefingVoicePlayer,
@@ -10,7 +11,6 @@ import {
   VOICE_PAGE_STEP_S,
   type VoiceRows,
 } from '../../../../src/hud/dom/mission-book/voice-row.js';
-import { messages } from '../../../../src/i18n/index.js';
 
 /** The narration player row's input: the toggle, the seek bar's keys and drag, the disabled state of a
  *  clip that cannot play, and a drag the row's replacement or the book's close ends. */

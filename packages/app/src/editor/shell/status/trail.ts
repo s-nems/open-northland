@@ -1,5 +1,6 @@
 import type { StageId } from '@open-northland/editor/model';
-import { GLYPH } from '../../../hud/dom/icons.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -8,9 +9,8 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 
 /** A step the trail offers before its way back, such as the Check walk's „Następny”. */
 export interface TrailStep {

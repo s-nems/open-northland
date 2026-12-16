@@ -1,4 +1,4 @@
-import { foldText } from '../../hud/dom/parts/name-search.js';
+import { foldText } from '@open-northland/ui/parts/name-search';
 
 /** A text's folded words, split at anything but a letter or a digit. */
 export const textWords = (text: string): readonly string[] =>

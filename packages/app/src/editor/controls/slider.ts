@@ -1,4 +1,4 @@
-import { element, setTip, setValue, write } from '../../hud/dom/parts/dom.js';
+import { element, setTip, setValue, write } from '@open-northland/ui/parts/dom';
 import './controls.css';
 
 export interface SliderRange {

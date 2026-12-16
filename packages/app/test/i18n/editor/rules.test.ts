@@ -5,10 +5,10 @@ import {
   searchCatalogue,
   vocabularyProblems,
 } from '@open-northland/editor/rules';
+import { LOCALE_CODES } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { CHECK_SECONDS, testNames } from '../../../../editor/test/support/rule-vocabulary.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { LOCALE_CODES } from '../../../src/i18n/index.js';
 
 /** The names of a small map; a blank entry names nothing of it. */
 const MAP_NAMES = testNames();

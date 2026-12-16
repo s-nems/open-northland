@@ -1,4 +1,4 @@
-import { messages } from '../../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 import { SECONDS_PER_TICK } from '../../../knowledge/base.js';
 import { combatTargets, landed, stepSeconds } from '../../../knowledge/combat.js';
 import {

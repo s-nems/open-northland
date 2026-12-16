@@ -1,3 +1,4 @@
+import { messages, tribeName } from '@open-northland/i18n';
 import type { ClockState, RelayClientView } from '@open-northland/net-client';
 import {
   kickVotesNeeded,
@@ -20,7 +21,6 @@ import type {
   NetPlayerStatus,
   SpeedSample,
 } from '../../hud/network/model.js';
-import { messages, tribeName } from '../../i18n/index.js';
 import type { KickTally, RelayClientMirror } from '../../net/net-worker-client.js';
 import { seatColorOf } from '../../net/nick-color.js';
 import { relayCloseText } from '../../net/relay-reason.js';

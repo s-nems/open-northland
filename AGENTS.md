@@ -87,7 +87,7 @@ the canonical legal wording.
   provenance merely to meet a word budget.
 - The in-game Knowledge window is the player's reference for the rules. A change to a player-visible
   mechanic, number or recipe updates, in the same commit, what it contradicts there: the articles in
-  every language under `packages/app/src/i18n/knowledge/`, and the pack help text through
+  every language under `packages/i18n/src/knowledge/`, and the pack help text through
   `tools/asset-pipeline/corrections/strings/tables.json` and the `chs` help overlays with their
   derived `cht`; the official Italian help text is fixed in the pack builder (`translations/AGENTS.md`).
   A number the game owns enters an article as a `{{token}}` read in
@@ -215,6 +215,9 @@ Load the relevant file when working in that area:
 - `packages/editor/AGENTS.md`
 - `packages/editor-agent/AGENTS.md`
 - `packages/map-import/AGENTS.md`
+- `packages/platform/AGENTS.md`
+- `packages/i18n/AGENTS.md`
+- `packages/ui/AGENTS.md`
 - `packages/app/AGENTS.md` (and `packages/app/src/editor/AGENTS.md`)
 - `packages/data/AGENTS.md`
 - `packages/map-format/AGENTS.md`

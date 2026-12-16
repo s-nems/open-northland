@@ -1,5 +1,5 @@
-import { dismissOnBackdropClick } from '../../../hud/dom/parts/backdrop-dismiss.js';
-import { formatMessage } from '../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { dismissOnBackdropClick } from '@open-northland/ui/parts/backdrop-dismiss';
 import { node } from '../dom.js';
 
 export interface AdvancedText {

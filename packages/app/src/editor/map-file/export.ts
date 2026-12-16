@@ -1,6 +1,6 @@
 import type { Language } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { mayRetry } from '../save/protocol.js';
 import type { MapSaver } from '../save/saver.js';
 import { type Delivered, deliverMapFile, mapFileName } from './deliver.js';

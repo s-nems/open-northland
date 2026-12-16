@@ -1,7 +1,7 @@
 import { MAP_PING_MS, type WorldBounds } from '@open-northland/render';
 import type { HalfCellNode } from '@open-northland/sim';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import { type Container, Graphics } from 'pixi.js';
-import type { Rect } from '../geometry.js';
 import { alarmPoint, ringCentre } from './alarms.js';
 import { MARKER_RIM_COLOUR } from './palette.js';
 

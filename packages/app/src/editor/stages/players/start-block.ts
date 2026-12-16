@@ -15,11 +15,11 @@ import {
   startEdit,
   unitsStart,
 } from '@open-northland/editor/players';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { createSegmented, type SegmentedOption } from '../../../hud/dom/parts/segmented.js';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSegmented, type SegmentedOption } from '@open-northland/ui/parts/segmented';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { createNote, noteLine } from '../../controls/note.js';
 import { nodePlace, showOnMapButton } from '../../shell/map/show-on-map.js';

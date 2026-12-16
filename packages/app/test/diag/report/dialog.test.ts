@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildReportDraft } from '../../../src/diag/report/build.js';
 import { ReportCase } from '../../../src/diag/report/case.js';
 import { openReportDialog, type ReportDialogOptions } from '../../../src/diag/report/dialog.js';
 import type { SendResult } from '../../../src/diag/report/send.js';
-import { messages } from '../../../src/i18n/index.js';
 
 const OFFERS = { settings: { value: {}, bytes: 2 }, screenshot: null, save: null } as const;
 

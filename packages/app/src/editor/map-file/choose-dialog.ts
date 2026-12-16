@@ -1,9 +1,9 @@
 import type { MapTextLanguage } from '@open-northland/data';
+import { countText, formatMessage, messages } from '@open-northland/i18n';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { PreparedLocalImport } from '../../content/local-import/convert.js';
 import { localizedMapText } from '../../content/map/strings.js';
-import { element, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { countText, formatMessage, messages } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';
 import { shownMapText } from '../shell/map-text.js';

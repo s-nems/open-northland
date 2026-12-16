@@ -1,9 +1,9 @@
 import { STAGES, type StageId } from '@open-northland/editor/model';
+import { formatMessage } from '@open-northland/i18n';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { searchWords } from '@open-northland/ui/parts/name-search';
 import { lobbySeatNumber } from '../../content/map/refusal-text.js';
-import { element, setHidden, write } from '../../hud/dom/parts/dom.js';
-import { searchWords } from '../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { createSearchField } from '../controls/search-field.js';
 import { findsWords } from '../controls/search-words.js';
 import { CHECK_SECONDS } from '../reading/reading.js';

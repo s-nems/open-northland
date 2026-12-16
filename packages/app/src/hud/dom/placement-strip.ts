@@ -1,6 +1,6 @@
-import { messages } from '../../i18n/index.js';
-import { WINDOW_REGION_TOP } from '../regions.js';
-import { GLYPH } from './icons.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { WINDOW_REGION_TOP } from '@open-northland/ui/layout/regions';
 
 /** What the strip says: the held building (or paper) in bold, then what to do with it. `raised`
  *  lifts it clear of the central window's head, for a hold the window stays open under. */

@@ -1,5 +1,6 @@
 import { AnimalType, type ContentSet, TribeType } from '@open-northland/data';
 import { OBJECT_SECTIONS, OBJECT_TREE } from '@open-northland/editor/objects';
+import { goodName, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../../sim/test/fixtures/content.js';
@@ -22,7 +23,6 @@ import {
 } from '../../../../../src/editor/stages/objects/catalogue/entries.js';
 import type { PersonTile } from '../../../../../src/editor/stages/objects/catalogue/people.js';
 import { objects as polishObjects } from '../../../../../src/i18n/editor/pol/objects.js';
-import { goodName, messages } from '../../../../../src/i18n/index.js';
 
 /** Animal tribes of the content: the game draws the wolves and the bears, the dromedaries it draws no
  *  look for, and the butterflies have no living record. */

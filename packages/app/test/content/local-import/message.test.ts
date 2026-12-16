@@ -1,8 +1,8 @@
+import { messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { LocalImportError } from '../../../src/content/local-import/client.js';
 import { fullStoreText, localImportMessage } from '../../../src/content/local-import/message.js';
 import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
-import { messages } from '../../../src/i18n/index.js';
 
 describe('local import messages', () => {
   it('maps typed failures and a full store to player-facing messages', () => {

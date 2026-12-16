@@ -2,11 +2,11 @@ import type { SubMapId } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import { seatControl } from '@open-northland/editor/players';
+import { countText, formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import { lobbySeatNumber } from '../../../content/map/refusal-text.js';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../i18n/index.js';
 import type { EditorReturn } from '../../../view/address/editor-address.js';
 import { editorSeats } from '../../check/sentence.js';
 import {

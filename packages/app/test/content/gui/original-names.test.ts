@@ -1,4 +1,5 @@
 import { postPlayedJob } from '@open-northland/data';
+import { currentLocale, goodName, installNameOverlay, messages, tribeName } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -25,7 +26,6 @@ import {
   type UnitPanelModelContext,
 } from '../../../src/hud/details-panel/model/context.js';
 import { experienceLabel } from '../../../src/hud/details-panel/model/settler.js';
-import { currentLocale, goodName, installNameOverlay, messages, tribeName } from '../../../src/i18n/index.js';
 
 /** Synthetic tables over the sandbox rows, so no game text enters the test. */
 const sandbox = sandboxContent();

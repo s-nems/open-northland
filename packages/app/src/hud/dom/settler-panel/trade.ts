@@ -1,8 +1,8 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { TradePanelModel, TraderSubject } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
 import type { SettlerPanelDeps } from './actions.js';
 import { createTradeAgreement } from './trade-agreement.js';
 import { createTradeShipRow } from './trade-ship.js';

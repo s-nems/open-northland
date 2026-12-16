@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { currentLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as irLoad from '../../../src/content/ir/load.js';
 import type { LocalMapInput } from '../../../src/content/local-import/input.js';
@@ -9,7 +11,6 @@ import { loadOwnMapFromMenu } from '../../../src/editor/map-file/menu-import.js'
 import * as ownMap from '../../../src/editor/map-file/own-map.js';
 import * as opened from '../../../src/editor/save/open.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { currentLocale } from '../../../src/i18n/index.js';
 import { PACK, SAVED } from '../save/support.js';
 
 const picked = (bytes: readonly number[]): LocalMapInput => ({

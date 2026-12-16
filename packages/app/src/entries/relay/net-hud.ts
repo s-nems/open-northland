@@ -1,10 +1,10 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ClockState } from '@open-northland/net-client';
 import type { RoomView, ServerMessage } from '@open-northland/net-protocol';
+import { diag } from '@open-northland/platform/log';
 import type { SimEvent } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import type { NetLineCue, NetPanelModel } from '../../hud/network/model.js';
 import { desyncNotice } from '../../hud/network/text.js';
-import { formatMessage, messages } from '../../i18n/index.js';
 import { relayReasonText } from '../../net/relay-reason.js';
 import type { LinkReport } from '../../session/worker/net-protocol.js';
 import type { NetReadout } from '../../view/net/readout.js';

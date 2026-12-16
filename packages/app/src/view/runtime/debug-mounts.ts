@@ -1,16 +1,16 @@
 import { BUILDING_KIND } from '@open-northland/data';
+import { bcp47Tag, compareLabels, currentLocale } from '@open-northland/i18n';
 import type { SessionClock } from '@open-northland/lockstep';
 import type { ElevationField, EntityBounds, WorldRenderer } from '@open-northland/render';
 import type { Command, systems } from '@open-northland/sim';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { Application } from 'pixi.js';
 import { ANIMAL_PALETTE_BY_TRIBE } from '../../catalog/animal-roster.js';
 import { buildingLabelsFromContent } from '../../content/labels.js';
 import { hasDebugFlag, setDebugFlag } from '../../diag/index.js';
 import { bioGroundRuleWaived, seatInvulnerable } from '../../game/snapshot/base.js';
 import { vehicleLabel } from '../../game/technology.js';
-import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 import type { StandingStructure } from '../../hud/tool-panel/placement.js';
-import { bcp47Tag, compareLabels, currentLocale } from '../../i18n/index.js';
 import { createLastAnswerCache, type SessionHost, samePlainData } from '../../session/index.js';
 import { readAiSeats } from '../admin-debug/ai-seats.js';
 import { createAdminEntityPicker } from '../admin-debug/entity-picker.js';

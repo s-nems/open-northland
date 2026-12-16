@@ -1,4 +1,4 @@
-import { button, element, setAttribute, setHidden, write } from '../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, write } from '@open-northland/ui/parts/dom';
 import { keyboardFocusWithin, rowWalk } from './walk.js';
 
 export interface TabRow<Tab extends string> {

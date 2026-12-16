@@ -1,7 +1,7 @@
+import { formatMessage } from '@open-northland/i18n';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { agentPanelView, openingPage } from '../../../src/editor/agent-panel/view.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { formatMessage } from '../../../src/i18n/index.js';
 
 const PORT = 52847;
 const MOVED_PORT = 52849;

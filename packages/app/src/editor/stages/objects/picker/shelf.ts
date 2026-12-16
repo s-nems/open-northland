@@ -1,4 +1,4 @@
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { ToolId } from '../tools/keys.js';
 import type { PlaceChoice } from './kind-picker.js';

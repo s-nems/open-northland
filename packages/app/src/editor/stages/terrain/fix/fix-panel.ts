@@ -7,10 +7,10 @@ import {
   sameLayers,
   type TransitionVariant,
 } from '@open-northland/editor/terrain';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import { cellNode } from '@open-northland/render/data';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { rovingGrid } from '../../../controls/grid.js';
 import { noteLine } from '../../../controls/note.js';
 import { createSlider } from '../../../controls/slider.js';

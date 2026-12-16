@@ -1,4 +1,5 @@
 import type { RoomDefaults } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { SessionRules } from '@open-northland/lockstep';
 import {
   CAMPAIGN_ALLIED_VISION,
@@ -6,7 +7,6 @@ import {
   mapOreYield,
   ROOM_ALLIED_VISION,
 } from '../../game/match/session-rules.js';
-import { formatMessage, messages } from '../../i18n/index.js';
 import { presetOfRules } from '../../view/match-rules/presets.js';
 import {
   groupedReadings,

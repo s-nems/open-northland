@@ -1,5 +1,5 @@
-import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import type { NamedSlug } from '../../../units/choices.js';
 

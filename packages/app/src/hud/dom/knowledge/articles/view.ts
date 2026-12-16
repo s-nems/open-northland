@@ -1,12 +1,12 @@
-import { messages } from '../../../../i18n/index.js';
-import type { Article, ArticleGroup } from '../../../../i18n/knowledge/article.js';
+import { messages } from '@open-northland/i18n';
+import type { Article, ArticleGroup } from '@open-northland/i18n/knowledge/article';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import {
   findArticle,
   type LoadedArticles,
   loadArticles,
   loadedArticles,
 } from '../../../knowledge/articles.js';
-import { button, element, write } from '../../parts/dom.js';
 import type { KnowledgeContext } from '../context.js';
 import { type ArticleScope, appendInline, goLink, renderBlock } from './blocks.js';
 import { createCalculator, focusCalculator, selectCalculatorWeapon } from './calculator/index.js';

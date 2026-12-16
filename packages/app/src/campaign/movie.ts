@@ -1,4 +1,4 @@
-import '../hud/dom/foundation.css';
+import '@open-northland/ui/foundation.css';
 import './movie.css';
 import { type CampaignMovie, LANGUAGE_INFO, type MapTextLanguage } from '@open-northland/data';
 import { contentFetch, contentUrl } from '../content/url.js';

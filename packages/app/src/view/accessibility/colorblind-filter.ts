@@ -1,4 +1,4 @@
-import { diag } from '../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import { type ColorBlindFilter, onStoredSettingsChange, readStoredSettings } from '../settings/store.js';
 
 /**

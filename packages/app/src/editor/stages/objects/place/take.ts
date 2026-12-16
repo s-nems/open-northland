@@ -1,7 +1,7 @@
 import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import { type BuildingHouse, copiedLandscape, nodeIndex } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import {
   type CatalogueEntry,

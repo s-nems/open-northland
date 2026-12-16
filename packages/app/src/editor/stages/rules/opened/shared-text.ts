@@ -1,6 +1,6 @@
-import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { countText } from '@open-northland/i18n';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText } from '../../../../i18n/index.js';
 
 /** The line under a text field of a rule while other places name the same text. */
 export interface SharedTextLine {

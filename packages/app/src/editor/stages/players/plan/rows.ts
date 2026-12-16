@@ -27,10 +27,10 @@ import {
   type Sentence,
   type SentenceContext,
 } from '@open-northland/editor/rules';
+import { countText, formatMessage } from '@open-northland/i18n';
 import { type ComputerSeat, ConditionRef, conditionRef, PATROL_POINTS_MAX } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
+import { GLYPH } from '@open-northland/ui/icons';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
 import type { LineMark, LineToggle, LineView } from '../../../rule-lines/lines.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 

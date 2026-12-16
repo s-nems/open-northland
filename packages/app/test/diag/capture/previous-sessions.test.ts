@@ -1,19 +1,20 @@
 // @vitest-environment jsdom
+
+import type { DesktopFault, DesktopFaults } from '@open-northland/platform/desktop-faults';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaptureContext } from '../../../src/diag/capture/context.js';
 import { MARKER_STALE_MS } from '../../../src/diag/capture/marker-verdict.js';
 import type { FreezeRecord } from '../../../src/diag/capture/watchdog/freeze-records.js';
 import { BOOT_FREEZE_REPORT_MS, FREEZE_REPORT_MS } from '../../../src/diag/capture/watchdog/freeze-watch.js';
 import type { Problem } from '../../../src/diag/report/problem.js';
-import type { DesktopFault, DesktopFaults } from '../../../src/platform/desktop-faults.js';
 
 const store = vi.hoisted(() => ({
   records: [] as unknown[],
   deleted: [] as string[],
   renderer: null as string | null,
 }));
-vi.mock('../../../src/platform/hardware.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../src/platform/hardware.js')>()),
+vi.mock('@open-northland/platform/hardware', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@open-northland/platform/hardware')>()),
   detectedWebglRenderer: () => store.renderer,
 }));
 vi.mock('../../../src/diag/capture/watchdog/freeze-records.js', () => ({

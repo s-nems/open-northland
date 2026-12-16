@@ -22,14 +22,6 @@ export {
 } from './frame-stats.js';
 export { heapMb } from './heap.js';
 export { framePhaseEmitter, installSessionInstruments, type PhaseEmitter } from './instruments.js';
-export {
-  type ConsoleSink,
-  type DiagEntry,
-  type DiagLevel,
-  DiagLog,
-  type DiagLogOptions,
-  diag,
-} from './log.js';
 export { emitPerfMeasure, PERF_MARKS_DEBUG_FLAG } from './perf-marks.js';
 export {
   currentDiagGameSession,

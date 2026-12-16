@@ -1,4 +1,5 @@
-import { formatMessage, messages } from '../../../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, write } from '@open-northland/ui/parts/dom';
 import {
   type CalculatorState,
   type DuelFighter,
@@ -15,7 +16,6 @@ import {
 } from '../../../../knowledge/combat.js';
 import { formatFactNumber } from '../../../../knowledge/facts/reader.js';
 import type { KnowledgeWeapon } from '../../../../knowledge/model.js';
-import { element, write } from '../../../parts/dom.js';
 import type { KnowledgeContext } from '../../context.js';
 import {
   armourDropdown,

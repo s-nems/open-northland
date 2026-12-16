@@ -1,6 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
+import { messages } from '@open-northland/i18n';
 import type { TargetMark } from '@open-northland/render';
-import { messages } from '../../i18n/index.js';
 import type { PlacementStrip } from '../dom/placement-strip.js';
 import type { HeldMode } from './input.js';
 

@@ -1,5 +1,5 @@
-import type { DesktopFullscreen } from '../../platform/desktop-bridge.js';
-import { servedByBrowser } from '../../platform/host.js';
+import type { DesktopFullscreen } from '@open-northland/platform/desktop-bridge';
+import { servedByBrowser } from '@open-northland/platform/host';
 import { type MenuSettings, persistSettings, readStoredSettings } from '../settings/store.js';
 
 /**

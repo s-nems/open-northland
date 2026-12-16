@@ -1,4 +1,5 @@
 import { HALF_CELLS_PER_CELL, type NodeBox, PLACEMENT_STRIDE } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import {
   type CellBox,
   type ElevationField,
@@ -9,7 +10,6 @@ import {
   type Viewport,
 } from '@open-northland/render';
 import type { MapObjectsData } from '../../content/object-gfx/objects.js';
-import { diag } from '../../diag/index.js';
 
 /** The renderer's shore waves, as the editor writes them. */
 export interface WaveSurface {

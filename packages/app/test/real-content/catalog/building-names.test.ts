@@ -1,5 +1,5 @@
+import { LOCALE_CODES, messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
-import { LOCALE_CODES, messages } from '../../../src/i18n/index.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
 /** A building the catalogs miss is titled by its raw content id in every panel and note that names it. */

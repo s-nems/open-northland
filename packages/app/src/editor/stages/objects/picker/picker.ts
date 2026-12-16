@@ -6,11 +6,11 @@ import {
   type ObjectFilter,
   type ObjectSection,
 } from '@open-northland/editor/objects';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { pictureSlot } from '../../../../hud/dom/static-picture.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setChildren, setTip, write } from '@open-northland/ui/parts/dom';
+import { pictureSlot } from '@open-northland/ui/static-picture';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { type SearchWords, searchCatalogue } from '../catalogue/entries.js';
 import { createCatalogueTiles, type TileGroup, type TileLook } from './tiles.js';

@@ -1,8 +1,8 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button } from '@open-northland/ui/parts/dom';
 import { servedMap } from '../../../content/map-source/index.js';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button } from '../../../hud/dom/parts/dom.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
 import { decodeSaveText, type SaveBytes } from '../../../session/save-files/codec.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';

@@ -9,6 +9,7 @@ import {
   type ScriptThing,
   setThingLabel,
 } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage, type PluralForms } from '@open-northland/i18n';
 import {
   GOAL_FIELDS,
   RESULT_FIELDS,
@@ -16,9 +17,8 @@ import {
   type ScriptDocument,
   storedIn,
 } from '@open-northland/map-format';
-import { element } from '../../../../hud/dom/parts/dom.js';
+import { element } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, type PluralForms } from '../../../../i18n/index.js';
 import type { Note } from '../../../controls/note.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';

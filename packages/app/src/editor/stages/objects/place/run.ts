@@ -5,6 +5,7 @@ import {
   onLattice,
   placeLandscapeObjects,
 } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { MapObjectSprite } from '@open-northland/render';
 import {
   createLineTool,
@@ -12,7 +13,6 @@ import {
   type LinePreviewNode,
   type LineTool,
 } from '../../../../hud/tool-panel/line-tool.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { PLAIN_TINT } from '../amounts.js';
 import type { CatalogueEntry, LandscapeEntry } from '../catalogue/entries.js';

@@ -1,7 +1,7 @@
 import { StaleContentError } from '@open-northland/data';
-import { diag } from '../../../diag/index.js';
+import { messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import { reportProblem } from '../../../diag/report/problem.js';
-import { messages } from '../../../i18n/index.js';
 import { dismissBootProgress } from '../../boot/progress.js';
 import { mountMessage, navButton } from '../../overlay.js';
 import { releaseDocument } from '../../platform/navigation-guard.js';

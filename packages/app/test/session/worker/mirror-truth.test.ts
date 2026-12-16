@@ -1,4 +1,5 @@
 import { MessageChannel } from 'node:worker_threads';
+import { diag } from '@open-northland/platform/log';
 import {
   type EntitySnapshot,
   entitiesWith,
@@ -7,7 +8,6 @@ import {
   type SnapshotDelta,
 } from '@open-northland/sim';
 import { afterEach, describe, expect, it } from 'vitest';
-import { diag } from '../../../src/diag/log.js';
 import { INVARIANT_CHECK_EVERY_TICKS } from '../../../src/diag/session.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
 import { servedOverLoopback } from '../../../src/session/worker/loopback.js';

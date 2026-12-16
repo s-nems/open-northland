@@ -1,7 +1,7 @@
 import type { MapTextLanguage } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
 import type { MetaDocument } from '@open-northland/map-format';
 import { localizedMapText } from '../../content/map/strings.js';
-import { formatMessage } from '../../i18n/index.js';
 
 /**
  * The name of sub-map `id` in `language` or the language a reader of it falls back to: its title, two

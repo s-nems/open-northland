@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import {
   forgetShaderLinks,
   linkRendererPrograms,
@@ -8,7 +9,6 @@ import {
   type WarmupSettings,
 } from '@open-northland/render';
 import type { Renderer } from 'pixi.js';
-import { diag } from '../../diag/log.js';
 import { readStoredSettings } from '../settings/store.js';
 
 /** The warm-up for the settings last asked about; a change of a setting that picks programs starts

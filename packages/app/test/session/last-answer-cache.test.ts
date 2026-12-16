@@ -1,5 +1,5 @@
+import { diag } from '@open-northland/platform/log';
 import { describe, expect, it, vi } from 'vitest';
-import { diag } from '../../src/diag/log.js';
 import { createLastAnswerCache } from '../../src/session/last-answer-cache.js';
 
 /** A host that answers only when told to, so a test controls when each answer lands. */

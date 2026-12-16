@@ -1,5 +1,5 @@
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { currentLocale, setActiveLocale } from '../../../src/i18n/index.js';
 import {
   noteRestartOnLeave,
   SETTINGS_NEEDING_MAP_RESTART,

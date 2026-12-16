@@ -1,4 +1,4 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
 import type { SelectionHeadModel } from '../selection-panel.js';
 import type { TradePeers } from '../settler-panel/peers.js';

@@ -1,11 +1,11 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
+import { currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import { MAX_TITLE_CHARS } from '@open-northland/map-format';
-import { GLYPH } from '../../hud/dom/icons.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../hud/dom/parts/text-field.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { currentLocale, formatMessage, mapTextLanguage } from '../../i18n/index.js';
 import { createNote, noteLine } from '../controls/note.js';
 import { createPopover, type Popover } from '../controls/popover.js';
 import { shownMapText } from '../shell/map-text.js';

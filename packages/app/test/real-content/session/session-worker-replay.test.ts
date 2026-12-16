@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
+import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { exportSaveGame, playerCommand, serializeSaveGame } from '@open-northland/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CLIENT_BUILD, GAME_VERSION } from '../../../src/build-version.js';
 import { contentLobbyFingerprint } from '../../../src/content/lobby-identity.js';
 import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
 import { buildMapWorldFromInputs, type MapWorldInputs } from '../../../src/game/world/map-world-inputs.js';

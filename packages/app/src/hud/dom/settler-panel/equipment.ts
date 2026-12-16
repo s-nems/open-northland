@@ -1,7 +1,7 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import type { SocketModel } from '@open-northland/ui/parts/socket';
 import type { EquipGroup, EquipRow, EquipSlotRef } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import type { SocketModel } from '../parts/socket.js';
 
 /** The worn slots in their fixed order; a person shows only the ones it has, a hero only the arms it
  *  carries. */

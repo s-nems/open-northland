@@ -1,7 +1,7 @@
 import type { Language } from '@open-northland/data';
-import { button, element, setChildren, write } from '../../../../hud/dom/parts/dom.js';
+import { formatMessage } from '@open-northland/i18n';
+import { button, element, setChildren, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 
 /** A shown language a converted page holds no blocks in. */
 export interface AbsentLanguage {

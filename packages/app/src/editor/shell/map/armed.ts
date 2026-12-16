@@ -1,6 +1,6 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { isTypingTarget } from '../../../hud/hotkeys.js';
+import { isTypingTarget } from '@open-northland/ui/hotkeys';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { setCanvasCursor } from '../../../view/cursors/element.js';
 import type { CursorState } from '../../../view/cursors/model.js';

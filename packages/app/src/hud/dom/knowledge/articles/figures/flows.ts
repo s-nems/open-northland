@@ -1,8 +1,8 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { systems, TICKS_PER_MINUTE } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../../../i18n/index.js';
+import { element } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import type { KnowledgeGood } from '../../../../knowledge/model.js';
-import { element } from '../../../parts/dom.js';
-import { goodIconMarkup } from '../../../parts/good-slot.js';
 import type { KnowledgeContext } from '../../context.js';
 import { number, shape } from './svg.js';
 

@@ -1,4 +1,4 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ConstructionStatus } from './building-materials.js';
 
 /** The status strip's dot and text: green while the house is at something, amber for a stall the player

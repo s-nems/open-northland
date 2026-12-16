@@ -1,3 +1,4 @@
+import { formatMessage, type Messages, messages } from '@open-northland/i18n';
 import { RelayRefusal } from '@open-northland/net-client';
 import {
   type CompatibilityIssue,
@@ -6,9 +7,8 @@ import {
   type RelayReasonCode,
   type ServerMessage,
 } from '@open-northland/net-protocol';
-import { otherRelease } from '../build-version.js';
+import { otherRelease } from '@open-northland/platform/build-version';
 import { errorText } from '../diag/error-text.js';
-import { formatMessage, type Messages, messages } from '../i18n/index.js';
 import type { LinkReport } from '../session/worker/net-protocol.js';
 import { outdatedHint, type RunningGame, runningGame, type VersionGap } from '../update/outdated.js';
 import type { FailureSource } from './connection.js';

@@ -1,12 +1,5 @@
-import {
-  button,
-  element,
-  setAttribute,
-  setHidden,
-  setStyleVar,
-  write,
-} from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { button, element, setAttribute, setHidden, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import { createNote, type Note, noteLine } from '../../../controls/note.js';
 import type { Popover } from '../../../controls/popover.js';
 import { revealRange } from '../../../controls/scroll.js';

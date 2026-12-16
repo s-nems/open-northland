@@ -1,7 +1,7 @@
-import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
+import { formatMessage } from '@open-northland/i18n';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import { rovingGrid } from '../../controls/grid.js';
 import { noteLine } from '../../controls/note.js';
 import '../../controls/palette.css';

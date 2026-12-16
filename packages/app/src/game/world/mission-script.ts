@@ -8,9 +8,9 @@ import {
   type MissionNameRef,
   type MissionResult,
 } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { MissionHouseRef, MissionScript, ResolvedOp } from '@open-northland/sim';
 import { MISSION_HOUSE_NAME_FIELD, MISSION_LANDSCAPE_NAME_FIELD } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import { multiplayerMatchGoals, neverDiesSeats, scriptMatchParticipants } from '../match/participants.js';
 import { type AuthoredHouses, type AuthoredWorldRows, authoredHouses } from './authored-houses.js';
 import type { MapScriptWorld } from './build.js';

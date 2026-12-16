@@ -1,4 +1,5 @@
 import type { JobPlays, PersonStage } from '@open-northland/data';
+import { messages, professionLabel } from '@open-northland/i18n';
 import {
   ATTACK_ATOMIC,
   BUILD_GUIDE_ATOMIC,
@@ -52,7 +53,6 @@ import {
 } from '../../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../../catalog/professions.js';
 import { ADULT_ANIMAL_JOB } from '../../../../content/animal-gfx/bindings.js';
-import { messages, professionLabel } from '../../../../i18n/index.js';
 import { BUILDING_WORKER_SLOTS, workerSlotName } from '../../worker-slots.js';
 import type { SandboxContentExtras } from '../types.js';
 

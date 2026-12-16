@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import { listedIn, type MapSelectItem } from '../../../content/map-source/listing.js';
 import { installedMapStore } from '../../../content/map-source/store.js';
-import { messages } from '../../../i18n/index.js';
 import { localImportControls } from '../catalogue/local-import.js';
 import { type CatalogueView, catalogueView, initialCatalogueMemory } from '../catalogue/view.js';
 import { node } from '../dom.js';

@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import {
   createSyntheticAtlasSource,
   type SpriteSheet,
@@ -5,7 +6,6 @@ import {
   syntheticAtlasFrames,
 } from '@open-northland/render';
 import type { WorldTribes } from '../../catalog/civilizations.js';
-import { diag } from '../../diag/index.js';
 import { MissingAtlasError } from '../ir/load.js';
 import { playedJobLookup } from '../ir/played-jobs.js';
 import type { GoodRef } from '../settler-gfx/index.js';

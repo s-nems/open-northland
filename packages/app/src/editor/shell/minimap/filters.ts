@@ -1,5 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import { MINIMAP_GROUND_MODES } from '@open-northland/render/data';
-import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import {
   MINIMAP_LAYERS,
   MINIMAP_MARKER_SIZES,
@@ -7,7 +8,6 @@ import {
   type MinimapLayer,
 } from '../../../hud/minimap/filters.js';
 import { MINIMAP_FILTERS_ICON, MINIMAP_LAYER_ICONS } from '../../../hud/minimap/icons.js';
-import { messages } from '../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../controls/grid.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 

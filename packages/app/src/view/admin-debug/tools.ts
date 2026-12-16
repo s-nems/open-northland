@@ -1,3 +1,4 @@
+import { formatMessage, type Messages } from '@open-northland/i18n';
 import type { Entity } from '@open-northland/sim';
 import type {
   AdminAction,
@@ -8,7 +9,6 @@ import type {
   AdminTool,
 } from '../../hud/dom/admin-panel/model.js';
 import type { StandingStructure } from '../../hud/tool-panel/placement.js';
-import { formatMessage, type Messages } from '../../i18n/index.js';
 import { DEBUG_ACTIONS, type DebugAction } from './actions-catalog.js';
 import type { AdminLabels } from './labels.js';
 import {

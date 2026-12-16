@@ -1,6 +1,6 @@
 import type { MapMusic, OwnMapMusic } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 
 type MusicWords = EditorMessages['texts']['map']['musicPieces'];
 type MusicKind = keyof MusicWords['kinds'];

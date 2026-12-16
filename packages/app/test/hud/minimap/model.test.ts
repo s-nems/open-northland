@@ -5,6 +5,14 @@ import {
   tileToScreen,
 } from '@open-northland/render';
 import { FOG_MODE, FOG_STATE, fogViewOfMask } from '@open-northland/sim';
+import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
+import {
+  centralRegion,
+  centralWindowBox,
+  centralWindowOrigin,
+  TOP_BAR_HEIGHT,
+} from '@open-northland/ui/layout/regions';
+import { MIN_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
 import { describe, expect, it } from 'vitest';
 import {
   ATLAS_WIDTHS,
@@ -25,9 +33,6 @@ import {
   worldToMinimap,
   zoomMinimapLayout,
 } from '../../../src/hud/minimap/model.js';
-import { navBeamRect } from '../../../src/hud/nav-beam.js';
-import { TOP_BAR_HEIGHT } from '../../../src/hud/regions.js';
-import { MIN_UI_SCALE } from '../../../src/hud/ui-scale.js';
 import { cameraCenteredOnWorld } from '../../../src/view/camera/index.js';
 
 const UISCALE = 1.4;
@@ -589,5 +594,47 @@ describe('fillFogMask', () => {
         refilled,
       ),
     ).toBe(false);
+  });
+});
+
+describe('central windows beside the minimap', () => {
+  /** The reference viewport at 100%: 1280 × 720 design px. */
+  const SCREEN = { width: 1280, height: 720 };
+  /** The lowest y a central window reaches: the region's foot, above the beam. */
+  const regionFloor = (screen: { width: number; height: number }): number => {
+    const region = centralRegion(screen, 1);
+    return region.y + region.h;
+  };
+
+  it('slides a central window clear of the minimap instead of covering its presses', () => {
+    // The DOM plane takes every press inside a window, so a window over the corner kills the minimap.
+    const minimapOf = (screen: { width: number; height: number }) =>
+      minimapLayout(terrainWorldBounds(64, 64), screen.height, 1, 'l', screen.width).panel;
+    const box = (screen: { width: number; height: number }, width: number) =>
+      centralWindowBox(screen, 1, width, minimapOf(screen));
+    const minimapRight = (screen: { width: number; height: number }): number => {
+      const panel = minimapOf(screen);
+      return panel.x + panel.w;
+    };
+
+    // Wide enough to reach the corner when centred: it starts at the minimap's right edge instead.
+    expect(box(SCREEN, 900).x).toBe(minimapRight(SCREEN));
+    // The reachable narrow planes: 1280x720 at the slider's 1.5 maximum, and 1280x1024 by default.
+    for (const narrow of [
+      { width: 910, height: 512 },
+      { width: 1024, height: 819 },
+    ]) {
+      const x = box(narrow, 640).x;
+      expect(x).toBeGreaterThanOrEqual(minimapRight(narrow));
+      expect(x + 640).toBeLessThanOrEqual(narrow.width);
+    }
+    // A window the centre already clears stays centred.
+    expect(box(SCREEN, 500)).toEqual(centralWindowBox(SCREEN, 1, 500, null));
+    // One too wide for the free space keeps its right edge on screen rather than clearing the corner.
+    expect(box(SCREEN, 1100).x).toBe(SCREEN.width - 1100);
+    expect(box({ width: 400, height: 720 }, 640).x).toBe(0);
+    // A minimap that sits wholly below the region's floor never moves a window.
+    const belowFloor = { x: 0, y: regionFloor(SCREEN) + 1, w: 400, h: 10 };
+    expect(centralWindowBox(SCREEN, 1, 1100, belowFloor).x).toBe(centralWindowOrigin(SCREEN, 1, 1100).x);
   });
 });

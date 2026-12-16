@@ -1,4 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
 import { isCivilianJob } from '../../../catalog/jobs.js';
 import {
@@ -26,7 +27,6 @@ import {
   workplaceOf,
 } from '../../../game/snapshot/index.js';
 import { vehicleLabel } from '../../../game/technology.js';
-import { messages } from '../../../i18n/index.js';
 import { buildingTitle, jobDisplayName } from '../../details-panel/model/context.js';
 import type { ProductSelection } from '../../details-panel/model/settler-work.js';
 import type { ResidentKind, ResidentLack, ResidentRow } from './rows.js';

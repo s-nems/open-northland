@@ -1,6 +1,6 @@
-import { element } from '../../../../hud/dom/parts/dom.js';
-import { createHudWindow } from '../../../../hud/dom/window.js';
-import { messages } from '../../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { element } from '@open-northland/ui/parts/dom';
+import { createHudWindow } from '@open-northland/ui/window';
 import { LEFT_BUTTON } from '../../../controls/pointer-buttons.js';
 import './floating-window.css';
 

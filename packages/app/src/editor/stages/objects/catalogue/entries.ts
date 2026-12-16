@@ -16,7 +16,7 @@ import {
   SHOAL_FISH,
   unitSection,
 } from '@open-northland/editor/objects';
-import { searchWords } from '../../../../hud/dom/parts/name-search.js';
+import { searchWords } from '@open-northland/ui/parts/name-search';
 import { findOf, wordRank } from '../../../controls/search-words.js';
 import type { PersonTile } from './people.js';
 

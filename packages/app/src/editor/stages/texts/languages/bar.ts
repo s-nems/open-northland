@@ -1,5 +1,6 @@
 import type { Language } from '@open-northland/data';
-import { GLYPH } from '../../../../hud/dom/icons.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -9,9 +10,8 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
 import { rowWalk } from '../../../controls/walk.js';

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { RelayRefusal } from '@open-northland/net-client';
 import type { ServerMessage } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { messages } from '../../../src/i18n/index.js';
 import type { FailureSource, HostedRelayedWorld, NetWorldPort } from '../../../src/net/connection.js';
 import type { NetworkHandover } from '../../../src/net/handover.js';
 import * as startRoster from '../../../src/view/net/start-roster.js';

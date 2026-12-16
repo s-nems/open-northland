@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import {
   assignBinding,
   bindingAllowedFor,
@@ -8,8 +9,7 @@ import {
   KEYBINDING_ACTIONS,
   type KeybindingAction,
   keyDisplayLabel,
-} from '../../hud/keybindings.js';
-import { messages } from '../../i18n/index.js';
+} from '@open-northland/ui/keybindings';
 import type { MenuSettings } from './store.js';
 
 /** The group-recall keys, whose rows also explain the centring press. */

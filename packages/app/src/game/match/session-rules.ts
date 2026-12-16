@@ -17,9 +17,9 @@ import {
   WEATHER_MODES,
   type WeatherMode,
 } from '@open-northland/lockstep';
+import { diag } from '@open-northland/platform/log';
+import { choiceParam } from '@open-northland/platform/url-params';
 import type { Command } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
-import { choiceParam } from '../../platform/url-params.js';
 import { fogModeParam } from '../fog.js';
 import type { WorldSetup } from '../world/setup.js';
 

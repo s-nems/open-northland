@@ -1,4 +1,5 @@
 import type { OwnedRefused, SetRefusal, SetThing, StandWhy } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import {
   MAX_DICTIONARY_NAMES,
   MAX_FISH_SWARMS,
@@ -6,7 +7,6 @@ import {
   type ScriptDocument,
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 
 type Unit = ScriptDocument['units'][number];
 

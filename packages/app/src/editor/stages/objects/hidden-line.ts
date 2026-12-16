@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import { hiddenUnits } from '@open-northland/editor/objects';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { button, element, setChildren, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setChildren, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 
 /** The lines under the count that say what the view hides of closed players. */
 export interface HiddenLine {

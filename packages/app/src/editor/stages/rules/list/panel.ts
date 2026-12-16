@@ -18,10 +18,10 @@ import {
   shiftPlan,
   stepPlace,
 } from '@open-northland/editor/rules';
+import { countText, formatMessage } from '@open-northland/i18n';
 import type { Folder, FolderId, Rule, RuleId, ScriptDocument } from '@open-northland/map-format';
-import { element, setAttribute, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
-import { isFieldKey } from '../../../../hud/hotkeys.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
+import { isFieldKey } from '@open-northland/ui/hotkeys';
+import { element, setAttribute, setHidden, setTip } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import { folderName } from '../../../reading/names.js';
 import type { RuleReading, RuleRowView } from '../../../reading/reading.js';

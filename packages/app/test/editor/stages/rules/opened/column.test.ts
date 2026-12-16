@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setActiveLocale } from '../../../../../src/i18n/index.js';
 import { click, openRulesStage, ruleRow, stubRulesLayout } from '../../../support/rules-stage.js';
 
 // The English words never arrive, as offline.

@@ -1,5 +1,5 @@
 import { MAP_TEXT_LANGUAGES, type MapTextLanguage } from '@open-northland/data';
-import { foldText, hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
+import { foldText, hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import { type CatalogueRow, isManualDownload, MAP_SIZES, type MapSize } from './model.js';
 
 export type CatalogueSort = 'liked' | 'downloaded' | 'newest' | 'updated' | 'title' | 'author';

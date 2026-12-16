@@ -1,4 +1,5 @@
 import type { VehicleType } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { components, entityById, systems, type WorldSnapshot } from '@open-northland/sim';
 import { settlerName } from '../../../game/character-names/index.js';
 import {
@@ -14,7 +15,6 @@ import {
   vehicleSeatsOf,
 } from '../../../game/snapshot/index.js';
 import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { goodCategoryTab } from '../../good-categories.js';
 import {
   type Comp,

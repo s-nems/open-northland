@@ -1,4 +1,4 @@
-import { completed, openDb } from '../../platform/idb.js';
+import { completed, openDb } from '@open-northland/platform/idb';
 import { type DeliverableMapOrigin, isDeliverableMapOrigin, MAX_MAP_TRANSFER_TEXT_LENGTH } from './codec.js';
 import { isMapId } from './documents.js';
 import { MAP_ENVELOPE_VERSION } from './envelope.js';

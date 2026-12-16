@@ -1,4 +1,17 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import {
+  button,
+  element,
+  setAttribute,
+  setClass,
+  setHidden,
+  setStyleVar,
+  write,
+} from '@open-northland/ui/parts/dom';
+import { createLedger, type Ledger, type LedgerModel } from '@open-northland/ui/parts/ledger';
+import { meterFill } from '@open-northland/ui/parts/meter-row';
+import { createSection } from '@open-northland/ui/parts/section';
 import {
   type ExperienceRowModel,
   experienceShown,
@@ -6,11 +19,6 @@ import {
   type SettlerPanelModel,
   type UnlockProgressRowModel,
 } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setAttribute, setClass, setHidden, setStyleVar, write } from '../parts/dom.js';
-import { createLedger, type Ledger, type LedgerModel } from '../parts/ledger.js';
-import { meterFill } from '../parts/meter-row.js';
-import { createSection } from '../parts/section.js';
 
 /** The fight row's tooltip: its share, then each bonus it buys, one to a line. */
 function fightTooltip(fight: FightRowModel): string {

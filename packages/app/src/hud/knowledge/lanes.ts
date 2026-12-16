@@ -1,4 +1,4 @@
-import { formatMessage, type Messages, messages } from '../../i18n/index.js';
+import { formatMessage, type Messages, messages } from '@open-northland/i18n';
 import { edges } from './chains.js';
 import type { EntryRef, KnowledgeBase, KnowledgeTree } from './model.js';
 

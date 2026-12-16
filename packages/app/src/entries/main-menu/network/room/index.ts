@@ -1,6 +1,6 @@
+import { formatClockTime, formatMessage, messages } from '@open-northland/i18n';
 import { type ChatLine, MAX_CHAT_LENGTH, type RoomView } from '@open-northland/net-protocol';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { formatClockTime, formatMessage, messages } from '../../../../i18n/index.js';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { nickColor, seatColorOf } from '../../../../net/nick-color.js';
 import { compatibilityIssueText } from '../../../../net/relay-reason.js';
 import { node } from '../../dom.js';

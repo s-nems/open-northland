@@ -1,6 +1,6 @@
-import { messages } from '../../../i18n/index.js';
-import { button, element, setAttribute, write } from '../parts/dom.js';
-import { quietTextField } from '../parts/text-field.js';
+import { messages } from '@open-northland/i18n';
+import { button, element, setAttribute, write } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { AdminPanelHandlers, AdminPanelSpec } from './model.js';
 
 const PERCENT_MIN = 1;

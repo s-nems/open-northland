@@ -1,10 +1,10 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import {
   CARRIER_WALK_RANGE_NODES,
   SIGNPOST_LINK_RANGE_NODES,
   systems,
   WALK_RANGE_NODES,
 } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { fitScale, hexRing, NODE_PX, NODE_ROW_PX, nodePoint, type Point } from './geometry.js';
 import { groundMesh } from './ground.js';
 import { arrow, dot, drawing, FIGURE_WIDTH, line, number, outline, shape, text } from './svg.js';

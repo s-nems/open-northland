@@ -6,7 +6,7 @@ import {
 } from '@open-northland/audio';
 import { type AssetId, type BriefingVoice, briefingVoiceKey } from '@open-northland/data';
 import { type BriefingDocument, briefingVoices } from '@open-northland/map-format';
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import type { ContentFetch } from '../url.js';
 import type { MapFileSource } from './files.js';
 import { loadRecording } from './recordings.js';

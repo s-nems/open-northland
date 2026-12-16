@@ -1,9 +1,9 @@
 import { INT32_MAX } from '@open-northland/data';
 import type { Bounds } from '@open-northland/editor/rules';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
-import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
+import { formatMessage } from '@open-northland/i18n';
+import { element, write } from '@open-northland/ui/parts/dom';
+import type { DropdownChoice } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { clockText } from '../../../controls/clock.js';
 import { type ContentChoice, repeatedNames } from '../../../reading/choices.js';
 import type { TypedTexts } from './fields.js';

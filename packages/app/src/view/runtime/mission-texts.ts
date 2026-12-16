@@ -1,3 +1,4 @@
+import { type Locale, messages } from '@open-northland/i18n';
 import type { LocalizedMapString } from '../../content/map/strings.js';
 import {
   type MissionBriefSource,
@@ -6,7 +7,6 @@ import {
   missionReader,
 } from '../../game/map/mission-brief.js';
 import type { MissionBookTranslation } from '../../hud/dom/mission-book/index.js';
-import { type Locale, messages } from '../../i18n/index.js';
 import { mapTextTranslator } from '../../map-translation/engine.js';
 import { createMissionTranslator } from '../../map-translation/mission-translate.js';
 import {

@@ -1,5 +1,5 @@
 import { familyOf, familyWithout, NAME_NUMBERS, SNOW_WORD } from '@open-northland/editor/objects';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
 
 /** The words that name a family of landscape graphics, and how a family's word takes a variant and a
  *  number. */

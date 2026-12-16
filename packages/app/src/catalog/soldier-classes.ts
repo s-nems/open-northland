@@ -1,5 +1,5 @@
+import type { Messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import type { Messages } from '../i18n/index.js';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,

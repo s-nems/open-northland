@@ -1,5 +1,5 @@
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import { createPopover, type Popover } from '../../../controls/popover.js';
 import { lineWalk } from '../../../controls/walk.js';
 

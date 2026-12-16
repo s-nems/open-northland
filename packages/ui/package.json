@@ -1,0 +1,25 @@
+{
+  "name": "@open-northland/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.css": "./src/*.css",
+    "./*": {
+      "source": "./src/*.ts",
+      "node": "./dist/*.js",
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@open-northland/art-contracts": "*",
+    "@open-northland/i18n": "*"
+  },
+  "devDependencies": {
+    "@open-northland/sim": "*",
+    "vite": "^8.4.2"
+  }
+}

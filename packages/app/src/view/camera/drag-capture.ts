@@ -1,4 +1,4 @@
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import { createDragJumpFilter, type DragStep, type DroppedJump } from './drag-jump-filter.js';
 
 /** Hides the cursor and makes every page element inert while a drag scroll runs. */

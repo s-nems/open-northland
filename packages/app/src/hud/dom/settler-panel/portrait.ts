@@ -1,9 +1,17 @@
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import {
+  button,
+  element,
+  setAttribute,
+  setClass,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createSocket, type Socket } from '@open-northland/ui/parts/socket';
 import type { SettlerPanelModel, SettlerStatusModel } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setAttribute, setClass, setHidden, setTip, write } from '../parts/dom.js';
-import { goodIconMarkup } from '../parts/good-slot.js';
-import { createSocket, type Socket } from '../parts/socket.js';
 import type { SettlerPanelDeps } from './actions.js';
 import { equipmentSockets, type SocketSpec, socketsKey } from './equipment.js';
 

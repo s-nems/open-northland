@@ -1,5 +1,6 @@
 import { MAP_AI_COMBINED_CONDITIONS, MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
 import type { PlanRefusal } from '@open-northland/editor/players';
+import { formatMessage } from '@open-northland/i18n';
 import {
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
@@ -7,7 +8,6 @@ import {
   PATROL_POINTS_MIN,
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 
 /** Why the plan stayed as it was, in words: each cap the format sets named with its number, and a name
  *  another condition has. */

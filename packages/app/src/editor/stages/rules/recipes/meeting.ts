@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import { meeting } from '@open-northland/editor/rules';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { type RecipeContext, switchField } from './fields/form.js';
 import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';

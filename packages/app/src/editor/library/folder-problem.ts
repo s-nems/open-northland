@@ -1,6 +1,6 @@
+import { formatMessage } from '@open-northland/i18n';
 import type { MapsFolderProblem } from '../../content/map-source/maps-folder.js';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 
 /** Why the maps folder's entry is no map the game uses, in the player's words. */
 export function folderProblemText(problem: MapsFolderProblem, editorWords: EditorMessages): string {

@@ -1,3 +1,5 @@
+import { en } from '@open-northland/i18n/en';
+import { pl } from '@open-northland/i18n/pl';
 import { describe, expect, it } from 'vitest';
 import { createMessageFeed } from '../../../../src/hud/tool-panel/messages/feed.js';
 import type { MessageNaming } from '../../../../src/hud/tool-panel/messages/raise.js';
@@ -7,8 +9,6 @@ import {
 } from '../../../../src/hud/tool-panel/messages/settings-restart.js';
 import { composeMessageText, type NoticeCopy } from '../../../../src/hud/tool-panel/messages/text.js';
 import { USER_MESSAGE_TYPE } from '../../../../src/hud/tool-panel/messages/types.js';
-import { en } from '../../../../src/i18n/en.js';
-import { pl } from '../../../../src/i18n/pl.js';
 
 const TICK = 100;
 const IMPORTANT = 2;

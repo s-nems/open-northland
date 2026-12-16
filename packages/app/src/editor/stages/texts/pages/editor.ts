@@ -7,8 +7,8 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+} from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { showStored } from '../../../controls/stored-text.js';

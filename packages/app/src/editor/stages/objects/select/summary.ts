@@ -16,9 +16,9 @@ import {
   sharedCondition,
   sharedInfinite,
 } from '@open-northland/editor/objects';
-import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { bcp47Tag, countText, formatMessage, formatNumber } from '@open-northland/i18n';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';

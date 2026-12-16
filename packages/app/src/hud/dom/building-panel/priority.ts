@@ -1,8 +1,8 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createSwitch } from '@open-northland/ui/parts/switch';
 import type { StorePriorityModel } from '../../details-panel/model/index.js';
-import { element, setHidden, setTip, write } from '../parts/dom.js';
-import { goodIconMarkup } from '../parts/good-slot.js';
-import { createSwitch } from '../parts/switch.js';
 import type { BuildingPanelDeps } from './actions.js';
 import type { MinimumGood } from './minimum.js';
 

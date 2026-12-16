@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
 import type { Paper } from '@open-northland/sim';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -13,7 +15,6 @@ import {
   OPEN_AVAILABILITY,
 } from '../../../src/hud/tool-panel/building-menu.js';
 import type { HouseLook } from '../../../src/hud/tool-panel/placement.js';
-import { messages } from '../../../src/i18n/index.js';
 
 const VIKING = 1;
 const FARM = 12;

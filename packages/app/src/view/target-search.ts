@@ -1,5 +1,5 @@
+import { type CarriedParam, carriedParams, formatSearch } from '@open-northland/platform/url-params';
 import { DEFAULT_FOG_MODE, LOBBY_FOG_MODES } from '../game/fog.js';
-import { type CarriedParam, carriedParams, formatSearch } from '../platform/url-params.js';
 
 /** World rules a scene authors for itself and a campaign mission takes from the campaign card, so a
  *  carried menu choice never reaches either. */

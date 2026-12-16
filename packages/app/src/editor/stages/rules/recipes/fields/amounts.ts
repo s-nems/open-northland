@@ -1,7 +1,7 @@
-import { GLYPH } from '../../../../../hud/dom/icons.js';
-import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
 import { createNote } from '../../../../controls/note.js';
 import type { ContentChoice } from '../../../../reading/choices.js';

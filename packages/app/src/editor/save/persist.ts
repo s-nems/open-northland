@@ -1,4 +1,4 @@
-import { desktopMaps } from '../../platform/desktop-bridge.js';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 
 /** The part of the browser's storage manager the library asks. */
 export interface KeptStorage {

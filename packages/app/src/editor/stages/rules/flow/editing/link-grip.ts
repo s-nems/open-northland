@@ -1,6 +1,6 @@
 import { namedEnd, type RuleLinkEnds, retargetLink, retargetOutcome } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
-import { element, setTip } from '../../../../../hud/dom/parts/dom.js';
+import { element, setTip } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { LEFT_BUTTON } from '../../../../controls/pointer-buttons.js';
 import { escapeCancels } from '../escape.js';

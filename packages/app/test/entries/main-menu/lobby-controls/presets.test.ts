@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
+import { formatMessage, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
 import { menuSettings, updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
-import { formatMessage, messages } from '../../../../src/i18n/index.js';
 import { NO_RULE_PRESETS } from '../../../../src/view/match-rules/presets.js';
 import { stripChoice, windowButton } from '../../../support/rules-window.js';
 

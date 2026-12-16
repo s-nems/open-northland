@@ -1,6 +1,6 @@
-import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
+import { formatMessage } from '@open-northland/i18n';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { walkStripWithArrows } from '../../../controls/walk.js';
 import { BRUSH_LETTER, MODES, type PlaceMode, SINGLE_LETTER } from './keys.js';

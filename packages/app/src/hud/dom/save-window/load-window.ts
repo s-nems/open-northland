@@ -1,7 +1,7 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button } from '@open-northland/ui/parts/dom';
 import { flowRunner } from '../../../view/runtime/save-load/flow-runner.js';
-import { GLYPH } from '../icons.js';
-import { button } from '../parts/dom.js';
 import { exportAction, removeSlot } from './actions.js';
 import { createSaveBrowser } from './browser.js';
 import { type MenuPageView, nextPaint, type SaveWindowDeps, savesFrame } from './frame.js';

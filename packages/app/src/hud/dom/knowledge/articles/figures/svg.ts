@@ -1,4 +1,4 @@
-import { bcp47Tag } from '../../../../../i18n/index.js';
+import { bcp47Tag } from '@open-northland/i18n';
 import type { Point } from './geometry.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

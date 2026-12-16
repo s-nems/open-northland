@@ -1,5 +1,5 @@
+import { type DiagEntry, diag } from '@open-northland/platform/log';
 import type { Simulation } from '@open-northland/sim';
-import { type DiagEntry, diag } from '../../../diag/log.js';
 import { captureWorkerFaults, type FaultScope } from '../../../session/worker/fault-capture.js';
 import { endpointPort, type MessageEndpoint } from '../../../session/worker/port.js';
 import { wireError } from '../../../session/worker/protocol.js';

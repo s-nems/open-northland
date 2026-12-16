@@ -1,5 +1,5 @@
+import { diag } from '@open-northland/platform/log';
 import { parseSaveGame, type SaveGame } from '@open-northland/sim';
-import { diag } from '../../../diag/index.js';
 import { decodeSaveText, saveDocumentOf } from '../../../session/save-files/codec.js';
 import { parseReplayDocument, type ReplayDocument } from '../../../session/save-files/replay.js';
 import { listedMapChanged, MapChangedSinceSave } from './map-rules.js';

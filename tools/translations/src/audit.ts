@@ -600,16 +600,16 @@ export async function auditTranslations(root: string, pack?: PackText): Promise<
 export const HAN_FONT = 'packages/app/public/fonts/notosanssc-han-400.woff2';
 /** The script that rebuilds both weights of `HAN_FONT` from the text in use. */
 export const HAN_FONT_SUBSET_SCRIPT = 'tools/translations/subset-han-font.sh';
-/** The app's string catalogs, of which the Chinese ones are named `chs-*.ts` and `cht-*.ts`. */
-export const APP_CATALOG_DIR = 'packages/app/src/i18n/catalogs';
+/** The interface's string catalogs, of which the Chinese ones are named `chs-*.ts` and `cht-*.ts`. */
+export const APP_CATALOG_DIR = 'packages/i18n/src/catalogs';
 const CHINESE_CATALOG = /^ch[st]-.*\.ts$/;
-/** The app's folders that hold only Chinese text, every `.ts` file in them: the editor's words and the
+/** The folders that hold only Chinese text, every `.ts` file in them: the editor's words and the
  *  Knowledge articles. The subset script reads the same folders. */
 export const APP_CHINESE_DIRS: readonly string[] = [
   'packages/app/src/i18n/editor/chs',
   'packages/app/src/i18n/editor/cht',
-  'packages/app/src/i18n/knowledge/chs',
-  'packages/app/src/i18n/knowledge/cht',
+  'packages/i18n/src/knowledge/chs',
+  'packages/i18n/src/knowledge/cht',
 ];
 const SOURCE_EXTENSION = '.ts';
 /** The Han-script blocks the subset script keeps when the text uses them: CJK radicals through the

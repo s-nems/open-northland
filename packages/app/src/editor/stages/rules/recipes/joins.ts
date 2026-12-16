@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import { takeOver } from '@open-northland/editor/rules';
-import { element } from '../../../../hud/dom/parts/dom.js';
+import { element } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { RecipeContext } from './fields/form.js';
 import { humanSeat, seated, seatField } from './fields/seats.js';

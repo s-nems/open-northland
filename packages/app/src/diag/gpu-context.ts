@@ -3,8 +3,9 @@
  *  not restored in {@link CONTEXT_RESTORE_GRACE_MS} is a bug report: the world no longer draws.
  *  Kept out of the `diag` barrel: it reaches `routes.js`, which the sim worker bundle must not import. */
 import { REPORT_LIMITS } from '@open-northland/data';
-import { webglAvailable } from '../platform/browser-support.js';
-import type { DesktopFault, DesktopFaults } from '../platform/desktop-faults.js';
+import { webglAvailable } from '@open-northland/platform/browser-support';
+import type { DesktopFault, DesktopFaults } from '@open-northland/platform/desktop-faults';
+import { type DiagLog, diag } from '@open-northland/platform/log';
 import { captureContext, contextRoute } from './capture/context.js';
 import {
   clearDesktopFaults,
@@ -15,7 +16,6 @@ import {
 } from './capture/desktop-faults.js';
 import { reportLogOf } from './capture/session-marker.js';
 import { errorText } from './error-text.js';
-import { type DiagLog, diag } from './log.js';
 import { type ProblemSink, reportProblem } from './report/problem.js';
 
 /** Chromium restores a lost context within a second or two once the GPU process is back. */

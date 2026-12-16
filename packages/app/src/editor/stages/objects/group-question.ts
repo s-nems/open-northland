@@ -8,10 +8,10 @@ import {
   tradedGroupsLeft,
 } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage, pluralForm } from '@open-northland/i18n';
 import { idNumber, type UnitId } from '@open-northland/map-format';
-import { element, write } from '../../../hud/dom/parts/dom.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../controls/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { departmentOf, OWN_SOWINGS, ownAssortments, packAssortments } from '@open-northland/editor/objects';
+import { bcp47Tag, type Locale, setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { type GuiStrings, uiStringLookup } from '../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -12,7 +13,6 @@ import {
   rarelyPlaced,
 } from '../../../src/editor/stages/objects/catalogue/entries.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { bcp47Tag, type Locale, setActiveLocale } from '../../../src/i18n/index.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
 /** The editor's languages, each with the game's string table of its own name. */

@@ -1,9 +1,9 @@
 import type { RecordChange } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, patchStrings } from '@open-northland/editor/model';
 import { GAP, type RecipeEdit, ruleSentence, scriptIndex, sentenceText } from '@open-northland/editor/rules';
+import { currentLocale, mapTextLanguage } from '@open-northland/i18n';
 import type { BriefingDocument, ScriptDocument, TextId, TextsDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { currentLocale, mapTextLanguage } from '../../../../i18n/index.js';
 import type { ContentNames } from '../../../reading/content-names.js';
 import { mapNames, shownLabel } from '../../../reading/names.js';
 import type { RuleReading } from '../../../reading/reading.js';

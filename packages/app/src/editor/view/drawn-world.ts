@@ -8,12 +8,12 @@ import {
 import { type EditorTerrain, IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import type { UnitId } from '@open-northland/map-format';
+import { diag } from '@open-northland/platform/log';
+import { tintParam, weatherParam } from '@open-northland/platform/url-params';
 import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { wallLevelHitpoints, wallStrengthScales } from '../../content/map/palisade-rows.js';
-import { diag } from '../../diag/index.js';
-import { tintParam, weatherParam } from '../../platform/url-params.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
 import { forEachBareNode } from '../../view/map-objects/footprint-clearing.js';

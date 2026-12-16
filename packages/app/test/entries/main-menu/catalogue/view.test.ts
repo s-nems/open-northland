@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { CATALOG_GAME_VERSION_HEADER, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { messages } from '@open-northland/i18n';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { CLIENT_BUILD } from '@open-northland/platform/build-version';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { CLIENT_BUILD } from '../../../../src/build-version.js';
 import * as install from '../../../../src/content/local-import/install.js';
 import * as conversionView from '../../../../src/content/local-import/view.js';
 import * as mapList from '../../../../src/content/map/maps-index.js';
@@ -11,7 +12,6 @@ import * as sources from '../../../../src/content/map-source/index.js';
 import type { CheckedStage } from '../../../../src/content/map-source/installed.js';
 import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
 import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { draftEntry, editorEntry } from '../../../../src/view/address/editor-address.js';
 import {
   API,

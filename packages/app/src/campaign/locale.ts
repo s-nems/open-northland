@@ -7,7 +7,7 @@ import {
   MAP_TEXT_LANGUAGES,
   type MapTextLanguage,
 } from '@open-northland/data';
-import { type Locale, mapTextLanguage } from '../i18n/index.js';
+import { type Locale, mapTextLanguage } from '@open-northland/i18n';
 
 /** Campaign content with none of the reader's languages falls back to English, then to the first it has. */
 const FALLBACK_LANGUAGE: MapTextLanguage = 'eng';

@@ -1,10 +1,10 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import { NOTICE_COLUMN } from '../../regions.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { NOTICE_COLUMN } from '@open-northland/ui/layout/regions';
+import { setAttribute, setHidden, setTitle, write } from '@open-northland/ui/parts/dom';
 import { fanBelowOpen, fanOverlap } from '../../tool-panel/messages/cards.js';
 import type { NoticeFigureBox, NoticeFigureSlot } from '../../tool-panel/messages/figures.js';
 import type { MessagePriorityLevel } from '../../tool-panel/messages/types.js';
-import { GLYPH } from '../icons.js';
-import { setAttribute, setHidden, setTitle, write } from '../parts/dom.js';
 import {
   cardInnerMarkup,
   cardShape,

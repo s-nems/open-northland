@@ -1,8 +1,8 @@
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button } from '@open-northland/ui/parts/dom';
 import { apiBaseUrl, playableMapSources } from '../../../content/map-source/index.js';
 import { type MapSelectItem, mapSourceItem } from '../../../content/map-source/listing.js';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button } from '../../../hud/dom/parts/dom.js';
-import { messages } from '../../../i18n/index.js';
 import type { SaveBytes } from '../../../session/save-files/codec.js';
 import { pickSaveFile } from '../../../view/runtime/save-load/file-access.js';
 import type { SaveSlotInfo } from '../../../view/runtime/save-load/store.js';

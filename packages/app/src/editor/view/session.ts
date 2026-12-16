@@ -11,7 +11,7 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import { createRegionClipboard, type RegionClipboard } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { groundTable, LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
-import { desktopMaps, desktopMapsPort } from '../../platform/desktop-bridge.js';
+import { desktopMaps, desktopMapsPort } from '@open-northland/platform/desktop-bridge';
 import { holdEditorPlace } from '../../update/watcher.js';
 import { desktopEditorAgent } from '../../view/platform/editor-agent.js';
 import { holdDocument, replaceEntryUrl } from '../../view/platform/navigation-guard.js';

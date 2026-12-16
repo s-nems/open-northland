@@ -1,8 +1,8 @@
 import type { ContentSet } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import type { UnlockKind, UnlockStatus } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { createKnowledgeSettlement, knowledgeStatusOf } from '../../../src/hud/knowledge/settlement.js';
-import { messages } from '../../../src/i18n/index.js';
 import { GOOD, HOUSE, knowledgeContent, VIKING } from '../../support/knowledge-content.js';
 
 const OPEN: UnlockStatus = {

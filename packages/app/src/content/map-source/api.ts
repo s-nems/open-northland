@@ -6,8 +6,8 @@ import {
   CatalogEntry,
 } from '@open-northland/data';
 import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
-import { otherRelease } from '../../build-version.js';
-import { diag } from '../../diag/log.js';
+import { otherRelease } from '@open-northland/platform/build-version';
+import { diag } from '@open-northland/platform/log';
 
 declare const __API_URL__: string | null;
 

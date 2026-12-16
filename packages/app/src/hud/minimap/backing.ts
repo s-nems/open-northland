@@ -1,4 +1,4 @@
-import type { Rect } from '../geometry.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 
 export interface MinimapBacking {
   /** Both rectangles use screen px. The map rectangle is already clipped to the minimap hole. */

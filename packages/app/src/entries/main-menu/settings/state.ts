@@ -1,6 +1,6 @@
+import { defaultLocale, localeParam, setActiveLocale } from '@open-northland/i18n';
 import { installOriginalTribeNames } from '../../../content/gui/original-names.js';
 import { installPersonalNames } from '../../../content/gui/personal-names.js';
-import { defaultLocale, localeParam, setActiveLocale } from '../../../i18n/index.js';
 import { replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import { type MenuSettings, persistSettings, readStoredSettings } from '../../../view/settings/store.js';
 

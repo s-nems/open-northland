@@ -7,7 +7,7 @@ import {
   VOLUME_MAX,
   type VolumeChannel,
 } from '@open-northland/audio';
-import { formatMessage, messages } from '../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { BUTTON_STYLE, el } from '../../view/overlay.js';
 
 /** The gallery's mixer and listener panel: the game's six volume sliders, where the listener stands

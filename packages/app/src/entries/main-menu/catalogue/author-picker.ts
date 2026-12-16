@@ -1,7 +1,7 @@
-import { foldText, searchWords } from '../../../hud/dom/parts/name-search.js';
-import { quietTextField } from '../../../hud/dom/parts/text-field.js';
-import { FIELD_KEYS_ATTRIBUTE } from '../../../hud/hotkeys.js';
-import { compareLabels, formatMessage, messages } from '../../../i18n/index.js';
+import { compareLabels, formatMessage, messages } from '@open-northland/i18n';
+import { FIELD_KEYS_ATTRIBUTE } from '@open-northland/ui/hotkeys';
+import { foldText, searchWords } from '@open-northland/ui/parts/name-search';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../dom.js';
 import { formatCount } from './card.js';
 import { type AuthorCount, authorListing } from './query.js';

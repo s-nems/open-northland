@@ -1,4 +1,4 @@
-import { diag } from '../../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 
 /** A flow's own progress writer, for the line to show while it is still running. */
 export type FlowProgress = (text: string) => void;

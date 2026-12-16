@@ -1,5 +1,5 @@
+import { diag } from '@open-northland/platform/log';
 import type { PlayerCommand } from '@open-northland/sim';
-import { diag } from '../../../diag/index.js';
 import type { AnsweredOrders } from './answered.js';
 
 /** A click captures the current intent of each actor, independently of later selection changes. */

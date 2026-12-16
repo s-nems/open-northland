@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import type { FlowCard, FlowHub, FlowLink, FlowStub, ShortForm } from '@open-northland/editor/rules';
+import { countText, formatMessage } from '@open-northland/i18n';
 import type { RuleId, TributeId } from '@open-northland/map-format';
-import { button, element, setStyleVar, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
 import type { RuleRowView } from '../../../reading/reading.js';
 import { lineGlyph } from '../../../shell/glyphs.js';
 import { THING_GLYPH } from '../kind-glyphs.js';

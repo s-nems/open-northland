@@ -1,8 +1,8 @@
 import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import { components } from '@open-northland/sim';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import {
   DRAWS_FROM_ZOOM,
   HEX_WASH,

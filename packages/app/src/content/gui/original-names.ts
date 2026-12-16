@@ -1,16 +1,16 @@
 import type { ContentSet } from '@open-northland/data';
-import { systems } from '@open-northland/sim';
-import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
-import { isSoldierJob, PROFESSIONS } from '../../catalog/professions.js';
-import { SOLDIER_CLASS_OF_JOB } from '../../catalog/soldier-classes.js';
-import { WEAPON_XP_KEY_BY_TYPE } from '../../catalog/weapon-experience.js';
 import {
   installNameOverlay,
   type Locale,
   type Messages,
   messages,
   type NameOverlay,
-} from '../../i18n/index.js';
+} from '@open-northland/i18n';
+import { systems } from '@open-northland/sim';
+import { JOB_ARCHER, JOB_ARCHER_LONG, JOB_CIVILIST, JOB_WOMAN } from '../../catalog/jobs.js';
+import { isSoldierJob, PROFESSIONS } from '../../catalog/professions.js';
+import { SOLDIER_CLASS_OF_JOB } from '../../catalog/soldier-classes.js';
+import { WEAPON_XP_KEY_BY_TYPE } from '../../catalog/weapon-experience.js';
 import { type GuiStrings, loadGuiStrings } from './gfx.js';
 
 /** The content rows that turn a string table's type id into the slug a catalog keys the name by. The

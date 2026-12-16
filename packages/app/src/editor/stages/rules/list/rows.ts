@@ -1,6 +1,7 @@
 import type { RuleCategory, RuleKinds, ShortForm, ShortPiece } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { FolderId, RuleId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -9,9 +10,8 @@ import {
   setStyleVar,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { RuleHit, RuleRowView } from '../../../reading/reading.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { paintMark } from '../../../shell/marks.js';

@@ -1,4 +1,4 @@
-import { setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { MapSaver } from '../../save/saver.js';
 import type { OpenMapVersions } from '../../versions/open-map.js';

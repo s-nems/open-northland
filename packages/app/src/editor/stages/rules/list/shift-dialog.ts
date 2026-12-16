@@ -5,12 +5,12 @@ import {
   type ShiftPlan,
   shiftTimes,
 } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { RuleId, ScriptDocument } from '@open-northland/map-format';
-import { element, setAttribute, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import { element, setAttribute, setHidden, write } from '@open-northland/ui/parts/dom';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { readTyped, shownValue, type TypedBounds } from '../../../rule-lines/inputs.js';

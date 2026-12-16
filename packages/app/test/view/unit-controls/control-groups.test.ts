@@ -1,7 +1,7 @@
 import { tileToScreen } from '@open-northland/render';
 import { fx } from '@open-northland/sim';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_KEY_BINDINGS } from '../../../src/hud/keybindings.js';
 import {
   controlGroupCommand,
   createControlGroups,

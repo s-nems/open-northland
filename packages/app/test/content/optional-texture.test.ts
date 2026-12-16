@@ -27,7 +27,7 @@ vi.mock('@open-northland/render', () => ({
 // to come from that same fresh graph; the suite's setup file silenced only the original instance.
 vi.resetModules();
 const { loadTextureIfPresent } = await import('../../src/content/net.js');
-const { diag } = await import('../../src/diag/log.js');
+const { diag } = await import('@open-northland/platform/log');
 diag.setConsoleLevel('silent');
 
 const LUT_URL = '/bobs/ls_vehicles.lut.png';

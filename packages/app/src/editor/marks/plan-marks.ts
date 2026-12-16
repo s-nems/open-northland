@@ -6,9 +6,9 @@ import {
   type TaskHold,
 } from '@open-northland/editor/players';
 import { conditionNames, GAP } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { ComputerSeat, ConditionRef, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 
 /** How a plan mark is drawn: a standing order solid, a conditional one dashed with its condition's
  *  badge, the idle soldiers' post faint. */

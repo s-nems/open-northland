@@ -1,7 +1,7 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ClockState } from '@open-northland/net-client';
 import type { NetClockModel } from '../../hud/network/model.js';
 import { type GameSpeedControl, presetAtOrBelow } from '../../hud/tool-panel/game-speed.js';
-import { formatMessage, messages } from '../../i18n/index.js';
 
 /** The control at the room's requested speed, so the speed key and the segments step from the request
  *  and never re-send it. A governed room's running speed shows through the bar's look instead

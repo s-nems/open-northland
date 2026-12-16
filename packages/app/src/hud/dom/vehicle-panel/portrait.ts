@@ -1,14 +1,5 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import {
-  type HaulingCartHold,
-  haulerStatusWords,
-  type VehicleClass,
-  type VehicleOrder,
-  type VehicleOrderModel,
-  type VehiclePanelModel,
-  vehicleSubjectEntity,
-} from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -19,8 +10,17 @@ import {
   setStyleVar,
   setTip,
   write,
-} from '../parts/dom.js';
-import { meterFill, meterTone } from '../parts/meter-row.js';
+} from '@open-northland/ui/parts/dom';
+import { meterFill, meterTone } from '@open-northland/ui/parts/meter-row';
+import {
+  type HaulingCartHold,
+  haulerStatusWords,
+  type VehicleClass,
+  type VehicleOrder,
+  type VehicleOrderModel,
+  type VehiclePanelModel,
+  vehicleSubjectEntity,
+} from '../../details-panel/model/index.js';
 import type { VehiclePanelDeps, VehiclePick } from './actions.js';
 
 const ORDER_GLYPH: Readonly<Record<VehicleOrder, string>> = {

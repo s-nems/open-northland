@@ -1,10 +1,10 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { components } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
+import { createSegmented, type SegmentedOption } from '@open-northland/ui/parts/segmented';
 import type { ActionOrderId } from '../../action-ring/index.js';
 import type { GroupScopeModel, GroupStance } from '../../details-panel/model/index.js';
-import { element, setHidden, setTip, write } from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
-import { createSegmented, type SegmentedOption } from '../parts/segmented.js';
 import type { GroupPanelDeps } from './actions.js';
 
 type Regeneration = 'allowed' | 'forbidden';

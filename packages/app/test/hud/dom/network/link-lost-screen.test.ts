@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { currentLocale, formatMessage, messages, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createLinkLostScreen,
@@ -6,7 +8,6 @@ import {
   voteOpensInSeconds,
 } from '../../../../src/hud/dom/network/link-lost-screen.js';
 import { KICK_COUNTDOWN_MS, type NetLinkLoss } from '../../../../src/hud/network/model.js';
-import { currentLocale, formatMessage, messages, setActiveLocale } from '../../../../src/i18n/index.js';
 
 const SECOND_MS = 1000;
 const locale = currentLocale();

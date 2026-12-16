@@ -5,10 +5,10 @@
  * stylesheet never arrived.
  */
 import { REPORT_LIMITS, type ReportTrigger, type ReportUpload } from '@open-northland/data';
-import { bcp47Tag, formatMessage, type Messages, messages, pluralForm } from '../../i18n/index.js';
-import { isBrave } from '../../platform/browser-support.js';
-import { servedByBrowser } from '../../platform/host.js';
-import { diag } from '../log.js';
+import { bcp47Tag, formatMessage, type Messages, messages, pluralForm } from '@open-northland/i18n';
+import { isBrave } from '@open-northland/platform/browser-support';
+import { servedByBrowser } from '@open-northland/platform/host';
+import { diag } from '@open-northland/platform/log';
 import {
   type AttachmentKind,
   hasWords,

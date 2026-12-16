@@ -7,7 +7,7 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { seatInk } from '../../../shell/seat-ink.js';
 import type { OwnerChoice } from '../options/options.js';

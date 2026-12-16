@@ -1,3 +1,4 @@
+import { MIN_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
 import { describe, expect, it } from 'vitest';
 import {
   ACTION_ARM_PX,
@@ -17,7 +18,6 @@ import {
   RIGHT_ARM,
   TOP_ARM,
 } from '../../../src/hud/action-ring/index.js';
-import { MIN_UI_SCALE } from '../../../src/hud/ui-scale.js';
 
 /**
  * Headless tests for the settler action menu's pure geometry: the radial arm footprint and the hit-test

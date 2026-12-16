@@ -1,4 +1,4 @@
-import { button, element, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setChildren, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';

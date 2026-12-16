@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import type {
   AtlasFrame,
   ElevationField,
@@ -7,7 +8,6 @@ import type {
   SpriteLayer,
 } from '@open-northland/render';
 import { halfCellToScreen, halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
-import { diag } from '../../diag/index.js';
 import { landscapeRecordsByName } from '../ir/joins.js';
 import { loadDisplacementLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr, LandscapeGfxRow } from '../ir/rows.js';

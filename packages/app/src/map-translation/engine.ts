@@ -2,7 +2,7 @@ import glueUrl from '@browsermt/bergamot-translator/worker/bergamot-translator-w
 import wasmUrl from '@browsermt/bergamot-translator/worker/bergamot-translator-worker.wasm?url';
 import wrapperUrl from '@browsermt/bergamot-translator/worker/translator-worker.js?url';
 import type { Language } from '@open-northland/data';
-import { diag } from '../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import { TRANSLATE_MODELS } from './model-files.js';
 import { fetchModelFile } from './model-store.js';
 import { type TranslateRoute, translateRoute } from './pairs.js';

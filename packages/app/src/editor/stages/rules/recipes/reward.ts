@@ -7,8 +7,8 @@ import {
   slotPick,
   type Unlockable,
 } from '@open-northland/editor/rules';
-import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import {

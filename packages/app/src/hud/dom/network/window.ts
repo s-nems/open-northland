@@ -1,6 +1,12 @@
 import type { UiCue } from '@open-northland/audio';
+import { formatClockTime, formatMessage, messages } from '@open-northland/i18n';
 import { MAX_CHAT_LENGTH, type ResponsivenessMode, TICK_MS } from '@open-northland/net-protocol';
-import { formatClockTime, formatMessage, messages } from '../../../i18n/index.js';
+import { button, element, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import { nickColor } from '../../../net/nick-color.js';
 import {
   isHeldStatus,
@@ -24,12 +30,6 @@ import {
 } from '../../network/text.js';
 import { formatSimClock } from '../../summary/model.js';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
-import { button, element, setClass, setHidden, setTip, write } from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
-import { createSegmented } from '../parts/segmented.js';
-import { quietTextField } from '../parts/text-field.js';
-import { attachTipLayer, type TipChip } from '../parts/tip-layer.js';
-import { centralWindowPlacer, createHudWindow } from '../window.js';
 
 /** Design px: the central window width the residents window uses. */
 const NETWORK_WINDOW_W = 640;

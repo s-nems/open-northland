@@ -11,10 +11,10 @@ import {
   type ObjectSection,
   type OwnedKindOf,
 } from '@open-northland/editor/objects';
-import { button, element, setDisabled, setHidden, write } from '../../../hud/dom/parts/dom.js';
-import { type DropdownEntry, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
+import { bcp47Tag, compareLabels, countText, formatMessage, formatNumber } from '@open-northland/i18n';
+import { button, element, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
+import { type DropdownEntry, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, compareLabels, countText, formatMessage, formatNumber } from '../../../i18n/index.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { ObjectsMap } from './map.js';
 import { treeGroups } from './picker/tree-nav.js';

@@ -1,6 +1,6 @@
-import { diag } from '../../../diag/index.js';
-import { messages } from '../../../i18n/index.js';
-import type { DesktopOriginalGame } from '../../../platform/desktop-bridge.js';
+import { messages } from '@open-northland/i18n';
+import type { DesktopOriginalGame } from '@open-northland/platform/desktop-bridge';
+import { diag } from '@open-northland/platform/log';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../../view/boot/brand-art.js';
 import { desktopOriginalGame } from '../../../view/platform/original-game-check.js';
 import { node } from '../dom.js';

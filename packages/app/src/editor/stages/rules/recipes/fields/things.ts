@@ -1,4 +1,5 @@
 import type { GroupKind } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import {
   type Group,
   type GroupId,
@@ -7,8 +8,7 @@ import {
   type RuleId,
   type TributeId,
 } from '@open-northland/map-format';
-import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
 import { createNote } from '../../../../controls/note.js';
 import { createPopover, type Popover } from '../../../../controls/popover.js';

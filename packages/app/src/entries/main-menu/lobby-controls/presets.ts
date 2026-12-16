@@ -1,4 +1,4 @@
-import { formatMessage } from '../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
 import {
   type PresetRules,
   presetName,

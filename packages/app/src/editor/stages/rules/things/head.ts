@@ -1,7 +1,7 @@
 import type { LabelRefusal } from '@open-northland/editor/rules';
 import { MAX_LABEL_CHARS } from '@open-northland/map-format';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createNote } from '../../../controls/note.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';
 

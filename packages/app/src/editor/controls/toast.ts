@@ -1,4 +1,4 @@
-import { button, element, write } from '../../hud/dom/parts/dom.js';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 
 /** How long a toast stands, in ms, and one that carries actions.
  *  Editor design values. */

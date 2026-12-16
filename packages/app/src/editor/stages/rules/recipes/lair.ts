@@ -6,7 +6,7 @@ import {
   RANGE_MAX,
   slotPick,
 } from '@open-northland/editor/rules';
-import { element } from '../../../../hud/dom/parts/dom.js';
+import { element } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';

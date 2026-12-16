@@ -15,8 +15,8 @@ import {
   type ParagraphCell,
   soleView,
 } from '@open-northland/editor/texts';
+import { formatMessage } from '@open-northland/i18n';
 import { lowerConvertedBlock } from '@open-northland/map-format';
-import { formatMessage } from '../../../../../i18n/index.js';
 import { moveObject, viewObject, viewShows } from './map-rows.js';
 import {
   type PageSheet,

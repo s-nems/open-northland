@@ -5,10 +5,10 @@ import type { AgentPorts, HostBusy, PlacementPort } from '@open-northland/editor
 import { type AgentSession, createAgentSession } from '@open-northland/editor-agent/session';
 import { AGENT_TOOLS, callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
+import type { EditorAgentReply } from '@open-northland/platform/desktop-bridge';
 import { systems } from '@open-northland/sim';
 import { type GuiStrings, loadGuiStrings } from '../../content/gui/gfx.js';
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
-import type { EditorAgentReply } from '../../platform/desktop-bridge.js';
 import {
   type EditorAgentCallLog,
   type EditorAgentHost,

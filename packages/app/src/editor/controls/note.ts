@@ -1,4 +1,4 @@
-import { element, setHidden, write } from '../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 
 /** A paragraph of `text`, a quiet note unless `className` says otherwise. */
 export function noteLine(text: string, className = 'editor-note'): HTMLElement {

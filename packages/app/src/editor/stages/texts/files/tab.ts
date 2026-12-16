@@ -1,8 +1,9 @@
 import type { AssetId } from '@open-northland/data';
 import type { AssetUse } from '@open-northland/editor/assets';
 import type { EditorDocument } from '@open-northland/editor/model';
+import { countText, formatMessage } from '@open-northland/i18n';
 import { type Asset, MAX_LABEL_CHARS } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -12,9 +13,8 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
+} from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createFlash } from '../../../controls/flash.js';
 import { noteLine } from '../../../controls/note.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';

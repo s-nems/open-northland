@@ -1,4 +1,8 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import type { CounterRange } from '@open-northland/ui/parts/counter';
+import type { SegmentedOption } from '@open-northland/ui/parts/segmented';
+import type { StockBrowserRow, StockRowAction } from '@open-northland/ui/parts/stock-browser';
 import {
   TRADE_LIMIT_MAX,
   TRADE_LIMIT_NONE,
@@ -9,10 +13,6 @@ import {
   type TraderSubject,
   type TradeTransferModel,
 } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import type { CounterRange } from '../parts/counter.js';
-import type { SegmentedOption } from '../parts/segmented.js';
-import type { StockBrowserRow, StockRowAction } from '../parts/stock-browser.js';
 import {
   flowAllowed,
   oneWayStops,

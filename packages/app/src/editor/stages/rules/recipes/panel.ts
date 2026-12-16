@@ -1,9 +1,9 @@
 import type { History } from '@open-northland/editor/history';
 import { commitRecipe, type RecipeEdit } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { FolderId, RuleId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setDisabled, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import type { ContentNames } from '../../../reading/content-names.js';

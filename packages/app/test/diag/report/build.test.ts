@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { ReportUpload } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { afterEach, describe, expect, it } from 'vitest';
-import { diag, setDiagGameSession } from '../../../src/diag/index.js';
+import { setDiagGameSession } from '../../../src/diag/index.js';
 import { buildReportDraft, reportNet } from '../../../src/diag/report/build.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
 import { inlineSessionHost } from '../../../src/session/index.js';

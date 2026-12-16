@@ -1,6 +1,6 @@
 import { houseKey, type OwnedKindOf, type OwnedUnit } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { buildingName, personName } from '../../../units/names.js';
 

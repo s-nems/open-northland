@@ -1,12 +1,5 @@
-import { messages } from '../../../i18n/index.js';
-import {
-  TRADE_ROUTE_HOUSES,
-  type TradePanelModel,
-  type TraderSubject,
-  type TradeStopModel,
-} from '../../details-panel/model/index.js';
-import { type CardLink, createCardLink } from '../hover-card.js';
-import { GLYPH } from '../icons.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -18,8 +11,15 @@ import {
   setHidden,
   setTip,
   write,
-} from '../parts/dom.js';
-import { createRoundButton, type RoundButton } from '../parts/round-button.js';
+} from '@open-northland/ui/parts/dom';
+import { createRoundButton, type RoundButton } from '@open-northland/ui/parts/round-button';
+import {
+  TRADE_ROUTE_HOUSES,
+  type TradePanelModel,
+  type TraderSubject,
+  type TradeStopModel,
+} from '../../details-panel/model/index.js';
+import { type CardLink, createCardLink } from '../hover-card.js';
 import { stopBadge } from '../trade-window/route.js';
 import type { SettlerPanelDeps } from './actions.js';
 

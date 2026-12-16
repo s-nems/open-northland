@@ -63,8 +63,9 @@ vi.mock('../../../src/view/runtime/world/halt.js', async (original) => ({
 vi.mock('../../../src/entries/map/refused.js', () => ({ haltOnRefusedMap: mocks.haltOnRefusedMap }));
 vi.mock('../../../src/content/map-source/index.js', () => ({ findMapSource: async () => mocks.source() }));
 vi.mock('../../../src/content/map/content-names.js', () => ({ mapContentNamesOf: () => CONTENT_NAMES }));
-vi.mock('../../../src/platform/browser-support.js', () => ({ webglAvailable: mocks.webgl }));
+vi.mock('@open-northland/platform/browser-support', () => ({ webglAvailable: mocks.webgl }));
 
+import { setActiveLocale } from '@open-northland/i18n';
 import {
   MAP_DOCUMENT_SUFFIXES,
   MAP_FORMAT_VERSION,
@@ -75,7 +76,6 @@ import {
 import { CONTENT_NAMES, MAP_ID, SUB_MAP, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { MissingTerrainError } from '../../../src/content/map/terrain.js';
 import { assembleMapWorld } from '../../../src/entries/map/boot.js';
-import { setActiveLocale } from '../../../src/i18n/index.js';
 
 /** Serves the editor fixture's map, its documents changed by `edit`. */
 function serveFixture(edit: (kind: MapDocumentKind, text: string) => string | undefined = (_, text) => text) {

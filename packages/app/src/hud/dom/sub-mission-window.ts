@@ -1,7 +1,12 @@
+import { messages } from '@open-northland/i18n';
 import type { SubMissionTransition } from '@open-northland/sim';
-import { messages } from '../../i18n/index.js';
-import { createHudPlane, HUD_DOM_Z } from './root.js';
-import { holdHudKeys, openSystemDialog, systemDialogBody, systemDialogButton } from './system/confirm.js';
+import {
+  holdHudKeys,
+  openSystemDialog,
+  systemDialogBody,
+  systemDialogButton,
+} from '@open-northland/ui/confirm';
+import { createHudPlane, HUD_DOM_Z } from '@open-northland/ui/root';
 
 export interface SubMissionWindow {
   /** The handover failed: offer a retry, and staying on this map when the world is still there. */

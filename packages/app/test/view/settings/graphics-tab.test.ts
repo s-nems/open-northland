@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
-import { messages } from '../../../src/i18n/index.js';
 import { FILTER_CHOICES, filterChoiceOf, filterPatchFor } from '../../../src/view/settings/graphics-tab.js';
 import { createSettingsPage, initialSettingsMemory } from '../../../src/view/settings/page.js';
 import { defaultSettings, type MenuSettings } from '../../../src/view/settings/store.js';

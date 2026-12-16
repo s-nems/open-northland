@@ -1,5 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
-import { type Messages, messages } from '../../../i18n/index.js';
+import { type Messages, messages } from '@open-northland/i18n';
+import { button, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type {
   NetClockModel,
   NetNotice,
@@ -8,7 +9,6 @@ import type {
   NetPlayerRow,
 } from '../../network/model.js';
 import { slowedText } from '../../network/text.js';
-import { button, setClass, setHidden, setTip, write } from '../parts/dom.js';
 
 export interface NetStatusLineDeps {
   readonly source: NetPanelSource;

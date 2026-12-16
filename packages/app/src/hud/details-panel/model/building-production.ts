@@ -1,3 +1,4 @@
+import { goodName } from '@open-northland/i18n';
 import {
   entityById,
   nodeOfPosition,
@@ -17,7 +18,6 @@ import {
   workAreaOf,
   workedTicks,
 } from '../../../game/snapshot/index.js';
-import { goodName } from '../../../i18n/index.js';
 import { shareToPct } from './bars.js';
 import { liveAmounts } from './building-materials.js';
 import {

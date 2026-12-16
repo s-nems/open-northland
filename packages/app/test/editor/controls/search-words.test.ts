@@ -1,3 +1,4 @@
+import { searchWords } from '@open-northland/ui/parts/name-search';
 import { describe, expect, it } from 'vitest';
 import {
   findsWords,
@@ -7,7 +8,6 @@ import {
   textWords,
   wordRank,
 } from '../../../src/editor/controls/search-words.js';
-import { searchWords } from '../../../src/hud/dom/parts/name-search.js';
 
 describe('a word found by its start, its stem or inside a word', () => {
   const finds = (text: string, query: string): boolean => findsWords(text, searchWords(query));

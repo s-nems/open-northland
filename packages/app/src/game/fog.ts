@@ -1,5 +1,5 @@
+import { choiceParam } from '@open-northland/platform/url-params';
 import { FOG_MODE, type FogMode } from '@open-northland/sim';
-import { choiceParam } from '../platform/url-params.js';
 
 /**
  * Fog mode names - the app-facing vocabulary for the sim's `FOG_MODE` ids, shared by the `?fog=` URL

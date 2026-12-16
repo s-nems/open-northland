@@ -10,7 +10,7 @@ import {
   type VolumeChannel,
 } from '@open-northland/audio';
 import { SOUND_QUALITIES, type SoundQuality } from '@open-northland/data';
-import { LOCALE_CODES, type Locale, messages } from '../../i18n/index.js';
+import { LOCALE_CODES, type Locale, messages } from '@open-northland/i18n';
 import { recommendedSettings } from '../graphics/startup.js';
 import {
   defaultDisplayMode,

@@ -15,9 +15,9 @@ import {
   placedGoods,
   type ScriptEdit,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { Rule, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';

@@ -1,6 +1,6 @@
 import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
 import type { VersionKind } from '@open-northland/map-import/map-versions';
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import { mapFormatZip } from '../library/zip.js';
 import { type MapVersionStore, prunedVersions, type VersionPut } from './store.js';
 

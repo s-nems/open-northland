@@ -1,7 +1,6 @@
 import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
-
+import { formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNumberField } from '../../../controls/number-field.js';
 import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/map/show-on-map.js';

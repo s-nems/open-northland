@@ -1,5 +1,6 @@
 import type { SoundDriver } from '@open-northland/audio';
 import type { JobType } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { WorldRenderer } from '@open-northland/render';
 import { loadMusicManifest } from '../../content/audio/music.js';
 import { createSoundDriver } from '../../content/audio/sound-driver.js';
@@ -11,7 +12,6 @@ import {
 } from '../../content/gui/bubbles.js';
 import { loadIr } from '../../content/ir/load.js';
 import { loadCombatBones, loadWreckDebris } from '../../content/object-gfx/objects.js';
-import { diag } from '../../diag/index.js';
 import { presentationPack } from '../../presentation/pack.js';
 import type { MapSoundtrack } from '../script/music.js';
 import { readStoredSettings } from '../settings/store.js';

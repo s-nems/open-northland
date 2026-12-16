@@ -1,4 +1,5 @@
 import type { ChestKind, ContentSet, LoweredMapScript } from '@open-northland/data';
+import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/map-format';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import type { UiString } from '../../content/gui/gfx.js';
@@ -31,7 +32,6 @@ import { liveAmounts } from '../../hud/details-panel/model/building-materials.js
 import { buildingTitleAndTier, jobDisplayName, vehicleTitle } from '../../hud/details-panel/model/context.js';
 import { palisadeTitle } from '../../hud/hover-card/palisade.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../i18n/index.js';
 import type { HexTaker } from '../layers/hexes.js';
 import type { LabelKind, ThingLabel } from '../layers/label-layout.js';
 import { type EntityValues, entityValue } from './world/entity-values.js';

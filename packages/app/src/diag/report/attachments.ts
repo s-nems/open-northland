@@ -1,10 +1,10 @@
 /** The heavier parts a player may add to a report, each measured before the dialog offers it. */
 import { REPORT_SCREENSHOT_TYPES, type ReportAttachments } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { autosaveSlots } from '../../view/runtime/save-load/autosave-slots.js';
 import { browserSaveStore } from '../../view/runtime/save-load/store-browser.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { pauseFreezeWatch } from '../capture/install.js';
-import { diag } from '../log.js';
 import {
   SCREENSHOT_BUDGET_BYTES,
   SCREENSHOT_MAX_WIDTH,

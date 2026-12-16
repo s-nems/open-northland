@@ -1,5 +1,5 @@
+import type { DiagEntry } from '@open-northland/platform/log';
 import { describe, expect, it } from 'vitest';
-import type { DiagEntry } from '../../../src/diag/log.js';
 import { gzipSize } from '../../../src/diag/report/gzip.js';
 import { cutLog } from '../../../src/diag/report/log-cut.js';
 import { NO_SECRETS } from '../../../src/diag/report/redact.js';

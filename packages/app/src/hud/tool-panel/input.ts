@@ -1,11 +1,11 @@
 import type { UiCue } from '@open-northland/audio';
-import { isActionHotkey, isFieldKey } from '../hotkeys.js';
+import { isActionHotkey, isFieldKey } from '@open-northland/ui/hotkeys';
 import {
   isFunctionKeyCode,
   type KeyBindings,
   type KeybindingAction,
   matchesKeyboardBinding,
-} from '../keybindings.js';
+} from '@open-northland/ui/keybindings';
 import { NAV_ENTRY_IDS, NAV_KEYS, type NavEntryId } from './nav-effects.js';
 
 /** Every branch here that consumes a press stops it reaching world picking behind the panel. */

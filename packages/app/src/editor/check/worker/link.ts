@@ -1,6 +1,6 @@
 import type { Finding } from '@open-northland/editor/check';
 import { changesOf, type MapModel, postedMap, trackLaneBoxes } from '@open-northland/editor/model';
-import { diag } from '../../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import { recordSettleTiming } from '../../view/settle-timings.js';
 import type { CheckRequest, CheckResponse, WorkerCheckContent } from './protocol.js';
 

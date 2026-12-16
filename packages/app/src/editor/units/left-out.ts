@@ -1,6 +1,6 @@
 import type { LeftOut } from '@open-northland/editor/objects';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../i18n/index.js';
 
 /** What pasted copies of units left out, as sentences: the links to units not copied with them and the
  *  groups, by kind, in the stage's own `links` words, the names the originals keep, then what belonged

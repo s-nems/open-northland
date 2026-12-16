@@ -1,5 +1,5 @@
 import { setSize } from '@open-northland/editor/objects';
-import { isFieldKey } from '../../../../hud/hotkeys.js';
+import { isFieldKey } from '@open-northland/ui/hotkeys';
 import { brushStepOf, CLIPBOARD_LETTERS, letterOf } from '../../../shell/keys.js';
 import type { SelectTool } from '../select/select-tool.js';
 

@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { MissionStatus } from '@open-northland/sim';
-import { formatMessage, messages } from '../../i18n/index.js';
 import type { SessionHost } from '../../session/index.js';
 import { el, PANEL_STYLE } from '../overlay.js';
 

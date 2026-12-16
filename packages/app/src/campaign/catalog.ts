@@ -1,7 +1,7 @@
 import { type Campaign, CampaignIndex } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { fetchJsonOrNull } from '../content/net.js';
 import { type ContentFetch, contentFetch } from '../content/url.js';
-import { diag } from '../diag/index.js';
 
 /** The campaigns in display order. A missing, drifted or wrong-version index reads as none installed. */
 export async function loadCampaigns(fetchImpl: ContentFetch = contentFetch): Promise<readonly Campaign[]> {

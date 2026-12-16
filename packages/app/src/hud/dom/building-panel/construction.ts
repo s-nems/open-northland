@@ -1,9 +1,9 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { meterFill } from '@open-northland/ui/parts/meter-row';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
-import { element, setHidden, write } from '../parts/dom.js';
-import type { GoodIconPainter } from '../parts/good-slot.js';
-import { meterFill } from '../parts/meter-row.js';
-import { createSection } from '../parts/section.js';
 import { createGoodLine, type GoodLine, syncLines } from './good-line.js';
 
 /** Build or Upgrade: progress against the rule and one line per material of its bill, delivered against

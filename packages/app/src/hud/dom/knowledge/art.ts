@@ -1,5 +1,8 @@
 import type { VehicleGraphics } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { AtlasManifest } from '@open-northland/render';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { createStaticPictures, type StaticPicture, showPicture } from '@open-northland/ui/static-picture';
 import { GUIDEPOST_ATLAS_BAKED, GUIDEPOST_POST_BOB } from '../../../content/guidepost-gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import {
@@ -9,7 +12,6 @@ import {
   vehiclePictureRows,
 } from '../../../content/sprite-good-icons.js';
 import { humanPaletteBook } from '../../../content/sprite-sheet/human-palettes.js';
-import { diag } from '../../../diag/index.js';
 import { knowledgeFilm } from '../../knowledge/film.js';
 import {
   buildingPicture,
@@ -18,8 +20,6 @@ import {
   type PictureLayer,
 } from '../../knowledge/picture.js';
 import { type BuildingThumbs, THUMB_BACKING_SCALE, thumbFit } from '../building-thumb.js';
-import type { GoodIconPainter } from '../parts/good-slot.js';
-import { createStaticPictures, type StaticPicture, showPicture } from '../static-picture.js';
 import type { KnowledgeArt } from './context.js';
 import { ColouredPages, createKnowledgeMotion, filmStill } from './motion.js';
 

@@ -10,6 +10,7 @@ import {
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
 } from '@open-northland/map-format';
+import type { DesktopMaps } from '@open-northland/platform/desktop-bridge';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
@@ -41,7 +42,6 @@ import {
 } from '../../../src/content/map-source/storage.js';
 import type { InstalledMapStore } from '../../../src/content/map-source/store.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import type { DesktopMaps } from '../../../src/platform/desktop-bridge.js';
 import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
 const BUDGET = 100;

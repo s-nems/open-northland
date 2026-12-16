@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import { seatControl } from '@open-northland/editor/players';
 import { readEnding } from '@open-northland/editor/rules';
-import { button, element, setHidden, write } from '../../../hud/dom/parts/dom.js';
+import { bcp47Tag, countText, formatMessage, messages } from '@open-northland/i18n';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { countedLabel } from '../../units/list.js';

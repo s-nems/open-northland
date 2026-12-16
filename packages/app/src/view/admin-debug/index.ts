@@ -1,4 +1,5 @@
 import type { SpeciesType } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { SessionClock } from '@open-northland/lockstep';
 import {
   type Command,
@@ -10,14 +11,13 @@ import {
   fogSettings,
   systems,
 } from '@open-northland/sim';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { resourceCommand } from '../../game/sandbox/place/index.js';
 import { type AdminPanel, createAdminPanel } from '../../hud/dom/admin-panel/index.js';
 import type { AdminSkills, AdminWorldState, FogMapKey } from '../../hud/dom/admin-panel/model.js';
-import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 import { UNLIMITED_GAME_SPEED } from '../../hud/tool-panel/game-speed.js';
 import type { StandingStructure } from '../../hud/tool-panel/placement.js';
-import { formatMessage, messages } from '../../i18n/index.js';
 import type { DebugAction, DebugTargetKind } from './actions-catalog.js';
 import { type AiSeatReading, aiSeatRows } from './ai-seats.js';
 import { createHoldRepeat } from './hold-repeat.js';

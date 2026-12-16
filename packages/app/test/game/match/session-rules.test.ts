@@ -1,7 +1,7 @@
+import { diag } from '@open-northland/platform/log';
 import { components, FOG_MODE, halfCellMapFromCells, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { diag } from '../../../src/diag/log.js';
 import {
   applySessionRuleOverrides,
   depositYieldOf,

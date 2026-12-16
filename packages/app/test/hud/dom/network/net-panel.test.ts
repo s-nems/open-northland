@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
+import { formatClockTime, formatMessage, messages } from '@open-northland/i18n';
 import { TICKS_PER_SECOND } from '@open-northland/net-protocol';
+import { TIP_ATTRIBUTE as TIP } from '@open-northland/ui/parts/dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createNetStatusLine } from '../../../../src/hud/dom/network/status-line.js';
 import { createNetworkWindow } from '../../../../src/hud/dom/network/window.js';
-import { TIP_ATTRIBUTE as TIP } from '../../../../src/hud/dom/parts/dom.js';
 import { createHudSystemBar, type HudSystemBar } from '../../../../src/hud/dom/system/bar.js';
 import type {
   NetBallot,
@@ -16,7 +18,6 @@ import type {
 } from '../../../../src/hud/network/model.js';
 import type { GameSpeedState } from '../../../../src/hud/tool-panel/game-speed.js';
 import { createSpeedControl } from '../../../../src/hud/tool-panel/speed-control.js';
-import { formatClockTime, formatMessage, messages } from '../../../../src/i18n/index.js';
 import { CHAT_LINGER_MS, mountChatPanel } from '../../../../src/view/net/chat-panel.js';
 import { mountNetOverlays, type NetOverlaysController } from '../../../../src/view/net/overlays.js';
 

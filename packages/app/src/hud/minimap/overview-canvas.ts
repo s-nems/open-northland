@@ -1,6 +1,6 @@
 import { createPixiApp } from '@open-northland/render';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import type { Container } from 'pixi.js';
-import type { Rect } from '../geometry.js';
 
 export interface OverviewCanvas {
   readonly canvas: HTMLCanvasElement;

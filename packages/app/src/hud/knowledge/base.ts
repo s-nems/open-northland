@@ -9,6 +9,7 @@ import {
   type TribeType,
   type WeaponType,
 } from '@open-northland/data';
+import { goodName, messages, tribeName } from '@open-northland/i18n';
 import {
   DEFAULT_NODE_ROUGHNESS,
   DEFAULT_WATER_ROUGHNESS,
@@ -22,7 +23,6 @@ import { professionDefForJob } from '../../catalog/professions.js';
 import { WEAPON_XP_KEY_BY_TYPE } from '../../catalog/weapon-experience.js';
 import { withGoodOverlays, withShelterCapacity } from '../../content/real-content.js';
 import { PRIMARY_TRIBE } from '../../game/rules.js';
-import { goodName, messages, tribeName } from '../../i18n/index.js';
 import type {
   EnabledKind,
   KnowledgeAnimal,

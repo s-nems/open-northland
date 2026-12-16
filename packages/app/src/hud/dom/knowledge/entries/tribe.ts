@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { PRIMARY_TRIBE } from '../../../../game/rules.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
 import { combatTargets, landed, perSecond } from '../../../knowledge/combat.js';
 import {
   type TribeDifference,

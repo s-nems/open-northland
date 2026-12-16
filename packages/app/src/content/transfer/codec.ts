@@ -6,7 +6,7 @@ import {
   MAX_MAP_DOCUMENT_BYTES,
 } from '@open-northland/map-format';
 import { inflateBytes } from '@open-northland/net-client';
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import {
   deliveredMapAssets,
   heldMapAssets,

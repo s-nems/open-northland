@@ -19,13 +19,13 @@ import {
   shownControl,
   type WrittenControl,
 } from '@open-northland/editor/players';
+import { bcp47Tag, countText, formatMessage, messages } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../hud/dom/parts/dropdown.js';
-import { createSwitch } from '../../../hud/dom/parts/switch.js';
-import { quietTextField } from '../../../hud/dom/parts/text-field.js';
+import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { createSwitch } from '@open-northland/ui/parts/switch';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { createColourPick } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { createNote, noteLine } from '../../controls/note.js';

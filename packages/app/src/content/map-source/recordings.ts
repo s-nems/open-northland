@@ -1,5 +1,5 @@
 import type { MapRecordingLoader } from '@open-northland/audio';
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import type { ContentFetch } from '../url.js';
 import { assetFileSuffix, type MapFileSource, mapFilePath } from './files.js';
 

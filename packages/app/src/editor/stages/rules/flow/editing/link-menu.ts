@@ -1,5 +1,5 @@
 import type { LinkKind } from '@open-northland/editor/rules';
-import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { linkSwatch } from '../link-glyph.js';
 import type { ViewPoint } from '../view.js';

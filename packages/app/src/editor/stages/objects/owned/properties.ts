@@ -1,11 +1,11 @@
 import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { isFigure, type OwnedUnit } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { GroupId, ScriptDocument, UnitId } from '@open-northland/map-format';
-import { element, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
-import type { GoodIconPainter } from '../../../../hud/dom/parts/good-slot.js';
+import { element, setHidden, setTip } from '@open-northland/ui/parts/dom';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';

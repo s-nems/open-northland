@@ -4,7 +4,7 @@ import type { EditorMinimapSize } from '../../view/settings/store.js';
 export const lineGlyph = (shapes: string): string =>
   `<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24">${shapes}</svg>`;
 
-/** The shell's own line glyphs, in the stroke style of the HUD's `GLYPH` set (`hud/dom/icons.ts`). */
+/** The shell's own line glyphs, in the stroke style of the HUD's `GLYPH` set (`icons.ts` in `@open-northland/ui`). */
 export const SHELL_GLYPH = {
   help: lineGlyph('<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18v.5"/>'),
   undo: lineGlyph('<path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/>'),

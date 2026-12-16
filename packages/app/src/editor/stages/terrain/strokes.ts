@@ -8,8 +8,8 @@ import {
   type RoadStroke,
   roadFootprint,
 } from '@open-northland/editor/terrain';
+import { bcp47Tag, countText } from '@open-northland/i18n';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText } from '../../../i18n/index.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { createBrushInput, type OpenStroke, type StrokeButton } from '../../brush/brush-input.js';
 import { nodesAlong, stampSpacing, stampsAlong, type Vertex } from '../../brush/path.js';

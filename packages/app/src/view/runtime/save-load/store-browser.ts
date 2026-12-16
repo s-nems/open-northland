@@ -1,6 +1,6 @@
 import { MapText } from '@open-northland/data';
-import { messages } from '../../../i18n/index.js';
-import { completed, openDb } from '../../../platform/idb.js';
+import { messages } from '@open-northland/i18n';
+import { completed, openDb } from '@open-northland/platform/idb';
 import { isSaveBytes, type SaveBytes } from '../../../session/save-files/codec.js';
 import { autosaveNumber } from './autosave-slots.js';
 import { newestFirst, type SaveSlotInfo, type SaveSlotMeta, type SaveStore } from './store.js';

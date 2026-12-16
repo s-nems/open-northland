@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
+import type { DesktopFault, DesktopFaults } from '@open-northland/platform/desktop-faults';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaptureContext } from '../../../../src/diag/capture/context.js';
 import type { Thaw } from '../../../../src/diag/capture/watchdog/protocol.js';
 import type { Problem } from '../../../../src/diag/report/problem.js';
-import type { DesktopFault, DesktopFaults } from '../../../../src/platform/desktop-faults.js';
 
 /** Past the watchdog's 8 s threshold, short of a stuck boot's. */
 const FREEZE_MS = 20_000;

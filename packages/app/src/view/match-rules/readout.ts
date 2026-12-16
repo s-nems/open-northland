@@ -1,3 +1,4 @@
+import { formatMessage, formatNumber } from '@open-northland/i18n';
 import {
   type CustomRuleName,
   type DayNightMode,
@@ -8,7 +9,6 @@ import {
   type WeatherMode,
 } from '@open-northland/lockstep';
 import { components, FOG_MODE, type FogSettings, fogSettings } from '@open-northland/sim';
-import { formatMessage, formatNumber } from '../../i18n/index.js';
 import { STANDARD_PRESET_RULES } from './presets.js';
 
 const { isFogMode } = components;

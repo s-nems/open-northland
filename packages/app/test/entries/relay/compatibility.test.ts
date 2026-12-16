@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { type LobbyCompatibility, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { describe, expect, it, vi } from 'vitest';
@@ -5,7 +6,6 @@ import {
   compatibilityIssuesText,
   lobbyCompatibilityReporter,
 } from '../../../src/entries/relay/compatibility.js';
-import { messages } from '../../../src/i18n/index.js';
 
 const REPORT: LobbyCompatibility = {
   content: 'a'.repeat(64),

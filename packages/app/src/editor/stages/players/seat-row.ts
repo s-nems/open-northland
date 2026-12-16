@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import { roomOffers, shownControl, teamOf } from '@open-northland/editor/players';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { element, setAttribute, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
 import { contentName, controlName } from '../../units/names.js';

@@ -1,7 +1,7 @@
 import type { MapSeatStance } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import { playerSwatchHex } from '../../../catalog/roster.js';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import {
   type LineupGroup,
   type LineupGroupKind,

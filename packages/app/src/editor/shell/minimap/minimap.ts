@@ -1,5 +1,7 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import type { RgbaImage } from '@open-northland/formats/image';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import {
   type CellBox,
   cellColourResolver,
@@ -11,9 +13,8 @@ import {
 } from '@open-northland/render';
 import type { MinimapObjects } from '@open-northland/render/data';
 import type { WorldSnapshot } from '@open-northland/sim';
-import { diag } from '../../../diag/index.js';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
 import {
   createInlineMinimapBaker,
   createWorkerMinimapBaker,
@@ -33,7 +34,6 @@ import {
   worldToMinimap,
 } from '../../../hud/minimap/model.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../view/settings/store.js';
 import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import { minimapSizeGlyph } from '../glyphs.js';

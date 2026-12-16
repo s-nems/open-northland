@@ -1,5 +1,7 @@
 import type { CatalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '@open-northland/i18n';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import { fullStoreText } from '../../../content/local-import/message.js';
 import type { LocalSourceRecord } from '../../../content/local-import/source.js';
 import { loadMapList } from '../../../content/map/maps-index.js';
@@ -17,8 +19,6 @@ import {
 } from '../../../content/map-source/index.js';
 import { type MapSelectItem, mapSourceItem } from '../../../content/map-source/listing.js';
 import { errorText } from '../../../diag/error-text.js';
-import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
-import { desktopMaps } from '../../../platform/desktop-bridge.js';
 import { runningGame, type VersionGap } from '../../../update/outdated.js';
 import { type MenuConfirmCopy, menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';

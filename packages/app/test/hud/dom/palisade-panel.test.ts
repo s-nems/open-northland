@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { formatMessage, messages } from '@open-northland/i18n';
 import { type EntitySnapshot, ONE } from '@open-northland/sim';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createPalisadePanel } from '../../../src/hud/dom/palisade-panel.js';
-import { formatMessage, messages } from '../../../src/i18n/index.js';
 import { panelModelOf } from '../../support/details-panel.js';
 
 const hud = messages().hud;

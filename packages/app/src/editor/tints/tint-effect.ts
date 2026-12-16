@@ -1,7 +1,7 @@
 import { NEUTRAL_TINT } from '@open-northland/data';
+import { formatMessage } from '@open-northland/i18n';
 import { tintColour } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { tintMultipliers } from '../layers/tints.js';
 
 /** How far a tint's mean multiplier strays from neutral before it counts as darker or brighter, and how

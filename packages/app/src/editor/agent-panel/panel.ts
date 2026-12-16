@@ -1,4 +1,4 @@
-import { element, setAttribute, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
+import { element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { downloadPage } from '../../update/outdated.js';
 import { desktopEditorAgent } from '../../view/platform/editor-agent.js';
@@ -18,7 +18,7 @@ import {
   openingPage,
 } from './view.js';
 import './agent-panel.css';
-import type { DesktopEditorAgent, EditorAgentStatus } from '../../platform/desktop-bridge.js';
+import type { DesktopEditorAgent, EditorAgentStatus } from '@open-northland/platform/desktop-bridge';
 
 export interface AgentPanelDeps {
   readonly words: EditorMessages['agent'];

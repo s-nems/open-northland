@@ -1,4 +1,4 @@
-import { diag } from '../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import { releaseDocument } from '../platform/navigation-guard.js';
 
 /** Hands the document to the entry `search` names, running `teardown` once that entry has loaded

@@ -1,12 +1,12 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH, STOCK_TAB_GLYPHS } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setClass, setTip, write } from '@open-northland/ui/parts/dom';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { createStockBrowser } from '@open-northland/ui/parts/stock-browser';
 import { TRADE_SLOT_A, type TradePanelModel } from '../../details-panel/model/index.js';
 import { stockTabLabels } from '../../good-categories.js';
 import type { BuildingHoverModel } from '../../hover-card/model.js';
 import { createCardLink, type HoverCard } from '../hover-card.js';
-import { GLYPH, STOCK_TAB_GLYPHS } from '../icons.js';
-import { button, element, setAttribute, setClass, setTip, write } from '../parts/dom.js';
-import type { GoodIconPainter } from '../parts/good-slot.js';
-import { createStockBrowser } from '../parts/stock-browser.js';
 import { houseRows } from './model.js';
 import { keepsOpenTab, stopBadge, stopHouse } from './route.js';
 

@@ -1,3 +1,4 @@
+import { bcp47Tag, formatMessage, messages, professionLabel } from '@open-northland/i18n';
 import type { SpriteSheet } from '@open-northland/render';
 import {
   type EntitySnapshot,
@@ -20,7 +21,6 @@ import {
   type SnapshotEntity,
 } from '../../../game/snapshot/index.js';
 import type { ViewerSeat } from '../../../game/viewer-seat.js';
-import { bcp47Tag, formatMessage, messages, professionLabel } from '../../../i18n/index.js';
 import type { BuildingThumbs } from '../../dom/building-thumb.js';
 import { diplomacyStanceText, playerLabel } from '../../dom/diplomacy-window/model.js';
 import { createNoticeArt, noticeTint } from '../../dom/notices/art.js';

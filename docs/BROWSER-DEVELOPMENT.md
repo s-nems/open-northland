@@ -69,7 +69,7 @@ The first is useful for HUD work; the second for playable matches and eliminatio
 settlements do not count toward elimination. Omit `intro=off` to test briefings.
 
 Without `lang`, the browser language is used, falling back to English. Missing map translations use
-available source text. Project UI translations live in `packages/app/src/i18n/catalogs/`.
+available source text. Project UI translations live in `packages/i18n/src/catalogs/`.
 Desktop gate controls are `ON_ORIGINAL_GAME_CHECK=1` and `ON_ORIGINAL_GAME_DIR=<folder>`.
 
 ## Graphics checks

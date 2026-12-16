@@ -1,8 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LOCALE_CODES, type Messages, messages } from '@open-northland/i18n';
 import { expect, it } from 'vitest';
-import { messages } from '../../src/i18n/index.js';
 import { MAP_SCENES, SCENES } from '../../src/scenes/index.js';
 import { SCENE_TEST_SUFFIX } from './scene-case.js';
 
@@ -24,4 +24,11 @@ it('registers one test file per acceptance scene', () => {
 it('gives the menu copy for exactly the registered scenes, which it lists them by', () => {
   const registered = [...SCENES, ...MAP_SCENES].map((scene) => scene.id).sort();
   expect(Object.keys(messages('eng').scene).sort()).toEqual(registered);
+});
+
+it('has localized menu metadata for every registered scene', () => {
+  for (const scene of SCENES) {
+    const key = scene.id as keyof Messages['scene'];
+    for (const locale of LOCALE_CODES) expect(messages(locale).scene[key]).toBeDefined();
+  }
 });

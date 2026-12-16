@@ -1,7 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
 import type { StageId } from '@open-northland/editor/model';
+import { formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import type { Thing } from '../../stages/objects/select/hit.js';
 import type { ObjectsStage, ObjectsStageDeps } from '../../stages/objects/stage.js';
 import type { PlayersStage, PlayersStageDeps } from '../../stages/players/stage.js';

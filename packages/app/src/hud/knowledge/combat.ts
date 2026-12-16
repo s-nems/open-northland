@@ -1,6 +1,6 @@
+import { type Messages, messages } from '@open-northland/i18n';
 import { DEFAULT_NODE_ROUGHNESS, systems } from '@open-northland/sim';
 import { EQUIP_CLASS_BY_SLUG } from '../../catalog/ids/economy/goods.js';
-import { type Messages, messages } from '../../i18n/index.js';
 import { SECONDS_PER_TICK } from './base.js';
 import type { KnowledgeBase, KnowledgeGood, KnowledgeWeapon } from './model.js';
 

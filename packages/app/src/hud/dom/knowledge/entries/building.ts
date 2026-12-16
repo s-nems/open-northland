@@ -1,7 +1,8 @@
 import { PRAYER_SITE } from '@open-northland/data';
+import { countText, formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
+import { button } from '@open-northland/ui/parts/dom';
 import { JOB_SOLDIER_UNARMED } from '../../../../catalog/jobs.js';
-import { countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { fillTokens } from '../../../knowledge/articles.js';
 import { buildingHitpoints } from '../../../knowledge/base.js';
 import { materialBuildings, totalCost } from '../../../knowledge/build-cost.js';
@@ -20,7 +21,6 @@ import {
 import { stepsText, wholeText } from '../../../knowledge/entry-format.js';
 import { factText } from '../../../knowledge/facts/index.js';
 import type { KnowledgeBuilding } from '../../../knowledge/model.js';
-import { button } from '../../parts/dom.js';
 import type { KnowledgeContext } from '../context.js';
 import { recipeTable } from './good.js';
 import {

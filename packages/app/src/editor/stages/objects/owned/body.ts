@@ -6,10 +6,10 @@ import {
   PLACED_SCALE_MIN_PCT,
 } from '@open-northland/data';
 import { type OwnedUnit, type SharedField, setBody, sharedBody } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { PersonBodyField, ScriptDocument } from '@open-northland/map-format';
-import { button, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';

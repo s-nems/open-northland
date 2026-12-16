@@ -1,5 +1,5 @@
 import type { UiControl } from '@open-northland/data';
-import type { KeybindingAction } from '../keybindings.js';
+import type { KeybindingAction } from '@open-northland/ui/keybindings';
 import type { ToolWindowId } from './windows.js';
 
 /** The seven direct entries of the navigation beam, in beam order. */

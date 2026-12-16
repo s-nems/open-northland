@@ -1,4 +1,4 @@
-import { button, element, setAttribute, setStyleVar, setTip, write } from '../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from './control-key.js';
 import { createPopover, type Popover } from './popover.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from './walk.js';

@@ -1,9 +1,10 @@
 import { catalogBrowseEntry, MAP_TYPE } from '@open-northland/data';
 // @vitest-environment jsdom
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { currentLocale, formatMessage, messages, setActiveLocale } from '@open-northland/i18n';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { CLIENT_BUILD } from '@open-northland/platform/build-version';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLIENT_BUILD } from '../../../../src/build-version.js';
 import { catalogFileUrl, catalogThumbnailUrl } from '../../../../src/content/map-source/index.js';
 import {
   INSTALLED_MAP_RECORD_VERSION,
@@ -18,7 +19,6 @@ import {
   installedGroups,
   shippedMaps,
 } from '../../../../src/entries/main-menu/catalogue/model.js';
-import { currentLocale, formatMessage, messages, setActiveLocale } from '../../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 import { mockCatalogue } from '../../../support/mock-catalogue-api.js';
 

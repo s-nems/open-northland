@@ -1,11 +1,11 @@
 import type { ContentSet } from '@open-northland/data';
+import { currentLocale } from '@open-northland/i18n';
 import type { UnlockKind, UnlockStatus, WorldSnapshot } from '@open-northland/sim';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import { loadObjectHelp } from '../../content/gui/gfx.js';
 import { discoveryProgressOf } from '../../game/technology.js';
-import type { GoodIconPainter } from '../../hud/dom/parts/good-slot.js';
 import { createKnowledgeSettlement } from '../../hud/knowledge/settlement.js';
 import type { KnowledgeSource } from '../../hud/tool-panel/index.js';
-import { currentLocale } from '../../i18n/index.js';
 
 export interface KnowledgeSourceDeps {
   readonly content: ContentSet;

@@ -1,0 +1,19 @@
+# UI package contract
+
+`packages/ui` holds the DOM interface pieces the menu, the game and the map editor share: the scaled
+HUD plane (`root.ts`), windows (`window.ts`, `confirm.ts`), controls (`parts/`), glyphs and symbols,
+still pictures, the plane's layout (`layout/`: UI scale, regions, navigation beam, plane size),
+hotkeys and keybindings, and the stylesheet with its art. The root [`AGENTS.md`](../../AGENTS.md)
+applies.
+
+## Boundary
+
+- No app import: a control that needs a game model, the session or the player's settings takes it
+  from its caller or stays in the app's `hud/dom/`.
+- `foundation.css` styles the controls and every HUD window, the mission book included, over the
+  palette in `theme.css`; other stylesheets `@import "@open-northland/ui/theme.css"`. The font
+  tokens stay in the app's `src/fonts.css`.
+- `assets/` holds project-owned HUD chrome: the delivered foundation pack that `ui-foundation.ts`
+  reads, and the mission book's painted spread `foundation.css` draws.
+- Vite bundles this package from source: `exports` map `./*.css` and `./*` onto `src/`, and onto the
+  compiled `dist/` only under the `node` condition.

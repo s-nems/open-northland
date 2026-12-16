@@ -1,10 +1,10 @@
 import type { Seat } from '@open-northland/data';
 import type { PlanCard, RuleFlow } from '@open-northland/editor/rules';
+import { messages } from '@open-northland/i18n';
 import type { RuleId } from '@open-northland/map-format';
-import { element, setAttribute } from '../../../../hud/dom/parts/dom.js';
-import { isTypingTarget } from '../../../../hud/hotkeys.js';
+import { isTypingTarget } from '@open-northland/ui/hotkeys';
+import { element, setAttribute } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { messages } from '../../../../i18n/index.js';
 import { lineGlyph } from '../../../shell/glyphs.js';
 import { keyboardBackTo } from '../../../shell/navigation/links.js';
 import { zoomKeyOf } from '../../../view/camera.js';

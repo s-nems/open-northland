@@ -5,8 +5,8 @@ import {
   validateReleaseFeed,
   validateServedNewsDocument,
 } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { API_PARAM, apiBase, apiBaseUrl, automationWithoutServer } from '../../../content/map-source/api.js';
-import { diag } from '../../../diag/index.js';
 import type { MenuNews } from './model.js';
 
 const NEWS_REQUEST_TIMEOUT_MS = 10_000;

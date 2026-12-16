@@ -1,5 +1,5 @@
+import { formatMessage } from '@open-northland/i18n';
 import type { RoomView } from '@open-northland/net-protocol';
-import { formatMessage } from '../../../../i18n/index.js';
 import { button } from './controls.js';
 import type { NetworkRoomDeps } from './types.js';
 

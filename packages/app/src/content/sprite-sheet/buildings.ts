@@ -1,6 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { BuildingLookBinding, LookArt, SpriteLayer } from '@open-northland/render';
-import { diag } from '../../diag/index.js';
 import { HOUSE_BOB } from '../building-gfx/families.js';
 import {
   bindLookArt,

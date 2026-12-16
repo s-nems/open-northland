@@ -5,7 +5,7 @@ import {
   type Messages,
   messages,
   resolveLocale,
-} from '../i18n/index.js';
+} from '@open-northland/i18n';
 import { VIKING_BUILDINGS } from './buildings.js';
 
 export type UiLang = Locale;

@@ -1,7 +1,7 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
+import { setActiveLocale } from '@open-northland/i18n';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { refusalNaming, refusalText, type ShownRefusal } from '../../../src/content/map/refusal-text.js';
-import { setActiveLocale } from '../../../src/i18n/index.js';
 
 const missing = (kind: string, name: string): ShownRefusal => ({
   reason: 'contentNames.missing',

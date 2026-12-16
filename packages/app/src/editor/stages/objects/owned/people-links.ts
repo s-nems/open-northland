@@ -13,10 +13,10 @@ import {
   storedLinks,
   unlink,
 } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
-import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';

@@ -20,9 +20,9 @@ import {
   planConditionSentence,
   sentenceText,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { conditionRef, idNumber, PATROL_POINTS_MIN, type ScriptDocument } from '@open-northland/map-format';
-import { button, write } from '../../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { button, write } from '@open-northland/ui/parts/dom';
 import { type ChoiceEntry, choiceList } from '../../../../rule-lines/choice-list.js';
 import {
   figureChoices,

@@ -1,4 +1,9 @@
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
+import { createLedger, type LedgerSegment } from '@open-northland/ui/parts/ledger';
+import type { RoundButtonModel } from '@open-northland/ui/parts/round-button';
+import { createSection } from '@open-northland/ui/parts/section';
 import type {
   SeatControl,
   SettlerFamilyModel,
@@ -7,11 +12,6 @@ import type {
   SettlerVehicleRow,
 } from '../../details-panel/model/index.js';
 import { createCardLink } from '../hover-card.js';
-import { GLYPH } from '../icons.js';
-import { element, setHidden } from '../parts/dom.js';
-import { createLedger, type LedgerSegment } from '../parts/ledger.js';
-import type { RoundButtonModel } from '../parts/round-button.js';
-import { createSection } from '../parts/section.js';
 import type { SettlerPanelDeps } from './actions.js';
 
 /** A seat row's round button: live, faded with the sim's reason, or a blank slot. */

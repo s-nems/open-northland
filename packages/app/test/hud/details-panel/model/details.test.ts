@@ -1,3 +1,4 @@
+import { currentLocale, installNameOverlay, messages } from '@open-northland/i18n';
 import {
   components,
   fx,
@@ -75,7 +76,6 @@ import {
 } from '../../../../src/hud/details-panel/index.js';
 import { goodLabel, jobDisplayName } from '../../../../src/hud/details-panel/model/context.js';
 import { experienceShown } from '../../../../src/hud/details-panel/model/index.js';
-import { currentLocale, installNameOverlay, messages } from '../../../../src/i18n/index.js';
 import { equipmentScene } from '../../../../src/scenes/combat/equipment.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';

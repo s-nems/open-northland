@@ -1,4 +1,7 @@
 import { StaleContentError } from '@open-northland/data';
+import { localeParam } from '@open-northland/i18n';
+import { isSoftwareRenderer } from '@open-northland/platform/hardware';
+import { postFxParam } from '@open-northland/platform/url-params';
 import type { SpriteSheet, TerrainTextureSet } from '@open-northland/render';
 import { gpuAdapterName, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
@@ -16,9 +19,6 @@ import {
   logRealContentGaps,
   type RealContentMerge,
 } from '../../../content/real-content.js';
-import { localeParam } from '../../../i18n/index.js';
-import { isSoftwareRenderer } from '../../../platform/hardware.js';
-import { postFxParam } from '../../../platform/url-params.js';
 import { enhancementsOf } from '../../graphics/enhancements.js';
 import { readStoredSettings } from '../../settings/store.js';
 import { haltOnMissingContent } from './halt.js';

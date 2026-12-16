@@ -21,6 +21,10 @@ const APP_SETUP_FILES = [
   './packages/app/test/support/dom-shims.ts',
 ];
 
+const APP_TESTS = 'packages/app/test/**/*.test.ts';
+/** The browser packages below the app, whose tests take the app's setup files. */
+const UI_PACKAGE_TESTS = 'packages/{platform,i18n,ui}/test/**/*.test.ts';
+
 /** Real-content tests: `npm run test:content` selects them, `npm test` filters the project out. */
 const CONTENT_TESTS = 'packages/app/test/real-content/**/*.test.ts';
 
@@ -73,7 +77,7 @@ export default defineConfig({
         test: {
           name: 'app',
           ...SHARED,
-          include: ['packages/app/test/**/*.test.ts'],
+          include: [APP_TESTS, UI_PACKAGE_TESTS],
           // Spread the defaults: an explicit `exclude` REPLACES them, which would drop `**/dist/**`.
           exclude: [...configDefaults.exclude, CONTENT_TESTS, ...SLOW_APP_TESTS],
           setupFiles: APP_SETUP_FILES,
@@ -89,7 +93,7 @@ export default defineConfig({
           name: 'core',
           ...SHARED,
           include: ['{packages,tools}/*/test/**/*.test.ts'],
-          exclude: [...configDefaults.exclude, 'packages/app/**', ...SLOW_CORE_TESTS],
+          exclude: [...configDefaults.exclude, 'packages/app/**', UI_PACKAGE_TESTS, ...SLOW_CORE_TESTS],
         },
       },
       {

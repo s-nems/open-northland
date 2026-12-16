@@ -1,4 +1,4 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { goodLabel, type SettlerWorkStatus, type UnitPanelModelContext } from './context.js';
 
 /** Shared wording for the selected worker and the workplace's status strip. */

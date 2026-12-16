@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import type { RoomView } from '@open-northland/net-protocol';
-import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { messages } from '../../../../i18n/index.js';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import type { NetworkRoomDeps } from './types.js';
 
 /** The dropdown id for the observers; a seat's id is its player index. */

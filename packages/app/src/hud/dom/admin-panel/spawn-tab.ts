@@ -1,11 +1,11 @@
 import { PLACED_HITPOINTS_MAX, PLACED_HITPOINTS_MIN } from '@open-northland/data';
-import { formatMessage, messages } from '../../../i18n/index.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setAttribute, setClass, setHidden, write } from '../parts/dom.js';
-import { goodIconMarkup } from '../parts/good-slot.js';
-import { nameContains } from '../parts/name-search.js';
-import { createSegmented } from '../parts/segmented.js';
-import { quietTextField } from '../parts/text-field.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setClass, setHidden, write } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { nameContains } from '@open-northland/ui/parts/name-search';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createChoiceStrip } from './choice-strip.js';
 import type {
   AdminKnob,

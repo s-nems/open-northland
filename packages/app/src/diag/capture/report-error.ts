@@ -1,5 +1,5 @@
 import { REPORT_LIMITS, type ReportError, type ReportThread } from '@open-northland/data';
-import { diag } from '../log.js';
+import { diag } from '@open-northland/platform/log';
 import { reportProblem } from '../report/problem.js';
 
 /** An error as a report describes it; a worker's crosses as this shape rather than as an `Error`. */

@@ -1,7 +1,7 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
-import { element, setHidden } from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
 import type { BuildingPanelDeps } from './actions.js';
 import { createGoodLine } from './good-line.js';
 

@@ -1,4 +1,5 @@
 import type { SessionDriver } from '@open-northland/lockstep';
+import { type DiagEntry, diag, relayWorkerLog } from '@open-northland/platform/log';
 import {
   type AssistantArmorOrder,
   components,
@@ -18,7 +19,6 @@ import {
   StallWatch,
   WORKER_STALL_TIMEOUT_MS,
 } from '../../diag/capture/watchdog/stall-watch.js';
-import { type DiagEntry, diag, relayWorkerLog } from '../../diag/log.js';
 import { diagCadenceAt } from '../../diag/session.js';
 import type { SystemProfileRow } from '../../diag/system-profile.js';
 import type { OffThreadTickCost, SessionHost, StateHash, SystemSpanSink, TickDiagnostics } from '../host.js';

@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { buildingHitpoints, createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
-import { messages } from '../../../src/i18n/index.js';
 import {
   COLLECTOR_JOB,
   FRANK,

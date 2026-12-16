@@ -15,6 +15,7 @@ import {
   ownAssortments,
   packAssortments,
 } from '@open-northland/editor/objects';
+import { bcp47Tag, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
@@ -27,7 +28,6 @@ import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { createKnowledgeArt, createUnitPictures, type UnitPictures } from '../../../hud/dom/knowledge/art.js';
 import { tribeEmblem } from '../../../hud/dom/tribe-emblems.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, messages } from '../../../i18n/index.js';
 import type { DrawnLandscape } from '../../view/landscape.js';
 import { objectMeasure, woodTrees } from './amounts.js';
 import { assortmentEntries } from './catalogue/assortments.js';

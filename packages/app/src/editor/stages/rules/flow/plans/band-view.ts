@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import type { AiTask } from '@open-northland/map-format';
-import type { Rect } from '../../../../../hud/geometry.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import type { ScrollOffsets } from '../board-place.js';
 import { type FlowGrid, revealScroll, type ScrollBox } from '../layout.js';
 import type { PlanCardSource } from './card.js';

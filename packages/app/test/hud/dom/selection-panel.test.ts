@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
+import { NAV_BEAM_H, navBeamRect } from '@open-northland/ui/layout/nav-beam';
+import { SELECTION_PANEL_W } from '@open-northland/ui/layout/regions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { navBeamRect } from '../../../src/hud/nav-beam.js';
-import { SELECTION_PANEL_W } from '../../../src/hud/regions.js';
+import { selectionBottomInset } from '../../../src/hud/dom/selection-panel.js';
 
 /** Every observer made on the page, so a test can report a resize to the ones watching a target. */
 const observers: { callback: ResizeObserverCallback; targets: Set<Element> }[] = [];
@@ -131,5 +133,17 @@ describe('selection panel rename', () => {
     submit();
     expect(renamed).toEqual(['Adam']);
     panel.dispose();
+  });
+});
+
+describe('the selection panel bottom inset', () => {
+  const HEIGHT = 810;
+  it('stands on the plane bottom while the beam stays clear of its column', () => {
+    expect(selectionBottomInset({ width: 1440, height: HEIGHT })).toBe(0);
+    expect(selectionBottomInset({ width: 1056, height: HEIGHT })).toBe(0);
+  });
+
+  it('lifts above the beam once the beam reaches under it', () => {
+    expect(selectionBottomInset({ width: 1055, height: HEIGHT })).toBe(NAV_BEAM_H);
   });
 });

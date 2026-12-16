@@ -1,4 +1,7 @@
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip } from '@open-northland/ui/parts/dom';
+import { foldText } from '@open-northland/ui/parts/name-search';
 import { formatPlaytime, formatSavedAgo, formatSavedAt } from '../../../view/runtime/save-load/list-model.js';
 import {
   type Playthrough,
@@ -7,9 +10,6 @@ import {
 } from '../../../view/runtime/save-load/playthroughs.js';
 import type { SaveSlotInfo } from '../../../view/runtime/save-load/store.js';
 import type { WorldNameOf } from '../../../view/runtime/save-load/world-names.js';
-import { GLYPH } from '../icons.js';
-import { button, element, setTip } from '../parts/dom.js';
-import { foldText } from '../parts/name-search.js';
 
 export interface SlotSheetOptions {
   /** A save of another world than the running one, whose game is tagged so. */

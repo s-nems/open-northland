@@ -1,6 +1,6 @@
 import type { FogMode, FogView } from '@open-northland/sim';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import { BufferImageSource, type Container, Sprite, Texture } from 'pixi.js';
-import type { Rect } from '../geometry.js';
 import { fillFogMask, refillChangedFogCells } from './model.js';
 
 export interface FogMaskLayer {

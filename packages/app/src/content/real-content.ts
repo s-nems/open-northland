@@ -9,6 +9,7 @@ import {
   parseContentSet,
   parseGeneratedContentSet,
 } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { HARVEST_CADAVER_ATOMIC } from '../catalog/atomics.js';
 import { VIKING_BUILDINGS } from '../catalog/buildings.js';
 import { shelterCapacityFor } from '../catalog/defence.js';
@@ -16,7 +17,6 @@ import { FARMING_BALANCE_BY_ID } from '../catalog/farming.js';
 import { GATHERING_BALANCE_BY_ID } from '../catalog/gathering.js';
 import { EQUIP_CLASS_BY_SLUG } from '../catalog/ids/economy/goods.js';
 import { NAV_LANDSCAPE_TYPES } from '../catalog/terrain.js';
-import { diag } from '../diag/index.js';
 import { loadIrRaw } from './ir/load.js';
 import { fetchJsonOrNull } from './net.js';
 import { type ContentFetch, contentFetch } from './url.js';

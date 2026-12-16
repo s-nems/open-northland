@@ -1,9 +1,9 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { element, setAttribute, setHidden, setTip } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { BuildingOfferModel, BuildingPanelModel } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { element, setAttribute, setHidden, setTip } from '../parts/dom.js';
-import { goodIconMarkup } from '../parts/good-slot.js';
-import { createSection } from '../parts/section.js';
 import type { BuildingPanelDeps } from './actions.js';
 
 /** Design px of a good on an agreement chip (foundation.css `.on-offer`). */

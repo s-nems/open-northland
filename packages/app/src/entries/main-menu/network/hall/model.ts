@@ -1,5 +1,5 @@
+import { compareLabels } from '@open-northland/i18n';
 import { type OnlinePlayer, type PlayerFlag, type RoomSummary, withFlag } from '@open-northland/net-protocol';
-import { compareLabels } from '../../../../i18n/index.js';
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;

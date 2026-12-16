@@ -1,4 +1,4 @@
-import { element, setAttribute, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
+import { element, setAttribute, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { keyboardFocusWithin } from '../../controls/walk.js';
 

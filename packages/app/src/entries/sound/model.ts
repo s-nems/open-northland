@@ -13,7 +13,7 @@ import {
   uiCueShot,
 } from '@open-northland/audio';
 import { ATTACK_FRONTS, type HumanVoices, type SoundBank, type VoiceClass } from '@open-northland/data';
-import { formatMessage, messages } from '../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 
 /**
  * The `?sounds` gallery's pure model: every group the game can sound, each with the way it plays in the

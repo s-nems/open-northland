@@ -1,6 +1,6 @@
 import { REPORT_LIMITS, type ReportLog } from '@open-northland/data';
+import type { DiagEntry, DiagLevel } from '@open-northland/platform/log';
 import { jsonSafeData } from '../bundle.js';
-import type { DiagEntry, DiagLevel } from '../log.js';
 import { LOG_DATA_MAX_CHARS } from './budget.js';
 import { gzipTextSize } from './gzip.js';
 import { type ReportSecrets, scrubJson, scrubText } from './redact.js';

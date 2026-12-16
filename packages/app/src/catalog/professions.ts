@@ -1,4 +1,4 @@
-import { categoryLabel, type Locale, type Messages, professionLabel } from '../i18n/index.js';
+import { categoryLabel, type Locale, type Messages, professionLabel } from '@open-northland/i18n';
 import {
   JOB_ARMORER,
   JOB_BAKER,

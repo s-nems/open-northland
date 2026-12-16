@@ -1,4 +1,4 @@
-import { element } from './parts/dom.js';
+import { element } from '@open-northland/ui/parts/dom';
 
 export interface CentreNoticeText {
   readonly title: string;

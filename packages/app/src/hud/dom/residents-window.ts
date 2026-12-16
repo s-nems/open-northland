@@ -1,4 +1,20 @@
 import type { UiCue } from '@open-northland/audio';
+import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH, RESIDENTS_TOKEN } from '@open-northland/ui/icons';
+import {
+  button,
+  element,
+  onPress,
+  setAttribute,
+  setHidden,
+  setValue,
+  write,
+} from '@open-northland/ui/parts/dom';
+import { type DropdownEntry, type DropdownHandle, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { createFigureOverlay, type FigureHolder } from '@open-northland/ui/parts/figure-overlay';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { pickerEntries } from '../../catalog/professions.js';
 import {
@@ -7,7 +23,6 @@ import {
   type SoldierArmor,
   type SoldierFamily,
 } from '../../catalog/soldier-classes.js';
-import { bcp47Tag, formatMessage, messages } from '../../i18n/index.js';
 import { productSelectionLabel } from '../details-panel/model/settler-work.js';
 import { type FigureBox, type FigureSlot, NO_FIGURE_SLOTS } from '../figures/live-figures.js';
 import type { CanBecomeOption } from '../tool-panel/residents/can-become.js';
@@ -36,14 +51,7 @@ import {
 } from '../tool-panel/residents/rows.js';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
 import type { ChoiceGroup } from './choice-window.js';
-import { GLYPH, RESIDENTS_TOKEN } from './icons.js';
-import { button, element, onPress, setAttribute, setHidden, setValue, write } from './parts/dom.js';
-import { type DropdownEntry, type DropdownHandle, dropdownControl } from './parts/dropdown.js';
-import { createFigureOverlay, type FigureHolder } from './parts/figure-overlay.js';
-import { type GoodIconPainter, goodIconMarkup } from './parts/good-slot.js';
-import { quietTextField } from './parts/text-field.js';
 import { professionChoices } from './profession-choices.js';
-import { centralWindowPlacer, createHudWindow } from './window.js';
 
 /** Design px: the central window width shared with the construction window. */
 const RESIDENTS_WINDOW_W = 640;

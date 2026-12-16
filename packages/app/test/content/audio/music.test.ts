@@ -1,8 +1,8 @@
 import { MUSIC_VARIANTS } from '@open-northland/audio';
 import { MUSIC_MANIFEST_VERSION } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { describe, expect, it } from 'vitest';
 import { loadMusicManifest } from '../../../src/content/audio/music.js';
-import { diag } from '../../../src/diag/index.js';
 
 /** The rendered-music fetch: a manifest of another build's layout plays no music and says why. */
 

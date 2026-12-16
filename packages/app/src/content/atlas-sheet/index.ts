@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import {
   type AtlasImageEncoding,
   type AtlasSheetLayout,
@@ -5,7 +6,6 @@ import {
   RecolouredPageSource,
   type TextureSource,
 } from '@open-northland/render';
-import { diag } from '../../diag/log.js';
 import { atlasImagePath, contentUrl } from '../url.js';
 import { colourOnPage, indexedOnPage, redOnPage } from './page-colour.js';
 import type {

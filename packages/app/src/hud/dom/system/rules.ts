@@ -1,10 +1,10 @@
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { CLIPBOARD_DONE_SHOWN_MS, writeClipboard } from '@open-northland/ui/parts/clipboard';
+import { button, element, setTip } from '@open-northland/ui/parts/dom';
+import { createHudWindow } from '@open-northland/ui/window';
 import type { RulesReadout } from '../../match-rules/model.js';
-import { GLYPH } from '../icons.js';
-import { CLIPBOARD_DONE_SHOWN_MS, writeClipboard } from '../parts/clipboard.js';
-import { button, element, setTip } from '../parts/dom.js';
 import type { MenuPageView } from '../save-window/frame.js';
-import { createHudWindow } from '../window.js';
 
 /** The design width of the rules page, two columns of groups. */
 const RULES_PAGE_WIDTH = 640;

@@ -1,5 +1,8 @@
 import type { ContentSet } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { systems } from '@open-northland/sim';
+import { GOOD_ICON_BOX_PX, type GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { createStaticPictures } from '@open-northland/ui/static-picture';
 import { pictureSheetUrl } from '../../content/atlas-sheet/index.js';
 import { loadGoodsManifest } from '../../content/goods-gfx.js';
 import {
@@ -8,10 +11,7 @@ import {
   spriteGoodIcon,
   swarmFishIcon,
 } from '../../content/sprite-good-icons.js';
-import { diag } from '../../diag/index.js';
 import type { GoodIconSource, PresentationPack } from '../../presentation/pack.js';
-import { GOOD_ICON_BOX_PX, type GoodIconPainter } from './parts/good-slot.js';
-import { createStaticPictures } from './static-picture.js';
 
 /**
  * A good's icon for a DOM surface, drawn as a CSS background crop of its sheet: the presentation pack's

@@ -1,4 +1,4 @@
-import { hasWords, searchWords } from '../dom/parts/name-search.js';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import { listedJobs, shownJobName } from './entry-blocks.js';
 import type { EntryRef, KnowledgeBase } from './model.js';
 

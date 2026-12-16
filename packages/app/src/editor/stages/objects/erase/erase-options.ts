@@ -1,5 +1,5 @@
 import type { ObjectSection } from '@open-northland/editor/objects';
-import { setHidden } from '../../../../hud/dom/parts/dom.js';
+import { setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { createTreeNav } from '../picker/tree-nav.js';

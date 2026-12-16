@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import { formatMessage, messages } from '@open-northland/i18n';
 import { PROTOCOL_VERSION, type RoomView, type ServerMessage } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { formatMessage, messages } from '../../../src/i18n/index.js';
 import type { ConnectionEvent } from '../../../src/net/connection.js';
 
 const ROOM_ID = 'room1';

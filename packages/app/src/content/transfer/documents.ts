@@ -25,7 +25,7 @@ import {
   validateMap,
 } from '@open-northland/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import type { ContentIr } from '../ir/rows.js';
 import { lowerMapScript } from '../map/loader.js';
 import { mapAssetsProblem } from '../map-source/asset-check.js';

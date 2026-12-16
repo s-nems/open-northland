@@ -1,6 +1,6 @@
 import type { CurveLimits, FlowLink, FlowRoutes, RuleFlow } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
-import type { Rect } from '../../../../hud/geometry.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 
 /** How near the flow is seen, its level of detail: full cards, one-line cards, or bars without text. */
 export type FlowLevel = 'full' | 'compact' | 'overview';

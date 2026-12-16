@@ -5,18 +5,18 @@ import type {
   HypertextCallback,
   HypertextUserIcon,
 } from '@open-northland/data';
+import { bcp47Tag, formatMessage, isLocale, messages } from '@open-northland/i18n';
 import type { MapViewTarget } from '@open-northland/render';
+import { GLYPH } from '@open-northland/ui/icons';
+import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
+import { onPlaneResize, planeSize } from '@open-northland/ui/layout/plane-size';
+import { NOTICE_COLUMN, TOP_BAR_HEIGHT } from '@open-northland/ui/layout/regions';
+import { escapeHtml, setClass, setHidden } from '@open-northland/ui/parts/dom';
+import { WINDOW_KNOT } from '@open-northland/ui/symbols';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionGoal, MissionPage } from '../../../game/map/mission-brief.js';
-import { bcp47Tag, formatMessage, isLocale, messages } from '../../../i18n/index.js';
-import { navBeamRect } from '../../nav-beam.js';
-import { NOTICE_COLUMN, TOP_BAR_HEIGHT } from '../../regions.js';
-import { GLYPH } from '../icons.js';
-import { escapeHtml, setClass, setHidden } from '../parts/dom.js';
-import { type MapTextLanguageControl, mapTextLanguageMenu } from '../parts/map-text-language-menu.js';
-import { onPlaneResize, planeSize } from '../plane-size.js';
+import { type MapTextLanguageControl, mapTextLanguageMenu } from '../map-text-language-menu.js';
 import type { ClientRect } from '../portrait-hole.js';
-import { WINDOW_KNOT } from '../symbols.js';
 import { shownCallbacks } from './callbacks.js';
 import { chronicleSpread } from './chronicle.js';
 import type { GoalMark } from './goal-marks.js';

@@ -1,4 +1,4 @@
-@import "../../hud/dom/theme.css";
+@import "@open-northland/ui/theme.css";
 
 /* The bug report dialog in the HUD's palette (theme.css). Every rule here is a refinement: the
    module's inline styles keep the dialog placed and readable when this sheet is missing. */

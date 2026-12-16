@@ -1,5 +1,5 @@
+import { element } from '@open-northland/ui/parts/dom';
 import type { InstalledMapRecord } from '../../content/map-source/installed.js';
-import { element } from '../../hud/dom/parts/dom.js';
 
 /** Design px beyond the list's visible part within which a card's picture already loads. */
 const LOAD_AHEAD = '200px';

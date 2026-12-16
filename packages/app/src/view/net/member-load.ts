@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { RoomMemberView } from '@open-northland/net-protocol';
-import { formatMessage, messages } from '../../i18n/index.js';
 
 /** Decimals shown of a member's tick cost. */
 const TICK_COST_DECIMALS = 1;

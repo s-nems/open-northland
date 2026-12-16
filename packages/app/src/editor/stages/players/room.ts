@@ -6,11 +6,11 @@ import {
   setFixedColors,
   setOreYield,
 } from '@open-northland/editor/players';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { RESOURCE_YIELD_FACTORS } from '@open-northland/lockstep';
-import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../hud/dom/parts/dropdown.js';
-import { createSwitch } from '../../../hud/dom/parts/switch.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { createSwitch } from '@open-northland/ui/parts/switch';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { type PlayersContext, switchRow } from './context.js';

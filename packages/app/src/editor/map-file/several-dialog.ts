@@ -1,9 +1,9 @@
 import type { MapTextLanguage } from '@open-northland/data';
+import { countText, formatMessage, messages } from '@open-northland/i18n';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import { refusalText } from '../../content/map/refusal-text.js';
 import { localizedMapText } from '../../content/map/strings.js';
-import { button, element, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { countText, formatMessage, messages } from '../../i18n/index.js';
 import { listedEditorSeats } from '../check/sentence.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';

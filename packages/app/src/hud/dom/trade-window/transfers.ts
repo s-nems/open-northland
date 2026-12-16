@@ -1,16 +1,16 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { type Counter, createCounter } from '@open-northland/ui/parts/counter';
+import { element, setClass, setTip, write } from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { createRoundButton, type RoundButton } from '@open-northland/ui/parts/round-button';
+import { createSegmented, type Segmented } from '@open-northland/ui/parts/segmented';
 import {
   TRADE_LIMIT_MAX,
   type TradeDirection,
   type TradePanelModel,
   type TradeTransferModel,
 } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { type Counter, createCounter } from '../parts/counter.js';
-import { element, setClass, setTip, write } from '../parts/dom.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
-import { createRoundButton, type RoundButton } from '../parts/round-button.js';
-import { createSegmented, type Segmented } from '../parts/segmented.js';
 import { DIRECTIONS, KEEP_RANGE, type TransferLine, transferLine, UP_TO_RANGE } from './model.js';
 import { TRANSFER_ICON_PX, type TradeFlow } from './route.js';
 

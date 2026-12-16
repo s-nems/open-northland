@@ -1,4 +1,5 @@
 import { type VersionName, versionName } from '@open-northland/editor/io';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import { MAX_VERSION_DESCRIPTION_CHARS, MAX_VERSION_LABEL_CHARS } from '@open-northland/map-format';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import {
@@ -10,10 +11,9 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../hud/dom/parts/text-field.js';
+} from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
 import { createNote, noteLine } from '../controls/note.js';
 import { createToasts, type ToastActions, type Toasts } from '../controls/toast.js';

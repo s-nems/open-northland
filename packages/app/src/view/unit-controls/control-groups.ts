@@ -1,6 +1,5 @@
 import type { ElevationField } from '@open-northland/render';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { isBuilding, isSettler, isVehicle, ownerPlayerOf } from '../../game/snapshot/index.js';
 import {
   CONTROL_GROUP_ACTIONS,
   CONTROL_GROUP_BINDING_ACTIONS,
@@ -10,7 +9,8 @@ import {
   type KeyBindings,
   type KeyPress,
   matchesKeyboardBinding,
-} from '../../hud/keybindings.js';
+} from '@open-northland/ui/keybindings';
+import { isBuilding, isSettler, isVehicle, ownerPlayerOf } from '../../game/snapshot/index.js';
 import { entityAnchor } from '../projections/entity-anchor.js';
 import { type IsUnit, selectionAfter } from './selection.js';
 

@@ -1,8 +1,8 @@
+import { messages } from '@open-northland/i18n';
 import type { MusicSilencer } from '../../../campaign/movie.js';
 import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { mapOreYield } from '../../../game/match/session-rules.js';
 import { drawSessionSeed } from '../../../game/match/session-url.js';
-import { messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
 import { draftEntry } from '../../../view/address/editor-address.js';
 import { targetSearch } from '../../../view/target-search.js';

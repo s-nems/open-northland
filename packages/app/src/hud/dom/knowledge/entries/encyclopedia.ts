@@ -1,4 +1,5 @@
-import { compareLabels, messages } from '../../../../i18n/index.js';
+import { compareLabels, messages } from '@open-northland/i18n';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import {
   type CategoryRow,
   categoryRows,
@@ -7,7 +8,6 @@ import {
   placeOf,
 } from '../../../knowledge/entry-blocks.js';
 import type { EntryRef, KnowledgeBase } from '../../../knowledge/model.js';
-import { button, element, write } from '../../parts/dom.js';
 import type { KnowledgeContext } from '../context.js';
 import { buildingPicture, goodIcon, node } from './parts.js';
 import { renderEntry } from './view.js';

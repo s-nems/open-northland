@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import { diag } from '@open-northland/platform/log';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as originalNames from '../src/content/gui/original-names.js';
-import { diag } from '../src/diag/index.js';
 import { runEntry } from '../src/launch.js';
 import * as routes from '../src/routes.js';
 import * as colorBlindFilter from '../src/view/accessibility/colorblind-filter.js';
@@ -69,7 +70,7 @@ describe('runEntry', () => {
       const load = async (): Promise<routes.EntryRunner> => ran;
       const freshRoutes = await import('../src/routes.js');
       vi.spyOn(freshRoutes, 'routeFor').mockReturnValue({ id: 'sounds', matches: () => true, load });
-      const freshDiag = await import('../src/diag/index.js');
+      const freshDiag = await import('@open-northland/platform/log');
       const warn = vi.spyOn(freshDiag.diag, 'warn').mockImplementation(() => undefined);
       const launch = await import('../src/launch.js');
 

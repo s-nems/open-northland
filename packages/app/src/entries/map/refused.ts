@@ -1,8 +1,8 @@
+import { messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
+import { menuSearch } from '@open-northland/platform/url-params';
 import type { RefusalDiagnosis } from '../../content/map/refusal-diagnosis.js';
-import { diag } from '../../diag/index.js';
-import { messages } from '../../i18n/index.js';
 import { swapToEntry } from '../../launch.js';
-import { menuSearch } from '../../platform/url-params.js';
 import { type BootNoticeAction, dismissBootProgress, mountBootNotice } from '../../view/boot/progress.js';
 import { releaseDocument } from '../../view/platform/navigation-guard.js';
 import { targetSearch } from '../../view/target-search.js';

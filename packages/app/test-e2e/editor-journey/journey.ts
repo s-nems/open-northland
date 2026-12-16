@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
+import type { Locale } from '@open-northland/i18n';
 import type { Page } from 'playwright';
-import type { Locale } from '../../src/i18n/index.js';
 import {
   checkOpened,
   heightAt,

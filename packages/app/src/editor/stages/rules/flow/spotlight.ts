@@ -1,5 +1,5 @@
 import type { RuleId } from '@open-northland/map-format';
-import type { Rect } from '../../../../hud/geometry.js';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import type { ScrollOffsets } from './board-place.js';
 import { cardRect, type FlowGrid, revealScroll, type ScrollBox } from './layout.js';
 

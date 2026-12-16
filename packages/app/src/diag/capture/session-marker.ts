@@ -1,5 +1,5 @@
 import { REPORT_ID, REPORT_LIMITS, ReportLog } from '@open-northland/data';
-import type { DiagEntry, DiagLog } from '../log.js';
+import type { DiagEntry, DiagLog } from '@open-northland/platform/log';
 import type { CaptureContext } from './context.js';
 
 /**

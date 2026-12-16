@@ -1,7 +1,7 @@
 import { isPlanCondition } from '@open-northland/editor/players';
 import { GAP, planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { type ComputerSeat, conditionRef } from '@open-northland/map-format';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import { choiceList } from '../../../rule-lines/choice-list.js';
 import { lineKey } from '../../../rule-lines/line-view.js';

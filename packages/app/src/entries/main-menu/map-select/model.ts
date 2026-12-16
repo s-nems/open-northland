@@ -1,4 +1,6 @@
 import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
+import { compareLabels } from '@open-northland/i18n';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import { minimapUrl } from '../../../content/map-source/files.js';
 import {
   hasMapType,
@@ -9,8 +11,6 @@ import {
   type MapSelectItem,
   mapCategory,
 } from '../../../content/map-source/listing.js';
-import { hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
-import { compareLabels } from '../../../i18n/index.js';
 
 /**
  * Pure state for the map list over the rows `content/map-source/listing.ts` makes: the segmented

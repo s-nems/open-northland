@@ -1,4 +1,4 @@
-import { foldText } from '../../../hud/dom/parts/name-search.js';
+import { foldText } from '@open-northland/ui/parts/name-search';
 import { node } from '../dom.js';
 
 function plain<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): HTMLElementTagNameMap[K] {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
+import { formatMessage, type Locale } from '@open-northland/i18n';
 import type { Page } from 'playwright';
 import { loadEditorMessages } from '../../src/i18n/editor/index.js';
-import { formatMessage, type Locale } from '../../src/i18n/index.js';
 import {
   assertDraws,
   type Clip,

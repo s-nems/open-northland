@@ -1,7 +1,7 @@
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, setAttribute, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { button, setAttribute, setClass, setHidden, setTip, write } from '../parts/dom.js';
 import type { BuildingPanelDeps } from './actions.js';
 
 export interface RallySection {

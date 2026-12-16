@@ -1,4 +1,21 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { type Counter, createCounter } from '@open-northland/ui/parts/counter';
+import {
+  button,
+  element,
+  setAttribute,
+  setClass,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
+import {
+  createRoundButton,
+  type RoundButton,
+  type RoundButtonModel,
+} from '@open-northland/ui/parts/round-button';
+import { createSection } from '@open-northland/ui/parts/section';
 import {
   PRODUCTION_COUNT_MAX,
   PRODUCTION_UNLIMITED,
@@ -6,11 +23,6 @@ import {
   type SettlerProductionModel,
   type SettlerProductionRow,
 } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
-import { type Counter, createCounter } from '../parts/counter.js';
-import { button, element, setAttribute, setClass, setHidden, setTip, write } from '../parts/dom.js';
-import { createRoundButton, type RoundButton, type RoundButtonModel } from '../parts/round-button.js';
-import { createSection } from '../parts/section.js';
 import type { SettlerPanelDeps } from './actions.js';
 
 const COUNTER_RANGE = { max: PRODUCTION_COUNT_MAX, unlimited: PRODUCTION_UNLIMITED };

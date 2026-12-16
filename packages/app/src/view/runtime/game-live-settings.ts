@@ -1,9 +1,9 @@
 import type { SoundDriver } from '@open-northland/audio';
+import { defaultLocale, localeParam } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import type { WorldEnhancements } from '@open-northland/render';
-import { diag } from '../../diag/index.js';
+import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import type { MinimapHandle } from '../../hud/minimap/index.js';
-import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
-import { defaultLocale, localeParam } from '../../i18n/index.js';
 import type { CameraController } from '../camera/index.js';
 import { replaceEntryUrl } from '../platform/navigation-guard.js';
 import { type MenuSettings, patchStoredSettings } from '../settings/store.js';

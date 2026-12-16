@@ -1,6 +1,6 @@
-import { element } from '../../../../hud/dom/parts/dom.js';
+import { formatMessage } from '@open-northland/i18n';
+import { element } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 

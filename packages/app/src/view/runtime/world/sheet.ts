@@ -1,3 +1,4 @@
+import { diag } from '@open-northland/platform/log';
 import type { RememberedMarkers } from '@open-northland/render';
 import { entitiesWith, entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
 import type { WorldTribes } from '../../../catalog/civilizations.js';
@@ -9,7 +10,6 @@ import {
   resolveGrowingSpriteSheet,
   type WorldLooks,
 } from '../../../content/sprite-sheet/index.js';
-import { diag } from '../../../diag/index.js';
 import { houseOf } from '../../../game/snapshot/index.js';
 import type { PresentationPack } from '../../../presentation/pack.js';
 

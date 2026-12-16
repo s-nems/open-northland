@@ -1,4 +1,4 @@
-import { diag } from '../../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 
 /**
  * A click whose order hangs on the host's answer runs it once the answer lands, and never after the

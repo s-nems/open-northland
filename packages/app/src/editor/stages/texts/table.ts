@@ -7,7 +7,7 @@ import {
   setStyleVar,
   setTip,
   write,
-} from '../../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
 import { revealRange } from '../../controls/scroll.js';
 import { showStored, typedOver, writeStored } from '../../controls/stored-text.js';

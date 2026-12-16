@@ -1,4 +1,4 @@
-import { formatMessage, type Messages, messages } from '../../i18n/index.js';
+import { formatMessage, type Messages, messages } from '@open-northland/i18n';
 import { downloadPage, type RunningGame, type VersionGap } from '../../update/outdated.js';
 import { reloadDocument } from '../../view/platform/navigation-guard.js';
 import { node } from './dom.js';

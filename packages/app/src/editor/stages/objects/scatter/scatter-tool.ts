@@ -15,12 +15,12 @@ import {
   scatterEstimate,
   writeScatter,
 } from '@open-northland/editor/objects';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import { Rng } from '@open-northland/sim';
 import type { Texture } from 'pixi.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';

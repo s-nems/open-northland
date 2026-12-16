@@ -1,6 +1,6 @@
-import { messages } from '../../../i18n/index.js';
-import { element, write } from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
+import { messages } from '@open-northland/i18n';
+import { element, write } from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { AdminAiSeat, AdminAiTable } from './model.js';
 
 export interface AiTab {

@@ -3,9 +3,9 @@ import { OBJECT_SECTIONS, type ObjectSection } from '@open-northland/editor/obje
 import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
 import type { ResizeLosses, ResizeStrays } from '@open-northland/editor/terrain';
+import { bcp47Tag, countText, formatMessage, formatNumber, type PluralForms } from '@open-northland/i18n';
 import type { Place, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, formatNumber, type PluralForms } from '../../../i18n/index.js';
 import { ruleName } from '../../reading/names.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatColourName } from '../../shell/seat-ink.js';

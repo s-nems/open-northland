@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+
+import { currentLocale, messages, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createResidentsWindow, type ResidentsWindow } from '../../../src/hud/dom/residents-window.js';
 import type { ResidentRow } from '../../../src/hud/tool-panel/residents/rows.js';
-import { currentLocale, messages, setActiveLocale } from '../../../src/i18n/index.js';
 
 /** The row, list and figure heights the stubbed layout reports, layout px. */
 const ROW_PX = 34;

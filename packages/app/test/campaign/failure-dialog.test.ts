@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { campaignFailureDialog } from '../../src/campaign/failure-dialog.js';
-import { messages } from '../../src/i18n/index.js';
 
 afterEach(() => {
   document.body.replaceChildren();

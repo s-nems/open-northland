@@ -1,6 +1,6 @@
 import type { CopyName } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { copiedFrom } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 
 /** The number of the second copy of a rule: the first carries none. */
 const FIRST_NUMBERED = 2;

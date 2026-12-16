@@ -5,10 +5,10 @@ import {
   type WorldBounds,
 } from '@open-northland/render';
 import { FOG_STATE, scanChangedBytes } from '@open-northland/sim';
-import { contains, type Rect } from '../geometry.js';
-import { navBeamRect } from '../nav-beam.js';
-import { centralRegion, SELECTION_PANEL_W, TOP_BAR_HEIGHT } from '../regions.js';
-import { MIN_UI_SCALE } from '../ui-scale.js';
+import { contains, type Rect } from '@open-northland/ui/layout/geometry';
+import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
+import { centralRegion, SELECTION_PANEL_W, TOP_BAR_HEIGHT } from '@open-northland/ui/layout/regions';
+import { MIN_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
 
 /**
  * The pure half of the minimap window: layout, the world↔minimap projection, the raster writes and the

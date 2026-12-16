@@ -2,7 +2,7 @@ import type { RuleCategory } from '@open-northland/editor/rules';
 import { lineGlyph } from '../../shell/glyphs.js';
 
 /** One line glyph per group of the rule vocabulary, in the stroke style of the HUD's `GLYPH` set
- *  (`hud/dom/icons.ts`): what a rule's row says the rule waits for and does. */
+ *  (`icons.ts` in `@open-northland/ui`): what a rule's row says the rule waits for and does. */
 export const KIND_GLYPH: Readonly<Record<RuleCategory, string>> = {
   /* An hourglass: time and the run of the rules. */
   flow: lineGlyph('<path d="M6 3h12M6 21h12M7 3c0 5 5 5 5 9s-5 4-5 9M17 3c0 5-5 5-5 9s5 4 5 9"/>'),

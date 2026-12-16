@@ -1,7 +1,7 @@
 import type { Camera, Viewport, WorldBounds } from '@open-northland/render';
+import { isFieldKey } from '@open-northland/ui/hotkeys';
+import { bindingFromKeyboardEvent, type KeyBindings } from '@open-northland/ui/keybindings';
 import type { CameraGestures } from '../../hud/camera-gestures.js';
-import { isFieldKey } from '../../hud/hotkeys.js';
-import { bindingFromKeyboardEvent, type KeyBindings } from '../../hud/keybindings.js';
 import { setCanvasCursor } from '../cursors/element.js';
 import { cursorConfined } from '../platform/cursor-confine.js';
 import { createDragCapture } from './drag-capture.js';

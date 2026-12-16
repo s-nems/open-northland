@@ -1,7 +1,7 @@
+import { diag } from '@open-northland/platform/log';
 import type { Camera } from '@open-northland/render';
+import { DEFAULT_KEY_BINDINGS, type KeyBindings } from '@open-northland/ui/keybindings';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { diag } from '../../../src/diag/log.js';
-import { DEFAULT_KEY_BINDINGS, type KeyBindings } from '../../../src/hud/keybindings.js';
 import { DRAG_SCROLL_CLASS, DRAG_SCROLL_FREE_CLASS } from '../../../src/view/camera/drag-capture.js';
 import { JUMP_FLOOR_PX } from '../../../src/view/camera/drag-jump-filter.js';
 import {

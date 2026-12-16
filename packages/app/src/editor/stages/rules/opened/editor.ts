@@ -23,11 +23,11 @@ import {
   setRequire,
   setShortcut,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { RULE_REQUIREMENTS, type Rule, type RuleId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { createFlash } from '../../../controls/flash.js';
 import { KIND_FIELD, type SlotTarget } from '../../../rule-lines/editing.js';
 import {

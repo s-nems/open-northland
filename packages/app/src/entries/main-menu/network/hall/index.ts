@@ -1,3 +1,4 @@
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import type { SessionWorld } from '@open-northland/lockstep';
 import type { RelayClientView } from '@open-northland/net-client';
 import {
@@ -7,8 +8,7 @@ import {
   type RelayReason,
   type RoomSummary,
 } from '@open-northland/net-protocol';
-import { quietPasswordField, quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { quietPasswordField, quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../../dom.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from '../parts.js';

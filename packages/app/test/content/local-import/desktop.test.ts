@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { DesktopMaps } from '@open-northland/platform/desktop-bridge';
 import { zipSync } from 'fflate';
 import { expect, it } from 'vitest';
 import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
@@ -13,7 +14,6 @@ import {
   createInstalledMapStore,
   desktopInstalledMapStorage,
 } from '../../../src/content/map-source/store.js';
-import type { DesktopMaps } from '../../../src/platform/desktop-bridge.js';
 
 it('round-trips the web source contract through desktop storage and rebuilds with stable map ids', async () => {
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-adapter-'));

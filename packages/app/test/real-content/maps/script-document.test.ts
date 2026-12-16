@@ -28,6 +28,7 @@ import {
   scriptIndex,
   slotFields,
 } from '@open-northland/editor/rules';
+import { pluralForm } from '@open-northland/i18n';
 import {
   ComputerSeat,
   forEachScriptFigure,
@@ -43,7 +44,6 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { mapNames } from '../../../src/editor/reading/names.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { pluralForm } from '../../../src/i18n/index.js';
 import { STORED_NAMES } from '../../editor/support/rules-stage.js';
 import { hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
 import {

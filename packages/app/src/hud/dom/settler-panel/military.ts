@@ -1,9 +1,9 @@
+import { messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { messages } from '../../../i18n/index.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
 import type { SettlerPanelModel } from '../../details-panel/model/index.js';
-import { element, setHidden, write } from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
-import { createSegmented } from '../parts/segmented.js';
 import type { SettlerPanelDeps } from './actions.js';
 
 type Stance = 'attack' | 'defend' | 'ignore';

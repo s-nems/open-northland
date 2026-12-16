@@ -3,9 +3,10 @@
  * whose dialog tells the player. The banner is for a passing condition, such as a short sim stall,
  * that is no bug report yet; plain DOM, so it depends on nothing that may itself be the wedged part.
  */
-import { messages } from '../i18n/index.js';
-import { isBrave } from '../platform/browser-support.js';
-import { releaseServedByBrowser, servedByBrowser } from '../platform/host.js';
+import { messages } from '@open-northland/i18n';
+import { isBrave } from '@open-northland/platform/browser-support';
+import { releaseServedByBrowser, servedByBrowser } from '@open-northland/platform/host';
+import { diag } from '@open-northland/platform/log';
 import { downloadDiagnosticsBundle } from './bundle.js';
 import {
   DEV_SERVER_FAULT_NOTE,
@@ -18,7 +19,6 @@ import {
 } from './capture/foreign-error.js';
 import { reportError, reportErrorOf } from './capture/report-error.js';
 import { errorText } from './error-text.js';
-import { diag } from './log.js';
 
 /** Above every game overlay; the system menu and tooltips sit at 2000. */
 const CRASH_BANNER_Z_INDEX = '2200';

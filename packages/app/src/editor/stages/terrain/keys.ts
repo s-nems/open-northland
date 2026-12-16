@@ -1,4 +1,4 @@
-import { isFieldKey } from '../../../hud/hotkeys.js';
+import { isFieldKey } from '@open-northland/ui/hotkeys';
 import { brushStepOf, CLIPBOARD_LETTERS, letterOf } from '../../shell/keys.js';
 import type { MapFree } from './stage.js';
 import { TOOL_IDS, TOOL_LETTERS, type ToolId } from './tools.js';

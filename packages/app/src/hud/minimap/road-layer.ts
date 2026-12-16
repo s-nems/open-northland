@@ -5,9 +5,9 @@ import {
   type WorldBounds,
 } from '@open-northland/render';
 import { FOG_STATE, type FogMode, type FogView } from '@open-northland/sim';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import { BufferImageSource, type Container, Sprite, Texture } from 'pixi.js';
 import { nodeOfId } from '../../game/node-id.js';
-import type { Rect } from '../geometry.js';
 import { type DotRaster, stampMark } from './stamps.js';
 
 /** Laid roads are ground, drawn as a faint earth line. */

@@ -1,5 +1,5 @@
-import { setClass, setHidden, write } from '../../../hud/dom/parts/dom.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { setClass, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { PlanHint } from './plan-hint.js';
 
 /** What the label reads: a refusal is muted. */

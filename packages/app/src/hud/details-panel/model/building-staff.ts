@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import { entityById, homeFamilyCapacityView, systems, type WorldSnapshot } from '@open-northland/sim';
 import { settlerName } from '../../../game/character-names/index.js';
 import { workerRoleOf } from '../../../game/sandbox/index.js';
@@ -20,7 +21,6 @@ import {
   staffOf,
   supplyRunsTo,
 } from '../../../game/snapshot/index.js';
-import { messages } from '../../../i18n/index.js';
 import {
   type BuildingDef,
   goodLabel,

@@ -1,5 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet, EquipCategory } from '@open-northland/data';
+import { compareLabels, formatMessage, goodName, messages } from '@open-northland/i18n';
 import {
   type Entity,
   type EquipPickEntry,
@@ -11,13 +12,12 @@ import {
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { UiString } from '../../../content/gui/gfx.js';
 import { actionLabel } from '../../../hud/action-ring/labels.js';
 import type { CameraGestures } from '../../../hud/camera-gestures.js';
 import type { EquipSlotRef } from '../../../hud/details-panel/index.js';
 import { type ChoiceGroup, type ChoiceRow, createChoiceWindow } from '../../../hud/dom/choice-window.js';
-import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
-import { compareLabels, formatMessage, goodName, messages } from '../../../i18n/index.js';
 import { enqueueUnitSelection } from '../orders/group.js';
 
 const { MISC_EQUIP_SLOTS } = simComponents;

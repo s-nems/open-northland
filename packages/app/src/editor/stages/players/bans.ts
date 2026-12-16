@@ -8,6 +8,7 @@ import {
   scriptEdit,
 } from '@open-northland/editor/players';
 import type { ActionKind, ConditionKind, ScriptIndex } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import {
   BAN_KINDS,
   type Ban,
@@ -17,10 +18,9 @@ import {
   type ScriptDocument,
   storedIn,
 } from '@open-northland/map-format';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { type DropdownEntry, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
-import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
+import { type DropdownEntry, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import type { NamedKind } from '../../units/choices.js';
 import { listHead } from '../../units/list.js';

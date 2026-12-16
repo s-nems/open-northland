@@ -1,4 +1,4 @@
-import { diag } from '../../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 import { defaultSettings, initializeStoredSettings, type MenuSettings } from '../settings/store.js';
 import { recommendGraphics } from './defaults.js';
 import { detectGraphicsTier } from './tier.js';

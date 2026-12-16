@@ -1,4 +1,4 @@
-import { element, setStyleVar } from '../../../hud/dom/parts/dom.js';
+import { element, setStyleVar } from '@open-northland/ui/parts/dom';
 import type { CameraController } from '../../../view/camera/index.js';
 
 /** How long the ring at a shown place pulses and fades, in ms. An editor design value. */

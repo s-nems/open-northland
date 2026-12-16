@@ -1,7 +1,7 @@
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { createSearchField } from '../../../controls/search-field.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 

@@ -1,5 +1,5 @@
+import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
 import { describe, expect, it } from 'vitest';
-import { navBeamRect } from '../../../src/hud/nav-beam.js';
 import { chatLogPlacement } from '../../../src/view/net/chat-panel.js';
 
 const VIEWPORT = { width: 1600, height: 1000 };

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { formatMessage, messages } from '@open-northland/i18n';
 import {
   CUSTOM_RULE_CHOICES,
   CUSTOM_RULE_NAMES,
@@ -12,7 +14,6 @@ import {
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
-import { formatMessage, messages } from '../../../../src/i18n/index.js';
 import {
   offersPresetRule,
   PRESET_RULE_NAMES,

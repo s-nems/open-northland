@@ -1,6 +1,6 @@
 import { openingBriefing } from '@open-northland/editor/rules';
-import { element, setTip } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { element, setTip } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { type RecipeContext, textField } from './fields/form.js';
 import { pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';

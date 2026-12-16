@@ -1,6 +1,11 @@
-import { diag } from '../../diag/index.js';
-import { currentLocale, type Locale } from '../../i18n/index.js';
-import type { Article, ArticleBlock, ArticleGroup, ArticleModule } from '../../i18n/knowledge/article.js';
+import { currentLocale, type Locale } from '@open-northland/i18n';
+import type {
+  Article,
+  ArticleBlock,
+  ArticleGroup,
+  ArticleModule,
+} from '@open-northland/i18n/knowledge/article';
+import { diag } from '@open-northland/platform/log';
 
 export interface LoadedArticles {
   readonly groups: readonly ArticleGroup[];
@@ -8,13 +13,13 @@ export interface LoadedArticles {
 
 /** One lazy chunk per language: no article text enters the first download. */
 export const ARTICLE_MODULES: Readonly<Record<Locale, () => Promise<ArticleModule>>> = {
-  chs: () => import('../../i18n/knowledge/chs/index.js'),
-  cht: () => import('../../i18n/knowledge/cht/index.js'),
-  eng: () => import('../../i18n/knowledge/eng/index.js'),
-  ger: () => import('../../i18n/knowledge/ger/index.js'),
-  ita: () => import('../../i18n/knowledge/ita/index.js'),
-  pol: () => import('../../i18n/knowledge/pol/index.js'),
-  rus: () => import('../../i18n/knowledge/rus/index.js'),
+  chs: () => import('@open-northland/i18n/knowledge/chs/index'),
+  cht: () => import('@open-northland/i18n/knowledge/cht/index'),
+  eng: () => import('@open-northland/i18n/knowledge/eng/index'),
+  ger: () => import('@open-northland/i18n/knowledge/ger/index'),
+  ita: () => import('@open-northland/i18n/knowledge/ita/index'),
+  pol: () => import('@open-northland/i18n/knowledge/pol/index'),
+  rus: () => import('@open-northland/i18n/knowledge/rus/index'),
 };
 
 const pending = new Map<Locale, Promise<LoadedArticles | null>>();

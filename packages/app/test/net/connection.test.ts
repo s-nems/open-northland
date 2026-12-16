@@ -1,9 +1,9 @@
+import { messages } from '@open-northland/i18n';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { RelayRefusal } from '@open-northland/net-client';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { packSnapshotDelta } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { messages } from '../../src/i18n/index.js';
 import { type NetWorldPort, NetworkConnection } from '../../src/net/connection.js';
 import type { FromNetWorker, RelayFacts, ToNetWorker } from '../../src/session/worker/net-protocol.js';
 import type { SessionPort } from '../../src/session/worker/port.js';

@@ -1,4 +1,6 @@
 import type { ScriptMusic } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import type { Camera, ElevationField } from '@open-northland/render';
 import { halfCellToScreen } from '@open-northland/render';
 import type {
@@ -11,11 +13,9 @@ import type {
   WorldSnapshot,
 } from '@open-northland/sim';
 import { nodeOfPosition, TICKS_PER_SECOND } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import { createInfoRows, goalProgressRows, type MissionInfoRow } from '../../game/map/info-lines.js';
 import { positionOf, standingEntity } from '../../game/snapshot/index.js';
 import type { HighlightOverlay, ScreenBox } from '../../hud/highlights.js';
-import { messages } from '../../i18n/index.js';
 import { createLastAnswerCache, type SessionHost } from '../../session/index.js';
 import type { GameToolPanelHandle } from '../game-tool-panel.js';
 import { entityAnchor } from '../projections/entity-anchor.js';

@@ -5,11 +5,11 @@ import {
   type Replaced,
   type SentenceContext,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { element, write } from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import type { MapNames } from '../../../reading/names.js';

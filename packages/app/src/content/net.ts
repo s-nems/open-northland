@@ -1,5 +1,5 @@
+import { diag } from '@open-northland/platform/log';
 import { loadAtlasSource, type TextureSource } from '@open-northland/render';
-import { diag } from '../diag/log.js';
 import { type ContentFetch, contentFetch } from './url.js';
 
 /**

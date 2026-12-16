@@ -1,8 +1,8 @@
 import { type SceneTerrain, terrainWorldBounds } from '@open-northland/render';
+import { isFieldKey } from '@open-northland/ui/hotkeys';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
+import { displayViewOf, startWorldZoomFor } from '@open-northland/ui/layout/ui-scale';
 import type { Application } from 'pixi.js';
-import { isFieldKey } from '../../hud/hotkeys.js';
-import { DEFAULT_KEY_BINDINGS } from '../../hud/keybindings.js';
-import { displayViewOf, startWorldZoomFor } from '../../hud/ui-scale.js';
 import {
   type CameraController,
   cameraCenteredOnTile,

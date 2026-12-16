@@ -91,7 +91,7 @@ ipcRenderer.on(EDITOR_AGENT_CHANGED_CHANNEL, (_event, status: EditorAgentStatus)
   for (const listener of agentListeners) listener(status);
 });
 
-// The shape `packages/app/src/platform/desktop-bridge.ts` declares as `window.desktop`.
+// The shape `packages/platform/src/desktop-bridge.ts` declares as `window.desktop`.
 contextBridge.exposeInMainWorld('desktop', {
   fullscreen: {
     isActive: (): boolean => active,

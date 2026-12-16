@@ -1,5 +1,5 @@
+import { formatSearch } from '@open-northland/platform/url-params';
 import { mapIdParam, subMapIdParam, withSubMapParam } from '../../../game/match/session-url.js';
-import { formatSearch } from '../../../platform/url-params.js';
 import { type SavedWorld, SCENE_TOKEN_PREFIX, worldTokenOf } from './world-names.js';
 
 /** The world token a launch search selects, as {@link worldTokenOf} names a save header's world. */

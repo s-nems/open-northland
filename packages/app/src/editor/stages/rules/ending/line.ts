@@ -13,12 +13,12 @@ import {
   type SentenceContext,
   setEnding,
 } from '@open-northland/editor/rules';
+import { countText, formatMessage } from '@open-northland/i18n';
 import { type FolderId, listedForMultiplayer, type ScriptDocument } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import type { DropdownChoice } from '@open-northland/ui/parts/dropdown';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { ToastActions } from '../../../controls/toast.js';

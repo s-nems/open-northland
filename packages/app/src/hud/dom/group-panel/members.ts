@@ -1,9 +1,10 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { FIGURE, GLYPH } from '@open-northland/ui/icons';
+import { element, onPress, setClass, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
+import { createFigureOverlay } from '@open-northland/ui/parts/figure-overlay';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { type GroupMemberModel, MEAD_GOOD_ID } from '../../details-panel/model/index.js';
 import type { FigureSlot } from '../../figures/live-figures.js';
-import { FIGURE, GLYPH } from '../icons.js';
-import { element, onPress, setClass, setStyleVar, setTip } from '../parts/dom.js';
-import { createFigureOverlay } from '../parts/figure-overlay.js';
 import {
   createFigureWell,
   type FigureWell,
@@ -11,8 +12,7 @@ import {
   markDrawnWells,
   showInWell,
   type WellFigureFit,
-} from '../parts/figure-well.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
+} from '../figure-well.js';
 
 /** A roster well (foundation.css `.on-roster__well`, 32 x 46 design px) shows its person a little larger
  *  than a crew seat, feet above the two bars on its floor; a vehicle fits itself to its double-width well. */

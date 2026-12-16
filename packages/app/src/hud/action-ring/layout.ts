@@ -1,5 +1,5 @@
-import { contains, type Rect } from '../geometry.js';
-import { MIN_UI_SCALE } from '../ui-scale.js';
+import { contains, type Rect } from '@open-northland/ui/layout/geometry';
+import { MIN_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
 import type { ActionCommand } from './commands.js';
 
 /**

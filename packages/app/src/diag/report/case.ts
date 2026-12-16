@@ -18,8 +18,8 @@ import {
   type ReportPart,
   type ReportUpload,
 } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { randomReportId } from '../capture/report-id.js';
-import { diag } from '../log.js';
 import type { AttachmentOffers } from './attachments.js';
 import { LIGHT_REPORT_BUDGET_BYTES, REPORT_EXTRAS_BYTES } from './budget.js';
 import { type CommandSlice, commandsAttachment, type ReportDraft } from './build.js';

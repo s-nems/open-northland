@@ -1,5 +1,5 @@
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { element } from '../../../../hud/dom/parts/dom.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { element } from '@open-northland/ui/parts/dom';
 import type { RecipeId } from './view.js';
 
 /** The glyphs of each recipe's picture: what the recipe is about, and what it brings about. */

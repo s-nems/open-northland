@@ -1,19 +1,20 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { GameSession } from '@open-northland/lockstep';
 import { verifyInitialSave } from '@open-northland/net-client';
 import { MAX_LOADING_PROGRESS, type ServerMessage, type SignalNode } from '@open-northland/net-protocol';
+import { diag } from '@open-northland/platform/log';
+import { menuSearch } from '@open-northland/platform/url-params';
 import { serializeSaveGame } from '@open-northland/sim';
 import { errorText } from '../../diag/error-text.js';
 import {
   answeredWithin,
   currentDiagGameSession,
-  diag,
   REPORT_ANSWER_TIMEOUT_MS,
   setDiagGameSession,
 } from '../../diag/index.js';
 import { reportProblem } from '../../diag/report/problem.js';
 import type { NetPanelSource } from '../../hud/network/model.js';
 import { desyncNotice } from '../../hud/network/text.js';
-import { formatMessage, messages } from '../../i18n/index.js';
 import { swapToEntry } from '../../launch.js';
 import type { NetWorldPort, RelayedWorldHosting } from '../../net/connection.js';
 import type { NetworkHandover } from '../../net/handover.js';
@@ -25,7 +26,6 @@ import {
   worldFailureTitle,
 } from '../../net/relay-reason.js';
 import { networkSaveSession } from '../../net/save-session.js';
-import { menuSearch } from '../../platform/url-params.js';
 import type { LinkReport } from '../../session/worker/net-protocol.js';
 import { dismissBootProgress } from '../../view/boot/progress.js';
 import type { NetSignalSource } from '../../view/map-ping/pings.js';

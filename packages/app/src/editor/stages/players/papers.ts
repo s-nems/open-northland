@@ -6,12 +6,12 @@ import {
   scriptEdit,
   setPaperHouseType,
 } from '@open-northland/editor/players';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { Paper, PaperKind, ScriptDocument } from '@open-northland/map-format';
 import { PAPER_SLOTS, PLACING_PAPER_KINDS } from '@open-northland/sim';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { listHead } from '../../units/list.js';

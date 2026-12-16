@@ -1,4 +1,5 @@
 import { type Camera, tileToScreen } from '@open-northland/render';
+import { MIN_UI_SCALE, START_WORLD_ZOOM_PER_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   cameraCenteredOnTile,
@@ -329,5 +330,11 @@ describe('integerZoomLevels', () => {
     expect(stepZoomLevel(levels, 1, -1)).toBe(0.5);
     expect(stepZoomLevel(levels, 0.5, -1)).toBe(0.5);
     expect(stepZoomLevel(levels, MAX_ZOOM, 1)).toBe(MAX_ZOOM);
+  });
+});
+
+describe('startWorldZoomFor', () => {
+  it('stays above the camera zoom-out floor at the smallest HUD scale', () => {
+    expect(START_WORLD_ZOOM_PER_UI_SCALE * MIN_UI_SCALE).toBeGreaterThanOrEqual(MIN_ZOOM);
   });
 });

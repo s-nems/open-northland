@@ -1,4 +1,4 @@
-import { diag } from '../diag/log.js';
+import { diag } from '@open-northland/platform/log';
 
 /** Distinct keys a cache keeps before it forgets those no read asked for since the previous tick. */
 const DEFAULT_CAPACITY = 256;

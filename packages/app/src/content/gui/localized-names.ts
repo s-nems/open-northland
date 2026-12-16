@@ -1,4 +1,4 @@
-import { currentLocale, type Locale } from '../../i18n/index.js';
+import { currentLocale, type Locale } from '@open-northland/i18n';
 
 /**
  * The localized spellings of the personal names, by pool then the raw name the pool gives a settler.

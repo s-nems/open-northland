@@ -10,8 +10,8 @@ import {
 import { groundKindAt } from '@open-northland/editor/objects';
 import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { ShipChoice } from '../../../reading/choices.js';

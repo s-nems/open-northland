@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import { playerStep, scriptEdit, setTeam, teamChange, teamOf } from '@open-northland/editor/players';
-import { element, setTip } from '../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, setTip } from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import type { PlayersContext } from './context.js';

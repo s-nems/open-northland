@@ -1,5 +1,5 @@
+import { messages } from '@open-northland/i18n';
 import type { Paper } from '@open-northland/sim';
-import { messages } from '../../i18n/index.js';
 import type { PlacementStrip } from '../dom/placement-strip.js';
 import type { PanelContext } from './context.js';
 import type { HeldMode } from './input.js';

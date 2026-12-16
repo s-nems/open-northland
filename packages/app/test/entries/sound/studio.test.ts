@@ -12,11 +12,11 @@ import {
   zeroLanes,
 } from '@open-northland/audio';
 import type { SoundBank } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BURST } from '../../../src/entries/sound/controls.js';
 import { buildSoundGalleryModel } from '../../../src/entries/sound/model.js';
 import { createSoundStudio, type GalleryAudio, runStudioClock } from '../../../src/entries/sound/studio.js';
-import { messages } from '../../../src/i18n/index.js';
 
 /**
  * The gallery's wiring to the driver, over a fake that records what it is asked to play: each row

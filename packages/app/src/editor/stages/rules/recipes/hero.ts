@@ -1,9 +1,9 @@
 import { isFigure } from '@open-northland/editor/objects';
 import { type GroupChoice, groupMembers } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { type Group, type GroupId, idNumber, type Unit, type UnitId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { createNote } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
 import { unitAt } from '../../../rule-lines/map-picks.js';

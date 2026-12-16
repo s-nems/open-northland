@@ -1,11 +1,11 @@
 import { moveRule, type PacedEdit, type ScriptEdit, setRepeat, setRule } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { Label, type Rule, type RuleId, type ScriptDocument } from '@open-northland/map-format';
-import { button, element, setDisabled, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import { button, element, setDisabled, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
+import { createSwitch } from '@open-northland/ui/parts/switch';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';
 import { MOVE_ARROWS } from '../../../shell/glyphs.js';
 import { DUPLICATE_KEYS } from '../list/keys.js';

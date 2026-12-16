@@ -1,5 +1,5 @@
+import { bcp47Tag, compareLabels } from '@open-northland/i18n';
 import type { PlayerFlag } from '@open-northland/net-protocol';
-import { bcp47Tag, compareLabels } from '../../../../i18n/index.js';
 import { node } from '../../dom.js';
 
 // The flag-icons package (MIT); each image is its own file, fetched when a flag is first shown.

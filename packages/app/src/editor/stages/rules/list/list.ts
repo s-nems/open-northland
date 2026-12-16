@@ -1,4 +1,5 @@
 import type { DropPlace, RuleCategory } from '@open-northland/editor/rules';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/map-format';
 import {
   element,
@@ -6,9 +7,8 @@ import {
   setAttribute,
   setChildren,
   setStyleVar,
-} from '../../../../hud/dom/parts/dom.js';
+} from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { revealRange } from '../../../controls/scroll.js';
 import type { RuleRowView } from '../../../reading/reading.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';

@@ -1,6 +1,7 @@
 import type { UiCue } from '@open-northland/audio';
 import type { Camera } from '@open-northland/render';
 import type { PlayerCommand } from '@open-northland/sim';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BUILDING_HEADQUARTERS,
@@ -9,7 +10,6 @@ import {
 } from '../../../../src/catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import type { ActionOrderId } from '../../../../src/hud/action-ring/index.js';
-import { DEFAULT_KEY_BINDINGS } from '../../../../src/hud/keybindings.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';
 import {

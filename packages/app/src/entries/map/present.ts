@@ -1,4 +1,5 @@
 import { mapLobbySlots } from '@open-northland/data';
+import { currentLocale, messages } from '@open-northland/i18n';
 import {
   DEFAULT_DAY_NIGHT_MODE,
   DEFAULT_WEATHER_MODE,
@@ -14,8 +15,10 @@ import {
   type PageSources,
   recordingIds,
 } from '@open-northland/map-format';
+import { formatSearch, tintParam } from '@open-northland/platform/url-params';
 import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
+import { displayViewOf, startWorldZoomFor } from '@open-northland/ui/layout/ui-scale';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
 import { soundScenery } from '../../content/audio/scenery.js';
 import { groundMaterials } from '../../content/map/ground.js';
@@ -40,10 +43,7 @@ import { seatNameMap } from '../../game/match/seat-names.js';
 import { sessionSearch, withSubMapParam } from '../../game/match/session-url.js';
 import { harvestablePlacementOrdinals } from '../../game/sandbox/index.js';
 import { rulesReadoutSource } from '../../hud/match-rules/model.js';
-import { displayViewOf, startWorldZoomFor } from '../../hud/ui-scale.js';
-import { currentLocale, messages } from '../../i18n/index.js';
 import { swapToEntry } from '../../launch.js';
-import { formatSearch, tintParam } from '../../platform/url-params.js';
 import { ambientWeatherFor } from '../../view/ambient-weather.js';
 import { cameraCenteredOnTile, createCameraController } from '../../view/camera/index.js';
 import { mapCenterParam, mapZoomParam } from '../../view/camera/map-params.js';

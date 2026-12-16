@@ -1,13 +1,18 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH, STOCK_TAB_GLYPHS } from '@open-northland/ui/icons';
+import { stockAmount } from '@open-northland/ui/parts/amount';
+import { createCategoryTabs } from '@open-northland/ui/parts/category-tabs';
+import { element, removeAttribute, setAttribute, setClass, setHidden } from '@open-northland/ui/parts/dom';
+import { meterFill } from '@open-northland/ui/parts/meter-row';
+import { createSection } from '@open-northland/ui/parts/section';
+import {
+  keptRanking,
+  OVERVIEW_TAB,
+  stockStripGlyphs,
+  stockTabRows,
+} from '@open-northland/ui/parts/stock-browser';
 import type { BuildingPanelModel, StockRow } from '../../details-panel/model/index.js';
 import { stockTabLabels } from '../../good-categories.js';
-import { GLYPH, STOCK_TAB_GLYPHS } from '../icons.js';
-import { stockAmount } from '../parts/amount.js';
-import { createCategoryTabs } from '../parts/category-tabs.js';
-import { element, removeAttribute, setAttribute, setClass, setHidden } from '../parts/dom.js';
-import { meterFill } from '../parts/meter-row.js';
-import { createSection } from '../parts/section.js';
-import { keptRanking, OVERVIEW_TAB, stockStripGlyphs, stockTabRows } from '../parts/stock-browser.js';
 import type { BuildingPanelDeps } from './actions.js';
 import { createGoodLine, type GoodLine, syncLines, withEffect } from './good-line.js';
 import { createMinimumRow, type MinimumGood } from './minimum.js';

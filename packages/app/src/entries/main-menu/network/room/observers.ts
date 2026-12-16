@@ -1,5 +1,5 @@
+import { messages } from '@open-northland/i18n';
 import type { PlayerFlag, RoomView } from '@open-northland/net-protocol';
-import { messages } from '../../../../i18n/index.js';
 import { node } from '../../dom.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { banMemberControl } from './ban-member.js';

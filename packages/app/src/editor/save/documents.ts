@@ -13,11 +13,11 @@ import {
   type MapDocuments,
   validateMap,
 } from '@open-northland/map-format';
+import { diag } from '@open-northland/platform/log';
 import { readMapFiles } from '../../content/map/documents.js';
 import { assetFileSuffix, mapFilePath } from '../../content/map-source/files.js';
 import { readBodyCapped } from '../../content/net.js';
 import type { ContentFetch } from '../../content/url.js';
-import { diag } from '../../diag/index.js';
 import { documentsKey } from './documents-key.js';
 
 /** A map's documents as its store serves them with the files of the assets it lists by id and the

@@ -1,4 +1,4 @@
-import { currentLocale, installNameOverlay } from '../../../i18n/index.js';
+import { currentLocale, installNameOverlay } from '@open-northland/i18n';
 import type { KnowledgeView } from './context.js';
 
 /** Knowledge with no game running, and the game's names of its objects, which it shows them by. */
@@ -23,7 +23,7 @@ export async function loadStandaloneKnowledge(wanted: () => boolean): Promise<St
     import('./view.js'),
     import('./art.js'),
     import('../good-art.js'),
-    import('../foundation.css'),
+    import('@open-northland/ui/foundation.css'),
   ]);
   const locale = currentLocale();
   const [content, ir, help, strings, before] = await Promise.all([

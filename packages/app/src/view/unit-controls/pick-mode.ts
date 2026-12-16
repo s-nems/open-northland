@@ -1,5 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import { type BuildingType, type ContentSet, lastByTypeId, withPlayedPosts } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import type { TargetFlashTone, TargetMark } from '@open-northland/render';
 import {
   type Entity,
@@ -10,7 +11,6 @@ import {
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import { ownerPlayerOf } from '../../game/snapshot/index.js';
 import { clampTile, nodeBounds, pickTopAt, type Tile } from '../picking.js';
 import { memoBySnapshot } from '../projections/index.js';

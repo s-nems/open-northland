@@ -1,13 +1,17 @@
+import { messages } from '@open-northland/i18n';
 import {
   PIXEL_ART_SCALERS,
   type PixelArtScaler,
   SELECTION_STYLES,
   type SelectionStyle,
 } from '@open-northland/render';
-import { dropdownControl } from '../../hud/dom/parts/dropdown.js';
+import {
+  UI_SCALE_FACTOR_MAX,
+  UI_SCALE_FACTOR_MIN,
+  UI_SCALE_FACTOR_STEP,
+} from '@open-northland/ui/layout/ui-scale';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { MINIMAP_FRAME_IMAGES, MINIMAP_FRAMES, type MinimapFrame } from '../../hud/minimap/frames.js';
-import { UI_SCALE_FACTOR_MAX, UI_SCALE_FACTOR_MIN, UI_SCALE_FACTOR_STEP } from '../../hud/ui-scale.js';
-import { messages } from '../../i18n/index.js';
 import { teamColourStrengthControl } from '../accessibility/team-colour-control.js';
 import { cursorConfineAvailable } from '../platform/cursor-confine.js';
 import { segControl, settingRow, settingsHeading, sliderControl, togglePill } from './controls.js';

@@ -1,4 +1,4 @@
-import { messages } from '../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 import { CURSOR_SIZES, CURSOR_THEMES, type CursorTheme } from '../cursors/model.js';
 import { cursorImage } from '../cursors/theme.js';
 import { segControl, settingRow, settingsHeading } from './controls.js';

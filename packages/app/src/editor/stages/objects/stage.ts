@@ -15,13 +15,13 @@ import {
 } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
+import { formatMessage } from '@open-northland/i18n';
 import type { GroundTable, GroupId, RuleId, TextId, UnitId } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { element, setHidden, setTip } from '../../../hud/dom/parts/dom.js';
-import { pictureSlot } from '../../../hud/dom/static-picture.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { element, setHidden, setTip } from '@open-northland/ui/parts/dom';
+import { pictureSlot } from '@open-northland/ui/static-picture';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import { createBrushRows } from '../../controls/tool-card/brush-rows.js';
@@ -96,7 +96,7 @@ import { listenStageKeys, type PlaceMode, type ToolId } from './tools/keys.js';
 import { createModeStrip } from './tools/mode-strip.js';
 import { createToolRow } from './tools/tool-row.js';
 import './objects.css';
-import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 
 /** The brush of „Barwa” as the stage opens: one object, as it colours things, not ground. An editor
  *  design value. */

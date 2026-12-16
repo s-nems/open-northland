@@ -1,5 +1,6 @@
 import type { AssetId } from '@open-northland/data';
-import { GLYPH } from '../../../../hud/dom/icons.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -8,9 +9,8 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { formatMessage } from '../../../../i18n/index.js';
+} from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { createFlash } from '../../../controls/flash.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { UPLOAD_ACCEPT } from './tab.js';

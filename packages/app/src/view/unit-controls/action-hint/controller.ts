@@ -1,5 +1,5 @@
 import type { WorldSnapshot } from '@open-northland/sim';
-import type { ModifierState } from '../../../hud/keybindings.js';
+import type { ModifierState } from '@open-northland/ui/keybindings';
 import type { HintLabel, HintLine } from './label.js';
 
 export interface ActionHintOptions {

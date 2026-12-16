@@ -1,5 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
+import { bcp47Tag, compareLabels, currentLocale, type Locale } from '@open-northland/i18n';
 import type { SessionClock } from '@open-northland/lockstep';
 import type { Camera, ElevationField, MapViewTarget, SpriteSheet } from '@open-northland/render';
 import {
@@ -10,6 +11,7 @@ import {
   type PlayerCommand,
   systems,
 } from '@open-northland/sim';
+import type { KeyBindings } from '@open-northland/ui/keybindings';
 import type { Application } from 'pixi.js';
 import { buildingLabel } from '../content/labels.js';
 import type { MissionBriefingAnswer, MissionReader } from '../game/map/mission-brief.js';
@@ -24,7 +26,6 @@ import type {
   MissionBookTranslation,
 } from '../hud/dom/mission-book/index.js';
 import type { HudControls } from '../hud/highlights.js';
-import type { KeyBindings } from '../hud/keybindings.js';
 import type { NetPanelSource } from '../hud/network/model.js';
 import { CATALOGUE_KINDS, type MenuBuildingEntry } from '../hud/tool-panel/building-menu.js';
 import type { GameSpeedChangeCause, GameSpeedStateSpec } from '../hud/tool-panel/game-speed.js';
@@ -55,7 +56,6 @@ import type {
 } from '../hud/tool-panel/placement.js';
 import type { ResidentsSeam } from '../hud/tool-panel/residents/seam.js';
 import type { ClientPoint } from '../hud/tool-panel/wall-demolish.js';
-import { bcp47Tag, compareLabels, currentLocale, type Locale } from '../i18n/index.js';
 import type { PresentationPack } from '../presentation/pack.js';
 import type { SessionHost } from '../session/index.js';
 import { screenScale } from './camera/index.js';

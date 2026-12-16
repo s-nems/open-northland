@@ -1,7 +1,7 @@
 import { type Language, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import type { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../i18n/index.js';
 import { teamSwatch } from '../../view/accessibility/team-colour.js';
 import { INK, LIGHT } from '../layers/map-label.js';
 import { rgbChannels } from '../layers/rgb.js';

@@ -21,6 +21,7 @@ import {
   type TextScriptEdit,
   type ThingLine,
 } from '@open-northland/editor/rules';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
   type GroundTable,
   idNumber,
@@ -30,9 +31,8 @@ import {
   type ScriptDocument,
   type TextId,
 } from '@open-northland/map-format';
-import { element, setHidden, setStyleVar, write } from '../../../hud/dom/parts/dom.js';
+import { element, setHidden, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';

@@ -1,4 +1,4 @@
-import { element } from '../../../../hud/dom/parts/dom.js';
+import { element } from '@open-northland/ui/parts/dom';
 import { LEFT_BUTTON, LEFT_HELD, MIDDLE_BUTTON, MIDDLE_HELD } from '../../../controls/pointer-buttons.js';
 import { escapeCancels } from './escape.js';
 

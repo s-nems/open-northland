@@ -1,4 +1,4 @@
-import { type Messages, messages } from '../../i18n/index.js';
+import { type Messages, messages } from '@open-northland/i18n';
 import type { MenuSettings } from '../settings/store.js';
 
 /** The stored settings a map reads only as it starts; every other one reaches a running game at once. */

@@ -1,6 +1,6 @@
 import type { DropPlace } from '@open-northland/editor/rules';
 import type { FolderId, RuleId } from '@open-northland/map-format';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 import { LEFT_BUTTON, RIGHT_HELD } from '../../../../controls/pointer-buttons.js';
 import { edgeScrollStep, planeScale } from '../../../../controls/scroll.js';
 import { ESCAPE_KEY } from '../../../../shell/keys.js';

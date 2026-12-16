@@ -1,6 +1,6 @@
 import type { LanguageRemoval } from '@open-northland/editor/texts';
+import { countText, formatMessage } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 

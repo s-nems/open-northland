@@ -8,6 +8,7 @@ import {
   type SentenceContext,
   sentenceText,
 } from '@open-northland/editor/rules';
+import { messages } from '@open-northland/i18n';
 import {
   type AiCondition,
   type ComputerSeat,
@@ -16,7 +17,6 @@ import {
   idNumber,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import { messages } from '../../i18n/index.js';
 
 /** How the sentences of `plan`, a computer seat's plan of `script`, name its conditions, the script's
  *  signals and the game's orders. */

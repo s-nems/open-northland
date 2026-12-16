@@ -1,5 +1,6 @@
 import type { GameSession, SessionDriver } from '@open-northland/lockstep';
 import { decodeSnapshot } from '@open-northland/net-client';
+import { diag } from '@open-northland/platform/log';
 import {
   cloneEvents,
   MS_PER_TICK,
@@ -9,7 +10,6 @@ import {
   serializeSaveGame,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { diag } from '../../diag/log.js';
 import { diagCadenceAt } from '../../diag/session.js';
 import { profiledInstrument, SystemProfile } from '../../diag/system-profile.js';
 import type { BuiltWorld } from '../../game/world/setup.js';

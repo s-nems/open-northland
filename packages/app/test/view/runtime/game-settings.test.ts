@@ -1,6 +1,6 @@
 import { DEFAULT_VOLUMES, type MixerVolumes } from '@open-northland/audio';
+import { uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { describe, expect, it, vi } from 'vitest';
-import { uiScaleFor } from '../../../src/hud/ui-scale.js';
 import { enhancementsOf } from '../../../src/view/graphics/enhancements.js';
 import { createGameHudScaleCoordinator } from '../../../src/view/runtime/game-hud-scale.js';
 import {

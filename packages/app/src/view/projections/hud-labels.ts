@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { HudLabels } from '@open-northland/render';
-import { formatMessage, messages } from '../../i18n/index.js';
 
 /** Bridge the app locale catalog into render's pure HUD layout, which names a seat by its slot id. */
 export function hudLabels(): HudLabels {

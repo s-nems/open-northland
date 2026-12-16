@@ -1,6 +1,5 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import type { BuildingOrdersModel, BuildingPanelModel } from '../../details-panel/model/index.js';
-import { GLYPH } from '../icons.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -12,8 +11,9 @@ import {
   setStyleVar,
   setTip,
   write,
-} from '../parts/dom.js';
-import { meterFill, meterTone } from '../parts/meter-row.js';
+} from '@open-northland/ui/parts/dom';
+import { meterFill, meterTone } from '@open-northland/ui/parts/meter-row';
+import type { BuildingOrdersModel, BuildingPanelModel } from '../../details-panel/model/index.js';
 import type { BuildingPanelDeps } from './actions.js';
 import { createUpgradeLevels } from './upgrade-levels.js';
 

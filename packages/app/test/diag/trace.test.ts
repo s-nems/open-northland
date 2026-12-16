@@ -1,7 +1,7 @@
+import { DiagLog } from '@open-northland/platform/log';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   buildDiagnosticsBundle,
-  DiagLog,
   recordedTraceEvents,
   recordTraceEvent,
   startTraceRecording,

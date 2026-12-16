@@ -8,9 +8,9 @@ import {
   type PlaceKind,
   type ScriptEdit,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { Group, ScriptDocument, Unit, UnitId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import type { Tile } from '../../view/picking.js';
 import type { NodeGrid } from '../layers/range.js';
 import type { PlaceMark } from '../marks/layer.js';

@@ -7,6 +7,7 @@ import {
   type TributeOpening,
   tributeLines,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import {
   type Folder,
   type FolderId,
@@ -15,9 +16,8 @@ import {
   type ScriptDocument,
   type TributeId,
 } from '@open-northland/map-format';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import type { TributeGoodChoice } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { askWords, tributeAsks } from '../../../reading/tribute-asks.js';

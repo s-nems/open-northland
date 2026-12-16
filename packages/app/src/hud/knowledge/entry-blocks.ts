@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
 import { VIKING } from '../../catalog/buildings.js';
 import {
@@ -7,7 +8,6 @@ import {
   JOB_SOLDIER_UNARMED,
   JOB_WOMAN,
 } from '../../catalog/jobs.js';
-import { messages } from '../../i18n/index.js';
 import { buildingHitpoints } from './base.js';
 import { rawCost, recipesOf } from './chains.js';
 import { combatTargets, isCatapult, isNamedHeroWeapon, landed, shownWeapons, weaponsOf } from './combat.js';

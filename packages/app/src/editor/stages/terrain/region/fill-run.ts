@@ -1,8 +1,8 @@
 import type { FillRun } from '@open-northland/editor/terrain';
-import { diag } from '../../../../diag/index.js';
-import { button, element, write } from '../../../../hud/dom/parts/dom.js';
+import { formatMessage } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 

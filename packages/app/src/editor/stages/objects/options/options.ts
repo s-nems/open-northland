@@ -6,6 +6,7 @@ import {
   HERD_SIZE,
   SHOAL_FISH,
 } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import {
   button,
   element,
@@ -15,10 +16,9 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
-import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+} from '@open-northland/ui/parts/dom';
+import { type DropdownEntry, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { noteLine } from '../../../controls/note.js';

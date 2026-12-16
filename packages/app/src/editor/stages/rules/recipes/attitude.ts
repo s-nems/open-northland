@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { attitudeChange, endsByLastStanding } from '@open-northland/editor/rules';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { choiceField, type RecipeContext, switchField } from './fields/form.js';

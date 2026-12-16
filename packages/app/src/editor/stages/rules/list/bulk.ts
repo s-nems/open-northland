@@ -1,8 +1,8 @@
+import { formatMessage } from '@open-northland/i18n';
 import type { FolderId } from '@open-northland/map-format';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, isDisabled, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, isDisabled, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
 import type { ReplaceKind } from './replace-dialog.js';
 

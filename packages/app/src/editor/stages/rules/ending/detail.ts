@@ -8,9 +8,9 @@ import {
   endsByLastStanding,
   slotPick,
 } from '@open-northland/editor/rules';
+import { countText, formatMessage } from '@open-northland/i18n';
 import type { FolderId } from '@open-northland/map-format';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { countText, formatMessage } from '../../../../i18n/index.js';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { type Control, field, numberControl, selectControl } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';

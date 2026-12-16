@@ -1,8 +1,8 @@
 import { EQUIP_MISC_PLACES } from '@open-northland/data';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { ArmingChoice } from '../../../reading/choices.js';
 import type { FormControl, RecipeContext } from './fields/form.js';

@@ -1,6 +1,6 @@
 import { type ContentSet, contentFingerprint, jsonFingerprint } from '@open-northland/data';
 import { type LobbyCompatibility, PROTOCOL_VERSION } from '@open-northland/net-protocol';
-import { CLIENT_BUILD, GAME_VERSION } from '../build-version.js';
+import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { mapFetch } from './map-source/sources.js';
 import { loadRealContent, mergeRealContent } from './real-content.js';
 import {

@@ -1,5 +1,5 @@
 import { type ContextFactory, webAudioContextFactory } from '@open-northland/audio';
-import { type DiagLog, diag } from './log.js';
+import { type DiagLog, diag } from '@open-northland/platform/log';
 
 /** Creating an audio context opens the output device synchronously, which has blocked the main thread
  *  for seconds on some Windows machines. A creation this slow is logged, so a freeze report names it

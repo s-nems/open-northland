@@ -1,3 +1,4 @@
+import { setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { refusalText } from '../../../src/content/map/refusal-text.js';
@@ -8,7 +9,6 @@ import {
   type VerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
-import { setActiveLocale } from '../../../src/i18n/index.js';
 
 /** The editor fixture's main map as a room holds it, its script edited by `script`. */
 function roomCopy(script: (value: Record<string, unknown>) => unknown = (value) => value) {

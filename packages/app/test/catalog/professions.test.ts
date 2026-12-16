@@ -1,3 +1,4 @@
+import { professionLabel } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { JOB_CIVILIST, JOB_SOLDIER, JOB_SOLDIER_SWORD } from '../../src/catalog/jobs.js';
 import {
@@ -7,7 +8,6 @@ import {
   professionDefForJob,
 } from '../../src/catalog/professions.js';
 import { sandboxContent } from '../../src/game/sandbox/index.js';
-import { professionLabel } from '../../src/i18n/index.js';
 
 describe('profession catalog + i18n', () => {
   it('offers every profession as a job that setJob can actually assign (no dead picker rows)', () => {

@@ -1,6 +1,6 @@
-import { element, write } from '../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../hud/dom/parts/dropdown.js';
-import { type GoodIconPainter, goodIconMarkup } from '../../hud/dom/parts/good-slot.js';
+import { element, write } from '@open-northland/ui/parts/dom';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { KEY_ATTRIBUTE } from '../controls/control-key.js';
 import { createNote } from '../controls/note.js';
 

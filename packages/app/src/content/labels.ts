@@ -1,7 +1,7 @@
 import type { ChestKind, ContentSet } from '@open-northland/data';
+import { currentLocale, goodName, messages, tribeName } from '@open-northland/i18n';
 import { localizedBuildingName } from '../catalog/building-i18n.js';
 import { vikingBuildingByTypeId } from '../catalog/buildings.js';
-import { currentLocale, goodName, messages, tribeName } from '../i18n/index.js';
 import type { UiString } from './gui/gfx.js';
 import { contentLookups } from './lookups.js';
 

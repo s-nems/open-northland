@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { MatchRank } from '@open-northland/sim';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -8,7 +9,6 @@ import {
   type MatchResultOverlay,
 } from '../../../src/hud/dom/match-result.js';
 import { createLinkLostScreen } from '../../../src/hud/dom/network/link-lost-screen.js';
-import { formatMessage, messages } from '../../../src/i18n/index.js';
 
 const overlays: MatchResultOverlay[] = [];
 afterEach(() => {

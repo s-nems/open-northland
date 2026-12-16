@@ -1,4 +1,8 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, write } from '@open-northland/ui/parts/dom';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import {
   TRADE_SLOT_A,
   TRADE_SLOT_B,
@@ -7,12 +11,8 @@ import {
 } from '../../details-panel/model/index.js';
 import type { BuildingHoverModel } from '../../hover-card/model.js';
 import type { HoverCard } from '../hover-card.js';
-import { element, write } from '../parts/dom.js';
-import type { GoodIconPainter } from '../parts/good-slot.js';
-import { attachTipLayer, type TipChip } from '../parts/tip-layer.js';
 import { type ClientRect, closePortraitHole, cutPortraitHole } from '../portrait-hole.js';
 import type { SettlerPanelActions } from '../settler-panel/actions.js';
-import { centralWindowPlacer, createHudWindow } from '../window.js';
 import { createTradeCommands } from './commands.js';
 import { createHouseColumn, type HouseColumn } from './house-column.js';
 import { windowRoute } from './model.js';

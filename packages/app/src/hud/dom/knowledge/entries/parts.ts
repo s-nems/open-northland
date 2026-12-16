@@ -1,4 +1,6 @@
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { button, element, setStyleVar, write } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { shownJobName, weaponName } from '../../../knowledge/entry-blocks.js';
 import { amountText, statusText } from '../../../knowledge/entry-format.js';
 import { treeHolds } from '../../../knowledge/lanes.js';
@@ -10,8 +12,6 @@ import type {
   KnowledgeStatus,
   KnowledgeWeapon,
 } from '../../../knowledge/model.js';
-import { button, element, setStyleVar, write } from '../../parts/dom.js';
-import { goodIconMarkup } from '../../parts/good-slot.js';
 import type { KnowledgeContext } from '../context.js';
 
 const LINK_ICON_PX = 22;

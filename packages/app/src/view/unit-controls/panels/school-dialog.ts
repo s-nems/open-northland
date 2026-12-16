@@ -1,5 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
+import { compareLabels, formatMessage, messages } from '@open-northland/i18n';
 import {
   type Entity,
   entityById,
@@ -9,6 +10,7 @@ import {
   type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import { professionDefForJob, professionGoods } from '../../../catalog/professions.js';
 import {
   buildingTypeOf,
@@ -24,8 +26,6 @@ import {
 import { technologyLabel } from '../../../game/technology.js';
 import type { CameraGestures } from '../../../hud/camera-gestures.js';
 import { createChoiceWindow } from '../../../hud/dom/choice-window.js';
-import type { GoodIconPainter } from '../../../hud/dom/parts/good-slot.js';
-import { compareLabels, formatMessage, messages } from '../../../i18n/index.js';
 import { orderRecipients } from '../action-ring/menu-state.js';
 import { enqueueUnitSelection } from '../orders/group.js';
 import type { TechnologyStatusRead } from '../types.js';

@@ -1,10 +1,10 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { isFigure, type OwnedUnit } from '@open-northland/editor/objects';
 import { groupOf } from '@open-northland/editor/players';
+import { formatMessage } from '@open-northland/i18n';
 import { type GroupId, idNumber } from '@open-northland/map-format';
-import { button, write } from '../../../../hud/dom/parts/dom.js';
+import { button, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { shownMapText } from '../../../shell/map-text.js';

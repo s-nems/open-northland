@@ -1,4 +1,5 @@
 import { jobCanPray } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { indoorHouseOf } from '@open-northland/render';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import { givenNameOf, isRenamable, settlerName } from '../../../game/character-names/index.js';
@@ -19,7 +20,6 @@ import {
   stanceModeOf,
 } from '../../../game/snapshot/index.js';
 import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import type { PanelBar } from './bars.js';
 import {
   type Comp,

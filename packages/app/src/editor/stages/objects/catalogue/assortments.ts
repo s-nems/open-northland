@@ -9,8 +9,8 @@ import {
   type SectionPart,
   SHOAL_FISH,
 } from '@open-northland/editor/objects';
+import { compareLabels, formatMessage, type PluralForms } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { compareLabels, formatMessage, type PluralForms } from '../../../../i18n/index.js';
 import { textWords } from '../../../controls/search-words.js';
 import { placeWords } from './catalogue.js';
 import type { LandscapeEntry, SearchWords } from './entries.js';

@@ -8,7 +8,7 @@ import {
   type MapFileSuffix,
   type ShapeCache,
 } from '@open-northland/map-format';
-import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
+import { CLIENT_BUILD, DATA_PACK } from '@open-northland/platform/build-version';
 import {
   INSTALLED_MAP_RECORD_VERSION,
   type InstalledMapRecord,

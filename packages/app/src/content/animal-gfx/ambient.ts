@@ -1,7 +1,7 @@
 import { contentJoins, type TerrainEntities } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { type ElevationField, halfCellToScreen, type MapObjectSprite } from '@open-northland/render';
 import { AMBIENT_LOOK_BY_TRIBE } from '../../catalog/animal-roster.js';
-import { diag } from '../../diag/index.js';
 import { GFX_ANIM_MODE_LOOP } from '../ir/joins.js';
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';

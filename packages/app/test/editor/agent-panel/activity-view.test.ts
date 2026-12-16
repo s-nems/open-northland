@@ -1,3 +1,4 @@
+import { bcp47Tag } from '@open-northland/i18n';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AgentCallOutcome, AgentCallRow } from '../../../src/editor/agent/activity.js';
 import {
@@ -7,7 +8,6 @@ import {
   rollbackQuestion,
 } from '../../../src/editor/agent-panel/activity-view.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { bcp47Tag } from '../../../src/i18n/index.js';
 
 const TAG = bcp47Tag('pol');
 /** 12:04:31 on a day, in the runner's time zone, as the page's clock gives it. */

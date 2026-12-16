@@ -1,5 +1,6 @@
 import { NEUTRAL_TINT, TINT_NEUTRAL_CHANNEL } from '@open-northland/data';
 import type { DayNightMode } from '@open-northland/lockstep';
+import { diag } from '@open-northland/platform/log';
 import {
   type CellBox,
   gradeLuma,
@@ -9,7 +10,6 @@ import {
   shownGrade,
 } from '@open-northland/render/data';
 import type { SimEvent } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import type { SessionHost } from '../../session/index.js';
 import {
   cycleStepAtTick,

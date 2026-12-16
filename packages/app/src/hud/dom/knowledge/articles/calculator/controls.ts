@@ -1,4 +1,6 @@
-import { formatMessage, messages } from '../../../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, setStyleVar, write } from '@open-northland/ui/parts/dom';
+import { type DropdownEntry, type DropdownHandle, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import {
   ARMOUR_IDS,
   type ArmourId,
@@ -14,8 +16,6 @@ import {
 } from '../../../../knowledge/combat.js';
 import { durationText, formatFactNumber } from '../../../../knowledge/facts/reader.js';
 import type { KnowledgeWeapon } from '../../../../knowledge/model.js';
-import { element, setStyleVar, write } from '../../../parts/dom.js';
-import { type DropdownEntry, type DropdownHandle, dropdownControl } from '../../../parts/dropdown.js';
 import type { KnowledgeContext } from '../../context.js';
 
 export const SECONDS_DIGITS = 1;

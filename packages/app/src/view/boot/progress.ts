@@ -1,6 +1,6 @@
+import { messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import { markBootCard } from '../../diag/capture/context.js';
-import { diag } from '../../diag/log.js';
-import { messages } from '../../i18n/index.js';
 import { nextPaint } from '../next-paint.js';
 import { readStoredSettings } from '../settings/store.js';
 import { BACKDROP_STILLS, lastShownStill, randomStill, rememberStill } from './backdrop-stills.js';

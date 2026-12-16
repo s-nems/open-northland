@@ -1,4 +1,4 @@
-import { clientToCanvas } from '../../hud/geometry.js';
+import { clientToCanvas } from '@open-northland/ui/layout/geometry';
 
 /** Each watched canvas's last measured box, with the backing size it was measured at: the renderer sets
  *  both at once, so a new backing size reads the box again before the resize observer reports it. The

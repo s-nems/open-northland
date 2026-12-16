@@ -1,7 +1,7 @@
 import { type LaneCounts, type SoundStatsView, STAT_LANES, zeroLanes } from '@open-northland/audio';
+import { formatMessage, sceneStageLabels } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
 import type { Command, PlayerCommand } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
-import { formatMessage, sceneStageLabels } from '../../i18n/index.js';
 import type { SceneStage, StageAction } from '../../scenes/types.js';
 import type { SessionHost } from '../../session/index.js';
 import { type CameraController, cameraCenteredOnTile } from '../../view/camera/index.js';

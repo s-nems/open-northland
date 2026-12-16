@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { RelayReason, ServerMessage } from '@open-northland/net-protocol';
-import { formatMessage, messages } from '../../i18n/index.js';
 import { relayReasonText } from '../../net/relay-reason.js';
 
 /** The relay ends a room with an error followed by left, while keeping the connection usable. */

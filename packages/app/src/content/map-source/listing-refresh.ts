@@ -1,5 +1,5 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
+import { CLIENT_BUILD, DATA_PACK } from '@open-northland/platform/build-version';
 import type { ContentFetch } from '../url.js';
 import type { InstalledMapRecord } from './installed.js';
 import type { ListingCache } from './relist.js';

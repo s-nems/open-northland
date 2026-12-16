@@ -1,7 +1,7 @@
 import type { Bounds, SlotLine, SlotPick } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import { BUILDING_TRAITS, bitOfName, nameOfBit, storedIn } from '@open-northland/map-format';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { element, write } from '@open-northland/ui/parts/dom';
 import type { PlaceMark } from '../../../marks/layer.js';
 import type { SlotEditing } from '../../../rule-lines/editing.js';
 import { typedValue } from '../../../rule-lines/inputs.js';

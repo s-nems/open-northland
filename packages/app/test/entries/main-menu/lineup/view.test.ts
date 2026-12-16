@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
+import { setActiveLocale } from '@open-northland/i18n';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mapLineup, seatStanceReader } from '../../../../src/entries/main-menu/lineup/model.js';
 import { lineupLabel, lineupRoster, relationLine } from '../../../../src/entries/main-menu/lineup/view.js';
-import { setActiveLocale } from '../../../../src/i18n/index.js';
 
 function seat(player: number, claimable = true): MapsIndexPlayerSlot {
   return {

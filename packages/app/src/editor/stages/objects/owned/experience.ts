@@ -1,9 +1,9 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { type ExperienceTrack, type OwnedUnit, setExperience } from '@open-northland/editor/objects';
+import { formatMessage } from '@open-northland/i18n';
 import { CATAPULT_TRACK, FIGHT_TRACK, type ScriptDocument } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { createStepper } from '../../../controls/stepper.js';
 import type { ExperienceTrackChoice, PlayerChoices } from '../../../units/choices.js';

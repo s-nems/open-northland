@@ -1,11 +1,11 @@
+import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
 import type { ObserverSeatEntry } from '../../../game/match/observer-seats.js';
 import { seatNumber, withComputerLevel, withSeatNick } from '../../../game/match/seat-names.js';
 import { PLAYERS_SIGHT, type ViewerSeat, type WatchTarget } from '../../../game/viewer-seat.js';
-import { messages } from '../../../i18n/index.js';
 import { teamSwatchHex } from '../../../view/accessibility/team-colour.js';
-import { type KeyBindings, keyDisplayLabel } from '../../keybindings.js';
 import { watchActionOf } from '../../spectator-keys.js';
-import { GLYPH } from '../icons.js';
 
 export interface ObserverPickerDeps {
   readonly enabled?: () => boolean;

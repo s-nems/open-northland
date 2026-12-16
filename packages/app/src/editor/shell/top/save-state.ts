@@ -1,9 +1,9 @@
 import type { CopyStamp } from '@open-northland/editor/io';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import { localizedMapText } from '../../../content/map/strings.js';
-import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import {
   type AskingDialog,
   type DialogActions,

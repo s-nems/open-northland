@@ -1,6 +1,6 @@
 import type { HypertextBook } from '@open-northland/data';
-import { formatMessage, messages, pluralForm } from '../../../i18n/index.js';
-import { escapeHtml } from '../parts/dom.js';
+import { formatMessage, messages, pluralForm } from '@open-northland/i18n';
+import { escapeHtml } from '@open-northland/ui/parts/dom';
 import { roman } from './markup.js';
 import { type BookPage, displayTitle, openingWords, pageSegments } from './page-segments.js';
 

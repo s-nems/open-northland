@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { withComputerLevel, withSeatNick } from '../../../../src/game/match/seat-names.js';
 import { PLAYERS_SIGHT, switchableViewerSeat, type WatchTarget } from '../../../../src/game/viewer-seat.js';
 import { createObserverPicker } from '../../../../src/hud/dom/system/observer-picker.js';
-import { DEFAULT_KEY_BINDINGS } from '../../../../src/hud/keybindings.js';
-import { messages } from '../../../../src/i18n/index.js';
 
 afterEach(() => {
   document.body.replaceChildren();

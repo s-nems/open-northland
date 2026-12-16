@@ -1,4 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
+import { formatMessage, type Messages } from '@open-northland/i18n';
 import {
   type components,
   type EntitySnapshot,
@@ -9,7 +10,6 @@ import {
 } from '@open-northland/sim';
 import { technologyName } from '../../game/technology.js';
 import type { AdminAiTable } from '../../hud/dom/admin-panel/model.js';
-import { formatMessage, type Messages } from '../../i18n/index.js';
 
 /** What an operation aims at: a place, a named building or trade, or a unit the content does not name. */
 export type OperationAim =

@@ -1,6 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { type Simulation, systems, type TerrainMap } from '@open-northland/sim';
-import { diag } from '../../diag/index.js';
 import { MAP_TRIBES, type SeatTribeRemap, seatedPlacements } from '../match/seat-tribes.js';
 import { resolveWorldContent, type WorldContentOptions } from '../sandbox/index.js';
 import { authoredCatalogExtras } from './authored-catalog.js';

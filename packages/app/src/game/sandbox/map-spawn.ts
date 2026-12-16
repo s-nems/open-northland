@@ -1,4 +1,5 @@
 import type { ContentSet, TerrainObjects } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { type Entity, type ResourceNodeSpec, type Simulation, systems } from '@open-northland/sim';
 import { GATHERERS, type GathererSpec } from '../../catalog/ids/index.js';
 import type { ContentIr } from '../../content/ir/rows.js';
@@ -11,7 +12,6 @@ import {
   mapGroundGoodsSpawns,
   mapResourceSpawns,
 } from '../../content/map/resources.js';
-import { diag } from '../../diag/index.js';
 import { resourceSpecFor } from './place/index.js';
 
 /** A decoded-map object whose good sits outside this set stays render-only decor. */

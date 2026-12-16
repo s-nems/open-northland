@@ -1,10 +1,10 @@
+import { messages } from '@open-northland/i18n';
 import {
   CUSTOM_RULE_NAMES,
   type CustomSessionRules,
   type ResourceYieldFactor,
 } from '@open-northland/lockstep';
 import { fogModeName, LOBBY_FOG_MODES } from '../../../game/fog.js';
-import { messages } from '../../../i18n/index.js';
 import { type GameRules, gameRuleControls } from '../lobby-controls/rules.js';
 import { type LobbyOptions, lobbyRules } from './model.js';
 

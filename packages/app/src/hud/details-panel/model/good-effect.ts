@@ -1,5 +1,5 @@
 import type { EquipClass } from '@open-northland/data';
-import { currentLocale, formatMessage, type Locale, messages } from '../../../i18n/index.js';
+import { currentLocale, formatMessage, type Locale, messages } from '@open-northland/i18n';
 
 const WHOLE_PCT = 100;
 

@@ -1,7 +1,7 @@
 import { lineGlyph, SHELL_GLYPH } from '../../shell/glyphs.js';
 import type { ToolId } from './tools.js';
 
-/** The Terrain tools' line glyphs, in the stroke style of the HUD's `GLYPH` set (`hud/dom/icons.ts`). */
+/** The Terrain tools' line glyphs, in the stroke style of the HUD's `GLYPH` set (`icons.ts` in `@open-northland/ui`). */
 export const TOOL_GLYPH: Readonly<Record<ToolId, string>> = {
   pointer: SHELL_GLYPH.pointer,
   /* A brush laid over a patch of ground. */

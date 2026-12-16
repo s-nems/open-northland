@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
+import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
 import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
-import { formatMessage, formatNumber, messages } from '../../../../src/i18n/index.js';
 import {
   NO_RULE_PRESETS,
   RULE_PRESETS_VERSION,

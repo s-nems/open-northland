@@ -1,8 +1,8 @@
+import { formatMessage, messages } from '@open-northland/i18n';
+import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
+import { createHudWindow } from '@open-northland/ui/window';
 import { isReportDialog } from '../../../diag/report/dialog.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { KICK_COUNTDOWN_MS, type NetLinkLoss } from '../../network/model.js';
-import { createHudPlane, type HudPlane } from '../root.js';
-import { createHudWindow } from '../window.js';
 
 const MS_PER_SECOND = 1000;
 

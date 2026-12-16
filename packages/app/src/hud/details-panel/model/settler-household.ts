@@ -1,3 +1,4 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
 import { JOB_CIVILIST, JOB_IDLE, JOB_SCOUT } from '../../../catalog/jobs.js';
 import { settlerName } from '../../../game/character-names/index.js';
@@ -19,7 +20,6 @@ import {
   workFlagOf,
   workplaceOf,
 } from '../../../game/snapshot/index.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { buildingTitle, type UnitPanelModelContext } from './context.js';
 import type { SettlerPlace } from './settler-work.js';
 

@@ -1,9 +1,9 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { createSection } from '@open-northland/ui/parts/section';
+import { createSegmented, type SegmentedOption } from '@open-northland/ui/parts/segmented';
+import { createSwitch } from '@open-northland/ui/parts/switch';
 import { UNLIMITED_GAME_SPEED } from '../../tool-panel/game-speed.js';
-import { element, setHidden, write } from '../parts/dom.js';
-import { createSection } from '../parts/section.js';
-import { createSegmented, type SegmentedOption } from '../parts/segmented.js';
-import { createSwitch } from '../parts/switch.js';
 import type { AdminPanelHandlers, AdminPanelSpec, AdminWorldState, FogMapKey } from './model.js';
 
 const FOG_MAPS: readonly FogMapKey[] = ['off', 'classic', 'recon'];

@@ -1,3 +1,4 @@
+import { formatMessage } from '@open-northland/i18n';
 import {
   BUILDING_COST_FACTORS,
   CHILD_FOOD_CHOICES,
@@ -24,7 +25,6 @@ import {
   type WeatherMode,
   WORK_SLOWDOWN_FACTORS,
 } from '@open-northland/lockstep';
-import { formatMessage } from '../../../i18n/index.js';
 import {
   PRESET_RULE_NAMES,
   type PresetRules,

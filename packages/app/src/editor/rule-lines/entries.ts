@@ -32,6 +32,7 @@ import {
   type SlotPick,
   sentenceText,
 } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import {
   type ActionLine,
   type ConditionLine,
@@ -43,7 +44,6 @@ import {
   UNTAGGED_GROUPS,
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage } from '../../i18n/index.js';
 import { type ContentChoice, type ContentChoices, repeatedNames } from '../reading/choices.js';
 import { shownLabel } from '../reading/names.js';
 import type { RuleReading } from '../reading/reading.js';

@@ -1,11 +1,11 @@
-import { GLYPH } from '../../hud/dom/icons.js';
-import type { HudPlane } from '../../hud/dom/root.js';
-import { createSystemConfirm } from '../../hud/dom/system/confirm.js';
+import { messages } from '@open-northland/i18n';
+import { createSystemConfirm } from '@open-northland/ui/confirm';
+import { GLYPH } from '@open-northland/ui/icons';
+import type { HudPlane } from '@open-northland/ui/root';
+import { createHudWindow } from '@open-northland/ui/window';
 import { createSystemModal } from '../../hud/dom/system/modal.js';
 import { createSystemSettings } from '../../hud/dom/system/settings.js';
-import { createHudWindow } from '../../hud/dom/window.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { messages } from '../../i18n/index.js';
 import type { SettingsPageStore, SettingsSubset } from '../../view/settings/page.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 

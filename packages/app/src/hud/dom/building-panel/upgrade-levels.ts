@@ -1,5 +1,4 @@
-import { formatMessage, messages } from '../../../i18n/index.js';
-import type { BuildingPanelModel, UpgradeLevelModel } from '../../details-panel/model/index.js';
+import { formatMessage, messages } from '@open-northland/i18n';
 import {
   button,
   element,
@@ -9,7 +8,8 @@ import {
   setHidden,
   setTip,
   write,
-} from '../parts/dom.js';
+} from '@open-northland/ui/parts/dom';
+import type { BuildingPanelModel, UpgradeLevelModel } from '../../details-panel/model/index.js';
 import type { BuildingPanelActions } from './actions.js';
 
 /** The Upgrade tile in its grid place, and the level rail hung over it. */

@@ -25,6 +25,7 @@ import {
   validateMap,
 } from '@open-northland/map-format';
 import { readMapZip } from '@open-northland/map-import/map-zip';
+import { desktopMapStoreOver } from '@open-northland/platform/desktop-bridge';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
@@ -43,7 +44,6 @@ import { openMapForEditing } from '../../../src/editor/save/open.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
 import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
 import { desktopMapVersionStore } from '../../../src/editor/versions/desktop.js';
-import { desktopMapStoreOver } from '../../../src/platform/desktop-bridge.js';
 import { libraryClientOver } from '../library/support.js';
 import {
   COPY_ID,

@@ -1,5 +1,5 @@
-import { element, setClass, setStyleVar, setTip, write } from '../parts/dom.js';
-import { type GoodIconPainter, goodIconMarkup } from '../parts/good-slot.js';
+import { element, setClass, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 
 /** Design px of a good's icon in its well (foundation.css `.on-good-well`), and of an ingredient's. */
 const LINE_ICON_PX = 18;

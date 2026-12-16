@@ -1,5 +1,5 @@
-import { type KeyBindings, type KeybindingAction, keyDisplayLabel } from '../../hud/keybindings.js';
-import { currentLocale, formatMessage, type Locale, messages } from '../../i18n/index.js';
+import { currentLocale, formatMessage, type Locale, messages } from '@open-northland/i18n';
+import { type KeyBindings, type KeybindingAction, keyDisplayLabel } from '@open-northland/ui/keybindings';
 
 export type LoadingTipId = keyof ReturnType<typeof messages>['loadingTips']['tips'];
 

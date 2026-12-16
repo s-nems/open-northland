@@ -1,5 +1,5 @@
+import { diag } from '@open-northland/platform/log';
 import { MirrorTruth, type SnapshotDelta, type SnapshotMirror } from '@open-northland/sim';
-import { diag } from '../../diag/log.js';
 
 /**
  * The `debug=diag` proof that the mirror the runtime draws from is the worker's world: after every

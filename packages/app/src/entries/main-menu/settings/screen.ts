@@ -1,5 +1,5 @@
-import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
-import { messages } from '../../../i18n/index.js';
+import { messages } from '@open-northland/i18n';
+import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import {
   createSettingsPage,
   type SettingsMemory,

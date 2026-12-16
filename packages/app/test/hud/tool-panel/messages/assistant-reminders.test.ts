@@ -1,3 +1,4 @@
+import { en } from '@open-northland/i18n/en';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { type AssistantGrantId, GRANT_IDS } from '../../../../src/game/assistant-grant-ids.js';
@@ -12,7 +13,6 @@ import { type MessageNaming, MessageRaiser } from '../../../../src/hud/tool-pane
 import { NoteRetirement } from '../../../../src/hud/tool-panel/messages/retire.js';
 import { composeMessageText } from '../../../../src/hud/tool-panel/messages/text.js';
 import type { IdleReason } from '../../../../src/hud/tool-panel/messages/types.js';
-import { en } from '../../../../src/i18n/en.js';
 
 const EXTRACTOR = 7;
 const TICK = 50;

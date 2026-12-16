@@ -1,6 +1,6 @@
+import { formatMessage, type Messages } from '@open-northland/i18n';
 import { components, entitiesWith, fx, systems, type WorldSnapshot } from '@open-northland/sim';
 import type { AdminAiSeat, AdminAiTable } from '../../hud/dom/admin-panel/model.js';
-import { formatMessage, type Messages } from '../../i18n/index.js';
 import {
   type AiScriptInputs,
   intelTables,

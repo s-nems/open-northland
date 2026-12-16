@@ -1,3 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import type { LocalImportProgress, PreparedLocalImport } from '../../../content/local-import/convert.js';
 import { pickDesktopMap } from '../../../content/local-import/desktop.js';
 import { watchFileDrops } from '../../../content/local-import/drop.js';
@@ -12,8 +14,6 @@ import { originalInput } from '../../../content/local-import/original-input.js';
 import { localFilePicker } from '../../../content/local-import/picker.js';
 import { loadMapConversionView } from '../../../content/local-import/view.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
-import { desktopMaps } from '../../../platform/desktop-bridge.js';
 import { node } from '../dom.js';
 import { menuHudScale } from '../hud-scale.js';
 import { importMenu } from './import-menu.js';

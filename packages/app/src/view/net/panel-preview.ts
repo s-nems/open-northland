@@ -1,3 +1,4 @@
+import { tribeName } from '@open-northland/i18n';
 import type { SessionDriver } from '@open-northland/lockstep';
 import { type ResponsivenessState, TICKS_PER_SECOND } from '@open-northland/net-protocol';
 import { VIKING } from '../../catalog/buildings.js';
@@ -15,7 +16,6 @@ import {
   type SpeedSample,
 } from '../../hud/network/model.js';
 import { desyncNotice } from '../../hud/network/text.js';
-import { tribeName } from '../../i18n/index.js';
 
 /** The scripted states of the network panel's design preview, in the order it cycles through them. */
 export const NET_PREVIEW_STATES = [

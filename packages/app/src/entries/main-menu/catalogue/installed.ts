@@ -1,4 +1,6 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import {
   convertedFor,
   type InstalledMapRecord,
@@ -6,8 +8,6 @@ import {
 } from '../../../content/map-source/installed.js';
 import { listedIn, mapItem } from '../../../content/map-source/listing.js';
 import { listedRefusal, RUNNING_CONTENT } from '../../../content/map-source/sources.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
-import { desktopMaps } from '../../../platform/desktop-bridge.js';
 import { draftEntry, editorEntry } from '../../../view/address/editor-address.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';

@@ -1,7 +1,7 @@
+import { currentLocale, formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { ComputerDifficulty } from '@open-northland/lockstep';
 import { localizedMapText } from '../../../content/map/strings.js';
 import type { MapSelectItem } from '../../../content/map-source/listing.js';
-import { currentLocale, formatMessage, messages, tribeName } from '../../../i18n/index.js';
 import { colorChip, colorPalette } from '../lobby-controls/color.js';
 import { difficultyControl } from '../lobby-controls/difficulty.js';
 import { seatRow } from '../lobby-controls/seat.js';

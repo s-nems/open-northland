@@ -1,7 +1,7 @@
+import { formatMessage, messages, professionLabel } from '@open-northland/i18n';
 import { GOOD_GOLD, GOOD_IRON } from '../../../catalog/ids/economy/goods.js';
 import { JOB_CARRIER, JOB_COLLECTOR, JOB_SCOUT } from '../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../catalog/professions.js';
-import { formatMessage, messages, professionLabel } from '../../../i18n/index.js';
 import type { TradePick } from './rows.js';
 
 /** The trades anyone may take, which a search for who could take them would list whole. */

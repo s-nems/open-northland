@@ -1,10 +1,10 @@
+import { bcp47Tag, currentLocale, mapTextLanguage } from '@open-northland/i18n';
 import { loweringRowsOf } from '@open-northland/map-format';
+import { desktopMapsPort } from '@open-northland/platform/desktop-bridge';
 import { loadIr } from '../../content/ir/load.js';
 import type { LocalMapInput } from '../../content/local-import/input.js';
 import { mapContentNamesOf } from '../../content/map/content-names.js';
 import { loadEditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, currentLocale, mapTextLanguage } from '../../i18n/index.js';
-import { desktopMapsPort } from '../../platform/desktop-bridge.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { listedTitles } from '../save/copy-name.js';
 import { copyStamp } from '../save/open.js';

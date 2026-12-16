@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+
+import { messages } from '@open-northland/i18n';
 import { beforeEach, expect, it } from 'vitest';
-import { messages } from '../../../../src/i18n/index.js';
 import { MapChangedSinceSave } from '../../../../src/view/runtime/save-load/map-rules.js';
 import { haltOnFailedRestore } from '../../../../src/view/runtime/world/halt.js';
 

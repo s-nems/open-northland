@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { Campaign } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCampaigns } from '../../../../src/campaign/catalog.js';
 import {
@@ -10,7 +11,6 @@ import {
 } from '../../../../src/campaign/progress.js';
 import { campaignTabBody } from '../../../../src/entries/main-menu/campaign/screen.js';
 import type { MountedScreen } from '../../../../src/entries/main-menu/model.js';
-import { messages } from '../../../../src/i18n/index.js';
 import { campaignFixture } from '../../../support/campaign.js';
 
 const INDEX_VERSION = 3;

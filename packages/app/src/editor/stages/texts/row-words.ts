@@ -7,10 +7,10 @@ import {
   OFFERED_NAME_CHARS,
   type TextWords,
 } from '@open-northland/editor/texts';
+import { countText, formatMessage } from '@open-northland/i18n';
 import { MAX_TEXT_CHARS } from '@open-northland/map-format';
-import { foldText } from '../../../hud/dom/parts/name-search.js';
+import { foldText } from '@open-northland/ui/parts/name-search';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { countText, formatMessage } from '../../../i18n/index.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { filteredRows, holdsLines, type RowWhere, type TableFilter, type TextRow } from './rows.js';

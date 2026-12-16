@@ -1,7 +1,7 @@
 import { REPORT_ID } from '@open-northland/data';
-import type { DesktopFault } from '../../platform/desktop-faults.js';
+import type { DesktopFault } from '@open-northland/platform/desktop-faults';
+import { diag } from '@open-northland/platform/log';
 import { errorText } from '../error-text.js';
-import { diag } from '../log.js';
 import { reportProblem } from '../report/problem.js';
 import { type CaptureContext, contextRoute, drawnInSoftware } from './context.js';
 import {

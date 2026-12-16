@@ -1,5 +1,5 @@
 import type { CatalogueText } from '@open-northland/editor/model';
-import { bcp47Tag, formatMessage, type Locale, pluralForm } from '../index.js';
+import { bcp47Tag, formatMessage, type Locale, pluralForm } from '@open-northland/i18n';
 import type { EditorMessages } from './eng/index.js';
 
 export type { EditorMessages } from './eng/index.js';

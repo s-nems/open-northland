@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { messages } from '@open-northland/i18n';
+import { TIP_ATTRIBUTE } from '@open-northland/ui/parts/dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { BuildingPanelModel } from '../../../../src/hud/details-panel/model/index.js';
 import type { BuildingPanelDeps } from '../../../../src/hud/dom/building-panel/actions.js';
@@ -10,8 +12,6 @@ import {
   orderViews,
 } from '../../../../src/hud/dom/building-panel/portrait.js';
 import { warmBuildingModel } from '../../../../src/hud/dom/building-panel/warm-model.js';
-import { TIP_ATTRIBUTE } from '../../../../src/hud/dom/parts/dom.js';
-import { messages } from '../../../../src/i18n/index.js';
 
 const BUILDING = 7;
 

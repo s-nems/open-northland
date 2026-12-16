@@ -31,10 +31,10 @@ import {
   turnedEntry,
   withoutKeptTurn,
 } from '@open-northland/editor/terrain';
+import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createSelectInput } from '../../../brush/select-input.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';

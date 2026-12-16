@@ -1,4 +1,4 @@
-import { formatMessage } from '../../i18n/index.js';
+import { formatMessage } from '@open-northland/i18n';
 import { LABEL_PAD_X_PX, LABEL_PAD_Y_PX } from './map-label.js';
 
 /** The kinds of thing „Podpisy” writes at, from the one it keeps longest in a crowd. */

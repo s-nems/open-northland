@@ -1,9 +1,9 @@
+import { messages } from '@open-northland/i18n';
 import { compatibilityIssues } from '@open-northland/net-protocol';
 import { loadIr } from '../../../content/ir/load.js';
 import { loadLobbyCompatibility } from '../../../content/lobby-identity.js';
 import { loadRoomMapDocuments, lowerVerifiedMapScript } from '../../../content/transfer/index.js';
 import { assertMapRoomSeats } from '../../../game/match/session-roster.js';
-import { messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
 import type { NetworkConnection } from '../../../net/connection.js';
 import { stageNetworkHandover } from '../../../net/handover.js';

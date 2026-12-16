@@ -1,3 +1,4 @@
+import { messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
@@ -7,7 +8,6 @@ import {
   laneCaption,
   laneName,
 } from '../../../src/hud/knowledge/lanes.js';
-import { messages } from '../../../src/i18n/index.js';
 import { knowledgeContent } from '../../support/knowledge-content.js';
 
 const lane = (id: LaneId) => {

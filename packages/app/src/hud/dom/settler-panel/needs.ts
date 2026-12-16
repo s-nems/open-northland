@@ -1,11 +1,11 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { NeedKind } from '@open-northland/sim';
+import { element } from '@open-northland/ui/parts/dom';
+import { createMeterRow, type MeterRow } from '@open-northland/ui/parts/meter-row';
+import { createSection } from '@open-northland/ui/parts/section';
 import type { UiString } from '../../../content/gui/gfx.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
 import { actionLabel } from '../../action-ring/labels.js';
 import type { PanelBar, SettlerPanelModel } from '../../details-panel/model/index.js';
-import { element } from '../parts/dom.js';
-import { createMeterRow, type MeterRow } from '../parts/meter-row.js';
-import { createSection } from '../parts/section.js';
 import type { SettlerPanelDeps } from './actions.js';
 
 /** The action ring's order for each need, which a press on its bar gives. */

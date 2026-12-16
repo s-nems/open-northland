@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data';
 import { isFigure } from '@open-northland/editor/objects';
 import { playerStep, setStock, startEdit, unitsStart } from '@open-northland/editor/players';
+import { formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
-import { button, element, write } from '../../../hud/dom/parts/dom.js';
-import { formatMessage } from '../../../i18n/index.js';
+import { button, element, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { countedLabel, listHead } from '../../units/list.js';

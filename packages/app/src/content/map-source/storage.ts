@@ -1,6 +1,6 @@
 import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/map-format';
-import type { DesktopMapStore } from '../../platform/desktop-bridge.js';
-import { completed, openDb } from '../../platform/idb.js';
+import type { DesktopMapStore } from '@open-northland/platform/desktop-bridge';
+import { completed, openDb } from '@open-northland/platform/idb';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';
 import { storedLocalInput } from '../local-import/input.js';
 import { localSourceRecord } from '../local-import/source.js';

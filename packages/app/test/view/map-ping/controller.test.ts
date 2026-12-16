@@ -1,6 +1,6 @@
 import { SIGNAL_BURST, SIGNAL_REFILL_MS } from '@open-northland/net-protocol';
+import type { MousePress } from '@open-northland/ui/keybindings';
 import { describe, expect, it } from 'vitest';
-import type { MousePress } from '../../../src/hud/keybindings.js';
 import { createMapPingController } from '../../../src/view/map-ping/controller.js';
 import type { Tile } from '../../../src/view/picking.js';
 

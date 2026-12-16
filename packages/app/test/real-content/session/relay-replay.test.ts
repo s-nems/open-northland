@@ -10,6 +10,7 @@ import {
 } from '@open-northland/lockstep';
 import type { RoomSeatSetup } from '@open-northland/net-protocol';
 import { Relay } from '@open-northland/net-server';
+import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { exportSaveGame, playerCommand, type Simulation, serializeSaveGame } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { HeadlessClient } from '../../../../net-server/test/support/headless-client.js';
@@ -19,7 +20,6 @@ import {
   VirtualClock,
   VirtualNetwork,
 } from '../../../../net-server/test/support/virtual-network.js';
-import { CLIENT_BUILD, GAME_VERSION } from '../../../src/build-version.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { contentLobbyFingerprint } from '../../../src/content/lobby-identity.js';
 import { authoredVacantMode, vacantOffers } from '../../../src/entries/main-menu/lobby/roster-state.js';

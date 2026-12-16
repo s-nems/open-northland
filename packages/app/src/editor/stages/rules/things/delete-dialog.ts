@@ -1,6 +1,6 @@
 import type { NamingLine } from '@open-northland/editor/rules';
+import { countText, type PluralForms } from '@open-northland/i18n';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, type PluralForms } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import { DELETE_DIALOG_WIDTH, dialogList } from '../list/delete-dialog.js';

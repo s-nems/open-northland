@@ -1,14 +1,14 @@
 import type { UiCue } from '@open-northland/audio';
 import type { NeedKind } from '@open-northland/sim';
+import type { KeybindingAction } from '@open-northland/ui/keybindings';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import type { TipChip } from '@open-northland/ui/parts/tip-layer';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { EquipSlotRef } from '../../details-panel/model/index.js';
 import type { HudControls } from '../../highlights.js';
 import type { BuildingHoverModel } from '../../hover-card/model.js';
-import type { KeybindingAction } from '../../keybindings.js';
 import type { ResidentRow } from '../../tool-panel/residents/rows.js';
 import type { HoverCard } from '../hover-card.js';
-import type { GoodIconPainter } from '../parts/good-slot.js';
-import type { TipChip } from '../parts/tip-layer.js';
 import type { OrdersPress } from '../selection-panel.js';
 import type { TradeWindow } from '../trade-window/window.js';
 

@@ -44,10 +44,10 @@ import {
   offsetNode,
 } from '@open-northland/editor/players';
 import type { SentenceNames } from '@open-northland/editor/rules';
+import { compareLabels, tribeName } from '@open-northland/i18n';
 import { stockSlotsForType, systems } from '@open-northland/sim';
 import { PROFESSIONS } from '../../catalog/professions.js';
 import { heroFigures } from '../../content/settler-gfx/hero-figures.js';
-import { compareLabels, tribeName } from '../../i18n/index.js';
 
 /** A content name the editor offers: its slug and its name in the shown language, with the slug as a
  *  detail where another record of the list has the same name. */

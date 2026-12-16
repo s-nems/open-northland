@@ -1,6 +1,6 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { type Entity, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { formatMessage, messages } from '../../../src/i18n/index.js';
 import { readSeatWork, workTables } from '../../../src/view/admin-debug/ai-work.js';
 
 const msgs = messages();

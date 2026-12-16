@@ -1,5 +1,5 @@
+import { formatMessage, messages } from '@open-northland/i18n';
 import { hexNeighboursOf } from '@open-northland/sim';
-import { formatMessage, messages } from '../../../../../i18n/index.js';
 import type { KnowledgeContext } from '../../context.js';
 import { dot, drawing, FIGURE_WIDTH, line, number, shape, text } from './svg.js';
 

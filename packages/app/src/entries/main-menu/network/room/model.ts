@@ -1,4 +1,5 @@
 import { isCivilizationTribe } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import type { SavedSessionMetadata } from '@open-northland/lockstep';
 import {
   compatibilityIssues,
@@ -8,7 +9,6 @@ import {
 } from '@open-northland/net-protocol';
 import { mapVersionText } from '../../../../content/map/version-text.js';
 import type { MapSelectItem } from '../../../../content/map-source/listing.js';
-import { messages } from '../../../../i18n/index.js';
 
 export function roomPermissions(room: RoomView, nick: string, connected: boolean) {
   const self = room.members.find((member) => member.nick === nick);

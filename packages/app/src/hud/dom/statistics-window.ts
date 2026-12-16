@@ -1,11 +1,11 @@
+import { compareLabels, messages } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
 import { IDLE_JOB } from '@open-northland/sim';
-import { compareLabels, messages } from '../../i18n/index.js';
+import { element, write } from '@open-northland/ui/parts/dom';
+import { createLedger, type Ledger } from '@open-northland/ui/parts/ledger';
+import { createSection } from '@open-northland/ui/parts/section';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
-import { element, write } from './parts/dom.js';
-import { createLedger, type Ledger } from './parts/ledger.js';
-import { createSection } from './parts/section.js';
-import { centralWindowPlacer, createHudWindow } from './window.js';
 
 /** Design px: one name and one figure a row. */
 const STATISTICS_WINDOW_W = 360;

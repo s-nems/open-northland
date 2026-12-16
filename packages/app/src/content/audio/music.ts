@@ -5,7 +5,7 @@ import {
   parseMusicManifest,
 } from '@open-northland/audio';
 import { OWN_MUSIC_NAMES, type OwnMapMusic } from '@open-northland/data';
-import { diag } from '../../diag/index.js';
+import { diag } from '@open-northland/platform/log';
 import { type ContentFetch, contentFetch } from '../url.js';
 
 /**

@@ -1,4 +1,4 @@
-import { setDisabled, setHidden } from '../../hud/dom/parts/dom.js';
+import { setDisabled, setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { createNote } from '../controls/note.js';

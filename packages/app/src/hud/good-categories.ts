@@ -1,4 +1,4 @@
-import { messages } from '../i18n/index.js';
+import { messages } from '@open-northland/i18n';
 
 /**
  * The good→stock-category grouping and the category names, shared by every HUD window that groups goods

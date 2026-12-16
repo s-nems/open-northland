@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
+
+import { setDisabled, setTip } from '@open-northland/ui/parts/dom';
+import { TIP_DELAY_MS } from '@open-northland/ui/parts/tip-layer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type DialogActions,
   openEditorDialog,
   openEditorDialogs,
 } from '../../../src/editor/controls/dialog.js';
-import { setDisabled, setTip } from '../../../src/hud/dom/parts/dom.js';
-import { TIP_DELAY_MS } from '../../../src/hud/dom/parts/tip-layer.js';
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
