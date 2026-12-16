@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { HOUSE_BEHAVIOUR, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -6,6 +6,7 @@ import {
   Owner,
   Position,
   SettlerProgress,
+  setHouseBehaviour,
   setMissionBehaviour,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
@@ -63,6 +64,20 @@ function meleeUnits(sim: Simulation, striker: Entity): number {
 /** `e`'s personal counter in points, parts of a point kept. */
 function pointsOf(sim: Simulation, e: Entity): number {
   return (sim.world.get(e, SettlerProgress).experience.get(PERSONAL) ?? 0) / FIGHT_EXPERIENCE_UNITS_PER_POINT;
+}
+
+/** A standing house of the other player with 10 000 hitpoints. */
+function enemyHouseAt(sim: Simulation, x: number, y: number): Entity {
+  const house = sim.world.create();
+  sim.world.add(house, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
+  sim.world.add(house, Building, {
+    ...standingHouse(sim.content, HEADQUARTERS_TYPE, VIKING),
+    built: ONE,
+    level: 0,
+  });
+  sim.world.add(house, Owner, { player: OTHER_PLAYER });
+  sim.world.add(house, Health, { hitpoints: 10_000, max: 10_000 });
+  return house;
 }
 
 describe('atomicSystem - a damaging swing accrues fight XP into the personal counter', () => {
@@ -227,15 +242,7 @@ describe('atomicSystem - a damaging swing accrues fight XP into the personal cou
   it('a blow on a building earns a quarter of the same blow on a person, rounded down', () => {
     const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
     const attacker = fighterAt(sim, 0, 0, VIKING, SOLDIER_SPEAR);
-    const house = sim.world.create();
-    sim.world.add(house, Position, { x: fx.fromInt(1), y: fx.fromInt(0) });
-    sim.world.add(house, Building, {
-      ...standingHouse(sim.content, HEADQUARTERS_TYPE, VIKING),
-      built: ONE,
-      level: 0,
-    });
-    sim.world.add(house, Owner, { player: OTHER_PLAYER });
-    sim.world.add(house, Health, { hitpoints: 10_000, max: 10_000 });
+    const house = enemyHouseAt(sim, 1, 0);
     startSwing(
       sim,
       attacker,
@@ -278,6 +285,24 @@ describe('atomicSystem - a damaging swing accrues fight XP into the personal cou
 
     expect(sim.world.get(target, Health).hitpoints).toBe(10_000);
     expect(sim.world.get(target, SettlerProgress).experience.size).toBe(0);
+    expect(pointsOf(sim, attacker)).toBe(0);
+  });
+
+  it('a blow on an indestructible house trains its striker nothing', () => {
+    const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
+    const attacker = fighterAt(sim, 0, 0, VIKING, SOLDIER_SPEAR);
+    const house = enemyHouseAt(sim, 1, 0);
+    setHouseBehaviour(sim.world, house, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    startSwing(
+      sim,
+      attacker,
+      { target: house, damage: 100, hitFrames: [0], weaponMainType: WEAPON_MAIN_TYPE.SPEAR },
+      4,
+    );
+    atomicSystem(sim.world, nextTickCtxOf(sim));
+
+    expect(sim.events.current().some((ev) => ev.kind === 'combatHit')).toBe(true);
+    expect(sim.world.get(house, Health).hitpoints).toBe(10_000);
     expect(pointsOf(sim, attacker)).toBe(0);
   });
 
