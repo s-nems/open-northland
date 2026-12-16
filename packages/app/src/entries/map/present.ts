@@ -10,6 +10,7 @@ import {
 } from '@open-northland/content/map/strings';
 import { mapBriefingPictures } from '@open-northland/content/map-source/briefing-pictures';
 import { mapBriefingVoices } from '@open-northland/content/map-source/briefing-voices';
+import { mapFilmFiles } from '@open-northland/content/map-source/films';
 import { mapRecordingLoader } from '@open-northland/content/map-source/recordings';
 import { findMapSource, mapFileSource } from '@open-northland/content/map-source/sources';
 import { loadFellingClips } from '@open-northland/content/object-gfx/felling-clips';
@@ -285,6 +286,7 @@ export async function presentMapWorld(
     groups: world.groups,
   };
   const missionVoices = mapBriefingVoices(world.briefing, mapFiles);
+  const mapFilms = mapFilmFiles(meta?.assets ?? [], mapFiles);
   const campaign =
     runtime.sharedClock === true || mapId === null ? undefined : campaignForMap(await loadCampaigns(), mapId);
   // A house raised as a look the boot did not load (a wonder a seat starts) brings its art then.
@@ -298,6 +300,7 @@ export async function presentMapWorld(
     ...(campaign === undefined ? {} : { campaign }),
     missionPictureUrl: pictures.url,
     missionVoices,
+    mapFilms,
     app,
     canvas,
     params,

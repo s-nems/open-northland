@@ -43,7 +43,12 @@ export type BookSegment = (
       /** The picture right before a quote, drawn beside it as the speaker's portrait. */
       readonly portrait: HypertextPicture | null;
     }
-  | { readonly kind: 'picture'; readonly picture: HypertextPicture }
+  | {
+      readonly kind: 'picture';
+      readonly picture: HypertextPicture;
+      /** The film the picture stands for as its poster, by its asset id. */
+      readonly film?: string;
+    }
   /** User icons of consecutive rows, which the book sets side by side. */
   | { readonly kind: 'icons'; readonly icons: readonly HypertextUserIcon[] }
   | { readonly kind: 'signature'; readonly text: string }
@@ -143,7 +148,7 @@ export function pageSegments(blocks: readonly BookBlock[]): BookPage {
       case 'blank':
         break;
       case 'picture':
-        segments.push({ kind: 'picture', picture: b });
+        segments.push({ kind: 'picture', picture: b, ...(b.film === undefined ? {} : { film: b.film }) });
         break;
       case 'icons': {
         const last = segments.at(-1);
@@ -212,7 +217,8 @@ function textSegment(
     return;
   }
   const last = segments.at(-1);
-  if (p.link === undefined && QUOTED.test(text) && last?.kind === 'picture') {
+  // A film's poster stays a film: no quote turns it into a speaker's portrait.
+  if (p.link === undefined && QUOTED.test(text) && last?.kind === 'picture' && last.film === undefined) {
     segments[segments.length - 1] = {
       kind: 'speech',
       speaker: null,

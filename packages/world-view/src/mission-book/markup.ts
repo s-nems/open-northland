@@ -40,9 +40,19 @@ export interface ViewSlot {
   readonly zoom: number;
 }
 
+/** A film's poster as the page sets it: the film's asset id, its play button's accessible name, and
+ *  the note that stands in for the button where this copy of the map lacks the film. */
+export interface FilmPoster {
+  readonly id: string;
+  readonly name: string;
+  readonly note: string | null;
+}
+
 export interface FlowContext {
   /** Null where this copy of the map holds no such picture: the book draws none. */
   readonly pictureUrl: (file: string) => string | null;
+  /** How a film's poster sets, by the film's asset id; absent or null sets it as a plain picture. */
+  readonly film?: (id: string) => FilmPoster | null;
   /** The box a `<usericon>` draws, or null when it draws nothing. */
   readonly iconBox: (icon: HypertextUserIcon) => UserIconBox | null;
   readonly showOnMap: string;
@@ -64,11 +74,24 @@ export function figureBox(picture: Pick<HypertextPicture, 'width' | 'height'>): 
   };
 }
 
-function figure(picture: HypertextPicture, url: string | null): string {
+/** The play mark over a film's poster. */
+const FILM_PLAY =
+  '<svg class="on-book__film-play" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M19 14.5v19l15-9.5z"/></svg>';
+
+function figure(picture: HypertextPicture, url: string | null, film: FilmPoster | null = null): string {
   if (url === null) return '';
   const { w, h, portrait } = figureBox(picture);
   const img = (className: string): string =>
     `<img class="${className}" src="${escapeHtml(url)}" width="${w}" height="${h}" alt="">`;
+  // A poster keeps the picture's place and size and is never drawn as a portrait.
+  if (film !== null) {
+    const plate = `<span class="on-book__plate">${img('on-book__img')}</span>`;
+    const body =
+      film.note === null
+        ? `<button type="button" class="on-book__film" data-film="${escapeHtml(film.id)}" aria-label="${escapeHtml(film.name)}">${plate}${FILM_PLAY}</button>`
+        : `${plate}<figcaption class="on-book__film-note">${escapeHtml(film.note)}</figcaption>`;
+    return `<figure class="on-book__fig on-book__fig--film">${body}</figure>`;
+  }
   if (portrait) {
     return `<figure class="on-book__fig on-book__fig--portrait">${img('on-book__img on-book__img--portrait')}</figure>`;
   }
@@ -180,7 +203,13 @@ export function flowMarkup(page: BookPage, ctx: FlowContext): string {
         first = false;
         break;
       case 'picture':
-        out.push(figure(s.picture, ctx.pictureUrl(s.picture.file)));
+        out.push(
+          figure(
+            s.picture,
+            ctx.pictureUrl(s.picture.file),
+            s.film === undefined ? null : (ctx.film?.(s.film) ?? null),
+          ),
+        );
         break;
       case 'icons':
         out.push(views(s.icons, ctx));

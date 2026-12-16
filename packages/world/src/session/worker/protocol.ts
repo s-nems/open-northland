@@ -38,8 +38,9 @@ export interface WorkerSessionOptions {
   readonly fogSeat: number | null;
   /** Take the diag cadence's state hashes and invariant checks (`diagCadenceAt`). */
   readonly diagnostics: boolean;
-  /** Stop the clock on the tick a sub-mission transition fires, where the single-player frame loop
-   *  would have stopped stepping, so the sheet captures that tick. */
+  /** Stop the clock on the tick a sub-mission transition fires or a film starts
+   *  (`stopsClockForHandover`), where the single-player frame loop would have stopped stepping, so the
+   *  sheet captures that tick and nothing runs under the film. */
   readonly pauseOnSubMission: boolean;
 }
 

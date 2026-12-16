@@ -25,6 +25,7 @@ import {
   type BriefingVoiceLoader,
   briefingVoicePlayer,
 } from '@open-northland/content/map-source/briefing-voices';
+import type { MapFilmFiles } from '@open-northland/content/map-source/films';
 import type { FellingClips } from '@open-northland/content/object-gfx/felling-clips';
 import type { Campaign, MapText, ScriptMusic } from '@open-northland/data';
 import { BUILDING_KIND, FULL_DARKNESS_PCT, jobCanPray, type MapRelationFlag } from '@open-northland/data';
@@ -194,6 +195,7 @@ import {
   windTrailGoods,
 } from '../projections/index.js';
 import { createScriptEffects } from '../script/effects.js';
+import { createScriptFilms, type ScriptFilms } from '../script/films.js';
 import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
 import { createScriptMarkers } from '../script/markers.js';
 import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
@@ -404,6 +406,8 @@ export interface GameViewDeps {
   readonly missionPictureUrl?: (file: string) => string | null;
   /** The map's spoken briefing lines; omitted, the book speaks none. */
   readonly missionVoices?: BriefingVoiceLoader;
+  /** The map's films its rules and book play; omitted, the world plays none. */
+  readonly mapFilms?: MapFilmFiles;
   /** Open the mission book as the session starts, the original's mission briefing; the entry decides
    *  (a fresh world, and no `?intro=off`). */
   readonly introAtStart?: boolean;
@@ -492,8 +496,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
   };
   const presentationMemory = (): string | null => deps.presentation?.() ?? null;
   const exit = createExitLatch();
+  // Bound once the HUD plane mounts; until then no film holds anything back.
+  let scriptFilms: ScriptFilms | null = null;
   const saveLoad = createSaveLoadSession({
     exit,
+    holdsBack: () => scriptFilms?.holding() === true,
     ...deps.networkSave,
     viewState,
     presentation: presentationMemory,
@@ -519,7 +526,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
   });
   // A local world carries over a reload into a new release; a relayed one lives on the relay.
   if (!sharedClock && deps.worldToken !== undefined && deps.worldToken !== null) {
-    setUpdateContinuation(() => saveLoad.stageForReload());
+    // A rule's film holds events no save keeps, so the reload waits for its end.
+    setUpdateContinuation(() =>
+      (scriptFilms?.opened() ?? Promise.resolve()).then(() => saveLoad.stageForReload()),
+    );
     cleanup.push(() => setUpdateContinuation(null));
   }
   // Each overlay that holds the sim paused holds under its own key, so none can release another's.
@@ -824,6 +834,36 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     );
     const modalOpen = (): boolean =>
       systemMenu?.isOpen() === true || linkLost?.isOpen() === true || verdict?.isOpen() === true;
+    // A restored save can ask for its pending campaign film while the view still mounts; a film's
+    // sound follows the live settings, which mount later in this body.
+    let settingsMounted: (settings: GameSettingsRuntime) => void = () => undefined;
+    const mountedSettings = new Promise<GameSettingsRuntime>((resolve) => {
+      settingsMounted = resolve;
+    });
+    const missionVoice =
+      soundDriver === null || deps.missionVoices === undefined
+        ? undefined
+        : briefingVoicePlayer(
+            deps.missionVoices,
+            soundDriver,
+            storedSettings.narrationRate,
+            (narrationRate) => patchStoredSettings({ narrationRate }),
+          );
+    const films = createScriptFilms({
+      files: deps.mapFilms,
+      plane: hudDom.element,
+      clock: sharedClock ? 'shared' : deps.replayPlayback === true ? 'replay' : 'single',
+      showBriefings: introParam(params),
+      seat: viewer.seat,
+      language: () => mapTextLanguage(currentLocale()),
+      sound: mountedSettings.then((settings) => filmSoundSource(settings)),
+      ...(soundDriver === null ? {} : { silenceMusic: () => soundDriver.silenceMusic() }),
+      stopNarration: () => missionVoice?.stop(),
+      pauses: pauseHolds,
+      suspendVerdict: (suspended) => verdict?.setSuspended('film', suspended),
+      signal: lifetime.signal,
+    });
+    scriptFilms = films;
     const toolPanel = await mountGameToolPanel({
       highlights,
       settlerName: (entity) => settlerName({ jobs: host.content.jobs, mapText }, entity),
@@ -979,21 +1019,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
       ...(mission !== undefined ? { mission } : {}),
       ...(deps.missionPictureUrl === undefined ? {} : { missionPictureUrl: deps.missionPictureUrl }),
-      ...(soundDriver === null || deps.missionVoices === undefined
-        ? {}
-        : {
-            missionVoice: briefingVoicePlayer(
-              deps.missionVoices,
-              soundDriver,
-              storedSettings.narrationRate,
-              (narrationRate) => patchStoredSettings({ narrationRate }),
-            ),
-          }),
+      ...(missionVoice === undefined ? {} : { missionVoice }),
+      missionFilms: films.book,
       missionBriefingHistory: answers.missionBriefingHistory,
       askMissionBriefing: answers.askMissionBriefing,
       missionHuman: answers.missionHuman,
       // A landed translation rebuilds the book the way a delivered page does.
-      missionAnswersVersion: () => answers.versions.mission() + missionTexts.version(),
+      missionAnswersVersion: () => answers.versions.mission() + missionTexts.version() + films.version(),
       ...(missionTexts.book !== undefined ? { missionTranslation: missionTexts.book } : {}),
       onMissionHold: (held) => {
         if (held) pauseHolds.hold(PAUSE_HOLDER_MISSION);
@@ -1186,12 +1218,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       } else queueMicrotask(quitToMenu);
     };
 
-    // A restored save can ask for its pending film while the view still mounts; the film's sound
-    // follows the live settings, which mount later in this body.
-    let settingsMounted: (settings: GameSettingsRuntime) => void = () => undefined;
-    const mountedSettings = new Promise<GameSettingsRuntime>((resolve) => {
-      settingsMounted = resolve;
-    });
     // A watched recording replays its mission events; none of them may write campaign progress.
     const campaign =
       !sharedClock && deps.replayPlayback !== true
@@ -1234,8 +1260,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     campaign?.restore(host.snapshot());
     const onEvents = (events: readonly SimEvent[]): void => {
       playtest?.onEvents(events);
-      if (campaign === null) forwardEvents(events);
-      else campaign.events(events, forwardEvents);
+      // A map's film holds what follows it, the campaign's own handover included.
+      films.events(events, (passed) => {
+        if (campaign === null) forwardEvents(passed);
+        else campaign.events(passed, forwardEvents);
+      });
     };
 
     // Injected rather than imported: `hud/` never imports `view/`.
@@ -1818,7 +1847,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         ...deps,
         onEvents,
         onFrame: (snapshot) => {
-          autosave?.update(snapshot.tick, liveSettings.settings.current());
+          // Put off while a film holds events, which the save would lose.
+          if (!films.holding()) autosave?.update(snapshot.tick, liveSettings.settings.current());
           notices.frame();
           scriptTints.frame(snapshot.tick);
           netOverlays?.refresh();
@@ -1831,7 +1861,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           deps.onFrame?.(snapshot);
         },
       },
-      suspended: () => subMissions.isPending() || campaign?.isPending() === true,
+      suspended: () => subMissions.isPending() || campaign?.isPending() === true || films.holding(),
       fpsLimit: liveSettings.settings.current().fpsLimit,
       fogView: fogViewOf,
       rememberedFog: rememberedFogOf,

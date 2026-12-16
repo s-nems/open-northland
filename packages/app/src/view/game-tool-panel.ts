@@ -25,6 +25,7 @@ import type { Application } from 'pixi.js';
 import type { AssistantSource } from '../hud/dom/assistant-window/index.js';
 import type { DiplomacySource } from '../hud/dom/diplomacy-window/model.js';
 import type {
+  BookFilms,
   BriefingViewTarget,
   BriefingVoicePlayer,
   MissionBookTranslation,
@@ -193,6 +194,7 @@ export interface GameToolPanelDeps {
   readonly onShowOnMap?: (target: MapViewTarget) => void;
   readonly onCentreView?: (target: BriefingViewTarget) => void;
   readonly missionVoice?: BriefingVoicePlayer;
+  readonly missionFilms?: BookFilms;
   /** The map's sprite sheet for the cards' settler figures; absent leaves the thumbnails bare. */
   readonly sheet?: SpriteSheet;
   readonly playerColourOf?: (player: number) => number;
@@ -401,6 +403,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     ...(deps.onShowOnMap !== undefined ? { onShowOnMap: deps.onShowOnMap } : {}),
     ...(deps.onCentreView !== undefined ? { onCentreView: deps.onCentreView } : {}),
     ...(deps.missionVoice !== undefined ? { missionVoice: deps.missionVoice } : {}),
+    ...(deps.missionFilms !== undefined ? { missionFilms: deps.missionFilms } : {}),
     ...(deps.sheet !== undefined ? { sheet: deps.sheet } : {}),
     ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
     ...(deps.onSelectMessageTarget !== undefined

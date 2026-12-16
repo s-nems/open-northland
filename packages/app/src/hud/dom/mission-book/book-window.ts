@@ -16,6 +16,7 @@ import { WINDOW_KNOT } from '@open-northland/ui/symbols';
 import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
 import type { MissionGoal, MissionPage } from '@open-northland/world/game/map/mission-brief';
 import {
+  type FilmPoster,
   FLOURISH,
   type FlowContext,
   flowMarkup,
@@ -80,6 +81,15 @@ export interface MissionBookTranslation {
   readonly notice: () => string | null;
 }
 
+/** The films a page's posters open. */
+export interface BookFilms {
+  /** The author's name for film `id`, if any. */
+  label(id: string): string | undefined;
+  /** Whether a try to play film `id` found that this copy of the map lacks it. */
+  missing(id: string): boolean;
+  play(id: string): void;
+}
+
 /** Where the reader stands in an open book. */
 export interface BookReading {
   readonly tab: BookTab;
@@ -115,6 +125,8 @@ export interface BookWindowDeps {
   readonly onDismiss: () => void;
   /** How the map's texts read in another language; absent, the book has no language menu. */
   readonly translation?: MissionBookTranslation;
+  /** The films the pages' posters play; absent, a poster is a plain picture. */
+  readonly films?: BookFilms;
   readonly cue: (cue: UiCue) => void;
 }
 
@@ -280,8 +292,20 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   };
 
   const iconBox = (icon: HypertextUserIcon): UserIconBox | null => userIconBox(icon, deps.missionHuman);
+  const filmPoster = (id: string): FilmPoster | null => {
+    const { films } = deps;
+    if (films === undefined) return null;
+    const filmCopy = messages().film;
+    const label = films.label(id);
+    return {
+      id,
+      name: label === undefined ? filmCopy.play : formatMessage(filmCopy.playNamed, { name: label }),
+      note: films.missing(id) ? filmCopy.missing : null,
+    };
+  };
   const flowContext = (): FlowContext => ({
     pictureUrl: deps.pictureUrl,
+    film: filmPoster,
     iconBox,
     showOnMap: copy.showOnMap,
     views: slots,
@@ -658,7 +682,7 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   const onClick = (event: MouseEvent): void => {
     const target = event.target instanceof Element ? event.target : null;
     const control = target?.closest<HTMLElement>(
-      '[data-tab], [data-turn], .on-book__close, [data-pick], [data-read], [data-jump], [data-table], [data-back], [data-go]',
+      '[data-tab], [data-turn], .on-book__close, [data-pick], [data-read], [data-jump], [data-table], [data-back], [data-go], [data-film]',
     );
     if (control === null || control === undefined || !scene.contains(control)) return;
     const data = control.dataset;
@@ -685,6 +709,8 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     } else if (data.go !== undefined) {
       const target = slots[Number(data.go)]?.icon.target;
       if (target !== undefined && target !== null) deps.onShowOnMap(target);
+    } else if (data.film !== undefined) {
+      deps.films?.play(data.film);
     }
   };
   const onDoubleClick = (event: MouseEvent): void => {

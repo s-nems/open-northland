@@ -24,6 +24,7 @@ import { recordTickDiagnostics } from '@open-northland/world/diag/session';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { peaceHoldsUntilTickOf } from '@open-northland/world/game/snapshot/index';
 import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { stopsClockForHandover } from '@open-northland/world/session/handover-stop';
 import type { SignpostMapOverlay } from '@open-northland/world-view/map-overlays/signposts';
 import type { Tile } from '@open-northland/world-view/picking';
 import type { GhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
@@ -369,8 +370,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     if (events.length > 0) combatTicks.push({ tick: host.tick, events });
     for (const ev of events) {
       frameEvents.push(ev);
-      if (stopsForHandover && (ev.kind === 'missionSubMission' || ev.kind === 'missionVideo'))
-        driver.setPaused(true);
+      if (stopsForHandover && stopsClockForHandover(ev)) driver.setPaused(true);
     }
   };
 

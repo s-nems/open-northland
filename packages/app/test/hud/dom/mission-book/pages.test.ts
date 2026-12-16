@@ -421,6 +421,30 @@ describe('flowMarkup', () => {
     expect(card(null)).not.toContain('data-go');
   });
 
+  it('sets a film`s poster where its picture stands as a play button, or with a note where the copy lacks the film', () => {
+    // A narrow poster is no portrait, and a quote after it no speaker's line.
+    const poster: BookBlock = { ...PORTRAIT, film: 'f00d' };
+    const page = pageSegments([poster, { kind: 'text', style: 'body', text: '„Witajcie!”' }]);
+    expect(page.segments.map((s) => s.kind)).toEqual(['picture', 'para']);
+    const shown = (note: string | null): string =>
+      flowMarkup(page, {
+        pictureUrl: (file) => file,
+        iconBox: () => null,
+        showOnMap: '',
+        views: [],
+        film: (id) => ({ id, name: 'Play video: Intro', note }),
+      });
+    const playable = shown(null);
+    // The size the book draws a picture of the poster's sides at: 1.25 times them.
+    expect(playable).toMatch(
+      /<button type="button" class="on-book__film" data-film="f00d" aria-label="Play video: Intro"><span class="on-book__plate"><img class="on-book__img" src="aa.png" width="205" height="170"/,
+    );
+    expect(playable).not.toContain('portrait');
+    const lacking = shown('No video here.');
+    expect(lacking).not.toContain('<button');
+    expect(lacking).toContain('<figcaption class="on-book__film-note">No video here.</figcaption>');
+  });
+
   it('leaves a figure card clear over its hole, where the renderer paints the fill, and fills a card without one', () => {
     expect(card({ kind: 'entity', ref: 7 })).not.toContain('background:');
     expect(card(null)).toContain('background:#c4c09f');

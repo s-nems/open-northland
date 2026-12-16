@@ -18,6 +18,8 @@ export const GOAL_SLIP = { width: 264, right: 14 } as const;
 export const WINDOW_REGION_TOP = 96;
 /** Breathing room between the central region's floor and the navigation beam. */
 const REGION_GAP = 8;
+/** Room a film window's first place keeps from the HUD parts and the screen's centre around it. */
+const FILM_ROOM_MARGIN = 16;
 
 /** The region a central window opens in: the screen's width, from under the top bar down to the
  *  navigation beam. */
@@ -63,4 +65,39 @@ export function centralWindowBox(
     y,
     maxHeight: Math.max(0, floor - y),
   };
+}
+
+/** The widest 16:9 picture a room holds, which ranks the rooms a film window may open in. */
+const FILM_SHAPE = 16 / 9;
+const pictureWidthIn = (room: Rect): number => Math.min(room.w, room.h * FILM_SHAPE);
+
+/**
+ * Where a film window that plays on beside the game first stands, in design px: under the central
+ * region's top and above the navigation beam, beside the screen's centre, where the fight usually is.
+ * Left of it the room ends at the notice column and above `minimap`, the minimap's footprint where it
+ * stands; right of it at the goal slip. Of the two, the one that holds the larger picture.
+ */
+export function filmWindowRoom(screen: ScreenSize, minimap: Rect | null): Rect {
+  const centre = screen.width / 2;
+  const beamFloor = navBeamRect(screen, 1).y - FILM_ROOM_MARGIN;
+  const room = (x: number, right: number, floor: number): Rect => ({
+    x,
+    y: WINDOW_REGION_TOP,
+    w: Math.max(0, right - x),
+    h: Math.max(0, floor - WINDOW_REGION_TOP),
+  });
+  const leftX = NOTICE_COLUMN.left + NOTICE_COLUMN.width + FILM_ROOM_MARGIN;
+  const leftRight = centre - FILM_ROOM_MARGIN;
+  const overMinimap = minimap !== null && minimap.x < leftRight && minimap.x + minimap.w > leftX;
+  const left = room(
+    leftX,
+    leftRight,
+    overMinimap ? Math.min(beamFloor, minimap.y - FILM_ROOM_MARGIN) : beamFloor,
+  );
+  const right = room(
+    centre + FILM_ROOM_MARGIN,
+    screen.width - GOAL_SLIP.right - GOAL_SLIP.width - FILM_ROOM_MARGIN,
+    beamFloor,
+  );
+  return pictureWidthIn(right) > pictureWidthIn(left) ? right : left;
 }

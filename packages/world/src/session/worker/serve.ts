@@ -15,6 +15,7 @@ import {
 import { diagCadenceAt } from '../../diag/session.js';
 import { profiledInstrument, SystemProfile } from '../../diag/system-profile.js';
 import type { BuiltWorld } from '../../game/world/setup.js';
+import { stopsClockForHandover } from '../handover-stop.js';
 import type { SessionHost } from '../host.js';
 import { inlineSessionHost } from '../inline-host.js';
 import { compressSaveText, type SaveFile, saveFileOfDetached } from '../save-files/codec.js';
@@ -551,16 +552,14 @@ export class ServedSession<E> {
   }
 
   /** After every step, the driver's or `run`'s: record the tick and post it if the runtime has room.
-   *  Returns whether the tick stopped the session for the app to swap the world or play a video. */
+   *  Returns whether the tick stopped the session for the app to swap the world or play a film. */
   private readonly stepped = (): boolean => {
     this.steppedTicks++;
     const simMs = performance.now() - this.stepStartMs;
     const { sim } = this;
     const tick = sim.tick;
     const events = sim.events.current();
-    const stops =
-      this.options.pauseOnSubMission &&
-      events.some((event) => event.kind === 'missionSubMission' || event.kind === 'missionVideo');
+    const stops = this.options.pauseOnSubMission && events.some(stopsClockForHandover);
     if (stops) {
       this.driver.setPaused(true);
       this.halt();

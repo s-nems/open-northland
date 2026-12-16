@@ -1,6 +1,6 @@
 import { hasDebugFlag } from '@open-northland/platform/debug-flags';
 import { adminCommand, type Command, parseCommandEnvelope, type SimEvent } from '@open-northland/sim';
-import type { LoadOutcome, SaveLoadSession, SaveOutcome } from './save-load/index.js';
+import type { GameSaveOutcome, LoadOutcome, SaveLoadSession } from './save-load/index.js';
 
 const PREPARATION_KINDS = new Set([
   'debugTeleport',
@@ -45,7 +45,7 @@ export interface PlaytestHandle {
     readonly tick: number;
   };
   events(afterCursor?: number): PlaytestJournal;
-  checkpoint(name: string): Promise<SaveOutcome>;
+  checkpoint(name: string): Promise<GameSaveOutcome>;
   restore(name: string): Promise<LoadOutcome>;
 }
 interface PlaytestDeps {

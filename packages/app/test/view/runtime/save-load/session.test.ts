@@ -27,6 +27,7 @@ import type {
   ReplayCaptureOptions,
 } from '@open-northland/world/session/save-files/replay';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPauseHolds } from '../../../../src/view/runtime/pause-holds.js';
 import { createAutosave } from '../../../../src/view/runtime/save-load/autosave.js';
 import { stagedSaveFrom } from '../../../../src/view/runtime/save-load/boot.js';
 import type { SaveLoadDeps } from '../../../../src/view/runtime/save-load/controller.js';
@@ -195,6 +196,7 @@ function harness(
     exit?: ExitLatch;
     subMapId?: string;
     worldTitle?: MapText;
+    holdsBack?: () => boolean;
   } = {},
 ): Harness {
   let paused = overrides.startPaused === true;
@@ -217,6 +219,7 @@ function harness(
     ...(overrides.captureThumbnail === undefined ? {} : { captureThumbnail: overrides.captureThumbnail }),
     ...(overrides.captureReplayFile === undefined ? {} : { captureReplayFile: overrides.captureReplayFile }),
     ...(overrides.replayStore === undefined ? {} : { replayStore: overrides.replayStore }),
+    ...(overrides.holdsBack === undefined ? {} : { holdsBack: overrides.holdsBack }),
     host: inlineSessionHost(sim),
     worldToken: WORLD_TOKEN,
     subMapId: overrides.subMapId ?? null,
@@ -323,6 +326,15 @@ describe('saveLoadSession save flow', () => {
     expect(restored.header.session).toEqual({ roster: ['Ania', 'Jan'] });
     expect(h.paused()).toBe(false);
     expect(await h.session.loadSave(id)).toEqual({ kind: 'loading' });
+  });
+
+  it('refuses a save while the world holds back events a save would lose, writing nothing', async () => {
+    let holding = true;
+    const h = harness(demoSim(), { holdsBack: () => holding });
+    expect(await h.session.saveGame('during the film')).toEqual({ kind: 'refused' });
+    expect(h.store.size).toBe(0);
+    holding = false;
+    expect(await h.session.saveGame('after the film')).toEqual({ kind: 'saved' });
   });
 
   it('reports a save whose compression fails as failed, keeping the slot it would replace', async () => {
@@ -666,6 +678,17 @@ describe('saveLoadSession panel pause', () => {
     wasPaused.session.forcePause();
     wasPaused.session.releaseForcedPause();
     expect(wasPaused.paused()).toBe(true);
+  });
+
+  it('runs a clock a handover stopped under a running game once the last hold goes', () => {
+    const h = harness(demoSim(), { startPaused: true });
+    const holds = createPauseHolds(h.session, true);
+    holds.holdStopped('film');
+    holds.hold('menu');
+    holds.release('film');
+    expect(h.paused()).toBe(true);
+    holds.release('menu');
+    expect(h.paused()).toBe(false);
   });
 
   it('no flow touches the pause; the open panel owns it until the page dies', async () => {

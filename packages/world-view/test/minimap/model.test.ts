@@ -6,11 +6,15 @@ import {
   tileToScreen,
 } from '@open-northland/render';
 import { FOG_MODE, FOG_STATE, fogViewOfMask } from '@open-northland/sim';
+import type { Rect } from '@open-northland/ui/layout/geometry';
 import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
 import {
   centralRegion,
   centralWindowBox,
   centralWindowOrigin,
+  filmWindowRoom,
+  GOAL_SLIP,
+  NOTICE_COLUMN,
   TOP_BAR_HEIGHT,
 } from '@open-northland/ui/layout/regions';
 import { MIN_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
@@ -636,5 +640,35 @@ describe('central windows beside the minimap', () => {
     // A minimap that sits wholly below the region's floor never moves a window.
     const belowFloor = { x: 0, y: regionFloor(SCREEN) + 1, w: 400, h: 10 };
     expect(centralWindowBox(SCREEN, 1, 1100, belowFloor).x).toBe(centralWindowOrigin(SCREEN, 1, 1100).x);
+  });
+});
+
+describe('film window room', () => {
+  /** The reference viewport at 100%: 1280 × 720 design px. */
+  const SCREEN = { width: 1280, height: 720 };
+  const overlaps = (a: Rect, b: Rect): boolean =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  /** A film window's least size and the head and controls around its picture, design px. */
+  const LEAST_WINDOW = { w: 320, h: 240 };
+
+  it('opens beside the centre, clear of every standing HUD part, from 1280 x 720 up', () => {
+    for (const screen of [SCREEN, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+      for (const size of Object.keys(ATLAS_WIDTHS) as MinimapSize[]) {
+        const minimap = minimapLayout(terrainWorldBounds(64, 64), screen.height, 1, size, screen.width).panel;
+        const room = filmWindowRoom(screen, minimap);
+        const standing: readonly Rect[] = [
+          { x: 0, y: 0, w: NOTICE_COLUMN.left + NOTICE_COLUMN.width, h: screen.height },
+          { x: 0, y: 0, w: screen.width, h: TOP_BAR_HEIGHT },
+          { x: screen.width - GOAL_SLIP.right - GOAL_SLIP.width, y: 0, w: GOAL_SLIP.width, h: screen.height },
+          minimap,
+          navBeamRect(screen, 1),
+        ];
+        expect(standing.filter((part) => overlaps(room, part))).toEqual([]);
+        expect(room.w).toBeGreaterThanOrEqual(LEAST_WINDOW.w);
+        expect(room.h).toBeGreaterThanOrEqual(LEAST_WINDOW.h);
+        // The centre, where the fight usually is, stays in view.
+        expect(room.x > screen.width / 2 || room.x + room.w < screen.width / 2).toBe(true);
+      }
+    }
   });
 });

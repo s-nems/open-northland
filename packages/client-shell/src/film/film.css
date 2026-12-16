@@ -51,8 +51,13 @@
   display: none;
 }
 
+/* A window stands over the mission book, which a reader may open while the film plays on. */
+.on-hud .on-window.on-floating.on-film {
+  z-index: 260;
+}
+
 /* Full size: no frame, head or edges; over every HUD window and the mission book. */
-.on-hud .on-window.on-film.on-film--full {
+.on-hud .on-window.on-floating.on-film.on-film--full {
   z-index: 400;
   border: 0;
   box-shadow: none;

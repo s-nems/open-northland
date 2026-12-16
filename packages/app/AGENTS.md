@@ -119,6 +119,8 @@ baked into that world, and apply the command log up to the target tick.
 - `hud/` and `hud/dom/`: HUD models, controllers (`match-rules/`, `highlights.ts`), and DOM panels.
 - `campaign/`, `net/`, `presentation/`, `assets/`: campaign progression, lobby networking helpers,
   art-pack seam, and owned UI assets.
+- `film/`: a running map's films, their one line of turns and the gate that holds a rule's pass
+  under its film; the player they open is `film/` of `@open-northland/client-shell`.
 - `map-translation/`: on-device Bergamot translation worker, verified model cache, and UI bridge.
 - `scenes/<domain>/`: acceptance setups, registry and runtime.
 - `diag/`: the boot header, the session's instruments and perf probes.

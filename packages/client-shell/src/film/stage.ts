@@ -12,6 +12,10 @@ export type FilmHost =
   | { readonly kind: 'hud'; readonly plane: HTMLElement }
   | { readonly kind: 'page'; readonly scale: number };
 
+/** Where a window first stands in a frame of `frame`'s size, design px: centred in the box this
+ *  answers, as wide as the box lets it be. */
+export type FilmRoom = (frame: FrameSize) => FloatingBox;
+
 /** Design values, in design px: a window's least size, and its first width as a share of the frame
  *  between two bounds. */
 const LEAST: FrameSize = { width: 320, height: 240 };
@@ -24,6 +28,8 @@ export interface FilmStageSpec {
   readonly host: FilmHost;
   readonly title: string;
   readonly size: FilmSize;
+  /** Where a window first stands; the whole frame without one. */
+  readonly room?: FilmRoom;
   /** The picture's width over its height until the file tells its own. */
   readonly aspect: number;
   /** The picture's stage, which takes the room the window leaves, and the parts below it. */
@@ -69,14 +75,19 @@ export function createFilmStage(spec: FilmStageSpec): FilmStage {
   const frameSize = (): FrameSize => ({ width: plane.offsetWidth, height: plane.offsetHeight });
   const firstBox = (): FloatingBox => {
     const frame = frameSize();
+    const room = spec.room?.(frame) ?? { left: 0, top: 0, ...frame };
     const share = Math.round(frame.width * FIRST_WIDTH_SHARE);
-    const width = Math.min(FIRST_WIDTH_MAX, Math.max(FIRST_WIDTH_MIN, share));
     // The head, the rails and the parts below the picture stand around the stage.
     const chrome = measured === null ? 0 : measured.offsetHeight - spec.stage.offsetHeight;
+    const roomWidth = Math.min(room.width, Math.floor((room.height - chrome) * aspect));
+    const width = Math.max(
+      LEAST.width,
+      Math.min(FIRST_WIDTH_MAX, Math.max(FIRST_WIDTH_MIN, share), roomWidth),
+    );
     const height = Math.round(width / aspect) + chrome;
     return {
-      left: Math.round((frame.width - width) / 2),
-      top: Math.round((frame.height - height) / 2),
+      left: room.left + Math.round((room.width - width) / 2),
+      top: room.top + Math.round((room.height - height) / 2),
       width,
       height,
     };

@@ -12,6 +12,7 @@ import type { MissionBriefingAnswer, MissionReader } from '@open-northland/world
 import type { MissionHumanLookup } from '@open-northland/world-view/mission-book/user-icons';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
 import {
+  type BookFilms,
   type BookReading,
   type BookView,
   type BookWindow,
@@ -27,7 +28,7 @@ import type { BriefingVoicePlayer } from './voice-row.js';
 
 export type { BriefingViewTarget } from '@open-northland/data';
 export type { MissionHumanLookup } from '@open-northland/world-view/mission-book/user-icons';
-export type { BookView, MissionBookTranslation } from './book-window.js';
+export type { BookFilms, BookView, MissionBookTranslation } from './book-window.js';
 export type { BriefingVoicePlayer, BriefingVoiceState } from './voice-row.js';
 
 import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
@@ -70,6 +71,8 @@ export interface MissionBookDeps {
   readonly cue: (cue: UiCue) => void;
   /** Speaks a briefing page's narration; absent, the book is silent. */
   readonly voice?: BriefingVoicePlayer;
+  /** The films the pages' posters play; absent, a poster is a plain picture. */
+  readonly films?: BookFilms;
 }
 
 /** The mission book (briefing chapters, goals, chronicle) and the goal slip on the map. */
@@ -181,6 +184,7 @@ export function createMissionBook(deps: MissionBookDeps, parts: MissionBookParts
     missionHuman: deps.missionHuman,
     pictureUrl: deps.pictureUrl,
     ...(deps.translation !== undefined ? { translation: deps.translation } : {}),
+    ...(deps.films === undefined ? {} : { films: deps.films }),
     onShowOnMap: (target) => {
       close();
       deps.onShowOnMap(target);

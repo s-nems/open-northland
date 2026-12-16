@@ -189,6 +189,7 @@ export function createSaveWindow(
       progress(copy.saving);
       await nextPaint();
       const outcome = await deps.saveLoad.saveGame(slotNamed(name)?.id ?? name);
+      if (outcome.kind === 'refused') return messages().film.cannotSave;
       if (outcome.kind !== 'saved') return hud.saveFailed;
       input.value = name;
       // The written slot comes up selected, so exporting it is the next click.

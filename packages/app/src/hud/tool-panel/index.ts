@@ -52,6 +52,7 @@ import { createDiplomacyWindow } from '../dom/diplomacy-window/index.js';
 import type { DiplomacySource } from '../dom/diplomacy-window/model.js';
 import { createKnowledgeWindow, KNOWLEDGE_ART_PX } from '../dom/knowledge/window.js';
 import {
+  type BookFilms,
   type BookView,
   type BriefingViewTarget,
   type BriefingVoicePlayer,
@@ -306,6 +307,8 @@ export interface ToolPanelOptions {
   readonly onCentreView?: (target: BriefingViewTarget) => void;
   /** Speaks a briefing page's narration; absent, the book is silent. */
   readonly missionVoice?: BriefingVoicePlayer;
+  /** The films the mission book's posters play; absent, a poster is a plain picture. */
+  readonly missionFilms?: BookFilms;
   /** The map's sprite sheet, which draws a settler on its notice card and a building on its
    *  construction card; absent leaves the thumbnails bare. */
   readonly sheet?: SpriteSheet;
@@ -639,6 +642,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
           },
           cue: ctx.cue,
           ...(opts.missionVoice === undefined ? {} : { voice: opts.missionVoice }),
+          ...(opts.missionFilms === undefined ? {} : { films: opts.missionFilms }),
         });
         book.onDismiss(() => focusOwner?.('mission'));
         return book;

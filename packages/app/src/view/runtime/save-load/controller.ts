@@ -30,6 +30,8 @@ import { worldTokenOf } from './world-names.js';
 const REPLAY_ON_LEAVE_TIMEOUT_MS = 3000;
 
 export type SaveOutcome = { kind: 'saved' } | { kind: 'failed' };
+/** A save of the running game, refused while the world holds back events a save would lose. */
+export type GameSaveOutcome = SaveOutcome | { kind: 'refused' };
 
 export type LoadOutcome =
   | { kind: 'loading' }
@@ -84,6 +86,8 @@ export interface SaveLoadDeps {
   readonly sessionStartedAt?: number;
   /** A small picture of the world for the save list; absent or null, the save lists without one. */
   readonly captureThumbnail?: () => Promise<Blob | null>;
+  /** True while the running world holds back events no save keeps, such as what waits for a film. */
+  readonly holdsBack?: () => boolean;
 }
 
 export interface SaveLoadSession {
@@ -97,7 +101,7 @@ export interface SaveLoadSession {
   readonly canSaveReplay: boolean;
   listSaves(): Promise<SaveSlotInfo[]>;
   /** Write the running game into the named slot, overwriting a same-named save. */
-  saveGame(name: string): Promise<SaveOutcome>;
+  saveGame(name: string): Promise<GameSaveOutcome>;
   /** Record the running session's replay into the replay store, under its auto name. */
   saveReplay(): Promise<SaveOutcome>;
   /** Record the session as its world is left, rewriting the slot its earlier captures hold. Never
@@ -110,8 +114,9 @@ export interface SaveLoadSession {
   /** Hand a stored save back out as a file download. */
   exportSave(id: string): Promise<SaveOutcome>;
   deleteSave(id: string): Promise<void>;
-  /** Pause for the open system menu, remembering the player's own pause state. */
-  forcePause(): void;
+  /** Pause for the open system menu, remembering the player's own pause state, or `priorPaused` where
+   *  a handover stop already paused a running game. */
+  forcePause(priorPaused?: boolean): void;
   /** Lift a forced pause, for menu-close paths where a browser never reports dialog dismissal. */
   releaseForcedPause(): void;
 }
@@ -183,9 +188,9 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     clearTimeout(timer);
   };
   let forced: { priorPaused: boolean } | null = null;
-  const forcePause = (): void => {
+  const forcePause = (priorPaused = deps.isPaused()): void => {
     if (forced !== null) return;
-    forced = { priorPaused: deps.isPaused() };
+    forced = { priorPaused };
     deps.setPaused(true);
   };
   const releaseForcedPause = (): void => {
@@ -275,7 +280,8 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
 
     listSaves: () => deps.store.list(),
 
-    async saveGame(name: string): Promise<SaveOutcome> {
+    async saveGame(name: string): Promise<GameSaveOutcome> {
+      if (deps.holdsBack?.() === true) return { kind: 'refused' };
       try {
         // The world first: a shared clock may advance while the picture is taken.
         const file = await captureRunning();

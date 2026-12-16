@@ -8,7 +8,7 @@ import { storePendingLoad } from './pending-store.js';
 import { browserReplayStore } from './replay-store.js';
 
 export { type StagedSession, takeStagedSession } from './boot.js';
-export type { LoadOutcome, SaveLoadSession, SaveOutcome } from './controller.js';
+export type { GameSaveOutcome, LoadOutcome, SaveLoadSession, SaveOutcome } from './controller.js';
 export { saveLoadSession } from './controller.js';
 export { evaluateSaveFile, type LiveWorldIdentity, type SaveRejection } from './evaluate.js';
 export { restoredControlGroups, type SavedView, savedView } from './view-state.js';
@@ -26,6 +26,7 @@ export interface SaveLoadSessionOptions
     | 'worldTitle'
     | 'captureThumbnail'
     | 'exit'
+    | 'holdsBack'
   > {
   readonly host: SaveLoadDeps['host'];
   readonly parent?: SaveGame;

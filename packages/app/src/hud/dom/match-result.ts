@@ -50,7 +50,7 @@ export function replayQuestion(offer: ReplayOffer): string {
 
 /** What may hold the result window back: a lost link owns the page until it returns, and the
  *  mission book is read first, so a closing briefing comes before the verdict. */
-export type MatchResultSuspender = 'linkLost' | 'missionBook';
+export type MatchResultSuspender = 'linkLost' | 'missionBook' | 'film';
 
 export interface MatchResultOverlay {
   onEvents(events: readonly SimEvent[]): void;

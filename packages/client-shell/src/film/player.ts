@@ -6,7 +6,7 @@ import { createFilmCaptions } from './captions.js';
 import { createFilmControls } from './controls.js';
 import { type FilmSource, filmMedia } from './media.js';
 import { type FilmSoundSource, filmMusicHold, followFilmSound, type MusicSilencer } from './sound.js';
-import { createFilmStage, type FilmHost, type FilmSize } from './stage.js';
+import { createFilmStage, type FilmHost, type FilmRoom, type FilmSize } from './stage.js';
 import type { FilmSubtitles } from './subtitles.js';
 
 /** How the seek bar lingers after the pointer last moved over the film. */
@@ -31,6 +31,8 @@ export interface FilmSpec {
   readonly host: FilmHost;
   /** The size it opens at; the viewer switches between the two. */
   readonly size: FilmSize;
+  /** Where its window first stands; centred in the host without one. */
+  readonly room?: FilmRoom;
   /** The window's title; the generic name of a film without one. */
   readonly title?: string;
   /** The picture's size where the caller knows it, which shapes the frame until the file loads. */
@@ -86,6 +88,7 @@ export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
       host: spec.host,
       title: spec.title ?? copy.title,
       size: spec.size,
+      ...(spec.room === undefined ? {} : { room: spec.room }),
       aspect: shape > 0 ? shape : DEFAULT_ASPECT,
       stage: part('on-film__stage', frame),
       below: [controls.row],
