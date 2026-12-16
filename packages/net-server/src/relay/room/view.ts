@@ -59,6 +59,7 @@ export function sessionForMember(
     seats,
     localSeat: member.seat ?? 'observer',
     rules: settings.rules,
+    ...(settings.options === undefined ? {} : { options: settings.options }),
     speed: settings.speed,
   };
 }

@@ -102,6 +102,14 @@ export {
 } from './script/bulk.js';
 export { addChestOpenedRule, CHEST_WATCH_RANGE, chestWatchers } from './script/chests.js';
 export {
+  type OptionDraft,
+  type OptionText,
+  optionCount,
+  proposedOption,
+  setCounterOption,
+  writeCounterOption,
+} from './script/counter-option.js';
+export {
   type AnyCounter,
   addCounter,
   addSharedCounter,
@@ -109,6 +117,7 @@ export {
   countersInReach,
   deleteCounter,
   isSharedCounter,
+  listedCounters,
   NEW_COUNTER_START,
   setCounterStart,
   setCounterValues,

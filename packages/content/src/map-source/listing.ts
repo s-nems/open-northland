@@ -78,8 +78,18 @@ export interface MapSelectItem {
   readonly version?: MapListedVersion;
   /** The room settings a lobby starts at when this map is chosen. */
   readonly roomDefaults?: RoomDefaults;
+  /** What the player picks of the map's own before the game, in the item's language. */
+  readonly options: readonly MapSelectOption[];
   /** The modes {@link foldMapModes} attached to this base map, by name. */
   readonly modes: readonly MapSelectItem[];
+}
+
+/** An option of the map: the counter it starts, the value the menu opens at and the choices. */
+export interface MapSelectOption {
+  readonly counter: string;
+  readonly initial: number;
+  readonly title: string;
+  readonly choices: readonly { readonly value: number; readonly label: string }[];
 }
 
 export interface MapSelectMode {
@@ -127,6 +137,15 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     ...(entry.author === undefined ? {} : { author: entry.author }),
     ...(entry.version === undefined ? {} : { version: entry.version }),
     ...(entry.roomDefaults === undefined ? {} : { roomDefaults: entry.roomDefaults }),
+    options: (entry.options ?? []).map(({ counter, initial, title, choices }) => ({
+      counter,
+      initial,
+      title: localizedMapText(title, lang) ?? counter,
+      choices: choices.map(({ value, title }) => ({
+        value,
+        label: localizedMapText(title, lang) ?? String(value),
+      })),
+    })),
     modes: [],
   };
 }
@@ -231,6 +250,7 @@ export function sceneItem(id: string, title: string, summary: string): MapSelect
     narration: [],
     provenance: 'unknown',
     editor: false,
+    options: [],
     modes: [],
   };
 }

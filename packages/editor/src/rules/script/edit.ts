@@ -72,6 +72,7 @@ export type RuleStep =
   | 'counterLabel'
   | 'counterStart'
   | 'counterValues'
+  | 'counterOption'
   | 'shareCounter'
   | 'unshareCounter'
   | 'objectiveCounter'

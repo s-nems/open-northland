@@ -18,7 +18,7 @@ import {
 import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { identityOf } from '../../objects/played.js';
 import { NO_GROUP } from '../../rules/catalogue.js';
-import { isSharedCounter } from '../../rules/script/counters.js';
+import { isSharedCounter, listedCounters } from '../../rules/script/counters.js';
 import { readEnding } from '../../rules/script/ending.js';
 import { forEachTypedLine, referentsIn } from '../../rules/script/references.js';
 import { repeatTimes } from '../../rules/script/repeat.js';
@@ -87,7 +87,7 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
  * it, which the game drops, a count that takes what it counts out of the groups the seat's placed
  * units of that kind are in, a rule waiting for itself to hold, which never fires, a move out of an
  * area to a point within its range, which moves nobody, a condition on a counter no rule sets or
- * changes, a shared counter no sub-map names, and on a map listed for multiplayer a journey
+ * changes and no option starts, a shared counter no sub-map names, and on a map listed for multiplayer a journey
  * to another map. A rule „Pomiń w grze” plays as nothing and is no trap.
  */
 export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check<MapModel> {
@@ -218,7 +218,12 @@ const countersOf = (line: ConditionLine | ActionLine, fields: readonly LineField
   );
 
 function counterUses(model: MapModel): CounterUses {
-  const written = new Set<string>();
+  // The player's choice before the game changes a counter too.
+  const written = new Set<string>(
+    listedCounters(model.main.script).flatMap(({ id, option }) =>
+      option === undefined ? [] : [keyOf(null, id)],
+    ),
+  );
   const inSubMaps = new Set<string>();
   for (const { subMap, script } of scopesOf(model))
     for (const rule of rulesOf(script)) {

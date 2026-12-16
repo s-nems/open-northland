@@ -177,6 +177,7 @@ export const deSurfaces = {
       tribeMapChoice: 'Die Karte empfiehlt: {tribe}',
       tribeTitle:
         'Der Stamm dieses Spielerplatzes bestimmt dessen Siedler und Gebäude. Die Karte wurde für den mit einem Stern markierten Stamm entworfen.',
+      mapOptionsTitle: 'Kartenoptionen',
       settingsTitle: 'Spieleinstellungen',
       mapLabel: 'Karte',
       mapModeLabel: 'Spieltyp',

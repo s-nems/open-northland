@@ -1,5 +1,6 @@
 import {
   blockTexts,
+  type CounterRef,
   type GroupId,
   LINE_TARGETS,
   type PageBlock,
@@ -11,6 +12,7 @@ import {
 } from '@open-northland/map-format';
 import type { ScopeDocuments } from '../model/index.js';
 import type { ActionKind, ConditionKind } from '../rules/catalogue.js';
+import { listedCounters } from '../rules/script/counters.js';
 import { forEachTypedLine, referentIn } from '../rules/script/references.js';
 
 /** Where a scope names a text of its texts document. `skipped` marks a use in a rule „Pomiń w
@@ -27,6 +29,8 @@ export type TextUse =
       readonly lineKind: ConditionKind | ActionKind;
     }
   | { readonly kind: 'groupName'; readonly group: GroupId }
+  /** The title of a counter's option in the menu, or of one of its choices. */
+  | { readonly kind: 'option'; readonly counter: CounterRef }
   /** A heading's or a paragraph's words by the block's kind, or a spoken line's speaker. */
   | { readonly kind: 'page'; readonly page: PageId; readonly block: TextBlock['kind'] | 'speaker' };
 
@@ -73,8 +77,8 @@ function ruleTextUses(rule: Rule): readonly (readonly [TextId, TextUse])[] {
 
 /**
  * Every text the scope's script and briefing name, each with its uses in the order the documents hold
- * them: the seats, the rules in run order (a rule's lines, then its goal text), the groups, then the
- * pages. The same fields the format's reference check reads.
+ * them: the seats, the rules in run order (a rule's lines, then its goal text), the groups, the counters'
+ * options, then the pages. The same fields the format's reference check reads.
  */
 export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<TextId, readonly TextUse[]> {
   const uses = new Map<TextId, TextUse[]>();
@@ -92,6 +96,10 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
     for (const rule of folder.rules) for (const [id, use] of ruleTextUses(rule)) add(id, use);
   for (const group of script.groups) {
     if (group.kind === 'people') add(group.name, { kind: 'groupName', group: group.id });
+  }
+  for (const { id, option } of listedCounters(script)) {
+    if (option === undefined) continue;
+    for (const { title } of [option, ...option.choices]) add(title, { kind: 'option', counter: id });
   }
   for (const page of briefing.pages) {
     if (!('layout' in page)) continue;

@@ -206,4 +206,25 @@ describe('the identity of counters and lists of rules', () => {
       ),
     ).toEqual(['identity.sharedOffMain @ s1/script sharedCounters']);
   });
+
+  it('refuses an option that offers a value twice, one of a sub-map and one past the most a map gives', () => {
+    const option = (values: readonly number[]) => ({
+      title: 't1',
+      choices: values.map((value) => ({ value, title: 't1' })),
+    });
+    expect(refused({ counters: [{ id: 'ct1', start: 0, option: option([1, 1]) }] })).toEqual([
+      'identity.repeatedValue @ script counters.0.option.choices.1.value',
+    ]);
+    const many = Array.from({ length: 17 }, (_, at) => ({ id: `ct${at}`, start: 0, option: option([0, 1]) }));
+    expect(refused({ counters: many })).toEqual(['identity.tooManyOptions @ script counters.16.option']);
+    const offering = script({ counters: [{ id: 'ct1', start: 0, option: option([0, 1]) }] }, 's1');
+    expect(
+      refusalsOf(
+        draft({
+          meta: meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }),
+          subMaps: { s1: subMap('s1', { script: offering }) },
+        }),
+      ),
+    ).toContain('identity.optionOffMain @ s1/script counters.0.option');
+  });
 });

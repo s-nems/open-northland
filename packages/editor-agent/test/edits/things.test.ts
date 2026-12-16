@@ -225,6 +225,46 @@ describe('apply_edits on the things rules name', () => {
     expect(kept.text).toContain('inUse');
   });
 
+  it('gives a counter an option titled by texts of the same batch, which its texts name as their user', async () => {
+    const ports = agentPorts(agentMapPort());
+    const map = mapOf(ports);
+    const text = (as: string, pol: string) => ({ op: 'create', type: 'text', as, value: { pol } });
+    const option = {
+      title: '$title',
+      choices: [
+        { value: 0, title: '$calm' },
+        { value: 2, title: '$hard' },
+      ],
+    };
+    const ops = [
+      text('$title', 'Potwory'),
+      text('$calm', 'Spokojnie'),
+      text('$hard', 'Ciężko'),
+      { op: 'create', type: 'counter', value: { label: 'Potwory', option } },
+    ];
+    const made = await apply(ports, { note: 'Choice', scope: 'main', ops });
+    expect(made.text).toContain('picked before the game under t');
+    expect(made.isError).toBe(false);
+    const counter = map.model.main.script.counters?.find(({ label }) => label === 'Potwory');
+    const { title, choices } = counter?.option ?? {};
+    expect(title === undefined ? undefined : map.model.main.texts.texts[title]).toEqual({ pol: 'Potwory' });
+    expect(choices?.map(({ value }) => value)).toEqual([0, 2]);
+
+    const dropped = await apply(ports, {
+      note: 'Drop title',
+      scope: 'main',
+      ops: [{ op: 'delete', type: 'text', id: title }],
+    });
+    expect(dropped.text).toContain(`the option of counter ${counter?.id}`);
+    const one = { title, choices: [{ value: 0, title }] };
+    const refused = await apply(ports, {
+      note: 'One choice',
+      scope: 'main',
+      ops: [{ op: 'patch', type: 'counter', id: counter?.id, value: { option: one } }],
+    });
+    expect(refused.text).toContain('2 to 8 choices');
+  });
+
   it('refuses a counter start past the 32-bit range', async () => {
     const reply = await apply(bilingualPorts(), {
       note: 'Too big',

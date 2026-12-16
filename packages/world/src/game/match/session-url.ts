@@ -23,6 +23,7 @@ import {
 import { components } from '@open-northland/sim';
 import { fogModeName } from '../fog.js';
 import { playerColour } from '../map/roster.js';
+import { mapOptionsParam, writeMapOptionsParam } from './map-options.js';
 import { CUSTOM_RULE_PARAMS, RESOURCE_YIELD_PARAMS, sessionRuleOverrides } from './session-rules.js';
 
 /**
@@ -106,12 +107,14 @@ export function withSubMapParam(params: URLSearchParams, subMap: string | null):
  *  draws one. */
 export function mapSession(params: URLSearchParams, roster: readonly SessionRosterSlot[]): GameSession {
   const localSeat = claimableLocalSeat(localSeatParam(params), roster);
+  const options = mapOptionsParam(params);
   return {
     world: { kind: 'map', mapId: mapIdParam(params) ?? '' },
     seed: seedParam(params) ?? drawSessionSeed(),
     seats: rosterSeats(params, roster, localSeat),
     localSeat,
     rules: sessionRuleOverrides(params),
+    ...(options === undefined ? {} : { options }),
     speed: floatParam(params, 'speed', DEFAULT_SESSION_SPEED),
   };
 }
@@ -183,6 +186,7 @@ export function sessionSearch(
     params.set('seed', String(session.seed));
   }
   writeSessionRuleParams(params, session.rules);
+  writeMapOptionsParam(params, session.options);
   if (session.speed !== DEFAULT_SESSION_SPEED) params.set('speed', String(session.speed));
   return params;
 }

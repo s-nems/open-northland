@@ -7,6 +7,7 @@ import { validateMap } from '@open-northland/map-format';
 import { MAX_ROOM_NAME_LENGTH, type RoomSeatSetup, type RoomSettings } from '@open-northland/net-protocol';
 import { floatParam } from '@open-northland/platform/url-params';
 import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
+import { mapOptionsParam } from '@open-northland/world/game/match/map-options';
 import { sessionRuleOverrides, withMapOreYield } from '@open-northland/world/game/match/session-rules';
 import {
   DEFAULT_SESSION_SPEED,
@@ -41,12 +42,14 @@ export async function roomCreation(params: URLSearchParams, mapId: string): Prom
   const { meta, main } = checked.map;
   const script = lowerMapScript(main.script, ir, { texts: main.texts, meta, room: true }).script;
   assertMultiplayerMap(script);
+  const options = mapOptionsParam(params);
   return {
     settings: {
       name: mapId.slice(0, MAX_ROOM_NAME_LENGTH),
       world: { kind: 'map', mapId },
       seed: seedParam(params) ?? drawSessionSeed(),
       rules: withMapOreYield(sessionRuleOverrides(params), meta.listing.roomDefaults),
+      ...(options === undefined ? {} : { options }),
       speed: floatParam(params, 'speed', DEFAULT_SESSION_SPEED),
     },
     seats: mapLobbySlots(script).map((slot) => ({

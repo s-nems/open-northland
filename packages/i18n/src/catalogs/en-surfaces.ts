@@ -151,6 +151,7 @@ export const enSurfaces = {
       tribeMapChoice: 'The map recommends: {tribe}',
       tribeTitle:
         'The tribe this seat plays: its settlers and buildings belong to that tribe. The map was designed for the starred one.',
+      mapOptionsTitle: 'Map options',
       settingsTitle: 'Match settings',
       mapLabel: 'Map',
       mapModeLabel: 'Game type',

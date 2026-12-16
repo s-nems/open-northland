@@ -90,6 +90,7 @@ export const rules = {
     counterLabel: 'nazwa licznika',
     placeFollows: 'miejsce idące za grupą',
     counterValues: 'nazwane wartości licznika',
+    counterOption: 'wybór gracza przed grą',
     shareCounter: 'wspólny licznik',
     unshareCounter: 'własny licznik każdej mapy',
     counterStart: 'wartość początkowa licznika',

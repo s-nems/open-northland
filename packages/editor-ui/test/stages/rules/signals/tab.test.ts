@@ -603,6 +603,34 @@ describe('the Liczniki tab', () => {
     expect(form().textContent).toContain('Żadna reguła nie używa tego licznika.');
   });
 
+  it('lets the player pick a counter before the game, and keeps at least two choices of different values', async () => {
+    const { model, history } = await openTab(tributes(), 'Liczniki');
+    addThing('Licznik');
+    click(buttonNamed('Dodaj wybór przed grą'));
+    const option = () => model.main.script.counters?.[0]?.option;
+    const words = (id: string | undefined) =>
+      Object.entries(model.main.texts.texts).find(([text]) => text === id)?.[1].pol;
+    expect(words(option()?.title)).toBe('Licznik 1');
+    expect(history.nextUndo?.name.key).toBe('rules.steps.counterOption');
+    const enter = (field: string, text: string) => {
+      const input = keyed<HTMLInputElement>(`counter.option.${field}`);
+      input.focus();
+      input.value = text;
+      key(input, { key: 'Enter' });
+      return input;
+    };
+    enter('1.label', 'ciężko');
+    const shown = () => option()?.choices.map(({ value, title }) => [value, words(title)]);
+    expect(shown()).toEqual([
+      [0, 'Wybór 1'],
+      [1, 'ciężko'],
+    ]);
+    expect(enter('1.value', '0').value).toBe('1');
+    expect(keyed<HTMLButtonElement>('counter.option.0.delete').getAttribute('aria-disabled')).toBe('true');
+    click(buttonNamed('Usuń wybór przed grą'));
+    expect(option()).toBeUndefined();
+  });
+
   it('lists a goal text that shows the counter and the computer plans that compare it, and says both lose it before deleting it', async () => {
     const base = rulesScript();
     const { model } = await openTab(

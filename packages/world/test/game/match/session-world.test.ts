@@ -48,6 +48,16 @@ describe('session world options', () => {
     expect(survivors.matchParticipants).toEqual([0, 1, 2, 3, 5]);
   });
 
+  it('starts a counter at what was picked of the map’s options', () => {
+    const script = {
+      ...loweredScript({}),
+      counters: [1],
+      options: [{ counter: 'ct1', index: 0, values: [1, 4] }],
+    };
+    expect(sessionWorldOptions({ ...SESSION, options: { ct1: 4 } }, script, {}).counterStarts).toEqual([4]);
+    expect('counterStarts' in sessionWorldOptions(SESSION, script, {})).toBe(false);
+  });
+
   it("counts an idle seat as unplayed on a multiplayer map only, where it is a player's seat nobody took", () => {
     const slot = (player: number) => ({ player, type: 'human' as const, tribeId: 1, colorId: player });
     const players = SESSION.seats.map((seat) => slot(seat.player));

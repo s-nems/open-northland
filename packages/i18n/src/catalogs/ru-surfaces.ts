@@ -172,6 +172,7 @@ export const ruSurfaces = {
       tribeMapChoice: 'Рекомендуемое племя: {tribe}',
       tribeTitle:
         'Племя определяет облик поселенцев и зданий этого игрока. Карта рассчитана на племя, отмеченное звёздочкой.',
+      mapOptionsTitle: 'Параметры карты',
       settingsTitle: 'Настройки матча',
       mapLabel: 'Карта',
       mapModeLabel: 'Тип игры',

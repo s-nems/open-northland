@@ -5,7 +5,7 @@ import {
   type RoomSettings,
   sameCompatibility,
   sameLobbySettings,
-  sameSessionRules,
+  sameWorldSettings,
 } from '@open-northland/net-protocol';
 import type { Member, Refusal } from '../member.js';
 import type { SeatChange, SeatTable } from './seats.js';
@@ -33,7 +33,7 @@ export class Lobby {
     const before = this.settings;
     if (
       before.initialSave !== undefined &&
-      (before.seed !== settings.seed || !sameSessionRules(before.rules, settings.rules))
+      (before.seed !== settings.seed || !sameWorldSettings(before, settings))
     ) {
       return { code: 'savedRulesFixed' };
     }

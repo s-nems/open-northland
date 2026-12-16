@@ -1,6 +1,7 @@
 import { MAX_REFUSED_ENTRIES } from '../bounded.js';
 import type { MapDocuments } from '../files.js';
 import { conditionRef, conditionSlot } from '../script/computer.js';
+import { MAX_MAP_OPTIONS } from '../script/document.js';
 import { storedIn } from '../script/lines.js';
 import {
   type FindingDocument,
@@ -146,18 +147,30 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     if (subMap === null) id(at, ['sharedCounters'], script.sharedCounters ?? []);
     else if (script.sharedCounters !== undefined)
       refusals.push(refusal('identity.sharedOffMain', at, ['sharedCounters'], {}));
+    const options: FindingPath[] = [];
     for (const list of ['counters', 'sharedCounters'] as const) {
-      for (const [index, { values }] of (script[list] ?? []).entries())
-        unique(
-          at,
-          [list, index, 'values'],
-          values ?? [],
-          (row) => String(row.value),
-          ['value'],
-          'identity.repeatedValue',
-          ({ value }) => ({ value: String(value) }),
-        );
+      for (const [index, { values, option }] of (script[list] ?? []).entries()) {
+        const distinct = (path: FindingPath, rows: readonly { readonly value: number }[]) =>
+          unique(
+            at,
+            path,
+            rows,
+            (row) => String(row.value),
+            ['value'],
+            'identity.repeatedValue',
+            (row) => ({ value: String(row.value) }),
+          );
+        distinct([list, index, 'values'], values ?? []);
+        if (option === undefined) continue;
+        distinct([list, index, 'option', 'choices'], option.choices);
+        options.push([list, index, 'option']);
+      }
     }
+    const [first, extra] = [options[0], options[MAX_MAP_OPTIONS]];
+    if (subMap !== null && first !== undefined)
+      refusals.push(refusal('identity.optionOffMain', at, first, {}));
+    else if (extra !== undefined)
+      refusals.push(refusal('identity.tooManyOptions', at, extra, { max: MAX_MAP_OPTIONS }));
     id(at, ['units'], script.units);
     for (const [index, unit] of script.units.entries()) {
       if ('stock' in unit && unit.stock !== undefined) {

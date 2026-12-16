@@ -49,6 +49,18 @@
     },
     "t34": {
       "pol": "by Autor"
+    },
+    "t40": {
+      "pol": "Próby",
+      "eng": "Attempts"
+    },
+    "t41": {
+      "pol": "Jedna",
+      "eng": "One"
+    },
+    "t42": {
+      "pol": "Dwie",
+      "eng": "Two"
     }
   }
 }

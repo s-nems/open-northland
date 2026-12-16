@@ -49,6 +49,16 @@ export type MapListedVersion = z.infer<typeof MapListedVersion>;
 /** A hex SHA-256: a map's `mapRulesFingerprint`, or the `roomRulesFingerprint` a room names it by. */
 export const MAP_FINGERPRINT = /^[a-f0-9]{64}$/;
 
+/** A choice the map gives the player before the game: the counter it starts (its id in the main script),
+ *  the value the menu opens at, and what it shows. */
+export const MapOption = z.strictObject({
+  counter: z.string().min(1),
+  initial: z.number().int(),
+  title: MapMeta.shape.name,
+  choices: z.array(z.strictObject({ value: z.number().int(), title: MapMeta.shape.name })).min(1),
+});
+export type MapOption = z.infer<typeof MapOption>;
+
 /** One `maps-index.json` entry: a decoded map's id joined with its menu sidecars. */
 export const MapsIndexEntry = z.strictObject({
   id: z.string().min(1),
@@ -83,6 +93,8 @@ export const MapsIndexEntry = z.strictObject({
   /** The version its meta document names; absent for a map its author gave none. */
   version: MapListedVersion.optional(),
   roomDefaults: MapMeta.shape.roomDefaults,
+  /** What the player picks before the game, in the menu's order. Absent for a map that offers nothing. */
+  options: z.array(MapOption).optional(),
   /** Present on a map other maps of its source joined as sub-maps: its fingerprint as a conversion
    *  that keeps them apart lists it, and each sub-map with the id and folder it has apart. */
   joined: z

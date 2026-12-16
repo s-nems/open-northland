@@ -7,6 +7,7 @@ import {
   goalUses,
   isSharedCounter,
   type LabelRefusal,
+  type OptionDraft,
   type PlanUse,
   rulesNaming,
   type ScriptIndex,
@@ -28,6 +29,7 @@ import { HOME_ATTRIBUTE, numberControl, switchControl } from '../form/fields.js'
 import { typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { createPlanUses, createUsesView } from '../things/uses.js';
+import { type CounterOptionDeps, createCounterOption } from './counter-option.js';
 import { createCounterValues } from './counter-values.js';
 
 /** The role a goal text that prints the counter stands under. */
@@ -49,6 +51,10 @@ export interface CounterFormDeps {
   readonly start: (id: CounterRef, start: number) => void;
   /** Name `values` of counter `id`. */
   readonly values: (id: CounterRef, values: readonly CounterValueName[]) => void;
+  /** The choice the player makes of a counter's start. */
+  readonly option: Pick<CounterOptionDeps, 'text' | 'offered' | 'count'> & {
+    readonly write: (id: CounterRef, option: OptionDraft | null) => void;
+  };
   /** Whether a counter may be shared: the map has sub-maps. */
   readonly sharable: () => boolean;
   /** Share counter `id` with every map, or give each map that names it one of its own. */
@@ -74,8 +80,9 @@ export interface CounterForm {
 }
 
 /**
- * A counter's form: its name and number, what a counter is, whether every map shares it, the value it starts the map at, its named values, the lines
- * of the rules that set it, add to it, compare it and show it, a goal text that shows it among them,
+ * A counter's form: its name and number, what a counter is, whether every map shares it, the value it
+ * starts the map at, its named values, the choice the player makes before the game, the lines of the
+ * rules that set it, add to it, compare it and show it, a goal text that shows it among them,
  * each a link, the computer plans that compare it and the rules of other maps that name a shared one.
  */
 export function createCounterForm(deps: CounterFormDeps): CounterForm {
@@ -143,6 +150,14 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
       if (shown !== null) deps.values(shown.id, next);
     },
   });
+  const option = createCounterOption({
+    ...deps.option,
+    words,
+    bounds: START_BOUNDS,
+    write: (next) => {
+      if (shown !== null) deps.option.write(shown.id, next);
+    },
+  });
   const uses = createUsesView({
     words,
     heading: own.usedBy,
@@ -167,6 +182,7 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
     sharedSection,
     startSection,
     values.element,
+    option.element,
     uses.element,
     plans.element,
     deps.elsewhere.element,
@@ -189,6 +205,7 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
       write(sharedNote, isShared ? own.sharedNote : own.ownNote);
       start.show(counter, true);
       values.show(counter);
+      option.show(counter);
       const lines = counterLines(index, counter.id);
       const goals = goalUses(index, counter.id);
       uses.show(

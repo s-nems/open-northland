@@ -128,3 +128,8 @@ export const MAX_REASON_LENGTH = 200;
 export const MAX_CLIENT_VERSION_LENGTH = 128;
 /** The relay's build identifier in `welcome`. */
 export const MAX_RELAY_BUILD_LENGTH = 128;
+
+/** The most options of its own a map gives, and a counter of its script they start: the map format's
+ *  bounds. */
+export const MAX_MAP_OPTIONS = 16;
+export const MAP_OPTION_COUNTER = /^(ct|sc)\d{1,9}$/;

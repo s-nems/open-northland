@@ -1275,6 +1275,18 @@
               "kind": "lostByMission"
             }
           ],
+          "options": [
+            {
+              "counter": "sc2",
+              "index": 1,
+              "values": [-1, 3]
+            },
+            {
+              "counter": "ct1",
+              "index": 2,
+              "values": [1, 2]
+            }
+          ],
           "permissions": [
             {
               "allowed": false,

@@ -1,6 +1,7 @@
 import {
   type AssetId,
   isLanguage,
+  type MapOption,
   type MapProvenance,
   type MapScriptRows,
   type MapsIndexEntry,
@@ -20,6 +21,7 @@ import {
   type ScriptDocument,
   ScriptNotLowered,
   type SubMapRules,
+  type TextId,
 } from '@open-northland/map-format';
 import { narratedLanguages } from './briefing.js';
 import type { ConvertedDocuments } from './documents.js';
@@ -105,6 +107,20 @@ function servedText(text: Readonly<Record<string, string | undefined>>): MapText
   return served;
 }
 
+/** The choices the main script gives the player, its texts in the languages the game serves: the shared
+ *  counters' first, the order they lower in. */
+function mapOptions({ script, documents }: MapsIndexRowSource): MapOption[] {
+  const shown = (id: TextId): MapText => servedText(documents.texts.texts[id] ?? {});
+  return [...(script.sharedCounters ?? []), ...(script.counters ?? [])].flatMap(({ id, start, option }) => {
+    if (option === undefined) return [];
+    const choices = option.choices.map(({ value, title }) => ({ value, title: shown(title) }));
+    const initial = choices.find(({ value }) => value === start) ?? choices[0];
+    return initial === undefined
+      ? []
+      : [{ counter: id, initial: initial.value, title: shown(option.title), choices }];
+  });
+}
+
 /** The row of `map`, its seats read off `script`; none for a null one. */
 function listedMap(
   map: MapsIndexRowSource,
@@ -116,6 +132,7 @@ function listedMap(
   const players = script === null ? [] : mapLobbySlots(script);
   const relations = script === null ? [] : mapSeatRelations(script);
   const narration = narratedLanguages(briefing);
+  const options = script === null ? [] : mapOptions(map);
   const version = mapVersion(meta);
   const pictureType = meta.assets.find((asset) => asset.id === meta.picture)?.type;
   return {
@@ -149,5 +166,6 @@ function listedMap(
     ...(meta.author === undefined ? {} : { author: meta.author.name }),
     ...(version === undefined ? {} : { version }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
+    ...(options.length === 0 ? {} : { options }),
   };
 }

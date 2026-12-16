@@ -46,6 +46,23 @@ export const signals = {
     'Only the rules of this map see this counter. Turn this on to pass its value between the main map and its sub-maps.',
   unshared: 'Every map that used the counter now has its own of the same name.',
   elsewhere: 'Used by other maps',
+  counterOption: {
+    title: 'Choice before the game',
+    lead: 'Let the player pick the value of this counter before the map starts: the game menu shows a title and the choices, such as "Monsters": "calm", "hard". Translate the texts in the Texts stage.',
+    opens:
+      'The menu opens at the choice equal to the value at the start, or at the first one when there is none.',
+    give: 'Add a choice before the game',
+    take: 'Remove the choice before the game',
+    name: 'Title in the menu',
+    value: 'Value of the counter',
+    choice: 'Name of the choice in the menu',
+    add: 'Add an option',
+    remove: 'Remove the option',
+    proposedTitle: 'Option',
+    proposedChoice: 'Choice {number}',
+    valueTaken: 'Value {value} already has an option.',
+    full: 'The map already has {max} choices; the menu shows no more.',
+  },
   counterValues: {
     title: 'Named values',
     lead: 'Name the values that mean something, such as 1 as "sword": rules then pick them by name. Values without a name work as before.',

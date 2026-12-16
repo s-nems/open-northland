@@ -9,6 +9,7 @@ import {
   DEFAULT_LOCAL_PLAYER,
   DEFAULT_WEATHER_MODE,
   type GameSession,
+  type MapOptionChoices,
   orderedSeats,
   type PeaceMinutes,
   type ResourceYieldFactor,
@@ -73,6 +74,8 @@ export interface LobbyOptions {
   papers: boolean;
   /** The host's custom rules, each null for the standard game. */
   custom: CustomSessionRules;
+  /** What was picked of the map's own options; absent for a map without any. */
+  mapOptions?: MapOptionChoices | undefined;
 }
 
 /** Progression, needs and papers default on, so only an explicit `off` in the URL clears the box. Allied vision
@@ -231,6 +234,7 @@ export function lobbySession(
     seats: orderedSeats(seats),
     localSeat,
     rules: lobbyRules(options),
+    ...(options.mapOptions === undefined ? {} : { options: options.mapOptions }),
     speed: DEFAULT_SESSION_SPEED,
   };
 }

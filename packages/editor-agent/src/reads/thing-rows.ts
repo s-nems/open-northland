@@ -303,10 +303,14 @@ export function tributes(context: ThingContext): Found[] {
 }
 
 /** `shared counter "Gold" starting at 3, values 1 "sword", 2 "shield"`. */
-export function counterText({ id, label, start, values = [] }: AnyCounter): string {
+export function counterText({ id, label, start, values = [], option }: AnyCounter): string {
   const named = values.map((each) => `${each.value} ${JSON.stringify(each.label)}`).join(', ');
   const kind = isSharedCounter(id) ? 'shared counter' : 'counter';
-  return `${kind}${labelText(label)} starting at ${start}${named === '' ? '' : `, values ${named}`}`;
+  const picked =
+    option === undefined
+      ? ''
+      : `, picked before the game under ${option.title}: ${option.choices.map((each) => `${each.value} ${each.title}`).join(', ')}`;
+  return `${kind}${labelText(label)} starting at ${start}${named === '' ? '' : `, values ${named}`}${picked}`;
 }
 
 export function counters({ reading, scope, shared }: ThingContext): Found[] {

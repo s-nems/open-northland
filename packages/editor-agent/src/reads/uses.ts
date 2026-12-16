@@ -6,9 +6,9 @@ import type { ConvertedView, Page } from '@open-northland/map-format';
 export const MAX_NAMED_USERS = 8;
 
 /** What names a thing: a rule (its lines or its objective), a seat's plan, a seat's name, a group's
- *  name or a briefing page. */
+ *  name, a counter's option or a briefing page. */
 export type User =
-  | { readonly kind: 'rule' | 'group' | 'place' | 'page'; readonly id: string }
+  | { readonly kind: 'rule' | 'group' | 'place' | 'page' | 'counter'; readonly id: string }
   | { readonly kind: 'plan' | 'seat'; readonly seat: number };
 
 const userKey = (user: User): string => ('id' in user ? user.id : `${user.kind}${user.seat}`);
@@ -39,6 +39,8 @@ function textUser(use: TextUse): User {
       return { kind: 'rule', id: use.rule };
     case 'groupName':
       return { kind: 'group', id: use.group };
+    case 'option':
+      return { kind: 'counter', id: use.counter };
     case 'page':
       return { kind: 'page', id: use.page };
   }
@@ -81,6 +83,8 @@ function userText(user: User, qualified: (id: string) => string): string {
       return qualified(user.id);
     case 'group':
       return `group ${qualified(user.id)} name`;
+    case 'counter':
+      return `counter ${qualified(user.id)} option`;
     case 'page':
       return `page ${qualified(user.id)}`;
     case 'place':

@@ -74,6 +74,11 @@ export {
   parseInitialSaveIdentity,
 } from './session/initial-save.js';
 export {
+  MAX_MAP_OPTION_CHOICES,
+  type MapOptionChoices,
+  parseMapOptionChoices,
+} from './session/map-options.js';
+export {
   createSavedSessionMetadata,
   parseSavedSessionMetadata,
   type SavedSessionMetadata,

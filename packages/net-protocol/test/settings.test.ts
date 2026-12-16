@@ -16,6 +16,7 @@ describe('lobby settings comparison', () => {
       { ...BASE, seed: 8 },
       { ...BASE, speed: 2 },
       { ...BASE, kickedSeatMode: 'computer' },
+      { ...BASE, options: { ct1: 2 } },
       { ...BASE, rules: { ...BASE.rules, fog: 1 } },
       { ...BASE, rules: { ...BASE.rules, progression: false } },
       { ...BASE, rules: { ...BASE.rules, needs: true } },
@@ -23,5 +24,8 @@ describe('lobby settings comparison', () => {
     ];
     for (const settings of changed) expect(sameLobbySettings(BASE, settings)).toBe(false);
     expect(sameLobbySettings(BASE, { ...BASE, rules: { ...BASE.rules } })).toBe(true);
+    const picked = { ...BASE, options: { ct1: 2, sc1: 0 } };
+    expect(sameLobbySettings(picked, { ...BASE, options: { sc1: 0, ct1: 2 } })).toBe(true);
+    expect(sameLobbySettings(picked, { ...BASE, options: { ct1: 2, sc1: 1 } })).toBe(false);
   });
 });

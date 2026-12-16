@@ -55,6 +55,7 @@ const ENTRY_PARAMS = [
   'player',
   'colors',
   'tribes',
+  'options',
   HUMAN_TRIBE_PARAM,
   'computer',
   'idle',

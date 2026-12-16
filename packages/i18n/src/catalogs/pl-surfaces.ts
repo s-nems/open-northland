@@ -146,6 +146,7 @@ export const plSurfaces = {
       tribeMapChoice: 'Mapa zaleca: {tribe}',
       tribeTitle:
         'Plemię, którym gra to miejsce: jego osadnicy i budynki należą do tego plemienia. Mapę zaprojektowano pod plemię oznaczone gwiazdką.',
+      mapOptionsTitle: 'Opcje mapy',
       settingsTitle: 'Ustawienia rozgrywki',
       mapLabel: 'Mapa',
       mapModeLabel: 'Rodzaj gry',

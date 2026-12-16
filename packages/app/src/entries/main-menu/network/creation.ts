@@ -31,7 +31,7 @@ import {
 import type { CreateChoice } from './create-card.js';
 import { announcedMapVersion } from './model.js';
 import { type PreparedNetworkSave, readNetworkSave, validateNetworkSave } from './save.js';
-import { restoreSavedSeats, savedMapWorld, savedRoster } from './saved-roster.js';
+import { restoreSavedSeats, savedMapOptions, savedMapWorld, savedRoster } from './saved-roster.js';
 
 export async function prepareRoomCreation(choice: CreateChoice, params: URLSearchParams) {
   const save = choice.kind === 'save' ? await readNetworkSave(choice.bytes) : null;
@@ -100,6 +100,7 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
     world,
     seed: save?.header.seed ?? drawSessionSeed(),
     rules,
+    ...(save === null ? {} : savedMapOptions(save)),
     speed: savedSession?.descriptor.speed ?? DEFAULT_SESSION_SPEED,
     kickedSeatMode: 'idle',
     // An installed catalogue map is announced by reference, so members fetch it from the catalogue.

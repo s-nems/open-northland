@@ -32,6 +32,12 @@ const NONE: readonly never[] = [];
 
 export const isSharedCounter = (id: unknown): id is SharedCounterId => SharedCounterId.safeParse(id).success;
 
+/** The counters `script` lists, its own and the ones it shares. */
+export const listedCounters = (script: ScriptDocument): readonly AnyCounter[] => [
+  ...(script.counters ?? NONE),
+  ...(script.sharedCounters ?? NONE),
+];
+
 /** The counters the rules of `script` may name: its own, then those of the main script `main` every map
  *  shares. */
 export const countersInReach = (script: ScriptDocument, main: ScriptDocument): readonly AnyCounter[] => [
@@ -83,7 +89,7 @@ function changed<Row extends AnyCounter>(rows: Row[], id: CounterRef, change: (r
 }
 
 /** The script with its counter `id`, own or shared, as `change` leaves it. */
-function withCounter(
+export function withCounter(
   script: ScriptDocument,
   id: CounterRef,
   change: <Row extends AnyCounter>(row: Row) => Row,
@@ -154,7 +160,7 @@ export function shareCounter(
 
 /**
  * Shared counter `id` shared no more: each map that names it, and the map `subMap` whether it does or
- * not, gets a counter of its own with the same name, start and named values. `id` of the answer is the
+ * not, gets a counter of its own with the same name, start and named values, the main map's its option. `id` of the answer is the
  * one of `subMap`. Refused whole when one of those maps has no room for another counter.
  */
 export function unshareCounter(
@@ -166,6 +172,8 @@ export function unshareCounter(
   if (held === undefined) throw new Error(`rules: the map shares no counter ${id}`);
   const step = ruleStep('unshareCounter');
   const { id: _, ...rest } = held;
+  // Only the main script gives the player an option.
+  const { option: _option, ...plain } = rest;
   const shown = scopeOf(map, subMap).script;
   const edits: ScriptEdit[] = [];
   let own: CounterId | null = null;
@@ -173,7 +181,7 @@ export function unshareCounter(
     let next = script;
     let parts: readonly ModelPart[] = ['rules'];
     if (script === shown || withCounterAs(script, id, null).script !== script) {
-      const made = put(script, rest, 'unshareCounter');
+      const made = put(script, script === map.main.script ? rest : plain, 'unshareCounter');
       if (made.id === null) return { step, edits: [], id: null, refused: made.refused };
       if (script === shown) own = made.id;
       const renamed = withCounterAs(made.script, id, made.id);

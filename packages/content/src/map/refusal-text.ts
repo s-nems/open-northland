@@ -138,6 +138,8 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     case 'identity.repeatedAsset':
     case 'identity.repeatedGood':
     case 'identity.sharedOffMain':
+    case 'identity.optionOffMain':
+    case 'identity.tooManyOptions':
       return reasons.damaged;
     case 'parse.tooManySubMaps':
       return withNumbers(reasons.tooManySubMaps, params, ['max']) ?? reasons.damaged;

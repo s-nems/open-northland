@@ -69,6 +69,7 @@ export const rules = {
     counterLabel: '重命名计数器',
     placeFollows: '跟随群组的地点',
     counterValues: '计数器的命名值',
+    counterOption: '玩家在游戏前的选择',
     shareCounter: '共用计数器',
     unshareCounter: '每张地图各自的计数器',
     counterStart: '计数器的初始值',

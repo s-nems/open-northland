@@ -3,11 +3,13 @@ import { targetSearch } from '@open-northland/client-shell/target-search';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { isMultiplayerMapType } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
+import { initialMapOptions } from '@open-northland/world/game/match/map-options';
 import { mapOreYield } from '@open-northland/world/game/match/session-rules';
 import { drawSessionSeed } from '@open-northland/world/game/match/session-url';
 import type { LaunchEntry } from '../../../launch.js';
 import { mapItemLineup, seatStanceReader } from '../lineup/model.js';
 import { lineupRoster, lineupTitle, relationLine } from '../lineup/view.js';
+import { mapOptionsPanel } from '../lobby-controls/map-options.js';
 import { mapModePanel } from '../lobby-controls/mode.js';
 import { createMapDetailsCard } from '../map-select/card.js';
 import { menuMapTexts } from '../map-text.js';
@@ -117,6 +119,16 @@ export function lobbyScreen(
   // A mode is a map of its own with its own seats, so each keeps its own roster.
   const rosterKey = (): string => played.id;
 
+  const mapOptions = mapOptionsPanel((choices) => {
+    options.mapOptions = choices;
+  });
+  /** The options of the map played, each at what was picked before where the map offers it. */
+  const showMapOptions = (): void => {
+    options.mapOptions = initialMapOptions(played.options, options.mapOptions);
+    mapOptions.update(played, options.mapOptions, false);
+  };
+  showMapOptions();
+
   const start = document.createElement('button');
   start.type = 'button';
   start.className = 'main-menu__primary main-menu__lobby-start';
@@ -128,6 +140,7 @@ export function lobbyScreen(
     ownOreYield = ore.own;
     played = next;
     optionsCard.paint();
+    showMapOptions();
     card.show(played);
     players = played.players;
     lineup = mapItemLineup(played, players);
@@ -139,7 +152,7 @@ export function lobbyScreen(
     modePanel,
     standardOreYield: () => mapOreYield(played.roomDefaults),
   });
-  launchPanel.append(optionsCard.element, start);
+  launchPanel.append(mapOptions.root, optionsCard.element, start);
   side.classList.toggle('has-mode-panel', modePanel !== null);
   section.classList.toggle('has-match-options', modePanel !== null || isMultiplayerMapType(item.types));
   side.append(card.root, launchPanel);

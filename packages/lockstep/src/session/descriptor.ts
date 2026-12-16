@@ -1,6 +1,7 @@
 import { components } from '@open-northland/sim';
 import { type CustomSessionRules, parseCustomRules, STANDARD_CUSTOM_RULES } from './custom-rules.js';
 import { type InitialSaveIdentity, parseInitialSaveIdentity } from './initial-save.js';
+import { type MapOptionChoices, parseMapOptionChoices } from './map-options.js';
 
 const { COMPUTER_DIFFICULTIES, isValidPlayer, isFogMode, MAX_STORAGE_CAPACITY_FACTOR } = components;
 
@@ -141,6 +142,8 @@ export interface GameSession {
   readonly seats: readonly SessionSeat[];
   readonly localSeat: LocalSeat;
   readonly rules: SessionRules;
+  /** What was picked of the map's own options; absent for a map without any. */
+  readonly options?: MapOptionChoices;
   /** Wall-clock multiplier the session starts at. */
   readonly speed: number;
 }
@@ -205,6 +208,7 @@ export function parseGameSession(value: unknown): GameSession {
     seats,
     localSeat: parseLocalSeat(raw.localSeat, seats),
     rules: parseRules(raw.rules),
+    ...(raw.options === undefined ? {} : { options: parseMapOptionChoices(raw.options, 'session.options') }),
     speed: positive(raw.speed, 'speed'),
     ...(raw.initialSave === undefined ? {} : { initialSave: parseInitialSaveIdentity(raw.initialSave) }),
     ...(raw.kickedSeatMode === undefined ? {} : { kickedSeatMode: parseKickedSeatMode(raw.kickedSeatMode) }),

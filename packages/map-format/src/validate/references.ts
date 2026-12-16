@@ -210,6 +210,14 @@ export function referenceRefusals(
         );
       }
     }
+    for (const list of ['counters', 'sharedCounters'] as const) {
+      for (const [index, { option }] of (script[list] ?? []).entries()) {
+        if (option === undefined) continue;
+        known([list, index, 'option', 'title'], option.title, ids.texts);
+        for (const [choice, { title }] of option.choices.entries())
+          known([list, index, 'option', 'choices', choice, 'title'], title, ids.texts);
+      }
+    }
     const following = followingPlaces(script);
     forEachRuleLine(script, ({ path, line }) => {
       if (line.kind !== 'movePlace' || line.place === null || !following.has(line.place)) return;

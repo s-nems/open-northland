@@ -481,11 +481,24 @@ const Rule = z.strictObject({
 
 /** A counter's value the author gave a name, each value once. */
 const CounterValueName = z.strictObject({ value: Int32, label: Label });
+/** The fewest and the most choices an option gives, and the most options a map gives the player. */
+export const OPTION_CHOICES = { min: 2, max: 8 } as const;
+export const MAX_MAP_OPTIONS = 16;
+/** One value of an option, under the text the menu shows for it. */
+const OptionChoice = z.strictObject({ value: Int32, title: TextId });
+/** What the player picks before the game: the counter starts at the value of the choice. The menu opens
+ *  at the choice of the counter's own `start`, else at the first. */
+const CounterOption = z.strictObject({
+  title: TextId,
+  choices: z.array(OptionChoice).min(OPTION_CHOICES.min).max(OPTION_CHOICES.max),
+});
 const counterFields = {
   label: Label.optional(),
   start: Int32,
   /** The values the editor offers by name; a rule stores the number, and any other value stays allowed. */
   values: someOf(CounterValueName),
+  /** On the main script alone. */
+  option: CounterOption.optional(),
 };
 /** A whole number of the script's, which starts at `start` when the map loads. */
 const Counter = z.strictObject({ id: CounterId, ...counterFields });
@@ -542,6 +555,7 @@ export const ScriptDocument = boundedLists(ScriptShape);
 export type ScriptDocument = z.infer<typeof ScriptDocument>;
 export type Folder = z.infer<typeof Folder>;
 export type Counter = z.infer<typeof Counter>;
+export type CounterOption = z.infer<typeof CounterOption>;
 export type CounterValueName = z.infer<typeof CounterValueName>;
 export type SharedCounter = z.infer<typeof SharedCounter>;
 export type Rule = z.infer<typeof Rule>;

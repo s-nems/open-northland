@@ -90,7 +90,20 @@ const mainScript = {
   ],
   signals: [{ id: 'sg4', label: 'Róg' }],
   tributes: [{ id: 'tr0', label: 'Danina' }, { id: 'tr1' }],
-  counters: [{ id: 'ct1', label: 'Próby', start: 2 }],
+  counters: [
+    {
+      id: 'ct1',
+      label: 'Próby',
+      start: 2,
+      option: {
+        title: 't40',
+        choices: [
+          { value: 1, title: 't41' },
+          { value: 2, title: 't42' },
+        ],
+      },
+    },
+  ],
   sharedCounters: [
     {
       id: 'sc1',
@@ -101,7 +114,17 @@ const mainScript = {
         { value: 2, label: 'tarcza' },
       ],
     },
-    { id: 'sc2', start: -1 },
+    {
+      id: 'sc2',
+      start: -1,
+      option: {
+        title: 't40',
+        choices: [
+          { value: -1, title: 't41' },
+          { value: 3, title: 't42' },
+        ],
+      },
+    },
   ],
   units: [
     {
@@ -523,6 +546,9 @@ const mainTexts = {
     t12: { pol: 'Brodacz' },
     t30: { pol: 'Zatoka Szronu', eng: 'Frost Bay' },
     t32: { pol: 'Ingrid' },
+    t40: { pol: 'Próby', eng: 'Attempts' },
+    t41: { pol: 'Jedna', eng: 'One' },
+    t42: { pol: 'Dwie', eng: 'Two' },
     t33: { pol: 'Płyniemy o świcie.', eng: 'We sail at dawn.' },
     t34: { pol: 'by Autor' },
   },

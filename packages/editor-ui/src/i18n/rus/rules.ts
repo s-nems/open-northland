@@ -91,6 +91,7 @@ export const rules = {
     counterLabel: 'переименование счётчика',
     placeFollows: 'место, следующее за группой',
     counterValues: 'именованные значения счётчика',
+    counterOption: 'выбор игрока перед игрой',
     shareCounter: 'общий счётчик',
     unshareCounter: 'свой счётчик у каждой карты',
     counterStart: 'начальное значение счётчика',

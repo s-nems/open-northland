@@ -145,6 +145,7 @@ export const chsSurfaces = {
       tribeMapDefault: '地图默认',
       tribeMapChoice: '地图推荐：{tribe}',
       tribeTitle: '此席位所扮演的民族：其居民和建筑都属于该民族。地图是为标有星号的民族设计的。',
+      mapOptionsTitle: '地图选项',
       settingsTitle: '对局设置',
       mapLabel: '地图',
       mapModeLabel: '游戏类型',

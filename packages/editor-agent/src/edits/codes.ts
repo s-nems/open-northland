@@ -55,6 +55,8 @@ export const EDIT_CODES = {
   'identity.repeatedPageLabel': 'A label two briefing pages share once the batch is applied.',
   'identity.repeatedAsset': 'A file id two files share once the batch is applied.',
   'identity.repeatedGood': "A good the batch leaves twice in one unit's stock.",
+  'identity.optionOffMain': "A menu option on a sub-map's counter, which only the main script gives.",
+  'identity.tooManyOptions': 'More menu options than a map gives.',
   'identity.sharedOffMain': 'Shared counters listed in a sub-map, which only the main script declares.',
   'references.placeMoves':
     "A place that moves, in a computer seat's plan, or one that follows a group, in a movePlace action.",

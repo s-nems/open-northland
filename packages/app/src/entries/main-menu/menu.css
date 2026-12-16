@@ -678,3 +678,42 @@
   border-color: rgb(var(--accent-rgb) / 0.6);
   font: 700 calc(var(--u) * 26) / 1.1 var(--font-body);
 }
+
+/* The map's own options: a compact band like the settings card's, a row per option. */
+.main-menu__map-options {
+  flex: none;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 14) calc(var(--u) * 18);
+  border-width: 1px;
+  box-shadow: none;
+}
+
+.main-menu__map-options[hidden] {
+  display: none;
+}
+
+.main-menu__map-options-rows {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+}
+
+.main-menu__map-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 16);
+}
+
+.main-menu__map-options-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.main-menu__map-options .main-menu__dropdown-btn {
+  width: auto;
+  min-width: calc(var(--u) * 200);
+  padding-top: calc(var(--u) * 6);
+  padding-bottom: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 22);
+}

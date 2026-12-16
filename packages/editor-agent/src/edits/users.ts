@@ -113,6 +113,10 @@ export function textUsers(id: TextId, batch: Batch): User[] {
         if (!batch.deleted.has(use.group))
           users.push({ text: `the name of group ${use.group}`, line: false });
         break;
+      case 'option':
+        if (!batch.deleted.has(use.counter))
+          users.push({ text: `the option of counter ${use.counter}`, line: false });
+        break;
       case 'page':
         if (pageNames(use.page, id, batch)) users.push({ text: `briefing page ${use.page}`, line: false });
         break;

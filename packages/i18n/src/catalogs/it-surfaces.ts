@@ -166,6 +166,7 @@ export const itSurfaces = {
       tribeMapChoice: 'La mappa consiglia: {tribe}',
       tribeTitle:
         'La tribù di questo posto: i suoi coloni ed edifici appartengono a quella tribù. La mappa è stata pensata per quella con la stella.',
+      mapOptionsTitle: 'Opzioni della mappa',
       settingsTitle: 'Impostazioni della partita',
       mapLabel: 'Mappa',
       mapModeLabel: 'Tipo di partita',

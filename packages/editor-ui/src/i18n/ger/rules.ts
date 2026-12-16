@@ -72,6 +72,7 @@ export const rules = {
     counterLabel: 'Zähler umbenennen',
     placeFollows: 'einen Ort, der einer Gruppe folgt',
     counterValues: 'benannte Werte eines Zählers',
+    counterOption: 'Wahl des Spielers vor dem Spiel',
     shareCounter: 'gemeinsamer Zähler',
     unshareCounter: 'eigener Zähler jeder Karte',
     counterStart: 'Startwert eines Zählers',

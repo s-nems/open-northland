@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 90` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 91` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -85,8 +85,10 @@ line carries it. A duplicate nick within a room gets a numeric suffix
 (`Ania`, `Ania2`). Observers occupy no map seat and have no slot limit; the lobby shows each observer and
 one more free observer row.
 
-`settings` is `{ name, world, seed, rules, speed, kickedSeatMode?, initialSave?, mapOrigin?, catalogMap?, mapVersion? }`;
-`world` and `rules` are the session descriptor's, and the world is fixed for the room's life. A map's
+`settings` is `{ name, world, seed, rules, options?, speed, kickedSeatMode?, initialSave?, mapOrigin?, catalogMap?, mapVersion? }`;
+`world` and `rules` are the session descriptor's, and the world is fixed for the room's life. `options` is
+what the creator picked of the map's own options, by counter id (`{ "ct1": 2 }`, at most 16, 32-bit values);
+the relay checks the shape, and every client starts a counter by it only where the map offers that value. A map's
 mode is a map of its own, so a room playing one names the mode's map id. Alliances
 come from the map's diplomacy and in-game diplomacy; while the rules' `alliedVision` is on, the sim joins
 mutual friends into one fog mask and follows later stance changes, so allies explore, see and meet as one
@@ -177,9 +179,9 @@ a view: a link measurement is stored and shown with the next view, and progress 
   members still inside, who may share that address, keep their way back. The banned member gets
   `error { banned }` and `left`, and is in the hall again. The creator's own nick is refused `banSelf`,
   an unknown one `notMember`.
-- `setSettings { settings }` is the creator's and replaces `{ name, seed, rules, speed, kickedSeatMode? }`
+- `setSettings { settings }` is the creator's and replaces `{ name, seed, rules, options?, speed, kickedSeatMode? }`
   in full; `world`, `initialSave`, `mapOrigin`, `catalogMap` and `mapVersion` are immutable and refused. A replacement
-  that changes nothing produces no room update. A saved room also fixes its seed, rules, seat colors,
+  that changes nothing produces no room update. A saved room also fixes its seed, rules, options, seat colors,
   tribes and levels; claims and creator-selected vacant AI and idle modes stay editable.
 - `setCompatibility { compatibility }` supplies the sender's report, or null to invalidate it.
   `setReady { ready }` needs a seat; becoming ready also requires every compatibility check to pass.

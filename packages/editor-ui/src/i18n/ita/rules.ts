@@ -72,6 +72,7 @@ export const rules = {
     counterLabel: 'rinomina di un contatore',
     placeFollows: 'un luogo che segue un gruppo',
     counterValues: 'valori con nome di un contatore',
+    counterOption: 'scelta del giocatore prima della partita',
     shareCounter: 'contatore condiviso',
     unshareCounter: 'un contatore proprio per ogni mappa',
     counterStart: 'valore iniziale di un contatore',

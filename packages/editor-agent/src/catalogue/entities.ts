@@ -106,12 +106,14 @@ const ENTITIES: readonly EntityText[] = [
   },
   {
     name: 'counter',
-    value: '{label?, start? = 0, values?: [{value, label}], shared? = false}',
+    value:
+      '{label?, start? = 0, values?: [{value, label}], option?: {title, choices: [{value, title}]}, shared? = false}',
     sentence:
       'a counter: a whole number of the match that lines set, add to, compare and show; its id ct<n> is the next past the largest; with shared true it is sc<n>, one counter the main map and every sub-map read and write',
     example: { op: 'create', type: 'counter', as: '$waves', value: { label: 'Waves beaten', start: 0 } },
     notes: [
-      'A patch takes label, start and values. values names values the editor then offers by name ("sword" for 1); lines store the number.',
+      'A patch takes label, start, values and option. values names values the editor then offers by name ("sword" for 1); lines store the number.',
+      "option lets the player pick the start in the game's menu before the map starts: 2 to 8 choices, each a value and a text id that titles it, on counters of the main map only, 16 at most; null takes it off.",
       'Shared counters are created, patched and deleted in calls on scope main; a sub-map call only names them.',
     ],
     terms: ['counter', 'variable', 'score'],

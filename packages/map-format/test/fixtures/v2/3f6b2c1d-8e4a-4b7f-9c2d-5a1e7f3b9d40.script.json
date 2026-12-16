@@ -338,7 +338,20 @@
     {
       "id": "ct1",
       "label": "Próby",
-      "start": 2
+      "start": 2,
+      "option": {
+        "title": "t40",
+        "choices": [
+          {
+            "value": 1,
+            "title": "t41"
+          },
+          {
+            "value": 2,
+            "title": "t42"
+          }
+        ]
+      }
     }
   ],
   "sharedCounters": [
@@ -359,7 +372,20 @@
     },
     {
       "id": "sc2",
-      "start": -1
+      "start": -1,
+      "option": {
+        "title": "t40",
+        "choices": [
+          {
+            "value": -1,
+            "title": "t41"
+          },
+          {
+            "value": 3,
+            "title": "t42"
+          }
+        ]
+      }
     }
   ],
   "folders": [

@@ -1,6 +1,7 @@
 import { type LoweredMapScript, mapLobbySlots } from '@open-northland/data';
 import { absentSeatsOf, type GameSession } from '@open-northland/lockstep';
 import type { MapScriptWorld } from '../world/build.js';
+import { optionCounterStarts } from './map-options.js';
 import { neverDiesSeats } from './participants.js';
 import { computerLevelsOf, sessionRoles } from './session-roles.js';
 import { isReservedMapAiSeat } from './session-url.js';
@@ -30,6 +31,7 @@ export function sessionWorldOptions(
           .filter(isReservedMapAiSeat)
           .map((slot) => slot.player),
   );
+  const counterStarts = optionCounterStarts(script, session.options);
   return {
     machineSeats: roles.machineSeats,
     absentSeats: absentSeatsOf(session),
@@ -54,5 +56,6 @@ export function sessionWorldOptions(
     matchParticipants,
     diplomacy: script?.diplomacy ?? [],
     ...session.rules,
+    ...(counterStarts === undefined ? {} : { counterStarts }),
   };
 }

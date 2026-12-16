@@ -3,6 +3,7 @@ import type { SessionWorld } from '@open-northland/lockstep';
 import type { RoomView } from '@open-northland/net-protocol';
 import { mapOreYield } from '@open-northland/world/game/match/session-rules';
 import { node } from '../../dom.js';
+import { mapOptionsPanel } from '../../lobby-controls/map-options.js';
 import { gameRuleControls } from '../../lobby-controls/rules.js';
 import { roomSettingsQueue } from './settings-queue.js';
 import type { NetworkRoomDeps } from './types.js';
@@ -14,8 +15,9 @@ export function roomSettings(deps: NetworkRoomDeps) {
   const root = node('section', 'network-room__card network-room__settings-panel');
   const fields = node('div', 'network-room__settings');
   const hint = node('p', 'network-room__muted', copy.creatorSettings);
-  root.append(node('h3', '', copy.settings), hint, fields);
+  root.append(node('h3', '', copy.settings), hint);
   let world: SessionWorld | null = null;
+  const mapOptions = mapOptionsPanel((options) => queue.change({ options }));
   const rules = gameRuleControls({
     inheritedLabel: copy.authored,
     fieldClassName: 'network-room__field',
@@ -51,6 +53,7 @@ export function roomSettings(deps: NetworkRoomDeps) {
       queue.change({ rules: change });
     },
   });
+  root.append(mapOptions.root, fields);
   fields.append(...rules.basicElements, ...rules.advancedElements);
   root.append(node('p', 'network-room__muted', copy.departure));
   return {
@@ -73,6 +76,7 @@ export function roomSettings(deps: NetworkRoomDeps) {
       const frozen = !editable || saved;
       // A guest reads the rules as text rather than as dimmed controls.
       fields.classList.toggle('is-readonly', frozen);
+      mapOptions.update(deps.mapPreview?.(world) ?? null, next.settings.options, frozen);
       rules.update(next.settings.rules, frozen, saved ? copy.savedSettings : lobby.advanced.hostOnly);
     },
   };

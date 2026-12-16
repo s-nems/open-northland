@@ -43,6 +43,7 @@ const settings: RoomSettings = {
   world: { kind: 'map', mapId: 'zatoka' },
   seed: 7,
   rules: { ...NO_RULE_OVERRIDES, fog: 1, needs: false, weather: 'winter' },
+  options: { ct1: 2, sc3: -1 },
   speed: 1,
 };
 

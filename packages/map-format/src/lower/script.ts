@@ -380,6 +380,15 @@ function lowerKept(
   for (const [index, seat] of document.computer.entries())
     rows.ai.push(lowerComputerSeat(scope, names, seat, seatTribe(seat.seat), `computer.${index}`));
 
+  // A sub-map starts where the map that opened it stands, so only the main script offers a choice.
+  const options =
+    document.header.subMap !== undefined
+      ? []
+      : counters.flatMap(({ id, option }, index) =>
+          option === undefined
+            ? []
+            : [{ counter: id, index, values: option.choices.map(({ value }) => value) }],
+        );
   const { seats: _seats, permissions, multiplayer, multiplayerGoals, ...lowered } = rows;
   return {
     script: {
@@ -390,6 +399,7 @@ function lowerKept(
       missions,
       ...(counters.length === 0 ? {} : { counters: counters.map((counter) => counter.start) }),
       ...(shared.length === 0 ? {} : { sharedCounters: shared.length }),
+      ...(options.length === 0 ? {} : { options }),
     },
     entities: lowerUnits(document.units, document.families, groups, names, seatTribe),
   };

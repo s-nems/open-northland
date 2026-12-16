@@ -72,6 +72,7 @@ export const rules = {
     counterLabel: 'renaming a counter',
     placeFollows: 'a place following a group',
     counterValues: 'named values of a counter',
+    counterOption: "the player's choice before the game",
     shareCounter: 'shared counter',
     unshareCounter: 'each map its own counter',
     counterStart: 'start value of a counter',

@@ -2,6 +2,7 @@ import type { SubMapId } from '@open-northland/data';
 import { decodedTerrainOf, type MapContent, type MapScopeModel } from '@open-northland/editor/model';
 import {
   type DecodedTerrain,
+  MAX_MAP_OPTIONS,
   type MapContentNames,
   type MapDocuments,
   type MapRefusal,
@@ -44,6 +45,8 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
   'identity.repeatedPageLabel': () => 'Two briefing pages share a label; give each its own.',
   'identity.repeatedAsset': () => 'Two files share an id; keep one.',
   'identity.repeatedGood': () => 'A good stands twice in one stock; list each once.',
+  'identity.optionOffMain': () => 'Give the option to a counter of the main script.',
+  'identity.tooManyOptions': () => `A map gives at most ${MAX_MAP_OPTIONS} options.`,
   'identity.sharedOffMain': () => 'List shared counters in the main script; every sub-map reads them.',
   'references.dangling': () =>
     'Another op of the batch took it away or never made it: keep it, or change the reference in the same batch.',

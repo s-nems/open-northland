@@ -17,10 +17,13 @@ import {
   type LinedRuleStep,
   type ListedLine,
   labelTaken,
+  type OptionDraft,
+  optionCount,
   type PlanUse,
   type ScriptEdit,
   type ScriptEdits,
   type ScriptIndex,
+  setCounterOption,
   setCounterStart,
   setCounterValues,
   setThingLabel,
@@ -30,6 +33,7 @@ import {
   type ThingLine,
   type TributeOpening,
   unshareCounter,
+  writeCounterOption,
 } from '@open-northland/editor/rules';
 import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
@@ -325,6 +329,12 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
         delete: actions.delete,
         start: (id, start) => deps.commit(setCounterStart(homeOf(id), id, start)),
         values: (id, values) => deps.commit(setCounterValues(homeOf(id), id, values)),
+        option: {
+          text: (id) => scope.texts.texts[id]?.[model.meta.language] ?? '',
+          offered: scope.subMap === null,
+          count: () => optionCount(main()),
+          write: writeOption,
+        },
         sharable: () => model.subMaps.size > 0,
         share: (id) => moveCounter(shareCounter(model, scope.subMap, id), null),
         unshare: (id) => moveCounter(unshareCounter(model, scope.subMap, id), own.unshared),
@@ -348,6 +358,16 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
     /** The script that lists counter `id`: the main one for a shared counter. */
     function homeOf(id: CounterRef): ScriptDocument {
       return isSharedCounter(id) ? main() : script();
+    }
+    /** Give counter `id` the option typed, or none; said in a toast once the text ids ran out. */
+    function writeOption(id: CounterRef, option: OptionDraft | null): void {
+      if (option === null) {
+        deps.commit(setCounterOption(main(), id, null));
+        return;
+      }
+      const edit = writeCounterOption(main(), scope.texts, id, model.meta.language, option);
+      if (edit.refused === null) deps.commitText(edit);
+      else deps.toast(ruleRefusalText(words, edit.refused));
     }
     /** Write the counter shared or made each map's own, which stays the one shown; `said` goes to a toast. */
     function moveCounter(move: CounterMove<CounterRef>, said: string | null): void {

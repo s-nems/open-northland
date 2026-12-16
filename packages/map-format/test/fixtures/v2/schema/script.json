@@ -775,6 +775,34 @@
               "additionalProperties": false
             },
             "maxItems": 4096
+          },
+          "option": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/TextId"
+              },
+              "choices": {
+                "minItems": 2,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "$ref": "#/$defs/Int32"
+                    },
+                    "title": {
+                      "$ref": "#/$defs/TextId"
+                    }
+                  },
+                  "required": ["value", "title"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["title", "choices"],
+            "additionalProperties": false
           }
         },
         "required": ["id", "start"],
@@ -814,6 +842,34 @@
               "additionalProperties": false
             },
             "maxItems": 4096
+          },
+          "option": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/TextId"
+              },
+              "choices": {
+                "minItems": 2,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "$ref": "#/$defs/Int32"
+                    },
+                    "title": {
+                      "$ref": "#/$defs/TextId"
+                    }
+                  },
+                  "required": ["value", "title"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["title", "choices"],
+            "additionalProperties": false
           }
         },
         "required": ["id", "start"],

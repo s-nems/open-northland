@@ -6,10 +6,19 @@ import {
   isSharedCounter,
   namingRules,
   scriptIndex,
+  setCounterOption,
   setCounterStart,
   setCounterValues,
 } from '@open-northland/editor/rules';
-import { type CounterRef, type CounterValueName, Label, MAX_LIST_ENTRIES } from '@open-northland/map-format';
+import {
+  type CounterOption,
+  type CounterRef,
+  type CounterValueName,
+  Label,
+  MAX_LIST_ENTRIES,
+  OPTION_CHOICES,
+  type TextId,
+} from '@open-northland/map-format';
 import { z } from 'zod';
 import { counterText } from '../reads/thing-rows.js';
 import { qualifiedId } from '../session/index.js';
@@ -35,8 +44,10 @@ const SHARED_TYPE = 'sharedCounter';
 const START = 'start';
 const VALUES = 'values';
 const SHARED = 'shared';
-const KEYS = [LABEL, START, VALUES];
+const OPTION = 'option';
+const KEYS = [LABEL, START, VALUES, OPTION];
 const VALUES_TEXT = `the values that have a name, each value and each name once: [{"value": 1, "label": "sword"}]; [] for none`;
+const OPTION_TEXT = `what the player picks the start by in the game's menu, text ids titling it: {"title": "t1", "choices": [{"value": 0, "title": "t2"}, {"value": 1, "title": "t3"}]}, ${OPTION_CHOICES.min} to ${OPTION_CHOICES.max} choices, each value once; null for none`;
 const MAIN_ONLY =
   'The main script lists the shared counters; write them in a call on scope main. A sub-map only names them.';
 const START_TEXT = `a whole number ${INT32_MIN}..${INT32_MAX}`;
@@ -75,6 +86,51 @@ function valuesOf(
   return { values: undefined, problems: [problem([...path, VALUES], 'invalidValue', message)] };
 }
 
+const OptionValue = z
+  .strictObject({
+    title: z.string(),
+    choices: z
+      .array(z.strictObject({ value: Int32, title: z.string() }))
+      .min(OPTION_CHOICES.min)
+      .max(OPTION_CHOICES.max)
+      .refine((rows) => unique(rows.map((row) => row.value))),
+  })
+  .nullable();
+
+/** The option `value` gives, its texts resolved; undefined where it gives none, null for one it drops. */
+function optionOf(
+  value: Readonly<Record<string, unknown>>,
+  path: JsonPath,
+  batch: Batch,
+): { readonly option: CounterOption | null | undefined; readonly problems: readonly Problem[] } {
+  const written = value[OPTION];
+  if (written === undefined) return { option: undefined, problems: [] };
+  const at = [...path, OPTION];
+  const refuse = (message: string) => ({
+    option: undefined,
+    problems: [problem(at, 'invalidValue', message)],
+  });
+  const parsed = OptionValue.safeParse(written);
+  if (!parsed.success) return refuse(`got ${sent(written)}. ${OPTION} takes ${OPTION_TEXT}.`);
+  if (parsed.data === null) return { option: null, problems: [] };
+  if (batch.scope !== null) return refuse('Only the main script gives the player an option.');
+  const problems: Problem[] = [];
+  const text = (reference: string, field: JsonPath): TextId => {
+    const named = batch.resolve(reference, 'text', field);
+    const gone = named.ok ? batch.missing(named.id, 'text', field) : named.problem;
+    if (gone !== null) problems.push(gone);
+    return (named.ok ? named.id : reference) as TextId;
+  };
+  const option = {
+    title: text(parsed.data.title, [...at, 'title']),
+    choices: parsed.data.choices.map((choice, index) => ({
+      value: choice.value,
+      title: text(choice.title, [...at, 'choices', index, 'title']),
+    })),
+  };
+  return { option, problems };
+}
+
 /** Whether `value` makes a counter every map shares, which only the main script's calls may. */
 function sharedOf(
   value: Readonly<Record<string, unknown>>,
@@ -100,7 +156,8 @@ const create: OpHandler<'create'> = {
     const start = startOf(value, path);
     const values = valuesOf(value, path);
     const { shared, problems: refusals } = sharedOf(value, path, batch);
-    problems.push(...start.problems, ...values.problems, ...refusals);
+    const option = optionOf(value, path, batch);
+    problems.push(...start.problems, ...values.problems, ...option.problems, ...refusals);
     const room = roomProblem(batch, shared ? SHARED_TYPE : TYPE, op.index);
     if (room !== null) problems.push(room);
     if (problems.length > 0 || !label.ok) return refused(...problems);
@@ -111,7 +168,8 @@ const create: OpHandler<'create'> = {
         // A create without a start starts where the editor's new counter does.
         const edit = (shared ? addSharedCounter : addCounter)(draft.script, undefined, start.start);
         if (edit.id !== id) throw new Error(`apply_edits: counter ${id} came out as ${edit.id}`);
-        draft.script = setCounterValues(edit.script, edit.id, values.values ?? []).script;
+        const named = setCounterValues(edit.script, edit.id, values.values ?? []).script;
+        draft.script = setCounterOption(named, edit.id, option.option ?? null).script;
         recordThing(draft, edit.parts, { type: TYPE, id, change: 'created' });
       },
     };
@@ -128,8 +186,9 @@ const patch: OpHandler<'patch'> = {
     if (!label.ok) problems.push(...label.problems);
     const start = startOf(op.value, path);
     const values = valuesOf(op.value, path);
-    problems.push(...start.problems, ...values.problems);
-    const own = start.start !== undefined || values.values !== undefined;
+    const option = optionOf(op.value, path, batch);
+    problems.push(...start.problems, ...values.problems, ...option.problems);
+    const own = start.start !== undefined || values.values !== undefined || option.option !== undefined;
     if (label.ok && !label.write.written && !own && problems.length === 0)
       problems.push(problem(path, 'missingField', `A patch of a ${TYPE} writes ${KEYS.join(', ')}.`));
     if (problems.length > 0 || !label.ok) return refused(...problems);
@@ -149,6 +208,8 @@ const patch: OpHandler<'patch'> = {
           draft.script = setCounterStart(draft.script, counter, start.start).script;
         if (values.values !== undefined)
           draft.script = setCounterValues(draft.script, counter, values.values).script;
+        if (option.option !== undefined)
+          draft.script = setCounterOption(draft.script, counter, option.option).script;
         recordThing(draft, draft.script === before ? [] : ['rules'], { type: TYPE, id, change: 'patched' });
       },
     };

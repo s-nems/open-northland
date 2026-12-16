@@ -1,5 +1,6 @@
 import {
   type DayNightMode,
+  type MapOptionChoices,
   parseSavedSessionMetadata,
   type ResourceYieldFactor,
   type SessionSeat,
@@ -8,6 +9,7 @@ import {
 } from '@open-northland/lockstep';
 import type { RoomSeatSetup } from '@open-northland/net-protocol';
 import type { SaveGame } from '@open-northland/sim';
+import { mapOptionsParam } from '@open-northland/world/game/match/map-options';
 import {
   dayNightModeParam,
   type ResourceYieldRule,
@@ -43,6 +45,15 @@ export function savedSessionSeats(
   const saved = savedRoster(save);
   if (saved !== null) return saved.descriptor.seats;
   return mapSession(new URLSearchParams(save.header.entry ?? ''), roster).seats;
+}
+
+/** What was picked of the map's options when the save's game began, read as {@link savedWeatherMode}
+ *  reads the weather; the save's counters hold their own values. */
+export function savedMapOptions(save: SaveGame): { readonly options?: MapOptionChoices } {
+  const saved = savedRoster(save);
+  const options =
+    saved === null ? mapOptionsParam(new URLSearchParams(save.header.entry ?? '')) : saved.descriptor.options;
+  return options === undefined ? {} : { options };
 }
 
 /** The weather a save was played under: a relayed save's descriptor, else a single-player launch search. */

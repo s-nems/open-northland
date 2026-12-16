@@ -1,8 +1,14 @@
 import type { Language, SubMapId } from '@open-northland/data';
 import { type MapContent, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
-import type { ActionKind, ConditionKind } from '@open-northland/editor/rules';
+import { type ActionKind, type ConditionKind, listedCounters } from '@open-northland/editor/rules';
 import { isMissing, type MapTextEntry, type TextPlace, type TextUse } from '@open-northland/editor/texts';
-import { type GroupId, idNumber, type PageId, type RuleId } from '@open-northland/map-format';
+import {
+  type CounterRef,
+  type GroupId,
+  idNumber,
+  type PageId,
+  type RuleId,
+} from '@open-northland/map-format';
 
 /** What a row of „Teksty reguł” is to the player, a key under `texts.kinds` of the editor catalogue. */
 export type TextKind =
@@ -10,6 +16,7 @@ export type TextKind =
   | 'infoLine'
   | 'tribute'
   | 'characterName'
+  | 'option'
   | 'ruleText'
   | 'playerName'
   | 'shortName'
@@ -65,6 +72,7 @@ export type RowWhere =
       readonly number: number;
       readonly label: string | undefined;
     }
+  | { readonly kind: 'counter'; readonly number: number; readonly label: string | undefined }
   | { readonly kind: 'page'; readonly label: string }
   | { readonly kind: 'map' }
   | { readonly kind: 'subMap'; readonly subMap: SubMapId }
@@ -113,6 +121,7 @@ interface Named {
 interface ScriptNames {
   readonly rules: ReadonlyMap<RuleId, Named>;
   readonly groups: ReadonlyMap<GroupId, Named>;
+  readonly counters: ReadonlyMap<CounterRef, Named>;
   readonly pages: ReadonlyMap<PageId, string>;
 }
 
@@ -124,7 +133,10 @@ function scriptNames({ script, briefing }: ScopeDocuments): ScriptNames {
   const groups = new Map<GroupId, Named>(
     script.groups.map((group) => [group.id, { number: idNumber(group.id), label: group.label }]),
   );
-  return { rules, groups, pages: new Map(briefing.pages.map((page) => [page.id, page.label])) };
+  const counters = new Map<CounterRef, Named>(
+    listedCounters(script).map(({ id, label }) => [id, { number: idNumber(id), label }]),
+  );
+  return { rules, groups, counters, pages: new Map(briefing.pages.map((page) => [page.id, page.label])) };
 }
 
 function useKind(use: TextUse): TextKind {
@@ -139,6 +151,8 @@ function useKind(use: TextUse): TextKind {
       return 'shortName';
     case 'groupName':
       return 'characterName';
+    case 'option':
+      return 'option';
     case 'page':
       return use.block === 'title' ? 'pageTitle' : use.block === 'speaker' ? 'characterName' : 'pageText';
   }
@@ -158,6 +172,12 @@ function useWhere(use: TextUse, names: ScriptNames): RowWhere {
       const group = names.groups.get(use.group);
       return { kind: 'group', group: use.group, number: idNumber(use.group), label: group?.label };
     }
+    case 'option':
+      return {
+        kind: 'counter',
+        number: idNumber(use.counter),
+        label: names.counters.get(use.counter)?.label,
+      };
     case 'page':
       return { kind: 'page', label: names.pages.get(use.page) ?? use.page };
   }
@@ -172,8 +192,15 @@ const META_KINDS = {
   modeDescription: 'modeDescription',
 } as const satisfies Readonly<Record<Exclude<TextPlace['kind'], 'record'>, TextKind>>;
 
-/** The uses that make a text one of the rules and players: a rule's, a seat's name, a group's name. */
-const RULE_USES: ReadonlySet<TextUse['kind']> = new Set(['objective', 'line', 'seatName', 'groupName']);
+/** The uses that make a text one of the rules and players: a rule's, a seat's name, a group's name,
+ *  an option's title. */
+const RULE_USES: ReadonlySet<TextUse['kind']> = new Set([
+  'objective',
+  'line',
+  'seatName',
+  'groupName',
+  'option',
+]);
 
 /**
  * The row of each text of `map`, made once per entry object: an entry keeps its object while its

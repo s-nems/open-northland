@@ -27,9 +27,9 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
-counter's `values`, numbers read from the map ("Numbers read from the map") and places that move
-("Places that move"); its step changes the headers alone. The editor writes exactly what the game
-reads.
+counter's `values` and `option`, numbers read from the map ("Numbers read from the map") and places
+that move ("Places that move"); its step changes the headers alone. The editor writes exactly what
+the game reads.
 
 ## A minimal map
 
@@ -464,7 +464,7 @@ Schema: `script/document.ts`. Keys follow this order:
 | `relationFlags` | required | `{ kind, a, b }`, a set; `a < b`, one row per `(kind, a, b)` |
 | `signals` | required | `{ id, label? }`: the id's `n` is the computer condition slot it raises |
 | `tributes` | required | `{ id, label? }`: the id's `n` is the tribute's slot |
-| `counters` | none | `{ id, label?, start, values? }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19). `values`, `{ value, label }[]`, each value once, are the author's names of some of its values: the editor offers them, a rule stores the number, and the counter may hold any other |
+| `counters` | none | `{ id, label?, start, values?, option? }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19). `values`, `{ value, label }[]`, each value once, are the author's names of some of its values: the editor offers them, a rule stores the number, and the counter may hold any other. `option` lets the player pick the start ("Options of a map") |
 | `sharedCounters` | none | the same under ids `sc<n>`: counters the main script and every sub-map's read and write ("Rule semantics" 19). Only on the main script; on a sub-map's refused (`identity.sharedOffMain`) |
 | `folders` | required | at least one ("Rules") |
 | `computer` | required | a set by seat |
@@ -546,6 +546,15 @@ other seat a person may take).
 
 Place coordinates are 32-bit integers; a node off the lattice warns. Rules and computer tasks name
 locations only through places. Pages and weather rectangles hold nodes inline.
+
+#### Options of a map
+
+A counter of the main script, own or shared, may hold `option`: `{ title, choices }`, where `title` and
+each of 2 to 8 `choices: { value, title }[]` name a text of the map's texts and every value stands once.
+The game's menu then shows the title and the choices before the map starts, opened at the choice equal to
+`start`, else at the first, and the counter starts at the picked value. A game started past the menu starts
+it at `start`. A map gives at most 16 options (`identity.tooManyOptions`); a sub-map gives none
+(`identity.optionOffMain`), its shared counters arriving from the map that opened it.
 
 #### Places that move
 
@@ -1336,7 +1345,8 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    rule's index. `objective` becomes string id `n`, absent -1; `objectiveCounter` the counter's place
    (`descriptionCounter`). Absent `active`, `visible`: false. The shared counters
    of the main script, then the script's own, become their start values in list order, so a shared one
-   has the same place in every script of the map (`sharedCounters` counts them).
+   has the same place in every script of the map (`sharedCounters` counts them). `options` holds each
+   counter with an `option`: its id, its place and the values offered.
 2. **Sub-maps**: `travelToMap` to a sub-map lowers to (`SUB_MAP_CAMPAIGN_ID` = 2147483647, 1-based
    position in `meta.subMaps`), resolved inside the current map before other maps. `{ campaign,
    mission }` lowers to its pair.

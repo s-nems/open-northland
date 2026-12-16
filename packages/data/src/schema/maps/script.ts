@@ -701,9 +701,19 @@ export type LoweredRule = Omit<MapMission, 'goals' | 'results'> & {
 };
 /** A script as the world build reads it: the rows of a map's script document, its rules lowered, and
  *  the start value of each of its counters, absent for none. The first `sharedCounters` of them are the
- *  ones the map's main script shares with its sub-maps, at the same places in each of their scripts. */
+ *  ones the map's main script shares with its sub-maps, at the same places in each of their scripts.
+ *  `options` are the counters whose start the player picks, absent for none. */
 export type LoweredMapScript = MapScriptRows & {
   readonly missions: LoweredRule[];
   readonly counters?: number[];
   readonly sharedCounters?: number;
+  readonly options?: readonly LoweredMapOption[];
 };
+
+/** A counter the player picks the start of before the game: its id in the script document, its place
+ *  among the script's counters and the values offered. */
+export interface LoweredMapOption {
+  readonly counter: string;
+  readonly index: number;
+  readonly values: readonly number[];
+}

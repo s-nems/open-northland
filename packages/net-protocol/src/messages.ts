@@ -2,6 +2,7 @@ import type {
   ComputerDifficulty,
   GameSession,
   InitialSaveIdentity,
+  MapOptionChoices,
   SeatMode,
   SessionRules,
   SessionWorld,
@@ -47,6 +48,8 @@ export interface RoomSettings {
   readonly world: SessionWorld;
   readonly seed: number;
   readonly rules: SessionRules;
+  /** What the creator picked of the map's own options; absent for a map without any. */
+  readonly options?: MapOptionChoices;
   readonly speed: number;
 }
 

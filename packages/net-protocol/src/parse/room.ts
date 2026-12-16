@@ -3,6 +3,7 @@ import type {
   CustomRuleName,
   CustomSessionRules,
   DayNightMode,
+  MapOptionChoices,
   PeaceMinutes,
   ResourceYieldFactor,
   SeatMode,
@@ -14,7 +15,9 @@ import type {
 import {
   CUSTOM_RULE_CHOICES,
   FOG_MODES,
+  MAP_OPTION_COUNTER,
   MAX_LOADING_PROGRESS,
+  MAX_MAP_OPTIONS,
   MAX_MAP_VERSION_LABEL_LENGTH,
   MAX_REPORTED_BUFFERED,
   MAX_REPORTED_TICK_MS,
@@ -149,6 +152,7 @@ export function parseLobbySettings(value: unknown, at: string): LobbySettings {
     name: parseLine(raw.name, `${at}.name`, MAX_ROOM_NAME_LENGTH),
     seed: parseSeed(raw.seed, `${at}.seed`),
     rules: parseSessionRules(raw.rules, `${at}.rules`),
+    ...(raw.options === undefined ? {} : { options: parseMapOptionChoices(raw.options, `${at}.options`) }),
     speed: asPositiveNumber(raw.speed, `${at}.speed`, MAX_SPEED),
     ...(raw.kickedSeatMode === undefined
       ? {}
@@ -200,6 +204,21 @@ function parseSessionRules(value: unknown, at: string): SessionRules {
     papers: raw.papers === null ? null : asBoolean(raw.papers, `${at}.papers`),
     ...parseCustomRules(raw, at),
   };
+}
+
+/** A counter id and a 32-bit value per option; which of them the map offers is the world build's to say. */
+function parseMapOptionChoices(value: unknown, at: string): MapOptionChoices {
+  const entries = Object.entries(asRecord(value, at));
+  if (entries.length > MAX_MAP_OPTIONS) throw new Error(`${at}: more than ${MAX_MAP_OPTIONS} options`);
+  return Object.fromEntries(
+    entries.map(([counter, chosen]) => {
+      if (!MAP_OPTION_COUNTER.test(counter))
+        throw new Error(`${at}: ${JSON.stringify(counter)} is no counter`);
+      if (typeof chosen !== 'number' || (chosen | 0) !== chosen)
+        throw new Error(`${at}.${counter}: expected a 32-bit whole number`);
+      return [counter, chosen];
+    }),
+  );
 }
 
 function parseCustomRules(raw: Record<string, unknown>, at: string): CustomSessionRules {
