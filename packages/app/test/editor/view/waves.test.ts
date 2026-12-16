@@ -22,7 +22,11 @@ const at = (hx: number, hy: number) => ({ x: halfCellToScreenX(hx, hy), y: halfC
  *  (5, 5); `types` holds what stands on each node now. The loader makes a wave of each placement of
  *  type `wave` and counts the placements it is asked for; the surface keeps the waves in draw order, as
  *  the renderer's wave layer does. */
-async function waves(lifts: Map<number, number>, types = new Map<number, string>()) {
+async function waves(
+  lifts: Map<number, number>,
+  types = new Map<number, string>(),
+  failing = { changes: 0 },
+) {
   const drawn: DrawnWave[] = [];
   const writes: string[] = [];
   const asked: number[] = [];
@@ -39,6 +43,7 @@ async function waves(lifts: Map<number, number>, types = new Map<number, string>
         for (const rows of lists) push(rows);
       },
       changeGroundWaves: (box, added) => {
+        if (failing.changes-- > 0) throw new Error('the surface lost its waves');
         writes.push('change');
         const kept = drawn.filter((wave) => !inside(box, wave));
         drawn.length = 0;
@@ -140,6 +145,20 @@ describe('the drawn shore waves', () => {
       ],
       [2, 1, 1],
     ]);
+  });
+
+  it('draws a later edit over the nodes of one whose draw threw', async () => {
+    const types = new Map([[2 * NODE_WIDTH + 2, 'wave']]);
+    const failing = { changes: 0 };
+    const { view, drawn } = await waves(new Map(), types, failing);
+    types.set(1 * NODE_WIDTH + 1, 'wave');
+    failing.changes = 1;
+    view.objectsChanged({ minHx: 1, maxHx: 1, minHy: 1, maxHy: 1 });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(drawn).not.toContainEqual({ ...at(1, 1), lift: 0 });
+    view.objectsChanged({ minHx: 1, maxHx: 1, minHy: 1, maxHy: 1 });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(drawn).toContainEqual({ ...at(1, 1), lift: 0 });
   });
 
   it('ends as the final landscape draws it, whatever order the art of the edits loads in', async () => {

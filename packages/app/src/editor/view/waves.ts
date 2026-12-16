@@ -132,13 +132,16 @@ export function createDrawnWaves(
             });
       const entry = {
         box,
-        drawn: Promise.all([made, ...earlier]).then(([rows]) => {
-          pending.delete(entry);
-          if (rows === null) return;
-          surface.changeGroundWaves(anchors, rows);
-          // The heights may have changed while the loads before drew.
-          if (earlier.length > 0 && rows.count > 0) surface.reliftGroundWaves(anchors, liftAt);
-        }),
+        drawn: Promise.all([made, ...earlier])
+          .then(([rows]) => {
+            if (rows === null) return;
+            surface.changeGroundWaves(anchors, rows);
+            // The heights may have changed while the loads before drew.
+            if (earlier.length > 0 && rows.count > 0) surface.reliftGroundWaves(anchors, liftAt);
+          })
+          // A draw that throws must not hold the later loads over its nodes for good.
+          .catch((error: unknown) => diag.warn('content', `shore waves not drawn again: ${String(error)}`))
+          .finally(() => pending.delete(entry)),
       };
       pending.add(entry);
     },
