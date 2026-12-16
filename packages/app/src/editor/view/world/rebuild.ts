@@ -111,7 +111,7 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
         sets = { shade: ground.shade, roughness: ground.roughness, roads: ground.roads };
         // The sandbox catalog's landscape types follow the map, so only real content takes them over.
         if (before.kept !== undefined && content !== null)
-          kept = patchedWorldTerrain(before.kept, map, ir, relowered.nodes, change.objects);
+          kept = patchedWorldTerrain(before.kept, map, ir, relowered.nodes, change.objects) ?? undefined;
       }
     }
     if (map === null) {

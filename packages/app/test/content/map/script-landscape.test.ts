@@ -14,6 +14,7 @@ import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
 import { lowerMapTerrain } from '../../../src/content/map/ground.js';
 import {
   buildScriptLandscapeTerrain,
+  patchedScriptLandscapeTerrain,
   scriptLandscapeTypes,
 } from '../../../src/content/map/script-landscape.js';
 import { decodedTerrain, meadowMap } from '../../support/world-maps.js';
@@ -219,6 +220,14 @@ describe('script landscape content', () => {
     const edges = terrain.groundEdges ?? [];
     expect((edges[node(7, 4)] ?? 0) & (1 << HEX_EDGE.EAST)).toBe(1 << HEX_EDGE.EAST);
     expect((edges[node(8, 4)] ?? 0) & (1 << HEX_EDGE.WEST)).toBe(1 << HEX_EDGE.WEST);
+    // A deck stamps the base grid, so an objects edit with a bridge before or after builds whole.
+    expect(patchedScriptLandscapeTerrain(terrain, map, ir, null, false)).toEqual(terrain);
+    expect(patchedScriptLandscapeTerrain(terrain, map, ir, null, true)).toBeNull();
+    const bare = { ...map, objects: { ...map.objects, types: [], placements: [] } };
+    expect(patchedScriptLandscapeTerrain(terrain, bare, ir, null, true)).toBeNull();
+    const plain = buildScriptLandscapeTerrain(bare, ir);
+    expect(patchedScriptLandscapeTerrain(plain, map, ir, null, true)).toBeNull();
+    expect(patchedScriptLandscapeTerrain(plain, bare, ir, null, true)).toEqual(plain);
   });
 
   it('gives each node its ground kind, water only where every triangle touching it is water', () => {

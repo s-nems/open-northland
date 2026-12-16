@@ -15,7 +15,7 @@ import { GATHERERS } from '../../game/sandbox/ids/index.js';
 import { withRecordDeposit } from '../../game/sandbox/map-spawn.js';
 import { resourceSpecFor } from '../../game/sandbox/place/index.js';
 import type { ContentIr } from '../ir/rows.js';
-import { buildCollisionTerrain, patchedCollisionTerrain } from './collision.js';
+import { buildCollisionTerrain, listsBridge, patchedCollisionTerrain } from './collision.js';
 import {
   gateCounterpartName,
   OPEN_GATE_LOGIC_ID,
@@ -189,7 +189,8 @@ function scriptLandscapesOf(
 /**
  * `previous`, the terrain {@link buildScriptLandscapeTerrain} made of a map whose ground, lattice and
  * roughness differ from `map`'s only on the nodes of `changed`, made again for `map`: equal to that
- * function's, its objects' placements taken over unless `objectsChanged`.
+ * function's, its objects' placements taken over unless `objectsChanged`. Null where the objects changed
+ * on a map that holds or held a bridge: a deck stamps the base grid, so that one is built whole.
  */
 export function patchedScriptLandscapeTerrain(
   previous: TerrainMap,
@@ -197,7 +198,8 @@ export function patchedScriptLandscapeTerrain(
   ir: ContentIr,
   changed: NodeBox | null,
   objectsChanged: boolean,
-): TerrainMap {
+): TerrainMap | null {
+  if (objectsChanged && (previous.noRoadsOrWalls !== undefined || listsBridge(map.objects, ir))) return null;
   const terrain = patchedCollisionTerrain(previous, map, ir, changed);
   if (objectsChanged) return { ...terrain, landscapes: scriptLandscapesOf(map.objects, ir) };
   return previous.landscapes === undefined ? terrain : { ...terrain, landscapes: previous.landscapes };

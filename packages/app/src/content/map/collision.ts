@@ -83,6 +83,17 @@ export function isBridgeRecord(record: {
   return record.editGroups?.some((group) => group.toLowerCase() === BRIDGE_GROUP) === true;
 }
 
+/** Whether `objects` lists a bridge among its types, placed or not: the base grid of such a map follows
+ *  its objects, since a deck stamps walkable ground. */
+export function listsBridge(objects: TerrainObjects, ir: CollisionIrView): boolean {
+  const listed = new Set(objects.types);
+  return (
+    ir.landscapeGfx?.some(
+      (record) => record.editName !== undefined && listed.has(record.editName) && isBridgeRecord(record),
+    ) === true
+  );
+}
+
 /** Which placed objects stamp the base grid: every one, or only a bridge deck. The world's dynamic
  *  landscape overlay owns the other objects' walk and build blocks; a deck is different because it
  *  adds walkability over ground that is open water. */
