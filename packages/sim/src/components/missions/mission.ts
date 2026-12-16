@@ -184,27 +184,44 @@ export function writeMissionState(
 }
 
 /** The briefing page the mission window opens on when nothing newer was shown: the last
- *  `PlayCutscene` that carried the replay flag. Null until one fires. */
-const missionBriefing = defineWorldSingleton<{ page: number | null }>('MissionBriefing', 'players', () => ({
-  page: null,
-}));
+ *  `PlayCutscene` that carried the replay flag, `page` for every seat and `seatPages` for the seats
+ *  given one of their own since. Null until one fires. */
+const missionBriefing = defineWorldSingleton<{
+  page: number | null;
+  seatPages: { seat: number; page: number }[];
+}>('MissionBriefing', 'players', () => ({ page: null, seatPages: [] }));
 
 export const MissionBriefing = missionBriefing.component;
 
-export function missionBriefingPage(world: World): number | null {
-  return missionBriefing.read(world).page;
+/** The page the mission window of `viewer` opens on: its seat's own, else every seat's. A viewer of
+ *  no seat reads every seat's. */
+export function missionBriefingPage(world: World, viewer: number | null = null): number | null {
+  const state = missionBriefing.read(world);
+  return state.seatPages.find((each) => each.seat === viewer)?.page ?? state.page;
 }
 
-function setMissionBriefingPage(world: World, page: number): void {
+/** A page for every seat takes each seat's own away, as a music choice for every seat does. */
+function setMissionBriefingPage(world: World, page: number, seat: number | null): void {
   missionBriefing.write(world, (state) => {
-    state.page = page;
+    if (seat === null) {
+      state.page = page;
+      state.seatPages = [];
+      return;
+    }
+    state.seatPages = [...state.seatPages.filter((each) => each.seat !== seat), { seat, page }];
   });
 }
 
 /** The briefing window retains up to fifty distinct pages in first-shown order (reading). */
 export const BRIEFING_HISTORY_LIMIT = 50;
 
-const briefingHistory = defineWorldSingleton<{ pages: number[] }>(
+/** A delivered page and the seat it was shown to, null for every seat. */
+interface DeliveredPage {
+  page: number;
+  seat: number | null;
+}
+
+const briefingHistory = defineWorldSingleton<{ pages: DeliveredPage[] }>(
   'MissionBriefingHistory',
   'players',
   () => ({
@@ -212,17 +229,35 @@ const briefingHistory = defineWorldSingleton<{ pages: number[] }>(
   }),
 );
 
-export function missionBriefingHistory(world: World): number[] {
-  return [...briefingHistory.read(world).pages];
+/** The pages `viewer` was shown, its seat's own and every seat's, each once in first-shown order. A
+ *  viewer of no seat reads every seat's pages. */
+export function missionBriefingHistory(world: World, viewer: number | null = null): number[] {
+  const seen = new Set<number>();
+  for (const { page, seat } of briefingHistory.read(world).pages) {
+    if (viewer === null || seat === null || seat === viewer) seen.add(page);
+  }
+  return [...seen].slice(-BRIEFING_HISTORY_LIMIT);
 }
 
-/** Shows a briefing page: it joins the history, and with `replay` set it becomes the window's page. */
-export function deliverMissionBriefing(world: World, page: number, replay: boolean): void {
+/** Shows a briefing page to `seat`, or to every seat for null: it joins the history, and with
+ *  `replay` set it becomes the window's page. The history keeps {@link BRIEFING_HISTORY_LIMIT} pages
+ *  per addressee, so one seat's pages never push out another's. */
+export function deliverMissionBriefing(
+  world: World,
+  page: number,
+  replay: boolean,
+  seat: number | null = null,
+): void {
   const pages = briefingHistory.read(world).pages;
-  if (!pages.includes(page)) {
+  if (!pages.some((each) => each.page === page && (each.seat === null || each.seat === seat))) {
+    const surplus = pages.filter((each) => each.seat === seat).length + 1 - BRIEFING_HISTORY_LIMIT;
+    let dropped = 0;
     briefingHistory.write(world, (state) => {
-      state.pages = [...pages, page].slice(-BRIEFING_HISTORY_LIMIT);
+      state.pages = [
+        ...pages.filter((each) => each.seat !== seat || ++dropped > surplus).map((each) => ({ ...each })),
+        { page, seat },
+      ];
     });
   }
-  if (replay) setMissionBriefingPage(world, page);
+  if (replay) setMissionBriefingPage(world, page, seat);
 }

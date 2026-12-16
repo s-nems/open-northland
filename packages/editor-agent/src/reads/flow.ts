@@ -284,7 +284,8 @@ class FlowWriter {
       }
       case 'showPage': {
         const label = line.page === null ? undefined : this.source.reading.context.names.page(line.page);
-        return `page ${this.id(line.page)}${label === undefined ? '' : ` ${JSON.stringify(label)}`}`;
+        const reader = typeof line.seat === 'number' ? ` for seat ${line.seat}` : '';
+        return `page ${this.id(line.page)}${label === undefined ? '' : ` ${JSON.stringify(label)}`}${reader}`;
       }
       case 'travelToMap':
         if (line.map === null) return `enters ${EMPTY}`;

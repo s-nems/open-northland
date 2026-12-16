@@ -6,7 +6,7 @@ import { agentPorts } from '../support/agent-map.js';
 
 /** The format's contract: every line kind with its fields, as `field: value`. */
 const CONTRACT = JSON.parse(
-  readFileSync(new URL('../../../map-format/test/fixtures/v1/contract.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../map-format/test/fixtures/v2/contract.json', import.meta.url), 'utf8'),
 ) as { readonly lines: { readonly conditions: object; readonly actions: object } };
 
 const entries = catalogueIndex(agentPorts()).entries.map((item) => item.entry);

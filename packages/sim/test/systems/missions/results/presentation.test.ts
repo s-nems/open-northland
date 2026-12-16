@@ -74,7 +74,9 @@ describe('PlayCutscene', () => {
       mission({ results: [{ opcode: 'Exit' }] }),
     ]);
     sim.run(LOAD_PASS);
-    expect(sim.events.current()).toEqual([{ kind: 'missionCutscene', mission: 0, page: PAGE, replay: true }]);
+    expect(sim.events.current()).toEqual([
+      { kind: 'missionCutscene', mission: 0, page: PAGE, replay: true, seat: null },
+    ]);
     expect(sim.missionBriefingPage()).toBe(PAGE);
     // The second mission waited for the next pass, which is when its own result fires.
     expect(missionRecords(sim.world)[1]?.active).toBe(true);
@@ -96,6 +98,24 @@ describe('PlayCutscene', () => {
     const detached = sim.missionBriefingHistory() as number[];
     detached.length = 0;
     expect(sim.missionBriefingHistory()).toEqual([PAGE, PAGE + 1]);
+  });
+
+  it('shows a page that names a seat to that seat alone, beside the pages of every seat', () => {
+    const OWN = 1;
+    const OTHER = 2;
+    const sim = missionSim([
+      mission({ results: [{ opcode: 'PlayCutscene', cutscene: PAGE, replay: true }] }),
+      mission({ results: [{ opcode: 'PlayCutscene', cutscene: PAGE + 1, replay: true, player: OWN }] }),
+    ]);
+    sim.run(PASS_TICKS);
+    expect(sim.events.current()).toEqual([
+      { kind: 'missionCutscene', mission: 1, page: PAGE + 1, replay: true, seat: OWN },
+    ]);
+    const restored = roundTrip(sim);
+    expect(restored.missionBriefingHistory(OWN)).toEqual([PAGE, PAGE + 1]);
+    expect(restored.missionBriefingPage(OWN)).toBe(PAGE + 1);
+    expect(restored.missionBriefingHistory(OTHER)).toEqual([PAGE]);
+    expect(restored.missionBriefingPage(OTHER)).toBe(PAGE);
   });
 });
 

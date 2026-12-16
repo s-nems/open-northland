@@ -39,7 +39,7 @@ const options = {
   missions: null,
   script: { missions },
 };
-const OPENING: SimEvent = { kind: 'missionCutscene', mission: 0, page: PAGE, replay: true };
+const OPENING: SimEvent = { kind: 'missionCutscene', mission: 0, page: PAGE, replay: true, seat: null };
 
 it('fires the opening briefing on the first tick after boot, not inside it', () => {
   const { sim } = buildMapWorld(options);
@@ -75,5 +75,6 @@ it('fires a scene briefing on the first tick after the scene entry`s boot tick',
     mission: 0,
     page: BRIEFING_PAGE,
     replay: true,
+    seat: null,
   });
 });

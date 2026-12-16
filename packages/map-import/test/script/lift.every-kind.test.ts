@@ -126,8 +126,8 @@ describe('every kind of the original, lifted and lowered', () => {
       const house = 'houseName' in decoded ? { houseName: HOUSE_LOOK } : {};
       const pinned = MAKES_PEOPLE.has(opcode) ? { pinned: true } : {};
       const tint = TINTS.has(opcode) ? { amount: DUSK } : {};
-      // A sound line names no seat, which our seat field lowers as every seat.
-      const heard = opcode === 'PlaySound' ? { player: NAMED_SEAT_PLAYER } : {};
+      // A sound or page line names no seat, which our seat field lowers as every seat.
+      const heard = opcode === 'PlaySound' || opcode === 'PlayCutscene' ? { player: NAMED_SEAT_PLAYER } : {};
       expect(throughTheFormat(line)?.results, line).toEqual([
         { ...decoded, ...unread, opcode, ...house, ...pinned, ...tint, ...heard },
       ]);

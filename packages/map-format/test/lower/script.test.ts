@@ -1,4 +1,9 @@
-import { ATTACH_ROLE, CATAPULT_FIGHT_TRACK, PERSONAL_FIGHT_TRACK } from '@open-northland/data';
+import {
+  ATTACH_ROLE,
+  CATAPULT_FIGHT_TRACK,
+  NAMED_SEAT_PLAYER,
+  PERSONAL_FIGHT_TRACK,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { LoweringRows } from '../../src/lower/names.js';
 import { ScriptNotLowered } from '../../src/lower/refusal.js';
@@ -361,7 +366,7 @@ describe('lowerScript, rules', () => {
         { opcode: 'InfoClear', player: 20, index: 2 },
         { opcode: 'ActivateMission', missionIndex: 1 },
         { opcode: 'SetHumanName', humanId: 200, stringId: 12 },
-        { opcode: 'PlayCutscene', cutscene: 3, replay: false },
+        { opcode: 'PlayCutscene', cutscene: 3, player: NAMED_SEAT_PLAYER, replay: false },
         { opcode: 'StartSubMission', campaignId: 2147483647, mapId: 2 },
         { opcode: 'StartSubMission', campaignId: 0, mapId: 52190 },
         { opcode: '1 Open/0 CloseWallGate', player: 1, point: { hx: 64, hy: 40 }, flag: true },

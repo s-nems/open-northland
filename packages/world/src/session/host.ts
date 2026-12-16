@@ -252,8 +252,10 @@ export interface SessionHost {
   tradeShipsPinnableBy(trader: Entity): Promise<readonly Entity[]>;
   /** The vehicles the `attachToVehicle` command would seat the settler on now, ascending. */
   vehiclesAttachableBy(settler: Entity): Promise<readonly Entity[]>;
-  missionBriefingHistory(): Promise<readonly number[]>;
-  missionBriefingPage(): Promise<number | null>;
+  /** The briefing pages delivered to `viewer`, and the one its mission window opens on; a viewer of
+   *  no seat (null) reads every seat's. */
+  missionBriefingHistory(viewer: number | null): Promise<readonly number[]>;
+  missionBriefingPage(viewer: number | null): Promise<number | null>;
   missionHuman(id: number): Promise<Entity | null>;
   missionCentre(kind: MissionGroupKind, id: number): Promise<HalfCellNode | null>;
   missionPresentation(): Promise<MissionPresentationView>;

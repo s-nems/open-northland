@@ -2,7 +2,7 @@
 
 The documents of a map as the game loads them and the editor saves them. This file owns their meaning.
 The schemas under `packages/map-format/src/` own the field lists; the committed contract
-(`packages/map-format/test/fixtures/v1/`: `contract.json`, `schema/*.json`) is generated from them.
+(`packages/map-format/test/fixtures/v2/`: `contract.json`, `schema/*.json`) is generated from them.
 
 ## What a map is
 
@@ -24,9 +24,10 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 ### Version
 
-`MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 1, shared by every document of a
+`MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1;
-"Migration" and "Changing the format" apply. The editor writes exactly what the game reads.
+"Migration" and "Changing the format" apply. Version 2 adds `showPage`'s `seat`; its step changes the
+headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -38,7 +39,7 @@ height 0, no overlay.
 ```jsonc
 // <mapId>.meta.json
 {
-"header":{"document":"meta","format":1,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
+"header":{"document":"meta","format":2,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
 "identity":{"revision":1,"created":{"release":"0.9.0","at":"2026-12-01T12:00:00Z"},"saved":{"release":"0.9.0","at":"2026-12-01T12:00:00Z"}},
 "title":{"eng":"First steps"},
 "language":"eng",
@@ -50,7 +51,7 @@ height 0, no overlay.
 }
 // <mapId>.terrain.json
 {
-"header":{"document":"terrain","format":1,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
+"header":{"document":"terrain","format":2,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
 "width":2,
 "height":2,
 "materials":{"names":["meadow green"],"cells":{"encoding":"u8","data":"AAAAAA=="}},
@@ -66,7 +67,7 @@ height 0, no overlay.
 }
 // <mapId>.script.json
 {
-"header":{"document":"script","format":1,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
+"header":{"document":"script","format":2,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
 "seats":[{"seat":0,"control":"human","tribe":"viking","color":"blue"}],
 "victory":[],
 "relations":[],
@@ -85,13 +86,13 @@ height 0, no overlay.
 }
 // <mapId>.texts.json
 {
-"header":{"document":"texts","format":1,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
+"header":{"document":"texts","format":2,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
 "texts":{
 "t1":{"eng":"Welcome to the fjord."}}
 }
 // <mapId>.briefing.json
 {
-"header":{"document":"briefing","format":1,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
+"header":{"document":"briefing","format":2,"map":"6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b"},
 "pages":[]
 }
 ```
@@ -767,7 +768,7 @@ Fields with a meaning their name does not give:
 | `tradedGoodsAmount` | `seat`, `from` | seat whose traders took goods; seat they took them from |
 | `setStance`, `stanceIs` | `from`, `to` | seat whose stance it is; seat it is toward |
 | `openTribute` | `from`, `to` | payer; payee |
-| `showPage` | `current` | page becomes the one the book opens on |
+| `showPage` | `current`, `seat` | page becomes the one the book opens on; who is shown the page, absent `'every'` ("Rule semantics" 11) |
 | `casualtyCount` | `tally`, `since` | people of the seat who died, its soldiers who died, or people it killed; counted from the start or since the rule's last switch on ("Rule semantics" 20) |
 | `counterIs`, `setCounter`, `addToCounter` | `value`, `amount` | what the counter is compared with or set to; what is added, of either sign |
 | `switchOnRandomRules` | `count` | how many of `rules` it switches on ("Rule semantics" 22) |
@@ -800,8 +801,8 @@ Fields with a meaning their name does not give:
 
 **Adding to a kind.** A field a later version adds is optional, with a default reproducing the old
 behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
-`'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`; `playSound`'s `seat`, default
-`'every'`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
+`'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`; `playSound`'s and `showPage`'s
+`seat`, default `'every'`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
 byte a line of the later version.
 
 ### Rule semantics
@@ -845,7 +846,10 @@ MISSIONS.md's goal and result tables give.
     is neither true nor false, with `not` too. A rule fires only when its known conditions decide
     `require` regardless: one known true condition fires `any`; one unknown holds back `all` or
     `none`. `ruleLastHeld` stays unknown.
-11. **What ends a pass.** `showPage` ends the pass after its rule's remaining actions.
+11. **What ends a pass.** `showPage` ends the pass after its rule's remaining actions, whichever seat
+    it shows its page to. The page opens for that seat alone, or for every seat, and joins the pages
+    its mission book keeps; with `current` the book of that seat opens on it from then on, a page for
+    every seat taking the seats' own away. A viewer of no seat reads every seat's pages.
     `switchOffAllRules` switches every rule off, its own included; its remaining actions still run.
     `travelToMap` and `returnToMainMap` act after the pass: an end beats any start; the last start wins.
 12. **Groups and seats.** An action on a group without living members does nothing. `groupGone`

@@ -591,13 +591,15 @@ export type SimEvent =
     }
   | {
       /**
-       * A `PlayCutscene` result fired: the mission window opens on briefing page `page`. With `replay`
-       * the page is also the one the window opens on later, which `MissionBriefing` records.
+       * A `PlayCutscene` result fired: the mission window of `seat` (null for every seat) opens on
+       * briefing page `page`. With `replay` the page is also the one the window opens on later, which
+       * `MissionBriefing` records.
        */
       readonly kind: 'missionCutscene';
       readonly mission: number;
       readonly page: number;
       readonly replay: boolean;
+      readonly seat: number | null;
     }
   | {
       /** A `PlaySound` result: `sound` plays for `seat` (null for every seat) at `at`, or alike

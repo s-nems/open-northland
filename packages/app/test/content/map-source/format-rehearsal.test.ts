@@ -51,7 +51,7 @@ import { directLink, SAVED, storeRevision } from '../../../../editor-ui/test/sav
 import { COMMITTED_MAP_NAMES, committedMap } from '../../../../map-format/test/support/committed-map.js';
 import {
   REHEARSAL_FORMAT,
-  REHEARSAL_STEP,
+  REHEARSAL_STEPS,
   rehearsalTexts,
 } from '../../../../map-format/test/support/rehearsal-format.js';
 
@@ -61,7 +61,7 @@ import {
  * stored map runs over it with that format's one step. A reader that parses stored documents by
  * itself, or a save that leaves a map in two formats, fails here before a real step exists.
  */
-const STEPS: readonly FormatStep[] = [REHEARSAL_STEP];
+const STEPS = REHEARSAL_STEPS;
 const NAMES = COMMITTED_MAP_NAMES;
 /** No row of content: the map's script does not lower, so it lists as a draft does, without seats. */
 const ROWS: LoweringRows = { tribes: [], jobs: [] };

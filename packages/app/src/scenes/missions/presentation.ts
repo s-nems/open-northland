@@ -36,6 +36,9 @@ export const HERO_NAME_TEXT = 20;
 /** The briefing pages the script opens, authored in the scene's catalog entry. */
 export const BRIEFING_PAGE = 500;
 export const FOLLOW_UP_PAGE = 501;
+/** A seat the viewer does not play, and the page shown to it alone. */
+const OTHER_SEAT = 1;
+const OTHER_SEAT_PAGE = 502;
 /** The follow-up fires on the second pass: past this many seconds from the load tick. */
 const FOLLOW_UP_SECONDS = 4;
 /** The magic ring's radius around the ford, and its every-step spacing. */
@@ -102,6 +105,7 @@ const missions: MissionScript = {
       results: [
         { opcode: 'InfoClear', player: HUMAN_PLAYER, index: 0 },
         { opcode: 'SetMapAreaMarkerMagic', point: FORD, range: RING_RANGE, flag: true, index: RING_SPACING },
+        { opcode: 'PlayCutscene', cutscene: OTHER_SEAT_PAGE, replay: true, player: OTHER_SEAT },
         { opcode: 'PlayCutscene', cutscene: FOLLOW_UP_PAGE, replay: false },
       ],
     },
@@ -146,6 +150,13 @@ export const presentationScene: SceneDefinition = {
     {
       label: 'the opening mission left the briefing page as the one the window replays',
       predicate: (sim) => sim.missionBriefingPage() === BRIEFING_PAGE,
+    },
+    {
+      label: "another seat's page is that seat's alone: the player's book neither opens on it nor keeps it",
+      predicate: (sim) =>
+        sim.missionBriefingPage(HUMAN_PLAYER) === BRIEFING_PAGE &&
+        sim.missionBriefingPage(OTHER_SEAT) === OTHER_SEAT_PAGE &&
+        !sim.missionBriefingHistory(HUMAN_PLAYER).includes(OTHER_SEAT_PAGE),
     },
     {
       label:

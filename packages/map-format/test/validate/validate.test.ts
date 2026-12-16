@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ValidationStage } from '../../src/validate/findings.js';
 import { mapDocumentWarnings, mapStageRefusals, validateMap } from '../../src/validate/validate.js';
+import { MAP_FORMAT_VERSION } from '../../src/version.js';
 import {
   type Draft,
   draft,
@@ -22,7 +23,10 @@ const oversizedPicture = { type: 'image/png', bytes: new Uint8Array(2 * MIB + 1)
 const LISTED = { id: '0123456789abcdef', type: 'audio/ogg', bytes: 8 };
 const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
 const RULE = { id: 'r1', active: true, require: 'all', conditions: [], actions: [] };
-const newerStrings = { ...textsDocument(), header: { ...textsDocument().header, format: 2 } };
+const newerStrings = {
+  ...textsDocument(),
+  header: { ...textsDocument().header, format: MAP_FORMAT_VERSION + 1 },
+};
 
 /** One way to fail each stage, in stage order, with the reason it gives. No two touch one field. */
 const BREAKS: readonly (readonly [ValidationStage, string, Partial<Draft>, object])[] = [

@@ -10,7 +10,7 @@ import {
   subMapDocumentSuffix,
 } from '../../src/files.js';
 import type { MapDocumentKind } from '../../src/header.js';
-import type { FormatStep, StepScope } from '../../src/migrate/steps.js';
+import { FORMAT_STEPS, type FormatStep, type StepScope } from '../../src/migrate/steps.js';
 
 export const REHEARSAL_FORMAT = 0;
 
@@ -94,3 +94,6 @@ export const REHEARSAL_STEP: FormatStep = {
     subMaps: new Map([...subMaps].map(([id, scope]) => [id, liftScope(scope)])),
   }),
 };
+
+/** The steps that lift a rehearsal-format map to the current format: its own, then the real ones. */
+export const REHEARSAL_STEPS: readonly FormatStep[] = [REHEARSAL_STEP, ...FORMAT_STEPS];

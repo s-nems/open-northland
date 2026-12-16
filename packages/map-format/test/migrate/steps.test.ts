@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { MapFileSuffix } from '../../src/files.js';
-import { type FormatStep, liftedMap, readsMapFormat } from '../../src/migrate/steps.js';
+import { FORMAT_STEPS, type FormatStep, liftedMap, readsMapFormat } from '../../src/migrate/steps.js';
 import { liftedStoredMap } from '../../src/migrate/stored.js';
 import { validateMap } from '../../src/validate/validate.js';
 import { MAP_FORMAT_VERSION } from '../../src/version.js';
-import { inRehearsalFormat, REHEARSAL_FORMAT, REHEARSAL_STEP } from '../support/rehearsal-format.js';
+import {
+  inRehearsalFormat,
+  REHEARSAL_FORMAT,
+  REHEARSAL_STEP,
+  REHEARSAL_STEPS,
+} from '../support/rehearsal-format.js';
 import { type Draft, draft, filesOf, MAP, meta, NAMES, subMap, textsDocument } from '../validate/fixture.js';
 
-const STEPS = [REHEARSAL_STEP];
+const STEPS = REHEARSAL_STEPS;
 const WITH_SUB_MAP = { meta: meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }) };
 
 /** `map` as the rehearsal format holds it. */
@@ -96,7 +101,7 @@ describe('the migration chain', () => {
         documents[kind as keyof typeof suffixes] ?? '',
       ]),
     );
-    const served = liftedStoredMap(stored, [counting]);
+    const served = liftedStoredMap(stored, [counting, ...FORMAT_STEPS]);
     expect(runs).toBe(1);
     const texts = Object.fromEntries(
       [...(served?.texts ?? [])].map(([suffix, text]) => [suffix.slice(1, -'.json'.length), text]),

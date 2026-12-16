@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MAP_TYPE } from '@open-northland/data';
+import { MAP_TYPE, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import { MetaDocument, SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
@@ -206,7 +206,7 @@ describe('shipCampaigns', () => {
     const [map] = result.maps;
     if (map === undefined) throw new Error('no map');
     expect((await servedScript(out, map.id)).missions[0]?.results).toEqual([
-      { opcode: 'PlayCutscene', cutscene: 500, replay: true },
+      { opcode: 'PlayCutscene', cutscene: 500, player: NAMED_SEAT_PLAYER, replay: true },
     ]);
     expect(() => corrections.assertApplied()).not.toThrow();
   });

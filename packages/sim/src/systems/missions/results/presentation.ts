@@ -18,15 +18,22 @@ import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { missionHumans } from '../targets.js';
 
-/** Open the briefing page and end the pass after this mission; with the replay flag the page is also
- *  what the mission window opens on from now on. */
+/** Open the briefing page for one seat or every seat (the original's line names none: every seat) and
+ *  end the pass after this mission, whoever reads the page; with the replay flag the page is also what
+ *  the seat's mission window opens on from now on. A seat outside the table is the map's data being
+ *  wrong. */
 export function playScriptedCutscene(
   pass: MissionPass,
   mission: number,
   op: Extract<MissionResultOp, { opcode: 'PlayCutscene' }>,
 ): void {
-  deliverMissionBriefing(pass.world, op.cutscene, op.replay);
-  pass.ctx.events.emit({ kind: 'missionCutscene', mission, page: op.cutscene, replay: op.replay });
+  const seat = op.player === undefined ? null : scriptedSeat(op.player);
+  if (seat === undefined) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  deliverMissionBriefing(pass.world, op.cutscene, op.replay, seat);
+  pass.ctx.events.emit({ kind: 'missionCutscene', mission, page: op.cutscene, replay: op.replay, seat });
   pass.halted = true;
 }
 

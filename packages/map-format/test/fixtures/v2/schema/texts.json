@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "header": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "const": "texts"
+        },
+        "format": {
+          "type": "number",
+          "const": 2
+        },
+        "map": {
+          "$ref": "#/$defs/MapId"
+        },
+        "subMap": {
+          "$ref": "#/$defs/SubMapId"
+        }
+      },
+      "required": ["document", "format", "map"],
+      "additionalProperties": false
+    },
+    "texts": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/TextId"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "$ref": "#/$defs/LanguageCode"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "maxProperties": 16
+      },
+      "maxProperties": 65536
+    }
+  },
+  "required": ["header", "texts"],
+  "additionalProperties": false,
+  "$defs": {
+    "LanguageCode": {
+      "type": "string",
+      "pattern": "^[a-z]{3}$"
+    },
+    "MapId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,128}$"
+    },
+    "SubMapId": {
+      "type": "string",
+      "pattern": "^s(0|[1-9][0-9]{0,8})$"
+    },
+    "TextId": {
+      "type": "string",
+      "pattern": "^t(0|[1-9][0-9]{0,8})$"
+    }
+  }
+}

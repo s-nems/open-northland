@@ -550,13 +550,20 @@ describe('directAudio combat SFX', () => {
 
   it("rings a script's briefing and earthquake as centred full-gain cues", () => {
     const frame = direct([
-      { kind: 'missionCutscene', mission: 1, page: 0, replay: false },
+      { kind: 'missionCutscene', mission: 1, page: 0, replay: false, seat: null },
       { kind: 'missionEarthquake', seconds: 3 },
     ]);
     expect(frame.oneShots).toEqual([
       { files: ['gui/briefing_popup.wav'], gain: 1, pan: 0, key: 'ui:briefing' },
       { files: ['misc/earthquak.wav'], gain: 1, pan: 0, key: 'ui:earthquake' },
     ]);
+  });
+
+  it("rings a briefing for another seat's page only for a viewer of no seat", () => {
+    const page: SimEvent = { kind: 'missionCutscene', mission: 1, page: 0, replay: false, seat: 2 };
+    expect(direct([page], { localPlayer: 1 }).oneShots).toEqual([]);
+    expect(direct([page], { localPlayer: 2 }).oneShots).toHaveLength(1);
+    expect(direct([page]).oneShots).toHaveLength(1);
   });
 
   describe("a wielder's own sounds", () => {

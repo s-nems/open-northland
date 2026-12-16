@@ -31,7 +31,13 @@ it('fires every display event on the load pass, the briefing last', () => {
     'missionCutscene',
   ]);
   const cutscene = sim.events.current().find((e) => e.kind === 'missionCutscene');
-  expect(cutscene).toEqual({ kind: 'missionCutscene', mission: 0, page: BRIEFING_PAGE, replay: true });
+  expect(cutscene).toEqual({
+    kind: 'missionCutscene',
+    mission: 0,
+    page: BRIEFING_PAGE,
+    replay: true,
+    seat: null,
+  });
   const followed = sim.events.current().find((e) => e.kind === 'missionSelectHuman');
   if (followed?.kind !== 'missionSelectHuman') throw new Error('no follow');
   // A nonzero id is followed, never selected.
@@ -43,12 +49,13 @@ it('fires every display event on the load pass, the briefing last', () => {
   // it was.
   sim.run(2 * systems.MISSION_EVALUATION_TICKS - LOAD_PASS);
   const later = sim.events.current();
-  expect(later.map((e) => e.kind)).toEqual(['missionAreaMarkers', 'missionCutscene']);
-  expect(later.find((e) => e.kind === 'missionCutscene')).toEqual({
+  expect(later.map((e) => e.kind)).toEqual(['missionAreaMarkers', 'missionCutscene', 'missionCutscene']);
+  expect(later.findLast((e) => e.kind === 'missionCutscene')).toEqual({
     kind: 'missionCutscene',
     mission: 2,
     page: FOLLOW_UP_PAGE,
     replay: false,
+    seat: null,
   });
   expect(sim.missionBriefingPage()).toBe(BRIEFING_PAGE);
 });

@@ -852,6 +852,8 @@ export const rules = {
       showPage: {
         on: 'zeige die Einleitung {page} (das Missionsbuch öffnet sich künftig dort)',
         off: 'zeige die Einleitung {page}',
+        seatOn: 'zeige Spieler {seat} die Einleitung {page} (sein Missionsbuch öffnet sich künftig dort)',
+        seatOff: 'zeige Spieler {seat} die Einleitung {page}',
       },
       switchOnRule: 'schalte Regel {rule} ein',
       switchOffRule: 'schalte Regel {rule} aus',

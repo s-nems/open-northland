@@ -870,6 +870,8 @@ const SHARED_RESULT_KINDS = {
 const ADDED_FIELDS = {
   /** Every seat: the sound as the original plays it, for everyone near its point. */
   playSound: [{ ...OWN_EVERY_SEAT, default: 'every' }],
+  /** Every seat: the page as the original opens it. */
+  showPage: [{ ...OWN_EVERY_SEAT, default: 'every' }],
   /** From the start: the tally as the original keeps it. */
   casualtyCount: [{ field: 'since', value: 'casualtySince', into: 'sinceActivation', default: 'start' }],
   /** In points: the hit points as the original takes them. */

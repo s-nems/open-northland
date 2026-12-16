@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_EDITOR_DOCUMENT_BYTES } from '../../src/files.js';
 import { validateMap } from '../../src/validate/validate.js';
+import { MAP_FORMAT_VERSION } from '../../src/version.js';
 import { briefing, draft, filesOf, MAP, meta, NAMES, refusalsOf, subMap, textsDocument } from './fixture.js';
 
 const MIB = 1024 * 1024;
@@ -10,6 +11,8 @@ const twoSubMaps = meta({
     { id: 's2', title: { pol: 'Wyspa' } },
   ],
 });
+
+const NEXT_FORMAT = MAP_FORMAT_VERSION + 1;
 
 describe('size stage', () => {
   it('caps a picture below a music recording', () => {
@@ -109,9 +112,9 @@ describe('version stage', () => {
   });
 
   it('tells a newer map by any document, and one that names no release without one', () => {
-    const newer = { ...textsDocument(), header: { ...textsDocument().header, format: 2 } };
+    const newer = { ...textsDocument(), header: { ...textsDocument().header, format: NEXT_FORMAT } };
     expect(newerBy(filesOf(draft({ texts: newer })))).toEqual([
-      { reason: 'version.newer', params: { format: 2, release: '0.9.0' } },
+      { reason: 'version.newer', params: { format: NEXT_FORMAT, release: '0.9.0' } },
     ]);
     const unnamed = { header: { format: 4 } };
     expect(newerBy(filesOf(draft({ meta: unnamed })))).toEqual([

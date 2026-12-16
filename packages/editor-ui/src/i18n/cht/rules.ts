@@ -696,6 +696,8 @@ export const rules = {
       showPage: {
         on: '顯示簡報{page}（任務之書翻開時會停在這一頁）',
         off: '顯示簡報{page}',
+        seatOn: '為玩家 {seat} 顯示簡報{page}（其任務之書翻開時會停在這一頁）',
+        seatOff: '為玩家 {seat} 顯示簡報{page}',
       },
       switchOnRule: '啟用規則 {rule}',
       switchOffRule: '關閉規則 {rule}',

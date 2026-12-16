@@ -66,7 +66,14 @@ const ZOD =
  */
 const PLAY_CHANGES: Readonly<
   Record<number, readonly { readonly change: string; readonly lowered: string }[]>
-> = {};
+> = {
+  1: [
+    {
+      change: 'A showPage line lowers with its seat, every seat where the line names none',
+      lowered: 'b4b397d8edc75a095ac60f43c0b2d3c267520f335dfb89859eef49a18e67c947',
+    },
+  ],
+};
 
 const SCHEMAS: Readonly<Record<MapDocumentKind, unknown>> = {
   terrain: TerrainShape,

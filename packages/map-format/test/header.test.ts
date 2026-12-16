@@ -34,7 +34,7 @@ describe('document header', () => {
   it('refuses a document written in another format version', () => {
     const texts = documentHeader('texts');
     expect(texts.safeParse({ document: 'texts', format: MAP_FORMAT_VERSION, map: MAP }).success).toBe(true);
-    for (const format of [0, 2]) {
+    for (const format of [0, MAP_FORMAT_VERSION + 1]) {
       expect(texts.safeParse({ document: 'texts', format, map: MAP }).success).toBe(false);
     }
   });

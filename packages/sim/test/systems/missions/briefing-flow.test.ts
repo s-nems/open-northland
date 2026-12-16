@@ -208,6 +208,21 @@ describe('briefing delivery and persistence', () => {
     expect(roundTrip(sim).missionBriefingHistory()).toEqual(sim.missionBriefingHistory());
   });
 
+  it("bounds each seat's pages apart, and shows a seat a page of its own and of every seat once", () => {
+    const OWN = 1;
+    const OTHER = 2;
+    const sim = missionSim([]);
+    deliverMissionBriefing(sim.world, PAGE, false, OTHER);
+    deliverMissionBriefing(sim.world, PAGE + 1, false);
+    for (let page = 0; page <= BRIEFING_HISTORY_LIMIT; page++)
+      deliverMissionBriefing(sim.world, page, false, OWN);
+    deliverMissionBriefing(sim.world, PAGE, false);
+    expect(sim.missionBriefingHistory(OTHER)).toEqual([PAGE, PAGE + 1]);
+    const own = sim.missionBriefingHistory(OWN);
+    expect(own).toHaveLength(BRIEFING_HISTORY_LIMIT);
+    expect(own.slice(-2)).toEqual([BRIEFING_HISTORY_LIMIT, PAGE]);
+  });
+
   it('opens a contact briefing after exploration and exposes the next objective across restore', () => {
     const rival = 1;
     const destination = { hx: 44, hy: POINT.hy };
@@ -249,6 +264,7 @@ describe('briefing delivery and persistence', () => {
       mission: 0,
       page: PAGE,
       replay: false,
+      seat: null,
     });
     expect(sim.missionStatus()[1]).toMatchObject({ visible: true, active: true, done: false });
     expect(restored.hashState()).toBe(sim.hashState());

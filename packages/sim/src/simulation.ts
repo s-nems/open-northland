@@ -964,14 +964,16 @@ export class Simulation {
     return this.missionStatusMemo.statuses;
   }
 
-  /** Delivered briefing pages in first-shown order, detached from saved state. */
-  missionBriefingHistory(): readonly number[] {
-    return missionBriefingHistory(this.world);
+  /** The briefing pages delivered to `viewer` in first-shown order, detached from saved state; a
+   *  viewer of no seat reads every seat's. */
+  missionBriefingHistory(viewer: number | null = null): readonly number[] {
+    return missionBriefingHistory(this.world, viewer);
   }
 
-  /** The briefing page a `PlayCutscene` with the replay flag left as the map's current one, or null. */
-  missionBriefingPage(): number | null {
-    return missionBriefingPage(this.world);
+  /** The briefing page a `PlayCutscene` with the replay flag left as the current one of `viewer`, or
+   *  null. */
+  missionBriefingPage(viewer: number | null = null): number | null {
+    return missionBriefingPage(this.world, viewer);
   }
 
   /** The lowest-id human mission object `id` names, or null when it names none: the one a briefing

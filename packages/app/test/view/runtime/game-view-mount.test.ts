@@ -72,8 +72,8 @@ it.each([false, true])(
       const host = inlineSessionHost(sim);
       primedHistory = null;
       const readHistory = host.missionBriefingHistory.bind(host);
-      vi.spyOn(host, 'missionBriefingHistory').mockImplementation(async () => {
-        const history = await readHistory();
+      vi.spyOn(host, 'missionBriefingHistory').mockImplementation(async (viewer) => {
+        const history = await readHistory(viewer);
         primedHistory = history;
         return history;
       });

@@ -9,6 +9,7 @@ import {
   assetIdOf,
   EDITOR_DOCUMENT_SUFFIX,
   MAP_DOCUMENT_SUFFIXES,
+  MAP_FORMAT_VERSION,
   type MapFileSuffix,
   MetaDocument,
 } from '@open-northland/map-format';
@@ -492,7 +493,7 @@ describe('a file the library does not take', () => {
         files.set(
           suffix,
           new TextEncoder().encode(
-            JSON.stringify({ ...document, header: { ...document.header, format: 2 } }),
+            JSON.stringify({ ...document, header: { ...document.header, format: MAP_FORMAT_VERSION + 1 } }),
           ),
         );
       }

@@ -352,7 +352,7 @@ of each.
 | 6 | `RemoveVehicles` | `removeGroup` (vehicles) | 12 | remove every vehicle with the id, no wreck and no spill; a crew steps onto a door on land | sim | 16 |
 | 7 | `RemoveHouses` | `removeGroup` (buildings) | 14 | remove every house with the id | sim | 3 |
 | 8 | `RemoveLandscape` | `removeObject` | 16, 17 | remove the live landscape at the point and its sprite | both | 446 |
-| 9 | `PlayCutscene` | `showPage` | 34, 33 | open briefing page `NNNN.hlt` in the mission window and add it to the shown-page history; with the replay flag the page is also stored as the map's current briefing, which the window opens on from the tool button; raises the pass's stop flag; plays the briefing pop-up sound (reading). Here: the `missionCutscene` event, the `MissionBriefing` page, and the pass ends after this mission; the pop-up sound is not in the decoded bank | both | 1450 |
+| 9 | `PlayCutscene` | `showPage` | 34, 33 | open briefing page `NNNN.hlt` in the mission window and add it to the shown-page history; with the replay flag the page is also stored as the map's current briefing, which the window opens on from the tool button; raises the pass's stop flag; plays the briefing pop-up sound (reading). Here: the `missionCutscene` event, the `MissionBriefing` page, and the pass ends after this mission; a line of ours may name the one seat the page is for (below); the pop-up sound is not in the decoded bank | both | 1450 |
 | 10 | `ActivateMission` | `switchOnRule` | 21 | set the active flag (records the activation counter on the transition) | sim | 4665 |
 | 11 | `DeactivateMission` | `switchOffRule` | 21 | clear the active flag | sim | 1905 |
 | 12 | `MissionWon` | `winMatch` | 1 | set the map's won flag, send the "won" message and the notification with the player; in multiplayer also notify the multiplayer goals. Here: the player's script verdict, announced like the skirmish rule's; on a multiplayer map it also raises the goal table's rows and plays its jingle at once, while the result window waits for the table's verdict at the next goal check, which does not repeat the jingle | both | 120 |
@@ -1002,8 +1002,13 @@ shown-page history, which holds up to 50 distinct ids and drops the oldest past 
 is set the id is also stored as the map's current briefing, the page the window opens on from the
 tool button, and that page joins the history the same way. Once the history holds two pages the
 briefing tab gains a previous and a next button at the ends of the row under the text, which walk
-it (reading). The history is saved with the game in the original; here it lives with the HUD for
-the session.
+it (reading). The history is saved with the game, in the original and here.
+
+A `showPage` line of ours may name a seat. Its page then opens, rings and joins the history for that
+seat alone, and with `replay` it is that seat's current briefing until a page for every seat replaces
+it. The pass still ends after the line's mission on every peer, so the script runs alike for every
+seat. A viewer of no seat reads every seat's pages. This is how a multiplayer map briefs each player
+apart: one rule with a `showPage` line per seat, which all run before the pass ends.
 
 A page lays its words out in lines (reading). A line ends at
 a `\n` marker and, inside an include whose third argument is non-zero, at every line end of the block;

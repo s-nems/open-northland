@@ -69,7 +69,8 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   randomTimePassed:
     'Draws whole seconds from half of seconds, rounded down, to just under seconds; under 2 seconds it holds at once.',
   addTributeGoods: `A tribute asks at most ${MISSION_TRIBUTE_GOODS} goods; a further one does nothing.`,
-  showPage: "Ends the rule pass once the rest of its rule's actions ran.",
+  showPage:
+    "Ends the rule pass once the rest of its rule's actions ran, whichever seat it names. To brief each player of a multiplayer map apart, write one showPage per seat.",
   switchOffAllRules: 'Switches every rule off, its own included; the rest of its actions still run.',
   travelToMap: 'Acts once the rule pass is over; an end beats a start.',
   returnToMainMap: 'Acts once the rule pass is over.',
@@ -98,6 +99,7 @@ const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Recor
   spawnAnimal: { seat: 'the owner of the animal; "wild" for a wild one.' },
   transferGroup: { to: RECEIVER },
   setSignal: { seat: "the seat whose plan's signalRaised conditions read it." },
+  showPage: { seat: 'the seat shown the page, alone ("every" for all).' },
   clearInfoLine: { seat: SCREEN },
   showInfoText: { seat: SCREEN },
   showInfoGoodsAmountInArea: { seat: SCREEN },

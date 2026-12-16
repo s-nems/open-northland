@@ -1,0 +1,24 @@
+{
+  "header": {
+    "document": "meta",
+    "format": 2,
+    "map": "bare_fjord"
+  },
+  "identity": {
+    "revision": 1
+  },
+  "title": {
+    "pol": "bare_fjord"
+  },
+  "language": "pol",
+  "origin": {
+    "kind": "original"
+  },
+  "listing": {
+    "types": [
+      "multiplayer"
+    ]
+  },
+  "subMaps": [],
+  "assets": []
+}

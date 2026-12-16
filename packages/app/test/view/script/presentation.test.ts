@@ -275,11 +275,21 @@ describe('createScriptPresentation', () => {
     expect(calls.filter((call) => call.startsWith('once:'))).toEqual(['once:piece', 'once:listed']);
   });
 
+  it('opens a page for the viewer`s seat or every seat, and leaves another seat`s closed', () => {
+    const { calls, presentation } = harness([], undefined, () => 0);
+    presentation.onEvents([
+      { kind: 'missionCutscene', mission: 0, page: 500, replay: false, seat: 1 },
+      { kind: 'missionCutscene', mission: 1, page: 501, replay: false, seat: 0 },
+      { kind: 'missionCutscene', mission: 2, page: 502, replay: false, seat: null },
+    ]);
+    expect(calls.filter((call) => call.startsWith('open:'))).toEqual(['open:501', 'open:502']);
+  });
+
   it('routes each display event to its surface', () => {
     const { presentation, calls } = harness();
     const world = halfCellToScreen(HERO_NODE.hx, HERO_NODE.hy);
     const events: SimEvent[] = [
-      { kind: 'missionCutscene', mission: 0, page: 500, replay: true },
+      { kind: 'missionCutscene', mission: 0, page: 500, replay: true, seat: null },
       { kind: 'missionCamera', point: { hx: 4, hy: 2 } },
       { kind: 'missionSelectHuman', entity: HERO, select: true },
       { kind: 'missionSelectHuman', entity: HERO, select: false },
@@ -371,7 +381,7 @@ it('leaves the map on Exit and stops presenting the remaining frame events', () 
   const { presentation, calls } = harness();
   presentation.onEvents([
     { kind: 'missionExit', mission: 0 },
-    { kind: 'missionCutscene', mission: 1, page: 5, replay: false },
+    { kind: 'missionCutscene', mission: 1, page: 5, replay: false, seat: null },
   ]);
   expect(calls).toEqual(['exit']);
 });
@@ -379,9 +389,9 @@ it('leaves the map on Exit and stops presenting the remaining frame events', () 
 it('can suppress automatic briefings while applying other script presentation', () => {
   const { calls, presentation } = harness([], undefined, undefined, false);
   presentation.onEvents([
-    { kind: 'missionCutscene', mission: 0, page: 500, replay: true },
+    { kind: 'missionCutscene', mission: 0, page: 500, replay: true, seat: null },
     { kind: 'missionEarthquake', seconds: 2 },
-    { kind: 'missionCutscene', mission: 1, page: 501, replay: true },
+    { kind: 'missionCutscene', mission: 1, page: 501, replay: true, seat: null },
   ]);
   expect(calls).toEqual(['quake:2']);
   presentation.dispose();

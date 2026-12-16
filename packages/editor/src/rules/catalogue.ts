@@ -211,6 +211,12 @@ const MUSIC_PLAY_READINGS = {
   every: { loop: 'every', once: 'everyOnce' },
 } as const;
 
+/** How a page line reads by who is shown the page and whether their mission book then opens on it. */
+const PAGE_READINGS = {
+  every: { on: 'on', off: 'off' },
+  seat: { on: 'seatOn', off: 'seatOff' },
+} as const;
+
 /** How a casualty count reads by what it tallies and from when. */
 const CASUALTY_SINCE_READINGS = {
   start: { peopleLost: 'peopleLost', soldiersLost: 'soldiersLost', peopleKilled: 'peopleKilled' },
@@ -731,7 +737,18 @@ export const RESULT_ROWS = {
   },
   setDarkness: { category: 'map', aliases: ['darkness', 'dark', 'night', 'dusk', 'light'] },
 
-  showPage: { category: 'messages', readings: byFlag('current'), aliases: ['cutscene', 'briefing'] },
+  showPage: {
+    category: 'messages',
+    // A line that names no seat, as the original's do, shows the page to every seat.
+    readings: reads(
+      [...Object.values(PAGE_READINGS.every), ...Object.values(PAGE_READINGS.seat)],
+      (line: ResultOf<'showPage'>) =>
+        PAGE_READINGS[line.seat === undefined || line.seat === 'every' ? 'every' : 'seat'][
+          line.current === false ? 'off' : 'on'
+        ],
+    ),
+    aliases: ['cutscene', 'briefing'],
+  },
   setRuleVisible: {
     category: 'messages',
     readings: byFlag('visible'),

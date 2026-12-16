@@ -94,7 +94,8 @@ write order, including zero-density clears, so overlapping regions survive save/
 An info line stores what to tally, never the tally; its probe shares the area-goal counting helpers. A
 countdown, on an info line or a goal text, is the tick it runs out on, which the display counts down
 on its own clock, so the state does not change every second.
-A cutscene halts the pass after its mission.
+A cutscene halts the pass after its mission, whichever seat its page is for; the briefing page and
+history are kept per addressed seat, and a reader names its viewer.
 
 Landscape placements and type footprints are immutable numeric map input. Scripted replacements,
 removals, build bans and tint colours are lazy `LandscapeEdits` state, saved and hashed.

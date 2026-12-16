@@ -878,6 +878,8 @@ export const rules = {
       showPage: {
         on: 'pokaż odprawę {page} (księga misji będzie się na niej otwierać)',
         off: 'pokaż odprawę {page}',
+        seatOn: 'pokaż graczowi {seat} odprawę {page} (jego księga misji będzie się na niej otwierać)',
+        seatOff: 'pokaż graczowi {seat} odprawę {page}',
       },
       switchOnRule: 'włącz regułę {rule}',
       switchOffRule: 'wyłącz regułę {rule}',

@@ -11,7 +11,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES } from '../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../editor/test/io/support.js';
-import { REHEARSAL_STEP, rehearsalTexts } from '../../../map-format/test/support/rehearsal-format.js';
+import { REHEARSAL_STEPS, rehearsalTexts } from '../../../map-format/test/support/rehearsal-format.js';
 import type { SaveStore } from '../../src/save/serve.js';
 import { type RestoreOrder, RestoreRefused, restoreVersion } from '../../src/versions/restore.js';
 import {
@@ -196,7 +196,7 @@ describe('restoring a version of a map', () => {
 
     const older = await save.versions.put(COPY_ID, kind, zipOf(rehearsalTexts(texts)), NOW);
     if (older.kind !== 'made') throw new Error('the older version was not kept');
-    await restoreVersion(into(save), order(older.version.name), NOW, [REHEARSAL_STEP]);
+    await restoreVersion(into(save), order(older.version.name), NOW, REHEARSAL_STEPS);
     const lifted = await storedMap(storage, COPY_ID);
     expect(lifted.meta.header.format).toBe(MAP_FORMAT_VERSION);
     expect(lifted.meta.title).toEqual({ pol: 'Dolina' });

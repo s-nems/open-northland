@@ -897,6 +897,8 @@ export const rules = {
       showPage: {
         on: 'покажи брифинг {page} (книга миссии будет открываться на нём)',
         off: 'покажи брифинг {page}',
+        seatOn: 'покажи игроку {seat} брифинг {page} (его книга миссии будет открываться на нём)',
+        seatOff: 'покажи игроку {seat} брифинг {page}',
       },
       switchOnRule: 'включи правило {rule}',
       switchOffRule: 'выключи правило {rule}',

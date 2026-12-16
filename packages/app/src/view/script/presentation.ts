@@ -225,9 +225,13 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       let musicChanged = false;
       for (const event of events) {
         switch (event.kind) {
-          case 'missionCutscene':
-            if (deps.showBriefings !== false) toolPanel.controller.openMission(event.page);
+          case 'missionCutscene': {
+            // As a notice: a seat reads its own pages and every seat's, a viewer of no seat every seat's.
+            const seat = deps.seat();
+            const addressed = seat === null || event.seat === null || event.seat === seat;
+            if (addressed && deps.showBriefings !== false) toolPanel.controller.openMission(event.page);
             break;
+          }
           case 'missionCamera':
             glideToNode(event.point);
             break;

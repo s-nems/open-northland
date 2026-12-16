@@ -1,6 +1,6 @@
 /** The format version every document of a map is written in, independent of `IR_VERSION`. Release
  *  0.9.0 froze version 1; a release that changes the format raises this and adds the step from the version before (`migrate/steps.ts`). */
-export const MAP_FORMAT_VERSION = 1;
+export const MAP_FORMAT_VERSION = 2;
 
 /** What every format version keeps of a map, so any release tells a newer map and names the release
  *  that saved it: the meta file is JSON, holds `header.format`, an integer, and may hold

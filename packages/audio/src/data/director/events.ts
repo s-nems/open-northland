@@ -431,6 +431,8 @@ export function eventOneShots(input: DirectorInput): OneShot[] {
         });
       continue;
     }
+    // A briefing page for one seat rings for that seat alone, as the page opens for it alone.
+    if (ev.kind === 'missionCutscene' && !heardBy(ev.seat, localPlayer)) continue;
     for (const sound of resolveBindings(ev, bindings)) {
       if (sound.kind === 'cue') {
         shots.push(uiCueShot(sound.cue));

@@ -839,6 +839,8 @@ export const rules = {
       showPage: {
         on: 'show briefing {page} (the mission book will open on it)',
         off: 'show briefing {page}',
+        seatOn: 'show player {seat} briefing {page} (their mission book will open on it)',
+        seatOff: 'show player {seat} briefing {page}',
       },
       switchOnRule: 'switch on rule {rule}',
       switchOffRule: 'switch off rule {rule}',

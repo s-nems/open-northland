@@ -860,8 +860,8 @@ describe('lowering a typed line', () => {
         ...decodedOf(decoded, pick),
         opcode: LOWERED_AS[row[0]] ?? row[0],
         ...(MAKES_PEOPLE.has(row[0]) ? { pinned: true } : {}),
-        // A sound line names no seat, which our seat field lowers as every seat.
-        ...(row[0] === 'PlaySound' ? { player: NAMED_SEAT_PLAYER } : {}),
+        // A sound or page line names no seat, which our seat field lowers as every seat.
+        ...(row[0] === 'PlaySound' || row[0] === 'PlayCutscene' ? { player: NAMED_SEAT_PLAYER } : {}),
       });
       expect(lowered, row[0]).toEqual('houseName' in expected ? { ...expected, houseName: LOOK } : expected);
     }

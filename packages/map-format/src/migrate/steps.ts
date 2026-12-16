@@ -1,4 +1,5 @@
 import { documentFormat, FIRST_MAP_FORMAT, MAP_FORMAT_VERSION } from '../version.js';
+import { V2_STEP } from './v2.js';
 
 /** The documents of the main map or of one sub-map as JSON, by document name. The names are the
  *  format's own at the version the documents are in, so a step may add, drop or rename one. */
@@ -17,9 +18,8 @@ export interface FormatStep {
   readonly lift: (map: StepMap) => StepMap;
 }
 
-/** The step from each released format before the current one, oldest first. Empty while no release
- *  has frozen a format. */
-export const FORMAT_STEPS: readonly FormatStep[] = [];
+/** The step from each released format before the current one, oldest first. */
+export const FORMAT_STEPS: readonly FormatStep[] = [V2_STEP];
 
 /** What reading a map's documents for their format gives. */
 export type LiftedMap =

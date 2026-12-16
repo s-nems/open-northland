@@ -715,7 +715,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     };
 
     const goodLabelByType = goodLabelsFromContent(host.content);
-    const answers = createHostAnswers(host, seatTribeOf);
+    const answers = createHostAnswers(host, seatTribeOf, viewer.seat);
     cleanup.push(() => answers.dispose());
     // A delivered page must follow restored chapters even before the first cached answer lands.
     await answers.askMissionBriefing();

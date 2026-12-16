@@ -128,7 +128,12 @@ function sameIds(held: ReadonlySet<number>, landed: ReadonlySet<number>): boolea
   return true;
 }
 
-export function createHostAnswers(host: SessionHost, tribeOf: (player: number) => number): HostAnswers {
+/** `briefingViewer` is the seat whose briefing pages are read, null for a viewer of every seat. */
+export function createHostAnswers(
+  host: SessionHost,
+  tribeOf: (player: number) => number,
+  briefingViewer: () => number | null = () => null,
+): HostAnswers {
   const caches: AnswerCacheControl[] = [];
   const cache = <V>(options: Omit<LastAnswerCacheOptions<V>, 'tick'> = {}): LastAnswerCache<V> => {
     const created = createLastAnswerCache<V>({ tick: () => host.tick, ...options });
@@ -257,12 +262,17 @@ export function createHostAnswers(host: SessionHost, tribeOf: (player: number) =
     askAttachToVehicle: (settler, vehicle) =>
       vehicles.fresh(`${settler}`, vehiclesOf(settler), NO_INPUTS, PER_TICK).then((ids) => ids.has(vehicle)),
     papers: (player) => perTick(papers, `${player}`, () => host.papers(player)) ?? NO_PAPERS,
-    missionBriefingHistory: () => perTick(pages, 'history', () => host.missionBriefingHistory()) ?? NO_PAGES,
-    askMissionBriefing: () =>
-      Promise.all([
-        pages.fresh('history', () => host.missionBriefingHistory(), NO_INPUTS, PER_TICK),
-        missionEntities.fresh('page', () => host.missionBriefingPage(), NO_INPUTS, PER_TICK),
-      ]).then(([history, page]) => ({ history, page })),
+    missionBriefingHistory: () => {
+      const viewer = briefingViewer();
+      return perTick(pages, `history:${viewer}`, () => host.missionBriefingHistory(viewer)) ?? NO_PAGES;
+    },
+    askMissionBriefing: () => {
+      const viewer = briefingViewer();
+      return Promise.all([
+        pages.fresh(`history:${viewer}`, () => host.missionBriefingHistory(viewer), NO_INPUTS, PER_TICK),
+        missionEntities.fresh(`page:${viewer}`, () => host.missionBriefingPage(viewer), NO_INPUTS, PER_TICK),
+      ]).then(([history, page]) => ({ history, page }));
+    },
     missionHuman: (missionId) =>
       perTick(missionEntities, `human:${missionId}`, () => host.missionHuman(missionId)) ?? null,
     versions: {

@@ -1,0 +1,6452 @@
+{
+  "header": {
+    "document": "script",
+    "format": 2,
+    "map": "7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37"
+  },
+  "seats": [
+    {
+      "seat": 0,
+      "control": "human",
+      "tribe": "fjordfolk",
+      "color": "blue"
+    },
+    {
+      "seat": 1,
+      "control": "computer",
+      "tribe": "marshfolk",
+      "color": "red"
+    },
+    {
+      "seat": 2,
+      "control": "computer",
+      "tribe": "fjordfolk",
+      "color": "yellow"
+    },
+    {
+      "seat": 3,
+      "control": "computer",
+      "tribe": "marshfolk",
+      "color": "cyan"
+    },
+    {
+      "seat": 4,
+      "control": "computer",
+      "tribe": "fjordfolk",
+      "color": "green"
+    },
+    {
+      "seat": 5,
+      "control": "computer",
+      "tribe": "marshfolk",
+      "color": "purple"
+    },
+    {
+      "seat": 6,
+      "control": "computer",
+      "tribe": "fjordfolk",
+      "color": "grey"
+    },
+    {
+      "seat": 7,
+      "control": "computer",
+      "tribe": "marshfolk",
+      "color": "orange"
+    },
+    {
+      "seat": 8,
+      "control": "none",
+      "tribe": "fjordfolk",
+      "color": "neon"
+    },
+    {
+      "seat": 9,
+      "control": "none",
+      "tribe": "marshfolk",
+      "color": "black"
+    },
+    {
+      "seat": 10,
+      "control": "none",
+      "tribe": "fjordfolk",
+      "color": "spring"
+    },
+    {
+      "seat": 11,
+      "control": "none",
+      "tribe": "marshfolk",
+      "color": "teal"
+    },
+    {
+      "seat": 12,
+      "control": "none",
+      "tribe": "fjordfolk",
+      "color": "azure"
+    },
+    {
+      "seat": 13,
+      "control": "none",
+      "tribe": "marshfolk",
+      "color": "indigo"
+    },
+    {
+      "seat": 14,
+      "control": "none",
+      "tribe": "fjordfolk",
+      "color": "magenta"
+    },
+    {
+      "seat": 15,
+      "control": "none",
+      "tribe": "marshfolk",
+      "color": "pink"
+    }
+  ],
+  "victory": [],
+  "relations": [],
+  "relationFlags": [],
+  "start": {
+    "papers": [
+      {
+        "seat": 0,
+        "kind": "placeAny"
+      },
+      {
+        "seat": 0,
+        "kind": "placeStockedHouse",
+        "houseType": "lodge"
+      },
+      {
+        "seat": 1,
+        "kind": "buildPermit",
+        "houseType": "keep"
+      }
+    ],
+    "bans": [],
+    "weather": [
+      {
+        "kind": "sand",
+        "min": {
+          "hx": 0,
+          "hy": 0
+        },
+        "max": {
+          "hx": 3,
+          "hy": 3
+        },
+        "density": 4000
+      }
+    ]
+  },
+  "places": [
+    {
+      "id": "p1",
+      "kind": "point",
+      "hx": 4,
+      "hy": 4
+    },
+    {
+      "id": "a1",
+      "kind": "area",
+      "hx": 8,
+      "hy": 8,
+      "range": 3
+    },
+    {
+      "id": "sq1",
+      "kind": "square",
+      "hx": 6,
+      "hy": 6,
+      "range": 1
+    }
+  ],
+  "groups": [
+    {
+      "id": "gp1",
+      "kind": "people"
+    },
+    {
+      "id": "gb2",
+      "kind": "buildings"
+    },
+    {
+      "id": "gv3",
+      "kind": "vehicles",
+      "label": "Wozy"
+    },
+    {
+      "id": "ga4",
+      "kind": "animals"
+    }
+  ],
+  "signals": [
+    {
+      "id": "sg1"
+    }
+  ],
+  "tributes": [
+    {
+      "id": "tr0"
+    }
+  ],
+  "counters": [
+    {
+      "id": "ct1",
+      "label": "Pokonane fale",
+      "start": 0
+    },
+    {
+      "id": "ct2",
+      "start": -4
+    }
+  ],
+  "folders": [
+    {
+      "id": "f1",
+      "rules": [
+        {
+          "id": "r0",
+          "label": "always",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r1",
+          "label": "vehicleCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "vehicleCount",
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 2,
+              "into": "gv3"
+            },
+            {
+              "kind": "vehicleCount",
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 2,
+              "into": "none"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r2",
+          "label": "personCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "personCount",
+              "seat": 0,
+              "identity": {
+                "profession": "warden"
+              },
+              "count": 2,
+              "into": "gp1"
+            },
+            {
+              "kind": "personCount",
+              "seat": 0,
+              "identity": {
+                "profession": "soldier",
+                "weapon": "pike"
+              },
+              "count": 2,
+              "into": "none"
+            },
+            {
+              "kind": "personCount",
+              "seat": 0,
+              "identity": {
+                "profession": "civilian",
+                "stage": "child",
+                "sex": "female"
+              },
+              "count": 2,
+              "into": "keep"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r3",
+          "label": "buildingCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "buildingCount",
+              "seat": 0,
+              "houseType": "hall",
+              "count": 2,
+              "into": "gb2"
+            },
+            {
+              "kind": "buildingCount",
+              "seat": 0,
+              "houseType": "hall",
+              "count": 2,
+              "into": "none"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r4",
+          "label": "goodsAmountInGroup",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "goodsAmountInGroup",
+              "group": "gv3",
+              "good": "axe",
+              "amount": 1
+            },
+            {
+              "kind": "goodsAmountInGroup",
+              "group": "gb2",
+              "good": "axe",
+              "amount": 1
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r6",
+          "label": "goodsAmount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "goodsAmount",
+              "seat": 0,
+              "good": "axe",
+              "amount": 1
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r7",
+          "label": "pointRevealed",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "pointRevealed",
+              "seat": 0,
+              "point": "p1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r8",
+          "label": "groupRevealed",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "groupRevealed",
+              "seat": 0,
+              "group": "gp1"
+            },
+            {
+              "kind": "groupRevealed",
+              "seat": 0,
+              "group": "gv3"
+            },
+            {
+              "kind": "groupRevealed",
+              "seat": 0,
+              "group": "gb2"
+            },
+            {
+              "kind": "groupRevealed",
+              "seat": 0,
+              "group": "ga4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r11",
+          "label": "groupInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "groupInArea",
+              "group": "gp1",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "group": "untaggedPeople",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "group": "untaggedVehicles",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "group": "gv3",
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r13",
+          "label": "groupNear",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "groupNear",
+              "group": "gp1",
+              "otherGroup": "gp1",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "group": "gv3",
+              "otherGroup": "gp1",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "group": "gp1",
+              "otherGroup": "gv3",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "group": "gv3",
+              "otherGroup": "gv3",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "group": "gp1",
+              "otherGroup": "gb2",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "group": "gv3",
+              "otherGroup": "gb2",
+              "range": 3
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r18",
+          "label": "groupGone",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "groupGone",
+              "group": "gp1"
+            },
+            {
+              "kind": "groupGone",
+              "group": "gv3"
+            },
+            {
+              "kind": "groupGone",
+              "group": "gb2"
+            },
+            {
+              "kind": "groupGone",
+              "group": "ga4"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r21",
+          "label": "seatDefeated",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "seatDefeated",
+              "seat": 0
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r22",
+          "label": "seatInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "seatInArea",
+              "seat": 0,
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r23",
+          "label": "buildingOnLand",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "buildingOnLand",
+              "seat": 0,
+              "point": "p1",
+              "houseType": "hall"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r24",
+          "label": "stanceIs",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "stanceIs",
+              "from": 0,
+              "to": 0,
+              "stance": "friend"
+            },
+            {
+              "kind": "stanceIs",
+              "from": 0,
+              "to": 0,
+              "stance": "neutral"
+            },
+            {
+              "kind": "stanceIs",
+              "from": 0,
+              "to": 0,
+              "stance": "enemy"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r25",
+          "label": "housedCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "housedCount",
+              "seat": 0,
+              "count": 2
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r26",
+          "label": "soldierCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "soldierCount",
+              "seat": 0,
+              "count": 2
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r27",
+          "label": "signpostInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "signpostInArea",
+              "seat": 0,
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r28",
+          "label": "timePassed",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "timePassed",
+              "seconds": 30
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r29",
+          "label": "ruleHolds",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "ruleHolds",
+              "rule": "r0"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r30",
+          "label": "tributePaid",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "tributePaid",
+              "tribute": "tr0"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r31",
+          "label": "inhabitantCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "inhabitantCount",
+              "seat": 0,
+              "count": 2
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r32",
+          "label": "seatMet",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "seatMet",
+              "seer": 0,
+              "seen": 0
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r33",
+          "label": "peopleAboard",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "peopleAboard",
+              "people": "gp1",
+              "vehicles": "gv3"
+            },
+            {
+              "kind": "peopleAboard",
+              "people": "untaggedPeople",
+              "vehicles": "untaggedVehicles"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r34",
+          "label": "seatNearPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "seatNearPeople",
+              "people": "gp1",
+              "seat": 0,
+              "range": 3
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r35",
+          "label": "casualtyCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 1,
+              "tally": "peopleLost"
+            },
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 1,
+              "tally": "soldiersLost"
+            },
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 1,
+              "tally": "peopleKilled"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r37",
+          "label": "seatAttacked",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "seatAttacked",
+              "victim": 0,
+              "attacker": 0
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r38",
+          "label": "professionDiscovered",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "professionDiscovered",
+              "seat": 0,
+              "figure": {
+                "profession": "warden"
+              }
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r39",
+          "label": "goodProducible",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "goodProducible",
+              "seat": 0,
+              "tribe": "fjordfolk",
+              "good": "axe"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r42",
+          "label": "tradedGoodsAmount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "tradedGoodsAmount",
+              "seat": 0,
+              "from": 0,
+              "amount": 1
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r43",
+          "label": "workerCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "workerCount",
+              "seat": 0,
+              "identity": {
+                "profession": "warden"
+              },
+              "count": 2
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r45",
+          "label": "randomTimePassed",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "randomTimePassed",
+              "seconds": 30
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r46",
+          "label": "ruleActive",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "ruleActive",
+              "rule": "r0"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r47",
+          "label": "animalCount",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "animalCount",
+              "seat": 0,
+              "species": "elk",
+              "count": 2
+            },
+            {
+              "kind": "animalCount",
+              "seat": "wild",
+              "species": "elk",
+              "count": 2
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r49",
+          "label": "peopleOnLand",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "peopleOnLand",
+              "people": "gp1",
+              "point": "p1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r50",
+          "label": "ruleLastHeld",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "ruleLastHeld",
+              "rule": "r0"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r51",
+          "label": "soldierCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "soldierCountInArea",
+              "seat": 0,
+              "area": "a1",
+              "count": 1
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r52",
+          "label": "civilianCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "civilianCountInArea",
+              "seat": 0,
+              "area": "a1",
+              "count": 1
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r53",
+          "label": "chestInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "chestInArea",
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r54",
+          "label": "goodsAmountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "goodsAmountInArea",
+              "seat": 0,
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r55",
+          "label": "buildingCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "buildingCountInArea",
+              "seat": 0,
+              "houseType": "hall",
+              "count": 1,
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r56",
+          "label": "goodsAmountInBuildingsInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "goodsAmountInBuildingsInArea",
+              "seat": 0,
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r57",
+          "label": "vehicleCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "vehicleCountInArea",
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 1,
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r58",
+          "label": "animalCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "animalCountInArea",
+              "seat": 0,
+              "species": "elk",
+              "count": 2,
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r59",
+          "label": "peopleHaveProfession",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "peopleHaveProfession",
+              "people": "gp1",
+              "identity": {
+                "profession": "hero",
+                "hero": "unarmed"
+              }
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r60",
+          "label": "goodsAmountInVehiclesInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "goodsAmountInVehiclesInArea",
+              "seat": 0,
+              "vehicleType": "barrow",
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r61",
+          "label": "objectAtPoint",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "objectAtPoint",
+              "point": "p1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r62",
+          "label": "constructionSignAtPoint",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "constructionSignAtPoint",
+              "point": "p1"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r63",
+          "label": "never",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "never"
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r64",
+          "label": "nothing",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "nothing"
+            }
+          ]
+        },
+        {
+          "id": "r66",
+          "label": "spawnVehicle",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "spawnVehicle",
+              "seat": 0,
+              "vehicleType": "barrow",
+              "point": "p1",
+              "into": "gv3",
+              "withCaptain": true
+            },
+            {
+              "kind": "spawnVehicle",
+              "seat": 0,
+              "tribe": "marshfolk",
+              "vehicleType": "barrow",
+              "point": "p1",
+              "into": "gv3",
+              "withCaptain": false
+            }
+          ]
+        },
+        {
+          "id": "r67",
+          "label": "spawnBuilding",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "spawnBuilding",
+              "seat": 0,
+              "houseType": "hall",
+              "set": "fjord",
+              "variant": "longhouse",
+              "stage": 1,
+              "built": true,
+              "point": "p1",
+              "into": "gb2"
+            }
+          ]
+        },
+        {
+          "id": "r68",
+          "label": "placeObject",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "placeObject",
+              "point": "p1",
+              "object": "birch",
+              "size": 1,
+              "force": true
+            }
+          ]
+        },
+        {
+          "id": "r69",
+          "label": "removeGroup",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "removeGroup",
+              "group": "gp1"
+            },
+            {
+              "kind": "removeGroup",
+              "group": "untaggedPeople"
+            },
+            {
+              "kind": "removeGroup",
+              "group": "untaggedVehicles"
+            },
+            {
+              "kind": "removeGroup",
+              "group": "untaggedBuildings"
+            },
+            {
+              "kind": "removeGroup",
+              "group": "untaggedAnimals"
+            },
+            {
+              "kind": "removeGroup",
+              "group": "gv3"
+            },
+            {
+              "kind": "removeGroup",
+              "group": "gb2"
+            },
+            {
+              "kind": "removeGroup",
+              "group": "ga4"
+            }
+          ]
+        },
+        {
+          "id": "r72",
+          "label": "removeObject",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "removeObject",
+              "point": "p1"
+            }
+          ]
+        },
+        {
+          "id": "r73",
+          "label": "showPage",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showPage",
+              "page": "pg1",
+              "current": true
+            },
+            {
+              "kind": "showPage",
+              "page": "pg1",
+              "current": false,
+              "seat": 0
+            },
+            {
+              "kind": "showPage",
+              "page": "pg1",
+              "current": false
+            }
+          ]
+        },
+        {
+          "id": "r74",
+          "label": "switchOnRule",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "switchOnRule",
+              "rule": "r0"
+            }
+          ]
+        },
+        {
+          "id": "r75",
+          "label": "switchOffRule",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "switchOffRule",
+              "rule": "r0"
+            }
+          ]
+        },
+        {
+          "id": "r76",
+          "label": "winMatch",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "winMatch",
+              "seat": 0
+            }
+          ]
+        },
+        {
+          "id": "r77",
+          "label": "loseMatch",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "loseMatch",
+              "seat": 0
+            }
+          ]
+        },
+        {
+          "id": "r78",
+          "label": "unlockMap",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "unlockMap",
+              "map": {
+                "campaign": 3,
+                "mission": 8
+              }
+            }
+          ]
+        },
+        {
+          "id": "r79",
+          "label": "revealArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "revealArea",
+              "seat": 0,
+              "area": "a1"
+            },
+            {
+              "kind": "revealArea",
+              "seat": 0,
+              "area": "wholeMap"
+            }
+          ]
+        },
+        {
+          "id": "r80",
+          "label": "endMap",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "endMap"
+            }
+          ]
+        },
+        {
+          "id": "r81",
+          "label": "setSignal",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setSignal",
+              "seat": 0,
+              "signal": "sg1",
+              "raised": true
+            }
+          ]
+        },
+        {
+          "id": "r82",
+          "label": "setStance",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setStance",
+              "from": 0,
+              "to": 0,
+              "stance": "friend"
+            }
+          ]
+        },
+        {
+          "id": "r83",
+          "label": "setRuleVisible",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setRuleVisible",
+              "rule": "r0",
+              "visible": true
+            }
+          ]
+        },
+        {
+          "id": "r84",
+          "label": "transferGroup",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "transferGroup",
+              "group": "gp1",
+              "to": 0
+            },
+            {
+              "kind": "transferGroup",
+              "group": "gv3",
+              "to": 0
+            },
+            {
+              "kind": "transferGroup",
+              "group": "gb2",
+              "to": 0
+            }
+          ]
+        },
+        {
+          "id": "r85",
+          "label": "transferEverything",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "transferEverything",
+              "from": 0,
+              "to": 0
+            }
+          ]
+        },
+        {
+          "id": "r86",
+          "label": "sendGroup",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "sendGroup",
+              "group": "gp1",
+              "point": "p1"
+            },
+            {
+              "kind": "sendGroup",
+              "group": "gv3",
+              "point": "p1"
+            }
+          ]
+        },
+        {
+          "id": "r88",
+          "label": "dockVehicles",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "dockVehicles",
+              "vehicles": "gv3",
+              "point": "p1"
+            }
+          ]
+        },
+        {
+          "id": "r89",
+          "label": "playSound",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "playSound",
+              "sound": "hammerWood",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": {
+                "recording": "9f6a6127fd36cf91"
+              },
+              "point": "p1",
+              "seat": 0
+            },
+            {
+              "kind": "playSound",
+              "sound": "hammerWood",
+              "point": "everywhere"
+            }
+          ]
+        },
+        {
+          "id": "r90",
+          "label": "openTribute",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "openTribute",
+              "tribute": "tr0",
+              "from": 0,
+              "to": 0,
+              "text": "t1"
+            }
+          ]
+        },
+        {
+          "id": "r91",
+          "label": "addTributeGoods",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "addTributeGoods",
+              "tribute": "tr0",
+              "good": "axe",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "r92",
+          "label": "allowProfession",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "allowProfession",
+              "seat": 0,
+              "figure": {
+                "profession": "warden"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r93",
+          "label": "allowHouseType",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "allowHouseType",
+              "seat": 0,
+              "tribe": "fjordfolk",
+              "houseType": "hall"
+            }
+          ]
+        },
+        {
+          "id": "r94",
+          "label": "addGoodsToGroup",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "addGoodsToGroup",
+              "group": "gb2",
+              "good": "axe",
+              "amount": 1
+            },
+            {
+              "kind": "addGoodsToGroup",
+              "group": "gv3",
+              "good": "axe",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "r95",
+          "label": "travelToMap",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "travelToMap",
+              "map": {
+                "campaign": 3,
+                "mission": 7
+              }
+            }
+          ]
+        },
+        {
+          "id": "r96",
+          "label": "returnToMainMap",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "returnToMainMap"
+            }
+          ]
+        },
+        {
+          "id": "r100",
+          "label": "discoverProfession",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "discoverProfession",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "warden"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r101",
+          "label": "discoverHouseType",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "discoverHouseType",
+              "seat": 0,
+              "tribe": "fjordfolk",
+              "houseType": "hall"
+            }
+          ]
+        },
+        {
+          "id": "r102",
+          "label": "switchOffAllRules",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "switchOffAllRules"
+            }
+          ]
+        },
+        {
+          "id": "r104",
+          "label": "addGoodsToStock",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "addGoodsToStock",
+              "seat": 0,
+              "good": "axe",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "r105",
+          "label": "allowGood",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "allowGood",
+              "seat": 0,
+              "tribe": "fjordfolk",
+              "good": "axe"
+            }
+          ]
+        },
+        {
+          "id": "r106",
+          "label": "discoverGood",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "discoverGood",
+              "seat": 0,
+              "tribe": "fjordfolk",
+              "good": "axe"
+            }
+          ]
+        },
+        {
+          "id": "r107",
+          "label": "transferEverythingInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "transferEverythingInArea",
+              "from": 0,
+              "to": 0,
+              "area": "a1"
+            }
+          ]
+        },
+        {
+          "id": "r108",
+          "label": "setStanceLocked",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setStanceLocked",
+              "a": 0,
+              "b": 0,
+              "locked": true
+            }
+          ]
+        },
+        {
+          "id": "r110",
+          "label": "setGateOpen",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setGateOpen",
+              "seat": 0,
+              "point": "p1",
+              "open": true
+            }
+          ]
+        },
+        {
+          "id": "r111",
+          "label": "endMapWithFilm",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "endMapWithFilm",
+              "film": 1
+            }
+          ]
+        },
+        {
+          "id": "r112",
+          "label": "setSeatPeopleBehavior",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setSeatPeopleBehavior",
+              "seat": 0,
+              "behavior": [
+                "needsFrozen",
+                "idle",
+                "passive",
+                "invulnerable",
+                "noMessages",
+                "uncontrollable",
+                "jobLocked",
+                "imported",
+                "walksAnywhere",
+                "walksSlowly",
+                "bit10",
+                "noJobExperience",
+                "shoesLast",
+                "hiddenFromAnimals",
+                "ghost",
+                "quietBlow",
+                "spawnsDefending",
+                "walksFast",
+                "ageless",
+                "glows"
+              ],
+              "active": true
+            }
+          ]
+        },
+        {
+          "id": "r113",
+          "label": "setPeopleBehavior",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleBehavior",
+              "people": "gp1",
+              "behavior": [
+                "needsFrozen",
+                "idle",
+                "passive",
+                "invulnerable",
+                "noMessages",
+                "uncontrollable",
+                "jobLocked",
+                "imported",
+                "walksAnywhere",
+                "walksSlowly",
+                "bit10",
+                "noJobExperience",
+                "shoesLast",
+                "hiddenFromAnimals",
+                "ghost",
+                "quietBlow",
+                "spawnsDefending",
+                "walksFast",
+                "ageless",
+                "glows"
+              ],
+              "active": true
+            },
+            {
+              "kind": "setPeopleBehavior",
+              "people": "gp1",
+              "behavior": [
+                "imported"
+              ],
+              "active": false
+            }
+          ]
+        },
+        {
+          "id": "r115",
+          "label": "removePeopleInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "removePeopleInArea",
+              "area": "a1"
+            }
+          ]
+        },
+        {
+          "id": "r116",
+          "label": "stopPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "stopPeople",
+              "seat": 0
+            }
+          ]
+        },
+        {
+          "id": "r117",
+          "label": "spawnAnimal",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "spawnAnimal",
+              "seat": 0,
+              "species": "elk",
+              "age": "adult",
+              "point": "p1",
+              "into": "ga4",
+              "behavior": [
+                "fixedPlace",
+                "neverBreeds",
+                "staysClose",
+                "takesNoDamage",
+                "bit4"
+              ]
+            },
+            {
+              "kind": "spawnAnimal",
+              "seat": 0,
+              "species": "elk",
+              "age": "young",
+              "point": "p1",
+              "into": "none",
+              "behavior": [
+                "fixedPlace",
+                "neverBreeds",
+                "staysClose",
+                "takesNoDamage",
+                "bit4"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r119",
+          "label": "groupPeopleInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "groupPeopleInArea",
+              "seat": 0,
+              "area": "a1",
+              "into": "gp1"
+            }
+          ]
+        },
+        {
+          "id": "r120",
+          "label": "healPeopleInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "healPeopleInArea",
+              "area": "a1"
+            }
+          ]
+        },
+        {
+          "id": "r121",
+          "label": "withdrawTribute",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "withdrawTribute",
+              "tribute": "tr0"
+            }
+          ]
+        },
+        {
+          "id": "r122",
+          "label": "setScreenMarker",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setScreenMarker",
+              "marker": 2,
+              "point": "p1"
+            },
+            {
+              "kind": "setScreenMarker",
+              "marker": 2,
+              "point": "clear"
+            }
+          ]
+        },
+        {
+          "id": "r123",
+          "label": "namePerson",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "namePerson",
+              "people": "gp1",
+              "text": "t1"
+            }
+          ]
+        },
+        {
+          "id": "r124",
+          "label": "setWeather",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setWeather",
+              "square": "sq1",
+              "weather": "rain",
+              "density": 4000
+            },
+            {
+              "kind": "setWeather",
+              "square": "sq1",
+              "weather": "snow",
+              "density": 4000
+            }
+          ]
+        },
+        {
+          "id": "r125",
+          "label": "startEarthquake",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "startEarthquake",
+              "seconds": 30
+            }
+          ]
+        },
+        {
+          "id": "r126",
+          "label": "selectPerson",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "selectPerson",
+              "people": "gp1"
+            }
+          ]
+        },
+        {
+          "id": "r127",
+          "label": "addGoodsInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "addGoodsInArea",
+              "good": "axe",
+              "amount": 1,
+              "area": "a1",
+              "housesFirst": true,
+              "seat": 0
+            }
+          ]
+        },
+        {
+          "id": "r128",
+          "label": "removeGoodsInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "removeGoodsInArea",
+              "good": "axe",
+              "amount": 1,
+              "area": "a1",
+              "housesFirst": true,
+              "seat": 0
+            }
+          ]
+        },
+        {
+          "id": "r129",
+          "label": "groupPeopleOfSeat",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "groupPeopleOfSeat",
+              "seat": 0,
+              "into": "gp1"
+            }
+          ]
+        },
+        {
+          "id": "r130",
+          "label": "tintArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "tintArea",
+              "area": "a1",
+              "tint": "#675e57",
+              "landOnly": false
+            },
+            {
+              "kind": "tintArea",
+              "area": "a1",
+              "tint": "#675e57",
+              "landOnly": true
+            }
+          ]
+        },
+        {
+          "id": "r131",
+          "label": "removeObjectsInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "removeObjectsInArea",
+              "area": "a1",
+              "objects": "all"
+            },
+            {
+              "kind": "removeObjectsInArea",
+              "area": "a1",
+              "objects": "blockers"
+            },
+            {
+              "kind": "removeObjectsInArea",
+              "area": "a1",
+              "objects": "waves"
+            },
+            {
+              "kind": "removeObjectsInArea",
+              "area": "a1",
+              "objects": "smoke"
+            },
+            {
+              "kind": "removeObjectsInArea",
+              "area": "a1",
+              "objects": "fogAndWaterfalls"
+            },
+            {
+              "kind": "removeObjectsInArea",
+              "area": "a1",
+              "objects": "fireAndSmoke"
+            }
+          ]
+        },
+        {
+          "id": "r132",
+          "label": "teleportSeatFromArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "teleportSeatFromArea",
+              "seat": 0,
+              "area": "a1",
+              "destination": "p1"
+            }
+          ]
+        },
+        {
+          "id": "r133",
+          "label": "setBuildingLevel",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setBuildingLevel",
+              "buildings": "gb2",
+              "level": 1
+            },
+            {
+              "kind": "setBuildingLevel",
+              "buildings": "untaggedBuildings",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "id": "r134",
+          "label": "clearInfoLine",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "clearInfoLine",
+              "seat": 0,
+              "infoLine": 1
+            },
+            {
+              "kind": "clearInfoLine",
+              "seat": "every",
+              "infoLine": 1
+            }
+          ]
+        },
+        {
+          "id": "r135",
+          "label": "showInfoText",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoText",
+              "seat": 0,
+              "infoLine": 1,
+              "text": "t1"
+            }
+          ]
+        },
+        {
+          "id": "r136",
+          "label": "showInfoGoodsAmountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoGoodsAmountInArea",
+              "seat": 0,
+              "infoLine": 1,
+              "text": "t1",
+              "good": "axe",
+              "area": "a1",
+              "secondNumber": -7
+            }
+          ]
+        },
+        {
+          "id": "r137",
+          "label": "showInfoBuildingCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoBuildingCountInArea",
+              "seat": 0,
+              "infoLine": 1,
+              "text": "t1",
+              "houseType": "hall",
+              "area": "a1",
+              "secondNumber": -7
+            }
+          ]
+        },
+        {
+          "id": "r138",
+          "label": "showInfoPersonCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoPersonCountInArea",
+              "seat": 0,
+              "infoLine": 1,
+              "text": "t1",
+              "area": "a1",
+              "secondNumber": -7
+            }
+          ]
+        },
+        {
+          "id": "r139",
+          "label": "showInfoSoldierCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoSoldierCountInArea",
+              "seat": 0,
+              "infoLine": 1,
+              "text": "t1",
+              "area": "a1",
+              "secondNumber": -7
+            }
+          ]
+        },
+        {
+          "id": "r140",
+          "label": "showInfoAnimalCountInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoAnimalCountInArea",
+              "seat": 0,
+              "infoLine": 1,
+              "text": "t1",
+              "species": "elk",
+              "area": "a1",
+              "secondNumber": -7
+            }
+          ]
+        },
+        {
+          "id": "r142",
+          "label": "transferAnimalsInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "transferAnimalsInArea",
+              "from": 0,
+              "species": "elk",
+              "area": "a1",
+              "limit": 4,
+              "to": 0
+            },
+            {
+              "kind": "transferAnimalsInArea",
+              "from": 0,
+              "species": "elk",
+              "area": "a1",
+              "limit": "all",
+              "to": 0
+            }
+          ]
+        },
+        {
+          "id": "r143",
+          "label": "damageBuildingsInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "damageBuildingsInArea",
+              "seat": 0,
+              "area": "a1",
+              "amount": 1,
+              "except": "none"
+            },
+            {
+              "kind": "damageBuildingsInArea",
+              "seat": 0,
+              "area": "a1",
+              "amount": 1,
+              "except": "gb2"
+            },
+            {
+              "kind": "damageBuildingsInArea",
+              "seat": 0,
+              "area": "a1",
+              "amount": 1,
+              "except": "untaggedBuildings"
+            }
+          ]
+        },
+        {
+          "id": "r147",
+          "label": "moveCamera",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "moveCamera",
+              "point": "p1"
+            }
+          ]
+        },
+        {
+          "id": "r148",
+          "label": "spawnPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "gp1",
+              "behavior": [
+                "needsFrozen",
+                "idle",
+                "passive",
+                "invulnerable",
+                "noMessages",
+                "uncontrollable",
+                "jobLocked",
+                "imported",
+                "walksAnywhere",
+                "walksSlowly",
+                "bit10",
+                "noJobExperience",
+                "shoesLast",
+                "hiddenFromAnimals",
+                "ghost",
+                "quietBlow",
+                "spawnsDefending",
+                "walksFast",
+                "ageless",
+                "glows"
+              ],
+              "count": 1
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "species": "bogwight"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [
+                "needsFrozen",
+                "idle",
+                "passive",
+                "invulnerable",
+                "noMessages",
+                "uncontrollable",
+                "jobLocked",
+                "imported",
+                "walksAnywhere",
+                "walksSlowly",
+                "bit10",
+                "noJobExperience",
+                "shoesLast",
+                "hiddenFromAnimals",
+                "ghost",
+                "quietBlow",
+                "spawnsDefending",
+                "walksFast",
+                "ageless",
+                "glows"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "r150",
+          "label": "setBuildingOverlay",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setBuildingOverlay",
+              "buildings": "gb2",
+              "overlay": 1,
+              "shown": true
+            }
+          ]
+        },
+        {
+          "id": "r151",
+          "label": "embarkPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "embarkPeople",
+              "people": "gp1",
+              "vehicles": "gv3"
+            }
+          ]
+        },
+        {
+          "id": "r152",
+          "label": "disembarkPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "disembarkPeople",
+              "people": "gp1"
+            }
+          ]
+        },
+        {
+          "id": "r153",
+          "label": "setBuildBanInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setBuildBanInArea",
+              "area": "a1",
+              "forbidden": true
+            }
+          ]
+        },
+        {
+          "id": "r154",
+          "label": "teleportPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "teleportPeople",
+              "people": "gp1",
+              "point": "p1"
+            }
+          ]
+        },
+        {
+          "id": "r155",
+          "label": "setBuildingBehavior",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setBuildingBehavior",
+              "buildings": "gb2",
+              "trait": "indestructible",
+              "active": true
+            },
+            {
+              "kind": "setBuildingBehavior",
+              "buildings": "gb2",
+              "trait": "bit1",
+              "active": true
+            }
+          ]
+        },
+        {
+          "id": "r156",
+          "label": "groupVehiclesInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "groupVehiclesInArea",
+              "seat": 0,
+              "into": "gv3",
+              "area": "a1"
+            }
+          ]
+        },
+        {
+          "id": "r157",
+          "label": "removeVehiclesCapped",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "removeVehiclesCapped",
+              "vehicles": "gv3",
+              "withCrew": true
+            }
+          ]
+        },
+        {
+          "id": "r158",
+          "label": "setStorySign",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setStorySign",
+              "point": "p1",
+              "placed": true
+            }
+          ]
+        },
+        {
+          "id": "r160",
+          "label": "groupVehiclesOnLand",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "groupVehiclesOnLand",
+              "seat": 0,
+              "point": "p1",
+              "into": "gv3"
+            }
+          ]
+        },
+        {
+          "id": "r161",
+          "label": "regroupVehicles",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "regroupVehicles",
+              "vehicles": "gv3",
+              "into": "gv3"
+            }
+          ]
+        },
+        {
+          "id": "r162",
+          "label": "dropChest",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "dropChest",
+              "chestContents": [
+                "soldiers",
+                "tower",
+                "catapult",
+                "goods",
+                "buildingsAndPapers",
+                "empty",
+                "potions",
+                "amulets",
+                "wolves",
+                "armor",
+                "lions",
+                "bit11"
+              ],
+              "point": "p1"
+            },
+            {
+              "kind": "dropChest",
+              "chestContents": [
+                "soldiers",
+                "tower",
+                "catapult",
+                "goods",
+                "buildingsAndPapers",
+                "empty",
+                "potions",
+                "amulets",
+                "wolves",
+                "armor",
+                "lions",
+                "bit11"
+              ],
+              "point": "anywhere"
+            }
+          ]
+        },
+        {
+          "id": "r163",
+          "label": "setAreaMarkers",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setAreaMarkers",
+              "area": "a1",
+              "placed": true,
+              "step": 1,
+              "style": "plain"
+            },
+            {
+              "kind": "setAreaMarkers",
+              "area": "a1",
+              "placed": true,
+              "step": 1,
+              "style": "magicCircle"
+            }
+          ]
+        },
+        {
+          "id": "r165",
+          "label": "equipPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "equipPeople",
+              "people": "gp1",
+              "good": "axe"
+            },
+            {
+              "kind": "equipPeople",
+              "people": "gp1",
+              "good": "mead",
+              "sharePct": 10
+            }
+          ]
+        },
+        {
+          "id": "r168",
+          "label": "setPeopleMaxHitpoints",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": 800
+            }
+          ]
+        },
+        {
+          "id": "r169",
+          "label": "setPeopleScale",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleScale",
+              "people": "untaggedPeople",
+              "scalePct": 150
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": 100
+            }
+          ]
+        },
+        {
+          "id": "r199",
+          "label": "setPeopleFrostBlows",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleFrostBlows",
+              "people": "gp1",
+              "active": true
+            },
+            {
+              "kind": "setPeopleFrostBlows",
+              "people": "untaggedPeople",
+              "active": false
+            }
+          ]
+        },
+        {
+          "id": "r170",
+          "label": "setPeopleFightExperience",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": 100
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "untaggedPeople",
+              "fightPoints": 0
+            }
+          ]
+        },
+        {
+          "id": "r171",
+          "label": "counterIs",
+          "visible": true,
+          "objective": "t1",
+          "objectiveCounter": "ct1",
+          "require": "any",
+          "conditions": [
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": 3
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct2",
+              "comparison": "atMost",
+              "value": -2
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": 0
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r172",
+          "label": "chance",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "chance",
+              "chancePct": 25
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r173",
+          "label": "casualtyCount since activation",
+          "require": "any",
+          "conditions": [
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 2,
+              "tally": "peopleLost",
+              "since": "activation"
+            },
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 1,
+              "tally": "soldiersLost",
+              "since": "activation"
+            },
+            {
+              "kind": "casualtyCount",
+              "seat": 0,
+              "count": 3,
+              "tally": "peopleKilled",
+              "since": "activation"
+            }
+          ],
+          "actions": [],
+          "repeat": true
+        },
+        {
+          "id": "r174",
+          "label": "setCounter",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setCounter",
+              "counter": "ct1",
+              "value": 5
+            },
+            {
+              "kind": "setCounter",
+              "counter": "ct2",
+              "value": -7
+            }
+          ]
+        },
+        {
+          "id": "r175",
+          "label": "addToCounter",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "addToCounter",
+              "counter": "ct1",
+              "amount": 1
+            },
+            {
+              "kind": "addToCounter",
+              "counter": "ct2",
+              "amount": -3
+            }
+          ]
+        },
+        {
+          "id": "r176",
+          "label": "showInfoCounter",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoCounter",
+              "seat": 0,
+              "infoLine": 2,
+              "text": "t1",
+              "counter": "ct1",
+              "secondNumber": 5
+            },
+            {
+              "kind": "showInfoCounter",
+              "seat": "every",
+              "infoLine": 3,
+              "text": "t1",
+              "counter": "ct2",
+              "secondNumber": 0
+            }
+          ]
+        },
+        {
+          "id": "r177",
+          "label": "switchOnRandomRules",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "switchOnRandomRules",
+              "rules": [
+                "r0",
+                "r1",
+                "r6"
+              ],
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "r179",
+          "label": "groupHealthAtMost",
+          "visible": true,
+          "objective": "t1",
+          "objectiveCountdown": {
+            "seconds": 462
+          },
+          "require": "any",
+          "conditions": [
+            {
+              "kind": "groupHealthAtMost",
+              "group": "gp1",
+              "healthPct": 50
+            },
+            {
+              "kind": "groupHealthAtMost",
+              "group": "gv3",
+              "healthPct": 100
+            },
+            {
+              "kind": "groupHealthAtMost",
+              "group": "gb2",
+              "healthPct": 1
+            },
+            {
+              "kind": "groupHealthAtMost",
+              "group": "untaggedBuildings",
+              "healthPct": 25
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r180",
+          "label": "showInfoCountdown",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showInfoCountdown",
+              "seat": 0,
+              "infoLine": 1,
+              "text": "t1",
+              "seconds": 600
+            },
+            {
+              "kind": "showInfoCountdown",
+              "seat": "every",
+              "infoLine": 4,
+              "text": "t1",
+              "seconds": 0
+            }
+          ]
+        },
+        {
+          "id": "r181",
+          "label": "showNotice",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showNotice",
+              "seat": 0,
+              "title": "t1",
+              "description": "t1"
+            },
+            {
+              "kind": "showNotice",
+              "seat": "every",
+              "title": "t1",
+              "description": "none"
+            }
+          ]
+        },
+        {
+          "id": "r182",
+          "label": "damagePeopleInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "damagePeopleInArea",
+              "seat": 0,
+              "area": "a1",
+              "amount": 40,
+              "unit": "points"
+            },
+            {
+              "kind": "damagePeopleInArea",
+              "seat": "every",
+              "area": "a1",
+              "amount": 25,
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "id": "r183",
+          "label": "repairBuildings",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "repairBuildings",
+              "buildings": "gb2",
+              "amount": 500,
+              "unit": "points"
+            },
+            {
+              "kind": "repairBuildings",
+              "buildings": "untaggedBuildings",
+              "amount": 50,
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "id": "r184",
+          "label": "setBuildingHitpoints",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setBuildingHitpoints",
+              "buildings": "gb2",
+              "value": 0,
+              "unit": "points"
+            },
+            {
+              "kind": "setBuildingHitpoints",
+              "buildings": "gb2",
+              "value": 75,
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "id": "r185",
+          "label": "setVehicleHitpoints",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setVehicleHitpoints",
+              "vehicles": "gv3",
+              "value": 300,
+              "unit": "points"
+            },
+            {
+              "kind": "setVehicleHitpoints",
+              "vehicles": "untaggedVehicles",
+              "value": 100,
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "id": "r186",
+          "label": "damageBuildingsInArea in percent",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "damageBuildingsInArea",
+              "seat": 0,
+              "area": "a1",
+              "amount": 25,
+              "except": "none",
+              "unit": "percent"
+            },
+            {
+              "kind": "damageBuildingsInArea",
+              "seat": 0,
+              "area": "a1",
+              "amount": 25,
+              "except": "gb2",
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "id": "r187",
+          "label": "spawnFish",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "spawnFish",
+              "area": "a1",
+              "amount": 45
+            },
+            {
+              "kind": "removeFishInArea",
+              "area": "a1"
+            }
+          ]
+        },
+        {
+          "id": "r188",
+          "label": "highlightControl every control",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "highlightControl",
+              "seat": 0,
+              "control": "buildMenu",
+              "text": "t1"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "buildMenu",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "residents",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "assistant",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "statistics",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "briefingBook",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "relations",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "knowledge",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "roadTool",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "palisadeTool",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "gateTool",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "settlerOrders",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderChangeProfession",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderAssignWorkPlace",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderAssignHome",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderAssignBuildingSite",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderMarry",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderHaveBoy",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderHaveGirl",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderGoTo",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderExplore",
+              "text": "none"
+            },
+            {
+              "kind": "highlightControl",
+              "seat": "every",
+              "control": "orderErectSignpost",
+              "text": "none"
+            }
+          ]
+        },
+        {
+          "id": "r189",
+          "label": "highlightBuilding",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "highlightBuilding",
+              "seat": 0,
+              "houseType": "hall",
+              "text": "t1"
+            },
+            {
+              "kind": "highlightBuilding",
+              "seat": "every",
+              "houseType": "hall",
+              "text": "none"
+            }
+          ]
+        },
+        {
+          "id": "r190",
+          "label": "clearHighlights",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "clearHighlights",
+              "seat": 0
+            },
+            {
+              "kind": "clearHighlights",
+              "seat": "every"
+            }
+          ]
+        },
+        {
+          "id": "r191",
+          "label": "highlightPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "highlightPeople",
+              "seat": 0,
+              "people": "gp1",
+              "text": "t1"
+            },
+            {
+              "kind": "highlightPeople",
+              "seat": "every",
+              "people": "gp1",
+              "text": "none"
+            }
+          ]
+        },
+        {
+          "id": "r192",
+          "label": "playMusic",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "playMusic",
+              "seat": 0,
+              "music": {
+                "recording": "9f6a6127fd36cf91"
+              }
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureViking"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "mapMusic"
+            }
+          ]
+        },
+        {
+          "id": "r193",
+          "label": "replacePeopleWeapon",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "replacePeopleWeapon",
+              "people": "gp1",
+              "weapon": "pike",
+              "newWeapon": "pike"
+            }
+          ]
+        },
+        {
+          "id": "r194",
+          "label": "setSeatLootless",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setSeatLootless",
+              "seat": 0,
+              "lootless": true
+            },
+            {
+              "kind": "setSeatLootless",
+              "seat": 1,
+              "lootless": false
+            }
+          ]
+        },
+        {
+          "id": "r195",
+          "label": "setDarkness",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setDarkness",
+              "darknessPct": 100
+            },
+            {
+              "kind": "setDarkness",
+              "darknessPct": 40
+            },
+            {
+              "kind": "setDarkness",
+              "darknessPct": 0
+            }
+          ]
+        },
+        {
+          "id": "r197",
+          "label": "applyEffectInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "applyEffectInArea",
+              "seat": 0,
+              "area": "a1",
+              "effect": "frost",
+              "amountPct": 50
+            },
+            {
+              "kind": "applyEffectInArea",
+              "seat": "every",
+              "area": "a1",
+              "effect": "frost",
+              "amountPct": 100
+            }
+          ]
+        },
+        {
+          "id": "r198",
+          "label": "applyEffectToPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "applyEffectToPeople",
+              "people": "gp1",
+              "effect": "frost",
+              "amountPct": 50
+            },
+            {
+              "kind": "applyEffectToPeople",
+              "people": "untaggedPeople",
+              "effect": "frost",
+              "amountPct": 100
+            }
+          ]
+        },
+        {
+          "id": "r166",
+          "label": "playSound every sound",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "playSound",
+              "sound": "hammerWood",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "hammerWoodSign",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "hammerStone",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "hammerIron",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "pickGold",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "pickIron",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "shovelClay",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "shovelClay2",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "woodcutterAxe",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "woodcutterTreefalling",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "buildStreet",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "farmerScythe",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "farmerWateringcan",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "bakerShovelLong",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "bakerShovelShort",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "smithCoolwater",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "smithMeltiron",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "fishermanIn",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "fishermanOut1",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "fishermanOut2",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "fishermanOut2a",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "fishermanHumming",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "carpenterHammer",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "carpenterPlane",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "carpenterSaw",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "wellLever",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "hammerMarble",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "masonThinking",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "masonHammer",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "sheep",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "cattle",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "eat",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "sleepMan",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "sleepManShort",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "yawnMan",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "sleepWoman",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "sleepWomanShort",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "yawnWoman",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "butcher",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "potter",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "fireLoop",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "houseCrash",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "genericMale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "genericFemale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "genericChildren",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "makeLove",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "kiss",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "laughMan",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "laughWoman",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "laughChild",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "ship1",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "ship2",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "ship3",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "ship4",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "genericSnake",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "openWoodenChest",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "openMagicalChest",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "switch",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "switch2",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "horn",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "socialtalkMale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "socialtalkFemale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "genericWerewolf",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weresnakeAttack1",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weresnakeAttack2",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weresnakeAttack3",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSpear",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSpearHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSpearHitWater",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSpearHitWood",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSpearHitDirt",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSpearHitStone",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponBowShort",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponBowShortArrow",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponBowLong",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponBowLongArrow",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponBowHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponBowHitWater",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponBowHitDirt",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponBowHitWood",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSwordShort",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSwordShortHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSwordShortHitWood",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSwordShortHitHouse",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSwordLong",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSwordLongHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSwordLongHitWood",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponSwordLongHitHouse",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponCatapult",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponCatapultHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponCatapultHitWater",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponFist",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponFistManHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponFistManHitWood",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponFistWomanHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "weaponFistWomanHitWood",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "womanGetHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "manGetHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "snakeGetHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "snakeHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "bearAttack",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "bearHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "bearGetHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "wolveAttack",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "wolveHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "wolveGetHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "lionAttack",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "lionHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "lionGetHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "evilrabbitAttack",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "evilrabbitHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "evilrabbitGetHit",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "talkVikingMale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "talkVikingFemale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "talkFranksMale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "talkByzanzMale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "talkByzanzFemale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "talkArabsMale",
+              "point": "p1"
+            },
+            {
+              "kind": "playSound",
+              "sound": "werewolfAttack",
+              "point": "p1"
+            }
+          ]
+        },
+        {
+          "id": "r196",
+          "label": "playMusic every piece",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureViking",
+              "play": "once"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureFranken"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureByzanz"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "cultureArabs"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "attackViking"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "attackFranken"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "attackByzanz"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "attackArabs"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionViking1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionFranken1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionFranken2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionByzanz1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionByzanz2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionByzanz3"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionByzanz4"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionArabs1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionArabs2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionArabs3"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionMidgard1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "missionMidgard2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionArabs1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionArabs2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionFranken1"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionFranken2"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionFranken3"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionNordland"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionUnderworld"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "addonMissionAsgard"
+            },
+            {
+              "kind": "playMusic",
+              "seat": "every",
+              "music": "colossalBossBattle"
+            }
+          ]
+        },
+        {
+          "id": "r167",
+          "label": "placeChest every contents type",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "smallNourishingPotion",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "largeNourishingPotion",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "smallStaminaPotion",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "largeStaminaPotion",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "smallHealingPotion",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "largeHealingPotion",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "nourishingAmulet",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "staminaAmulet",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "strengthAmulet",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "defenseAmulet",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "precisionAmulet",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "windAmulet",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "empty",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "food",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "largeNourishingPotions",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "largeStaminaPotions",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "largeHealingPotions",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "chainMail",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "plateArmor",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "shoes",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "indulgence",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "anyHousePaper",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "towerPaper",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "templePaper",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "barracksPaper",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "warehousePaper",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "smallDwellingPaper",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "largeDwellingPaper",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "wellPaper",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "farmPaper",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "millPaper",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "bakeryPaper",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "headquartersPaper",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "schoolPaper",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "smithyPaperAndSmith",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "alchemistHut1PaperAndDruid",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "coinMintPaperAndCoinMaker",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "alchemistHut2PaperAndDruid",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "armoryPaperAndArmorer",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "wolves",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "catapult",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "civilians",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "women",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "swordsmen",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "archers",
+              "force": true
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "lions",
+              "force": false
+            },
+            {
+              "kind": "placeChest",
+              "point": "p1",
+              "object": "chest wooden",
+              "contents": "nothing",
+              "force": true
+            }
+          ]
+        },
+        {
+          "id": "r178",
+          "label": "every condition negated",
+          "require": "none",
+          "conditions": [
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "vehicleCount",
+              "not": true,
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 2,
+              "into": "gv3"
+            },
+            {
+              "kind": "vehicleCount",
+              "not": true,
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 2,
+              "into": "none"
+            },
+            {
+              "kind": "personCount",
+              "not": true,
+              "seat": 0,
+              "identity": {
+                "profession": "warden"
+              },
+              "count": 2,
+              "into": "gp1"
+            },
+            {
+              "kind": "personCount",
+              "not": true,
+              "seat": 0,
+              "identity": {
+                "profession": "soldier",
+                "weapon": "pike"
+              },
+              "count": 2,
+              "into": "none"
+            },
+            {
+              "kind": "personCount",
+              "not": true,
+              "seat": 0,
+              "identity": {
+                "profession": "civilian",
+                "stage": "child",
+                "sex": "female"
+              },
+              "count": 2,
+              "into": "keep"
+            },
+            {
+              "kind": "buildingCount",
+              "not": true,
+              "seat": 0,
+              "houseType": "hall",
+              "count": 2,
+              "into": "gb2"
+            },
+            {
+              "kind": "buildingCount",
+              "not": true,
+              "seat": 0,
+              "houseType": "hall",
+              "count": 2,
+              "into": "none"
+            },
+            {
+              "kind": "goodsAmountInGroup",
+              "not": true,
+              "group": "gv3",
+              "good": "axe",
+              "amount": 1
+            },
+            {
+              "kind": "goodsAmountInGroup",
+              "not": true,
+              "group": "gb2",
+              "good": "axe",
+              "amount": 1
+            },
+            {
+              "kind": "goodsAmount",
+              "not": true,
+              "seat": 0,
+              "good": "axe",
+              "amount": 1
+            },
+            {
+              "kind": "pointRevealed",
+              "not": true,
+              "seat": 0,
+              "point": "p1"
+            },
+            {
+              "kind": "groupRevealed",
+              "not": true,
+              "seat": 0,
+              "group": "gp1"
+            },
+            {
+              "kind": "groupRevealed",
+              "not": true,
+              "seat": 0,
+              "group": "gv3"
+            },
+            {
+              "kind": "groupRevealed",
+              "not": true,
+              "seat": 0,
+              "group": "gb2"
+            },
+            {
+              "kind": "groupRevealed",
+              "not": true,
+              "seat": 0,
+              "group": "ga4"
+            },
+            {
+              "kind": "groupInArea",
+              "not": true,
+              "group": "gp1",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "not": true,
+              "group": "untaggedPeople",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "not": true,
+              "group": "untaggedVehicles",
+              "area": "a1"
+            },
+            {
+              "kind": "groupInArea",
+              "not": true,
+              "group": "gv3",
+              "area": "a1"
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gp1",
+              "otherGroup": "gp1",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gv3",
+              "otherGroup": "gp1",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gp1",
+              "otherGroup": "gv3",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gv3",
+              "otherGroup": "gv3",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gp1",
+              "otherGroup": "gb2",
+              "range": 3
+            },
+            {
+              "kind": "groupNear",
+              "not": true,
+              "group": "gv3",
+              "otherGroup": "gb2",
+              "range": 3
+            },
+            {
+              "kind": "groupGone",
+              "not": true,
+              "group": "gp1"
+            },
+            {
+              "kind": "groupGone",
+              "not": true,
+              "group": "gv3"
+            },
+            {
+              "kind": "groupGone",
+              "not": true,
+              "group": "gb2"
+            },
+            {
+              "kind": "groupGone",
+              "not": true,
+              "group": "ga4"
+            },
+            {
+              "kind": "seatDefeated",
+              "not": true,
+              "seat": 0
+            },
+            {
+              "kind": "seatInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a1"
+            },
+            {
+              "kind": "buildingOnLand",
+              "not": true,
+              "seat": 0,
+              "point": "p1",
+              "houseType": "hall"
+            },
+            {
+              "kind": "stanceIs",
+              "not": true,
+              "from": 0,
+              "to": 0,
+              "stance": "friend"
+            },
+            {
+              "kind": "stanceIs",
+              "not": true,
+              "from": 0,
+              "to": 0,
+              "stance": "neutral"
+            },
+            {
+              "kind": "stanceIs",
+              "not": true,
+              "from": 0,
+              "to": 0,
+              "stance": "enemy"
+            },
+            {
+              "kind": "housedCount",
+              "not": true,
+              "seat": 0,
+              "count": 2
+            },
+            {
+              "kind": "soldierCount",
+              "not": true,
+              "seat": 0,
+              "count": 2
+            },
+            {
+              "kind": "signpostInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a1"
+            },
+            {
+              "kind": "timePassed",
+              "not": true,
+              "seconds": 30
+            },
+            {
+              "kind": "ruleHolds",
+              "not": true,
+              "rule": "r0"
+            },
+            {
+              "kind": "tributePaid",
+              "not": true,
+              "tribute": "tr0"
+            },
+            {
+              "kind": "inhabitantCount",
+              "not": true,
+              "seat": 0,
+              "count": 2
+            },
+            {
+              "kind": "seatMet",
+              "not": true,
+              "seer": 0,
+              "seen": 0
+            },
+            {
+              "kind": "peopleAboard",
+              "not": true,
+              "people": "gp1",
+              "vehicles": "gv3"
+            },
+            {
+              "kind": "peopleAboard",
+              "not": true,
+              "people": "untaggedPeople",
+              "vehicles": "untaggedVehicles"
+            },
+            {
+              "kind": "seatNearPeople",
+              "not": true,
+              "people": "gp1",
+              "seat": 0,
+              "range": 3
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 1,
+              "tally": "peopleLost"
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 1,
+              "tally": "soldiersLost"
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 1,
+              "tally": "peopleKilled"
+            },
+            {
+              "kind": "seatAttacked",
+              "not": true,
+              "victim": 0,
+              "attacker": 0
+            },
+            {
+              "kind": "professionDiscovered",
+              "not": true,
+              "seat": 0,
+              "figure": {
+                "profession": "warden"
+              }
+            },
+            {
+              "kind": "goodProducible",
+              "not": true,
+              "seat": 0,
+              "tribe": "fjordfolk",
+              "good": "axe"
+            },
+            {
+              "kind": "tradedGoodsAmount",
+              "not": true,
+              "seat": 0,
+              "from": 0,
+              "amount": 1
+            },
+            {
+              "kind": "workerCount",
+              "not": true,
+              "seat": 0,
+              "identity": {
+                "profession": "warden"
+              },
+              "count": 2
+            },
+            {
+              "kind": "randomTimePassed",
+              "not": true,
+              "seconds": 30
+            },
+            {
+              "kind": "ruleActive",
+              "not": true,
+              "rule": "r0"
+            },
+            {
+              "kind": "animalCount",
+              "not": true,
+              "seat": 0,
+              "species": "elk",
+              "count": 2
+            },
+            {
+              "kind": "animalCount",
+              "not": true,
+              "seat": "wild",
+              "species": "elk",
+              "count": 2
+            },
+            {
+              "kind": "peopleOnLand",
+              "not": true,
+              "people": "gp1",
+              "point": "p1"
+            },
+            {
+              "kind": "ruleLastHeld",
+              "not": true,
+              "rule": "r0"
+            },
+            {
+              "kind": "soldierCountInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a1",
+              "count": 1
+            },
+            {
+              "kind": "civilianCountInArea",
+              "not": true,
+              "seat": 0,
+              "area": "a1",
+              "count": 1
+            },
+            {
+              "kind": "chestInArea",
+              "not": true,
+              "area": "a1"
+            },
+            {
+              "kind": "goodsAmountInArea",
+              "not": true,
+              "seat": 0,
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "buildingCountInArea",
+              "not": true,
+              "seat": 0,
+              "houseType": "hall",
+              "count": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "goodsAmountInBuildingsInArea",
+              "not": true,
+              "seat": 0,
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "vehicleCountInArea",
+              "not": true,
+              "seat": 0,
+              "vehicleType": "barrow",
+              "count": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "animalCountInArea",
+              "not": true,
+              "seat": 0,
+              "species": "elk",
+              "count": 2,
+              "area": "a1"
+            },
+            {
+              "kind": "peopleHaveProfession",
+              "not": true,
+              "people": "gp1",
+              "identity": {
+                "profession": "hero",
+                "hero": "unarmed"
+              }
+            },
+            {
+              "kind": "goodsAmountInVehiclesInArea",
+              "not": true,
+              "seat": 0,
+              "vehicleType": "barrow",
+              "good": "axe",
+              "amount": 1,
+              "area": "a1"
+            },
+            {
+              "kind": "objectAtPoint",
+              "not": true,
+              "point": "p1"
+            },
+            {
+              "kind": "constructionSignAtPoint",
+              "not": true,
+              "point": "p1"
+            },
+            {
+              "kind": "never",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": 3
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct2",
+              "comparison": "atMost",
+              "value": -2
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": 0
+            },
+            {
+              "kind": "chance",
+              "not": true,
+              "chancePct": 25
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 2,
+              "tally": "peopleLost",
+              "since": "activation"
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 1,
+              "tally": "soldiersLost",
+              "since": "activation"
+            },
+            {
+              "kind": "casualtyCount",
+              "not": true,
+              "seat": 0,
+              "count": 3,
+              "tally": "peopleKilled",
+              "since": "activation"
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "groupHealthAtMost",
+              "not": true,
+              "group": "gp1",
+              "healthPct": 50
+            },
+            {
+              "kind": "groupHealthAtMost",
+              "not": true,
+              "group": "gv3",
+              "healthPct": 100
+            },
+            {
+              "kind": "groupHealthAtMost",
+              "not": true,
+              "group": "gb2",
+              "healthPct": 1
+            },
+            {
+              "kind": "groupHealthAtMost",
+              "not": true,
+              "group": "untaggedBuildings",
+              "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            }
+          ],
+          "actions": []
+        }
+      ]
+    }
+  ],
+  "computer": [
+    {
+      "seat": 1,
+      "switchedOff": [
+        "collectResources",
+        "guideBuild",
+        "homeExpansion",
+        "houseBuild",
+        "military",
+        "roadBuild"
+      ],
+      "civilians": {
+        "target": 60
+      },
+      "conditions": [],
+      "tasks": [
+        {
+          "kind": "defend",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          }
+        },
+        {
+          "kind": "attack",
+          "label": "Atak none",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "orders": "none"
+        },
+        {
+          "kind": "attack",
+          "label": "Atak attack",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "orders": "attack"
+        },
+        {
+          "kind": "attack",
+          "label": "Atak ignore",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "orders": "ignore"
+        },
+        {
+          "kind": "attack",
+          "label": "Atak flee",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "orders": "flee"
+        },
+        {
+          "kind": "spawnPeople",
+          "label": "Posiłki",
+          "inactive": true,
+          "condition": "never",
+          "figure": {
+            "profession": "porter"
+          },
+          "point": "p1",
+          "into": "none",
+          "count": 2
+        },
+        {
+          "kind": "setStance",
+          "label": "Pokój",
+          "condition": "never",
+          "to": 0,
+          "stance": "neutral"
+        },
+        {
+          "kind": "disband",
+          "label": "Rozejście",
+          "condition": "never"
+        },
+        {
+          "kind": "setParts",
+          "inactive": true,
+          "condition": "never",
+          "parts": [
+            "roadBuild"
+          ],
+          "on": false
+        },
+        {
+          "kind": "landing",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "landAt": "p1",
+          "orders": "none"
+        },
+        {
+          "kind": "landing",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "landAt": "p1",
+          "orders": "defend"
+        },
+        {
+          "kind": "landing",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "landAt": "p1",
+          "orders": "ignore"
+        },
+        {
+          "kind": "landing",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "area": "a1",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "landAt": "p1",
+          "orders": "flee"
+        },
+        {
+          "kind": "patrol",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "points": [
+            "p1",
+            "p1"
+          ],
+          "orders": "none"
+        },
+        {
+          "kind": "patrol",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "points": [
+            "p1",
+            "p1"
+          ],
+          "orders": "defend"
+        },
+        {
+          "kind": "patrol",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "points": [
+            "p1",
+            "p1"
+          ],
+          "orders": "ignore"
+        },
+        {
+          "kind": "patrol",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "points": [
+            "p1",
+            "p1"
+          ],
+          "orders": "flee"
+        },
+        {
+          "kind": "attackSeat",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "target": 2,
+          "orders": "none"
+        },
+        {
+          "kind": "attackSeat",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "target": 2,
+          "orders": "defend"
+        },
+        {
+          "kind": "attackSeat",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "target": 2,
+          "orders": "ignore"
+        },
+        {
+          "kind": "attackSeat",
+          "inactive": true,
+          "weight": 1,
+          "condition": "always",
+          "soldiers": {
+            "min": 1
+          },
+          "rally": "p1",
+          "target": 2,
+          "orders": "flee"
+        }
+      ]
+    },
+    {
+      "seat": 2,
+      "conditions": [
+        {
+          "id": "c2",
+          "kind": "always"
+        },
+        {
+          "id": "c3",
+          "label": "Po minucie",
+          "kind": "timeSinceStart",
+          "seconds": 30
+        },
+        {
+          "id": "c4",
+          "label": "Oba",
+          "kind": "combined",
+          "require": "all",
+          "conditions": [
+            "c2",
+            "c3"
+          ]
+        },
+        {
+          "id": "c5",
+          "label": "Zwłoka",
+          "kind": "delayedChange",
+          "of": "c3",
+          "delaySeconds": 30
+        },
+        {
+          "id": "c6",
+          "label": "Wojna",
+          "kind": "stanceIs",
+          "sticky": true,
+          "from": 2,
+          "to": 0,
+          "stance": "enemy"
+        },
+        {
+          "id": "c7",
+          "label": "Obcy",
+          "kind": "someoneInArea",
+          "area": "a1",
+          "seat": 0
+        },
+        {
+          "id": "c8",
+          "label": "Dom",
+          "kind": "buildingInArea",
+          "sticky": true,
+          "area": "a1",
+          "seat": 0,
+          "houseType": "hall"
+        },
+        {
+          "id": "c9",
+          "label": "Spotkanie",
+          "kind": "seatMet",
+          "sticky": true,
+          "seer": 2,
+          "seen": 0
+        },
+        {
+          "id": "c10",
+          "label": "Upadek",
+          "kind": "seatDiedOut",
+          "seat": 0
+        },
+        {
+          "id": "c11",
+          "label": "Armia",
+          "kind": "soldierCount",
+          "sticky": true,
+          "seat": 0,
+          "count": 5
+        },
+        {
+          "kind": "signalRaised",
+          "label": "Róg",
+          "signal": "sg1"
+        },
+        {
+          "id": "c12",
+          "label": "Rytm",
+          "kind": "timerCycle",
+          "delaySeconds": 0,
+          "onSeconds": 30,
+          "offSeconds": 30
+        },
+        {
+          "id": "c13",
+          "label": "Napad",
+          "kind": "seatAttacked",
+          "victim": 2,
+          "attacker": 0
+        },
+        {
+          "id": "c14",
+          "label": "Zapas",
+          "kind": "goodsAmount",
+          "sticky": true,
+          "seat": 2,
+          "good": "timber",
+          "amount": 20
+        },
+        {
+          "id": "c15",
+          "kind": "inhabitantCount",
+          "seat": 2,
+          "count": 30
+        },
+        {
+          "id": "c16",
+          "kind": "casualtyCount",
+          "sticky": true,
+          "seat": 2,
+          "tally": "soldiersLost",
+          "count": 5
+        },
+        {
+          "id": "c17",
+          "kind": "counterIs",
+          "counter": "ct1",
+          "comparison": "atLeast",
+          "value": -3
+        },
+        {
+          "id": "c18",
+          "label": "Przewaga",
+          "kind": "forceInArea",
+          "area": "a1",
+          "atLeastPct": 150
+        },
+        {
+          "id": "c19",
+          "kind": "seatAttacked",
+          "victim": 0,
+          "attacker": 2
+        },
+        {
+          "id": "c20",
+          "kind": "goodsAmount",
+          "seat": 0,
+          "good": "mead",
+          "amount": 0
+        },
+        {
+          "id": "c21",
+          "label": "Ludność",
+          "kind": "inhabitantCount",
+          "sticky": true,
+          "seat": 0,
+          "count": 1
+        },
+        {
+          "id": "c22",
+          "label": "Straty",
+          "kind": "casualtyCount",
+          "seat": 0,
+          "tally": "peopleLost",
+          "count": 0
+        },
+        {
+          "id": "c23",
+          "kind": "casualtyCount",
+          "seat": 0,
+          "tally": "peopleKilled",
+          "count": 12
+        },
+        {
+          "id": "c24",
+          "label": "Fale",
+          "kind": "counterIs",
+          "sticky": true,
+          "counter": "ct2",
+          "comparison": "atMost",
+          "value": 9
+        },
+        {
+          "id": "c25",
+          "kind": "counterIs",
+          "counter": "ct1",
+          "comparison": "equal",
+          "value": 0
+        },
+        {
+          "id": "c26",
+          "kind": "forceInArea",
+          "sticky": true,
+          "area": "a1",
+          "atLeastPct": 1
+        }
+      ],
+      "tasks": [
+        {
+          "kind": "setParts",
+          "label": "Pobudka",
+          "condition": "c13",
+          "parts": [
+            "houseBuild",
+            "military"
+          ],
+          "on": true
+        },
+        {
+          "kind": "switchOnRule",
+          "label": "Odwet",
+          "condition": "c16",
+          "rule": "r1"
+        },
+        {
+          "kind": "switchOnRule",
+          "inactive": true,
+          "condition": "c26",
+          "rule": "r2"
+        },
+        {
+          "kind": "landing",
+          "label": "Desant",
+          "weight": 4,
+          "condition": "c6",
+          "area": "a1",
+          "soldiers": {
+            "min": 2,
+            "max": 12
+          },
+          "rally": "p1",
+          "vehicleType": "skiff",
+          "landAt": "p1",
+          "orders": "attack"
+        },
+        {
+          "kind": "build",
+          "label": "Twierdza",
+          "condition": "c6",
+          "houseType": "keep",
+          "area": "a1",
+          "count": 2
+        },
+        {
+          "kind": "build",
+          "inactive": true,
+          "condition": "never",
+          "houseType": "lodge",
+          "area": "a1"
+        },
+        {
+          "kind": "manTowers",
+          "label": "Załoga",
+          "condition": "c6",
+          "archers": 5
+        },
+        {
+          "kind": "manTowers",
+          "inactive": true,
+          "condition": "never"
+        },
+        {
+          "kind": "patrol",
+          "label": "Obchód",
+          "weight": 2,
+          "condition": "c6",
+          "soldiers": {
+            "min": 3,
+            "max": 6
+          },
+          "points": [
+            "p1",
+            "p1",
+            "p1"
+          ],
+          "orders": "attack",
+          "pauseSeconds": 30
+        },
+        {
+          "kind": "attackSeat",
+          "label": "Najazd",
+          "weight": 3,
+          "condition": "c6",
+          "soldiers": {
+            "min": 2,
+            "max": 8
+          },
+          "rally": "p1",
+          "target": 0,
+          "orders": "attack"
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "u1",
+      "kind": "person",
+      "label": "Zwiadowca",
+      "hx": 2,
+      "hy": 2,
+      "seat": 0,
+      "profession": "warden",
+      "behavior": [
+        "needsFrozen",
+        "idle",
+        "passive",
+        "invulnerable",
+        "noMessages",
+        "uncontrollable",
+        "jobLocked",
+        "imported",
+        "walksAnywhere",
+        "walksSlowly",
+        "bit10",
+        "noJobExperience",
+        "shoesLast",
+        "hiddenFromAnimals",
+        "ghost",
+        "quietBlow",
+        "spawnsDefending",
+        "walksFast",
+        "ageless",
+        "glows"
+      ],
+      "equipment": {
+        "armor": "mail",
+        "boots": "shoes"
+      }
+    },
+    {
+      "id": "u2",
+      "kind": "building",
+      "hx": 6,
+      "hy": 2,
+      "seat": 0,
+      "houseType": "hall",
+      "set": "fjord",
+      "variant": "longhouse"
+    },
+    {
+      "id": "u3",
+      "kind": "animal",
+      "label": "Łoś",
+      "hx": 2,
+      "hy": 8,
+      "seat": "wild",
+      "species": "elk",
+      "behavior": [
+        "fixedPlace",
+        "neverBreeds",
+        "staysClose",
+        "takesNoDamage",
+        "bit4"
+      ]
+    },
+    {
+      "id": "u4",
+      "kind": "vehicle",
+      "label": "Taczka",
+      "hx": 4,
+      "hy": 8,
+      "seat": 0,
+      "vehicleType": "barrow"
+    },
+    {
+      "id": "u5",
+      "kind": "signpost",
+      "label": "Drogowskaz",
+      "hx": 8,
+      "hy": 2,
+      "seat": 0
+    },
+    {
+      "id": "u6",
+      "kind": "monster",
+      "label": "Topielec",
+      "hx": 10,
+      "hy": 8,
+      "seat": 1,
+      "species": "bogwight"
+    }
+  ],
+  "families": []
+}

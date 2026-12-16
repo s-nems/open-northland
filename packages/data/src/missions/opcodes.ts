@@ -409,8 +409,10 @@ export interface OwnResultParams {
 /** Parameters of our own on the original's results that no original line holds: with `percent` a house
  *  damage line takes that share of each house's full hit points. A sound plays for `player` alone where
  *  it names one, alike everywhere without `point`, and the map's recording `recording`, by its place
- *  among the map's recordings, in place of the game's sound `sound`. */
+ *  among the map's recordings, in place of the game's sound `sound`. A briefing page opens for `player`
+ *  alone where it names one. */
 interface AddedResultParams {
+  readonly PlayCutscene: { readonly player?: number };
   readonly RemoveHPsOfHousesInArea: InPercent;
   readonly RemoveHPsOfHousesInAreaX: InPercent;
   readonly PlaySound: {
