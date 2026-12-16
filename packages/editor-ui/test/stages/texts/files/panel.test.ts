@@ -7,7 +7,7 @@ import {
 } from '@open-northland/content/transfer/index';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
-import type { Page, RecordingProfile } from '@open-northland/map-format';
+import { assetIdOf, type Page, type RecordingProfile } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noise } from '../../../../../content/test/support/noise.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
@@ -403,14 +403,48 @@ describe('the „Pliki” tab', () => {
     const note = () => document.querySelector('[data-meter="room"]')?.querySelector('.editor-note');
     await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
     expect(note()?.textContent).toBe('Brakuje pliku „Wstęp: obraz”: pokój wyśle mapę bez obrazów i nagrań.');
-    // The room would send no file, so a held recording added beside the missing ones is not measured.
+    // The room would send no file, so a held recording added beside the missing ones does not count.
+    const before = line();
     answers.set(
       'lektor.ogg',
       Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg: noise(MIB) } }),
     );
     drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
     await vi.waitFor(() => expect(measured.length).toBeGreaterThan(1));
-    expect(measured).toEqual(measured.map(() => 0));
+    await vi.waitFor(() => expect(line()).toBe(before));
+  });
+
+  it('measures every other file while only a film is missing, and names the held films that stay behind', async () => {
+    const { model } = await open(true, {
+      ...IN_THREAD_ENVELOPES,
+      measure: async (mapId, documents, listing, files) => {
+        const measure = await IN_THREAD_ENVELOPES.measure(mapId, documents, listing, files);
+        // Every film stays behind, as when the other files fill the limit.
+        const films = listing.filter((asset) => asset.type === 'video/webm').map((asset) => asset.id);
+        return measure === null ? null : { ...measure, filmsLeftOut: films };
+      },
+    });
+    const heldFilm = new Uint8Array([5, 6, 7]);
+    const film = (id: string, label: string) =>
+      ({ id, type: 'video/webm', bytes: 3, poster: PICTURE, label }) as const;
+    model.setMeta(
+      {
+        ...model.meta,
+        assets: [
+          ...model.meta.assets,
+          film(assetIdOf(heldFilm), 'Intro'),
+          film('4444444444444444', 'Zgubiony'),
+        ],
+      },
+      ['assets'],
+    );
+    model.assetFiles.put({ type: 'video/webm', bytes: heldFilm });
+    click(tabNamed('Pliki'));
+    const note = () =>
+      document.querySelector('[data-meter="room"]')?.querySelector('.editor-note')?.textContent;
+    await vi.waitFor(() => expect(note()).toContain('Nie zmieszczą się filmy: Intro.'));
+    expect(note()).toContain('Tyle pokój wysyła graczowi');
+    expect(note()).not.toContain('Zgubiony');
   });
 
   it('says the size could not be measured when the measure fails before any ended', async () => {

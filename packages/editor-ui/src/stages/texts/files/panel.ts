@@ -453,7 +453,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     const size = roomSize.current();
     const behind = roomSize.leftBehind() ?? [];
     const travel = model.meta.assets.filter(
-      (asset) => asset.type === 'video/webm' && !behind.includes(asset.id),
+      (asset) =>
+        asset.type === 'video/webm' &&
+        model.assetFiles.get(asset.id) !== undefined &&
+        !behind.includes(asset.id),
     );
     const films = travel.reduce((sum, film) => sum + film.bytes, 0);
     return {
