@@ -25,6 +25,7 @@ import {
   MapConversionView,
   type MaterialTable,
   mapConversionViewPath,
+  mapIdOfStem,
   mapStageRefusals,
   materialTable,
   transitionRef,
@@ -194,7 +195,18 @@ function wholeMap(
   const { files, meta, texts, briefing } = servedTextDocuments(id);
   const script = servedScript(id);
   const map = { meta, main: { terrain, script: script.document, texts, briefing }, subMaps: new Map() };
-  const refusals = mapStageRefusals(map, null, names).flatMap(({ stage, refusals: reasons }) =>
+  // A sub-map stands here as a map of its own, so it lists the counters its main script shares,
+  // without the options, whose texts are the main map's.
+  const main = mapIdOfStem(id);
+  const shared =
+    main === id
+      ? undefined
+      : servedScript(main).document.sharedCounters?.map(({ option: _, ...counter }) => counter);
+  const checked =
+    shared === undefined
+      ? map
+      : { ...map, main: { ...map.main, script: { ...script.document, sharedCounters: shared } } };
+  const refusals = mapStageRefusals(checked, null, names).flatMap(({ stage, refusals: reasons }) =>
     reasons.map((refusal) => `${stage}: ${refusal.reason} at ${refusal.path.join('.')}`),
   );
   const stored = { ...files, terrain: text, script: script.text };
