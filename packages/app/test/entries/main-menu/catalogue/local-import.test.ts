@@ -1,27 +1,30 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LocalMapInput } from '../../../../src/content/local-import/input.js';
+import * as install from '../../../../src/content/local-import/install.js';
+import * as conversionView from '../../../../src/content/local-import/view.js';
 import type { InstalledMapStore } from '../../../../src/content/map-source/store.js';
 import { localImportControls } from '../../../../src/entries/main-menu/catalogue/local-import.js';
 import { messages } from '../../../../src/i18n/index.js';
 
+type Installed = Awaited<ReturnType<typeof install.installLocalMap>>;
+type ConversionView = Awaited<ReturnType<typeof conversionView.loadMapConversionView>>;
+
 const installed: LocalMapInput[] = [];
-vi.mock('../../../../src/content/local-import/view.js', () => ({
-  loadMapConversionView: async () => ({}),
-}));
-vi.mock('../../../../src/content/local-import/install.js', () => ({
-  installLocalMap: async (input: LocalMapInput) => {
+
+beforeEach(() => {
+  // Spies, not `vi.mock`: another file may have loaded these modules first.
+  vi.spyOn(conversionView, 'loadMapConversionView').mockResolvedValue({} as ConversionView);
+  vi.spyOn(install, 'installLocalMap').mockImplementation(async (input) => {
     installed.push(input);
-    return { skipped: [], maps: [], source: { record: { entryId: 'user-dropped' } } };
-  },
-  reconvertLocalMap: async () => {
-    throw new Error('no reconversion here');
-  },
-}));
+    return { skipped: [], maps: [], source: { record: { entryId: 'user-dropped' } } } as unknown as Installed;
+  });
+});
 
 afterEach(() => {
   installed.length = 0;
   document.body.replaceChildren();
+  vi.restoreAllMocks();
 });
 
 describe('the catalogue’s import', () => {

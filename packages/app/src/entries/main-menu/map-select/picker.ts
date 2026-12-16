@@ -2,7 +2,6 @@ import { apiBaseUrl, listedMapSources } from '../../../content/map-source/index.
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
-import { MAP_SCENES, SCENES } from '../../../scenes/index.js';
 import { menuMapTexts } from '../map-text.js';
 import {
   createMapDetailsCard,
@@ -59,12 +58,10 @@ export interface MapPicker {
   dispose(): void;
 }
 
+/** The scenes' copy names exactly the registered scenes (`test/scenes/registry.test.ts`), so the menu
+ *  lists them from it without loading their world builders. */
 function sceneRows(): readonly MapSelectItem[] {
-  const sceneCopy = messages().scene;
-  return [...SCENES, ...MAP_SCENES].flatMap((scene) => {
-    const metadata = sceneCopy[scene.id as keyof typeof sceneCopy];
-    return metadata === undefined ? [] : [sceneItem(scene.id, metadata.title, metadata.summary)];
-  });
+  return Object.entries(messages().scene).map(([id, { title, summary }]) => sceneItem(id, title, summary));
 }
 
 /** The map list with search, filter tabs and the details card, shared by New Game and a room. */

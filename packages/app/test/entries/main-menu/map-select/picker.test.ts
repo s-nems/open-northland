@@ -2,22 +2,19 @@
 import type { MapsIndexEntry } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapSource } from '../../../../src/content/map-source/index.js';
-import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
-import { setActiveLocale } from '../../../../src/i18n/index.js';
-import { mapTextTranslator } from '../../../../src/map-translation/engine.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
-
-const listed = vi.hoisted(() => ({ sources: [] as MapSource[] }));
-vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
-  ...(await original<typeof import('../../../../src/content/map-source/index.js')>()),
-  listedMapSources: async () => listed.sources,
-}));
-
+import * as sources from '../../../../src/content/map-source/index.js';
 import {
   initialMapSelectMemory,
   type MapSelectItem,
 } from '../../../../src/entries/main-menu/map-select/model.js';
 import { mapPicker } from '../../../../src/entries/main-menu/map-select/picker.js';
+import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
+import { setActiveLocale } from '../../../../src/i18n/index.js';
+import { mapTextTranslator } from '../../../../src/map-translation/engine.js';
+import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
+
+/** The sources the picker lists. A spy, not `vi.mock`: another file may have loaded the module first. */
+const listed = { sources: [] as MapSource[] };
 
 const UNIT_LESS = {
   stage: 'playable',
@@ -83,6 +80,7 @@ class NoResizes {
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', NoResizes);
+  vi.spyOn(sources, 'listedMapSources').mockImplementation(async () => listed.sources);
   setActiveLocale('pol');
   listed.sources = [
     source('wyspa', 'Wyspa'),
@@ -94,6 +92,7 @@ beforeEach(() => {
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('the map list with maps of the editor', () => {
