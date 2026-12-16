@@ -187,7 +187,7 @@ describe('reportPreviousSessions', () => {
     ).toEqual([['gpu-gone', freeze.seenAt - freeze.frozenAt, 'map']]);
   });
 
-  it('tells whether a page the shell saw hang was visible and how long before the hang it last beat', async () => {
+  it('tells whether a page the shell saw hang was visible, how long it ran and when it last beat', async () => {
     const tab = '4'.repeat(32);
     const playing = { ...BOOTING, inGame: true, booting: false };
     const beatAt = LONG_AGO;
@@ -199,8 +199,48 @@ describe('reportPreviousSessions', () => {
       problems.map((problem) => [
         problem.trigger,
         problem.facts?.visible,
+        problem.facts?.pageUptimeMs,
         problem.facts?.lastBeatBeforeFaultMs,
       ]),
-    ).toEqual([['renderer-unresponsive', false, silentMs]]);
+    ).toEqual([['renderer-unresponsive', false, silentMs + 1000, silentMs]]);
+  });
+
+  it('reports a page the player ended from outside as the freeze it was ended in, or not at all', async () => {
+    const killed = (id: string, atMs: number): DesktopFault => ({
+      ...shellFault(id, 'renderer-gone', atMs),
+      reason: 'killed',
+      exitCode: 1,
+    });
+    const playing = { ...BOOTING, inGame: true, booting: false };
+    const quiet = '6'.repeat(32);
+    writeMarker({ id: quiet, startedAt: LONG_AGO - 1000, beatAt: LONG_AGO, visible: true, context: playing });
+    const frozen: FreezeRecord = {
+      id: '7'.repeat(32),
+      tabId: '8'.repeat(32),
+      frozenAt: LONG_AGO + 2000,
+      seenAt: LONG_AGO + 2000 + 2 * BOOT_FREEZE_REPORT_MS,
+      context: playing,
+    };
+    store.records = [frozen];
+    writeMarker({
+      id: frozen.tabId,
+      startedAt: LONG_AGO,
+      beatAt: frozen.frozenAt,
+      visible: true,
+      context: playing,
+    });
+    const restart: DesktopFault = {
+      ...shellFault('9'.repeat(32), 'gpu-gone', LONG_AGO),
+      reason: 'crashed',
+      exitCode: 34,
+    };
+    const ended = [killed('a'.repeat(32), LONG_AGO + 1000), killed('b'.repeat(32), frozen.seenAt), restart];
+    const cleared: string[] = [];
+    shellWith(ended, cleared);
+    await reportPreviousSessions(OWN, null);
+    expect(
+      problems.map((problem) => [problem.trigger, problem.earlier?.id, problem.facts?.pageUptimeMs]),
+    ).toEqual([['main-freeze', frozen.id, frozen.frozenAt - LONG_AGO]]);
+    expect(cleared.sort()).toEqual(ended.map((fault) => fault.id).sort());
   });
 });

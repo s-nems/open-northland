@@ -7,6 +7,8 @@ import { type CaptureContext, contextRoute, drawnInSoftware } from './context.js
 import {
   clearDesktopFaults,
   type FaultExtras,
+  faultOfNoOne,
+  noteFaultsOfNoOne,
   pendingDesktopFaults,
   reportDesktopFaults,
 } from './desktop-faults.js';
@@ -62,7 +64,12 @@ function reportFreeze(record: FreezeRecord, marker: SessionMarker | null): void 
   const log = marker === null ? null : readLogTail(marker.id);
   reportProblem({
     trigger: 'main-freeze',
-    facts: { freezeMs: lastedMs(record), ended: 'closed', ...contextFacts(record.context) },
+    facts: {
+      freezeMs: lastedMs(record),
+      ended: 'closed',
+      ...contextFacts(record.context),
+      ...(marker === null ? {} : { pageUptimeMs: record.frozenAt - marker.startedAt }),
+    },
     earlier: {
       id: record.id,
       at: new Date(record.frozenAt).toISOString(),
@@ -87,8 +94,14 @@ export interface OwnPage {
  */
 export async function reportPreviousSessions(own: OwnPage, previous: PreviousPage | null): Promise<void> {
   const faults = window.desktop?.faults;
-  const pending = (faults === undefined ? [] : await pendingDesktopFaults(faults)).filter(
-    (fault) => fault.trigger !== 'renderer-unresponsive' || Date.parse(fault.at) < own.startedAt,
+  const recorded = faults === undefined ? [] : await pendingDesktopFaults(faults);
+  // Judged as if the shell had not recorded them: a page ended from outside reads as the freeze it
+  // was ended in, or as nothing. This page's own wait for its context-loss watch, which folds them in.
+  const ofNoOne = recorded.filter((fault) => faultOfNoOne(fault) && Date.parse(fault.at) < own.startedAt);
+  const pending = recorded.filter(
+    (fault) =>
+      !faultOfNoOne(fault) &&
+      (fault.trigger !== 'renderer-unresponsive' || Date.parse(fault.at) < own.startedAt),
   );
   const records = await freezeRecords();
   const markers = readMarkers(own.id);
@@ -125,6 +138,7 @@ export async function reportPreviousSessions(own: OwnPage, previous: PreviousPag
       dismissed.push(...hangs);
       const log = readLogTail(marker.id);
       const firstFaultMs = Math.min(...matched.map((fault) => Date.parse(fault.at)));
+      const pageUptimeMs = firstFaultMs - marker.startedAt;
       groups.push({
         ids: matched.filter((fault) => !hangs.includes(fault)).map((fault) => fault.id),
         extras: {
@@ -135,6 +149,7 @@ export async function reportPreviousSessions(own: OwnPage, previous: PreviousPag
             ...contextFacts(marker.context),
             // Without a freeze record, these tell a page hidden before it hung from one silent unseen.
             visible: marker.visible,
+            pageUptimeMs,
             lastBeatBeforeFaultMs: firstFaultMs - marker.beatAt,
             ...(freeze === null ? {} : { freezeMs: lastedMs(freeze) }),
           },
@@ -156,7 +171,8 @@ export async function reportPreviousSessions(own: OwnPage, previous: PreviousPag
     );
   }
   if (faults === undefined) return;
-  await clearDesktopFaults(faults, dismissed);
+  noteFaultsOfNoOne(ofNoOne);
+  await clearDesktopFaults(faults, [...dismissed, ...ofNoOne]);
   const grouped = new Set<string>(dismissed.map((fault) => fault.id));
   for (const { ids, extras } of groups) {
     const group = pending.filter((fault) => ids.includes(fault.id) && !grouped.has(fault.id));

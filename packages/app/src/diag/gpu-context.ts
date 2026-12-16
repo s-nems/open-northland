@@ -6,7 +6,13 @@ import { REPORT_LIMITS } from '@open-northland/data';
 import { webglAvailable } from '../view/platform/browser-support.js';
 import type { DesktopFault, DesktopFaults } from '../view/platform/desktop-faults.js';
 import { captureContext, contextRoute } from './capture/context.js';
-import { clearDesktopFaults, desktopFaultProblem, pendingDesktopFaults } from './capture/desktop-faults.js';
+import {
+  clearDesktopFaults,
+  desktopFaultProblem,
+  faultOfNoOne,
+  noteFaultsOfNoOne,
+  pendingDesktopFaults,
+} from './capture/desktop-faults.js';
 import { reportLogOf } from './capture/session-marker.js';
 import { errorText } from './error-text.js';
 import { type DiagLog, diag } from './log.js';
@@ -83,8 +89,9 @@ export function logGpuContextLoss(
     if (faults === undefined) return;
     const gone = await gpuGoneSince(faults, lostAtMs);
     if (gone.length === 0) return;
+    noteFaultsOfNoOne(gone.filter(faultOfNoOne), log);
     const reportLog = reportLogOf(log, REPORT_LIMITS.logEntries);
-    for (const fault of gone) {
+    for (const fault of gone.filter((fault) => !faultOfNoOne(fault))) {
       report(
         desktopFaultProblem(fault, {
           previousSession: false,

@@ -2,7 +2,7 @@ import type { ReportError, ReportLog } from '@open-northland/data';
 import { routeFor } from '../../routes.js';
 import type { DesktopFault, DesktopFaults } from '../../view/platform/desktop-faults.js';
 import { errorText } from '../error-text.js';
-import { diag } from '../log.js';
+import { type DiagLog, diag } from '../log.js';
 import { type Problem, reportProblem } from '../report/problem.js';
 import { reportErrorOf } from './report-error.js';
 
@@ -15,6 +15,32 @@ export interface FaultExtras {
   readonly log?: ReportLog;
   readonly route?: ProblemRoute;
   readonly facts?: Readonly<Record<string, unknown>>;
+}
+
+/** The exit code Chromium gives a GPU process it ends itself, to start a new one, after its context
+ *  was lost: a driver reset, a display or session change, a system resume. */
+const GPU_RESTART_EXIT_CODE = 34;
+/** How Windows reports a process ended from outside, by the task manager or `taskkill`. */
+const KILLED_FROM_OUTSIDE_EXIT_CODE = 1;
+
+/**
+ * A shell record that names no fault of the game: Chromium restarting its GPU process after a lost
+ * context, which the page recovers from or reports as `context-lost` itself, and a process the player
+ * or another program ended. The hang or freeze the player ended that way is reported on its own.
+ */
+export function faultOfNoOne(fault: DesktopFault): boolean {
+  if (fault.trigger !== 'gpu-gone' && fault.trigger !== 'renderer-gone') return false;
+  if (fault.reason === 'killed' && fault.exitCode === KILLED_FROM_OUTSIDE_EXIT_CODE) return true;
+  return fault.trigger === 'gpu-gone' && fault.exitCode === GPU_RESTART_EXIT_CODE;
+}
+
+/** Logs what the shell recorded of `faults`, which nothing reports. */
+export function noteFaultsOfNoOne(faults: readonly DesktopFault[], log: Pick<DiagLog, 'info'> = diag): void {
+  for (const { trigger, reason, exitCode, at } of faults)
+    log.info('crash', `the desktop shell recorded ${trigger} (${reason}), no fault of the game`, {
+      exitCode,
+      at,
+    });
 }
 
 /** The first line of a stack is its error's `name: message`. */

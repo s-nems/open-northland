@@ -13,6 +13,8 @@ import type { DesktopFault, DesktopFaults } from '../../src/view/platform/deskto
 const LOST_AT_TICK = 50_017;
 /** Chromium's exit code for a GPU process that quit because its driver lost the device. */
 const GPU_EXIT_ON_CONTEXT_LOST = 34;
+/** Windows' access violation (`0xC0000005`), as a crashed process's exit code reads. */
+const ACCESS_VIOLATION = -1_073_741_819;
 const LOSS_AT = Date.parse('2026-10-30T09:22:48.000Z');
 
 function gpuGone(id: string, atMs: number): DesktopFault {
@@ -129,9 +131,9 @@ describe('GPU context loss logging', () => {
     expect(faults.cleared).toEqual(['b'.repeat(32)]);
   });
 
-  it("reports the shell's GPU process death with this page's log once the context is back", async () => {
+  it("reports the shell's GPU process crash with this page's log once the context is back", async () => {
     const log = new DiagLog({ consoleLevel: 'silent' });
-    const faults = shellFaults([gpuGone('c', LOSS_AT + 100)]);
+    const faults = shellFaults([{ ...gpuGone('c', LOSS_AT + 100), exitCode: ACCESS_VIOLATION }]);
     const { canvas, problems } = watch({ log, faults });
     canvas.dispatchEvent(new Event('webglcontextlost'));
     canvas.dispatchEvent(new Event('webglcontextrestored'));
@@ -144,5 +146,19 @@ describe('GPU context loss logging', () => {
       'webgl context restored',
     ]);
     expect(faults.cleared).toEqual(['c'.repeat(32)]);
+  });
+
+  it("only logs Chromium's restart of its GPU process once the context is back", async () => {
+    const log = new DiagLog({ consoleLevel: 'silent' });
+    const faults = shellFaults([gpuGone('e', LOSS_AT + 100)]);
+    const { canvas, problems } = watch({ log, faults });
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(problems).toEqual([]);
+    expect(log.entries().at(-1)?.message).toBe(
+      'the desktop shell recorded gpu-gone (crashed), no fault of the game',
+    );
+    expect(faults.cleared).toEqual(['e'.repeat(32)]);
   });
 });
