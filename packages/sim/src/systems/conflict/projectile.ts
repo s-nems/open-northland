@@ -94,7 +94,8 @@ function land(
 ): void {
   const at = eventAt(proj.aimX, proj.aimY);
   let struckAny = false;
-  let struckLiving = false;
+  let woundedAny = false;
+  let woundedLiving = false;
   let blockedAny = false;
   const victims = struckVictims(world, ctx, proj);
   for (let i = 0; i < victims.length; i++) {
@@ -123,7 +124,11 @@ function land(
       continue;
     }
     struckAny = true;
-    if (!isStructureTarget(world, victim)) struckLiving = true;
+    // A script-shielded victim takes no hitpoints and so trains no one.
+    if (wound.damage > 0) {
+      woundedAny = true;
+      if (!isStructureTarget(world, victim)) woundedLiving = true;
+    }
     // Ranged: the projectile announces its own `projectileHit`, not a melee `combatHit`.
     ctx.events.emit({
       kind: 'projectileHit',
@@ -141,8 +146,8 @@ function land(
   }
   // Original behavior: a shot that did damage trains its shooter once, however many it struck; our rule
   // gives the full share when any of them lived.
-  if (struckAny) {
-    const struck = struckLiving ? 'living' : 'structure';
+  if (woundedAny) {
+    const struck = woundedLiving ? 'living' : 'structure';
     const weapon = proj.weaponMainType ?? undefined;
     const share = proj.blowShare ?? WHOLE_CLIP;
     grantFightExperience(world, ctx, proj.source, weapon, 'shot', proj.blowTicks, struck, share);

@@ -190,8 +190,8 @@ export function resolveCombatHit(
   // The damage rule scales what the blow takes after armor, amulets and the critical roll.
   const side = blow.side === undefined ? ownerOf(world, attacker) : (blow.side ?? undefined);
   const damage = ruledBlowDamage(world, side, landed.damage);
-  // A blow counts as damaging by its damage value, so an overkill still earns fight experience. Original
-  // behavior: a blow that does no damage is silent, earns nothing and is no attack on the victim's side.
+  // A blow counts as damaging by its damage value, before a script's shield. Original behavior: a blow that
+  // does no damage is silent, earns nothing and is no attack on the victim's side.
   const dealtDamage = damage > 0;
   const dealt = shielded(world, ctx, target) ? 0 : Math.max(0, damage);
   const identity = trySettlerIdentity(world, ctx.content, target);
@@ -242,18 +242,18 @@ export function resolveCombatHit(
   if (dealtDamage && source !== 'collateral' && world.has(target, Person)) {
     recordPlayerAttack(world, ownerOf(world, target), ownerOf(world, attacker));
   }
-  // Fight experience is earned by blow time. A shot grants its striker's once for all it strikes
-  // (`projectileSystem`); a person who survives a blow that took hitpoints earns from it, whoever struck it,
-  // so a script-shielded one earns nothing from it.
+  // Fight experience is earned by blow time, and only from a blow that took hitpoints: a script-shielded
+  // target trains neither its striker nor itself, or an army could train to full on an indestructible house.
+  // A shot grants its striker's once for all it strikes (`projectileSystem`).
   const survives = world.get(target, Health).hitpoints > 0;
-  if (dealtDamage) {
+  if (dealt > 0) {
     const blowTicks = source === 'melee' ? meleeClipTicks(world, ctx, attacker) : (blow.blowTicks ?? 0);
     const share = blow.blowShare ?? WHOLE_CLIP;
     if (source === 'melee') {
       const struck = isStructureTarget(world, target) ? 'structure' : 'living';
       grantFightExperience(world, ctx, attacker, weaponMainType, 'melee', blowTicks, struck, share);
     }
-    if (dealt > 0 && survives && world.has(target, Person)) {
+    if (survives && world.has(target, Person)) {
       grantBlowTakenExperience(world, ctx, target, blowTicks, share);
     }
   }
