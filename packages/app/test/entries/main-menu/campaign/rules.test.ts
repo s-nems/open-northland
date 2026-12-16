@@ -23,26 +23,22 @@ describe('the campaign rules', () => {
       oreYield: null,
       basicYield: 3,
       settlerNeeds: false,
+      custom: { ...STANDARD_CUSTOM_RULES, playerHitpoints: 200, aiLoot: false },
     };
     rememberCampaignRules(storage, chosen);
     expect(lobbyRules(readCampaignRules(storage))).toEqual(lobbyRules(chosen));
-  });
-
-  it('play the standard game in every custom rule, whatever the stored choice names', () => {
-    const storage = memoryStorage();
-    rememberCampaignRules(storage, {
-      ...readCampaignRules(storage),
-      custom: { ...STANDARD_CUSTOM_RULES, aiDamage: 200, populationLimit: 50 },
-    });
-    expect(readCampaignRules(storage).custom).toEqual(STANDARD_CUSTOM_RULES);
   });
 
   it('launch a mission under them', () => {
     const query = campaignMissionQuery({
       mapId: 'asgard-campaign_01_01',
       language: 'pol',
-      rules: lobbyRules(readCampaignRules(undefined)),
+      rules: lobbyRules({
+        ...readCampaignRules(undefined),
+        custom: { ...STANDARD_CUSTOM_RULES, playerHitpoints: 200 },
+      }),
     });
+    expect(new URLSearchParams(query).get('playerhp')).toBe('200');
     expect(new URLSearchParams(query).get('oreyield')).toBe(String(CAMPAIGN_ORE_YIELD));
     expect(new URLSearchParams(query).has('basicyield')).toBe(false);
   });

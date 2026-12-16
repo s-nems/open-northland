@@ -22,7 +22,7 @@ export function decorateRulesEntry(entry: HTMLButtonElement, view: RulesReadout)
 /**
  * The match's rules, read-only, under the lobby's group names: each rule with its value, a changed one
  * marked, one that plays no part dimmed, its detail in the tip. Copy shares them as the lobby's Copy
- * does, where the lobby offered it.
+ * does.
  */
 export function createRulesPage(opts: {
   readonly plane: HTMLElement;
@@ -75,56 +75,52 @@ export function createRulesPage(opts: {
   const footer = element('div', 'on-rules__footer');
   footer.append(back);
   const shared = view.shared;
-  let field: HTMLInputElement | null = null;
-  if (shared !== null) {
-    const share = button('on-button on-rules__copy', GLYPH.copy);
-    share.setAttribute('aria-label', presets.copy);
-    setTip(share, presets.copyTip);
-    // Where the page cannot reach the clipboard, the text stands selected for a copy by hand.
-    const byHand = element('input', 'on-rules__text');
-    byHand.type = 'text';
-    byHand.readOnly = true;
-    byHand.hidden = true;
-    byHand.value = shared;
-    byHand.setAttribute('aria-label', presets.textLabel);
-    byHand.title = presets.copyByHand;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const copied = (): void => {
-      clearTimeout(timer);
-      share.classList.add('is-done');
-      share.innerHTML = GLYPH.check;
-      setTip(share, presets.copied);
-      timer = setTimeout(() => {
-        share.classList.remove('is-done');
-        share.innerHTML = GLYPH.copy;
-        setTip(share, presets.copyTip);
-      }, CLIPBOARD_DONE_SHOWN_MS);
-    };
-    share.addEventListener(
-      'click',
-      () => {
-        void writeClipboard(shared).then((written) => {
-          if (opts.signal.aborted) return;
-          if (written) copied();
-          else {
-            byHand.hidden = false;
-            byHand.focus();
-            byHand.select();
-          }
-        });
-      },
-      { signal: opts.signal },
-    );
-    opts.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
-    footer.append(byHand, share);
-    field = byHand;
-  }
+  const share = button('on-button on-rules__copy', GLYPH.copy);
+  share.setAttribute('aria-label', presets.copy);
+  setTip(share, presets.copyTip);
+  // Where the page cannot reach the clipboard, the text stands selected for a copy by hand.
+  const byHand = element('input', 'on-rules__text');
+  byHand.type = 'text';
+  byHand.readOnly = true;
+  byHand.hidden = true;
+  byHand.value = shared;
+  byHand.setAttribute('aria-label', presets.textLabel);
+  byHand.title = presets.copyByHand;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const copied = (): void => {
+    clearTimeout(timer);
+    share.classList.add('is-done');
+    share.innerHTML = GLYPH.check;
+    setTip(share, presets.copied);
+    timer = setTimeout(() => {
+      share.classList.remove('is-done');
+      share.innerHTML = GLYPH.copy;
+      setTip(share, presets.copyTip);
+    }, CLIPBOARD_DONE_SHOWN_MS);
+  };
+  share.addEventListener(
+    'click',
+    () => {
+      void writeClipboard(shared).then((written) => {
+        if (opts.signal.aborted) return;
+        if (written) copied();
+        else {
+          byHand.hidden = false;
+          byHand.focus();
+          byHand.select();
+        }
+      });
+    },
+    { signal: opts.signal },
+  );
+  opts.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+  footer.append(byHand, share);
   frame.body.append(groups, footer);
 
   return {
     el: frame.element,
     open(): void {
-      if (field !== null) field.hidden = true;
+      byHand.hidden = true;
       frame.open();
       back.focus();
     },

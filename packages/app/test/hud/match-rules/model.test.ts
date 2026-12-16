@@ -42,21 +42,20 @@ describe('the match rules a running game shows', () => {
     expect(shown).toEqual(expect.arrayContaining(['map', 'fogOfWar', 'alliedVision', 'peace', 'aiDamage']));
     // The map's own ore richness is its standard; a room starts allies sharing the map.
     expect(view.changes).toEqual([`${lobby.storage.label}: ×3`]);
-    expect(view.shared).not.toBeNull();
-    const shared = decodeSharedRules(view.shared ?? '');
+    const shared = decodeSharedRules(view.shared);
     expect(shared).toEqual({ ok: true, rules: presetOfRules(played, 2) });
   });
 
-  it('keeps a campaign to the rules its entry offers, at the campaigns standard, with nothing to share', () => {
-    const view = rulesReadout(
-      rulesReadoutSource(rules({ oreYield: CAMPAIGN_ORE_YIELD, alliedVision: false }), { kind: 'campaign' }),
-    );
+  it('reads a campaign at its own standard, its custom rules included, without the map setting or the peace', () => {
+    const played = rules({ oreYield: CAMPAIGN_ORE_YIELD, alliedVision: false, playerHitpoints: 200 });
+    const view = rulesReadout(rulesReadoutSource(played, { kind: 'campaign' }));
     const shown = view.groups.flatMap((group) => group.readings.map((read) => read.rule));
     expect(shown).not.toContain('map');
     expect(shown).not.toContain('peace');
-    expect(shown).not.toContain('aiDamage');
-    expect(view.changes).toEqual([`${lobby.alliedVisionLabel}: ${messages().networkRoom.disabled}`]);
-    expect(view.shared).toBeNull();
+    expect(view.changes).toEqual([
+      `${lobby.custom.playerHitpoints.label}: 200%`,
+      `${lobby.alliedVisionLabel}: ${messages().networkRoom.disabled}`,
+    ]);
   });
 
   it('offers the map setting and the peace on a local multiplayer map alone', () => {

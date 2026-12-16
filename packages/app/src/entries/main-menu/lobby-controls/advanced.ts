@@ -15,11 +15,9 @@ export interface AdvancedText {
   readonly familiesGroup: string;
   readonly economyGroup: string;
   readonly combatGroup: string;
-  readonly resourcesGroup: string;
   readonly worldGroup: string;
   /** What a group's tab marker counts, with `{count}`. */
   readonly groupChanges: string;
-  readonly reset: string;
   readonly done: string;
   /** Done's label for a viewer who cannot change anything. */
   readonly close: string;
@@ -42,8 +40,6 @@ export interface AdvancedState {
   /** Nothing can be changed; `why` says why. */
   readonly frozen: boolean;
   readonly why: string;
-  /** False while the reset has nothing to restore. */
-  readonly resettable: boolean;
   /** Names the rules in place of the changes, such as a preset that holds them. */
   readonly summary?: string;
 }
@@ -172,36 +168,17 @@ function groupTabs(groups: readonly AdvancedGroup[], text: AdvancedText, id: num
   };
 }
 
-/** Every group in one scrolling pane under its title, for a window with few rules. */
-function groupColumn(groups: readonly AdvancedGroup[]) {
-  const pane = node('div', 'main-menu__advanced-pane is-column');
-  pane.append(
-    ...groups.map((group) => {
-      const section = node('section', 'main-menu__advanced-group');
-      section.append(node('h3', 'main-menu__advanced-group-title', group.title), ...group.rows);
-      return section;
-    }),
-  );
-  const body = node('div', 'main-menu__advanced-body is-column');
-  body.append(pane);
-  return { body, selectedTab: (): undefined => undefined, counts: (): void => undefined };
-}
-
 /**
  * The advanced match rules behind one entry on the settings card: a modal window grouping rules most
- * games keep standard, as tabs beside the selected group's rows or as one column. A change applies at
- * once, as on the card; Escape, a backdrop click and Done close it. The entry names what differs from
- * the standard game, so a room member sees it unopened.
+ * games keep standard, as tabs beside the selected group's rows. A change applies at once, as on the
+ * card; Escape, a backdrop click and Done close it. The entry names what differs from the standard
+ * game, so a room member sees it unopened.
  */
 export function advancedSettings(options: {
   readonly text: AdvancedText;
   readonly groups: readonly AdvancedGroup[];
-  readonly layout: 'tabs' | 'column';
   /** Stands between the title and the groups, such as the presets. */
-  readonly toolbar?: HTMLElement;
-  /** Restore the standard game's rules, all in one change, from a button beside Done; absent offers
-   *  none, for a window whose toolbar restores them. */
-  readonly reset?: () => void;
+  readonly toolbar: HTMLElement;
 }) {
   const { text } = options;
   const id = ++windowIds;
@@ -216,27 +193,20 @@ export function advancedSettings(options: {
   entry.setAttribute('aria-describedby', summary.id);
 
   const shade = node('div', 'main-menu__dialog-shade');
-  const box = node('div', `main-menu__dialog main-menu__advanced is-${options.layout}`);
+  const box = node('div', 'main-menu__dialog main-menu__advanced');
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   const title = node('h2', 'main-menu__dialog-title', text.title);
   title.id = `lobby-advanced-${id}`;
   box.setAttribute('aria-labelledby', title.id);
-  const groups = options.groups.filter((group) => group.rows.length > 0);
-  const shownGroups = options.groups.map((group) => groups.indexOf(group));
-  const layout = options.layout === 'tabs' ? groupTabs(groups, text, id) : groupColumn(groups);
+  const tabs = groupTabs(options.groups, text, id);
   const note = node('p', 'main-menu__advanced-note');
-  const reset = options.reset === undefined ? null : node('button', 'main-menu__ghost', text.reset);
-  if (reset !== null && options.reset !== undefined) {
-    reset.type = 'button';
-    reset.addEventListener('click', options.reset);
-  }
   const done = node('button', 'main-menu__ghost is-accent main-menu__advanced-done', text.done);
   done.type = 'button';
   done.addEventListener('click', () => close());
   const actions = node('div', 'main-menu__dialog-actions main-menu__advanced-actions');
-  actions.append(note, ...(reset === null ? [] : [reset]), done);
-  box.append(title, ...(options.toolbar === undefined ? [] : [options.toolbar]), layout.body, actions);
+  actions.append(note, done);
+  box.append(title, options.toolbar, tabs.body, actions);
   shade.append(box);
   dismissOnBackdropClick([shade], () => close());
 
@@ -284,7 +254,7 @@ export function advancedSettings(options: {
     const host = WINDOW_HOSTS.map((selector) => entry.closest<HTMLElement>(selector)).find((h) => h !== null);
     (host ?? document.body).append(shade);
     document.addEventListener('keydown', onKey, true);
-    (layout.selectedTab() ?? focusable().find((button) => button !== reset) ?? done).focus();
+    (tabs.selectedTab() ?? done).focus();
   }
   function close(): void {
     if (!shade.isConnected) return;
@@ -299,9 +269,6 @@ export function advancedSettings(options: {
     update(next: AdvancedState): void {
       const { changes, frozen } = next;
       const changed = changes.length > 0;
-      // A reset that leaves nothing to reset, or a lost right to change, takes the button away from
-      // under the focus; Done keeps it inside the window.
-      if (reset !== null && document.activeElement === reset && (frozen || !next.resettable)) done.focus();
       state.textContent = changed ? text.changed : text.standard;
       entry.classList.toggle('is-changed', changed);
       if (next.summary !== undefined) summary.replaceChildren(summaryLine(next.summary));
@@ -315,16 +282,12 @@ export function advancedSettings(options: {
         );
       }
       summary.hidden = !changed;
-      layout.counts(groups.map((_, at) => next.groupChanges[shownGroups.indexOf(at)] ?? 0));
+      tabs.counts(next.groupChanges);
       note.textContent = next.why;
       note.hidden = !frozen || next.why === '';
       // A viewer who cannot change anything reads each rule's choice as text, not a dimmed control.
       box.classList.toggle('is-readonly', frozen);
       done.textContent = frozen ? text.close : text.done;
-      if (reset !== null) {
-        reset.hidden = frozen;
-        reset.disabled = !next.resettable;
-      }
     },
     dispose(): void {
       detach();

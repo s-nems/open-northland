@@ -22,7 +22,7 @@ const OFF = 'off';
 const MAP_OWN = 'map own';
 
 /** The lobby's texts with plain switch words, every rule offered unless `left` names it. */
-function texts(left: readonly ('map' | 'peace' | 'custom')[] = []): MatchRuleTexts {
+function texts(left: readonly ('map' | 'peace')[] = []): MatchRuleTexts {
   const flag = (label: string) => ({ label, on: ON, off: OFF });
   return {
     inheritedLabel: MAP_OWN,
@@ -30,7 +30,7 @@ function texts(left: readonly ('map' | 'peace' | 'custom')[] = []): MatchRuleTex
       ? {}
       : { map: { label: lobby.mapLabel, modes: lobby.mapModes, revealed: 'open' } }),
     ...(left.includes('peace') ? {} : { peace: lobby.peace }),
-    ...(left.includes('custom') ? {} : { custom: lobby.custom }),
+    custom: lobby.custom,
     fogOfWar: flag(lobby.fogOfWarLabel),
     alliedVision: flag(lobby.alliedVisionLabel),
     progression: flag(lobby.progressionLabel),
@@ -120,13 +120,11 @@ describe('the match rules readout', () => {
     expect([reads.fogOfWar?.value, reads.fogOfWar?.changed]).toEqual([OFF, true]);
   });
 
-  it('leaves out the rules a lobby did not offer and the groups they empty', () => {
-    const reads = readMatchRules(rules({}), SCOPE, texts(['map', 'peace', 'custom']));
+  it('leaves out the rules a lobby did not offer', () => {
+    const reads = readMatchRules(rules({}), SCOPE, texts(['map', 'peace']));
     expect(reads.map).toBeUndefined();
     expect(reads.peace).toBeUndefined();
-    expect(reads.aiDamage).toBeUndefined();
     const groups = groupedReadings(reads, MATCH_RULE_GROUPS);
-    expect(groups.map((group) => group.name)).toEqual(['settlers', 'economy', 'world']);
     expect(groups.flatMap((group) => group.readings.map((read) => read.rule))).toHaveLength(
       Object.keys(reads).length,
     );

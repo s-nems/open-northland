@@ -25,8 +25,6 @@ export interface RulesReadoutSource {
   readonly scope: MatchRuleScope;
   /** The map setting and the peace, which a multiplayer map's lobby offers. */
   readonly mapSetting: boolean;
-  /** The host's custom rules and the presets, which every lobby but the campaigns' offers. */
-  readonly customRules: boolean;
 }
 
 /** Where a match was set up: a campaign mission, a network room, or a local lobby. */
@@ -48,7 +46,6 @@ export function rulesReadoutSource(rules: SessionRules, setup: MatchSetup): Rule
       rules,
       scope: { standardOreYield: CAMPAIGN_ORE_YIELD, standardAlliedVision: CAMPAIGN_ALLIED_VISION },
       mapSetting: false,
-      customRules: false,
     };
   const room = setup.kind === 'room';
   return {
@@ -58,7 +55,6 @@ export function rulesReadoutSource(rules: SessionRules, setup: MatchSetup): Rule
       standardAlliedVision: ROOM_ALLIED_VISION,
     },
     mapSetting: room || setup.multiplayerMap,
-    customRules: true,
   };
 }
 
@@ -72,8 +68,8 @@ export interface RulesReadout {
   readonly changes: readonly string[];
   /** The entry's state: the standard game, or how many rules differ. */
   readonly state: string;
-  /** The rules as the lobby's Copy shares them; null where the lobby offered no presets. */
-  readonly shared: string | null;
+  /** The rules as the lobby's Copy shares them. */
+  readonly shared: string;
 }
 
 /** The lobby's words for the rules the match offered; fog of war and the shared map read on or off,
@@ -113,7 +109,7 @@ function matchRuleTexts(source: RulesReadoutSource): MatchRuleTexts {
     oreYield: lobby.oreYield,
     weather: { label: lobby.weatherLabel, modes: lobby.weatherModes },
     dayNight: { label: lobby.dayNightLabel, modes: lobby.dayNightModes },
-    ...(source.customRules ? { custom: lobby.custom } : {}),
+    custom: lobby.custom,
   };
 }
 
@@ -142,8 +138,6 @@ export function rulesReadout(source: RulesReadoutSource): RulesReadout {
       changes.length === 0
         ? advanced.standard
         : formatMessage(advanced.groupChanges, { count: changes.length }),
-    shared: source.customRules
-      ? encodeSharedRules(presetOfRules(source.rules, source.scope.standardOreYield))
-      : null,
+    shared: encodeSharedRules(presetOfRules(source.rules, source.scope.standardOreYield)),
   };
 }

@@ -11,15 +11,13 @@ import { type LobbyOptions, lobbyRules } from './model.js';
 export interface LobbyOptionsCardExtras {
   /** The game type panel, first on the card and set apart from the settings below it. */
   readonly modePanel?: HTMLElement | null;
-  /** The ore richness the advanced window's reset restores; absent restores the authored stock. */
+  /** The ore richness this screen counts as the standard game; absent counts the authored stock. */
   readonly standardOreYield?: () => ResourceYieldFactor | null;
   /** Runs after each change the card writes into the options. */
   readonly onChange?: () => void;
   /** Shows only an entry named after the settings, whose window holds every rule, for a screen with no
    *  room for the card. */
   readonly entryOnly?: boolean;
-  /** False leaves the host's custom rules out, for games that play them standard. */
-  readonly offersCustomRules?: boolean;
 }
 
 /**
@@ -65,7 +63,8 @@ export function lobbyOptionsCard(
     oreYield: lobby.oreYield,
     ...(extras.standardOreYield === undefined ? {} : { standardOreYield: extras.standardOreYield }),
     ...(multiplayerMap ? { peace: lobby.peace } : {}),
-    ...(extras.offersCustomRules === false ? {} : { custom: lobby.custom, presets: lobby.presets }),
+    custom: lobby.custom,
+    presets: lobby.presets,
     advanced: entryOnly
       ? { ...lobby.advanced, label: lobby.settingsTitle, title: lobby.settingsTitle }
       : lobby.advanced,

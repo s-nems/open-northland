@@ -3,7 +3,13 @@ import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
+import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { formatMessage, formatNumber, messages } from '../../../../src/i18n/index.js';
+import {
+  NO_RULE_PRESETS,
+  RULE_PRESETS_VERSION,
+  STANDARD_PRESET_RULES,
+} from '../../../../src/view/match-rules/presets.js';
 import { stripChoice, windowButton } from '../../../support/rules-window.js';
 
 describe('lobbyOptionsCard', () => {
@@ -109,7 +115,7 @@ describe('lobbyOptionsCard', () => {
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
-  it('shows only the entry when asked, its window holding fog of war and its reset restoring it', () => {
+  it('shows only the entry when asked, its window holding fog of war and its standard preset restoring it', () => {
     const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), false);
     const card = lobbyOptionsCard(held, false, { entryOnly: true }).element;
     document.body.append(card);
@@ -130,7 +136,7 @@ describe('lobbyOptionsCard', () => {
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
-  it('takes a custom rule from its slider and its limit field, the reset restoring the standard game', () => {
+  it('takes a custom rule from its slider and its limit field, the standard preset restoring the standard game', () => {
     const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), false);
     const card = lobbyOptionsCard(held, false).element;
     document.body.append(card);
@@ -189,18 +195,31 @@ describe('lobbyOptionsCard', () => {
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
-  it('offers no custom rule where the caller turns them off', () => {
-    const card = lobbyOptionsCard(initialLobbyOptions(new URLSearchParams(), false), false, {
-      offersCustomRules: false,
-    }).element;
+  it('names a preset only while no basic rule of the same window differs', () => {
+    const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), true);
+    const kept = { ...STANDARD_PRESET_RULES, playerHitpoints: 200 };
+    updateSettings({
+      rulePresets: { version: RULE_PRESETS_VERSION, slots: [{ name: 'Tough', rules: kept }, null, null] },
+    });
+    onTestFinished(() => void updateSettings({ rulePresets: NO_RULE_PRESETS }));
+    const card = lobbyOptionsCard(held, false, { entryOnly: true }).element;
     document.body.append(card);
     onTestFinished(() => card.remove());
+    const { custom, fogOfWarLabel } = messages().mainMenu.lobby;
+    const summary = (): string | null | undefined =>
+      card.querySelector('.main-menu__advanced-summary')?.textContent;
     card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    expect(document.querySelector('.main-menu__advanced input')).toBeNull();
-    // Its few rules stand in one column with a reset, and no presets.
-    expect(document.querySelector('.main-menu__advanced [role="tab"]')).toBeNull();
-    expect(document.querySelector('.main-menu__presets')).toBeNull();
-    expect(windowButton(messages().mainMenu.lobby.advanced.reset)).toBeDefined();
+    document
+      .querySelector<HTMLButtonElement>(`.main-menu__advanced [aria-label="${fogOfWarLabel}"]`)
+      ?.click();
+    windowButton('Tough')?.click();
+    expect(held.custom.playerHitpoints).toBe(200);
+    expect(summary()).toContain(fogOfWarLabel);
+    expect(summary()).toContain(`${custom.playerHitpoints.label}: 200%`);
+    document
+      .querySelector<HTMLButtonElement>(`.main-menu__advanced [aria-label="${fogOfWarLabel}"]`)
+      ?.click();
+    expect(summary()).toContain('Tough');
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 

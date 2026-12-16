@@ -164,7 +164,7 @@ export type CustomRuleTexts = { readonly [K in CustomRuleName]: CustomRuleTextKi
 };
 
 /** The words the rules are named and read in. A rule whose text is absent is not offered: the map
- *  setting and the peace on a multiplayer map, the custom rules outside the campaigns. */
+ *  setting and the peace, which only a multiplayer map and a room offer. */
 export interface MatchRuleTexts {
   /** What a rule kept at the world's own reads as; absent reads it as the rule's off. */
   readonly inheritedLabel?: string;
@@ -185,7 +185,7 @@ export interface MatchRuleTexts {
   readonly oreYield: FactorRuleText;
   readonly weather: { readonly label: string; readonly modes: Readonly<Record<WeatherMode, RuleText>> };
   readonly dayNight: { readonly label: string; readonly modes: Readonly<Record<DayNightMode, RuleText>> };
-  readonly custom?: CustomRuleTexts;
+  readonly custom: CustomRuleTexts;
 }
 
 /** What the played map and the kind of match count as the standard game. */
@@ -334,64 +334,51 @@ export function readMatchRules(
   if (peace !== undefined)
     reads.peace = read('peace', peace, peaceLabel(peace, rules.peace), rules.peace !== null);
   const custom = texts.custom;
-  if (custom !== undefined) {
-    const percent = (
-      rule:
-        | 'aiDamage'
-        | 'playerDamage'
-        | 'aiHitpoints'
-        | 'playerHitpoints'
-        | 'buildingHitpoints'
-        | 'needsRate',
-    ) => read(rule, custom[rule], percentLabel(custom, rules[rule]), rules[rule] !== null);
-    const factor = (rule: 'buildingCost' | 'productionCost' | 'workSlowdown' | 'learningSlowdown') =>
-      read(rule, custom[rule], factorLabel(custom[rule], rules[rule]), rules[rule] !== null);
-    Object.assign(reads, {
-      aiDamage: percent('aiDamage'),
-      playerDamage: percent('playerDamage'),
-      aiHitpoints: percent('aiHitpoints'),
-      playerHitpoints: percent('playerHitpoints'),
-      buildingHitpoints: percent('buildingHitpoints'),
-      needsRate: percent('needsRate'),
-      buildingCost: factor('buildingCost'),
-      productionCost: factor('productionCost'),
-      workSlowdown: factor('workSlowdown'),
-      learningSlowdown: factor('learningSlowdown'),
-      populationLimit: read(
-        'populationLimit',
-        custom.populationLimit,
-        populationLimitLabel(custom.populationLimit, rules.populationLimit),
-        rules.populationLimit !== null,
-      ),
-      childFood: read(
-        'childFood',
-        custom.childFood,
-        childFoodLabel(rules.childFood),
-        rules.childFood !== null,
-      ),
-      childGrowth: read(
-        'childGrowth',
-        custom.childGrowth,
-        childGrowthLabel(custom.childGrowth, rules.childGrowth),
-        rules.childGrowth !== null,
-      ),
-      aiLoot: flag('aiLoot', custom.aiLoot, rules.aiLoot !== false, true),
-      playerLoot: flag('playerLoot', custom.playerLoot, rules.playerLoot !== false, true),
-    } satisfies Record<CustomRuleName, RuleReading>);
-  }
+  const percent = (
+    rule: 'aiDamage' | 'playerDamage' | 'aiHitpoints' | 'playerHitpoints' | 'buildingHitpoints' | 'needsRate',
+  ) => read(rule, custom[rule], percentLabel(custom, rules[rule]), rules[rule] !== null);
+  const factor = (rule: 'buildingCost' | 'productionCost' | 'workSlowdown' | 'learningSlowdown') =>
+    read(rule, custom[rule], factorLabel(custom[rule], rules[rule]), rules[rule] !== null);
+  Object.assign(reads, {
+    aiDamage: percent('aiDamage'),
+    playerDamage: percent('playerDamage'),
+    aiHitpoints: percent('aiHitpoints'),
+    playerHitpoints: percent('playerHitpoints'),
+    buildingHitpoints: percent('buildingHitpoints'),
+    needsRate: percent('needsRate'),
+    buildingCost: factor('buildingCost'),
+    productionCost: factor('productionCost'),
+    workSlowdown: factor('workSlowdown'),
+    learningSlowdown: factor('learningSlowdown'),
+    populationLimit: read(
+      'populationLimit',
+      custom.populationLimit,
+      populationLimitLabel(custom.populationLimit, rules.populationLimit),
+      rules.populationLimit !== null,
+    ),
+    childFood: read('childFood', custom.childFood, childFoodLabel(rules.childFood), rules.childFood !== null),
+    childGrowth: read(
+      'childGrowth',
+      custom.childGrowth,
+      childGrowthLabel(custom.childGrowth, rules.childGrowth),
+      rules.childGrowth !== null,
+    ),
+    aiLoot: flag('aiLoot', custom.aiLoot, rules.aiLoot !== false, true),
+    playerLoot: flag('playerLoot', custom.playerLoot, rules.playerLoot !== false, true),
+  } satisfies Record<CustomRuleName, RuleReading>);
   return reads;
 }
 
-/** `groups` with the readings of their offered rules, in order; a group with none is left out. */
+/** `groups` with the readings of their offered rules, in order. */
 export function groupedReadings(
   reads: Partial<Record<MatchRuleName, RuleReading>>,
   groups: readonly RuleGroup[],
 ): readonly { readonly name: RuleGroupName; readonly readings: readonly RuleReading[] }[] {
-  return groups.flatMap((group) => {
+  return groups.map((group) => {
     const readings = group.rules.flatMap((rule) => {
       const reading = reads[rule];
       return reading === undefined ? [] : [reading];
     });
-    return readings.length === 0 ? [] : [{ name: group.name, readings }];
+    return { name: group.name, readings };
   });
 }

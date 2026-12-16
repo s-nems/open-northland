@@ -16,17 +16,15 @@ const TEXT: AdvancedText = {
   familiesGroup: 'Families',
   economyGroup: 'Economy',
   combatGroup: 'Combat',
-  resourcesGroup: 'Resources',
   worldGroup: 'World',
   groupChanges: 'Changed: {count}',
-  reset: 'Restore defaults',
   done: 'Done',
   close: 'Close',
   hostOnly: 'Only the room creator changes these settings.',
   more: 'and {count} more',
 };
 
-const STANDARD: AdvancedState = { changes: [], groupChanges: [], frozen: false, why: '', resettable: false };
+const STANDARD: AdvancedState = { changes: [], groupChanges: [], frozen: false, why: '' };
 
 function button(label: string): HTMLButtonElement {
   const field = document.createElement('button');
@@ -34,7 +32,7 @@ function button(label: string): HTMLButtonElement {
   return field;
 }
 
-function mount(layout: 'tabs' | 'column', withReset = false) {
+function mount() {
   // jsdom lays nothing out; as a browser does, a hidden element and a closed list's rows draw no box.
   const proto = Element.prototype;
   const original = proto.getClientRects;
@@ -71,14 +69,11 @@ function mount(layout: 'tabs' | 'column', withReset = false) {
   toolbar.append(preset);
   const advanced = advancedSettings({
     text: TEXT,
-    layout,
     groups: [
       { title: TEXT.settlersGroup, rows: [field, slider, inert, limit] },
-      { title: TEXT.familiesGroup, rows: [] },
       { title: TEXT.economyGroup, rows: [strip] },
     ],
-    ...(layout === 'tabs' ? { toolbar } : {}),
-    ...(withReset ? { reset: () => undefined } : {}),
+    toolbar,
   });
   const screen = document.createElement('div');
   screen.className = 'main-menu__screen';
@@ -103,12 +98,11 @@ function mount(layout: 'tabs' | 'column', withReset = false) {
 describe('the advanced settings window', () => {
   it('opens on the selected tab, walks the drawn controls with Tab and closes on Escape back to the entry', () => {
     const { advanced, entry, summary, rule, option, slider, limit, preset, shade, labelled, tabs, key } =
-      mount('tabs');
+      mount();
     advanced.update({
       ...STANDARD,
       changes: ['Storage capacity: ×3'],
-      groupChanges: [1, 0, 0],
-      resettable: true,
+      groupChanges: [1, 0],
     });
     expect(entry.textContent).toContain(TEXT.changed);
     expect(entry.getAttribute('aria-describedby')).toBe(summary?.id);
@@ -135,12 +129,11 @@ describe('the advanced settings window', () => {
     expect(document.activeElement).toBe(entry);
   });
 
-  it('lists only groups with rules as tabs, each marking how many of its rules differ', () => {
-    const { advanced, entry, tabs } = mount('tabs');
-    advanced.update({ ...STANDARD, changes: ['a', 'b'], groupChanges: [0, 0, 2], resettable: true });
+  it('marks on each tab how many of its rules differ', () => {
+    const { advanced, entry, tabs } = mount();
+    advanced.update({ ...STANDARD, changes: ['a', 'b'], groupChanges: [0, 2] });
     entry.click();
-    const [settlers, economy, rest] = tabs();
-    expect(rest).toBeUndefined();
+    const [settlers, economy] = tabs();
     expect(settlers?.getAttribute('aria-selected')).toBe('true');
     expect(settlers?.hasAttribute('aria-description')).toBe(false);
     expect(economy?.textContent).toBe(`${TEXT.economyGroup}2`);
@@ -149,7 +142,7 @@ describe('the advanced settings window', () => {
   });
 
   it('moves between tabs with the arrow keys, Home and End, showing one pane', () => {
-    const { advanced, entry, rule, strip, tabs, key } = mount('tabs');
+    const { advanced, entry, rule, strip, tabs, key } = mount();
     advanced.update(STANDARD);
     entry.click();
     const [settlers, economy] = tabs();
@@ -171,7 +164,7 @@ describe('the advanced settings window', () => {
   });
 
   it('lists the changes one a line, counting those past its lines, or names the rules as told', () => {
-    const { advanced, summary } = mount('tabs');
+    const { advanced, summary } = mount();
     const lines = (): (string | null)[] => [...(summary?.children ?? [])].map((line) => line.textContent);
     const changes = [
       'Needs rate: 150%',
@@ -180,36 +173,26 @@ describe('the advanced settings window', () => {
       'Papers: Off',
       'Ore: ×3',
     ];
-    advanced.update({ ...STANDARD, changes: changes.slice(0, 4), resettable: true });
+    advanced.update({ ...STANDARD, changes: changes.slice(0, 4) });
     expect(lines()).toEqual(changes.slice(0, 4));
-    advanced.update({ ...STANDARD, changes, resettable: true });
+    advanced.update({ ...STANDARD, changes });
     expect(lines()).toEqual([...changes.slice(0, 3), 'and 2 more']);
     // The count names what it leaves out on hover.
     expect(summary?.querySelector<HTMLElement>('.is-count')?.dataset.tip).toBe('Papers: Off\nOre: ×3');
-    advanced.update({ ...STANDARD, changes: changes.slice(0, 2), resettable: true, summary: 'Quick game' });
+    advanced.update({ ...STANDARD, changes: changes.slice(0, 2), summary: 'Quick game' });
     expect(lines()).toEqual(['Quick game']);
   });
 
   it('steps on from an open list as from its closed field, never out of the window', () => {
-    const { advanced, entry, option, slider, key } = mount('tabs');
+    const { advanced, entry, option, slider, key } = mount();
     advanced.update(STANDARD);
     entry.click();
     key(option, 'Tab');
     expect(document.activeElement).toBe(slider);
   });
 
-  it('keeps a reset beside Done in the column layout and moves the focus off it once it has nothing left', () => {
-    const { advanced, entry, labelled, tabs } = mount('column', true);
-    advanced.update({ ...STANDARD, changes: ['Storage capacity: ×3'], resettable: true });
-    entry.click();
-    expect(tabs()).toEqual([]);
-    labelled(TEXT.reset)?.focus();
-    advanced.update(STANDARD);
-    expect(document.activeElement).toBe(labelled(TEXT.done));
-  });
-
-  it('shows a frozen window read-only with its reason and no reset', () => {
-    const { advanced, entry, shade } = mount('column', true);
+  it('shows a frozen window read-only with its reason', () => {
+    const { advanced, entry, shade } = mount();
     advanced.update({ ...STANDARD, frozen: true, why: 'Only the room creator changes settings.' });
     entry.click();
     const box = shade();
@@ -217,13 +200,12 @@ describe('the advanced settings window', () => {
       'Only the room creator changes settings.',
     );
     const buttons = [...(box?.querySelectorAll('button') ?? [])];
-    expect(buttons.find((b) => b.textContent === TEXT.reset)?.hidden).toBe(true);
     expect(buttons.some((b) => b.textContent === TEXT.close)).toBe(true);
     expect(box?.querySelector('.main-menu__advanced')?.classList.contains('is-readonly')).toBe(true);
   });
 
   it('leaves nothing behind when its screen is torn down while open', () => {
-    const { advanced, entry, shade, key } = mount('tabs');
+    const { advanced, entry, shade, key } = mount();
     advanced.update(STANDARD);
     entry.click();
     advanced.dispose();

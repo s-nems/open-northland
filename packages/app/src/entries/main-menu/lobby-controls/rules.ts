@@ -91,15 +91,15 @@ export interface GameRules extends CustomSessionRules {
 export interface GameRuleControlOptions extends MatchRuleTexts {
   /** A dropdown rule's field on the card; absent stands it in the lobby's label-and-control row. */
   readonly fieldClassName?: string;
-  /** The ore richness the window's reset restores, read at each change; absent restores the authored
-   *  stock. */
+  /** The ore richness this screen counts as the standard game, read at each change; absent counts the
+   *  authored stock. */
   readonly standardOreYield?: () => ResourceYieldFactor | null;
   /** Holds the card's rules in the window too, first under the game rules, for a screen that shows only
-   *  the entry. Its summary and reset then cover them, with fog of war and the allies' shared map off as
-   *  the standard. */
+   *  the entry. Its summary and the standard preset then cover them, with fog of war and the allies'
+   *  shared map on as the standard. */
   readonly everyRuleInWindow?: boolean;
-  /** Offers the player's presets of every advanced rule, beside the custom rules. */
-  readonly presets?: PresetText & {
+  /** The words of the player's presets, which hold every advanced rule. */
+  readonly presets: PresetText & {
     /** The entry's summary while one of the player's presets holds the rules, with `{name}`. */
     readonly summary: string;
   };
@@ -460,7 +460,6 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   );
   const custom = (() => {
     const text = options.custom;
-    if (text === undefined) return null;
     const percentOf = (percent: number): string => percentLabel(text, percent);
     const percent = (rule: PercentRuleName, range: keyof typeof PERCENT_RULE_RANGES) =>
       percentRule(rule, text[rule], PERCENT_RULE_RANGES[range], percentOf);
@@ -596,8 +595,6 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   }
 
   const text = options.advanced;
-  const rulesOf = (elements: readonly { readonly elements: readonly HTMLElement[] }[]): HTMLElement[] =>
-    elements.flatMap((rule) => rule.elements);
   const groupTitles: Readonly<Record<RuleGroupName, string>> = {
     settlers: text.settlersGroup,
     families: text.familiesGroup,
@@ -630,22 +627,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     rows: basicElements,
     rules: ['fogOfWar', 'alliedVision'],
   };
-  const groups: readonly WindowGroup[] =
-    custom === null
-      ? [
-          {
-            title: text.rulesGroup,
-            rows: [...(inWindow ? basicElements : []), ...rulesOf([progression, needs, storage, papers])],
-            rules: ['fogOfWar', 'alliedVision', 'progression', 'needs', 'storage', 'papers'],
-          },
-          {
-            title: text.resourcesGroup,
-            rows: rulesOf([basicYield, oreYield]),
-            rules: ['basicYield', 'oreYield'],
-          },
-          { title: text.worldGroup, rows: rulesOf([weather, dayNight]), rules: ['weather', 'dayNight'] },
-        ]
-      : [...(inWindow ? [basicGroup] : []), ...tabGroups(custom)];
+  const groups: readonly WindowGroup[] = [...(inWindow ? [basicGroup] : []), ...tabGroups(custom)];
 
   /** The advanced rules as `plays` sets them, those whose controls take a new request: `claimSwitch`
    *  takes the progression and needs switches' share. */
@@ -662,7 +644,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       ...(oreYield.claim(plays.oreYield) ? { oreYield: plays.oreYield } : {}),
       ...(weather.state.claim(plays.weather) ? { weather: plays.weather } : {}),
       ...(dayNight.state.claim(plays.dayNight) ? { dayNight: plays.dayNight } : {}),
-      ...(custom === null ? {} : customRequest(custom, plays)),
+      ...customRequest(custom, plays),
     };
   }
 
@@ -706,33 +688,27 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   /** The window's rules as a preset holds them; ore at the map's standard keeps following the map. */
   const presetOf = (rules: GameRules): PresetRules => presetOfRules(rules, standardOreYield());
 
-  const presetText = options.presets;
-  const presets =
-    custom === null || presetText === undefined
-      ? null
-      : presetBar({
-          text: presetText,
-          store: presetStore,
-          current: () => (shown === null ? STANDARD_PRESET_RULES : presetOf(shown)),
-          shows(preset) {
-            if (shown === null) return false;
-            const plays = presetPlays(preset);
-            const now = presetPlays(presetOf(shown));
-            return PRESET_RULE_NAMES.every((rule) => plays[rule] === now[rule]);
-          },
-          applyStandard: restoreStandard,
-          saved: () => {
-            if (shown !== null) update(shown, frozen, why);
-          },
-          apply: (preset) => send(claimRules(presetPlays(preset), (rule, value) => rule.state.claim(value))),
-        });
+  const presets = presetBar({
+    text: options.presets,
+    store: presetStore,
+    current: () => (shown === null ? STANDARD_PRESET_RULES : presetOf(shown)),
+    shows(preset) {
+      if (shown === null) return false;
+      const plays = presetPlays(preset);
+      const now = presetPlays(presetOf(shown));
+      return PRESET_RULE_NAMES.every((rule) => plays[rule] === now[rule]);
+    },
+    applyStandard: restoreStandard,
+    saved: () => {
+      if (shown !== null) update(shown, frozen, why);
+    },
+    apply: (preset) => send(claimRules(presetPlays(preset), (rule, value) => rule.state.claim(value))),
+  });
 
   const advanced = advancedSettings({
     text,
     groups,
-    layout: custom === null ? 'column' : 'tabs',
-    // The presets' standard game stands in for the reset.
-    ...(presets === null ? { reset: restoreStandard } : { toolbar: presets.root }),
+    toolbar: presets.root,
   });
 
   return {
@@ -745,7 +721,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     /** The room refused the last settings change; drop what the fog pair composed on top of it. */
     rejected: fog.reject,
     dispose(): void {
-      presets?.dispose();
+      presets.dispose();
       advanced.dispose();
     },
   };
@@ -772,7 +748,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       undefined,
       changed('dayNight'),
     );
-    if (custom !== null) customUpdate(custom, rules, reads, disabled);
+    customUpdate(custom, rules, reads, disabled);
     const changedIn = (group: WindowGroup): RuleReading[] =>
       group.rules.flatMap((rule) => {
         const reading = reads[rule];
@@ -782,16 +758,17 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     shown = rules;
     frozen = disabled;
     why = note;
-    const preset = presets?.update(changes.length === 0, disabled) ?? null;
+    // A preset holds only the advanced rules, so its name does not cover a changed basic rule.
+    const basicGroupChanged = inWindow && changedIn(basicGroup).length > 0;
+    const preset = presets.update(changes.length === 0, disabled);
     advanced.update({
       changes,
       groupChanges: groups.map((group) => changedIn(group).length),
       frozen: disabled,
       why: note,
-      resettable: changes.length > 0,
-      ...(preset === null || presetText === undefined
+      ...(preset === null || basicGroupChanged
         ? {}
-        : { summary: formatMessage(presetText.summary, { name: preset }) }),
+        : { summary: formatMessage(options.presets.summary, { name: preset }) }),
     });
   }
 }

@@ -1,4 +1,3 @@
-import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { CAMPAIGN_ALLIED_VISION, CAMPAIGN_ORE_YIELD, onOffParam } from '../../../game/match/session-rules.js';
 import { writeSessionRuleParams } from '../../../game/match/session-url.js';
 import { initialLobbyOptions, type LobbyOptions, lobbyRules } from '../lobby/model.js';
@@ -9,13 +8,8 @@ type RulesStorage = Pick<Storage, 'getItem' | 'setItem'>;
 const CAMPAIGN_RULES_KEY = 'open-northland.campaignScreen.rules';
 
 /** The rules this viewer last chose for the campaigns, else the campaign defaults. Storage that is
- *  missing or throws reads as no choice. The campaigns play the standard game's custom rules, whatever
- *  the stored choice says. */
+ *  missing or throws reads as no choice. */
 export function readCampaignRules(storage: RulesStorage | undefined): LobbyOptions {
-  return { ...storedCampaignRules(storage), custom: STANDARD_CUSTOM_RULES };
-}
-
-function storedCampaignRules(storage: RulesStorage | undefined): LobbyOptions {
   let stored: string | null = null;
   try {
     stored = storage?.getItem(CAMPAIGN_RULES_KEY) ?? null;

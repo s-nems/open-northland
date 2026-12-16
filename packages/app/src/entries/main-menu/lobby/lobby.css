@@ -680,13 +680,6 @@
   padding: calc(var(--u) * 32) calc(var(--u) * 40) calc(var(--u) * 26);
 }
 
-/* The column of the campaign's few rules grows with them up to the screen. */
-.main-menu__advanced.is-column {
-  width: min(calc(var(--u) * 820), 100%);
-  height: auto;
-  max-height: 100%;
-}
-
 .main-menu__advanced .main-menu__dialog-title {
   flex: none;
   margin-bottom: calc(var(--u) * 20);
@@ -911,11 +904,6 @@
   gap: calc(var(--u) * 36);
 }
 
-.main-menu__advanced-body.is-column {
-  display: flex;
-  flex-direction: column;
-}
-
 .main-menu__advanced-tabs {
   display: flex;
   flex-direction: column;
@@ -980,10 +968,6 @@
   padding-right: calc(var(--u) * 12);
 }
 
-.main-menu__advanced-pane.is-column {
-  flex: 1;
-}
-
 .main-menu__advanced-pane[hidden] {
   display: none;
 }
@@ -993,18 +977,6 @@
   margin: 0;
   font: 400 calc(var(--u) * 19) / 1.35 var(--font-body);
   color: var(--text-muted);
-}
-
-.main-menu__advanced-group:not(:first-child) {
-  margin-top: calc(var(--u) * 26);
-}
-
-.main-menu__advanced .main-menu__advanced-group-title {
-  margin: 0 0 calc(var(--u) * 6);
-  font: 500 calc(var(--u) * 17) / 1 var(--font-body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(143, 184, 173, 0.7);
 }
 
 /* One line per rule: its name in the free width, its control in the shared column. The gutter left of
@@ -1110,7 +1082,7 @@
   margin-top: calc(var(--u) * 20);
 }
 
-/* Done keeps the right edge while the reset is hidden. */
+/* Done keeps the right edge while the note is hidden. */
 .main-menu__advanced-done {
   margin-left: auto;
 }
@@ -1118,11 +1090,6 @@
 .main-menu__advanced-actions .main-menu__ghost {
   flex: none;
   font-size: calc(var(--u) * 20);
-}
-
-.main-menu__advanced-actions .main-menu__ghost:disabled {
-  cursor: var(--cursor-default, default);
-  opacity: 0.4;
 }
 
 /* A percent rule's slider (lobby-controls/number-rules.ts) in the game settings' slider look. */
